@@ -1,7 +1,7 @@
 # VKE Selective Bin-Packing and Core Scale-Down Design
 
 **Date:** 2026-08-05  
-**Status:** Approved for implementation planning  
+**Status:** Approved design; independent review revisions incorporated
 **Owners:** Paprika platform and application owners
 
 ## Summary
@@ -59,7 +59,8 @@ taint.
   Terraform rather than persistent live patches.
 - Prove the compacted layout through a real drain and soak before reducing
   provider capacity.
-- Keep rollback to three core nodes straightforward and tested.
+- Keep rollback to three core nodes straightforward and validate its Terraform
+  plan and operator runbook before scale-down.
 
 ## Non-Goals
 
@@ -79,8 +80,8 @@ taint.
 
 A temporary operator-side profiler reads the existing Kubernetes Core and
 Metrics APIs every five minutes for at least 24 hours. It resolves Pods through
-ReplicaSets to their owning Deployment, StatefulSet, DaemonSet, or standalone
-Pod and records:
+ReplicaSets and Jobs to their owning Deployment, StatefulSet, DaemonSet,
+CronJob, Job, or standalone Pod and records:
 
 - observation time;
 - namespace, controller kind, and controller name;
@@ -92,13 +93,28 @@ Pod and records:
 - restart count and last termination reason.
 
 The profiler writes bounded NDJSON locally outside source control. It never
-reads application logs, Secret values, environment values, labels, annotations,
-or container images. The operator kubeconfig's normal OIDC flow provides
-authentication. No new in-cluster component or long-lived service is added.
+reads application logs, Secret values, environment values, Pod labels,
+annotations, or container images. It may read only the node labels required for
+placement: `vke.vultr.com/node-pool`, `kubernetes.io/hostname`, and topology
+labels referenced by a live scheduling constraint. The operator kubeconfig's
+normal OIDC flow provides authentication. No new in-cluster component or
+long-lived service is added.
 
-The evidence window is valid only when it contains at least 24 hours and at
-least 90% of the expected five-minute samples. Missing metrics remain unknown;
-they are never converted to zero.
+Evidence and coverage are calculated independently for every logical container
+template. At each timestamp, a replicated controller's container value is the
+maximum usage across its Ready replicas; this conservative series is what the
+resource value applied to every replica uses. A container is eligible only when
+its series spans at least 24 hours and includes at least 90% of the expected
+five-minute samples. A replica-count or container-template change starts a new
+evidence cohort. Missing metrics remain unknown and are never converted to
+zero.
+
+Five-minute sampling can miss short-lived Jobs and startup peaks. The profiler
+therefore inventories every Job and CronJob, including retained completed Pods,
+but it never lowers their requests from sampled metrics alone. A short-lived or
+infrequent workload keeps its current resources unless a representative
+operator-triggered run is captured at higher cadence and reviewed. Every Job
+and CronJob must still have explicit requests before scale-down.
 
 ### 2. Rightsizing policy
 
@@ -120,12 +136,28 @@ max(workload_floor, observed peak working set, ceil(P99 memory usage * 1.20))
 Additional rules:
 
 - A request is a scheduler reservation, not a usage estimate.
+- CPU values are rounded up to 5 millicores and memory values to 16 MiB.
+- The default floors are 10m CPU and 32 MiB memory for lightweight agents,
+  25m CPU and 64 MiB memory for stateless application containers, and 50m CPU
+  and 128 MiB memory for control-plane, ingress, and continuous reconciliation
+  containers. Databases, search, and vendor-managed system workloads retain
+  their current requests unless a workload-specific reviewed rule replaces
+  them. The evidence matrix assigns exactly one class to every container.
 - No request decreases by more than 50% in one rollout.
 - Under-requested workloads increase before node consolidation.
-- Trusted bursty APIs may omit CPU limits to avoid CFS throttling. Batch,
-  untrusted, or potentially noisy workloads retain a reviewed CPU limit.
-- Memory limits remain fail-closed and are normally 25-50% above the proposed
-  request. Known caches receive workload-specific headroom.
+- A container with a CPU limit is considered potentially censored because the
+  Metrics API does not report CFS throttling. Its request and limit cannot be
+  lowered from that evidence. The first rollout either removes the CPU limit
+  for an approved trusted service or raises it without lowering the request,
+  then starts a new 24-hour evidence cohort. Batch, untrusted, and
+  potentially noisy containers retain the greater of their current CPU limit
+  or 125% of the observed peak.
+- Trusted stateless API, web, and control-plane containers omit CPU limits after
+  explicit classification in the evidence matrix. Jobs, batch workers,
+  third-party containers, and databases retain reviewed limits.
+- Memory limits are exactly 150% of the proposed request, rounded up to 16 MiB,
+  unless the evidence matrix records an approved workload-specific exception.
+  Databases, search, and known caches keep their current limit by default.
 - A memory limit is never placed below the observed peak working set.
 - Meilisearch retains approximately its current 10 GiB request unless the
   complete evidence window proves a safer value.
@@ -170,6 +202,26 @@ rollouts and drain soak pass are `vke_node_count` and `vke_core_max_nodes`
 changed from three to two. The search pool plan, quantity, taint, and storage
 are unchanged.
 
+The known ownership roots are:
+
+| Workload | Owning repository/path |
+|---|---|
+| Paprika split-plane and VKE pool | `paprikacd/paprika`: `deploy/test-values.yaml`, `charts/chart`, `terraform/main.tf` |
+| BabyBub | `skunkworq/babybub`: `charts/babybub-api` |
+| Brandbrain | `skunkworq/brandbrain`: `deploy/kubernetes/chart` |
+| Cuttlefish | `skunkworq/cuttlefish`: `deploy/kubernetes/chart` |
+| Flaggr | `skunkworq/flaggr`: `deploy/kubernetes/chart` |
+| Greenveil | `skunkworq/greenviel`: `charts/greenveil-*` |
+| Telesis | `skunkworq/uptime`: `deploy/kubernetes/chart` |
+
+Implementation is split into two independently reviewed phases. Phase A ships
+only the profiler and a committed sizing/ownership matrix containing every
+controller and container, evidence coverage, current and proposed resources,
+placement class, owning repository/file, and risk classification. It performs
+no workload or infrastructure mutation. Phase B receives its own finite
+implementation plan only after the matrix is reviewed and explicitly approved;
+that plan contains the exact chart, Application, and Terraform edits.
+
 ## Data and Rollout Flow
 
 ```text
@@ -179,7 +231,7 @@ Metrics API + Core API
 24-hour local workload profile
         |
         v
-reviewed P95/P99 sizing report
+reviewed per-container P95/P99 sizing and ownership matrix
         |
         v
 source chart / Application changes
@@ -188,7 +240,7 @@ source chart / Application changes
 one-workload rollout and health gate
         |
         v
-cordon + non-forced drain of one core node
+sequential non-forced drain rehearsal for every core node
         |
         v
 two-hour compacted-layout soak
@@ -197,7 +249,7 @@ two-hour compacted-layout soak
 Terraform/Vultr core pool 3 -> 2
         |
         v
-runtime, health, cost, and billing verification
+runtime, health, and forecast-cost verification
 ```
 
 ## Rollout Gates
@@ -205,8 +257,12 @@ runtime, health, cost, and billing verification
 ### Before resource changes
 
 - The profile window is at least 24 hours with at least 90% sample coverage.
-- All selected workloads have usable CPU and memory evidence.
+- Every long-running container has its own usable CPU and memory series. Every
+  short-lived container has either a representative reviewed run or an explicit
+  unchanged-resource decision.
 - Current restarts, OOMs, health failures, and pending Pods are understood.
+- The sizing/ownership matrix is committed and explicitly approved before any
+  Phase B resource or placement change.
 - Proposed values render successfully from the owning chart or Application.
 - The rendered diff changes only the intended resources and placement fields.
 
@@ -217,33 +273,44 @@ runtime, health, cost, and billing verification
   report healthy.
 - There are no unexplained OOM kills, restart increases, pending Pods, or node
   pressure conditions.
-- Search-node P99 memory is below 75% of allocatable capacity.
-- Core-pool P99 memory is below 75% and P95 CPU is below 65% of the post-change
-  allocatable capacity.
+- For each node and for each pool aggregate, P99 memory is below 75% and P95 CPU
+  below 65% of post-change allocatable capacity over a complete 24-hour
+  evidence cohort. Missing coverage blocks the drain.
 - Hard affinity, volume topology, PDB, and taint constraints are satisfiable on
   two core nodes plus search.
 - No workload or platform component references a concrete core hostname.
 
 ### Drain and soak
 
-- Cordon one core node.
+- Rehearse provider-selected removal by testing each core node sequentially.
+  Cordon and drain one node, complete the soak, then uncordon it and wait for
+  Ready scheduling before testing the next node.
 - Drain without `--force`, without deleting unmanaged Pods, and without
   bypassing PDB safety. DaemonSets are ignored through the standard drain
   mechanism.
 - Require every evicted workload to become Ready and every public and internal
   health check to pass.
 - Exercise a Paprika repository fetch, reconciliation, and release cycle.
-- Hold the compacted layout for at least two hours while monitoring usage,
-  restarts, scheduling, node pressure, Gateway routes, and Application health.
+- Hold each compacted layout for at least two hours, producing 24 expected
+  five-minute samples. At least 90% must be present. For every remaining node
+  and pool aggregate, P95 CPU must stay below 65% and P99 memory below 75%.
+- Monitor restarts, scheduling, node pressure, Gateway routes, and Application
+  health throughout each soak.
 - Any failed gate stops the rollout and uncordons the node.
+- All core nodes must be uncordoned, Ready, and schedulable after the final
+  rehearsal and before Terraform is applied.
 
 ### Provider scale-down
 
 - Apply the reviewed Terraform change from three core nodes to two.
 - The removed node is treated as provider-selected; therefore every core node
-  must be fungible before the change.
+  must pass the individual drain rehearsal and be fungible before the change.
 - Wait for the VKE pool, Kubernetes nodes, and all workloads to stabilize.
 - Repeat the health and Paprika workflow checks after provider reconciliation.
+- If the provider operation leaves any surviving node unschedulable, uncordon
+  it immediately, re-read pool state before retrying any provider call, and
+  restore the core pool to three if two Ready schedulable core nodes cannot be
+  established.
 
 ## Failure Handling and Rollback
 
@@ -251,11 +318,14 @@ Resource changes roll out one workload at a time. A failed health check,
 rollout timeout, OOM, restart increase, pending Pod, or node pressure condition
 immediately stops the sequence and reverts that workload's GitOps change.
 
-Before provider scale-down, rollback is to uncordon the drained node and revert
-the relevant workload commit. After provider scale-down, rollback is to restore
-the Terraform baseline and maximum to three, apply it, wait for the replacement
-node to become Ready, and then revert placement or sizing changes if required.
-No rollback deletes persistent volumes or changes the search pool.
+Before provider scale-down, rollback is to uncordon the rehearsal node and
+revert the relevant workload commit. After provider scale-down, rollback is to
+restore the Terraform baseline and maximum to three, apply it, wait for the
+replacement node to become Ready and schedulable, and then revert placement or
+sizing changes if required. The rollback Terraform plan and operator runbook
+are validated before scale-down; an actual third-node purchase is performed
+only when rollback is needed. No rollback deletes persistent volumes or changes
+the search pool.
 
 Transient Vultr or Kubernetes write timeouts are not retried blindly. The
 operator first re-reads the pool, node, Deployment, and Application states to
@@ -291,8 +361,12 @@ determine whether the prior action completed.
 - Cloud Guardian inventory reports two active core nodes and one search node.
 - The Vultr pool reports baseline and maximum quantities of two for core.
 - The estimated recurring compute run rate falls by approximately $20/month.
-- Realized savings are confirmed from later Vultr billing data rather than
-  forecast alone.
+- Deployment acceptance uses the Vultr core-pool run rate: approximately $60
+  before and $40 after scale-down. This forecast does not claim realized
+  savings.
+- A separate, non-blocking follow-up compares the core-pool invoice line items
+  after one complete billing month against the pre-change baseline. Cloud
+  Guardian records that result as realized savings or explains any variance.
 
 ## Security and Privacy
 
@@ -301,7 +375,7 @@ determine whether the prior action completed.
 - The profiler uses read-only access to Pods, owner resources, nodes, and the
   Metrics API.
 - Local evidence files are excluded from source control and removed after the
-  rollout evidence is retained in summarized form.
+  approved per-container sizing matrix retains the non-secret summary.
 - Application logs and payloads are outside the profiler's scope.
 
 ## Acceptance Criteria
@@ -309,12 +383,18 @@ determine whether the prior action completed.
 - Two core nodes and one search node are Ready.
 - All workloads are scheduled with no unexpected pending Pods.
 - All Paprika Applications and public health checks are healthy.
-- Search P99 memory remains below 75%; compacted core P99 memory remains below
-  75% and P95 CPU below 65% during the validation window.
+- During each two-hour compacted rehearsal, every remaining node and pool
+  aggregate has at least 90% sample coverage, P99 memory below 75%, and P95 CPU
+  below 65%.
 - No increase in OOMs, restarts, node pressure, or failed Paprika workflows.
 - Workload requests and limits are backed by the recorded evidence table.
 - Meilisearch remains search-pinned and its persistent volume remains intact.
 - Cloud Guardian shows the expected inventory and approximately $20/month lower
   recurring compute cost.
+- Phase A's complete sizing/ownership matrix is committed and approved before
+  Phase B begins.
 - The documented rollback to three core nodes has been validated through a
-  Terraform plan and runbook review.
+  Terraform plan and operator runbook review.
+- Deployment acceptance records forecast run-rate reduction. Realized savings
+  are tracked separately after one complete Vultr billing month and do not
+  block safe rollout completion.
