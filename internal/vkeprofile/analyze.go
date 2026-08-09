@@ -97,6 +97,22 @@ type ratioFraction struct {
 	denominator int64
 }
 
+type schedulerPlacementAnalysis struct {
+	latest   map[string]string
+	warnings []string
+	blocked  bool
+}
+
+type podPlacementAnalysis struct {
+	nodes    map[string]string
+	warnings []string
+}
+
+type schedulerRequestJoin struct {
+	nodeName string
+	unplaced bool
+}
+
 // Analyze derives immutable, deterministic workload and capacity evidence from
 // already-collected samples. It performs no I/O and treats missing observations
 // as missing evidence, never as zero usage.
@@ -235,6 +251,9 @@ func validateSampleIdentities(sample *Sample, sampleIndex int) error {
 	if err := validateContainerIdentities(sample.Containers, sampleIndex); err != nil {
 		return err
 	}
+	if err := validateContainerDeclarations(sample, sampleIndex); err != nil {
+		return err
+	}
 	if err := validateNodeIdentities(sample.Nodes, sampleIndex); err != nil {
 		return err
 	}
@@ -303,6 +322,35 @@ func validateContainerIdentities(observations []ContainerObservation, sampleInde
 		}
 		if err := validateQuantities(container.Limits, "container limits"); err != nil {
 			return fmt.Errorf("sample %d container %d: %w", sampleIndex, index, err)
+		}
+	}
+	return nil
+}
+
+func validateContainerDeclarations(sample *Sample, sampleIndex int) error {
+	controllers := make(map[WorkloadRef]*ControllerObservation, len(sample.Controllers))
+	for index := range sample.Controllers {
+		controller := &sample.Controllers[index]
+		controllers[controller.Workload] = controller
+	}
+	for index := range sample.Containers {
+		observation := &sample.Containers[index]
+		controller, found := controllers[observation.Workload]
+		if !found {
+			return fmt.Errorf("sample %d container %d has no direct controller observation", sampleIndex, index)
+		}
+		if observation.TemplateDigest != controller.TemplateDigest {
+			return fmt.Errorf("sample %d container %d template digest does not match direct controller", sampleIndex, index)
+		}
+		declaration, found := findDeclaration(controller.Containers, observation.ContainerName, observation.ContainerType)
+		if !found {
+			return fmt.Errorf("sample %d container %d has no matching direct controller declaration", sampleIndex, index)
+		}
+		if !quantityEqual(observation.Requests, declaration.Requests) {
+			return fmt.Errorf("sample %d container %d requests do not match direct controller declaration", sampleIndex, index)
+		}
+		if !quantityEqual(observation.Limits, declaration.Limits) {
+			return fmt.Errorf("sample %d container %d limits do not match direct controller declaration", sampleIndex, index)
 		}
 	}
 	return nil
@@ -414,8 +462,8 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 	cpuValues := make([]int64, 0, len(samples)-cohortStart)
 	memoryValues := make([]int64, 0, len(samples)-cohortStart)
 	reasons := make(map[string]struct{})
-	restartMin := make(map[string]int32)
-	restartMax := make(map[string]int32)
+	restartPrevious := make(map[string]int32)
+	var restartDelta int64
 	for sampleIndex := cohortStart; sampleIndex < len(samples); sampleIndex++ {
 		sample := &samples[sampleIndex]
 		controller, found := findController(sample.Controllers, current.workload)
@@ -432,19 +480,24 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 
 		var cpuMax, memoryMax int64
 		readyCandidates, cpuCandidates, memoryCandidates := 0, 0, 0
-		cpuCensored := false
+		cpuCensored := current.declaration.Limits.MilliCPU != nil
 		for containerIndex := range sample.Containers {
 			container := &sample.Containers[containerIndex]
 			if !matchesContainer(container, current) || container.TemplateDigest != current.state.digest {
 				continue
 			}
-			minimum, seen := restartMin[container.ReplicaKey]
-			if !seen || container.RestartCount < minimum {
-				restartMin[container.ReplicaKey] = container.RestartCount
+			previous, seen := restartPrevious[container.ReplicaKey]
+			if seen && container.RestartCount > previous {
+				increment := int64(container.RestartCount) - int64(previous)
+				var restartErr error
+				restartDelta, restartErr = checkedAdd(restartDelta, increment)
+				if restartErr != nil || restartDelta > math.MaxInt32 {
+					return ContainerAnalysis{}, analysisWarnings{err: fmt.Errorf("container cohort %s: restart delta overflows int32", policyKeyText(current.key))}
+				}
 			}
-			if maximum, seen := restartMax[container.ReplicaKey]; !seen || container.RestartCount > maximum {
-				restartMax[container.ReplicaKey] = container.RestartCount
-			}
+			// A decrease is a counter reset. The new value becomes the next
+			// baseline and contributes no within-window restart by itself.
+			restartPrevious[container.ReplicaKey] = container.RestartCount
 			if container.LastReason != "" {
 				reasons[boundedContainerReason(container.LastReason)] = struct{}{}
 			}
@@ -458,10 +511,6 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 				}
 				cpuCandidates++
 			}
-			// Conservative censoring considers every relevant Ready replica,
-			// including one whose CPU metric is absent (which also invalidates
-			// the slot's completeness).
-			cpuCensored = cpuCensored || container.Limits.MilliCPU != nil
 			if container.Usage.MemoryBytes != nil {
 				if memoryCandidates == 0 || *container.Usage.MemoryBytes > memoryMax {
 					memoryMax = *container.Usage.MemoryBytes
@@ -501,11 +550,7 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 		result.P99MemoryBytes = percentile
 		result.PeakMemoryBytes = slices.Max(memoryValues)
 	}
-	restartDelta, err := aggregateRestartDelta(restartMin, restartMax)
-	if err != nil {
-		return ContainerAnalysis{}, analysisWarnings{err: fmt.Errorf("container cohort %s: %w", policyKeyText(current.key), err)}
-	}
-	result.RestartDelta = restartDelta
+	result.RestartDelta = int32(restartDelta)
 	for reason := range reasons {
 		result.LastReasons = append(result.LastReasons, reason)
 	}
@@ -533,22 +578,6 @@ func coverageCeiling(expected int) int {
 	return quotient*9 + (remainder*9+9)/10
 }
 
-func aggregateRestartDelta(minimums, maximums map[string]int32) (int32, error) {
-	var total int64
-	for replica, maximum := range maximums {
-		minimum := minimums[replica]
-		delta := int64(maximum) - int64(minimum)
-		if delta < 0 {
-			delta = 0
-		}
-		if total > math.MaxInt32-delta {
-			return 0, errors.New("restart delta overflows int32")
-		}
-		total += delta
-	}
-	return int32(total), nil
-}
-
 func nearestRank(values []int64, percentile int) (int64, error) {
 	if len(values) == 0 {
 		return 0, errors.New("nearest-rank percentile requires values")
@@ -567,6 +596,13 @@ func nearestRank(values []int64, percentile int) (int64, error) {
 //nolint:cyclop,funlen,gocognit,gocyclo // Node and pool gates intentionally share one timestamp pass to prevent semantic drift.
 func analyzeCapacity(samples []Sample, expectedSlots int) (CapacityAnalysis, []string, error) {
 	warnings := make(map[string]struct{})
+	schedulerPlacement, err := schedulerRequestPlacements(samples)
+	if err != nil {
+		return CapacityAnalysis{}, nil, err
+	}
+	for _, warning := range schedulerPlacement.warnings {
+		warnings[warning] = struct{}{}
+	}
 	nodeNames := make(map[string]struct{})
 	poolByNode := make(map[string]string)
 	blockedNodes := make(map[string]struct{})
@@ -607,7 +643,11 @@ func analyzeCapacity(samples []Sample, expectedSlots int) (CapacityAnalysis, []s
 	pools := make(map[string][]string)
 	if len(blockedNodes) > 0 {
 		warnings["all pool analysis blocked by incomplete or unstable node pool mapping"] = struct{}{}
-	} else {
+	}
+	if schedulerPlacement.blocked {
+		warnings["all pool analysis blocked by incomplete scheduler request placement"] = struct{}{}
+	}
+	if len(blockedNodes) == 0 && !schedulerPlacement.blocked {
 		for _, node := range nodes {
 			pool := poolByNode[node]
 			pools[pool] = append(pools[pool], node)
@@ -629,9 +669,9 @@ func analyzeCapacity(samples []Sample, expectedSlots int) (CapacityAnalysis, []s
 		for _, node := range sample.Nodes {
 			nodeObservations[node.Name] = node
 		}
-		usageByNode, err := capacityUsageByNode(sample)
-		if err != nil {
-			return CapacityAnalysis{}, nil, fmt.Errorf("sample %d: %w", sampleIndex, err)
+		usageByNode, usageErr := capacityUsageByNode(sample)
+		if usageErr != nil {
+			return CapacityAnalysis{}, nil, fmt.Errorf("sample %d: %w", sampleIndex, usageErr)
 		}
 		for _, nodeName := range nodes {
 			observation, found := nodeObservations[nodeName]
@@ -674,12 +714,8 @@ func analyzeCapacity(samples []Sample, expectedSlots int) (CapacityAnalysis, []s
 		}
 	}
 
-	latestPlacement, err := podPlacement(&samples[len(samples)-1])
-	if err != nil {
-		return CapacityAnalysis{}, nil, err
-	}
 	for _, request := range samples[len(samples)-1].PodSchedulerRequests {
-		nodeName := latestPlacement[request.ReplicaKey]
+		nodeName := schedulerPlacement.latest[request.ReplicaKey]
 		if nodeName == "" {
 			continue
 		}
@@ -804,19 +840,75 @@ func capacityPoint(nodeName string, node NodeObservation, found bool, usage rati
 	return usage, true
 }
 
-func podPlacement(sample *Sample) (map[string]string, error) {
-	placement := make(map[string]string)
-	for index := range sample.Containers {
-		container := &sample.Containers[index]
-		if container.NodeName == "" {
+func schedulerRequestPlacements(samples []Sample) (schedulerPlacementAnalysis, error) {
+	warningSet := make(map[string]struct{})
+	latest := make(map[string]string)
+	blocked := false
+	for sampleIndex := range samples {
+		placement, err := podPlacement(&samples[sampleIndex])
+		if err != nil {
+			return schedulerPlacementAnalysis{}, fmt.Errorf("sample %d: %w", sampleIndex, err)
+		}
+		for _, warning := range placement.warnings {
+			warningSet[warning] = struct{}{}
+			blocked = true
+		}
+		if sampleIndex == len(samples)-1 {
+			latest = placement.nodes
+		}
+	}
+	warnings := make([]string, 0, len(warningSet))
+	for warning := range warningSet {
+		warnings = append(warnings, warning)
+	}
+	sort.Strings(warnings)
+	return schedulerPlacementAnalysis{latest: latest, warnings: warnings, blocked: blocked}, nil
+}
+
+func podPlacement(sample *Sample) (podPlacementAnalysis, error) {
+	placement := make(map[string]string, len(sample.PodSchedulerRequests))
+	warnings := make([]string, 0)
+	for requestIndex := range sample.PodSchedulerRequests {
+		request := &sample.PodSchedulerRequests[requestIndex]
+		join, err := joinSchedulerRequest(request, sample.Containers)
+		if err != nil {
+			return podPlacementAnalysis{}, err
+		}
+		if join.unplaced {
+			warnings = append(warnings, fmt.Sprintf("scheduler request placement missing: %s %s", workloadText(request.Workload), request.ReplicaKey))
 			continue
 		}
-		if previous, found := placement[container.ReplicaKey]; found && previous != container.NodeName {
-			return nil, fmt.Errorf("replica %s has conflicting node placement", container.ReplicaKey)
-		}
-		placement[container.ReplicaKey] = container.NodeName
+		placement[request.ReplicaKey] = join.nodeName
 	}
-	return placement, nil
+	sort.Strings(warnings)
+	return podPlacementAnalysis{nodes: placement, warnings: warnings}, nil
+}
+
+func joinSchedulerRequest(request *PodSchedulerRequest, containers []ContainerObservation) (schedulerRequestJoin, error) {
+	if request.Namespace != request.Workload.Namespace {
+		return schedulerRequestJoin{}, fmt.Errorf("scheduler request %s namespace does not match workload", request.ReplicaKey)
+	}
+	observed, partiallyUnplaced := false, false
+	nodeName := ""
+	for index := range containers {
+		container := &containers[index]
+		if container.ReplicaKey != request.ReplicaKey {
+			continue
+		}
+		observed = true
+		if container.Workload != request.Workload {
+			return schedulerRequestJoin{}, fmt.Errorf("scheduler request %s workload does not match container observation", request.ReplicaKey)
+		}
+		if container.NodeName == "" {
+			partiallyUnplaced = true
+			continue
+		}
+		if nodeName != "" && nodeName != container.NodeName {
+			return schedulerRequestJoin{}, fmt.Errorf("replica %s has conflicting node placement", request.ReplicaKey)
+		}
+		nodeName = container.NodeName
+	}
+	return schedulerRequestJoin{nodeName: nodeName, unplaced: !observed || partiallyUnplaced || nodeName == ""}, nil
 }
 
 func capacitySeries(name, pool string, expectedSlots int, accumulator *capacityAccumulator) CapacitySeries {

@@ -176,16 +176,117 @@ func TestAnalyzeRestartDeltaSurvivesReplicaChurn(t *testing.T) {
 	require.Equal(t, int32(1), got.Containers[0].RestartDelta, "a replacement replica must neither erase nor invent restart deltas")
 }
 
+func TestAnalyzeRestartDeltaUsesAdjacentCounterTransitions(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name        string
+		counts      []int32
+		wantDelta   int32
+		missingAt   int
+		replacement bool
+	}{
+		{name: "increments around reset", counts: []int32{1, 5, 2, 4}, wantDelta: 6, missingAt: -1},
+		{name: "reset does not overcount", counts: []int32{5, 1}, wantDelta: 0, missingAt: -1},
+		{name: "gap compares adjacent sightings", counts: []int32{1, 0, 3}, wantDelta: 2, missingAt: 1},
+		{name: "replacement gets a fresh baseline", counts: []int32{9, 10, 7, 9}, wantDelta: 3, missingAt: -1, replacement: true},
+	}
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			samples := analysisSamples(start, len(tc.counts), "digest-a", 1)
+			for index, count := range tc.counts {
+				if index == tc.missingAt {
+					samples[index].Containers = nil
+					continue
+				}
+				if tc.replacement && index >= 2 {
+					samples[index].Containers[0].ReplicaKey = analysisReplica("2")
+				}
+				samples[index].Containers[0].RestartCount = count
+			}
+			got, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(time.Duration(len(samples)-1) * 5 * time.Minute), Interval: 5 * time.Minute})
+			require.NoError(t, err)
+			require.Equal(t, tc.wantDelta, got.Containers[0].RestartDelta)
+		})
+	}
+	t.Run("aggregate overflow fails closed", func(t *testing.T) {
+		t.Parallel()
+		samples := analysisSamples(start, 2, "digest-a", 2)
+		for index := range samples {
+			count := int32(0)
+			if index == 1 {
+				count = math.MaxInt32
+			}
+			samples[index].Containers = []ContainerObservation{
+				analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, count),
+				analysisContainer("2", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, count),
+			}
+		}
+		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(5 * time.Minute), Interval: 5 * time.Minute})
+		require.ErrorContains(t, err, "restart delta overflows")
+	})
+}
+
+func TestAnalyzeRejectsInconsistentContainerDeclarations(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	cpuLimit, otherLimit, zero := int64(500), int64(600), int64(0)
+	tests := map[string]func(*Sample){
+		"controller CPU limit absent from Pod": func(sample *Sample) {
+			sample.Controllers[0].Containers[0].Limits.MilliCPU = &cpuLimit
+		},
+		"different Pod CPU limit": func(sample *Sample) {
+			sample.Controllers[0].Containers[0].Limits.MilliCPU = &cpuLimit
+			sample.Containers[0].Limits.MilliCPU = &otherLimit
+		},
+		"requests mismatch":                 func(sample *Sample) { sample.Containers[0].Requests.MilliCPU = analysisInt64(251) },
+		"explicit zero differs from absent": func(sample *Sample) { sample.Containers[0].Limits.MilliCPU = &zero },
+		"missing declaration":               func(sample *Sample) { sample.Controllers[0].Containers = nil },
+		"template digest mismatch":          func(sample *Sample) { sample.Containers[0].TemplateDigest = "digest-other" },
+	}
+	for name, mutate := range tests {
+		name, mutate := name, mutate
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			samples := analysisSamples(start, 1, "digest-a", 1)
+			mutate(&samples[0])
+			_, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+			require.Error(t, err)
+		})
+	}
+	t.Run("matching declaration passes and controller limit censors", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].Controllers[0].Containers[0].Limits.MilliCPU = &cpuLimit
+		samples[0].Containers[0].Limits.MilliCPU = &cpuLimit
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Equal(t, 1, got.Containers[0].CPUValidSlots)
+		require.Zero(t, got.Containers[0].CPUUncensoredSlots)
+	})
+	t.Run("inconsistent Pod declarations cannot manufacture 261 uncensored slots", func(t *testing.T) {
+		samples := analysisSamples(start, 289, "digest-a", 1)
+		for index := 0; index < 28; index++ {
+			samples[index].Containers[0].Usage.MilliCPU = nil
+		}
+		samples[100].Controllers[0].Containers[0].Limits.MilliCPU = &cpuLimit
+		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(24 * time.Hour), Interval: 5 * time.Minute})
+		require.Error(t, err)
+	})
+}
+
 func TestAnalyzeCompleteReplicaEvidenceAndCPUCensoring(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 	cpuLimit := int64(500)
 	tests := []struct {
-		name             string
-		controllerReady  int32
-		containers       []ContainerObservation
-		wantCPU, wantMem int
-		wantUncensored   int
+		name               string
+		controllerReady    int32
+		controllerCPULimit *int64
+		containers         []ContainerObservation
+		wantCPU, wantMem   int
+		wantUncensored     int
 	}{
 		{name: "desired two controller ready one", controllerReady: 1, containers: []ContainerObservation{
 			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
@@ -202,12 +303,12 @@ func TestAnalyzeCompleteReplicaEvidenceAndCPUCensoring(t *testing.T) {
 			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
 			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), nil, nil, 0),
 		}, wantCPU: 1, wantUncensored: 1},
-		{name: "limited replica missing CPU", controllerReady: 2, containers: []ContainerObservation{
-			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+		{name: "limited replica missing CPU", controllerReady: 2, controllerCPULimit: &cpuLimit, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), &cpuLimit, 0),
 			analysisContainer("2", "digest-a", "node-a", true, nil, analysisInt64(200), &cpuLimit, 0),
 		}, wantMem: 1},
-		{name: "complete limited slot", controllerReady: 2, containers: []ContainerObservation{
-			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+		{name: "complete limited slot", controllerReady: 2, controllerCPULimit: &cpuLimit, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), &cpuLimit, 0),
 			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), &cpuLimit, 0),
 		}, wantCPU: 1, wantMem: 1},
 		{name: "extra complete Ready replica", controllerReady: 2, containers: []ContainerObservation{
@@ -215,9 +316,9 @@ func TestAnalyzeCompleteReplicaEvidenceAndCPUCensoring(t *testing.T) {
 			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), nil, 0),
 			analysisContainer("3", "digest-a", "node-a", true, analysisInt64(9999), analysisInt64(9999), nil, 0),
 		}},
-		{name: "extra limited Ready replica with missing CPU", controllerReady: 2, containers: []ContainerObservation{
-			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
-			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), nil, 0),
+		{name: "extra limited Ready replica with missing CPU", controllerReady: 2, controllerCPULimit: &cpuLimit, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), &cpuLimit, 0),
+			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), &cpuLimit, 0),
 			analysisContainer("3", "digest-a", "node-a", true, nil, analysisInt64(9999), &cpuLimit, 0),
 		}},
 	}
@@ -227,6 +328,7 @@ func TestAnalyzeCompleteReplicaEvidenceAndCPUCensoring(t *testing.T) {
 			t.Parallel()
 			samples := analysisSamples(start, 1, "digest-a", 2)
 			samples[0].Controllers[0].Ready = tc.controllerReady
+			samples[0].Controllers[0].Containers[0].Limits.MilliCPU = tc.controllerCPULimit
 			samples[0].Containers = tc.containers
 			got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
 			require.NoError(t, err)
@@ -288,6 +390,8 @@ func TestCoverageCapacityIncludesActualNonReadyAndActiveInitUsage(t *testing.T) 
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 	t.Run("actual usage ignores readiness and includes active classic init", func(t *testing.T) {
 		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].Controllers[0].Containers = append(samples[0].Controllers[0].Containers,
+			matchingContainerDeclaration("init", "init"), matchingContainerDeclaration("restartable_init", "restartable_init"))
 		samples[0].Containers = []ContainerObservation{
 			analysisContainer("1", "digest-a", "node-a", false, analysisInt64(100), analysisInt64(1000), nil, 0),
 			analysisTypedContainer("1", "init", "digest-a", "node-a", false, analysisInt64(200), analysisInt64(2000)),
@@ -366,6 +470,57 @@ func TestCoverageCapacityRequiresStablePoolAndSafeArithmetic(t *testing.T) {
 	})
 }
 
+func TestCoverageSchedulerRequestJoinIsFailClosed(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	t.Run("valid unique join counts Pod once", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].Containers = append(samples[0].Containers, matchingSidecar("1", "node-a"))
+		samples[0].Controllers[0].Containers = append(samples[0].Controllers[0].Containers, matchingSidecarDeclaration())
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Equal(t, int64(250), got.Capacity.Nodes[0].EffectiveRequestedCPU)
+		require.Len(t, got.Capacity.Pools, 1)
+	})
+	for _, tc := range []struct {
+		name   string
+		mutate func(*Sample)
+	}{
+		{name: "no container observation", mutate: func(sample *Sample) { sample.Containers = nil }},
+		{name: "unplaced observation", mutate: func(sample *Sample) { sample.Containers[0].NodeName = ""; sample.Containers[0].NodePool = "" }},
+	} {
+		tc := tc
+		t.Run(tc.name+" blocks all pools", func(t *testing.T) {
+			t.Parallel()
+			samples := analysisSamples(start, 1, "digest-a", 1)
+			tc.mutate(&samples[0])
+			got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+			require.NoError(t, err)
+			require.Empty(t, got.Capacity.Pools)
+			require.Contains(t, strings.Join(got.Warnings, "\n"), "scheduler request placement missing")
+		})
+	}
+	t.Run("workload mismatch errors", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].PodSchedulerRequests[0].Workload.ControllerName = "other"
+		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.ErrorContains(t, err, "workload")
+	})
+	t.Run("multiple nodes errors", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].Containers = append(samples[0].Containers, matchingSidecar("1", "node-b"))
+		samples[0].Controllers[0].Containers = append(samples[0].Controllers[0].Containers, matchingSidecarDeclaration())
+		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.ErrorContains(t, err, "conflicting node placement")
+	})
+	t.Run("duplicate request identity errors", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].PodSchedulerRequests = append(samples[0].PodSchedulerRequests, samples[0].PodSchedulerRequests[0])
+		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.ErrorContains(t, err, "duplicate Pod scheduler request")
+	})
+}
+
 func analysisSamples(start time.Time, count int, digest string, desired int32) []Sample {
 	result := make([]Sample, count)
 	for index := range result {
@@ -407,7 +562,9 @@ func analysisContainer(replica, digest, node string, ready bool, cpu, memory, cp
 	return ContainerObservation{
 		Workload:   WorkloadRef{Namespace: "apps", ControllerKind: "Deployment", ControllerName: "api"},
 		ReplicaKey: analysisReplica(replica), ContainerName: "app", ContainerType: "regular", TemplateDigest: digest,
-		Ready: ready, Usage: Quantity{MilliCPU: cpu, MemoryBytes: memory}, Limits: Quantity{MilliCPU: cpuLimit},
+		Ready: ready, Usage: Quantity{MilliCPU: cpu, MemoryBytes: memory},
+		Requests:     Quantity{MilliCPU: analysisInt64(250), MemoryBytes: analysisInt64(512)},
+		Limits:       Quantity{MilliCPU: cpuLimit, MemoryBytes: analysisInt64(768)},
 		RestartCount: restarts, NodeName: node, NodePool: "core",
 	}
 }
@@ -417,6 +574,24 @@ func analysisTypedContainer(replica, containerType, digest, node string, ready b
 	observation.ContainerName = containerType
 	observation.ContainerType = containerType
 	return observation
+}
+
+func matchingSidecar(replica, node string) ContainerObservation {
+	observation := analysisContainer(replica, "digest-a", node, true, analysisInt64(5), analysisInt64(50), nil, 0)
+	observation.ContainerName = "sidecar"
+	return observation
+}
+
+func matchingSidecarDeclaration() DeclaredContainer {
+	return matchingContainerDeclaration("sidecar", "regular")
+}
+
+func matchingContainerDeclaration(name, containerType string) DeclaredContainer {
+	return DeclaredContainer{
+		Name: name, Type: containerType,
+		Requests: Quantity{MilliCPU: analysisInt64(250), MemoryBytes: analysisInt64(512)},
+		Limits:   Quantity{MemoryBytes: analysisInt64(768)},
+	}
 }
 
 func analysisReplica(seed string) string {
