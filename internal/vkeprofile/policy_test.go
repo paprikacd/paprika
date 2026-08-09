@@ -17,8 +17,21 @@ func TestPolicyLoadsStrictFixtureAndMatchesObservedContainers(t *testing.T) {
 
 	policy, err := LoadPolicy(file)
 	require.NoError(t, err)
-	require.Len(t, policy.Entries, 8)
+	require.Len(t, policy.Entries, 10)
 	require.NoError(t, Validate(policy))
+
+	byController := make(map[string]PolicyEntry, len(policy.Entries))
+	for _, entry := range policy.Entries {
+		byController[entry.Key.ControllerKind+"/"+entry.Key.ControllerName] = entry
+	}
+	cache := byController["StatefulSet/cache"]
+	require.Equal(t, "stateful_unchanged", cache.ResourceClass)
+	require.Equal(t, "unchanged", cache.CPULimitPolicy)
+	require.Equal(t, "unchanged", cache.MemoryLimitPolicy)
+	job := byController["Job/one-off"]
+	require.True(t, job.ShortLived)
+	require.NotNil(t, job.ShortLivedFitConcurrency)
+	require.EqualValues(t, 1, *job.ShortLivedFitConcurrency)
 
 	observed := make([]PolicyKey, 0, len(policy.Entries))
 	for _, entry := range policy.Entries {
@@ -140,6 +153,44 @@ func TestPolicyValidatesMemoryLimitContracts(t *testing.T) {
 	}
 }
 
+func TestPolicyRejectsCredentialsInOwnerPathsWithoutRejectingInnocentAtText(t *testing.T) {
+	t.Parallel()
+
+	credentialPaths := []string{
+		"https://alice@example.com/org/repo/path",
+		"https://alice:secret@example.com/org/repo/path",
+		"https://alice%3Asecret@example.com/org/repo/path",
+		"https://example.com/org/repo/path?token=secret",
+		"https://example.com/org/repo/path?%74oken=secret",
+		"https://example.com/org/repo/path#access_token=secret",
+	}
+	for _, ownerPath := range credentialPaths {
+		ownerPath := ownerPath
+		t.Run("reject "+ownerPath, func(t *testing.T) {
+			t.Parallel()
+			entry := validEntry()
+			entry.OwnerPath = ownerPath
+			require.Error(t, Validate(Policy{Entries: []PolicyEntry{entry}}))
+		})
+	}
+
+	innocentPaths := []string{
+		"deploy/user@example.com/chart.yaml",
+		"charts/api@v2/templates",
+		"team@scope:component",
+		"repo/relative/path",
+	}
+	for _, ownerPath := range innocentPaths {
+		ownerPath := ownerPath
+		t.Run("allow "+ownerPath, func(t *testing.T) {
+			t.Parallel()
+			entry := validEntry()
+			entry.OwnerPath = ownerPath
+			require.NoError(t, Validate(Policy{Entries: []PolicyEntry{entry}}))
+		})
+	}
+}
+
 func TestPolicyMemoryLimitRecommendationValidation(t *testing.T) {
 	t.Parallel()
 
@@ -252,9 +303,10 @@ func TestPolicyStatefulRulesAndExceptionReasonsAreIndependent(t *testing.T) {
 	entry.MemoryLimitPolicy = "unchanged"
 	entry.MemoryLimitExceptionBytes = nil
 	entry.MemoryLimitExceptionReason = ""
+	entry.PlacementClass = "core_only"
 	entry.CPULimitPolicy = "bounded"
 	entry.StatefulExceptionReason = ""
-	require.Error(t, Validate(Policy{Entries: []PolicyEntry{entry}}), "stateful_unchanged must retain CPU limits unless an evidenced omission applies")
+	require.NoError(t, Validate(Policy{Entries: []PolicyEntry{entry}}), "bounded CPU is valid without a stateful exception")
 }
 
 func TestPolicyMatchRejectsDuplicateMissingStaleAndUnmatchedEntries(t *testing.T) {

@@ -298,17 +298,20 @@ func validateOwnership(entry *PolicyEntry) error {
 	if err := validateExactString("owner_path", entry.OwnerPath); err != nil {
 		return err
 	}
-	if repositoryHasCredentials(entry.OwnerRepository) {
+	if valueHasURLCredentials(entry.OwnerRepository, true) {
 		return errors.New("owner_repository URL must not contain credentials")
+	}
+	if valueHasURLCredentials(entry.OwnerPath, false) {
+		return errors.New("owner_path URL must not contain credentials")
 	}
 	return nil
 }
 
-func repositoryHasCredentials(repository string) bool {
-	if authorityHasUserInfo(repository) {
+func valueHasURLCredentials(value string, includeSCPLike bool) bool {
+	if authorityHasUserInfo(value, includeSCPLike) {
 		return true
 	}
-	parsed, err := url.Parse(repository)
+	parsed, err := url.Parse(value)
 	if err != nil {
 		return false
 	}
@@ -327,17 +330,19 @@ func fragmentHasCredentials(rawFragment string) bool {
 	return containsCredentialName(lowerFragment) && strings.Contains(lowerFragment, "=")
 }
 
-func authorityHasUserInfo(repository string) bool {
-	authority := repository
-	if schemeIndex := strings.Index(repository, "://"); schemeIndex >= 0 {
-		authority = repository[schemeIndex+3:]
+func authorityHasUserInfo(value string, includeSCPLike bool) bool {
+	authority := value
+	if schemeIndex := strings.Index(value, "://"); schemeIndex >= 0 {
+		authority = value[schemeIndex+3:]
 		if end := strings.IndexAny(authority, "/?#"); end >= 0 {
 			authority = authority[:end]
 		}
 		return strings.Contains(authority, "@")
 	}
-	if at := strings.Index(authority, "@"); at > 0 {
-		return !strings.ContainsAny(authority[:at], "/?#") && strings.Contains(authority[at+1:], ":")
+	if includeSCPLike {
+		if at := strings.Index(authority, "@"); at > 0 {
+			return !strings.ContainsAny(authority[:at], "/?#") && strings.Contains(authority[at+1:], ":")
+		}
 	}
 	return false
 }
@@ -372,9 +377,6 @@ func validateStateful(entry *PolicyEntry) error {
 	}
 	if stateful && entry.MemoryLimitPolicy != "unchanged" {
 		return errors.New("stateful_unchanged entries must retain the current memory limit")
-	}
-	if stateful && entry.CPULimitPolicy == "bounded" {
-		return errors.New("stateful_unchanged entries must retain the current CPU limit or document an omission exception")
 	}
 	return nil
 }

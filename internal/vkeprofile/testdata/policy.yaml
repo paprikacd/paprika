@@ -114,6 +114,39 @@ entries:
     owner_repository: https://github.com/example/charts
     owner_path: charts/search
   - key:
+      namespace: data
+      controller_kind: StatefulSet
+      controller_name: cache
+      container_name: cache
+      container_type: app
+    resource_class: stateful_unchanged
+    placement_class: core_only
+    cpu_limit_policy: unchanged
+    memory_limit_policy: unchanged
+    risk: high
+    risk_rationale: Cache resources remain unchanged pending workload-specific evidence.
+    short_lived: false
+    owner_kind: helm_release
+    owner_repository: https://github.com/example/charts
+    owner_path: charts/cache
+  - key:
+      namespace: jobs
+      controller_kind: Job
+      controller_name: one-off
+      container_name: one-off
+      container_type: app
+    resource_class: lightweight
+    placement_class: core_only
+    cpu_limit_policy: bounded
+    memory_limit_policy: default_150
+    risk: medium
+    risk_rationale: Standalone fallback Job concurrency is included in fit checks.
+    short_lived: true
+    short_lived_fit_concurrency: 1
+    owner_kind: source
+    owner_repository: https://github.com/example/paprika
+    owner_path: deploy/jobs/one-off
+  - key:
       namespace: kube-system
       controller_kind: DaemonSet
       controller_name: csi-vultr
