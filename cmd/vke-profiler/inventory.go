@@ -50,17 +50,20 @@ func newInventoryCommand(deps commandDeps) *cobra.Command {
 }
 
 //nolint:cyclop // Inventory preflight keeps every read, exact-diff, and private-output gate explicit.
-func runInventory(command *cobra.Command, deps commandDeps, options *inventoryOptions) error {
+func runInventory(command *cobra.Command, deps commandDeps, options *inventoryOptions) (returnErr error) {
 	if options.oidcHelper != "" && !options.allowOIDCExec {
 		return errors.New("--oidc-helper requires --allow-oidc-exec")
 	}
-	config, err := loadRESTConfigWithOptions(options.kubeconfig, options.context, kubeconfigLoadOptions{
+	config, runnerCleanup, err := loadRESTConfigWithRunner(options.kubeconfig, options.context, kubeconfigLoadOptions{
 		allowOIDCExec: options.allowOIDCExec,
 		oidcHelper:    options.oidcHelper,
 		oidcExec:      deps.OIDCExec,
 	})
 	if err != nil {
 		return err
+	}
+	if runnerCleanup != nil {
+		defer func() { returnErr = errors.Join(returnErr, runnerCleanup()) }()
 	}
 	outputPath, err := validateExplicitPath(options.output, false)
 	if err != nil {

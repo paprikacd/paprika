@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -28,8 +33,11 @@ import (
 )
 
 const (
-	maxAuxiliaryInputBytes int64 = 4 << 20
-	allNamespacesScope           = "*"
+	maxAuxiliaryInputBytes   int64 = 4 << 20
+	allNamespacesScope             = "*"
+	oidcRunnerMarker               = "__vke_profiler_oidc_runner_v1"
+	oidcRunnerFailure              = "vke_oidc_runner_failed\n"
+	maxRunnerExecutableBytes       = 256 << 20
 )
 
 type Ticker interface {
@@ -90,11 +98,19 @@ func newRootCommand(deps commandDeps, stdout, stderr io.Writer) *cobra.Command {
 }
 
 func loadRESTConfig(kubeconfigPath, contextName string) (*rest.Config, error) {
-	return loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName, kubeconfigLoadOptions{}, nil)
+	config, cleanup, err := loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName, kubeconfigLoadOptions{}, nil)
+	if cleanup != nil {
+		err = errors.Join(err, cleanup())
+	}
+	return config, err
 }
 
 func loadRESTConfigWithSnapshotHook(kubeconfigPath, contextName string, afterSnapshot func()) (*rest.Config, error) {
-	return loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName, kubeconfigLoadOptions{}, afterSnapshot)
+	config, cleanup, err := loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName, kubeconfigLoadOptions{}, afterSnapshot)
+	if cleanup != nil {
+		err = errors.Join(err, cleanup())
+	}
+	return config, err
 }
 
 type kubeconfigLoadOptions struct {
@@ -103,38 +119,38 @@ type kubeconfigLoadOptions struct {
 	oidcExec      oidcExecResolver
 }
 
-func loadRESTConfigWithOptions(kubeconfigPath, contextName string, options kubeconfigLoadOptions) (*rest.Config, error) {
+func loadRESTConfigWithRunner(kubeconfigPath, contextName string, options kubeconfigLoadOptions) (*rest.Config, func() error, error) {
 	return loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName, options, nil)
 }
 
 //nolint:cyclop,gocyclo // The kubeconfig trust boundary keeps same-fd, bounds, permissions, and deferred loading explicit.
-func loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName string, options kubeconfigLoadOptions, afterSnapshot func()) (*rest.Config, error) {
+func loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName string, options kubeconfigLoadOptions, afterSnapshot func()) (*rest.Config, func() error, error) {
 	if options.oidcHelper != "" && !options.allowOIDCExec {
-		return nil, errors.New("--oidc-helper requires --allow-oidc-exec")
+		return nil, nil, errors.New("--oidc-helper requires --allow-oidc-exec")
 	}
 	if contextName == "" || contextName != strings.TrimSpace(contextName) {
-		return nil, errors.New("context must be an exact non-empty name")
+		return nil, nil, errors.New("context must be an exact non-empty name")
 	}
 	cleanPath, err := validateExplicitPath(kubeconfigPath, true)
 	if err != nil {
-		return nil, fmt.Errorf("validate kubeconfig path: %w", err)
+		return nil, nil, fmt.Errorf("validate kubeconfig path: %w", err)
 	}
 	file, err := openBoundedInput(cleanPath, maxAuxiliaryInputBytes)
 	if err != nil {
-		return nil, errors.New("open private kubeconfig")
+		return nil, nil, errors.New("open private kubeconfig")
 	}
 	info, statErr := file.Stat()
 	if statErr != nil || info.Mode().Perm()&0o077 != 0 {
-		return nil, errors.Join(errors.New("kubeconfig must be private"), file.Close())
+		return nil, nil, errors.Join(errors.New("kubeconfig must be private"), file.Close())
 	}
 	data, readErr := io.ReadAll(io.LimitReader(file, maxAuxiliaryInputBytes+1))
 	closeErr := file.Close()
 	if readErr != nil || closeErr != nil || int64(len(data)) > maxAuxiliaryInputBytes {
-		return nil, errors.Join(errors.New("read bounded kubeconfig"), readErr, closeErr)
+		return nil, nil, errors.Join(errors.New("read bounded kubeconfig"), readErr, closeErr)
 	}
 	rawSnapshot, err := clientcmd.Load(data)
 	if err != nil {
-		return nil, errors.New("parse kubeconfig")
+		return nil, nil, errors.New("parse kubeconfig")
 	}
 	for _, cluster := range rawSnapshot.Clusters {
 		cluster.LocationOfOrigin = cleanPath
@@ -143,10 +159,17 @@ func loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName string
 		authInfo.LocationOfOrigin = cleanPath
 	}
 	if resolveErr := clientcmd.ResolveLocalPaths(rawSnapshot); resolveErr != nil {
-		return nil, errors.New("resolve kubeconfig file references")
+		return nil, nil, errors.New("resolve kubeconfig file references")
 	}
-	if snapshotErr := snapshotKubeconfigReferences(rawSnapshot, options); snapshotErr != nil {
-		return nil, snapshotErr
+	runnerCleanup, snapshotErr := snapshotKubeconfigReferences(rawSnapshot, options)
+	if snapshotErr != nil {
+		return nil, nil, snapshotErr
+	}
+	cleanupOnError := func(loadErr error) (*rest.Config, func() error, error) {
+		if runnerCleanup != nil {
+			loadErr = errors.Join(loadErr, runnerCleanup())
+		}
+		return nil, nil, loadErr
 	}
 	if afterSnapshot != nil {
 		afterSnapshot()
@@ -156,49 +179,66 @@ func loadRESTConfigWithOptionsAndSnapshotHook(kubeconfigPath, contextName string
 	loader := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, overrides)
 	raw, err := loader.RawConfig()
 	if err != nil {
-		return nil, errors.New("load kubeconfig")
+		return cleanupOnError(errors.New("load kubeconfig"))
 	}
 	if _, ok := raw.Contexts[contextName]; !ok {
-		return nil, fmt.Errorf("context %q is not present in kubeconfig", contextName)
+		return cleanupOnError(fmt.Errorf("context %q is not present in kubeconfig", contextName))
 	}
 	config, err := loader.ClientConfig()
 	if err != nil {
-		return nil, errors.New("build Kubernetes client configuration")
+		return cleanupOnError(errors.New("build Kubernetes client configuration"))
 	}
-	return config, nil
+	return config, runnerCleanup, nil
 }
 
-//nolint:cyclop,gocognit // Each supported credential reference has distinct mode, inlining, and path-clearing rules.
-func snapshotKubeconfigReferences(config *clientcmdapi.Config, options kubeconfigLoadOptions) error {
+//nolint:cyclop,gocognit,gocyclo,nestif // Each supported credential reference has distinct mode, inlining, and path-clearing rules.
+func snapshotKubeconfigReferences(config *clientcmdapi.Config, options kubeconfigLoadOptions) (func() error, error) {
 	for _, cluster := range config.Clusters {
 		if cluster.CertificateAuthority == "" {
 			continue
 		}
 		data, err := readKubeconfigReference(cluster.CertificateAuthority, false)
 		if err != nil {
-			return errors.New("load bounded kubeconfig certificate authority")
+			return nil, errors.New("load bounded kubeconfig certificate authority")
 		}
 		if len(cluster.CertificateAuthorityData) == 0 {
 			cluster.CertificateAuthorityData = data
 		}
 		cluster.CertificateAuthority = ""
 	}
+	var runner *privateExecutable
+	cleanupRunner := func() error {
+		if runner == nil {
+			return nil
+		}
+		if err := runner.cleanup(); err != nil {
+			return errors.New("cleanup private OIDC runner")
+		}
+		return nil
+	}
 	for _, authInfo := range config.AuthInfos {
 		if authInfo.AuthProvider != nil {
-			return errors.New("unsupported kubeconfig credential provider")
+			return nil, errors.Join(errors.New("unsupported kubeconfig credential provider"), cleanupRunner())
 		}
 		if authInfo.Exec != nil {
 			if !options.allowOIDCExec {
-				return errors.New("unsupported kubeconfig credential provider")
+				return nil, errors.Join(errors.New("unsupported kubeconfig credential provider"), cleanupRunner())
 			}
-			if err := rewriteVerifiedOIDCExec(authInfo.Exec, options.oidcExec, options.oidcHelper); err != nil {
-				return errors.New("unsupported or unsafe OIDC exec credential configuration")
+			if runner == nil {
+				var runnerErr error
+				runner, runnerErr = copyCurrentExecutableToPrivateRunner(options.oidcExec)
+				if runnerErr != nil {
+					return nil, errors.New("create private OIDC credential runner")
+				}
+			}
+			if err := rewriteVerifiedOIDCExec(authInfo.Exec, options.oidcExec, options.oidcHelper, runner.path); err != nil {
+				return nil, errors.Join(errors.New("unsupported or unsafe OIDC exec credential configuration"), cleanupRunner())
 			}
 		}
 		if authInfo.ClientCertificate != "" {
 			data, err := readKubeconfigReference(authInfo.ClientCertificate, false)
 			if err != nil {
-				return errors.New("load bounded kubeconfig client certificate")
+				return nil, errors.Join(errors.New("load bounded kubeconfig client certificate"), cleanupRunner())
 			}
 			if len(authInfo.ClientCertificateData) == 0 {
 				authInfo.ClientCertificateData = data
@@ -208,7 +248,7 @@ func snapshotKubeconfigReferences(config *clientcmdapi.Config, options kubeconfi
 		if authInfo.ClientKey != "" {
 			data, err := readKubeconfigReference(authInfo.ClientKey, true)
 			if err != nil {
-				return errors.New("load private kubeconfig client key")
+				return nil, errors.Join(errors.New("load private kubeconfig client key"), cleanupRunner())
 			}
 			if len(authInfo.ClientKeyData) == 0 {
 				authInfo.ClientKeyData = data
@@ -218,7 +258,7 @@ func snapshotKubeconfigReferences(config *clientcmdapi.Config, options kubeconfi
 		if authInfo.TokenFile != "" {
 			data, err := readKubeconfigReference(authInfo.TokenFile, true)
 			if err != nil {
-				return errors.New("load private kubeconfig token file")
+				return nil, errors.Join(errors.New("load private kubeconfig token file"), cleanupRunner())
 			}
 			if authInfo.Token == "" {
 				authInfo.Token = strings.TrimSpace(string(data))
@@ -226,7 +266,10 @@ func snapshotKubeconfigReferences(config *clientcmdapi.Config, options kubeconfi
 			authInfo.TokenFile = ""
 		}
 	}
-	return nil
+	if runner == nil {
+		return nil, nil
+	}
+	return cleanupRunner, nil
 }
 
 type oidcExecResolver struct {
@@ -234,6 +277,7 @@ type oidcExecResolver struct {
 	evalSymlinks func(string) (string, error)
 	currentUID   func() uint32
 	ownerUID     func(os.FileInfo) (uint32, bool)
+	executable   func() (string, error)
 	afterResolve func()
 }
 
@@ -243,6 +287,7 @@ func defaultOIDCExecResolver() oidcExecResolver {
 		evalSymlinks: filepath.EvalSymlinks,
 		currentUID:   func() uint32 { return uint32(os.Getuid()) }, //nolint:gosec // POSIX Getuid is nonnegative and UID-width bounded.
 		ownerUID:     fileOwnerUID,
+		executable:   os.Executable,
 	}
 }
 
@@ -260,11 +305,14 @@ func normalizeOIDCExecResolver(resolver oidcExecResolver) oidcExecResolver {
 	if resolver.ownerUID == nil {
 		resolver.ownerUID = defaults.ownerUID
 	}
+	if resolver.executable == nil {
+		resolver.executable = defaults.executable
+	}
 	return resolver
 }
 
 //nolint:cyclop,gocyclo // Every accepted exec field and filesystem property is an explicit security gate.
-func rewriteVerifiedOIDCExec(config *clientcmdapi.ExecConfig, resolver oidcExecResolver, explicitHelper string) error {
+func rewriteVerifiedOIDCExec(config *clientcmdapi.ExecConfig, resolver oidcExecResolver, explicitHelper, runnerPath string) error {
 	resolver = normalizeOIDCExecResolver(resolver)
 	if filepath.Base(config.Command) != "kubectl" || len(config.Args) < 2 || config.Args[0] != "oidc-login" || config.Args[1] != "get-token" {
 		return errors.New("invalid OIDC exec command")
@@ -303,37 +351,70 @@ func rewriteVerifiedOIDCExec(config *clientcmdapi.ExecConfig, resolver oidcExecR
 			return errors.New("validate resolved OIDC exec helper path")
 		}
 	}
-	info, err := inspectTrustedExecutable(resolved, resolver)
+	metadata, err := readVerifiedHelperMetadata(resolved, resolver, 128<<20)
 	if err != nil {
 		return err
 	}
 	if resolver.afterResolve != nil {
 		resolver.afterResolve()
 	}
-	verified, err := os.Lstat(resolved)
-	if err != nil || verified.Mode()&os.ModeSymlink != 0 || !os.SameFile(info, verified) {
+	verified, err := readVerifiedHelperMetadata(resolved, resolver, 128<<20)
+	if err != nil || metadata != verified {
 		return errors.New("OIDC exec helper changed during validation")
 	}
-	config.Command = resolved
-	config.Args = append([]string{"get-token"}, config.Args[2:]...)
+	config.Command = runnerPath
+	config.Args = append([]string{oidcRunnerMarker, metadata.path, metadata.sha256, metadata.device, metadata.inode, "get-token"}, config.Args[2:]...)
 	config.InstallHint = ""
 	config.PluginPolicy = clientcmdapi.PluginPolicy{
 		PolicyType: clientcmdapi.PluginPolicyAllowlist,
-		Allowlist:  []clientcmdapi.AllowlistEntry{{Command: resolved}},
+		Allowlist:  []clientcmdapi.AllowlistEntry{{Command: runnerPath}},
 	}
 	return nil
 }
 
-func inspectTrustedExecutable(path string, resolver oidcExecResolver) (os.FileInfo, error) {
-	leaf, err := os.Lstat(path)
-	if err != nil || leaf.Mode()&os.ModeSymlink != 0 || !leaf.Mode().IsRegular() || leaf.Mode().Perm()&0o111 == 0 || leaf.Mode().Perm()&0o022 != 0 {
-		return nil, errors.New("OIDC exec helper is not a trusted executable")
+type verifiedHelperMetadata struct {
+	path, sha256, device, inode string
+}
+
+//nolint:cyclop // Same-descriptor type, mode, ownership, identity, size, hash, and close checks are intentionally fail closed.
+func readVerifiedHelperMetadata(path string, resolver oidcExecResolver, maxBytes int64) (verifiedHelperMetadata, error) {
+	fd, err := openPathNoFollow(path, unix.O_RDONLY|unix.O_CLOEXEC, 0, nil)
+	if err != nil {
+		return verifiedHelperMetadata{}, errors.New("open verified OIDC exec helper")
 	}
-	uid, ok := resolver.ownerUID(leaf)
+	file := os.NewFile(uintptr(fd), path) //nolint:gosec // openPathNoFollow returned a valid descriptor.
+	if file == nil {
+		return verifiedHelperMetadata{}, closeDescriptorAfterError(fd, errors.New("open verified OIDC exec helper"))
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 || info.Mode().Perm()&0o022 != 0 || info.Size() > maxBytes {
+		return verifiedHelperMetadata{}, errors.Join(errors.New("OIDC exec helper is not a trusted bounded executable"), file.Close())
+	}
+	uid, ok := resolver.ownerUID(info)
 	if !ok || (uid != 0 && uid != resolver.currentUID()) {
-		return nil, errors.New("OIDC exec helper has untrusted ownership")
+		return verifiedHelperMetadata{}, errors.Join(errors.New("OIDC exec helper has untrusted ownership"), file.Close())
 	}
-	return leaf, nil
+	device, inode, ok := fileDeviceInode(info)
+	if !ok {
+		return verifiedHelperMetadata{}, errors.Join(errors.New("inspect OIDC exec helper identity"), file.Close())
+	}
+	hash := sha256.New()
+	written, copyErr := io.Copy(hash, io.LimitReader(file, maxBytes+1))
+	closeErr := file.Close()
+	if copyErr != nil || closeErr != nil || written > maxBytes {
+		return verifiedHelperMetadata{}, errors.Join(errors.New("hash bounded OIDC exec helper"), copyErr, closeErr)
+	}
+	return verifiedHelperMetadata{
+		path: path, sha256: hex.EncodeToString(hash.Sum(nil)), device: device, inode: inode,
+	}, nil
+}
+
+func fileDeviceInode(info os.FileInfo) (device, inode string, ok bool) {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return "", "", false
+	}
+	return strconv.FormatUint(uint64(stat.Dev), 10), strconv.FormatUint(uint64(stat.Ino), 10), true //nolint:gosec // Filesystem device and inode identifiers are nonnegative.
 }
 
 func validateTrustedExecutableParents(path string, resolver oidcExecResolver) error {
@@ -442,7 +523,7 @@ func validateOIDCArgumentValue(argument oidcArgument, resolver oidcExecResolver)
 		}
 	case "authentication-timeout-sec":
 		seconds, err := strconv.ParseUint(argument.value, 10, 32)
-		if err != nil || seconds == 0 {
+		if err != nil || seconds == 0 || seconds > 900 {
 			return errors.New("invalid OIDC authentication timeout")
 		}
 	case "skip-open-browser":
@@ -494,6 +575,334 @@ func validateOIDCTokenCachePath(path string, resolver oidcExecResolver) error {
 	}
 	if !privateAnchor {
 		return errors.New("OIDC token cache has no private user-owned ancestor")
+	}
+	return nil
+}
+
+type oidcRunnerLimits struct {
+	timeout            time.Duration
+	maxStdoutBytes     int64
+	maxStderrBytes     int64
+	maxExecutableBytes int64
+	tempDir            string
+}
+
+func defaultOIDCRunnerLimits() oidcRunnerLimits {
+	return oidcRunnerLimits{
+		timeout: 120 * time.Second, maxStdoutBytes: 1 << 20, maxStderrBytes: 64 << 10, maxExecutableBytes: 128 << 20,
+		tempDir: os.TempDir(),
+	}
+}
+
+func runOIDCRunnerProcess(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) < 2 || args[1] != oidcRunnerMarker {
+		return 1
+	}
+	return runOIDCRunnerMode(context.Background(), args[2:], stdin, stdout, stderr, defaultOIDCRunnerLimits())
+}
+
+func runOIDCRunnerMode(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, limits oidcRunnerLimits) int {
+	if err := executeOIDCRunner(ctx, args, stdin, stdout, limits); err != nil {
+		if _, writeErr := io.WriteString(stderr, oidcRunnerFailure); writeErr != nil {
+			return 1
+		}
+		return 1
+	}
+	return 0
+}
+
+//nolint:cyclop,gocyclo // Runner parsing, revalidation, bounded execution, and cleanup are one fail-closed boundary.
+func executeOIDCRunner(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, limits oidcRunnerLimits) (returnErr error) {
+	if limits.timeout <= 0 || limits.timeout > 120*time.Second || limits.maxStdoutBytes <= 0 || limits.maxStderrBytes <= 0 || limits.maxExecutableBytes <= 0 {
+		return errors.New("invalid OIDC runner limits")
+	}
+	if len(args) < 6 {
+		return errors.New("invalid OIDC runner arguments")
+	}
+	expected := verifiedHelperMetadata{path: args[0], sha256: args[1], device: args[2], inode: args[3]}
+	if !filepath.IsAbs(expected.path) || filepath.Clean(expected.path) != expected.path || !isLowerHexSHA256(expected.sha256) || !isCanonicalUint(expected.device) || !isCanonicalUint(expected.inode) {
+		return errors.New("invalid OIDC runner metadata")
+	}
+	helperArgs := args[4:]
+	if helperArgs[0] != "get-token" {
+		return errors.New("invalid OIDC runner helper command")
+	}
+	resolver := defaultOIDCExecResolver()
+	if err := validateTrustedExecutableParents(expected.path, resolver); err != nil {
+		return errors.New("unsafe OIDC runner helper parent")
+	}
+	if err := validateOIDCExecArguments(helperArgs[1:], resolver); err != nil {
+		return errors.New("unsafe OIDC runner helper arguments")
+	}
+	file, info, err := openRunnerHelper(expected, resolver, limits.maxExecutableBytes)
+	if err != nil {
+		return err
+	}
+	helperCopy, digest, err := copyOpenFileToPrivateExecutable(file, info.Size(), limits.maxExecutableBytes, "helper", limits.tempDir)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if cleanupErr := helperCopy.cleanup(); cleanupErr != nil {
+			returnErr = errors.Join(returnErr, errors.New("cleanup private OIDC helper copy"))
+		}
+	}()
+	if subtle.ConstantTimeCompare([]byte(digest), []byte(expected.sha256)) != 1 {
+		return errors.New("OIDC runner helper hash changed")
+	}
+	stdoutCapture := &boundedCapture{max: limits.maxStdoutBytes}
+	stderrCapture := &boundedDiscard{max: limits.maxStderrBytes}
+	waitDelay := limits.timeout / 10
+	if waitDelay > time.Second {
+		waitDelay = time.Second
+	}
+	if waitDelay <= 0 {
+		return errors.New("invalid OIDC runner wait delay")
+	}
+	execCtx, cancel := context.WithTimeout(ctx, limits.timeout-waitDelay)
+	defer cancel()
+	command := exec.CommandContext(execCtx, helperCopy.path, helperArgs...) //nolint:gosec // Command is a private same-byte copy; args passed an exact allowlist.
+	command.Stdin = stdin
+	command.Stdout = stdoutCapture
+	command.Stderr = stderrCapture
+	command.WaitDelay = waitDelay
+	if err := command.Run(); err != nil || stdoutCapture.overflow || stderrCapture.overflow || execCtx.Err() != nil {
+		return errors.New("bounded OIDC helper execution failed")
+	}
+	output := stdoutCapture.Bytes()
+	if err := validateExecCredentialOutput(output); err != nil {
+		return err
+	}
+	if _, err := stdout.Write(output); err != nil {
+		return errors.New("write bounded OIDC runner output")
+	}
+	return nil
+}
+
+//nolint:cyclop // Same-descriptor helper mode, ownership, identity, and size checks are intentionally fail closed.
+func openRunnerHelper(expected verifiedHelperMetadata, resolver oidcExecResolver, maxBytes int64) (*os.File, os.FileInfo, error) {
+	fd, err := openPathNoFollow(expected.path, unix.O_RDONLY|unix.O_CLOEXEC, 0, nil)
+	if err != nil {
+		return nil, nil, errors.New("open OIDC runner helper")
+	}
+	file := os.NewFile(uintptr(fd), expected.path) //nolint:gosec // openPathNoFollow returned a valid descriptor.
+	if file == nil {
+		return nil, nil, closeDescriptorAfterError(fd, errors.New("open OIDC runner helper"))
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 || info.Mode().Perm()&0o022 != 0 || info.Size() > maxBytes {
+		return nil, nil, errors.Join(errors.New("OIDC runner helper is unsafe"), file.Close())
+	}
+	uid, ok := resolver.ownerUID(info)
+	device, inode, identityOK := fileDeviceInode(info)
+	if !ok || (uid != 0 && uid != resolver.currentUID()) || !identityOK || device != expected.device || inode != expected.inode {
+		return nil, nil, errors.Join(errors.New("OIDC runner helper identity changed"), file.Close())
+	}
+	return file, info, nil
+}
+
+func isLowerHexSHA256(value string) bool {
+	if len(value) != sha256.Size*2 || strings.ToLower(value) != value {
+		return false
+	}
+	decoded, err := hex.DecodeString(value)
+	return err == nil && len(decoded) == sha256.Size
+}
+
+func isCanonicalUint(value string) bool {
+	parsed, err := strconv.ParseUint(value, 10, 64)
+	return err == nil && strconv.FormatUint(parsed, 10) == value
+}
+
+type execCredentialEnvelope struct {
+	APIVersion string                `json:"apiVersion"`
+	Kind       string                `json:"kind"`
+	Status     *execCredentialStatus `json:"status"`
+}
+
+type execCredentialStatus struct {
+	Token                 string `json:"token"`
+	ClientCertificateData string `json:"clientCertificateData"`
+	ClientKeyData         string `json:"clientKeyData"`
+}
+
+func validateExecCredentialOutput(output []byte) error {
+	var credential execCredentialEnvelope
+	if err := json.Unmarshal(output, &credential); err != nil {
+		return errors.New("malformed OIDC ExecCredential output")
+	}
+	if credential.Kind != "ExecCredential" || (credential.APIVersion != "client.authentication.k8s.io/v1" && credential.APIVersion != "client.authentication.k8s.io/v1beta1") || credential.Status == nil {
+		return errors.New("invalid OIDC ExecCredential output")
+	}
+	if credential.Status.Token == "" && (credential.Status.ClientCertificateData == "" || credential.Status.ClientKeyData == "") {
+		return errors.New("OIDC ExecCredential has no credential")
+	}
+	return nil
+}
+
+var errBoundedWriterOverflow = errors.New("bounded writer overflow")
+
+type boundedCapture struct {
+	buffer   bytes.Buffer
+	max      int64
+	overflow bool
+}
+
+func (writer *boundedCapture) Write(data []byte) (int, error) {
+	remaining := writer.max - int64(writer.buffer.Len())
+	if int64(len(data)) > remaining {
+		writer.overflow = true
+		if remaining > 0 {
+			if _, err := writer.buffer.Write(data[:remaining]); err != nil {
+				return 0, errors.New("buffer bounded OIDC helper output")
+			}
+		}
+		return 0, errBoundedWriterOverflow
+	}
+	written, err := writer.buffer.Write(data)
+	if err != nil {
+		return written, errors.New("buffer bounded OIDC helper output")
+	}
+	return written, nil
+}
+
+func (writer *boundedCapture) Bytes() []byte { return writer.buffer.Bytes() }
+
+type boundedDiscard struct {
+	written  int64
+	max      int64
+	overflow bool
+}
+
+func (writer *boundedDiscard) Write(data []byte) (int, error) {
+	if int64(len(data)) > writer.max-writer.written {
+		writer.overflow = true
+		return 0, errBoundedWriterOverflow
+	}
+	writer.written += int64(len(data))
+	return len(data), nil
+}
+
+type privateExecutable struct {
+	baseFD, dirFD  int
+	directoryLeaf  string
+	executableLeaf string
+	path           string
+	cleaned        bool
+}
+
+func copyCurrentExecutableToPrivateRunner(resolver oidcExecResolver) (*privateExecutable, error) {
+	resolver = normalizeOIDCExecResolver(resolver)
+	executable, err := resolver.executable()
+	if err != nil {
+		return nil, errors.New("locate current profiler executable")
+	}
+	executable, err = filepath.EvalSymlinks(executable)
+	if err != nil {
+		return nil, errors.New("resolve current profiler executable")
+	}
+	fd, err := openPathNoFollow(executable, unix.O_RDONLY|unix.O_CLOEXEC, 0, nil)
+	if err != nil {
+		return nil, errors.New("open current profiler executable")
+	}
+	file := os.NewFile(uintptr(fd), executable) //nolint:gosec // openPathNoFollow returned a valid descriptor.
+	if file == nil {
+		return nil, closeDescriptorAfterError(fd, errors.New("open current profiler executable"))
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maxRunnerExecutableBytes {
+		return nil, errors.Join(errors.New("current profiler executable is not bounded"), file.Close())
+	}
+	runner, _, err := copyOpenFileToPrivateExecutable(file, info.Size(), maxRunnerExecutableBytes, "runner", os.TempDir())
+	return runner, err
+}
+
+func copyOpenFileToPrivateExecutable(source *os.File, expectedSize, maxBytes int64, purpose, tempDir string) (*privateExecutable, string, error) {
+	artifact, destination, err := createPrivateExecutable(purpose, tempDir)
+	if err != nil {
+		return nil, "", errors.Join(err, source.Close())
+	}
+	hash := sha256.New()
+	written, copyErr := io.Copy(io.MultiWriter(destination, hash), io.LimitReader(source, maxBytes+1))
+	sourceCloseErr := source.Close()
+	syncErr := destination.Sync()
+	destinationCloseErr := destination.Close()
+	if copyErr != nil || sourceCloseErr != nil || syncErr != nil || destinationCloseErr != nil || written > maxBytes || written != expectedSize {
+		return nil, "", errors.Join(errors.New("copy bounded private executable"), artifact.cleanup())
+	}
+	return artifact, hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+func createPrivateExecutable(purpose, tempDir string) (*privateExecutable, *os.File, error) {
+	if tempDir == "" {
+		return nil, nil, errors.New("private executable temp directory is empty")
+	}
+	basePath := canonicalDarwinRootAlias(filepath.Clean(tempDir))
+	baseFD, err := openPathNoFollow(basePath, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0, nil)
+	if err != nil {
+		return nil, nil, errors.New("open private executable temp parent")
+	}
+	for range 16 {
+		var entropy [16]byte
+		if _, err := rand.Read(entropy[:]); err != nil {
+			return nil, nil, closeDescriptorAfterError(baseFD, errors.New("generate private executable name"))
+		}
+		directoryLeaf := ".vke-profiler-" + purpose + "-" + hex.EncodeToString(entropy[:])
+		if err := unix.Mkdirat(baseFD, directoryLeaf, 0o700); errors.Is(err, unix.EEXIST) {
+			continue
+		} else if err != nil {
+			return nil, nil, closeDescriptorAfterError(baseFD, errors.New("create private executable directory"))
+		}
+		dirFD, err := unix.Openat(baseFD, directoryLeaf, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+		if err != nil {
+			cleanupErr := unix.Unlinkat(baseFD, directoryLeaf, unix.AT_REMOVEDIR)
+			return nil, nil, errors.Join(
+				closeDescriptorAfterError(baseFD, errors.New("open private executable directory")),
+				fixedCleanupError(cleanupErr),
+			)
+		}
+		executableLeaf := "vke-profiler-" + purpose
+		fileFD, err := unix.Openat(dirFD, executableLeaf, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0o500)
+		if err != nil {
+			dirCloseErr := unix.Close(dirFD)
+			directoryErr := unix.Unlinkat(baseFD, directoryLeaf, unix.AT_REMOVEDIR)
+			return nil, nil, errors.Join(
+				closeDescriptorAfterError(baseFD, errors.New("create private executable copy")),
+				fixedCleanupError(dirCloseErr), fixedCleanupError(directoryErr),
+			)
+		}
+		path := filepath.Join(basePath, directoryLeaf, executableLeaf)
+		artifact := &privateExecutable{baseFD: baseFD, dirFD: dirFD, directoryLeaf: directoryLeaf, executableLeaf: executableLeaf, path: path}
+		file := os.NewFile(uintptr(fileFD), path) //nolint:gosec // Openat returned a valid descriptor.
+		if file == nil {
+			return nil, nil, errors.Join(
+				errors.New("open private executable copy"),
+				fixedCleanupError(unix.Close(fileFD)), artifact.cleanup(),
+			)
+		}
+		return artifact, file, nil
+	}
+	return nil, nil, closeDescriptorAfterError(baseFD, errors.New("allocate private executable directory"))
+}
+
+func fixedCleanupError(err error) error {
+	if err == nil {
+		return nil
+	}
+	return errors.New("cleanup private executable")
+}
+
+func (artifact *privateExecutable) cleanup() error {
+	if artifact == nil || artifact.cleaned {
+		return nil
+	}
+	artifact.cleaned = true
+	unlinkErr := unix.Unlinkat(artifact.dirFD, artifact.executableLeaf, 0)
+	dirCloseErr := unix.Close(artifact.dirFD)
+	directoryErr := unix.Unlinkat(artifact.baseFD, artifact.directoryLeaf, unix.AT_REMOVEDIR)
+	baseCloseErr := unix.Close(artifact.baseFD)
+	if unlinkErr != nil || dirCloseErr != nil || directoryErr != nil || baseCloseErr != nil {
+		return errors.New("cleanup private executable")
 	}
 	return nil
 }

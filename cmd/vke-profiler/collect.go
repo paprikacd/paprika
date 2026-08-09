@@ -67,7 +67,7 @@ func newCollectCommand(deps commandDeps) *cobra.Command {
 }
 
 //nolint:cyclop // The collection trust boundary keeps validation, same-inode opening, and cleanup explicit.
-func runCollect(command *cobra.Command, deps commandDeps, options *collectOptions) error {
+func runCollect(command *cobra.Command, deps commandDeps, options *collectOptions) (returnErr error) {
 	if options.oidcHelper != "" && !options.allowOIDCExec {
 		return errors.New("--oidc-helper requires --allow-oidc-exec")
 	}
@@ -83,13 +83,16 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 	if err != nil {
 		return err
 	}
-	config, err := loadRESTConfigWithOptions(options.kubeconfig, options.context, kubeconfigLoadOptions{
+	config, runnerCleanup, err := loadRESTConfigWithRunner(options.kubeconfig, options.context, kubeconfigLoadOptions{
 		allowOIDCExec: options.allowOIDCExec,
 		oidcHelper:    options.oidcHelper,
 		oidcExec:      deps.OIDCExec,
 	})
 	if err != nil {
 		return err
+	}
+	if runnerCleanup != nil {
+		defer func() { returnErr = errors.Join(returnErr, runnerCleanup()) }()
 	}
 	collector, err := deps.NewCollector(config)
 	if err != nil {
@@ -119,7 +122,7 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 	if state.nextSlot.After(state.header.CollectionEndsAt) {
 		return errors.Join(writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, 0), writer.Close())
 	}
-	returnErr := collectSlots(command.Context(), command, deps, collector, writer, &state, operationStarted, outputPath)
+	returnErr = collectSlots(command.Context(), command, deps, collector, writer, &state, operationStarted, outputPath)
 	if returnErr != nil && !options.resume {
 		returnErr = errors.Join(returnErr, writer.DiscardIfEmpty())
 	}

@@ -37,8 +37,13 @@ kubeconfig, missing Metrics API, or denied list is a stop condition.
 
 Kubeconfig exec credentials are rejected by default. For the reviewed int128
 kubelogin configuration only, `--allow-oidc-exec` explicitly authorizes the
-profiler to resolve and verify the local `kubectl-oidc_login` executable, then
-invoke that canonical executable directly. The profiler rejects auth-provider
+profiler to resolve and verify the local `kubectl-oidc_login` executable. The
+profiler gives client-go a private mode-`0500` copy of its own internal
+credential runner, not the helper path. On every authentication invocation,
+that runner revalidates the reviewed helper's path, ownership, mode, inode,
+SHA-256, and allowlisted arguments; copies the exact descriptor-opened helper
+bytes into a fresh private mode-`0500` location; and executes only that copy.
+The profiler rejects auth-provider
 plugins, arbitrary exec commands, unknown kubelogin flags, environment
 injection, non-loopback listeners, insecure issuers, unsafe token-cache paths,
 and untrusted executable paths. This opt-in does not authorize any Kubernetes
@@ -46,6 +51,15 @@ write. Because the upstream exec-plugin interface passes arguments to a local
 process, an OIDC client secret stored in kubeconfig arguments may be visible to
 other processes running as the same operating-system user. Use a dedicated
 operator account and follow the credential issuer's rotation policy.
+
+The internal runner applies an effective 120-second deadline even when the
+reviewed kubeconfig's `authentication-timeout-sec` is higher (values above 900
+or zero are rejected). It accepts at most 1 MiB of helper stdout and 64 KiB of
+helper stderr, validates stdout as one v1 or v1beta1 `ExecCredential`, never
+forwards helper stderr, and reports only a fixed error on failure. Warm the
+reviewed helper's private token cache during the operator preflight and stop if
+interactive login or token refresh cannot finish inside this bound; a 24-hour
+collection must not depend on an open browser or a long-running login prompt.
 
 Prefer an exact reviewed helper copy over PATH lookup. Every parent directory
 of both the selected path and executable must be owned by the current user or
@@ -67,8 +81,9 @@ printf '%s  %s\n' "$EXPECTED_OIDC_HELPER_SHA256" "$OIDC_HELPER_PATH" | shasum -a
 ```
 
 `--oidc-helper` is valid only together with `--allow-oidc-exec`. It bypasses
-PATH lookup and executes only that validated, clean, absolute, non-symlink
-path.
+PATH lookup and selects only that validated, clean, absolute, non-symlink path;
+the internal runner still executes a fresh private same-byte copy rather than
+the selected pathname.
 
 Example placeholders below must be replaced deliberately; never paste bearer
 tokens or kubeconfig contents into a terminal transcript:
