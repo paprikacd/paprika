@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -47,10 +48,30 @@ func TestProfilerE2E(t *testing.T) {
 	require.NoError(t, err)
 	directory := t.TempDir()
 	binary := filepath.Join(directory, "vke-profiler")
-	build := exec.Command("go", "build", "-tags=vke_profiler_e2e", "-o", binary, "./cmd/vke-profiler")
+	build := exec.CommandContext(t.Context(), "go", "build", "-tags=vke_profiler_e2e", "-o", binary, "./cmd/vke-profiler") //nolint:gosec // The test invokes the fixed Go tool with a temp-dir output.
 	build.Dir = repositoryRoot
 	buildOutput, err := build.CombinedOutput()
 	require.NoError(t, err, "tagged build failed:\n%s", buildOutput)
+	marker := filepath.Join(directory, "credential-helper-ran")
+	helper := filepath.Join(directory, "credential-helper")
+	require.NoError(t, os.WriteFile(helper, []byte("#!/bin/sh\nprintf ran > '"+marker+"'\n"), 0o700)) //nolint:gosec // Executable permission proves the rejected helper is never launched.
+	for _, rejected := range []struct {
+		name, auth string
+	}{
+		{name: "exec", auth: "    exec:\n      apiVersion: client.authentication.k8s.io/v1\n      command: " + helper + "\n      interactiveMode: Never\n      env:\n      - name: EXEC_FIXTURE_SECRET\n        value: exec-fixture-secret\n"},
+		{name: "auth-provider", auth: "    auth-provider:\n      name: oidc\n      config:\n        id-token: provider-fixture-secret\n"},
+	} {
+		path := filepath.Join(directory, rejected.name+"-kubeconfig")
+		document := "apiVersion: v1\nkind: Config\ncurrent-context: operator\nclusters:\n- name: cluster\n  cluster:\n    server: " + server.URL + "\ncontexts:\n- name: operator\n  context:\n    cluster: cluster\n    user: operator\nusers:\n- name: operator\n  user:\n" + rejected.auth
+		require.NoError(t, os.WriteFile(path, []byte(document), 0o600))
+		rejectedOutput := filepath.Join(directory, rejected.name+"-inventory.md")
+		captured, rejectedErr := runProfiler(t.Context(), binary, "inventory", "--kubeconfig", path, "--context", "operator", "--output", rejectedOutput)
+		require.Error(t, rejectedErr)
+		require.NotContains(t, captured, "exec-fixture-secret")
+		require.NotContains(t, captured, "provider-fixture-secret")
+		require.NoFileExists(t, rejectedOutput)
+		require.NoFileExists(t, marker)
+	}
 
 	kubeconfig := writeTestKubeconfig(t, directory, "operator", server.URL, e2eFixtureSecret)
 	policy := writeProfilePolicy(t, directory)
@@ -60,7 +81,7 @@ func TestProfilerE2E(t *testing.T) {
 	roundtripInventory := filepath.Join(directory, "roundtrip-inventory.md")
 	allOutput := strings.Builder{}
 
-	output, err := runProfiler(binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", inventory, "--policy", policy)
+	output, err := runProfiler(t.Context(), binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", inventory, "--policy", policy)
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
 
@@ -68,14 +89,14 @@ func TestProfilerE2E(t *testing.T) {
 	state.paginate = false
 	state.failMetricsAt = state.metricsStarts + 2
 	state.mu.Unlock()
-	output, err = runProfiler(binary, "collect", "--kubeconfig", kubeconfig, "--context", "operator", "--output", evidence, "--duration", "24h", "--interval", "5m")
+	output, err = runProfiler(t.Context(), binary, "collect", "--kubeconfig", kubeconfig, "--context", "operator", "--output", evidence, "--duration", "24h", "--interval", "5m")
 	allOutput.WriteString(output)
 	require.Error(t, err, "the injected whole-list interruption must stop the first collection")
 	first, readErr := vkeprofile.ReadSamples(evidence)
 	require.NoError(t, readErr)
 	require.Len(t, first, 1)
 
-	output, err = runProfiler(binary, "collect", "--kubeconfig", kubeconfig, "--context", "operator", "--output", evidence, "--duration", "24h", "--interval", "5m", "--resume")
+	output, err = runProfiler(t.Context(), binary, "collect", "--kubeconfig", kubeconfig, "--context", "operator", "--output", evidence, "--duration", "24h", "--interval", "5m", "--resume")
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
 	samples, readErr := vkeprofile.ReadSamples(evidence)
@@ -89,7 +110,7 @@ func TestProfilerE2E(t *testing.T) {
 		seen[key] = struct{}{}
 	}
 
-	output, err = runProfiler(binary, "validate", "--input", evidence, "--policy", policy, "--output", "json")
+	output, err = runProfiler(t.Context(), binary, "validate", "--input", evidence, "--policy", policy, "--output", "json")
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
 	var validation validationStatus
@@ -98,7 +119,7 @@ func TestProfilerE2E(t *testing.T) {
 	require.Equal(t, 289, validation.SampleCount)
 	require.Equal(t, 289, validation.ExpectedCount)
 
-	output, err = runProfiler(binary, "report", "--input", evidence, "--policy", policy, "--window", latestCompleteWindow, "--output", report)
+	output, err = runProfiler(t.Context(), binary, "report", "--input", evidence, "--policy", policy, "--window", latestCompleteWindow, "--output", report)
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
 	golden, err := os.ReadFile(report) //nolint:gosec // The test reads its own private output.
@@ -110,16 +131,27 @@ func TestProfilerE2E(t *testing.T) {
 	require.Contains(t, string(golden), `omega\-workers`)
 	require.Contains(t, string(golden), `greenveil\-search`)
 	secondReport := filepath.Join(directory, "report-second.md")
-	output, err = runProfiler(binary, "report", "--input", evidence, "--policy", policy, "--window", latestCompleteWindow, "--output", secondReport)
+	output, err = runProfiler(t.Context(), binary, "report", "--input", evidence, "--policy", policy, "--window", latestCompleteWindow, "--output", secondReport)
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
 	second, err := os.ReadFile(secondReport) //nolint:gosec // The test reads its own private output.
 	require.NoError(t, err)
 	require.Equal(t, golden, second, "report output must be deterministic")
 
-	output, err = runProfiler(binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", roundtripInventory, "--policy", policy, "--compare-matrix", report)
+	output, err = runProfiler(t.Context(), binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", roundtripInventory, "--policy", policy, "--compare-matrix", report)
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
+	for _, path := range []string{inventory, evidence, report, secondReport, roundtripInventory} {
+		info, statErr := os.Stat(path)
+		require.NoError(t, statErr)
+		require.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "%s must remain private", filepath.Base(path))
+	}
+	entries, err := os.ReadDir(directory)
+	require.NoError(t, err)
+	for _, entry := range entries {
+		require.False(t, strings.HasPrefix(entry.Name(), ".vke-profiler-output-"), "transactional output temp leaked: %s", entry.Name())
+		require.False(t, strings.HasPrefix(entry.Name(), ".vke-profiler-sample-"), "sample temp leaked: %s", entry.Name())
+	}
 
 	require.NotContains(t, allOutput.String(), e2eFixtureSecret)
 	state.mu.Lock()
@@ -148,8 +180,19 @@ func TestProfilerE2E(t *testing.T) {
 	}
 }
 
-func runProfiler(binary string, args ...string) (string, error) {
-	command := exec.Command(binary, args...)
+func TestFixtureClockAdvancesActualTimeWhenTickerWakes(t *testing.T) {
+	start := time.Date(2026, time.August, 1, 0, 0, 0, 0, time.UTC)
+	clock := &fixtureClock{start: start}
+	ticker := clock.NewTicker(5 * time.Minute)
+	defer ticker.Stop()
+	<-ticker.C()
+	require.Equal(t, start.Add(5*time.Minute), clock.Now())
+	<-ticker.C()
+	require.Equal(t, start.Add(10*time.Minute), clock.Now())
+}
+
+func runProfiler(ctx context.Context, binary string, args ...string) (string, error) {
+	command := exec.CommandContext(ctx, binary, args...) //nolint:gosec // Binary is built by this test into its private temporary directory.
 	output, err := command.CombinedOutput()
 	return string(output), err
 }
