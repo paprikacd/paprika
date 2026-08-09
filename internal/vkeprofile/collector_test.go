@@ -2,7 +2,12 @@ package vkeprofile
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"sort"
 	"testing"
 	"time"
 
@@ -14,6 +19,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	metricsv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
+	"k8s.io/utils/clock"
 	clocktesting "k8s.io/utils/clock/testing"
 )
 
@@ -94,6 +100,78 @@ func TestControllerInventoryUnknownOwnersAndCanonicalDigest(t *testing.T) {
 	require.Contains(t, got.WarningCodes, "owner_resolution_mixed_templates")
 }
 
+func TestControllerInventoryEveryPodJoinsExactlyOneObservation(t *testing.T) {
+	t.Parallel()
+	controller := true
+	owner := func(apiVersion, kind, name, uid string) metav1.OwnerReference {
+		return metav1.OwnerReference{APIVersion: apiVersion, Kind: kind, Name: name, UID: types.UID(uid), Controller: &controller}
+	}
+	template := func(cpu string) corev1.PodTemplateSpec {
+		return corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Resources: requests(cpu, "64Mi")}}}}
+	}
+	pod := func(name, uid string, ready bool, owners ...metav1.OwnerReference) corev1.Pod {
+		status := corev1.ConditionFalse
+		if ready {
+			status = corev1.ConditionTrue
+		}
+		return corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: name, UID: types.UID(uid), OwnerReferences: owners}, Spec: template("999m").Spec, Status: corev1.PodStatus{Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: status}}}}
+	}
+	one := int32(1)
+	tests := []struct {
+		name        string
+		pods        []corev1.Pod
+		deployments []appsv1.Deployment
+		replicaSets []appsv1.ReplicaSet
+		jobs        []batchv1.Job
+		want        WorkloadRef
+		wantDesired int32
+		wantReady   int32
+		wantCPU     int64
+	}{
+		{name: "missing immediate ReplicaSet", pods: []corev1.Pod{pod("api-old", "p1", true, owner("apps/v1", "ReplicaSet", "missing", "missing"))}, want: workloadRef("apps", "ReplicaSet", "missing"), wantDesired: 1, wantReady: 1, wantCPU: 999},
+		{name: "missing immediate Job", pods: []corev1.Pod{pod("job-old", "p1", false, owner("batch/v1", "Job", "missing", "missing"))}, want: workloadRef("apps", "Job", "missing"), wantDesired: 1, wantReady: 0, wantCPU: 999},
+		{name: "ambiguous owners fall back to Pod", pods: []corev1.Pod{pod("ambiguous", "p1", true, owner("apps/v1", "ReplicaSet", "a", "a"), owner("batch/v1", "Job", "b", "b"))}, want: workloadRef("apps", "Pod", "ambiguous"), wantDesired: 1, wantReady: 1, wantCPU: 999},
+		{name: "unsupported reference falls back to Pod", pods: []corev1.Pod{pod("spoofed", "p1", true, owner("evil/v1", "ReplicaSet", "a", "a"))}, want: workloadRef("apps", "Pod", "spoofed"), wantDesired: 1, wantReady: 1, wantCPU: 999},
+		{name: "stale direct owner falls back to Pod", pods: []corev1.Pod{pod("stale", "p1", true, owner("apps/v1", "Deployment", "api", "old"))}, deployments: []appsv1.Deployment{{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api", UID: "new"}, Spec: appsv1.DeploymentSpec{Template: template("100m")}}}, want: workloadRef("apps", "Pod", "stale"), wantDesired: 1, wantReady: 1, wantCPU: 999},
+		{name: "missing top parent uses intermediate template", pods: []corev1.Pod{pod("api-rs-1", "p1", true, owner("apps/v1", "ReplicaSet", "api-rs", "rs"))}, replicaSets: []appsv1.ReplicaSet{{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-rs", UID: "rs", OwnerReferences: []metav1.OwnerReference{owner("apps/v1", "Deployment", "gone", "gone")}}, Spec: appsv1.ReplicaSetSpec{Replicas: &one, Template: template("100m")}}}, want: workloadRef("apps", "ReplicaSet", "api-rs"), wantDesired: 1, wantReady: 0, wantCPU: 100},
+		{name: "missing CronJob parent uses Job template", pods: []corev1.Pod{pod("backup-1", "p1", true, owner("batch/v1", "Job", "backup", "job"))}, jobs: []batchv1.Job{{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "backup", UID: "job", OwnerReferences: []metav1.OwnerReference{owner("batch/v1", "CronJob", "gone", "gone")}}, Spec: batchv1.JobSpec{Parallelism: &one, Template: template("100m")}}}, want: workloadRef("apps", "Job", "backup"), wantDesired: 1, wantReady: 0, wantCPU: 100},
+		{name: "unknown owner aggregates desired and ready", pods: []corev1.Pod{pod("widget-a", "p1", true, owner("example/v1", "Widget", "widget", "widget")), pod("widget-b", "p2", false, owner("example/v1", "Widget", "widget", "widget"))}, want: workloadRef("apps", "Widget", "widget"), wantDesired: 2, wantReady: 1, wantCPU: 999},
+		{name: "exact Deployment join does not duplicate observation", pods: []corev1.Pod{pod("api-rs-1", "p1", true, owner("apps/v1", "ReplicaSet", "api-rs", "rs"))}, deployments: []appsv1.Deployment{{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api", UID: "dep"}, Spec: appsv1.DeploymentSpec{Replicas: &one, Template: template("100m")}}}, replicaSets: []appsv1.ReplicaSet{{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-rs", UID: "rs", OwnerReferences: []metav1.OwnerReference{owner("apps/v1", "Deployment", "api", "dep")}}, Spec: appsv1.ReplicaSetSpec{Replicas: &one, Template: template("100m")}}}, want: workloadRef("apps", "Deployment", "api"), wantDesired: 1, wantReady: 0, wantCPU: 100},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			inventory := ProjectControllerInventory(tt.pods, tt.deployments, nil, nil, tt.replicaSets, tt.jobs, nil)
+			counts := make(map[WorkloadRef]int)
+			var joined ControllerObservation
+			for _, observation := range inventory.Controllers {
+				counts[observation.Workload]++
+				if observation.Workload == tt.want {
+					joined = observation
+				}
+			}
+			for _, candidate := range tt.pods {
+				ref, found := inventory.PodWorkloads[types.NamespacedName{Namespace: candidate.Namespace, Name: candidate.Name}]
+				require.True(t, found)
+				require.Equal(t, 1, counts[ref], "Pod %s must join exactly one controller observation", candidate.Name)
+			}
+			require.Equal(t, tt.wantDesired, joined.Desired)
+			require.Equal(t, tt.wantReady, joined.Ready)
+			require.Equal(t, tt.wantCPU, *joined.Containers[0].Requests.MilliCPU)
+		})
+	}
+}
+
+func TestControllerInventoryDeploymentDefaultsToOneReplica(t *testing.T) {
+	t.Parallel()
+	inventory := ProjectControllerInventory(nil, []appsv1.Deployment{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "defaulted"},
+		Spec:       appsv1.DeploymentSpec{Replicas: nil, Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}}}},
+	}}, nil, nil, nil, nil, nil)
+	require.Len(t, inventory.Controllers, 1)
+	require.Equal(t, int32(1), inventory.Controllers[0].Desired)
+}
+
 func TestTopologyProjectionRetainsOnlyReferencedKeys(t *testing.T) {
 	t.Parallel()
 	podSpec := corev1.PodSpec{
@@ -116,6 +194,175 @@ func TestTopologyProjectionRetainsOnlyReferencedKeys(t *testing.T) {
 	observation := projectNode(&node, map[string]struct{}{"zone": {}, "region": {}})
 	require.Equal(t, map[string]string{"kubernetes.io/hostname": "node-a", "region": "mel", "zone": "a"}, observation.Topology)
 	require.Equal(t, "core", observation.Pool)
+}
+
+func TestCollectorTopologyIncludesControllerTemplatesWithoutPods(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	reader.pods["apps"].Items = nil
+	reader.metrics["apps"].Items = nil
+	zero := int32(0)
+	reader.deployments["apps"].Items = []appsv1.Deployment{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "scaled-zero"},
+		Spec:       appsv1.DeploymentSpec{Replicas: &zero, Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}, NodeSelector: map[string]string{"deployment-zone": "a"}}}},
+	}}
+	reader.cronJobs["apps"].Items = []batchv1.CronJob{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "inactive"},
+		Spec:       batchv1.CronJobSpec{Suspend: boolPtr(true), JobTemplate: batchv1.JobTemplateSpec{Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "job"}}, NodeSelector: map[string]string{"cron-rack": "r1"}}}}}},
+	}}
+	reader.jobs["apps"].Items = []batchv1.Job{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "retained-without-pods"},
+		Spec:       batchv1.JobSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "job"}}, NodeSelector: map[string]string{"job-region": "mel"}}}},
+	}}
+	reader.statefulSets["apps"].Items = []appsv1.StatefulSet{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "controller-only"},
+		Spec:       appsv1.StatefulSetSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "db"}}, TopologySpreadConstraints: []corev1.TopologySpreadConstraint{{TopologyKey: "stateful-host"}}}}},
+	}}
+	reader.nodes.Items[0].Labels = map[string]string{
+		nodePoolLabel: "core", hostnameLabel: "node-a", "deployment-zone": "a", "cron-rack": "r1", "job-region": "mel", "stateful-host": "h1", "unrelated": "must-not-leak",
+	}
+
+	sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), []string{"apps"})
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{
+		hostnameLabel: "node-a", "deployment-zone": "a", "cron-rack": "r1", "job-region": "mel", "stateful-host": "h1",
+	}, sample.Nodes[0].Topology)
+	require.NotContains(t, sample.Nodes[0].Topology, "unrelated")
+}
+
+func TestSchedulingVolumesAreCanonicalAndConservative(t *testing.T) {
+	t.Parallel()
+	persistent := []struct {
+		name   string
+		source corev1.VolumeSource
+	}{
+		{"pvc", corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "data"}}},
+		{"ephemeral", corev1.VolumeSource{Ephemeral: &corev1.EphemeralVolumeSource{}}},
+		{"csi", corev1.VolumeSource{CSI: &corev1.CSIVolumeSource{Driver: "disk.csi.example"}}},
+		{"hostPath", corev1.VolumeSource{HostPath: &corev1.HostPathVolumeSource{Path: "/var/lib/data"}}},
+		{"gcePersistentDisk", corev1.VolumeSource{GCEPersistentDisk: &corev1.GCEPersistentDiskVolumeSource{PDName: "disk"}}},
+		{"awsElasticBlockStore", corev1.VolumeSource{AWSElasticBlockStore: &corev1.AWSElasticBlockStoreVolumeSource{VolumeID: "vol"}}},
+		{"nfs", corev1.VolumeSource{NFS: &corev1.NFSVolumeSource{Server: "nfs", Path: "/data"}}},
+		{"iscsi", corev1.VolumeSource{ISCSI: &corev1.ISCSIVolumeSource{TargetPortal: "portal", IQN: "iqn", Lun: 1}}},
+		{"glusterfs", corev1.VolumeSource{Glusterfs: &corev1.GlusterfsVolumeSource{EndpointsName: "gluster", Path: "data"}}},
+		{"rbd", corev1.VolumeSource{RBD: &corev1.RBDVolumeSource{RBDImage: "image"}}},
+		{"flexVolume", corev1.VolumeSource{FlexVolume: &corev1.FlexVolumeSource{Driver: "driver"}}},
+		{"cinder", corev1.VolumeSource{Cinder: &corev1.CinderVolumeSource{VolumeID: "volume"}}},
+		{"cephfs", corev1.VolumeSource{CephFS: &corev1.CephFSVolumeSource{Path: "/ceph"}}},
+		{"flocker", corev1.VolumeSource{Flocker: &corev1.FlockerVolumeSource{DatasetName: "dataset"}}},
+		{"fc", corev1.VolumeSource{FC: &corev1.FCVolumeSource{WWIDs: []string{"b", "a"}}}},
+		{"azureFile", corev1.VolumeSource{AzureFile: &corev1.AzureFileVolumeSource{ShareName: "share", SecretName: "must-not-be-canonicalized"}}},
+		{"vsphere", corev1.VolumeSource{VsphereVolume: &corev1.VsphereVirtualDiskVolumeSource{VolumePath: "disk.vmdk"}}},
+		{"quobyte", corev1.VolumeSource{Quobyte: &corev1.QuobyteVolumeSource{Registry: "registry", Volume: "volume"}}},
+		{"azureDisk", corev1.VolumeSource{AzureDisk: &corev1.AzureDiskVolumeSource{DataDiskURI: "uri", DiskName: "disk"}}},
+		{"photon", corev1.VolumeSource{PhotonPersistentDisk: &corev1.PhotonPersistentDiskVolumeSource{PdID: "pd"}}},
+		{"portworx", corev1.VolumeSource{PortworxVolume: &corev1.PortworxVolumeSource{VolumeID: "volume"}}},
+		{"scaleio", corev1.VolumeSource{ScaleIO: &corev1.ScaleIOVolumeSource{VolumeName: "volume"}}},
+		{"storageos", corev1.VolumeSource{StorageOS: &corev1.StorageOSVolumeSource{VolumeName: "volume", VolumeNamespace: "storage"}}},
+	}
+	base := corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}}
+	baseDigest := templateDigest(&base)
+	for _, tt := range persistent {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			spec := *base.DeepCopy()
+			spec.Volumes = []corev1.Volume{{Name: "data", VolumeSource: tt.source}}
+			digest := templateDigest(&spec)
+			require.NotEqual(t, baseDigest, digest)
+			require.True(t, projectScheduling(&spec).HasPersistentVolume)
+		})
+	}
+	irrelevant := []corev1.VolumeSource{
+		{EmptyDir: &corev1.EmptyDirVolumeSource{}}, {ConfigMap: &corev1.ConfigMapVolumeSource{}},
+		{Secret: &corev1.SecretVolumeSource{SecretName: "secret"}}, {Projected: &corev1.ProjectedVolumeSource{}},
+		{DownwardAPI: &corev1.DownwardAPIVolumeSource{}},
+	}
+	for index, source := range irrelevant {
+		spec := *base.DeepCopy()
+		spec.Volumes = []corev1.Volume{{Name: "irrelevant", VolumeSource: source}}
+		require.Equal(t, baseDigest, templateDigest(&spec), "irrelevant volume %d", index)
+		require.False(t, projectScheduling(&spec).HasPersistentVolume)
+	}
+	first := *base.DeepCopy()
+	first.Volumes = []corev1.Volume{{Name: "data", VolumeSource: persistent[0].source}, {Name: "disk", VolumeSource: persistent[2].source}}
+	second := *base.DeepCopy()
+	second.Volumes = []corev1.Volume{{Name: "disk", VolumeSource: persistent[2].source}, {Name: "data", VolumeSource: persistent[0].source}}
+	require.Equal(t, templateDigest(&first), templateDigest(&second), "volume declaration order is not semantically relevant")
+}
+
+func TestTemplateDigestSchedulingSensitivityAndCanonicalInvariance(t *testing.T) {
+	t.Parallel()
+	always := corev1.ContainerRestartPolicyAlways
+	base := corev1.PodSpec{
+		Containers:                []corev1.Container{{Name: "b", Resources: requests("20m", "20Mi")}, {Name: "a", Resources: requests("10m", "10Mi")}},
+		InitContainers:            []corev1.Container{{Name: "first", Resources: requests("1m", "1Mi")}, {Name: "sidecar", RestartPolicy: &always, Resources: requests("2m", "2Mi")}},
+		Resources:                 &corev1.ResourceRequirements{Requests: list("100m", "100Mi")},
+		NodeSelector:              map[string]string{"zone": "a", "disk": "ssd"},
+		Tolerations:               []corev1.Toleration{{Key: "b", Operator: corev1.TolerationOpExists}, {Key: "a", Value: "one"}},
+		TopologySpreadConstraints: []corev1.TopologySpreadConstraint{{TopologyKey: "zone", MaxSkew: 1, WhenUnsatisfiable: corev1.DoNotSchedule}, {TopologyKey: hostnameLabel, MaxSkew: 2, WhenUnsatisfiable: corev1.ScheduleAnyway}},
+		Affinity: &corev1.Affinity{
+			NodeAffinity: &corev1.NodeAffinity{
+				RequiredDuringSchedulingIgnoredDuringExecution: &corev1.NodeSelector{NodeSelectorTerms: []corev1.NodeSelectorTerm{
+					{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "zone", Operator: corev1.NodeSelectorOpIn, Values: []string{"b", "a"}}, {Key: "disk", Operator: corev1.NodeSelectorOpExists}}},
+					{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "gpu", Operator: corev1.NodeSelectorOpDoesNotExist}}},
+				}},
+				PreferredDuringSchedulingIgnoredDuringExecution: []corev1.PreferredSchedulingTerm{{Weight: 2, Preference: corev1.NodeSelectorTerm{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "preferred-b", Operator: corev1.NodeSelectorOpExists}}}}, {Weight: 1, Preference: corev1.NodeSelectorTerm{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "preferred-a", Operator: corev1.NodeSelectorOpExists}}}}},
+			},
+			PodAffinity:     &corev1.PodAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{TopologyKey: "rack"}, {TopologyKey: "building"}}, PreferredDuringSchedulingIgnoredDuringExecution: []corev1.WeightedPodAffinityTerm{{Weight: 1, PodAffinityTerm: corev1.PodAffinityTerm{TopologyKey: "region"}}, {Weight: 2, PodAffinityTerm: corev1.PodAffinityTerm{TopologyKey: "campus"}}}},
+			PodAntiAffinity: &corev1.PodAntiAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{TopologyKey: hostnameLabel}, {TopologyKey: "failure-domain"}}, PreferredDuringSchedulingIgnoredDuringExecution: []corev1.WeightedPodAffinityTerm{{Weight: 2, PodAffinityTerm: corev1.PodAffinityTerm{TopologyKey: "zone"}}, {Weight: 1, PodAffinityTerm: corev1.PodAffinityTerm{TopologyKey: "region"}}}},
+		},
+		Volumes: []corev1.Volume{{Name: "data", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "data"}}}},
+	}
+	digest := templateDigest(&base)
+
+	reordered := *base.DeepCopy()
+	reordered.Containers[0], reordered.Containers[1] = reordered.Containers[1], reordered.Containers[0]
+	reordered.Tolerations[0], reordered.Tolerations[1] = reordered.Tolerations[1], reordered.Tolerations[0]
+	reordered.TopologySpreadConstraints[0], reordered.TopologySpreadConstraints[1] = reordered.TopologySpreadConstraints[1], reordered.TopologySpreadConstraints[0]
+	reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0], reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1] = reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1], reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0]
+	reordered.Affinity.NodeAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0], reordered.Affinity.NodeAffinity.PreferredDuringSchedulingIgnoredDuringExecution[1] = reordered.Affinity.NodeAffinity.PreferredDuringSchedulingIgnoredDuringExecution[1], reordered.Affinity.NodeAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0]
+	reordered.Affinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution[0], reordered.Affinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution[1] = reordered.Affinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution[1], reordered.Affinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution[0]
+	reordered.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0], reordered.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution[1] = reordered.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution[1], reordered.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0]
+	reordered.Affinity.PodAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution[0], reordered.Affinity.PodAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution[1] = reordered.Affinity.PodAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution[1], reordered.Affinity.PodAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution[0]
+	reordered.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0], reordered.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution[1] = reordered.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution[1], reordered.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0]
+	require.Equal(t, digest, templateDigest(&reordered), "unordered scheduling declarations must hash canonically")
+
+	sensitivities := map[string]func(*corev1.PodSpec){
+		"init restart policy": func(spec *corev1.PodSpec) { spec.InitContainers[1].RestartPolicy = nil },
+		"init semantic order": func(spec *corev1.PodSpec) {
+			spec.InitContainers[0], spec.InitContainers[1] = spec.InitContainers[1], spec.InitContainers[0]
+		},
+		"pod resources": func(spec *corev1.PodSpec) { spec.Resources.Requests[corev1.ResourceCPU] = resource.MustParse("101m") },
+		"required node affinity": func(spec *corev1.PodSpec) {
+			spec.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0].MatchExpressions[0].Key = "changed"
+		},
+		"preferred node affinity": func(spec *corev1.PodSpec) {
+			spec.Affinity.NodeAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0].Weight++
+		},
+		"required pod affinity": func(spec *corev1.PodSpec) {
+			spec.Affinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution[0].TopologyKey = "changed"
+		},
+		"preferred pod affinity": func(spec *corev1.PodSpec) {
+			spec.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0].Weight++
+		},
+		"required pod anti-affinity": func(spec *corev1.PodSpec) {
+			spec.Affinity.PodAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution[0].TopologyKey = "changed"
+		},
+		"preferred pod anti-affinity": func(spec *corev1.PodSpec) {
+			spec.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution[0].Weight++
+		},
+		"topology spread": func(spec *corev1.PodSpec) { spec.TopologySpreadConstraints[0].MaxSkew++ },
+		"toleration":      func(spec *corev1.PodSpec) { spec.Tolerations[0].Effect = corev1.TaintEffectNoExecute },
+		"volume":          func(spec *corev1.PodSpec) { spec.Volumes[0].PersistentVolumeClaim.ClaimName = "other" },
+	}
+	for name, mutate := range sensitivities {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := *base.DeepCopy()
+			mutate(&changed)
+			require.NotEqual(t, digest, templateDigest(&changed))
+		})
+	}
 }
 
 func controllerKeys(observations []ControllerObservation) []string {
@@ -334,6 +581,133 @@ func TestCollectorRejectsWholeListAndDuplicateMetrics(t *testing.T) {
 		_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), []string{"apps"})
 		require.ErrorContains(t, err, "duplicate ContainerMetrics")
 	})
+}
+
+func TestCollectionGenerationIsExactAndOrderInvariant(t *testing.T) {
+	t.Parallel()
+	versions := []resourceVersion{{path: "/z", version: "3"}, {path: "/a", version: "1"}, {path: "/m", version: "2"}}
+	got, err := collectionGeneration(versions)
+	require.NoError(t, err)
+	hash := sha256.New()
+	for _, line := range []string{"/a\x001\n", "/m\x002\n", "/z\x003\n"} {
+		_, _ = hash.Write([]byte(line))
+	}
+	require.Equal(t, "sha256:"+hex.EncodeToString(hash.Sum(nil)), got)
+	reversed := []resourceVersion{{path: "/m", version: "2"}, {path: "/z", version: "3"}, {path: "/a", version: "1"}}
+	second, err := collectionGeneration(reversed)
+	require.NoError(t, err)
+	require.Equal(t, got, second)
+}
+
+func TestCollectorHeaderSortingAndPrivacy(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	basePod := reader.pods["apps"].Items[0]
+	basePod.Name, basePod.UID, basePod.Spec.NodeName = "z-pod", "raw-z-uid", "z-node"
+	basePod.Spec.Containers = []corev1.Container{{Name: "z-container", Image: "private.registry/forbidden:tag", Env: []corev1.EnvVar{{Name: "TOKEN", Value: "raw-secret"}}, Command: []string{"forbidden-command"}, Args: []string{"forbidden-arg"}, Resources: requests("10m", "10Mi")}, {Name: "a-container", Resources: requests("20m", "20Mi")}}
+	basePod.Labels = map[string]string{"forbidden-label": "raw-label-value"}
+	basePod.Annotations = map[string]string{"forbidden-annotation": "raw-annotation-value"}
+	basePod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "z-container", Ready: true}, {Name: "a-container", Ready: true}}
+	secondPod := *basePod.DeepCopy()
+	secondPod.Name, secondPod.UID, secondPod.Spec.NodeName = "a-pod", "raw-a-uid", "a-node"
+	reader.pods["apps"].Items = []corev1.Pod{basePod, secondPod}
+	metricFor := func(podName string) metricsv1beta1.PodMetrics {
+		return metricsv1beta1.PodMetrics{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: podName}, Containers: []metricsv1beta1.ContainerMetrics{{Name: "z-container", Usage: list("1m", "1Mi")}, {Name: "a-container", Usage: list("2m", "2Mi")}}}
+	}
+	reader.metrics["apps"].Items = []metricsv1beta1.PodMetrics{metricFor("z-pod"), metricFor("a-pod")}
+	reader.nodes.Items = []corev1.Node{
+		{ObjectMeta: metav1.ObjectMeta{Name: "z-node", Labels: map[string]string{hostnameLabel: "z-node", nodePoolLabel: "core"}}, Status: corev1.NodeStatus{Allocatable: list("2", "4Gi")}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "a-node", Labels: map[string]string{hostnameLabel: "a-node", nodePoolLabel: "core"}}, Status: corev1.NodeStatus{Allocatable: list("2", "4Gi")}},
+	}
+	one := int32(1)
+	template := corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "z"}, {Name: "a"}}}}
+	reader.deployments["apps"].Items = []appsv1.Deployment{
+		{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "z-deployment"}, Spec: appsv1.DeploymentSpec{Replicas: &one, Template: template}},
+		{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "a-deployment"}, Spec: appsv1.DeploymentSpec{Replicas: &one, Template: template}},
+	}
+	location := time.FixedZone("AEST", 10*60*60)
+	start := time.Date(2026, 8, 9, 12, 0, 0, 0, location)
+	end := start.Add(1500 * time.Millisecond)
+	sequence := &sequenceClock{Clock: clock.RealClock{}, times: []time.Time{start, end}}
+	addEmptyNamespace(reader, "z")
+	sample, err := (Collector{Reader: reader, Clock: sequence, Header: SampleHeader{IntervalSeconds: 60}}).Collect(context.Background(), []string{"z", "apps", "apps"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"apps", "z"}, sample.Header.NamespaceScope)
+	require.Equal(t, start.UTC(), sample.Header.CollectionStartedAt)
+	require.Equal(t, end.UTC(), sample.Header.CollectionEndsAt)
+	require.Equal(t, end.UTC(), sample.ObservedAt)
+	require.Equal(t, int64(1500), sample.CollectionDurationMillis)
+
+	controllerOrder := make([]string, 0, len(sample.Controllers))
+	for _, observation := range sample.Controllers {
+		controllerOrder = append(controllerOrder, fmt.Sprintf("%s/%s/%s", observation.Workload.Namespace, observation.Workload.ControllerKind, observation.Workload.ControllerName))
+		names := make([]string, 0, len(observation.Containers))
+		for _, container := range observation.Containers {
+			names = append(names, container.Name+"/"+container.Type)
+		}
+		require.True(t, sort.StringsAreSorted(names), "controller containers: %v", names)
+	}
+	require.True(t, sort.StringsAreSorted(controllerOrder), controllerOrder)
+	containerOrder := make([]string, 0, len(sample.Containers))
+	for _, observation := range sample.Containers {
+		containerOrder = append(containerOrder, fmt.Sprintf("%s/%s/%s/%s/%s/%s", observation.Workload.Namespace, observation.Workload.ControllerKind, observation.Workload.ControllerName, observation.ContainerName, observation.ReplicaKey, observation.NodeName))
+	}
+	require.True(t, sort.StringsAreSorted(containerOrder), containerOrder)
+	requestOrder := make([]string, 0, len(sample.PodSchedulerRequests))
+	for _, request := range sample.PodSchedulerRequests {
+		requestOrder = append(requestOrder, fmt.Sprintf("%s/%s/%s/%s", request.Workload.Namespace, request.Workload.ControllerKind, request.Workload.ControllerName, request.ReplicaKey))
+	}
+	require.True(t, sort.StringsAreSorted(requestOrder), requestOrder)
+	require.Equal(t, []string{"a-node", "z-node"}, []string{sample.Nodes[0].Name, sample.Nodes[1].Name})
+
+	encoded, err := json.Marshal(sample)
+	require.NoError(t, err)
+	text := string(encoded)
+	for _, forbidden := range []string{"raw-z-uid", "raw-a-uid", "private.registry", "raw-secret", "forbidden-command", "forbidden-arg", "raw-label-value", "raw-annotation-value"} {
+		require.NotContains(t, text, forbidden)
+	}
+	var document any
+	require.NoError(t, json.Unmarshal(encoded, &document))
+	assertNoForbiddenJSONKeys(t, document, map[string]bool{"uid": true, "pod_name": true, "image": true, "env": true, "command": true, "args": true, "annotations": true, "labels": true})
+}
+
+type sequenceClock struct {
+	clock.Clock
+	times []time.Time
+	index int
+}
+
+func (c *sequenceClock) Now() time.Time {
+	value := c.times[c.index]
+	c.index++
+	return value
+}
+
+func addEmptyNamespace(reader *fakeClusterReader, namespace string) {
+	rv := metav1.ListMeta{ResourceVersion: "rv"}
+	reader.pods[namespace] = &corev1.PodList{ListMeta: rv}
+	reader.deployments[namespace] = &appsv1.DeploymentList{ListMeta: rv}
+	reader.statefulSets[namespace] = &appsv1.StatefulSetList{ListMeta: rv}
+	reader.daemonSets[namespace] = &appsv1.DaemonSetList{ListMeta: rv}
+	reader.replicaSets[namespace] = &appsv1.ReplicaSetList{ListMeta: rv}
+	reader.jobs[namespace] = &batchv1.JobList{ListMeta: rv}
+	reader.cronJobs[namespace] = &batchv1.CronJobList{ListMeta: rv}
+	reader.metrics[namespace] = &metricsv1beta1.PodMetricsList{ListMeta: rv}
+}
+
+func assertNoForbiddenJSONKeys(t *testing.T, value any, forbidden map[string]bool) {
+	t.Helper()
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, child := range typed {
+			require.False(t, forbidden[key], "forbidden JSON descriptor %q", key)
+			assertNoForbiddenJSONKeys(t, child, forbidden)
+		}
+	case []any:
+		for _, child := range typed {
+			assertNoForbiddenJSONKeys(t, child, forbidden)
+		}
+	}
 }
 
 func completeFakeReader() *fakeClusterReader {

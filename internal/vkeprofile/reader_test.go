@@ -190,6 +190,31 @@ func TestReaderRejectsInitialContinuationAndMetricsFailure(t *testing.T) {
 	require.ErrorContains(t, err, "unable to handle")
 }
 
+func TestReaderRejectsMalformedEmptyContinuationButAcceptsTerminalPage(t *testing.T) {
+	t.Parallel()
+	malformed := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		page := listPage("v1", "PodList", "rv", "")
+		remaining := int64(1)
+		listMetadata(page)["remainingItemCount"] = remaining
+		writeJSON(t, writer, page)
+	}))
+	defer malformed.Close()
+	reader, err := NewReader(&rest.Config{Host: malformed.URL})
+	require.NoError(t, err)
+	_, err = reader.ListPods(context.Background(), "apps", metav1.ListOptions{})
+	require.ErrorContains(t, err, "empty continuation")
+
+	terminal := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writeJSON(t, writer, listPage("v1", "PodList", "rv", ""))
+	}))
+	defer terminal.Close()
+	reader, err = NewReader(&rest.Config{Host: terminal.URL})
+	require.NoError(t, err)
+	pods, err := reader.ListPods(context.Background(), "apps", metav1.ListOptions{})
+	require.NoError(t, err)
+	require.Empty(t, pods.Items)
+}
+
 func TestReaderAppliesFiveSecondPageDeadline(t *testing.T) {
 	t.Parallel()
 	deadlines := make(chan time.Duration, 1)

@@ -178,7 +178,7 @@ func (r *Reader) ListPodMetrics(ctx context.Context, namespace string, options m
 	return &metricsv1beta1.PodMetricsList{ListMeta: meta, Items: items}, err
 }
 
-//nolint:gocritic // ListOptions is copied deliberately so caller state cannot be mutated.
+//nolint:cyclop,gocritic // Explicit protocol-state checks; ListOptions copy prevents caller mutation.
 func paginate[T any](
 	ctx context.Context,
 	resourceName string,
@@ -210,6 +210,9 @@ func paginate[T any](
 		}
 		all = append(all, items...)
 		if metadata.Continue == "" {
+			if metadata.RemainingItemCount != nil && *metadata.RemainingItemCount > 0 {
+				return nil, metav1.ListMeta{}, fmt.Errorf("list %s page has empty continuation token with %d remaining items", resourceName, *metadata.RemainingItemCount)
+			}
 			return all, metav1.ListMeta{ResourceVersion: stableResourceVersion}, nil
 		}
 		if metadata.Continue == options.Continue {

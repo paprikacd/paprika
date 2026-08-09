@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -101,31 +102,25 @@ func ProjectControllerInventory(
 		))
 	}
 
-	type unknownProjection struct {
+	type synthesizedProjection struct {
 		position int
 		digests  map[string]struct{}
 	}
-	unknown := make(map[WorkloadRef]*unknownProjection)
+	positions := make(map[WorkloadRef]int, len(result.Controllers))
+	for position := range result.Controllers {
+		positions[result.Controllers[position].Workload] = position
+	}
+	synthesized := make(map[WorkloadRef]*synthesizedProjection)
 	for podIndex := range pods {
 		pod := &pods[podIndex]
 		workload, podWarnings := ownerIndex.Resolve(*pod)
 		result.WarningCodes = append(result.WarningCodes, podWarnings...)
 		key := types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}
 		result.PodWorkloads[key] = workload
-		if len(controllerOwners(pod.OwnerReferences)) == 0 {
-			ready := int32(0)
-			if podReady(pod) {
-				ready = 1
-			}
-			template := sanitizedPodTemplate(pod)
-			result.Controllers = append(result.Controllers, observationFromTemplate(workload, 1, ready, &template, false))
+		projection, found := synthesized[workload]
+		if _, existing := positions[workload]; existing && !found {
 			continue
 		}
-		if isKnownInventoryKind(workload.ControllerKind) {
-			continue
-		}
-
-		projection, found := unknown[workload]
 		if !found {
 			ready := int32(0)
 			if podReady(pod) {
@@ -133,9 +128,12 @@ func ProjectControllerInventory(
 			}
 			template := sanitizedPodTemplate(pod)
 			result.Controllers = append(result.Controllers, observationFromTemplate(workload, 1, ready, &template, false))
-			projection = &unknownProjection{position: len(result.Controllers) - 1, digests: map[string]struct{}{}}
-			unknown[workload] = projection
-			result.WarningCodes = append(result.WarningCodes, warningOwnerResolutionIncomplete)
+			projection = &synthesizedProjection{position: len(result.Controllers) - 1, digests: map[string]struct{}{}}
+			synthesized[workload] = projection
+			positions[workload] = projection.position
+			if len(controllerOwners(pod.OwnerReferences)) > 0 {
+				result.WarningCodes = append(result.WarningCodes, warningOwnerResolutionIncomplete)
+			}
 		} else {
 			result.Controllers[projection.position].Desired++
 			if podReady(pod) {
@@ -144,7 +142,7 @@ func ProjectControllerInventory(
 		}
 		projection.digests[templateDigest(&pod.Spec)] = struct{}{}
 	}
-	for _, projection := range unknown {
+	for _, projection := range synthesized {
 		if len(projection.digests) > 1 {
 			result.Controllers[projection.position].TemplateDigest = ""
 			result.WarningCodes = append(result.WarningCodes, warningOwnerResolutionMixedTemplates)
@@ -167,15 +165,6 @@ func exactTopLevelOwner(references []metav1.OwnerReference, kind, namespace stri
 	return found && owners[0].UID != "" && uid == owners[0].UID
 }
 
-func isKnownInventoryKind(kind string) bool {
-	switch kind {
-	case "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob", "Pod":
-		return true
-	default:
-		return false
-	}
-}
-
 func replicasOrOne(replicas *int32) int32 {
 	if replicas == nil {
 		return 1
@@ -186,6 +175,12 @@ func replicasOrOne(replicas *int32) int32 {
 func observationFromTemplate(workload WorkloadRef, desired, ready int32, template *corev1.PodTemplateSpec, shortLived bool) ControllerObservation {
 	pod := corev1.Pod{Spec: *template.Spec.DeepCopy()}
 	containers, _, warnings := ProjectPodResources(pod)
+	sort.Slice(containers, func(left, right int) bool {
+		if containers[left].Name != containers[right].Name {
+			return containers[left].Name < containers[right].Name
+		}
+		return containers[left].Type < containers[right].Type
+	})
 	_ = warnings // Ephemeral-container warnings are aggregated while collecting live Pods.
 	return ControllerObservation{
 		Workload:         workload,
@@ -225,7 +220,7 @@ type digestVolume struct {
 
 type digestPodSpec struct {
 	Containers                []digestContainer                 `json:"containers"`
-	InitContainers            []digestContainer                 `json:"initContainers"`
+	InitContainers            map[string]digestContainer        `json:"initContainers,omitempty"`
 	Resources                 *corev1.ResourceRequirements      `json:"resources,omitempty"`
 	NodeSelector              map[string]string                 `json:"nodeSelector,omitempty"`
 	Affinity                  *corev1.Affinity                  `json:"affinity,omitempty"`
@@ -239,15 +234,18 @@ func templateDigest(spec *corev1.PodSpec) string {
 		Resources: spec.Resources, NodeSelector: spec.NodeSelector, Affinity: spec.Affinity,
 		TopologySpreadConstraints: slices.Clone(spec.TopologySpreadConstraints), Tolerations: slices.Clone(spec.Tolerations),
 	}
+	if len(spec.InitContainers) > 0 {
+		projection.InitContainers = make(map[string]digestContainer, len(spec.InitContainers))
+	}
 	for index := range spec.Containers {
 		projection.Containers = append(projection.Containers, digestContainer{Name: spec.Containers[index].Name, Resources: spec.Containers[index].Resources})
 	}
 	for index := range spec.InitContainers {
 		container := &spec.InitContainers[index]
-		projection.InitContainers = append(projection.InitContainers, digestContainer{Name: container.Name, Resources: container.Resources, RestartPolicy: container.RestartPolicy})
+		projection.InitContainers[fmt.Sprintf("%06d", index)] = digestContainer{Name: container.Name, Resources: container.Resources, RestartPolicy: container.RestartPolicy}
 	}
 	for index := range spec.Volumes {
-		if volume, ok := schedulingVolume(&spec.Volumes[index]); ok {
+		if volume, _, ok := schedulingVolume(&spec.Volumes[index]); ok {
 			projection.Volumes = append(projection.Volumes, volume)
 		}
 	}
@@ -268,19 +266,89 @@ func templateDigest(spec *corev1.PodSpec) string {
 	return "sha256:" + hex.EncodeToString(digest[:])
 }
 
-func schedulingVolume(volume *corev1.Volume) (digestVolume, bool) {
+// schedulingVolume projects attachable or node-bound volume identity without
+// retaining credentials, secret references, or arbitrary driver attributes.
+//
+//nolint:cyclop,funlen,gocyclo // VolumeSource is a tagged union; every relevant variant is explicit.
+func schedulingVolume(volume *corev1.Volume) (digestVolume, bool, bool) {
+	project := func(kind, reference string) (digestVolume, bool, bool) {
+		return digestVolume{Name: volume.Name, Kind: kind, Reference: reference}, true, true
+	}
 	switch {
 	case volume.PersistentVolumeClaim != nil:
-		return digestVolume{Name: volume.Name, Kind: "pvc", Reference: volume.PersistentVolumeClaim.ClaimName}, true
+		return project("pvc", volume.PersistentVolumeClaim.ClaimName)
 	case volume.Ephemeral != nil:
-		return digestVolume{Name: volume.Name, Kind: "ephemeral"}, true
+		reference := ""
+		if template := volume.Ephemeral.VolumeClaimTemplate; template != nil {
+			accessModes := slices.Clone(template.Spec.AccessModes)
+			sort.Slice(accessModes, func(left, right int) bool { return accessModes[left] < accessModes[right] })
+			reference = fmt.Sprintf("class=%s;mode=%s;access=%v;requests=%v;selector=%v", pointerText(template.Spec.StorageClassName), pointerText(template.Spec.VolumeMode), accessModes, template.Spec.Resources.Requests, template.Spec.Selector)
+		}
+		return project("ephemeral", reference)
 	case volume.CSI != nil:
-		return digestVolume{Name: volume.Name, Kind: "csi", Reference: volume.CSI.Driver}, true
+		return project("csi", fmt.Sprintf("driver=%s;fstype=%s", volume.CSI.Driver, pointerText(volume.CSI.FSType)))
 	case volume.HostPath != nil:
-		return digestVolume{Name: volume.Name, Kind: "hostPath", Reference: volume.HostPath.Path}, true
+		return project("hostPath", fmt.Sprintf("path=%s;type=%s", volume.HostPath.Path, pointerText(volume.HostPath.Type)))
+	case volume.GCEPersistentDisk != nil:
+		return project("gcePersistentDisk", volume.GCEPersistentDisk.PDName)
+	case volume.AWSElasticBlockStore != nil:
+		return project("awsElasticBlockStore", volume.AWSElasticBlockStore.VolumeID)
+	case volume.NFS != nil:
+		return project("nfs", volume.NFS.Server+"\x00"+volume.NFS.Path)
+	case volume.ISCSI != nil:
+		return project("iscsi", fmt.Sprintf("%s\x00%s\x00%d", volume.ISCSI.TargetPortal, volume.ISCSI.IQN, volume.ISCSI.Lun))
+	case volume.Glusterfs != nil:
+		return project("glusterfs", volume.Glusterfs.EndpointsName+"\x00"+volume.Glusterfs.Path)
+	case volume.RBD != nil:
+		monitors := slices.Clone(volume.RBD.CephMonitors)
+		sort.Strings(monitors)
+		return project("rbd", strings.Join(monitors, "\x00")+"\x00"+volume.RBD.RBDPool+"\x00"+volume.RBD.RBDImage)
+	case volume.FlexVolume != nil:
+		return project("flexVolume", volume.FlexVolume.Driver)
+	case volume.Cinder != nil:
+		return project("cinder", volume.Cinder.VolumeID)
+	case volume.CephFS != nil:
+		monitors := slices.Clone(volume.CephFS.Monitors)
+		sort.Strings(monitors)
+		return project("cephfs", strings.Join(monitors, "\x00")+"\x00"+volume.CephFS.Path)
+	case volume.Flocker != nil:
+		return project("flocker", volume.Flocker.DatasetName+"\x00"+volume.Flocker.DatasetUUID)
+	case volume.FC != nil:
+		wwids := slices.Clone(volume.FC.WWIDs)
+		targets := slices.Clone(volume.FC.TargetWWNs)
+		sort.Strings(wwids)
+		sort.Strings(targets)
+		lun := ""
+		if volume.FC.Lun != nil {
+			lun = strconv.FormatInt(int64(*volume.FC.Lun), 10)
+		}
+		return project("fc", fmt.Sprintf("wwids=%s;targets=%s;lun=%s", strings.Join(wwids, "\x00"), strings.Join(targets, "\x00"), lun))
+	case volume.AzureFile != nil:
+		return project("azureFile", volume.AzureFile.ShareName)
+	case volume.VsphereVolume != nil:
+		return project("vsphereVolume", volume.VsphereVolume.VolumePath)
+	case volume.Quobyte != nil:
+		return project("quobyte", volume.Quobyte.Registry+"\x00"+volume.Quobyte.Volume)
+	case volume.AzureDisk != nil:
+		return project("azureDisk", volume.AzureDisk.DiskName+"\x00"+volume.AzureDisk.DataDiskURI)
+	case volume.PhotonPersistentDisk != nil:
+		return project("photonPersistentDisk", volume.PhotonPersistentDisk.PdID)
+	case volume.PortworxVolume != nil:
+		return project("portworxVolume", volume.PortworxVolume.VolumeID)
+	case volume.ScaleIO != nil:
+		return project("scaleIO", volume.ScaleIO.VolumeName)
+	case volume.StorageOS != nil:
+		return project("storageOS", volume.StorageOS.VolumeNamespace+"\x00"+volume.StorageOS.VolumeName)
 	default:
-		return digestVolume{}, false
+		return digestVolume{}, false, false
 	}
+}
+
+func pointerText[T ~string](value *T) string {
+	if value == nil {
+		return ""
+	}
+	return string(*value)
 }
 
 func canonicalizeJSON(value any) {
@@ -372,7 +440,7 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 		}
 	}
 	for index := range spec.Volumes {
-		if _, ok := schedulingVolume(&spec.Volumes[index]); ok && (spec.Volumes[index].PersistentVolumeClaim != nil || spec.Volumes[index].CSI != nil) {
+		if _, persistent, ok := schedulingVolume(&spec.Volumes[index]); ok && persistent {
 			projection.HasPersistentVolume = true
 		}
 	}
@@ -545,7 +613,7 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	warnings := slices.Clone(inventory.WarningCodes)
 	containers := make([]ContainerObservation, 0)
 	schedulerRequests := make([]PodSchedulerRequest, 0)
-	podSpecs := make([]corev1.PodSpec, 0, len(allPods)+len(inventory.Controllers))
+	podSpecs := make([]corev1.PodSpec, 0, len(allPods))
 	for index := range allPods {
 		podSpecs = append(podSpecs, *allPods[index].Spec.DeepCopy())
 	}
@@ -605,6 +673,10 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		warnings = append(warnings, warningPodMetricsUnmatched)
 	}
 	topologyKeys := ReferencedTopologyKeys(podSpecs)
+	for controllerIndex := range inventory.Controllers {
+		topologyKeys = append(topologyKeys, inventory.Controllers[controllerIndex].Scheduling.ReferencedTopologyKeys...)
+	}
+	topologyKeys = sortedUnique(topologyKeys)
 	topologySet := make(map[string]struct{}, len(topologyKeys))
 	for _, key := range topologyKeys {
 		topologySet[key] = struct{}{}
