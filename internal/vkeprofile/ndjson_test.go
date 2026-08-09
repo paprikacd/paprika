@@ -822,6 +822,84 @@ func TestNDJSONOpenNewWriterAtomicallyRejectsExistingPath(t *testing.T) {
 	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 }
 
+func TestNDJSONNewWriterDiscardIfEmptyUsesPinnedIdentity(t *testing.T) {
+	t.Parallel()
+	t.Run("empty new file is removed", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "samples.ndjson")
+		writer, err := OpenNewWriter(path, DefaultMaxSampleFileBytes)
+		require.NoError(t, err)
+		require.NoFileExists(t, path, "a new collection must remain unpublished until its first complete sample")
+		require.NoError(t, writer.DiscardIfEmpty())
+		require.NoError(t, writer.Close())
+		require.NoFileExists(t, path)
+	})
+
+	t.Run("nonempty evidence is retained", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "samples.ndjson")
+		writer, err := OpenNewWriter(path, DefaultMaxSampleFileBytes)
+		require.NoError(t, err)
+		require.NoError(t, writer.WriteSample(validSample()))
+		require.NoError(t, writer.DiscardIfEmpty())
+		require.NoError(t, writer.Close())
+		samples, readErr := ReadSamples(path)
+		require.NoError(t, readErr)
+		require.Len(t, samples, 1)
+	})
+
+	t.Run("final-path collision is never unlinked", func(t *testing.T) {
+		directory := t.TempDir()
+		path := filepath.Join(directory, "samples.ndjson")
+		writer, err := OpenNewWriter(path, DefaultMaxSampleFileBytes)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(path, []byte("replacement"), 0o600))
+		require.NoError(t, writer.DiscardIfEmpty())
+		require.NoError(t, writer.Close())
+		replacement, readErr := os.ReadFile(path) //nolint:gosec // Test reads its own replacement fixture.
+		require.NoError(t, readErr)
+		require.Equal(t, "replacement", string(replacement))
+	})
+
+	t.Run("temporary leaf replacement is never unlinked", func(t *testing.T) {
+		directory := t.TempDir()
+		path := filepath.Join(directory, "samples.ndjson")
+		writer, err := OpenNewWriter(path, DefaultMaxSampleFileBytes)
+		require.NoError(t, err)
+		entries, err := os.ReadDir(directory)
+		require.NoError(t, err)
+		require.Len(t, entries, 1)
+		tempPath := filepath.Join(directory, entries[0].Name())
+		displaced := filepath.Join(directory, "original-temp")
+		require.NoError(t, os.Rename(tempPath, displaced))
+		require.NoError(t, os.WriteFile(tempPath, []byte("replacement"), 0o600))
+		err = writer.DiscardIfEmpty()
+		require.ErrorContains(t, err, "identity")
+		require.Error(t, writer.Close())
+		replacement, readErr := os.ReadFile(tempPath) //nolint:gosec // Test reads its own replacement fixture.
+		require.NoError(t, readErr)
+		require.Equal(t, "replacement", string(replacement))
+		require.FileExists(t, displaced)
+	})
+
+	t.Run("parent replacement discards only from pinned original", func(t *testing.T) {
+		root := t.TempDir()
+		parent := filepath.Join(root, "evidence")
+		displaced := filepath.Join(root, "evidence-original")
+		require.NoError(t, os.Mkdir(parent, 0o700))
+		path := filepath.Join(parent, "samples.ndjson")
+		writer, err := OpenNewWriter(path, DefaultMaxSampleFileBytes)
+		require.NoError(t, err)
+		require.NoError(t, os.Rename(parent, displaced))
+		require.NoError(t, os.Mkdir(parent, 0o700))
+		require.NoError(t, os.WriteFile(path, []byte("attacker"), 0o600))
+		require.NoError(t, writer.DiscardIfEmpty())
+		require.NoError(t, writer.Close())
+		require.NoFileExists(t, filepath.Join(displaced, "samples.ndjson"))
+		attacker, readErr := os.ReadFile(path) //nolint:gosec // Test reads its own replacement fixture.
+		require.NoError(t, readErr)
+		require.Equal(t, "attacker", string(attacker))
+	})
+}
+
 func validSample() Sample {
 	zero := int64(0)
 	cpuRequest := int64(50)

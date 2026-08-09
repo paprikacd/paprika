@@ -3,6 +3,7 @@ package vkeprofile
 import (
 	"bufio"
 	"bytes"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -42,6 +43,10 @@ type Writer struct {
 	mu             sync.Mutex
 	file           *os.File
 	fd             int
+	parentFD       int
+	temporaryLeaf  string
+	finalLeaf      string
+	published      bool
 	maxBytes       int64
 	maxRecordBytes int64
 }
@@ -77,12 +82,24 @@ func openWriter(path string, maxBytes, maxRecordBytes int64, extraFlags int) (*W
 		return nil, errors.New("maximum record size must be positive")
 	}
 
-	file, fd, err := openPrivateRegularFile(
-		path,
-		unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_CLOEXEC|unix.O_NOFOLLOW|extraFlags,
-		0o600,
-		"sample destination",
-	)
+	var file *os.File
+	var fd, parentFD int
+	var temporaryLeaf, finalLeaf string
+	var err error
+	if extraFlags&unix.O_EXCL != 0 {
+		var unpublished unpublishedPrivateFile
+		unpublished, err = openUnpublishedPrivateRegularFile(path, "sample destination")
+		file, fd, parentFD = unpublished.file, unpublished.fd, unpublished.parentFD
+		temporaryLeaf, finalLeaf = unpublished.temporaryLeaf, unpublished.finalLeaf
+	} else {
+		file, fd, err = openPrivateRegularFile(
+			path,
+			unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_CLOEXEC|unix.O_NOFOLLOW,
+			0o600,
+			"sample destination",
+		)
+		parentFD = -1
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -91,10 +108,17 @@ func openWriter(path string, maxBytes, maxRecordBytes int64, extraFlags int) (*W
 		return validateWriterDestination(file, fd, maxBytes)
 	})
 	if err != nil {
-		return nil, closeFileAfterError(file, err)
+		closeErr := closeFileAfterError(file, err)
+		if parentFD >= 0 {
+			closeErr = errors.Join(closeErr, unix.Close(parentFD))
+		}
+		return nil, closeErr
 	}
 
-	return &Writer{file: file, fd: fd, maxBytes: maxBytes, maxRecordBytes: maxRecordBytes}, nil
+	return &Writer{
+		file: file, fd: fd, parentFD: parentFD, temporaryLeaf: temporaryLeaf, finalLeaf: finalLeaf,
+		published: extraFlags&unix.O_EXCL == 0, maxBytes: maxBytes, maxRecordBytes: maxRecordBytes,
+	}, nil
 }
 
 func validateWriterDestination(file *os.File, fd int, maxBytes int64) error {
@@ -188,8 +212,75 @@ func (w *Writer) appendLine(line []byte) error {
 		if written != len(line) {
 			return io.ErrShortWrite
 		}
+		if !w.published {
+			if err := w.publishLocked(); err != nil {
+				return err
+			}
+		}
 		return nil
 	})
+}
+
+// DiscardIfEmpty removes only an unpublished, zero-byte new collection. The
+// temporary leaf is checked against the already-open descriptor before unlink.
+func (w *Writer) DiscardIfEmpty() error {
+	if w == nil {
+		return errors.New("sample writer is closed")
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.file == nil {
+		return errors.New("sample writer is closed")
+	}
+	if w.published || w.parentFD < 0 {
+		return nil
+	}
+	stat, err := privateRegularFileStat(w.fd, "sample destination")
+	if err != nil {
+		return err
+	}
+	if stat.Size != 0 {
+		return nil
+	}
+	return w.unlinkTemporaryLocked()
+}
+
+func (w *Writer) publishLocked() error {
+	if err := w.file.Sync(); err != nil {
+		return fmt.Errorf("sync first complete sample: %w", err)
+	}
+	if err := unix.Linkat(w.parentFD, w.temporaryLeaf, w.parentFD, w.finalLeaf, 0); err != nil {
+		return fmt.Errorf("publish first complete sample without replacement: %w", err)
+	}
+	w.published = true
+	if err := w.unlinkTemporaryLocked(); err != nil {
+		return fmt.Errorf("remove published sample temporary link: %w", err)
+	}
+	if err := unix.Fsync(w.parentFD); err != nil {
+		return fmt.Errorf("sync published sample directory: %w", err)
+	}
+	return nil
+}
+
+func (w *Writer) unlinkTemporaryLocked() error {
+	if w.temporaryLeaf == "" {
+		return nil
+	}
+	var descriptorStat, leafStat unix.Stat_t
+	if err := unix.Fstat(w.fd, &descriptorStat); err != nil {
+		return fmt.Errorf("inspect sample temporary descriptor: %w", err)
+	}
+	if err := unix.Fstatat(w.parentFD, w.temporaryLeaf, &leafStat, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+		return fmt.Errorf("inspect sample temporary identity: %w", err)
+	}
+	if descriptorStat.Dev != leafStat.Dev || descriptorStat.Ino != leafStat.Ino {
+		return errors.New("sample temporary identity changed")
+	}
+	if err := unix.Unlinkat(w.parentFD, w.temporaryLeaf, 0); err != nil {
+		return fmt.Errorf("unlink sample temporary file: %w", err)
+	}
+	w.temporaryLeaf = ""
+	return nil
 }
 
 func (w *Writer) Close() error {
@@ -202,9 +293,17 @@ func (w *Writer) Close() error {
 	if w.file == nil {
 		return nil
 	}
-	err := w.file.Close()
+	var err error
+	if !w.published && w.parentFD >= 0 && w.temporaryLeaf != "" {
+		err = w.unlinkTemporaryLocked()
+	}
+	err = errors.Join(err, w.file.Close())
+	if w.parentFD >= 0 {
+		err = errors.Join(err, unix.Close(w.parentFD))
+	}
 	w.file = nil
 	w.fd = -1
+	w.parentFD = -1
 	if err != nil {
 		return fmt.Errorf("close sample file: %w", err)
 	}
@@ -493,39 +592,66 @@ func openPrivateRegularFileWithHook(path string, flags int, mode uint32, descrip
 	return file, fd, nil
 }
 
-//nolint:cyclop // Descriptor traversal keeps every ancestor/open/close race gate explicit.
+type unpublishedPrivateFile struct {
+	file                     *os.File
+	fd, parentFD             int
+	temporaryLeaf, finalLeaf string
+}
+
+func openUnpublishedPrivateRegularFile(path, description string) (unpublishedPrivateFile, error) {
+	parentFD, finalLeaf, err := openPathParentNoFollow(path)
+	if err != nil {
+		return unpublishedPrivateFile{}, fmt.Errorf("open sample file parent: %w", err)
+	}
+	var finalStat unix.Stat_t
+	if statErr := unix.Fstatat(parentFD, finalLeaf, &finalStat, unix.AT_SYMLINK_NOFOLLOW); statErr == nil {
+		return unpublishedPrivateFile{}, closeDescriptorAfterError(parentFD, errors.New("sample destination already exists"))
+	} else if !errors.Is(statErr, unix.ENOENT) {
+		return unpublishedPrivateFile{}, closeDescriptorAfterError(parentFD, errors.New("inspect sample destination"))
+	}
+	for range 16 {
+		temporaryLeaf, nameErr := randomSampleTemporaryLeaf()
+		if nameErr != nil {
+			return unpublishedPrivateFile{}, closeDescriptorAfterError(parentFD, nameErr)
+		}
+		fd, openErr := unix.Openat(parentFD, temporaryLeaf, unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0o600)
+		if errors.Is(openErr, unix.EEXIST) {
+			continue
+		}
+		if openErr != nil {
+			return unpublishedPrivateFile{}, closeDescriptorAfterError(parentFD, errors.New("create sample temporary file"))
+		}
+		file := os.NewFile(uintptr(fd), path) //nolint:gosec // Openat returned a valid non-negative descriptor.
+		if file == nil {
+			cleanupErr := errors.Join(unix.Unlinkat(parentFD, temporaryLeaf, 0), unix.Close(fd), unix.Close(parentFD))
+			return unpublishedPrivateFile{}, errors.Join(errors.New("open sample temporary file"), cleanupErr)
+		}
+		if _, statErr := privateRegularFileStat(fd, description); statErr != nil {
+			cleanupErr := errors.Join(unix.Unlinkat(parentFD, temporaryLeaf, 0), file.Close(), unix.Close(parentFD))
+			return unpublishedPrivateFile{}, errors.Join(statErr, cleanupErr)
+		}
+		return unpublishedPrivateFile{file: file, fd: fd, parentFD: parentFD, temporaryLeaf: temporaryLeaf, finalLeaf: finalLeaf}, nil
+	}
+	return unpublishedPrivateFile{}, closeDescriptorAfterError(parentFD, errors.New("allocate unique sample temporary file"))
+}
+
+func randomSampleTemporaryLeaf() (string, error) {
+	var entropy [16]byte
+	if _, err := rand.Read(entropy[:]); err != nil {
+		return "", errors.New("generate sample temporary name")
+	}
+	return ".vke-profiler-sample-" + hex.EncodeToString(entropy[:]) + ".tmp", nil
+}
+
 func openPathNoFollow(path string, flags int, mode uint32, beforeLeaf func()) (int, error) {
-	absolute, err := filepath.Abs(path)
+	parentFD, leaf, err := openPathParentNoFollow(path)
 	if err != nil {
-		return -1, errors.New("resolve sample path")
-	}
-	absolute = canonicalDarwinRootAlias(filepath.Clean(absolute))
-	components := strings.Split(strings.TrimPrefix(absolute, string(filepath.Separator)), string(filepath.Separator))
-	if len(components) == 0 || components[0] == "" {
-		return -1, errors.New("sample path has no leaf")
-	}
-	parentFD, err := unix.Open(string(filepath.Separator), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
-	if err != nil {
-		return -1, fmt.Errorf("open filesystem root: %w", err)
-	}
-	for _, component := range components[:len(components)-1] {
-		if component == "" || component == "." || component == ".." {
-			return -1, closeDescriptorAfterError(parentFD, errors.New("sample path has invalid ancestor"))
-		}
-		nextFD, openErr := unix.Openat(parentFD, component, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
-		closeErr := unix.Close(parentFD)
-		if openErr != nil || closeErr != nil {
-			if openErr == nil {
-				return -1, closeDescriptorAfterError(nextFD, closeErr)
-			}
-			return -1, errors.Join(openErr, closeErr)
-		}
-		parentFD = nextFD
+		return -1, err
 	}
 	if beforeLeaf != nil {
 		beforeLeaf()
 	}
-	leafFD, openErr := unix.Openat(parentFD, components[len(components)-1], flags|unix.O_NOFOLLOW, mode)
+	leafFD, openErr := unix.Openat(parentFD, leaf, flags|unix.O_NOFOLLOW, mode)
 	closeErr := unix.Close(parentFD)
 	if openErr != nil || closeErr != nil {
 		if openErr == nil {
@@ -534,6 +660,38 @@ func openPathNoFollow(path string, flags int, mode uint32, beforeLeaf func()) (i
 		return -1, errors.Join(openErr, closeErr)
 	}
 	return leafFD, nil
+}
+
+//nolint:cyclop // Descriptor traversal keeps every ancestor/open/close race gate explicit.
+func openPathParentNoFollow(path string) (parentFD int, leaf string, returnErr error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return -1, "", errors.New("resolve sample path")
+	}
+	absolute = canonicalDarwinRootAlias(filepath.Clean(absolute))
+	components := strings.Split(strings.TrimPrefix(absolute, string(filepath.Separator)), string(filepath.Separator))
+	if len(components) == 0 || components[0] == "" {
+		return -1, "", errors.New("sample path has no leaf")
+	}
+	parentFD, err = unix.Open(string(filepath.Separator), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	if err != nil {
+		return -1, "", fmt.Errorf("open filesystem root: %w", err)
+	}
+	for _, component := range components[:len(components)-1] {
+		if component == "" || component == "." || component == ".." {
+			return -1, "", closeDescriptorAfterError(parentFD, errors.New("sample path has invalid ancestor"))
+		}
+		nextFD, openErr := unix.Openat(parentFD, component, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+		closeErr := unix.Close(parentFD)
+		if openErr != nil || closeErr != nil {
+			if openErr == nil {
+				return -1, "", closeDescriptorAfterError(nextFD, closeErr)
+			}
+			return -1, "", errors.Join(openErr, closeErr)
+		}
+		parentFD = nextFD
+	}
+	return parentFD, components[len(components)-1], nil
 }
 
 func closeDescriptorAfterError(fd int, cause error) error {
