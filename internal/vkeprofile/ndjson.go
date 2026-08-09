@@ -3,10 +3,13 @@ package vkeprofile
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strings"
 	"sync"
@@ -41,11 +44,30 @@ type Writer struct {
 	maxRecordBytes int64
 }
 
+// Snapshot is a same-inode, bounded view of a private NDJSON evidence file.
+// SHA256 is the lowercase hexadecimal digest of the exact bytes that produced
+// Samples. Raw evidence bytes are intentionally not exposed.
+type Snapshot struct {
+	Samples []Sample
+	SHA256  string
+	Size    int64
+}
+
 func OpenWriter(path string, maxBytes int64) (*Writer, error) {
 	return openWriterWithRecordLimit(path, maxBytes, DefaultMaxSampleRecordBytes)
 }
 
+// OpenNewWriter atomically creates a private evidence file and rejects any
+// existing destination. It is the safe entrypoint for a non-resume collection.
+func OpenNewWriter(path string, maxBytes int64) (*Writer, error) {
+	return openWriter(path, maxBytes, DefaultMaxSampleRecordBytes, unix.O_EXCL)
+}
+
 func openWriterWithRecordLimit(path string, maxBytes, maxRecordBytes int64) (*Writer, error) {
+	return openWriter(path, maxBytes, maxRecordBytes, 0)
+}
+
+func openWriter(path string, maxBytes, maxRecordBytes int64, extraFlags int) (*Writer, error) {
 	if maxBytes <= 0 {
 		return nil, errors.New("maximum file size must be positive")
 	}
@@ -55,7 +77,7 @@ func openWriterWithRecordLimit(path string, maxBytes, maxRecordBytes int64) (*Wr
 
 	file, fd, err := openPrivateRegularFile(
 		path,
-		unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_CLOEXEC|unix.O_NOFOLLOW,
+		unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_CLOEXEC|unix.O_NOFOLLOW|extraFlags,
 		0o600,
 		"sample destination",
 	)
@@ -116,6 +138,37 @@ func (w *Writer) WriteSample(sample Sample) error {
 	return w.appendLine(line)
 }
 
+// Snapshot reads, validates, and hashes the Writer's already-open inode. It
+// never reopens the pathname and restores the descriptor position before
+// returning.
+func (w *Writer) Snapshot() (Snapshot, error) {
+	if w == nil {
+		return Snapshot{}, errors.New("sample writer is closed")
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.file == nil {
+		return Snapshot{}, errors.New("sample writer is closed")
+	}
+	position, err := w.file.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("inspect sample writer position: %w", err)
+	}
+	var snapshot Snapshot
+	readErr := withFileLock(w.fd, unix.LOCK_SH, func() error {
+		var snapshotErr error
+		snapshot, snapshotErr = snapshotOpenFile(w.file, w.fd, w.maxBytes)
+		return snapshotErr
+	})
+	if _, err := w.file.Seek(position, io.SeekStart); err != nil {
+		readErr = errors.Join(readErr, fmt.Errorf("restore sample writer position: %w", err))
+	}
+	if readErr != nil {
+		return Snapshot{}, readErr
+	}
+	return snapshot, nil
+}
+
 func (w *Writer) appendLine(line []byte) error {
 	return withFileLock(w.fd, unix.LOCK_EX, func() error {
 		stat, err := privateRegularFileStat(w.fd, "sample destination")
@@ -158,6 +211,65 @@ func (w *Writer) Close() error {
 
 func ReadSamples(path string) ([]Sample, error) {
 	return readSamples(path, DefaultMaxSampleFileBytes)
+}
+
+// ReadSnapshot opens a private regular evidence file once, then parses and
+// hashes the same locked inode. Path replacement cannot bind the digest and
+// parsed samples to different files.
+func ReadSnapshot(path string, maxBytes int64) (Snapshot, error) {
+	if maxBytes <= 0 {
+		return Snapshot{}, errors.New("maximum file size must be positive")
+	}
+	file, fd, err := openPrivateRegularFile(
+		path,
+		unix.O_RDONLY|unix.O_CLOEXEC|unix.O_NOFOLLOW,
+		0,
+		"sample source",
+	)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	var snapshot Snapshot
+	readErr := withFileLock(fd, unix.LOCK_SH, func() error {
+		var snapshotErr error
+		snapshot, snapshotErr = snapshotOpenFile(file, fd, maxBytes)
+		return snapshotErr
+	})
+	closeErr := file.Close()
+	if readErr != nil || closeErr != nil {
+		return Snapshot{}, errors.Join(readErr, closeErr)
+	}
+	return snapshot, nil
+}
+
+func snapshotOpenFile(file *os.File, fd int, maxBytes int64) (Snapshot, error) {
+	stat, err := privateRegularFileStat(fd, "sample source")
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if stat.Size > maxBytes {
+		return Snapshot{}, fmt.Errorf("sample file size %d exceeds limit %d", stat.Size, maxBytes)
+	}
+	if _, seekErr := file.Seek(0, io.SeekStart); seekErr != nil {
+		return Snapshot{}, fmt.Errorf("seek sample file: %w", seekErr)
+	}
+	readLimit := maxBytes
+	if maxBytes < math.MaxInt64 {
+		readLimit++
+	}
+	data, err := io.ReadAll(io.LimitReader(file, readLimit))
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("read sample snapshot: %w", err)
+	}
+	if int64(len(data)) != stat.Size || int64(len(data)) > maxBytes {
+		return Snapshot{}, errors.New("sample file changed or exceeded limit during snapshot")
+	}
+	samples, err := readSamplesFrom(bytes.NewReader(data), int64(len(data)), maxBytes)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	digest := sha256.Sum256(data)
+	return Snapshot{Samples: samples, SHA256: hex.EncodeToString(digest[:]), Size: int64(len(data))}, nil
 }
 
 func readSamples(path string, maxBytes int64) ([]Sample, error) {

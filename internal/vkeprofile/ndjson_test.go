@@ -2,6 +2,8 @@ package vkeprofile
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"math"
 	"os"
@@ -660,6 +662,103 @@ func TestNDJSONWriterReleasesLockAfterLimitError(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("permitted WriteSample() remained blocked; prior error did not release file lock")
 	}
+}
+
+func TestNDJSONWriterSnapshotStaysBoundToOpenInodeAcrossPathSwap(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	path := filepath.Join(directory, "samples.ndjson")
+	displaced := filepath.Join(directory, "displaced.ndjson")
+	first := validSample()
+	writer, err := OpenWriter(path, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteSample(first))
+	require.NoError(t, os.Rename(path, displaced))
+
+	replacement := validSample()
+	replacement.Header.ClusterUID = "replacement-cluster"
+	replacementWriter, err := OpenWriter(path, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, replacementWriter.WriteSample(replacement))
+	require.NoError(t, replacementWriter.Close())
+
+	displacedBytes, err := os.ReadFile(displaced) //nolint:gosec // The test reads its own temporary path.
+	require.NoError(t, err)
+	wantDigest := sha256.Sum256(displacedBytes)
+	snapshot, err := writer.Snapshot()
+	require.NoError(t, err)
+	require.Equal(t, hex.EncodeToString(wantDigest[:]), snapshot.SHA256)
+	require.EqualValues(t, len(displacedBytes), snapshot.Size)
+	require.Equal(t, []Sample{first}, snapshot.Samples)
+
+	snapshot.Samples[0].Header.ClusterUID = "caller-mutated"
+	again, err := writer.Snapshot()
+	require.NoError(t, err)
+	require.Equal(t, first.Header.ClusterUID, again.Samples[0].Header.ClusterUID)
+	second := first
+	second.ObservedAt = second.ObservedAt.Add(time.Minute)
+	require.NoError(t, writer.WriteSample(second), "Snapshot must not disturb O_APPEND writes")
+	require.NoError(t, writer.Close())
+
+	displacedSamples, err := ReadSamples(displaced)
+	require.NoError(t, err)
+	require.Len(t, displacedSamples, 2)
+	replacementSamples, err := ReadSamples(path)
+	require.NoError(t, err)
+	require.Equal(t, []Sample{replacement}, replacementSamples)
+}
+
+func TestNDJSONReadSnapshotHashesAndParsesOneOpenFile(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	path := filepath.Join(directory, "samples.ndjson")
+	sample := validSample()
+	writer, err := OpenWriter(path, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteSample(sample))
+	require.NoError(t, writer.Close())
+	contents, err := os.ReadFile(path) //nolint:gosec // The test reads its own temporary path.
+	require.NoError(t, err)
+	wantDigest := sha256.Sum256(contents)
+
+	snapshot, err := ReadSnapshot(path, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.Equal(t, []Sample{sample}, snapshot.Samples)
+	require.Equal(t, hex.EncodeToString(wantDigest[:]), snapshot.SHA256)
+	require.EqualValues(t, len(contents), snapshot.Size)
+
+	link := filepath.Join(directory, "link.ndjson")
+	require.NoError(t, os.Symlink(path, link))
+	_, err = ReadSnapshot(link, DefaultMaxSampleFileBytes)
+	require.Error(t, err)
+	require.NoError(t, os.Chmod(path, 0o644)) //nolint:gosec // Deliberately verifies rejection of over-broad evidence permissions.
+	_, err = ReadSnapshot(path, DefaultMaxSampleFileBytes)
+	require.ErrorContains(t, err, "permissions")
+
+	partial := filepath.Join(directory, "partial.ndjson")
+	require.NoError(t, os.WriteFile(partial, []byte("{}"), 0o600))
+	_, err = ReadSnapshot(partial, DefaultMaxSampleFileBytes)
+	require.ErrorContains(t, err, "partial line")
+}
+
+func TestNDJSONOpenNewWriterAtomicallyRejectsExistingPath(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "samples.ndjson")
+	require.NoError(t, os.WriteFile(path, []byte("preserve\n"), 0o600))
+	_, err := OpenNewWriter(path, DefaultMaxSampleFileBytes)
+	require.Error(t, err)
+	contents, readErr := os.ReadFile(path) //nolint:gosec // The test reads its own temporary path.
+	require.NoError(t, readErr)
+	require.Equal(t, "preserve\n", string(contents))
+
+	newPath := filepath.Join(t.TempDir(), "new.ndjson")
+	writer, err := OpenNewWriter(newPath, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteSample(validSample()))
+	require.NoError(t, writer.Close())
+	info, err := os.Stat(newPath)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 }
 
 func validSample() Sample {
