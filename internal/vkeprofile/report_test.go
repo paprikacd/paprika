@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 )
@@ -36,6 +37,93 @@ func TestReportGoldenAndPrivacy(t *testing.T) {
 	require.NotContains(t, output.String(), "<script>")
 }
 
+func TestReportCompleteControllerUnionRequiresPolicyAndSynthesizesMissingEvidence(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixture()
+	missing := analysis.Controllers[0]
+	apiController := analysis.Controllers[len(analysis.Controllers)-1]
+	analysis.Controllers = []ControllerObservation{apiController, missing}
+	policy.Entries = []PolicyEntry{policy.Entries[0]}
+	provenance.MinimumCPUCoverage = 0
+	provenance.MinimumMemoryCoverage = 0
+	var output bytes.Buffer
+	err := RenderMarkdown(&output, analysis, policy, fit, provenance)
+	require.ErrorContains(t, err, "no exact policy match")
+
+	for _, container := range missing.Containers {
+		policy.Entries = append(policy.Entries, reportPolicyEntry(missing.Workload, container, false, nil))
+	}
+	require.NoError(t, RenderMarkdown(&output, analysis, policy, fit, provenance))
+	require.Contains(t, output.String(), "Deployment/scaled\\-zero")
+	require.Contains(t, output.String(), "setup/init")
+	require.Contains(t, output.String(), "proxy/restartable\\_init")
+	require.Contains(t, output.String(), "CPU 0/289, memory 0/289")
+	require.Contains(t, output.String(), "| n/a | n/a | n/a | CPU 0/289")
+	require.Contains(t, output.String(), "insufficient\\_cpu\\_coverage")
+	require.Contains(t, output.String(), "CPU n/a/n/a; memory n/a/n/a")
+}
+
+func TestReportRejectsAnalyzedContainerWithoutExactControllerDeclaration(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()
+	analysis.Controllers = nil
+	require.ErrorContains(t, RenderMarkdown(io.Discard, analysis, policy, fit, provenance), "direct controller declaration")
+}
+
+func TestReportRejectsInvalidControllerTrustEvidence(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()
+	tests := map[string]func(*Analysis){
+		"duplicate workload":    func(value *Analysis) { value.Controllers = append(value.Controllers, value.Controllers[0]) },
+		"invalid workload":      func(value *Analysis) { value.Controllers[0].Workload.Namespace = "" },
+		"empty digest":          func(value *Analysis) { value.Controllers[0].TemplateDigest = "" },
+		"malformed digest":      func(value *Analysis) { value.Controllers[0].TemplateDigest = reportDigest },
+		"negative desired":      func(value *Analysis) { value.Controllers[0].Desired = -1 },
+		"ready exceeds desired": func(value *Analysis) { value.Controllers[0].Ready = value.Controllers[0].Desired + 1 },
+		"empty declaration":     func(value *Analysis) { value.Controllers[0].Containers[0].Name = "" },
+		"duplicate declaration": func(value *Analysis) {
+			value.Controllers[0].Containers = append(value.Controllers[0].Containers, value.Controllers[0].Containers[0])
+		},
+		"invalid container type": func(value *Analysis) { value.Controllers[0].Containers[0].Type = "ephemeral" },
+		"negative declaration":   func(value *Analysis) { value.Controllers[0].Containers[0].Requests.MilliCPU = reportInt64(-1) },
+		"malformed topology ref": func(value *Analysis) { value.Controllers[0].Scheduling.ReferencedTopologyKeys = []string{"bad key"} },
+		"duplicate topology ref": func(value *Analysis) {
+			value.Controllers[0].Scheduling.ReferencedTopologyKeys = []string{"kubernetes.io/hostname", "kubernetes.io/hostname"}
+		},
+		"duplicate required node term": func(value *Analysis) {
+			term := []NodeRequirement{{Key: "kubernetes.io/os", Operator: "In", Values: []string{"linux"}}}
+			value.Controllers[0].Scheduling.RequiredNodeTerms = [][]NodeRequirement{term, term}
+		},
+		"malformed required node value": func(value *Analysis) {
+			value.Controllers[0].Scheduling.RequiredNodeTerms = [][]NodeRequirement{{{Key: "kubernetes.io/os", Operator: "In", Values: []string{"*"}}}}
+		},
+		"analyzed digest mismatch":      func(value *Analysis) { value.Containers[0].TemplateDigest = "sha256:" + strings.Repeat("9", 64) },
+		"analyzed desired mismatch":     func(value *Analysis) { value.Containers[0].DesiredReplicas++ },
+		"analyzed declaration mismatch": func(value *Analysis) { value.Containers[0].CurrentRequests.MilliCPU = reportInt64(999) },
+	}
+	for name, mutate := range tests {
+		name, mutate := name, mutate
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := cloneReportAnalysis(analysis)
+			mutate(&changed)
+			require.Error(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance))
+		})
+	}
+
+	t.Run("short-lived mismatch", func(t *testing.T) {
+		changedAnalysis := cloneReportAnalysis(analysis)
+		changedPolicy := policy
+		changedAnalysis.Controllers[0].Workload.ControllerKind = "CronJob"
+		changedAnalysis.Containers[0].Key.ControllerKind = "CronJob"
+		changedPolicy.Entries = append([]PolicyEntry(nil), policy.Entries...)
+		changedPolicy.Entries[0].Key.ControllerKind = "CronJob"
+		changedPolicy.Entries[0].ShortLived = true
+		changedPolicy.Entries[0].ShortLivedFitConcurrency = reportInt32(2)
+		require.ErrorContains(t, RenderMarkdown(io.Discard, changedAnalysis, changedPolicy, fit, provenance), "short-lived")
+	})
+}
+
 func TestReportInventoryUnionDeterministicAndPrivate(t *testing.T) {
 	t.Parallel()
 	sample := reportInventorySample()
@@ -54,6 +142,84 @@ func TestReportInventoryUnionDeterministicAndPrivate(t *testing.T) {
 	require.Contains(t, first.String(), "250m / 256Mi")
 	require.Contains(t, first.String(), "node\\-a")
 	require.NotContains(t, first.String(), "raw-pod-uid")
+}
+
+func TestReportInventoryRejectsIncompleteOrDuplicateEvidence(t *testing.T) {
+	t.Parallel()
+	sample := reportInventorySample()
+	t.Run("duplicate scheduler request", func(t *testing.T) {
+		changed := sample
+		changed.PodSchedulerRequests = append(changed.PodSchedulerRequests, changed.PodSchedulerRequests[0])
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "duplicate")
+	})
+	t.Run("invalid scheduler hash", func(t *testing.T) {
+		changed := sample
+		changed.PodSchedulerRequests = append([]PodSchedulerRequest(nil), sample.PodSchedulerRequests...)
+		changed.PodSchedulerRequests[0].ReplicaKey = "raw-pod-uid"
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "replica_key")
+	})
+	t.Run("invalid observed replica hash", func(t *testing.T) {
+		changed := sample
+		changed.Containers = append([]ContainerObservation(nil), sample.Containers...)
+		changed.Containers[0].ReplicaKey = "raw-pod-uid"
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "replica_key")
+	})
+	t.Run("negative scheduler request", func(t *testing.T) {
+		changed := sample
+		changed.PodSchedulerRequests = clonePodSchedulerRequests(sample.PodSchedulerRequests)
+		changed.PodSchedulerRequests[0].Effective.MilliCPU = reportInt64(-1)
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "effective request")
+	})
+	t.Run("empty controller digest", func(t *testing.T) {
+		changed := sample
+		changed.Controllers = append([]ControllerObservation(nil), sample.Controllers...)
+		changed.Controllers[0].TemplateDigest = ""
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "template digest")
+	})
+	t.Run("direct renderer invalid source", func(t *testing.T) {
+		inventory, err := BuildInventory(sample)
+		require.NoError(t, err)
+		inventory.Controllers[0].Source = "guessed"
+		require.ErrorContains(t, RenderInventory(io.Discard, inventory), "source")
+	})
+	t.Run("direct renderer duplicate scheduler request", func(t *testing.T) {
+		inventory, err := BuildInventory(sample)
+		require.NoError(t, err)
+		inventory.PodSchedulerRequests = append(inventory.PodSchedulerRequests, inventory.PodSchedulerRequests[0])
+		require.ErrorContains(t, RenderInventory(io.Discard, inventory), "duplicate")
+	})
+	t.Run("direct renderer empty digest", func(t *testing.T) {
+		inventory, err := BuildInventory(sample)
+		require.NoError(t, err)
+		inventory.Controllers[0].TemplateDigest = ""
+		require.ErrorContains(t, RenderInventory(io.Discard, inventory), "template digest")
+	})
+	t.Run("empty node pool", func(t *testing.T) {
+		changed := sample
+		changed.Nodes = append([]NodeObservation(nil), sample.Nodes...)
+		changed.Nodes[0].Pool = ""
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "node")
+	})
+	t.Run("invalid node topology", func(t *testing.T) {
+		changed := sample
+		changed.Nodes = append([]NodeObservation(nil), sample.Nodes...)
+		changed.Nodes[0].Topology = map[string]string{"bad key": "value"}
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "topology")
+	})
+	t.Run("missing node allocatable safety field", func(t *testing.T) {
+		changed := sample
+		changed.Nodes = cloneNodeObservations(sample.Nodes)
+		changed.Nodes[0].Allocatable.MemoryBytes = nil
+		_, err := BuildInventory(changed)
+		require.ErrorContains(t, err, "allocatable safety fields")
+	})
 }
 
 func TestReportRejectsInvalidProvenanceAndCoverage(t *testing.T) {
@@ -96,7 +262,7 @@ func TestReportRejectsPolicyCoverageAndDuplicates(t *testing.T) {
 		changed := analysis
 		changed.Containers = append(changed.Containers, changed.Containers[0])
 		changed.Containers[1].Key.ContainerName = "unmatched"
-		require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "no exact policy match")
+		require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "direct controller declaration")
 	})
 	t.Run("duplicate analysis", func(t *testing.T) {
 		changed := analysis
@@ -138,10 +304,12 @@ func TestReportFitPassRequiresUnblockedScenarios(t *testing.T) {
 
 func TestReportShortLivedAlwaysShowsReviewedConcurrency(t *testing.T) {
 	t.Parallel()
-	analysis, policy, fit, provenance := reportFixture()
+	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()
 	analysis.Containers[0].Key.ControllerKind = "CronJob"
 	analysis.Containers[0].Key.ControllerName = "nightly"
-	analysis.Containers[0].DesiredReplicas = 0
+	analysis.Controllers[0].Workload.ControllerKind = "CronJob"
+	analysis.Controllers[0].Workload.ControllerName = "nightly"
+	analysis.Controllers[0].ShortLived = true
 	policy.Entries[0].Key = analysis.Containers[0].Key
 	policy.Entries[0].ShortLived = true
 	policy.Entries[0].ShortLivedFitConcurrency = reportInt32(3)
@@ -217,6 +385,21 @@ func TestReportDoesNotMutateInputs(t *testing.T) {
 	require.Equal(t, fitBefore, fit)
 }
 
+func TestReportEscapesUnicodeControlsInvalidUTF8AndPreservesUnicode(t *testing.T) {
+	t.Parallel()
+	input := "café 日本 " + string(rune(0x009b)) + "31m" + string(rune(0x0085)) + string(rune(0x202e)) + string([]byte{0xff})
+	got := markdownCell(input)
+	require.Contains(t, got, "café 日本")
+	require.Contains(t, got, `\u009b`)
+	require.Contains(t, got, `\u0085`)
+	require.Contains(t, got, `\u202e`)
+	require.Contains(t, got, `\xff`)
+	require.NotContains(t, got, string(rune(0x009b)))
+	require.NotContains(t, got, string(rune(0x0085)))
+	require.NotContains(t, got, string(rune(0x202e)))
+	require.True(t, utf8.ValidString(got))
+}
+
 var errReportWriter = errors.New("report writer failed")
 
 type reportErrorWriter struct{}
@@ -246,9 +429,14 @@ func reportFixture() (Analysis, Policy, FitResult, Provenance) {
 			Pools: []CapacitySeries{{Name: "core", Pool: "core", ExpectedSlots: 289, ValidSlots: 288, P95CPUToAllocatable: .2, P99MemoryToAllocatable: .3, EffectiveRequestedCPU: 1500, EffectiveRequestedMemory: 1536 << 20}},
 		},
 		Controllers: []ControllerObservation{
-			{Workload: WorkloadRef{Namespace: "prod", ControllerKind: "Deployment", ControllerName: "scaled-zero"}, TemplateDigest: "sha256:" + strings.Repeat("a", 64), Desired: 0, Ready: 0, Containers: []DeclaredContainer{{Name: "worker", Type: "regular", Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}, Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}}}},
+			{Workload: WorkloadRef{Namespace: "prod", ControllerKind: "Deployment", ControllerName: "scaled-zero"}, TemplateDigest: "sha256:" + strings.Repeat("a", 64), Desired: 0, Ready: 0, Containers: []DeclaredContainer{
+				{Name: "worker", Type: "regular", Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}, Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}},
+				{Name: "setup", Type: "init", Requests: Quantity{MilliCPU: reportInt64(25), MemoryBytes: reportInt64(32 << 20)}},
+				{Name: "proxy", Type: "restartable_init", Requests: Quantity{MilliCPU: reportInt64(50), MemoryBytes: reportInt64(64 << 20)}},
+			}},
 			{Workload: WorkloadRef{Namespace: "prod", ControllerKind: "CronJob", ControllerName: "nightly"}, TemplateDigest: "sha256:" + strings.Repeat("b", 64), Containers: []DeclaredContainer{{Name: "job", Type: "regular"}}, ShortLived: true},
 			{Workload: WorkloadRef{Namespace: "prod", ControllerKind: "Job", ControllerName: "one-off"}, TemplateDigest: "sha256:" + strings.Repeat("c", 64), Containers: []DeclaredContainer{{Name: "job", Type: "regular"}}, ShortLived: true},
+			{Workload: WorkloadRef{Namespace: key.Namespace, ControllerKind: key.ControllerKind, ControllerName: key.ControllerName}, TemplateDigest: "sha256:" + reportDigest, Desired: 2, Ready: 2, Containers: []DeclaredContainer{{Name: key.ContainerName, Type: key.ContainerType, Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}, Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}}}},
 		},
 		Warnings: []string{"owner_resolution_incomplete", "warning|hostile"},
 	}
@@ -256,6 +444,19 @@ func reportFixture() (Analysis, Policy, FitResult, Provenance) {
 	entry.Key = key
 	entry.RiskRationale = "review <script>\nline|two\x1b[31m *_ [link](bad)"
 	policy := Policy{Entries: []PolicyEntry{entry}}
+	for controllerIndex := range analysis.Controllers {
+		controller := &analysis.Controllers[controllerIndex]
+		if controller.Workload.ControllerName == key.ControllerName {
+			continue
+		}
+		for containerIndex := range controller.Containers {
+			concurrency := (*int32)(nil)
+			if controller.ShortLived {
+				concurrency = reportInt32(int32(containerIndex + 1))
+			}
+			policy.Entries = append(policy.Entries, reportPolicyEntry(controller.Workload, controller.Containers[containerIndex], controller.ShortLived, concurrency))
+		}
+	}
 	fit := FitResult{
 		Status: "blocked", BlockedReasons: []string{"insufficient capacity|core\nretry"},
 		Scenarios: []FitScenario{{
@@ -265,7 +466,7 @@ func reportFixture() (Analysis, Policy, FitResult, Provenance) {
 			BlockedReasons: []string{"anti-affinity <blocked>"},
 		}},
 	}
-	provenance := Provenance{ClusterUID: "cluster-uid-safe", Interval: 5 * time.Minute, Start: start, End: start.Add(24 * time.Hour), SampleCount: 288, ExpectedSamples: 289, MinimumCPUCoverage: 288, MinimumMemoryCoverage: 287, RawEvidenceSHA256: reportDigest, PolicySHA256: strings.Repeat("f", 64)}
+	provenance := Provenance{ClusterUID: "cluster-uid-safe", Interval: 5 * time.Minute, Start: start, End: start.Add(24 * time.Hour), SampleCount: 288, ExpectedSamples: 289, MinimumCPUCoverage: 0, MinimumMemoryCoverage: 0, RawEvidenceSHA256: reportDigest, PolicySHA256: strings.Repeat("f", 64)}
 	return analysis, policy, fit, provenance
 }
 
@@ -275,6 +476,45 @@ func reportPolicy(controller, container string) PolicyEntry {
 		ResourceClass: "stateless", PlacementClass: "selective_shared", CPULimitPolicy: "bounded", MemoryLimitPolicy: "default_150",
 		Risk: "medium", RiskRationale: "reviewed", OwnerKind: "source", OwnerRepository: "https://github.com/acme/repo", OwnerPath: "deploy/workload.yaml",
 	}
+}
+
+func reportPolicyEntry(workload WorkloadRef, container DeclaredContainer, shortLived bool, concurrency *int32) PolicyEntry {
+	entry := reportPolicy(workload.ControllerName, container.Name)
+	entry.Key.Namespace = workload.Namespace
+	entry.Key.ControllerKind = workload.ControllerKind
+	entry.Key.ContainerType = container.Type
+	entry.ShortLived = shortLived
+	entry.ShortLivedFitConcurrency = concurrency
+	return entry
+}
+
+func reportFixtureWithAnalyzedController() (Analysis, Policy, FitResult, Provenance) {
+	analysis, policy, fit, provenance := reportFixture()
+	container := analysis.Containers[0]
+	analysis.Controllers = []ControllerObservation{{
+		Workload:       WorkloadRef{Namespace: container.Key.Namespace, ControllerKind: container.Key.ControllerKind, ControllerName: container.Key.ControllerName},
+		TemplateDigest: container.TemplateDigest,
+		Desired:        container.DesiredReplicas,
+		Ready:          container.DesiredReplicas,
+		Containers:     []DeclaredContainer{{Name: container.Key.ContainerName, Type: container.Key.ContainerType, Requests: cloneQuantity(container.CurrentRequests), Limits: cloneQuantity(container.CurrentLimits)}},
+	}}
+	policy.Entries = []PolicyEntry{policy.Entries[0]}
+	provenance.MinimumCPUCoverage = analysis.Containers[0].CPUValidSlots
+	provenance.MinimumMemoryCoverage = analysis.Containers[0].MemoryValidSlots
+	return analysis, policy, fit, provenance
+}
+
+func cloneReportAnalysis(value Analysis) Analysis {
+	result := value
+	result.Containers = append([]ContainerAnalysis(nil), value.Containers...)
+	for index := range result.Containers {
+		result.Containers[index].CurrentRequests = cloneQuantity(value.Containers[index].CurrentRequests)
+		result.Containers[index].CurrentLimits = cloneQuantity(value.Containers[index].CurrentLimits)
+		result.Containers[index].LastReasons = append([]string(nil), value.Containers[index].LastReasons...)
+	}
+	result.Controllers = cloneControllers(value.Controllers)
+	result.Warnings = append([]string(nil), value.Warnings...)
+	return result
 }
 
 func reportInventorySample() Sample {
