@@ -511,6 +511,41 @@ func TestReportFitValidationErrorsAreDeterministic(t *testing.T) {
 	require.Len(t, errorsSeen, 1)
 }
 
+func TestReportFitRejectsRemovedNodesFromAccountingAndPlacements(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixture()
+	fit.Status = "pass"
+	fit.BlockedReasons = nil
+	fit.Scenarios[0].BlockedReasons = nil
+	removedNode := FitNode{
+		Name: "node-c", Pool: "core",
+		Allocatable: Quantity{MilliCPU: reportInt64(2000), MemoryBytes: reportInt64(4 << 30)},
+		Requested:   Quantity{MilliCPU: reportInt64(0), MemoryBytes: reportInt64(0)},
+		Free:        Quantity{MilliCPU: reportInt64(2000), MemoryBytes: reportInt64(4 << 30)},
+	}
+
+	t.Run("removed node appears in node accounting", func(t *testing.T) {
+		changed := deepCloneFitForReportTest(fit)
+		changed.Scenarios[0].Nodes = append(changed.Scenarios[0].Nodes, removedNode)
+		require.ErrorContains(t, RenderMarkdown(io.Discard, analysis, policy, changed, provenance), "removed")
+	})
+	t.Run("removed node hosts placement", func(t *testing.T) {
+		changed := deepCloneFitForReportTest(fit)
+		changed.Scenarios[0].Nodes[0].Requested = Quantity{MilliCPU: reportInt64(0), MemoryBytes: reportInt64(0)}
+		changed.Scenarios[0].Nodes[0].Free = deepCloneQuantityForReportTest(changed.Scenarios[0].Nodes[0].Allocatable)
+		removedNode.Requested = deepCloneQuantityForReportTest(changed.Scenarios[0].Placements[0].Effective)
+		removedNode.Free = Quantity{MilliCPU: reportInt64(1850), MemoryBytes: reportInt64(3904 << 20)}
+		changed.Scenarios[0].Nodes = append(changed.Scenarios[0].Nodes, removedNode)
+		changed.Scenarios[0].Placements[0].Node = removedNode.Name
+		require.ErrorContains(t, RenderMarkdown(io.Discard, analysis, policy, changed, provenance), "removed")
+	})
+	t.Run("placement directly targets absent removed node", func(t *testing.T) {
+		changed := deepCloneFitForReportTest(fit)
+		changed.Scenarios[0].Placements[0].Node = removedNode.Name
+		require.ErrorContains(t, RenderMarkdown(io.Discard, analysis, policy, changed, provenance), "removed")
+	})
+}
+
 func TestReportShortLivedAlwaysShowsReviewedConcurrency(t *testing.T) {
 	t.Parallel()
 	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()

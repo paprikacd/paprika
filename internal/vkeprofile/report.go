@@ -867,6 +867,9 @@ func validateAndSortFit(fit *FitResult) error {
 			if node.Name == "" || node.Pool == "" {
 				return fmt.Errorf("fit scenario %d node %d has an empty identity", scenarioIndex, nodeIndex)
 			}
+			if _, isRemoved := removed[node.Name]; isRemoved {
+				return fmt.Errorf("fit scenario %d removed node %q appears in node accounting", scenarioIndex, node.Name)
+			}
 			if err := validateFitNodeQuantities(node); err != nil {
 				return fmt.Errorf("fit scenario %d node %q: %w", scenarioIndex, node.Name, err)
 			}
@@ -902,6 +905,9 @@ func validateAndSortFit(fit *FitResult) error {
 			}
 			if placement.Effective.MilliCPU == nil || placement.Effective.MemoryBytes == nil {
 				return fmt.Errorf("fit scenario %d placement %d has missing effective request dimensions", scenarioIndex, placementIndex)
+			}
+			if _, targetsRemoved := removed[placement.Node]; targetsRemoved {
+				return fmt.Errorf("fit scenario %d placement %d targets removed node %q", scenarioIndex, placementIndex, placement.Node)
 			}
 			if _, found := nodes[placement.Node]; !found {
 				return fmt.Errorf("fit scenario %d placement %d targets unknown node %q", scenarioIndex, placementIndex, placement.Node)
