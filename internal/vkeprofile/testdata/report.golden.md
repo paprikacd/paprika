@@ -78,7 +78,8 @@ Scenario blocked reasons: anti\-affinity &lt;blocked&gt;
 
 | node | pool | allocatable | effective requested | free |
 |---|---|---|---|---|
-| node\|a | core | 2000m / 4096Mi | 750m / 768Mi | 1250m / 3328Mi |
+| node\-b | core | 2000m / 4096Mi | 0m / 0Mi | 2000m / 4096Mi |
+| node\|a | core | 2000m / 4096Mi | 150m / 192Mi | 1850m / 3904Mi |
 
 ## Analysis warnings
 

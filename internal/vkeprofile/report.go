@@ -260,7 +260,7 @@ func RenderMarkdown(writer io.Writer, analysis Analysis, policy Policy, fit FitR
 	if err := validateMatchedCoverage(matched, &provenance); err != nil {
 		return err
 	}
-	if err := validateCapacity(analysis.Capacity); err != nil {
+	if err := validateCapacity(&analysis.Capacity, &provenance); err != nil {
 		return err
 	}
 	fitCopy := cloneFitResult(fit)
@@ -809,28 +809,59 @@ func writeFitTables(output *strings.Builder, fit FitResult) {
 }
 
 func renderedFitStatus(fit FitResult) string {
-	if fit.Status != "pass" || len(fit.BlockedReasons) != 0 || len(fit.Scenarios) == 0 {
-		return "blocked"
+	if fit.Status == "pass" {
+		return "pass"
 	}
-	for _, scenario := range fit.Scenarios {
-		if len(scenario.BlockedReasons) != 0 {
-			return "blocked"
-		}
-	}
-	return "pass"
+	return "blocked"
 }
 
-//nolint:cyclop,gocognit // Fit validation keeps all scenario identity and quantity gates visibly fail-closed.
+//nolint:cyclop,funlen,gocognit,gocyclo // Fit evidence is a trust boundary; all identity, reference, and accounting gates remain explicit.
 func validateAndSortFit(fit *FitResult) error {
-	fit.BlockedReasons = sortedUniqueReport(fit.BlockedReasons)
+	if err := sortUniqueFitStrings(&fit.BlockedReasons, "result blocked reason"); err != nil {
+		return err
+	}
+	isPass := fit.Status == "pass"
+	if isPass && len(fit.BlockedReasons) != 0 {
+		return errors.New("fit pass result contains blocked reasons")
+	}
+	if isPass && len(fit.Scenarios) == 0 {
+		return errors.New("fit pass result has no scenarios")
+	}
+	hasBlockedReason := len(fit.BlockedReasons) != 0
+	scenarioIdentities := make(map[string]struct{}, len(fit.Scenarios))
 	for scenarioIndex := range fit.Scenarios {
 		scenario := &fit.Scenarios[scenarioIndex]
-		sort.Strings(scenario.SurvivingCoreNodes)
-		sort.Strings(scenario.RemovedCoreNodes)
-		scenario.SurvivingCoreNodes = slices.Compact(scenario.SurvivingCoreNodes)
-		scenario.RemovedCoreNodes = slices.Compact(scenario.RemovedCoreNodes)
-		scenario.BlockedReasons = sortedUniqueReport(scenario.BlockedReasons)
-		nodes := make(map[string]struct{}, len(scenario.Nodes))
+		if err := sortUniqueFitStrings(&scenario.SurvivingCoreNodes, "surviving core node"); err != nil {
+			return fmt.Errorf("fit scenario %d: %w", scenarioIndex, err)
+		}
+		if err := sortUniqueFitStrings(&scenario.RemovedCoreNodes, "removed core node"); err != nil {
+			return fmt.Errorf("fit scenario %d: %w", scenarioIndex, err)
+		}
+		if err := sortUniqueFitStrings(&scenario.BlockedReasons, "blocked reason"); err != nil {
+			return fmt.Errorf("fit scenario %d: %w", scenarioIndex, err)
+		}
+		if isPass && len(scenario.BlockedReasons) != 0 {
+			return fmt.Errorf("fit pass scenario %d contains blocked reasons", scenarioIndex)
+		}
+		hasBlockedReason = hasBlockedReason || len(scenario.BlockedReasons) != 0
+		removed := make(map[string]struct{}, len(scenario.RemovedCoreNodes))
+		for _, name := range scenario.RemovedCoreNodes {
+			removed[name] = struct{}{}
+		}
+		for _, name := range scenario.SurvivingCoreNodes {
+			if _, overlap := removed[name]; overlap {
+				return fmt.Errorf("fit scenario %d node %q is both surviving and removed", scenarioIndex, name)
+			}
+		}
+		identity := strings.Join(scenario.SurvivingCoreNodes, "\x00") + "\x01" + strings.Join(scenario.RemovedCoreNodes, "\x00")
+		if _, duplicate := scenarioIdentities[identity]; duplicate {
+			return fmt.Errorf("fit result has duplicate scenario %d", scenarioIndex)
+		}
+		scenarioIdentities[identity] = struct{}{}
+		if isPass && len(scenario.Nodes) == 0 {
+			return fmt.Errorf("fit pass scenario %d has no nodes", scenarioIndex)
+		}
+		nodes := make(map[string]*FitNode, len(scenario.Nodes))
 		for nodeIndex := range scenario.Nodes {
 			node := &scenario.Nodes[nodeIndex]
 			if node.Name == "" || node.Pool == "" {
@@ -842,10 +873,22 @@ func validateAndSortFit(fit *FitResult) error {
 			if _, duplicate := nodes[node.Name]; duplicate {
 				return fmt.Errorf("fit scenario %d has duplicate node %q", scenarioIndex, node.Name)
 			}
-			nodes[node.Name] = struct{}{}
+			if err := validateFitNodeAccounting(node); err != nil {
+				return fmt.Errorf("fit scenario %d node %q: %w", scenarioIndex, node.Name, err)
+			}
+			nodes[node.Name] = node
 		}
-		sort.Slice(scenario.Nodes, func(left, right int) bool { return scenario.Nodes[left].Name < scenario.Nodes[right].Name })
-		placements := make(map[string]struct{}, len(scenario.Placements))
+		for _, name := range scenario.SurvivingCoreNodes {
+			if _, found := nodes[name]; !found {
+				return fmt.Errorf("fit scenario %d surviving node %q is absent from node accounting", scenarioIndex, name)
+			}
+		}
+		type placementIdentity struct {
+			workload WorkloadRef
+			replica  int32
+		}
+		placements := make(map[placementIdentity]struct{}, len(scenario.Placements))
+		placementSums := make(map[string][2]int64, len(nodes))
 		for placementIndex := range scenario.Placements {
 			placement := &scenario.Placements[placementIndex]
 			if err := validateWorkload(placement.Workload); err != nil {
@@ -857,12 +900,42 @@ func validateAndSortFit(fit *FitResult) error {
 			if err := validateQuantities(placement.Effective, "fit placement effective request"); err != nil {
 				return fmt.Errorf("fit scenario %d placement %d: %w", scenarioIndex, placementIndex, err)
 			}
-			identity := workloadText(placement.Workload) + "\x00" + strconv.FormatInt(int64(placement.Replica), 10)
+			if placement.Effective.MilliCPU == nil || placement.Effective.MemoryBytes == nil {
+				return fmt.Errorf("fit scenario %d placement %d has missing effective request dimensions", scenarioIndex, placementIndex)
+			}
+			if _, found := nodes[placement.Node]; !found {
+				return fmt.Errorf("fit scenario %d placement %d targets unknown node %q", scenarioIndex, placementIndex, placement.Node)
+			}
+			identity := placementIdentity{workload: placement.Workload, replica: placement.Replica}
 			if _, duplicate := placements[identity]; duplicate {
-				return fmt.Errorf("fit scenario %d has duplicate placement %q", scenarioIndex, identity)
+				return fmt.Errorf("fit scenario %d has duplicate placement %s replica %d", scenarioIndex, workloadText(placement.Workload), placement.Replica)
 			}
 			placements[identity] = struct{}{}
+			sum := placementSums[placement.Node]
+			var ok bool
+			sum[0], ok = checkedAddNonnegative(sum[0], *placement.Effective.MilliCPU)
+			if !ok {
+				return fmt.Errorf("fit scenario %d placement CPU accounting overflows on node %q", scenarioIndex, placement.Node)
+			}
+			sum[1], ok = checkedAddNonnegative(sum[1], *placement.Effective.MemoryBytes)
+			if !ok {
+				return fmt.Errorf("fit scenario %d placement memory accounting overflows on node %q", scenarioIndex, placement.Node)
+			}
+			placementSums[placement.Node] = sum
 		}
+		nodeNames := make([]string, 0, len(nodes))
+		for name := range nodes {
+			nodeNames = append(nodeNames, name)
+		}
+		sort.Strings(nodeNames)
+		for _, name := range nodeNames {
+			node := nodes[name]
+			sum := placementSums[name]
+			if sum[0] != *node.Requested.MilliCPU || sum[1] != *node.Requested.MemoryBytes {
+				return fmt.Errorf("fit scenario %d node %q placement totals disagree with requested accounting", scenarioIndex, name)
+			}
+		}
+		sort.Slice(scenario.Nodes, func(left, right int) bool { return scenario.Nodes[left].Name < scenario.Nodes[right].Name })
 		sort.Slice(scenario.Placements, func(left, right int) bool {
 			if scenario.Placements[left].Workload != scenario.Placements[right].Workload {
 				return workloadLess(scenario.Placements[left].Workload, scenario.Placements[right].Workload)
@@ -870,12 +943,33 @@ func validateAndSortFit(fit *FitResult) error {
 			return scenario.Placements[left].Replica < scenario.Placements[right].Replica
 		})
 	}
+	if !isPass && !hasBlockedReason {
+		return errors.New("blocked fit result has no blocked reasons")
+	}
 	sort.Slice(fit.Scenarios, func(left, right int) bool {
-		return strings.Join(fit.Scenarios[left].RemovedCoreNodes, "\x00") < strings.Join(fit.Scenarios[right].RemovedCoreNodes, "\x00")
+		leftKey := strings.Join(fit.Scenarios[left].RemovedCoreNodes, "\x00") + "\x01" + strings.Join(fit.Scenarios[left].SurvivingCoreNodes, "\x00")
+		rightKey := strings.Join(fit.Scenarios[right].RemovedCoreNodes, "\x00") + "\x01" + strings.Join(fit.Scenarios[right].SurvivingCoreNodes, "\x00")
+		return leftKey < rightKey
 	})
 	return nil
 }
 
+func sortUniqueFitStrings(values *[]string, kind string) error {
+	seen := make(map[string]struct{}, len(*values))
+	for _, value := range *values {
+		if strings.TrimSpace(value) == "" {
+			return fmt.Errorf("fit has empty %s", kind)
+		}
+		if _, duplicate := seen[value]; duplicate {
+			return fmt.Errorf("fit has duplicate %s %q", kind, value)
+		}
+		seen[value] = struct{}{}
+	}
+	sort.Strings(*values)
+	return nil
+}
+
+//nolint:cyclop // Every required fit quantity dimension is checked explicitly at the trust boundary.
 func validateFitNodeQuantities(node *FitNode) error {
 	if err := validateQuantities(node.Allocatable, "fit node allocatable"); err != nil {
 		return err
@@ -883,19 +977,53 @@ func validateFitNodeQuantities(node *FitNode) error {
 	if err := validateQuantities(node.Requested, "fit node requested"); err != nil {
 		return err
 	}
-	return validateQuantities(node.Free, "fit node free")
-}
-
-func validateCapacity(capacity CapacityAnalysis) error {
-	if err := validateCapacitySeries("node", capacity.Nodes); err != nil {
+	if err := validateQuantities(node.Free, "fit node free"); err != nil {
 		return err
 	}
-	return validateCapacitySeries("pool", capacity.Pools)
+	if node.Allocatable.MilliCPU == nil || node.Allocatable.MemoryBytes == nil ||
+		node.Requested.MilliCPU == nil || node.Requested.MemoryBytes == nil ||
+		node.Free.MilliCPU == nil || node.Free.MemoryBytes == nil {
+		return errors.New("fit node quantities have missing dimensions")
+	}
+	if *node.Allocatable.MilliCPU == 0 || *node.Allocatable.MemoryBytes == 0 {
+		return errors.New("fit node allocatable quantities must be positive")
+	}
+	return nil
 }
 
-//nolint:cyclop // Capacity evidence has several independent finite, coverage, and identity invariants.
-func validateCapacitySeries(kind string, values []CapacitySeries) error {
+func validateFitNodeAccounting(node *FitNode) error {
+	cpu, ok := checkedAddNonnegative(*node.Requested.MilliCPU, *node.Free.MilliCPU)
+	if !ok {
+		return errors.New("CPU requested plus free overflows")
+	}
+	memory, ok := checkedAddNonnegative(*node.Requested.MemoryBytes, *node.Free.MemoryBytes)
+	if !ok {
+		return errors.New("memory requested plus free overflows")
+	}
+	if cpu != *node.Allocatable.MilliCPU || memory != *node.Allocatable.MemoryBytes {
+		return errors.New("requested plus free does not equal allocatable")
+	}
+	return nil
+}
+
+func checkedAddNonnegative(left, right int64) (int64, bool) {
+	if left < 0 || right < 0 || left > math.MaxInt64-right {
+		return 0, false
+	}
+	return left + right, true
+}
+
+func validateCapacity(capacity *CapacityAnalysis, provenance *Provenance) error {
+	if err := validateCapacitySeries("node", capacity.Nodes, provenance); err != nil {
+		return err
+	}
+	return validateCapacitySeries("pool", capacity.Pools, provenance)
+}
+
+//nolint:cyclop,gocyclo // Capacity evidence has several independent finite, coverage, and identity invariants.
+func validateCapacitySeries(kind string, values []CapacitySeries, provenance *Provenance) error {
 	seen := make(map[string]struct{}, len(values))
+	seenPools := make(map[string]struct{}, len(values))
 	for index := range values {
 		value := &values[index]
 		if value.Name == "" || value.Pool == "" {
@@ -905,11 +1033,23 @@ func validateCapacitySeries(kind string, values []CapacitySeries) error {
 			return fmt.Errorf("capacity has duplicate %s %q", kind, value.Name)
 		}
 		seen[value.Name] = struct{}{}
-		if value.ExpectedSlots < 0 || value.ValidSlots < 0 || value.ValidSlots > value.ExpectedSlots {
+		if kind == "pool" {
+			if value.Name != value.Pool {
+				return fmt.Errorf("capacity pool %q has inconsistent name and pool identity", value.Name)
+			}
+			if _, duplicate := seenPools[value.Pool]; duplicate {
+				return fmt.Errorf("capacity has duplicate pool %q", value.Pool)
+			}
+			seenPools[value.Pool] = struct{}{}
+		}
+		if value.ExpectedSlots != provenance.ExpectedSamples || value.ValidSlots < 0 ||
+			value.ValidSlots > value.ExpectedSlots || value.ValidSlots > provenance.SampleCount {
 			return fmt.Errorf("capacity %s %q has invalid coverage", kind, value.Name)
 		}
 		if math.IsNaN(value.P95CPUToAllocatable) || math.IsInf(value.P95CPUToAllocatable, 0) || value.P95CPUToAllocatable < 0 ||
+			value.P95CPUToAllocatable > math.MaxFloat64/100 ||
 			math.IsNaN(value.P99MemoryToAllocatable) || math.IsInf(value.P99MemoryToAllocatable, 0) || value.P99MemoryToAllocatable < 0 ||
+			value.P99MemoryToAllocatable > math.MaxFloat64/100 ||
 			value.EffectiveRequestedCPU < 0 || value.EffectiveRequestedMemory < 0 {
 			return fmt.Errorf("capacity %s %q has invalid usage or requested evidence", kind, value.Name)
 		}

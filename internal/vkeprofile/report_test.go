@@ -390,10 +390,125 @@ func TestReportFitPassRequiresUnblockedScenarios(t *testing.T) {
 	fit.Status = "pass"
 	fit.BlockedReasons = nil
 	fit.Scenarios[0].BlockedReasons = []string{"scenario unsafe"}
+	require.ErrorContains(t, RenderMarkdown(io.Discard, analysis, policy, fit, provenance), "pass")
+}
+
+func TestReportValidatesCompleteFitEvidence(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixture()
+	fit.Status = "pass"
+	fit.BlockedReasons = nil
+	fit.Scenarios[0].BlockedReasons = nil
+	var output bytes.Buffer
+	require.NoError(t, RenderMarkdown(&output, analysis, policy, fit, provenance))
+	require.Contains(t, output.String(), "**Fit status:** pass")
+	require.NotContains(t, output.String(), "**Fit status:** blocked")
+
+	tests := map[string]func(*FitResult){
+		"empty pass":           func(value *FitResult) { value.Scenarios = nil },
+		"pass result reason":   func(value *FitResult) { value.BlockedReasons = []string{"blocked"} },
+		"pass scenario reason": func(value *FitResult) { value.Scenarios[0].BlockedReasons = []string{"blocked"} },
+		"duplicate survivor": func(value *FitResult) {
+			value.Scenarios[0].SurvivingCoreNodes = append(value.Scenarios[0].SurvivingCoreNodes, value.Scenarios[0].SurvivingCoreNodes[0])
+		},
+		"duplicate removed": func(value *FitResult) {
+			value.Scenarios[0].RemovedCoreNodes = append(value.Scenarios[0].RemovedCoreNodes, value.Scenarios[0].RemovedCoreNodes[0])
+		},
+		"survivor removed overlap": func(value *FitResult) {
+			value.Scenarios[0].RemovedCoreNodes = append(value.Scenarios[0].RemovedCoreNodes, value.Scenarios[0].SurvivingCoreNodes[0])
+		},
+		"survivor missing node": func(value *FitResult) { value.Scenarios[0].SurvivingCoreNodes[0] = "missing-node" },
+		"empty pass nodes": func(value *FitResult) {
+			value.Scenarios[0].Nodes = nil
+			value.Scenarios[0].Placements = nil
+			value.Scenarios[0].SurvivingCoreNodes = nil
+		},
+		"placement missing node": func(value *FitResult) { value.Scenarios[0].Placements[0].Node = "missing-node" },
+		"duplicate placement": func(value *FitResult) {
+			value.Scenarios[0].Placements = append(value.Scenarios[0].Placements, value.Scenarios[0].Placements[0])
+		},
+		"negative replica":          func(value *FitResult) { value.Scenarios[0].Placements[0].Replica = -1 },
+		"missing placement CPU":     func(value *FitResult) { value.Scenarios[0].Placements[0].Effective.MilliCPU = nil },
+		"negative placement memory": func(value *FitResult) { value.Scenarios[0].Placements[0].Effective.MemoryBytes = reportInt64(-1) },
+		"missing node memory":       func(value *FitResult) { value.Scenarios[0].Nodes[0].Free.MemoryBytes = nil },
+		"node accounting mismatch":  func(value *FitResult) { value.Scenarios[0].Nodes[0].Free.MilliCPU = reportInt64(1) },
+		"placement accounting mismatch": func(value *FitResult) {
+			value.Scenarios[0].Placements[0].Effective.MilliCPU = reportInt64(149)
+		},
+		"node accounting overflow": func(value *FitResult) {
+			value.Scenarios[0].Nodes[0].Allocatable.MilliCPU = reportInt64(math.MaxInt64)
+			value.Scenarios[0].Nodes[0].Requested.MilliCPU = reportInt64(math.MaxInt64)
+			value.Scenarios[0].Nodes[0].Free.MilliCPU = reportInt64(1)
+		},
+		"placement accounting overflow": func(value *FitResult) {
+			value.Scenarios[0].Nodes[0].Allocatable.MilliCPU = reportInt64(math.MaxInt64)
+			value.Scenarios[0].Nodes[0].Requested.MilliCPU = reportInt64(math.MaxInt64)
+			value.Scenarios[0].Nodes[0].Free.MilliCPU = reportInt64(0)
+			value.Scenarios[0].Placements[0].Effective.MilliCPU = reportInt64(math.MaxInt64)
+			second := value.Scenarios[0].Placements[0]
+			second.Replica++
+			second.Effective = Quantity{MilliCPU: reportInt64(1), MemoryBytes: reportInt64(0)}
+			value.Scenarios[0].Placements = append(value.Scenarios[0].Placements, second)
+		},
+		"duplicate scenario": func(value *FitResult) {
+			value.Scenarios = append(value.Scenarios, deepCloneFitForReportTest(*value).Scenarios[0])
+		},
+		"duplicate result reason": func(value *FitResult) {
+			value.Status = "blocked"
+			value.BlockedReasons = []string{"same", "same"}
+		},
+		"duplicate scenario reason": func(value *FitResult) {
+			value.Status = "blocked"
+			value.BlockedReasons = []string{"blocked"}
+			value.Scenarios[0].BlockedReasons = []string{"same", "same"}
+		},
+	}
+	for name, mutate := range tests {
+		name, mutate := name, mutate
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := deepCloneFitForReportTest(fit)
+			mutate(&changed)
+			require.Error(t, RenderMarkdown(io.Discard, analysis, policy, changed, provenance))
+		})
+	}
+}
+
+func TestReportBlockedFitRequiresReasonsAndAllowsEmptyPartialEvidence(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixture()
+	fit.Status = "blocked"
+	fit.BlockedReasons = nil
+	fit.Scenarios = nil
+	require.ErrorContains(t, RenderMarkdown(io.Discard, analysis, policy, fit, provenance), "reason")
+
+	fit.BlockedReasons = []string{"projection unavailable"}
 	var output bytes.Buffer
 	require.NoError(t, RenderMarkdown(&output, analysis, policy, fit, provenance))
 	require.Contains(t, output.String(), "**Fit status:** blocked")
 	require.NotContains(t, output.String(), "**Fit status:** pass")
+}
+
+func TestReportFitValidationErrorsAreDeterministic(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixture()
+	_ = analysis
+	_ = policy
+	_ = provenance
+	fit.Status = "pass"
+	fit.BlockedReasons = nil
+	fit.Scenarios[0].BlockedReasons = nil
+	fit.Scenarios[0].Placements[0].Effective.MilliCPU = reportInt64(149)
+	fit.Scenarios[0].Nodes[1].Requested.MilliCPU = reportInt64(1)
+	fit.Scenarios[0].Nodes[1].Free.MilliCPU = reportInt64(1999)
+	errorsSeen := make(map[string]struct{})
+	for range 20 {
+		changed := deepCloneFitForReportTest(fit)
+		err := validateAndSortFit(&changed)
+		require.Error(t, err)
+		errorsSeen[err.Error()] = struct{}{}
+	}
+	require.Len(t, errorsSeen, 1)
 }
 
 func TestReportShortLivedAlwaysShowsReviewedConcurrency(t *testing.T) {
@@ -469,14 +584,71 @@ func TestReportRejectsInvalidCapacityFitAndInventoryQuantities(t *testing.T) {
 	})
 }
 
+func TestReportBindsCapacityToProvenanceAndBoundsPercentFormatting(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixture()
+	tests := map[string]func(*Analysis){
+		"node expected mismatch": func(value *Analysis) {
+			value.Capacity.Nodes[0].ExpectedSlots = 1
+			value.Capacity.Nodes[0].ValidSlots = 1
+		},
+		"pool expected mismatch":     func(value *Analysis) { value.Capacity.Pools[0].ExpectedSlots-- },
+		"node valid exceeds samples": func(value *Analysis) { value.Capacity.Nodes[0].ValidSlots = provenance.SampleCount + 1 },
+		"pool identity inconsistent": func(value *Analysis) { value.Capacity.Pools[0].Pool = "different" },
+	}
+	for name, mutate := range tests {
+		name, mutate := name, mutate
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := deepCloneAnalysisForReportTest(analysis)
+			mutate(&changed)
+			require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "capacity")
+		})
+	}
+
+	boundary := math.MaxFloat64 / 100
+	changed := deepCloneAnalysisForReportTest(analysis)
+	changed.Capacity.Nodes[0].P95CPUToAllocatable = boundary
+	var output bytes.Buffer
+	require.NoError(t, RenderMarkdown(&output, changed, policy, fit, provenance))
+	require.NotContains(t, output.String(), "Inf")
+	require.NotContains(t, output.String(), "NaN")
+
+	changed.Capacity.Nodes[0].P95CPUToAllocatable = math.Nextafter(boundary, math.Inf(1))
+	require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "capacity")
+}
+
 func TestReportDoesNotMutateInputs(t *testing.T) {
 	t.Parallel()
 	analysis, policy, fit, provenance := reportFixture()
-	analysisBefore, policyBefore, fitBefore := analysis, policy, fit
+	analysisBefore := deepCloneAnalysisForReportTest(analysis)
+	policyBefore := deepClonePolicyForReportTest(policy)
+	fitBefore := deepCloneFitForReportTest(fit)
+	provenanceBefore := deepCloneProvenanceForReportTest(provenance)
 	require.NoError(t, RenderMarkdown(io.Discard, analysis, policy, fit, provenance))
 	require.Equal(t, analysisBefore, analysis)
 	require.Equal(t, policyBefore, policy)
 	require.Equal(t, fitBefore, fit)
+	require.Equal(t, provenanceBefore, provenance)
+
+	sample := reportInventorySample()
+	sampleBefore := deepCloneSampleForReportTest(sample)
+	inventory, err := BuildInventory(sample)
+	require.NoError(t, err)
+	require.Equal(t, sampleBefore, sample)
+	inventoryBefore := deepCloneInventoryForReportTest(inventory)
+	require.NoError(t, RenderInventory(io.Discard, inventory))
+	require.Equal(t, inventoryBefore, inventory)
+
+	for controllerIndex := range inventory.Controllers {
+		if inventory.Controllers[controllerIndex].Containers[0].Requests.MilliCPU != nil {
+			*inventory.Controllers[controllerIndex].Containers[0].Requests.MilliCPU = 9999
+			break
+		}
+	}
+	*inventory.Nodes[0].Allocatable.MemoryBytes = 1
+	inventory.OwnerWarnings[0] = "mutated"
+	require.Equal(t, sampleBefore, sample, "BuildInventory output must not alias its input")
 }
 
 func TestReportEscapesUnicodeControlsInvalidUTF8AndPreservesUnicode(t *testing.T) {
@@ -555,7 +727,10 @@ func reportFixture() (Analysis, Policy, FitResult, Provenance) {
 		Status: "blocked", BlockedReasons: []string{"insufficient capacity|core\nretry"},
 		Scenarios: []FitScenario{{
 			SurvivingCoreNodes: []string{"node|a", "node-b"}, RemovedCoreNodes: []string{"node-c"},
-			Nodes:          []FitNode{{Name: "node|a", Pool: "core", Allocatable: Quantity{MilliCPU: reportInt64(2000), MemoryBytes: reportInt64(4 << 30)}, Requested: Quantity{MilliCPU: reportInt64(750), MemoryBytes: reportInt64(768 << 20)}, Free: Quantity{MilliCPU: reportInt64(1250), MemoryBytes: reportInt64(3328 << 20)}}},
+			Nodes: []FitNode{
+				{Name: "node|a", Pool: "core", Allocatable: Quantity{MilliCPU: reportInt64(2000), MemoryBytes: reportInt64(4 << 30)}, Requested: Quantity{MilliCPU: reportInt64(150), MemoryBytes: reportInt64(192 << 20)}, Free: Quantity{MilliCPU: reportInt64(1850), MemoryBytes: reportInt64(3904 << 20)}},
+				{Name: "node-b", Pool: "core", Allocatable: Quantity{MilliCPU: reportInt64(2000), MemoryBytes: reportInt64(4 << 30)}, Requested: Quantity{MilliCPU: reportInt64(0), MemoryBytes: reportInt64(0)}, Free: Quantity{MilliCPU: reportInt64(2000), MemoryBytes: reportInt64(4 << 30)}},
+			},
 			Placements:     []FitPlacement{{Workload: WorkloadRef{Namespace: key.Namespace, ControllerKind: key.ControllerKind, ControllerName: key.ControllerName}, Replica: 0, Node: "node|a", Effective: Quantity{MilliCPU: reportInt64(150), MemoryBytes: reportInt64(192 << 20)}}},
 			BlockedReasons: []string{"anti-affinity <blocked>"},
 		}},
@@ -630,3 +805,162 @@ func reportInventorySample() Sample {
 func reportInt64(value int64) *int64 { return &value }
 
 func reportInt32(value int32) *int32 { return &value }
+
+func deepCloneQuantityForReportTest(value Quantity) Quantity {
+	result := Quantity{}
+	if value.MilliCPU != nil {
+		result.MilliCPU = reportInt64(*value.MilliCPU)
+	}
+	if value.MemoryBytes != nil {
+		result.MemoryBytes = reportInt64(*value.MemoryBytes)
+	}
+	return result
+}
+
+func deepCloneControllersForReportTest(values []ControllerObservation) []ControllerObservation {
+	result := make([]ControllerObservation, len(values))
+	for index := range values {
+		result[index] = values[index]
+		result[index].PodLevelRequests = deepCloneQuantityForReportTest(values[index].PodLevelRequests)
+		result[index].Overhead = deepCloneQuantityForReportTest(values[index].Overhead)
+		result[index].Containers = make([]DeclaredContainer, len(values[index].Containers))
+		for containerIndex := range values[index].Containers {
+			result[index].Containers[containerIndex] = values[index].Containers[containerIndex]
+			result[index].Containers[containerIndex].Requests = deepCloneQuantityForReportTest(values[index].Containers[containerIndex].Requests)
+			result[index].Containers[containerIndex].Limits = deepCloneQuantityForReportTest(values[index].Containers[containerIndex].Limits)
+		}
+		if values[index].Scheduling.RequiredNodeTerms != nil {
+			result[index].Scheduling.RequiredNodeTerms = make([][]NodeRequirement, len(values[index].Scheduling.RequiredNodeTerms))
+			for termIndex := range values[index].Scheduling.RequiredNodeTerms {
+				result[index].Scheduling.RequiredNodeTerms[termIndex] = make([]NodeRequirement, len(values[index].Scheduling.RequiredNodeTerms[termIndex]))
+				for requirementIndex := range values[index].Scheduling.RequiredNodeTerms[termIndex] {
+					result[index].Scheduling.RequiredNodeTerms[termIndex][requirementIndex] = values[index].Scheduling.RequiredNodeTerms[termIndex][requirementIndex]
+					result[index].Scheduling.RequiredNodeTerms[termIndex][requirementIndex].Values = append([]string(nil), values[index].Scheduling.RequiredNodeTerms[termIndex][requirementIndex].Values...)
+				}
+			}
+		}
+		result[index].Scheduling.ReferencedTopologyKeys = append([]string(nil), values[index].Scheduling.ReferencedTopologyKeys...)
+		result[index].Scheduling.UnsupportedRequired = append([]string(nil), values[index].Scheduling.UnsupportedRequired...)
+		result[index].Scheduling.SoftConstraintWarnings = append([]string(nil), values[index].Scheduling.SoftConstraintWarnings...)
+	}
+	return result
+}
+
+func deepCloneAnalysisForReportTest(value Analysis) Analysis {
+	result := value
+	result.Containers = make([]ContainerAnalysis, len(value.Containers))
+	for index := range value.Containers {
+		result.Containers[index] = value.Containers[index]
+		result.Containers[index].CurrentRequests = deepCloneQuantityForReportTest(value.Containers[index].CurrentRequests)
+		result.Containers[index].CurrentLimits = deepCloneQuantityForReportTest(value.Containers[index].CurrentLimits)
+		result.Containers[index].LastReasons = append([]string(nil), value.Containers[index].LastReasons...)
+	}
+	result.Capacity.Nodes = append([]CapacitySeries(nil), value.Capacity.Nodes...)
+	result.Capacity.Pools = append([]CapacitySeries(nil), value.Capacity.Pools...)
+	result.Controllers = deepCloneControllersForReportTest(value.Controllers)
+	result.Warnings = append([]string(nil), value.Warnings...)
+	return result
+}
+
+func deepClonePolicyForReportTest(value Policy) Policy {
+	result := Policy{Entries: append([]PolicyEntry(nil), value.Entries...)}
+	for index := range result.Entries {
+		if value.Entries[index].MemoryLimitExceptionBytes != nil {
+			result.Entries[index].MemoryLimitExceptionBytes = reportInt64(*value.Entries[index].MemoryLimitExceptionBytes)
+		}
+		if value.Entries[index].ShortLivedFitConcurrency != nil {
+			result.Entries[index].ShortLivedFitConcurrency = reportInt32(*value.Entries[index].ShortLivedFitConcurrency)
+		}
+	}
+	return result
+}
+
+func deepCloneFitForReportTest(value FitResult) FitResult {
+	result := FitResult{Status: value.Status, BlockedReasons: append([]string(nil), value.BlockedReasons...), Scenarios: make([]FitScenario, len(value.Scenarios))}
+	for scenarioIndex := range value.Scenarios {
+		result.Scenarios[scenarioIndex].SurvivingCoreNodes = append([]string(nil), value.Scenarios[scenarioIndex].SurvivingCoreNodes...)
+		result.Scenarios[scenarioIndex].RemovedCoreNodes = append([]string(nil), value.Scenarios[scenarioIndex].RemovedCoreNodes...)
+		result.Scenarios[scenarioIndex].BlockedReasons = append([]string(nil), value.Scenarios[scenarioIndex].BlockedReasons...)
+		result.Scenarios[scenarioIndex].Nodes = make([]FitNode, len(value.Scenarios[scenarioIndex].Nodes))
+		for nodeIndex := range value.Scenarios[scenarioIndex].Nodes {
+			result.Scenarios[scenarioIndex].Nodes[nodeIndex] = value.Scenarios[scenarioIndex].Nodes[nodeIndex]
+			result.Scenarios[scenarioIndex].Nodes[nodeIndex].Allocatable = deepCloneQuantityForReportTest(value.Scenarios[scenarioIndex].Nodes[nodeIndex].Allocatable)
+			result.Scenarios[scenarioIndex].Nodes[nodeIndex].Requested = deepCloneQuantityForReportTest(value.Scenarios[scenarioIndex].Nodes[nodeIndex].Requested)
+			result.Scenarios[scenarioIndex].Nodes[nodeIndex].Free = deepCloneQuantityForReportTest(value.Scenarios[scenarioIndex].Nodes[nodeIndex].Free)
+		}
+		result.Scenarios[scenarioIndex].Placements = make([]FitPlacement, len(value.Scenarios[scenarioIndex].Placements))
+		for placementIndex := range value.Scenarios[scenarioIndex].Placements {
+			result.Scenarios[scenarioIndex].Placements[placementIndex] = value.Scenarios[scenarioIndex].Placements[placementIndex]
+			result.Scenarios[scenarioIndex].Placements[placementIndex].Effective = deepCloneQuantityForReportTest(value.Scenarios[scenarioIndex].Placements[placementIndex].Effective)
+		}
+	}
+	return result
+}
+
+func deepCloneInventoryForReportTest(value Inventory) Inventory {
+	result := Inventory{OwnerWarnings: append([]string(nil), value.OwnerWarnings...), Controllers: make([]InventoryController, len(value.Controllers))}
+	for index := range value.Controllers {
+		result.Controllers[index] = value.Controllers[index]
+		cloned := deepCloneControllersForReportTest([]ControllerObservation{{
+			Workload: value.Controllers[index].Workload, TemplateDigest: value.Controllers[index].TemplateDigest,
+			Desired: value.Controllers[index].Desired, Ready: value.Controllers[index].Ready, Containers: value.Controllers[index].Containers,
+			PodLevelRequests: value.Controllers[index].PodLevelRequests, Overhead: value.Controllers[index].Overhead,
+			Scheduling: value.Controllers[index].Scheduling, ShortLived: value.Controllers[index].ShortLived,
+		}})[0]
+		result.Controllers[index].Containers = cloned.Containers
+		result.Controllers[index].PodLevelRequests = cloned.PodLevelRequests
+		result.Controllers[index].Overhead = cloned.Overhead
+		result.Controllers[index].Scheduling = cloned.Scheduling
+		result.Controllers[index].OwnerWarnings = append([]string(nil), value.Controllers[index].OwnerWarnings...)
+	}
+	result.PodSchedulerRequests = make([]PodSchedulerRequest, len(value.PodSchedulerRequests))
+	for index := range value.PodSchedulerRequests {
+		result.PodSchedulerRequests[index] = value.PodSchedulerRequests[index]
+		result.PodSchedulerRequests[index].Effective = deepCloneQuantityForReportTest(value.PodSchedulerRequests[index].Effective)
+	}
+	result.Nodes = make([]NodeObservation, len(value.Nodes))
+	for index := range value.Nodes {
+		result.Nodes[index] = value.Nodes[index]
+		result.Nodes[index].Allocatable = deepCloneQuantityForReportTest(value.Nodes[index].Allocatable)
+		if value.Nodes[index].Topology != nil {
+			result.Nodes[index].Topology = make(map[string]string, len(value.Nodes[index].Topology))
+			for key, item := range value.Nodes[index].Topology {
+				result.Nodes[index].Topology[key] = item
+			}
+		}
+	}
+	return result
+}
+
+func deepCloneProvenanceForReportTest(value Provenance) Provenance { return value }
+
+func deepCloneSampleForReportTest(value Sample) Sample {
+	result := value
+	result.Header.NamespaceScope = append([]string(nil), value.Header.NamespaceScope...)
+	result.Controllers = deepCloneControllersForReportTest(value.Controllers)
+	result.Containers = make([]ContainerObservation, len(value.Containers))
+	for index := range value.Containers {
+		result.Containers[index] = value.Containers[index]
+		result.Containers[index].Usage = deepCloneQuantityForReportTest(value.Containers[index].Usage)
+		result.Containers[index].Requests = deepCloneQuantityForReportTest(value.Containers[index].Requests)
+		result.Containers[index].Limits = deepCloneQuantityForReportTest(value.Containers[index].Limits)
+	}
+	result.PodSchedulerRequests = make([]PodSchedulerRequest, len(value.PodSchedulerRequests))
+	for index := range value.PodSchedulerRequests {
+		result.PodSchedulerRequests[index] = value.PodSchedulerRequests[index]
+		result.PodSchedulerRequests[index].Effective = deepCloneQuantityForReportTest(value.PodSchedulerRequests[index].Effective)
+	}
+	result.Nodes = make([]NodeObservation, len(value.Nodes))
+	for index := range value.Nodes {
+		result.Nodes[index] = value.Nodes[index]
+		result.Nodes[index].Allocatable = deepCloneQuantityForReportTest(value.Nodes[index].Allocatable)
+		if value.Nodes[index].Topology != nil {
+			result.Nodes[index].Topology = make(map[string]string, len(value.Nodes[index].Topology))
+			for key, item := range value.Nodes[index].Topology {
+				result.Nodes[index].Topology[key] = item
+			}
+		}
+	}
+	result.WarningCodes = append([]string(nil), value.WarningCodes...)
+	return result
+}
