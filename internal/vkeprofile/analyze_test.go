@@ -75,36 +75,69 @@ func TestAnalyzeLatestContiguousControllerCohortCoverage(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
-		name, secondDigest string
-		changeAt           int
-		wantSlots          int
-		wantWarning        bool
+		name             string
+		validFrom        int
+		wantSlots        int
+		wantCoverageWarn bool
 	}{
-		{name: "260 of 289 fails ceiling threshold", secondDigest: "digest-b", changeAt: 29, wantSlots: 260, wantWarning: true},
-		{name: "261 of 289 passes ceiling threshold", secondDigest: "digest-b", changeAt: 28, wantSlots: 261},
-		{name: "reversion is a new cohort", secondDigest: "digest-a", changeAt: 280, wantSlots: 9, wantWarning: true},
+		{name: "260 of 289 stable cohort fails ceiling threshold", validFrom: 29, wantSlots: 260, wantCoverageWarn: true},
+		{name: "261 of 289 stable cohort passes ceiling threshold", validFrom: 28, wantSlots: 261},
 	} {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			samples := analysisSamples(start, 289, "digest-a", 1)
-			if strings.Contains(tc.name, "reversion") {
-				for index := 10; index < tc.changeAt; index++ {
-					setControllerState(&samples[index], "digest-b", 1)
-				}
-			} else {
-				for index := tc.changeAt; index < len(samples); index++ {
-					setControllerState(&samples[index], tc.secondDigest, 2)
-				}
+			for index := 0; index < tc.validFrom; index++ {
+				samples[index].Containers[0].Usage = Quantity{}
 			}
 			got, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(24 * time.Hour), Interval: 5 * time.Minute})
 			require.NoError(t, err)
 			require.Equal(t, tc.wantSlots, got.Containers[0].CPUValidSlots)
 			require.Equal(t, tc.wantSlots, got.Containers[0].MemoryValidSlots)
 			require.Equal(t, 289, got.Containers[0].ExpectedSlots)
-			if tc.wantWarning {
+			require.Equal(t, start, got.Containers[0].WindowStart)
+			require.Equal(t, start.Add(24*time.Hour), got.Containers[0].WindowEnd)
+			require.NotContains(t, strings.Join(got.Warnings, "\n"), "cohort does not span")
+			if tc.wantCoverageWarn {
 				require.Contains(t, strings.Join(got.Warnings, "\n"), "coverage")
 			} else {
+				require.NotContains(t, strings.Join(got.Warnings, "\n"), "container coverage below 90%")
+			}
+		})
+	}
+}
+
+func TestAnalyzeCohortMustSpanRequestedWindow(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	tests := map[string]func() []Sample{
+		"late start despite 261 valid slots": func() []Sample {
+			return analysisSamples(start.Add(28*5*time.Minute), 261, "digest-a", 1)
+		},
+		"early end": func() []Sample { return analysisSamples(start, 288, "digest-a", 1) },
+		"digest reversion is a fresh segment": func() []Sample {
+			samples := analysisSamples(start, 289, "digest-a", 1)
+			for index := 10; index < 280; index++ {
+				setControllerState(&samples[index], "digest-b", 1)
+			}
+			return samples
+		},
+	}
+	for name, samples := range tests {
+		name, samples := name, samples
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, err := Analyze(samples(), AnalysisOptions{Start: start, End: start.Add(24 * time.Hour), Interval: 5 * time.Minute})
+			require.NoError(t, err)
+			require.Len(t, got.Containers, 1)
+			require.Contains(t, strings.Join(got.Warnings, "\n"), "cohort does not span analysis window")
+			require.False(t, got.Containers[0].WindowStart.Equal(start) && got.Containers[0].WindowEnd.Equal(start.Add(24*time.Hour)))
+			if strings.Contains(name, "early end") {
+				require.Equal(t, start, got.Containers[0].WindowStart)
+				require.True(t, got.Containers[0].WindowEnd.Before(start.Add(24*time.Hour)))
+			}
+			if strings.Contains(name, "late start") {
+				require.Equal(t, 261, got.Containers[0].CPUValidSlots)
 				require.NotContains(t, strings.Join(got.Warnings, "\n"), "container coverage below 90%")
 			}
 		})
@@ -143,31 +176,55 @@ func TestAnalyzeRestartDeltaSurvivesReplicaChurn(t *testing.T) {
 	require.Equal(t, int32(1), got.Containers[0].RestartDelta, "a replacement replica must neither erase nor invent restart deltas")
 }
 
-func TestAnalyzeMissingReplicaMetricsAndCPUCensoring(t *testing.T) {
+func TestAnalyzeCompleteReplicaEvidenceAndCPUCensoring(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
-	samples := analysisSamples(start, 3, "digest-a", 2)
 	cpuLimit := int64(500)
-	samples[0].Containers = []ContainerObservation{
-		analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), &cpuLimit, 0),
-		analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), nil, nil, 0),
+	tests := []struct {
+		name             string
+		controllerReady  int32
+		containers       []ContainerObservation
+		wantCPU, wantMem int
+		wantUncensored   int
+	}{
+		{name: "desired two controller ready one", controllerReady: 1, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", false, analysisInt64(20), analysisInt64(200), nil, 0),
+		}},
+		{name: "ready two but one observation", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+		}},
+		{name: "one ready replica missing CPU", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", true, nil, analysisInt64(200), nil, 0),
+		}, wantMem: 1},
+		{name: "one ready replica missing memory", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), nil, nil, 0),
+		}, wantCPU: 1, wantUncensored: 1},
+		{name: "limited replica missing CPU", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", true, nil, analysisInt64(200), &cpuLimit, 0),
+		}, wantMem: 1},
+		{name: "complete limited slot", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), &cpuLimit, 0),
+		}, wantCPU: 1, wantMem: 1},
 	}
-	samples[1].Containers = []ContainerObservation{
-		analysisContainer("1", "digest-a", "node-a", false, analysisInt64(999), analysisInt64(999), nil, 0),
-		analysisContainer("2", "digest-a", "node-a", true, nil, analysisInt64(200), nil, 0),
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			samples := analysisSamples(start, 1, "digest-a", 2)
+			samples[0].Controllers[0].Ready = tc.controllerReady
+			samples[0].Containers = tc.containers
+			got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+			require.NoError(t, err)
+			require.Equal(t, tc.wantCPU, got.Containers[0].CPUValidSlots)
+			require.Equal(t, tc.wantMem, got.Containers[0].MemoryValidSlots)
+			require.Equal(t, tc.wantUncensored, got.Containers[0].CPUUncensoredSlots)
+		})
 	}
-	samples[2].Containers = []ContainerObservation{
-		analysisContainer("1", "digest-a", "node-a", true, analysisInt64(30), analysisInt64(300), nil, 0),
-	}
-
-	got, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(10 * time.Minute), Interval: 5 * time.Minute})
-	require.NoError(t, err)
-	container := got.Containers[0]
-	require.Equal(t, 2, container.CPUValidSlots)
-	require.Equal(t, 3, container.MemoryValidSlots)
-	require.Equal(t, 1, container.CPUUncensoredSlots, "a CPU limit on any Ready candidate censors that timestamp")
-	require.Equal(t, int64(30), container.PeakMilliCPU)
-	require.Equal(t, int64(300), container.PeakMemoryBytes)
 }
 
 func TestPercentileNearestRankBoundaries(t *testing.T) {
@@ -216,6 +273,34 @@ func TestCoverageCapacityUsesTimestampSumsAndExcludesMissing(t *testing.T) {
 	require.Equal(t, node.P95CPUToAllocatable, got.Capacity.Pools[0].P95CPUToAllocatable)
 }
 
+func TestCoverageCapacityIncludesActualNonReadyAndActiveInitUsage(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	t.Run("actual usage ignores readiness and includes active classic init", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].Containers = []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", false, analysisInt64(100), analysisInt64(1000), nil, 0),
+			analysisTypedContainer("1", "init", "digest-a", "node-a", false, analysisInt64(200), analysisInt64(2000)),
+			analysisTypedContainer("1", "restartable_init", "digest-a", "node-a", false, analysisInt64(300), analysisInt64(3000)),
+			analysisTypedContainer("2", "init", "digest-a", "node-a", false, nil, nil), // completed classic init
+		}
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Equal(t, 1, got.Capacity.Nodes[0].ValidSlots)
+		require.InDelta(t, 0.3, got.Capacity.Nodes[0].P95CPUToAllocatable, 0.000001)
+		require.InDelta(t, 0.3, got.Capacity.Nodes[0].P99MemoryToAllocatable, 0.000001)
+	})
+	t.Run("missing nonready metric invalidates joint node slot", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].Containers = append(samples[0].Containers,
+			analysisContainer("2", "digest-a", "node-a", false, nil, analysisInt64(500), nil, 0))
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Zero(t, got.Capacity.Nodes[0].ValidSlots)
+		require.Contains(t, strings.Join(got.Warnings, "\n"), "required container metrics missing")
+	})
+}
+
 func TestCoverageCapacityRequiresStablePoolAndSafeArithmetic(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
@@ -227,6 +312,29 @@ func TestCoverageCapacityRequiresStablePoolAndSafeArithmetic(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, got.Capacity.Pools)
 		require.Contains(t, strings.Join(got.Warnings, "\n"), "node pool mapping")
+	})
+	t.Run("one unmapped node blocks every pool", func(t *testing.T) {
+		samples := analysisSamples(start, 2, "digest-a", 1)
+		for index := range samples {
+			samples[index].Nodes = append(samples[index].Nodes, NodeObservation{
+				Name: "node-b", Pool: "", Ready: true,
+				Allocatable: Quantity{MilliCPU: analysisInt64(2000), MemoryBytes: analysisInt64(20000)},
+			})
+		}
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(5 * time.Minute), Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Len(t, got.Capacity.Nodes, 2)
+		require.Empty(t, got.Capacity.Pools, "partial totals for mapped pools could incorrectly pass a drain gate")
+		require.Contains(t, strings.Join(got.Warnings, "\n"), "all pool analysis blocked")
+	})
+	t.Run("mapping change blocks every pool", func(t *testing.T) {
+		samples := analysisSamples(start, 2, "digest-a", 1)
+		samples[1].Nodes[0].Pool = "other"
+		samples[1].Containers[0].NodePool = "other"
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(5 * time.Minute), Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Empty(t, got.Capacity.Pools)
+		require.Contains(t, strings.Join(got.Warnings, "\n"), "all pool analysis blocked")
 	})
 	t.Run("zero allocatable fails closed", func(t *testing.T) {
 		samples := analysisSamples(start, 1, "digest-a", 1)
@@ -292,6 +400,13 @@ func analysisContainer(replica, digest, node string, ready bool, cpu, memory, cp
 		Ready: ready, Usage: Quantity{MilliCPU: cpu, MemoryBytes: memory}, Limits: Quantity{MilliCPU: cpuLimit},
 		RestartCount: restarts, NodeName: node, NodePool: "core",
 	}
+}
+
+func analysisTypedContainer(replica, containerType, digest, node string, ready bool, cpu, memory *int64) ContainerObservation {
+	observation := analysisContainer(replica, digest, node, ready, cpu, memory, nil, 0)
+	observation.ContainerName = containerType
+	observation.ContainerType = containerType
+	return observation
 }
 
 func analysisReplica(seed string) string {

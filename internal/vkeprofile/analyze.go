@@ -396,7 +396,7 @@ type analysisWarnings struct {
 func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int, current *containerSeries) (ContainerAnalysis, analysisWarnings) {
 	result := ContainerAnalysis{
 		Key: current.key, TemplateDigest: current.state.digest, DesiredReplicas: current.state.desired,
-		WindowStart: opts.Start, WindowEnd: opts.End, ExpectedSlots: expectedSlots,
+		ExpectedSlots:   expectedSlots,
 		CurrentRequests: cloneQuantity(current.declaration.Requests), CurrentLimits: cloneQuantity(current.declaration.Limits),
 	}
 
@@ -408,6 +408,8 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 		}
 		cohortStart--
 	}
+	result.WindowStart = samples[cohortStart].ObservedAt
+	result.WindowEnd = samples[len(samples)-1].ObservedAt
 
 	cpuValues := make([]int64, 0, len(samples)-cohortStart)
 	memoryValues := make([]int64, 0, len(samples)-cohortStart)
@@ -429,7 +431,8 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 		}
 
 		var cpuMax, memoryMax int64
-		cpuValid, memoryValid, cpuCensored := false, false, false
+		readyCandidates, cpuCandidates, memoryCandidates := 0, 0, 0
+		cpuCensored := false
 		for containerIndex := range sample.Containers {
 			container := &sample.Containers[containerIndex]
 			if !matchesContainer(container, current) || container.TemplateDigest != current.state.digest {
@@ -448,25 +451,27 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 			if !container.Ready {
 				continue
 			}
+			readyCandidates++
 			if container.Usage.MilliCPU != nil {
-				if !cpuValid || *container.Usage.MilliCPU > cpuMax {
+				if cpuCandidates == 0 || *container.Usage.MilliCPU > cpuMax {
 					cpuMax = *container.Usage.MilliCPU
 				}
-				cpuValid = true
-				// Conservative censoring: if any Ready CPU candidate at this
-				// timestamp has a declared CPU limit, the selected maximum is
-				// not treated as uncensored evidence.
-				if container.Limits.MilliCPU != nil {
-					cpuCensored = true
-				}
+				cpuCandidates++
 			}
+			// Conservative censoring considers every relevant Ready replica,
+			// including one whose CPU metric is absent (which also invalidates
+			// the slot's completeness).
+			cpuCensored = cpuCensored || container.Limits.MilliCPU != nil
 			if container.Usage.MemoryBytes != nil {
-				if !memoryValid || *container.Usage.MemoryBytes > memoryMax {
+				if memoryCandidates == 0 || *container.Usage.MemoryBytes > memoryMax {
 					memoryMax = *container.Usage.MemoryBytes
 				}
-				memoryValid = true
+				memoryCandidates++
 			}
 		}
+		replicasComplete := controller.Ready == controller.Desired && readyCandidates >= int(controller.Desired)
+		cpuValid := replicasComplete && readyCandidates > 0 && cpuCandidates == readyCandidates
+		memoryValid := replicasComplete && readyCandidates > 0 && memoryCandidates == readyCandidates
 		if cpuValid {
 			cpuValues = append(cpuValues, cpuMax)
 			if !cpuCensored {
@@ -507,7 +512,10 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 	sort.Strings(result.LastReasons)
 
 	minimumCoverage := coverageCeiling(expectedSlots)
-	warnings := make([]string, 0, 3)
+	warnings := make([]string, 0, 4)
+	if !result.WindowStart.Equal(opts.Start) || !result.WindowEnd.Equal(opts.End) {
+		warnings = append(warnings, fmt.Sprintf("container cohort does not span analysis window: %s %s to %s, requested %s to %s", policyKeyText(current.key), result.WindowStart.Format(time.RFC3339), result.WindowEnd.Format(time.RFC3339), opts.Start.Format(time.RFC3339), opts.End.Format(time.RFC3339)))
+	}
 	if result.CPUValidSlots < minimumCoverage {
 		warnings = append(warnings, fmt.Sprintf("container coverage below 90%%: %s cpu %d/%d", policyKeyText(current.key), result.CPUValidSlots, expectedSlots))
 	}
@@ -597,15 +605,13 @@ func analyzeCapacity(samples []Sample, expectedSlots int) (CapacityAnalysis, []s
 	}
 	sort.Strings(nodes)
 	pools := make(map[string][]string)
-	for _, node := range nodes {
-		if _, blocked := blockedNodes[node]; blocked {
-			continue
+	if len(blockedNodes) > 0 {
+		warnings["all pool analysis blocked by incomplete or unstable node pool mapping"] = struct{}{}
+	} else {
+		for _, node := range nodes {
+			pool := poolByNode[node]
+			pools[pool] = append(pools[pool], node)
 		}
-		pool := poolByNode[node]
-		if pool == "" {
-			continue
-		}
-		pools[pool] = append(pools[pool], node)
 	}
 
 	nodeAccumulators := make(map[string]*capacityAccumulator, len(nodes))
@@ -740,13 +746,19 @@ func analyzeCapacity(samples []Sample, expectedSlots int) (CapacityAnalysis, []s
 	return result, resultWarnings, nil
 }
 
-//nolint:cyclop // Both resource dimensions use explicit checked arithmetic and missing-data gates.
+//nolint:cyclop // Actual usage keeps both resource dimensions and init lifecycle gates explicit.
 func capacityUsageByNode(sample *Sample) (map[string]ratioPoint, error) {
 	usage := make(map[string]ratioPoint)
 	invalid := make(map[string]bool)
 	for index := range sample.Containers {
 		container := &sample.Containers[index]
-		if !container.Ready || container.NodeName == "" || (container.ContainerType != "regular" && container.ContainerType != "restartable_init") {
+		if container.NodeName == "" {
+			continue
+		}
+		// The collector emits a classic init observation without usage after
+		// that init has completed. It is no longer concurrent with the live Pod
+		// workload and must not be counted or treated as missing evidence.
+		if container.ContainerType == "init" && container.Usage.MilliCPU == nil && container.Usage.MemoryBytes == nil {
 			continue
 		}
 		if container.Usage.MilliCPU == nil || container.Usage.MemoryBytes == nil {
