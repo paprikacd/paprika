@@ -3,6 +3,7 @@ package vkeprofile
 import (
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -56,6 +57,9 @@ func TestPolicyRejectsUnknownFieldsPatternsAndTrailingDocuments(t *testing.T) {
 		"wildcard":                strings.Replace(valid, "namespace: apps", "namespace: '*'", 1),
 		"YAML anchor":             strings.Replace(valid, "entries:", "entries: &shared", 1),
 		"YAML alias":              "entries: &shared []\ncopy: *shared\n",
+		"inline merge key":        strings.Replace(valid, "    resource_class: stateless\n", "    <<: {resource_class: stateless}\n", 1),
+		"explicit merge tag":      strings.Replace(valid, "    resource_class: stateless\n", "    !!merge '<<': {resource_class: stateless}\n", 1),
+		"nested inline merge":     strings.Replace(valid, "      namespace: apps\n", "      <<: {namespace: apps}\n", 1),
 		"trailing document":       valid + "---\nentries: []\n",
 	}
 
@@ -66,6 +70,10 @@ func TestPolicyRejectsUnknownFieldsPatternsAndTrailingDocuments(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+
+	normalScalar := strings.Replace(valid, "risk_rationale: replicated", "risk_rationale: 'comparison << baseline'", 1)
+	_, err := LoadPolicy(strings.NewReader(normalScalar))
+	require.NoError(t, err, "merge-like text is valid when it is not a mapping key")
 }
 
 func TestPolicyValidatesEnumsEvidenceAndExactKeys(t *testing.T) {
@@ -153,42 +161,57 @@ func TestPolicyValidatesMemoryLimitContracts(t *testing.T) {
 	}
 }
 
-func TestPolicyRejectsCredentialsInOwnerPathsWithoutRejectingInnocentAtText(t *testing.T) {
+func TestPolicyRejectsCredentialsAndMalformedURLParametersInBothOwnerFields(t *testing.T) {
 	t.Parallel()
 
-	credentialPaths := []string{
+	unsafeValues := []string{
 		"https://alice@example.com/org/repo/path",
 		"https://alice:secret@example.com/org/repo/path",
 		"https://alice%3Asecret@example.com/org/repo/path",
 		"https://example.com/org/repo/path?token=secret",
 		"https://example.com/org/repo/path?%74oken=secret",
 		"https://example.com/org/repo/path#access_token=secret",
+		"https://example.com/org/repo/path?ref=main;next=dev",
+		"https://example.com/org/repo/path?ref=%zz",
+		"https://example.com/org/repo/path#ref=%zz",
 	}
-	for _, ownerPath := range credentialPaths {
-		ownerPath := ownerPath
-		t.Run("reject "+ownerPath, func(t *testing.T) {
+	for _, unsafeValue := range unsafeValues {
+		unsafeValue := unsafeValue
+		t.Run("repository rejects "+unsafeValue, func(t *testing.T) {
 			t.Parallel()
 			entry := validEntry()
-			entry.OwnerPath = ownerPath
+			entry.OwnerRepository = unsafeValue
+			require.Error(t, Validate(Policy{Entries: []PolicyEntry{entry}}))
+		})
+		t.Run("path rejects "+unsafeValue, func(t *testing.T) {
+			t.Parallel()
+			entry := validEntry()
+			entry.OwnerPath = unsafeValue
 			require.Error(t, Validate(Policy{Entries: []PolicyEntry{entry}}))
 		})
 	}
 
-	innocentPaths := []string{
+	innocentValues := []string{
 		"deploy/user@example.com/chart.yaml",
 		"charts/api@v2/templates",
 		"team@scope:component",
 		"repo/relative/path",
+		"deploy/100%/author@team",
+		"https://example.com/org/repo/path?author=alice&authority=platform&ref=main",
 	}
-	for _, ownerPath := range innocentPaths {
-		ownerPath := ownerPath
-		t.Run("allow "+ownerPath, func(t *testing.T) {
+	for _, innocentValue := range innocentValues {
+		innocentValue := innocentValue
+		t.Run("path allows "+innocentValue, func(t *testing.T) {
 			t.Parallel()
 			entry := validEntry()
-			entry.OwnerPath = ownerPath
+			entry.OwnerPath = innocentValue
 			require.NoError(t, Validate(Policy{Entries: []PolicyEntry{entry}}))
 		})
 	}
+
+	entry := validEntry()
+	entry.OwnerRepository = "https://example.com/org/repo?author=alice&authority=platform&ref=main"
+	require.NoError(t, Validate(Policy{Entries: []PolicyEntry{entry}}))
 }
 
 func TestPolicyMemoryLimitRecommendationValidation(t *testing.T) {
@@ -332,6 +355,50 @@ func TestPolicyMatchRejectsDuplicateMissingStaleAndUnmatchedEntries(t *testing.T
 	duplicatePolicy := Policy{Entries: []PolicyEntry{first, first}}
 	_, err = Match(duplicatePolicy, []PolicyKey{first.Key})
 	require.Error(t, err, "duplicate policy entries must fail")
+}
+
+func TestPolicyMatchDeepCopiesOptionalPointerFields(t *testing.T) {
+	t.Parallel()
+
+	exceptionBytes := int64(512)
+	exception := validEntry()
+	exception.MemoryLimitPolicy = "exception"
+	exception.MemoryLimitExceptionBytes = &exceptionBytes
+	exception.MemoryLimitExceptionReason = "measured vendor floor"
+
+	concurrency := int32(2)
+	job := validEntry()
+	job.Key.Namespace = "jobs"
+	job.Key.ControllerKind = "Job"
+	job.Key.ControllerName = "fallback"
+	job.Key.ContainerName = "fallback"
+	job.ShortLived = true
+	job.ShortLivedFitConcurrency = &concurrency
+
+	policy := Policy{Entries: []PolicyEntry{exception, job}}
+	matches, err := Match(policy, []PolicyKey{exception.Key, job.Key})
+	require.NoError(t, err)
+	require.NotSame(t, policy.Entries[0].MemoryLimitExceptionBytes, matches[0].MemoryLimitExceptionBytes)
+	require.NotSame(t, policy.Entries[1].ShortLivedFitConcurrency, matches[1].ShortLivedFitConcurrency)
+
+	var wait sync.WaitGroup
+	wait.Add(2)
+	go func() {
+		defer wait.Done()
+		*matches[0].MemoryLimitExceptionBytes = 1024
+		*matches[1].ShortLivedFitConcurrency = 4
+	}()
+	go func() {
+		defer wait.Done()
+		*policy.Entries[0].MemoryLimitExceptionBytes = 2048
+		*policy.Entries[1].ShortLivedFitConcurrency = 8
+	}()
+	wait.Wait()
+
+	require.EqualValues(t, 1024, *matches[0].MemoryLimitExceptionBytes)
+	require.EqualValues(t, 4, *matches[1].ShortLivedFitConcurrency)
+	require.EqualValues(t, 2048, *policy.Entries[0].MemoryLimitExceptionBytes)
+	require.EqualValues(t, 8, *policy.Entries[1].ShortLivedFitConcurrency)
 }
 
 func validEntry() PolicyEntry {

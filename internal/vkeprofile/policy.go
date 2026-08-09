@@ -105,8 +105,8 @@ func validateYAMLStructure(data []byte) error {
 	if len(document.Content) == 0 {
 		return errors.New("policy YAML document is empty")
 	}
-	if nodeUsesYAMLReferences(&document) {
-		return errors.New("policy YAML anchors and aliases are forbidden")
+	if nodeUsesPolicyComposition(&document) {
+		return errors.New("policy YAML anchors, aliases, and merge keys are forbidden")
 	}
 	var trailing yaml.Node
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
@@ -118,12 +118,28 @@ func validateYAMLStructure(data []byte) error {
 	return nil
 }
 
-func nodeUsesYAMLReferences(node *yaml.Node) bool {
+func nodeUsesPolicyComposition(node *yaml.Node) bool {
 	if node.Anchor != "" || node.Alias != nil || node.Kind == yaml.AliasNode {
 		return true
 	}
+	if mappingUsesMergeKey(node) {
+		return true
+	}
 	for _, child := range node.Content {
-		if nodeUsesYAMLReferences(child) {
+		if nodeUsesPolicyComposition(child) {
+			return true
+		}
+	}
+	return false
+}
+
+func mappingUsesMergeKey(node *yaml.Node) bool {
+	if node.Kind != yaml.MappingNode {
+		return false
+	}
+	for index := 0; index+1 < len(node.Content); index += 2 {
+		key := node.Content[index]
+		if key.Value == "<<" || key.Tag == "!!merge" || key.Tag == "tag:yaml.org,2002:merge" {
 			return true
 		}
 	}
@@ -313,21 +329,26 @@ func valueHasURLCredentials(value string, includeSCPLike bool) bool {
 	}
 	parsed, err := url.Parse(value)
 	if err != nil {
-		return false
+		return strings.ContainsAny(value, "?#")
 	}
-	return parsed.User != nil || hasCredentialParameter(parsed.Query()) || fragmentHasCredentials(parsed.Fragment)
-}
-
-func fragmentHasCredentials(rawFragment string) bool {
-	if rawFragment == "" {
-		return false
-	}
-	fragment, err := url.ParseQuery(rawFragment)
-	if err == nil && hasCredentialParameter(fragment) {
+	if parsed.User != nil {
 		return true
 	}
-	lowerFragment := strings.ToLower(rawFragment)
-	return containsCredentialName(lowerFragment) && strings.Contains(lowerFragment, "=")
+	if parametersHaveCredentialsOrAreMalformed(parsed.RawQuery) {
+		return true
+	}
+	return parametersHaveCredentialsOrAreMalformed(parsed.EscapedFragment())
+}
+
+func parametersHaveCredentialsOrAreMalformed(rawParameters string) bool {
+	if rawParameters == "" {
+		return false
+	}
+	parameters, err := url.ParseQuery(rawParameters)
+	if err != nil {
+		return true
+	}
+	return hasCredentialParameter(parameters)
 }
 
 func authorityHasUserInfo(value string, includeSCPLike bool) bool {
@@ -349,16 +370,29 @@ func authorityHasUserInfo(value string, includeSCPLike bool) bool {
 
 func hasCredentialParameter(values url.Values) bool {
 	for key := range values {
-		if containsCredentialName(strings.ToLower(key)) {
+		if isCredentialParameterName(key) {
 			return true
 		}
 	}
 	return false
 }
 
-func containsCredentialName(value string) bool {
-	for _, marker := range []string{"token", "password", "passwd", "secret", "credential", "api_key", "apikey", "access_key", "auth"} {
-		if strings.Contains(value, marker) {
+func isCredentialParameterName(value string) bool {
+	normalized := strings.ToLower(strings.TrimSpace(value))
+	normalized = strings.NewReplacer("-", "_", ".", "_", "[", "_", "]", "_").Replace(normalized)
+	for strings.Contains(normalized, "__") {
+		normalized = strings.ReplaceAll(normalized, "__", "_")
+	}
+	normalized = strings.Trim(normalized, "_")
+
+	switch normalized {
+	case "token", "access_token", "auth_token", "bearer_token", "refresh_token", "id_token",
+		"api_key", "apikey", "password", "passwd", "secret", "client_secret", "secret_key",
+		"access_key", "private_key", "credential", "credentials", "authorization", "authentication", "auth":
+		return true
+	}
+	for _, suffix := range []string{"_token", "_password", "_passwd", "_secret", "_credential", "_credentials", "_api_key", "_access_key"} {
+		if strings.HasSuffix(normalized, suffix) {
 			return true
 		}
 	}
@@ -420,7 +454,7 @@ func Match(policy Policy, observed []PolicyKey) ([]PolicyEntry, error) {
 	byKey := make(map[PolicyKey]PolicyEntry, len(policy.Entries))
 	for index := range policy.Entries {
 		entry := &policy.Entries[index]
-		byKey[entry.Key] = *entry
+		byKey[entry.Key] = clonePolicyEntry(entry)
 	}
 
 	matches := make([]PolicyEntry, 0, len(observed))
@@ -443,6 +477,19 @@ func Match(policy Policy, observed []PolicyKey) ([]PolicyEntry, error) {
 		}
 	}
 	return matches, nil
+}
+
+func clonePolicyEntry(entry *PolicyEntry) PolicyEntry {
+	cloned := *entry
+	if entry.MemoryLimitExceptionBytes != nil {
+		value := *entry.MemoryLimitExceptionBytes
+		cloned.MemoryLimitExceptionBytes = &value
+	}
+	if entry.ShortLivedFitConcurrency != nil {
+		value := *entry.ShortLivedFitConcurrency
+		cloned.ShortLivedFitConcurrency = &value
+	}
+	return cloned
 }
 
 // ValidateRecommendation checks measurement-dependent policy constraints.
