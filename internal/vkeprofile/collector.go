@@ -39,9 +39,10 @@ const (
 )
 
 type ControllerInventory struct {
-	Controllers  []ControllerObservation
-	PodWorkloads map[types.NamespacedName]WorkloadRef
-	WarningCodes []string
+	Controllers        []ControllerObservation
+	PodWorkloads       map[types.NamespacedName]WorkloadRef
+	PodTemplateDigests map[types.NamespacedName]string
+	WarningCodes       []string
 }
 
 // ProjectControllerInventory creates the desired-state workload inventory and
@@ -59,9 +60,10 @@ func ProjectControllerInventory(
 ) ControllerInventory {
 	ownerIndex, warnings := NewOwnerIndex(deployments, replicaSets, cronJobs, jobs)
 	result := ControllerInventory{
-		Controllers:  make([]ControllerObservation, 0, len(deployments)+len(statefulSets)+len(daemonSets)+len(replicaSets)+len(jobs)+len(cronJobs)+len(pods)),
-		PodWorkloads: make(map[types.NamespacedName]WorkloadRef, len(pods)),
-		WarningCodes: warnings,
+		Controllers:        make([]ControllerObservation, 0, len(deployments)+len(statefulSets)+len(daemonSets)+len(replicaSets)+len(jobs)+len(cronJobs)+len(pods)),
+		PodWorkloads:       make(map[types.NamespacedName]WorkloadRef, len(pods)),
+		PodTemplateDigests: make(map[types.NamespacedName]string, len(pods)),
+		WarningCodes:       warnings,
 	}
 
 	for index := range deployments {
@@ -126,15 +128,20 @@ func ProjectControllerInventory(
 		result.PodWorkloads[key] = workload
 		projection, found := synthesized[workload]
 		if _, existing := positions[workload]; existing && !found {
+			result.PodTemplateDigests[key] = templateDigest(&pod.Spec)
 			continue
 		}
+		digest := synthesizedTemplateDigest(&pod.Spec)
+		result.PodTemplateDigests[key] = digest
 		if !found {
 			ready := int32(0)
 			if podReady(pod) {
 				ready = 1
 			}
 			template := sanitizedPodTemplate(pod)
-			result.Controllers = append(result.Controllers, observationFromTemplate(workload, 1, ready, &template, false))
+			observation := observationFromTemplate(workload, 1, ready, &template, false)
+			observation.TemplateDigest = digest
+			result.Controllers = append(result.Controllers, observation)
 			projection = &synthesizedProjection{position: len(result.Controllers) - 1, digests: map[string]struct{}{}}
 			synthesized[workload] = projection
 			positions[workload] = projection.position
@@ -147,7 +154,7 @@ func ProjectControllerInventory(
 				result.Controllers[projection.position].Ready++
 			}
 		}
-		projection.digests[templateDigest(&pod.Spec)] = struct{}{}
+		projection.digests[digest] = struct{}{}
 	}
 	for _, projection := range synthesized {
 		if len(projection.digests) > 1 {
@@ -203,7 +210,10 @@ func observationFromTemplate(workload WorkloadRef, desired, ready int32, templat
 }
 
 func sanitizedPodTemplate(pod *corev1.Pod) corev1.PodTemplateSpec {
-	return corev1.PodTemplateSpec{Spec: *pod.Spec.DeepCopy()}
+	spec := pod.Spec.DeepCopy()
+	// NodeName on a live Pod is its scheduler assignment, not controller intent.
+	spec.NodeName = ""
+	return corev1.PodTemplateSpec{Spec: *spec}
 }
 
 func podLevelRequests(resources *corev1.ResourceRequirements) Quantity {
@@ -285,12 +295,23 @@ type digestPodSpec struct {
 	SchedulingGates           []string                          `json:"schedulingGates,omitempty"`
 }
 
-//nolint:cyclop // The projection deliberately enumerates scheduling-relevant Pod fields.
 func templateDigest(spec *corev1.PodSpec) string {
+	return templateDigestWithRuntimeNormalization(spec, false)
+}
+
+func synthesizedTemplateDigest(spec *corev1.PodSpec) string {
+	return templateDigestWithRuntimeNormalization(spec, true)
+}
+
+//nolint:cyclop // The projection deliberately enumerates scheduling-relevant Pod fields.
+func templateDigestWithRuntimeNormalization(spec *corev1.PodSpec, normalizeRuntimeAssignments bool) string {
 	projection := digestPodSpec{
 		Resources: spec.Resources, NodeSelector: spec.NodeSelector, Affinity: spec.Affinity,
 		TopologySpreadConstraints: slices.Clone(spec.TopologySpreadConstraints), Tolerations: slices.Clone(spec.Tolerations),
-		NodeName: spec.NodeName, RuntimeClassName: pointerText(spec.RuntimeClassName), SchedulerName: spec.SchedulerName,
+		RuntimeClassName: pointerText(spec.RuntimeClassName), SchedulerName: spec.SchedulerName,
+	}
+	if !normalizeRuntimeAssignments {
+		projection.NodeName = spec.NodeName
 	}
 	if spec.OS != nil {
 		projection.OS = string(spec.OS.Name)
@@ -310,7 +331,10 @@ func templateDigest(spec *corev1.PodSpec) string {
 		projection.InitContainers[fmt.Sprintf("%06d", index)] = digestContainer{Name: container.Name, Resources: container.Resources, RestartPolicy: container.RestartPolicy, HostPorts: digestHostPorts(container.Ports)}
 	}
 	for index := range spec.Volumes {
-		if volume, _, ok := schedulingVolume(&spec.Volumes[index]); ok {
+		if volume, persistent, ok := schedulingVolume(&spec.Volumes[index]); ok {
+			if normalizeRuntimeAssignments && persistent {
+				volume.Reference = volume.Name
+			}
 			projection.Volumes = append(projection.Volumes, volume)
 		}
 	}
@@ -839,7 +863,12 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		if pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed {
 			continue
 		}
-		workload := inventory.PodWorkloads[types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}]
+		podKey := types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}
+		workload := inventory.PodWorkloads[podKey]
+		podTemplateDigest := inventory.PodTemplateDigests[podKey]
+		if podTemplateDigest == "" {
+			return Sample{}, fmt.Errorf("pod %s/%s has no projected template digest", pod.Namespace, pod.Name)
+		}
 		declared, effective, resourceWarnings := ProjectPodResources(*pod)
 		warnings = append(warnings, resourceWarnings...)
 		if pod.UID == "" {
@@ -870,7 +899,7 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 			}
 			observation := ContainerObservation{
 				Workload: workload, ReplicaKey: replicaKey, ContainerName: declaration.Name, ContainerType: declaration.Type,
-				TemplateDigest: templateDigest(&pod.Spec), Ready: hasStatus && status.Ready, Requests: declaration.Requests, Limits: declaration.Limits,
+				TemplateDigest: podTemplateDigest, Ready: hasStatus && status.Ready, Requests: declaration.Requests, Limits: declaration.Limits,
 				NodeName: pod.Spec.NodeName, NodePool: nodePoolFor(nodes.Items, pod.Spec.NodeName),
 			}
 			if hasUsage {

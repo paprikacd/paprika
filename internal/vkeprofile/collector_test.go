@@ -103,6 +103,37 @@ func TestControllerInventoryUnknownOwnersAndCanonicalDigest(t *testing.T) {
 	require.Contains(t, got.WarningCodes, "owner_resolution_mixed_templates")
 }
 
+func TestControllerInventoryCanonicalizesSynthesizedRuntimeAssignments(t *testing.T) {
+	t.Parallel()
+	controller := true
+	base := corev1.Pod{ObjectMeta: metav1.ObjectMeta{
+		Namespace: "apps", Name: "database-1", UID: "pod-1",
+		OwnerReferences: []metav1.OwnerReference{{APIVersion: "postgresql.cnpg.io/v1", Kind: "Cluster", Name: "database", UID: "cluster-uid", Controller: &controller}},
+	}, Spec: corev1.PodSpec{
+		NodeName:   "node-a",
+		Containers: []corev1.Container{{Name: "postgres", Resources: requests("500m", "1Gi")}},
+		Volumes: []corev1.Volume{{Name: "pgdata", VolumeSource: corev1.VolumeSource{
+			PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "database-1"},
+		}}},
+	}}
+	second := *base.DeepCopy()
+	second.Name, second.UID, second.Spec.NodeName = "database-2", "pod-2", "node-b"
+	second.Spec.Volumes[0].PersistentVolumeClaim.ClaimName = "database-2"
+
+	inventory := ProjectControllerInventory([]corev1.Pod{base, second}, nil, nil, nil, nil, nil, nil)
+	require.Len(t, inventory.Controllers, 1)
+	require.NotEmpty(t, inventory.Controllers[0].TemplateDigest)
+	require.True(t, inventory.Controllers[0].Scheduling.HasPersistentVolume)
+	require.NotContains(t, inventory.Controllers[0].Scheduling.UnsupportedRequired, "node_name")
+	require.NotContains(t, inventory.WarningCodes, "owner_resolution_mixed_templates")
+
+	changed := *second.DeepCopy()
+	changed.Spec.Containers[0].Resources.Requests[corev1.ResourceCPU] = resource.MustParse("750m")
+	inventory = ProjectControllerInventory([]corev1.Pod{base, changed}, nil, nil, nil, nil, nil, nil)
+	require.Empty(t, inventory.Controllers[0].TemplateDigest)
+	require.Contains(t, inventory.WarningCodes, "owner_resolution_mixed_templates")
+}
+
 func TestControllerInventoryEveryPodJoinsExactlyOneObservation(t *testing.T) {
 	t.Parallel()
 	controller := true
