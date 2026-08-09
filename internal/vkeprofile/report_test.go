@@ -37,6 +37,52 @@ func TestReportGoldenAndPrivacy(t *testing.T) {
 	require.NotContains(t, output.String(), "<script>")
 }
 
+func TestReportPodLevelRequestsAndOverheadAreExplicitAndValidated(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()
+	zero := int64(0)
+	analysis.Controllers[0].PodLevelRequests = Quantity{MilliCPU: &zero, MemoryBytes: &zero}
+	analysis.Controllers[0].Overhead = Quantity{}
+	var output bytes.Buffer
+	require.NoError(t, RenderMarkdown(&output, analysis, policy, fit, provenance))
+	require.Contains(t, output.String(), "| pod-level request | overhead |")
+	require.Contains(t, output.String(), "| 0m / 0Mi | n/a / n/a |")
+
+	t.Run("analysis negative Pod-level CPU", func(t *testing.T) {
+		changed := cloneReportAnalysis(analysis)
+		changed.Controllers[0].PodLevelRequests.MilliCPU = reportInt64(-1)
+		require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "pod-level")
+	})
+	t.Run("analysis negative overhead memory", func(t *testing.T) {
+		changed := cloneReportAnalysis(analysis)
+		changed.Controllers[0].Overhead.MemoryBytes = reportInt64(-1)
+		require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "overhead")
+	})
+	t.Run("inventory Build and render preserve zero versus absent", func(t *testing.T) {
+		sample := reportInventorySample()
+		sample.Controllers[0].PodLevelRequests = Quantity{MilliCPU: &zero, MemoryBytes: &zero}
+		sample.Controllers[0].Overhead = Quantity{}
+		inventory, err := BuildInventory(sample)
+		require.NoError(t, err)
+		var rendered bytes.Buffer
+		require.NoError(t, RenderInventory(&rendered, inventory))
+		require.Contains(t, rendered.String(), "| pod-level request | overhead |")
+		require.Contains(t, rendered.String(), "| 0m / 0Mi | n/a / n/a |")
+	})
+	t.Run("inventory negative overhead fails", func(t *testing.T) {
+		sample := reportInventorySample()
+		sample.Controllers[0].Overhead.MilliCPU = reportInt64(-1)
+		_, err := BuildInventory(sample)
+		require.ErrorContains(t, err, "overhead")
+	})
+	t.Run("direct inventory negative Pod-level memory fails", func(t *testing.T) {
+		inventory, err := BuildInventory(reportInventorySample())
+		require.NoError(t, err)
+		inventory.Controllers[0].PodLevelRequests.MemoryBytes = reportInt64(-1)
+		require.ErrorContains(t, RenderInventory(io.Discard, inventory), "pod-level")
+	})
+}
+
 func TestReportCompleteControllerUnionRequiresPolicyAndSynthesizesMissingEvidence(t *testing.T) {
 	t.Parallel()
 	analysis, policy, fit, provenance := reportFixture()
@@ -222,6 +268,21 @@ func TestReportInventoryRejectsIncompleteOrDuplicateEvidence(t *testing.T) {
 	})
 }
 
+func TestReportInventoryReplicaKeyIsGloballyUnique(t *testing.T) {
+	t.Parallel()
+	sample := reportInventorySample()
+	duplicate := sample.PodSchedulerRequests[0]
+	duplicate.Namespace = "other"
+	duplicate.Workload = WorkloadRef{Namespace: "other", ControllerKind: "Pod", ControllerName: "other"}
+	sample.PodSchedulerRequests = append(sample.PodSchedulerRequests, duplicate)
+	_, err := BuildInventory(sample)
+	require.ErrorContains(t, err, "duplicate")
+
+	sample.PodSchedulerRequests[1].ReplicaKey = "sha256:" + strings.Repeat("9", 64)
+	_, err = BuildInventory(sample)
+	require.NoError(t, err)
+}
+
 func TestReportRejectsInvalidProvenanceAndCoverage(t *testing.T) {
 	t.Parallel()
 	analysis, policy, fit, provenance := reportFixture()
@@ -235,8 +296,9 @@ func TestReportRejectsInvalidProvenanceAndCoverage(t *testing.T) {
 		"misaligned inclusive end": func(value *Provenance) { value.End = value.End.Add(time.Second) },
 		"wrong expected count":     func(value *Provenance) { value.ExpectedSamples-- },
 		"too many samples":         func(value *Provenance) { value.SampleCount = value.ExpectedSamples + 1 },
-		"wrong minimum CPU":        func(value *Provenance) { value.MinimumCPUCoverage-- },
-		"wrong minimum memory":     func(value *Provenance) { value.MinimumMemoryCoverage-- },
+		"zero samples":             func(value *Provenance) { value.SampleCount = 0 },
+		"wrong minimum CPU":        func(value *Provenance) { value.MinimumCPUCoverage++ },
+		"wrong minimum memory":     func(value *Provenance) { value.MinimumMemoryCoverage++ },
 	}
 	for name, mutate := range tests {
 		name, mutate := name, mutate
@@ -246,6 +308,38 @@ func TestReportRejectsInvalidProvenanceAndCoverage(t *testing.T) {
 			mutate(&changed)
 			err := RenderMarkdown(io.Discard, analysis, policy, fit, changed)
 			require.Error(t, err)
+		})
+	}
+}
+
+func TestReportBindsEveryAnalyzedCohortToProvenance(t *testing.T) {
+	t.Parallel()
+	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()
+	tests := map[string]func(*ContainerAnalysis){
+		"cohort from another day": func(value *ContainerAnalysis) {
+			value.WindowStart = value.WindowStart.Add(24 * time.Hour)
+			value.WindowEnd = value.WindowEnd.Add(24 * time.Hour)
+		},
+		"non UTC cohort start": func(value *ContainerAnalysis) {
+			value.WindowStart = value.WindowStart.In(time.FixedZone("UTC-like", 0))
+		},
+		"non UTC cohort end":       func(value *ContainerAnalysis) { value.WindowEnd = value.WindowEnd.In(time.FixedZone("UTC-like", 0)) },
+		"wrong expected count":     func(value *ContainerAnalysis) { value.ExpectedSlots-- },
+		"negative CPU coverage":    func(value *ContainerAnalysis) { value.CPUValidSlots = -1 },
+		"negative memory coverage": func(value *ContainerAnalysis) { value.MemoryValidSlots = -1 },
+		"uncensored exceeds CPU":   func(value *ContainerAnalysis) { value.CPUUncensoredSlots = value.CPUValidSlots + 1 },
+		"CPU exceeds expected":     func(value *ContainerAnalysis) { value.CPUValidSlots = value.ExpectedSlots + 1 },
+		"memory exceeds expected":  func(value *ContainerAnalysis) { value.MemoryValidSlots = value.ExpectedSlots + 1 },
+		"CPU exceeds samples":      func(value *ContainerAnalysis) { value.CPUValidSlots = provenance.SampleCount + 1 },
+		"memory exceeds samples":   func(value *ContainerAnalysis) { value.MemoryValidSlots = provenance.SampleCount + 1 },
+	}
+	for name, mutate := range tests {
+		name, mutate := name, mutate
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := cloneReportAnalysis(analysis)
+			mutate(&changed.Containers[0])
+			require.ErrorContains(t, RenderMarkdown(io.Discard, changed, policy, fit, provenance), "provenance")
 		})
 	}
 }
@@ -436,7 +530,7 @@ func reportFixture() (Analysis, Policy, FitResult, Provenance) {
 			}},
 			{Workload: WorkloadRef{Namespace: "prod", ControllerKind: "CronJob", ControllerName: "nightly"}, TemplateDigest: "sha256:" + strings.Repeat("b", 64), Containers: []DeclaredContainer{{Name: "job", Type: "regular"}}, ShortLived: true},
 			{Workload: WorkloadRef{Namespace: "prod", ControllerKind: "Job", ControllerName: "one-off"}, TemplateDigest: "sha256:" + strings.Repeat("c", 64), Containers: []DeclaredContainer{{Name: "job", Type: "regular"}}, ShortLived: true},
-			{Workload: WorkloadRef{Namespace: key.Namespace, ControllerKind: key.ControllerKind, ControllerName: key.ControllerName}, TemplateDigest: "sha256:" + reportDigest, Desired: 2, Ready: 2, Containers: []DeclaredContainer{{Name: key.ContainerName, Type: key.ContainerType, Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}, Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}}}},
+			{Workload: WorkloadRef{Namespace: key.Namespace, ControllerKind: key.ControllerKind, ControllerName: key.ControllerName}, TemplateDigest: "sha256:" + reportDigest, Desired: 2, Ready: 2, Containers: []DeclaredContainer{{Name: key.ContainerName, Type: key.ContainerType, Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}, Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}}}, PodLevelRequests: Quantity{MilliCPU: reportInt64(0), MemoryBytes: reportInt64(0)}, Overhead: Quantity{MilliCPU: reportInt64(5), MemoryBytes: reportInt64(8 << 20)}},
 		},
 		Warnings: []string{"owner_resolution_incomplete", "warning|hostile"},
 	}

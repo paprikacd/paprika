@@ -208,10 +208,10 @@ func RenderInventory(writer io.Writer, inventory Inventory) error {
 	var output strings.Builder
 	output.WriteString("# VKE workload inventory\n\n")
 	output.WriteString("## Controller templates\n\n")
-	output.WriteString("| namespace | controller | source | desired/ready | container/type | current request/limit | template digest | scheduling | short-lived | owner warnings |\n")
-	output.WriteString("|---|---|---|---:|---|---|---|---|---|---|\n")
+	output.WriteString("| namespace | controller | source | desired/ready | container/type | current request/limit | pod-level request | overhead | template digest | scheduling | short-lived | owner warnings |\n")
+	output.WriteString("|---|---|---|---:|---|---|---|---|---|---|---|---|\n")
 	if len(copyOfInventory.Controllers) == 0 {
-		output.WriteString("| n/a | n/a | n/a | 0/0 | n/a | n/a | n/a | n/a | n/a | n/a |\n")
+		output.WriteString("| n/a | n/a | n/a | 0/0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |\n")
 	}
 	for controllerIndex := range copyOfInventory.Controllers {
 		controller := &copyOfInventory.Controllers[controllerIndex]
@@ -250,7 +250,7 @@ func RenderInventory(writer io.Writer, inventory Inventory) error {
 //
 //nolint:gocritic // The required public API accepts immutable report inputs by value.
 func RenderMarkdown(writer io.Writer, analysis Analysis, policy Policy, fit FitResult, provenance Provenance) error {
-	if err := validateProvenance(&analysis, &provenance); err != nil {
+	if err := validateProvenance(&provenance); err != nil {
 		return err
 	}
 	matched, err := matchReportEntries(&analysis, &policy, &provenance)
@@ -307,7 +307,7 @@ func matchReportEntries(analysis *Analysis, policy *Policy, provenance *Provenan
 	if err != nil {
 		return nil, err
 	}
-	analyzed, err := validateAnalyzedContainers(analysis.Containers, declarations)
+	analyzed, err := validateAnalyzedContainers(analysis.Containers, declarations, provenance)
 	if err != nil {
 		return nil, err
 	}
@@ -375,6 +375,12 @@ func validateReportControllers(controllers []ControllerObservation) (map[PolicyK
 		if err := validateSchedulingProjection(controller.Workload, &controller.Scheduling); err != nil {
 			return nil, err
 		}
+		if err := validateQuantities(controller.PodLevelRequests, "report controller pod-level requests"); err != nil {
+			return nil, fmt.Errorf("report controller %s: %w", workloadText(controller.Workload), err)
+		}
+		if err := validateQuantities(controller.Overhead, "report controller overhead"); err != nil {
+			return nil, fmt.Errorf("report controller %s: %w", workloadText(controller.Workload), err)
+		}
 		for containerIndex := range controller.Containers {
 			container := controller.Containers[containerIndex]
 			if container.Name == "" || !isReportContainerType(container.Type) {
@@ -396,7 +402,7 @@ func validateReportControllers(controllers []ControllerObservation) (map[PolicyK
 	return result, nil
 }
 
-func validateAnalyzedContainers(containers []ContainerAnalysis, declarations map[PolicyKey]controllerDeclaration) (map[PolicyKey]ContainerAnalysis, error) {
+func validateAnalyzedContainers(containers []ContainerAnalysis, declarations map[PolicyKey]controllerDeclaration, provenance *Provenance) (map[PolicyKey]ContainerAnalysis, error) {
 	result := make(map[PolicyKey]ContainerAnalysis, len(containers))
 	for index := range containers {
 		container := containers[index]
@@ -416,9 +422,33 @@ func validateAnalyzedContainers(containers []ContainerAnalysis, declarations map
 		if !quantityEqual(container.CurrentRequests, declaration.container.Requests) || !quantityEqual(container.CurrentLimits, declaration.container.Limits) {
 			return nil, fmt.Errorf("analyzed container %s current resources disagree with direct controller declaration", policyKeyText(container.Key))
 		}
+		if err := validateAnalyzedProvenance(&container, provenance); err != nil {
+			return nil, fmt.Errorf("analyzed container %s provenance: %w", policyKeyText(container.Key), err)
+		}
 		result[container.Key] = container
 	}
 	return result, nil
+}
+
+//nolint:cyclop // Cohort provenance is a trust boundary; every coverage relation fails closed.
+func validateAnalyzedProvenance(container *ContainerAnalysis, provenance *Provenance) error {
+	if container.WindowStart.Location() != time.UTC || container.WindowEnd.Location() != time.UTC ||
+		!container.WindowStart.Equal(provenance.Start) || !container.WindowEnd.Equal(provenance.End) {
+		return errors.New("cohort bounds do not exactly match report UTC bounds")
+	}
+	if container.ExpectedSlots != provenance.ExpectedSamples {
+		return errors.New("expected samples do not match report expected samples")
+	}
+	if container.CPUUncensoredSlots < 0 || container.CPUValidSlots < 0 ||
+		container.CPUUncensoredSlots > container.CPUValidSlots ||
+		container.CPUValidSlots > provenance.ExpectedSamples ||
+		container.MemoryValidSlots < 0 || container.MemoryValidSlots > provenance.ExpectedSamples {
+		return errors.New("coverage counts are invalid for report expected samples")
+	}
+	if container.CPUValidSlots > provenance.SampleCount || container.MemoryValidSlots > provenance.SampleCount {
+		return errors.New("coverage counts exceed report observed samples")
+	}
+	return nil
 }
 
 func synthesizeContainerAnalysis(key *PolicyKey, declaration *controllerDeclaration, provenance *Provenance) ContainerAnalysis {
@@ -558,7 +588,7 @@ func validateMemoryDecision(decision *MemoryDecision) error {
 }
 
 //nolint:cyclop // Provenance is a trust boundary; each independent invariant fails closed.
-func validateProvenance(analysis *Analysis, value *Provenance) error {
+func validateProvenance(value *Provenance) error {
 	if strings.TrimSpace(value.ClusterUID) == "" || strings.ContainsAny(value.ClusterUID, "/\\\n\r\t") {
 		return errors.New("report cluster UID is empty or unsafe")
 	}
@@ -575,7 +605,7 @@ func validateProvenance(analysis *Analysis, value *Provenance) error {
 	if expectedDuration > time.Duration(math.MaxInt) || value.ExpectedSamples != int(expectedDuration) {
 		return errors.New("report expected sample count does not match inclusive bounds")
 	}
-	if value.SampleCount < 0 || value.SampleCount > value.ExpectedSamples {
+	if value.SampleCount <= 0 || value.SampleCount > value.ExpectedSamples {
 		return errors.New("report sample count is invalid")
 	}
 	return nil
@@ -706,9 +736,9 @@ func writeRecommendationMatrix(output *strings.Builder, matches []reportMatch) {
 func writeControllerTemplateInventory(output *strings.Builder, controllers []ControllerObservation) {
 	output.WriteString("\n## Controller-template inventory\n\n")
 	output.WriteString("Includes scaled-zero Deployments and Job/CronJob templates without Pods.\n\n")
-	output.WriteString("| namespace | controller | desired/ready | container/type | current declaration | template digest | scheduling | short-lived |\n|---|---|---:|---|---|---|---|---|\n")
+	output.WriteString("| namespace | controller | desired/ready | container/type | current declaration | pod-level request | overhead | template digest | scheduling | short-lived |\n|---|---|---:|---|---|---|---|---|---|---|\n")
 	if len(controllers) == 0 {
-		output.WriteString("| n/a | n/a | 0/0 | n/a | n/a | n/a | n/a | n/a |\n")
+		output.WriteString("| n/a | n/a | 0/0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a |\n")
 	}
 	for controllerIndex := range controllers {
 		controller := &controllers[controllerIndex]
@@ -922,6 +952,12 @@ func validateInventory(inventory *Inventory) error {
 		if err := validateSchedulingProjection(controller.Workload, &controller.Scheduling); err != nil {
 			return fmt.Errorf("inventory: %w", err)
 		}
+		if err := validateQuantities(controller.PodLevelRequests, "inventory controller pod-level requests"); err != nil {
+			return fmt.Errorf("inventory controller %s: %w", workloadText(controller.Workload), err)
+		}
+		if err := validateQuantities(controller.Overhead, "inventory controller overhead"); err != nil {
+			return fmt.Errorf("inventory controller %s: %w", workloadText(controller.Workload), err)
+		}
 		for _, key := range controller.Scheduling.ReferencedTopologyKeys {
 			allowedNodeTopology[key] = struct{}{}
 		}
@@ -943,12 +979,7 @@ func validateInventory(inventory *Inventory) error {
 			}
 		}
 	}
-	type schedulerIdentity struct {
-		namespace string
-		replica   string
-		workload  WorkloadRef
-	}
-	schedulerRequests := make(map[schedulerIdentity]struct{}, len(inventory.PodSchedulerRequests))
+	schedulerRequests := make(map[string]struct{}, len(inventory.PodSchedulerRequests))
 	for index := range inventory.PodSchedulerRequests {
 		request := &inventory.PodSchedulerRequests[index]
 		if err := validateWorkload(request.Workload); err != nil {
@@ -963,11 +994,10 @@ func validateInventory(inventory *Inventory) error {
 		if err := validateQuantities(request.Effective, "inventory Pod effective request"); err != nil {
 			return fmt.Errorf("inventory Pod scheduler request %d: %w", index, err)
 		}
-		identity := schedulerIdentity{namespace: request.Namespace, replica: request.ReplicaKey, workload: request.Workload}
-		if _, duplicate := schedulerRequests[identity]; duplicate {
+		if _, duplicate := schedulerRequests[request.ReplicaKey]; duplicate {
 			return fmt.Errorf("inventory has duplicate Pod scheduler request %d", index)
 		}
-		schedulerRequests[identity] = struct{}{}
+		schedulerRequests[request.ReplicaKey] = struct{}{}
 	}
 	nodes := make(map[string]struct{}, len(inventory.Nodes))
 	for _, node := range inventory.Nodes {
@@ -1043,7 +1073,7 @@ func writeInventoryControllerRow(output *strings.Builder, controller *InventoryC
 		identity = container.Name + "/" + container.Type
 		declaration = formatRequestLimit(container.Requests, container.Limits)
 	}
-	writeTableRow(output, []string{controller.Workload.Namespace, workloadLabel(controller.Workload), controller.Source, fmt.Sprintf("%d/%d", controller.Desired, controller.Ready), identity, declaration, controller.TemplateDigest, schedulingSummary(&controller.Scheduling), strconv.FormatBool(controller.ShortLived), rawReportList(controller.OwnerWarnings)})
+	writeTableRow(output, []string{controller.Workload.Namespace, workloadLabel(controller.Workload), controller.Source, fmt.Sprintf("%d/%d", controller.Desired, controller.Ready), identity, declaration, formatQuantity(controller.PodLevelRequests), formatQuantity(controller.Overhead), controller.TemplateDigest, schedulingSummary(&controller.Scheduling), strconv.FormatBool(controller.ShortLived), rawReportList(controller.OwnerWarnings)})
 }
 
 func writeControllerReportRow(output *strings.Builder, controller *ControllerObservation, container *DeclaredContainer) {
@@ -1052,7 +1082,7 @@ func writeControllerReportRow(output *strings.Builder, controller *ControllerObs
 		identity = container.Name + "/" + container.Type
 		declaration = formatRequestLimit(container.Requests, container.Limits)
 	}
-	writeTableRow(output, []string{controller.Workload.Namespace, workloadLabel(controller.Workload), fmt.Sprintf("%d/%d", controller.Desired, controller.Ready), identity, declaration, controller.TemplateDigest, schedulingSummary(&controller.Scheduling), strconv.FormatBool(controller.ShortLived)})
+	writeTableRow(output, []string{controller.Workload.Namespace, workloadLabel(controller.Workload), fmt.Sprintf("%d/%d", controller.Desired, controller.Ready), identity, declaration, formatQuantity(controller.PodLevelRequests), formatQuantity(controller.Overhead), controller.TemplateDigest, schedulingSummary(&controller.Scheduling), strconv.FormatBool(controller.ShortLived)})
 }
 
 func schedulingSummary(value *SchedulingProjection) string {

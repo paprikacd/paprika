@@ -29,14 +29,14 @@ Policy SHA-256: ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 
 Includes scaled-zero Deployments and Job/CronJob templates without Pods.
 
-| namespace | controller | desired/ready | container/type | current declaration | template digest | scheduling | short-lived |
-|---|---|---:|---|---|---|---|---|
-| prod | CronJob/nightly | 0/0 | job/regular | request n/a / n/a; limit n/a / n/a | sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb | search\-toleration=false; distinct\-host=false; persistent\-volume=false | true |
-| prod | Deployment/api | 2/2 | main/regular | request 250m / 256Mi; limit 500m / 512Mi | sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
-| prod | Deployment/scaled\-zero | 0/0 | proxy/restartable\_init | request 50m / 64Mi; limit n/a / n/a | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
-| prod | Deployment/scaled\-zero | 0/0 | setup/init | request 25m / 32Mi; limit n/a / n/a | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
-| prod | Deployment/scaled\-zero | 0/0 | worker/regular | request 250m / 256Mi; limit 500m / 512Mi | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
-| prod | Job/one\-off | 0/0 | job/regular | request n/a / n/a; limit n/a / n/a | sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc | search\-toleration=false; distinct\-host=false; persistent\-volume=false | true |
+| namespace | controller | desired/ready | container/type | current declaration | pod-level request | overhead | template digest | scheduling | short-lived |
+|---|---|---:|---|---|---|---|---|---|---|
+| prod | CronJob/nightly | 0/0 | job/regular | request n/a / n/a; limit n/a / n/a | n/a / n/a | n/a / n/a | sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb | search\-toleration=false; distinct\-host=false; persistent\-volume=false | true |
+| prod | Deployment/api | 2/2 | main/regular | request 250m / 256Mi; limit 500m / 512Mi | 0m / 0Mi | 5m / 8Mi | sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
+| prod | Deployment/scaled\-zero | 0/0 | proxy/restartable\_init | request 50m / 64Mi; limit n/a / n/a | n/a / n/a | n/a / n/a | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
+| prod | Deployment/scaled\-zero | 0/0 | setup/init | request 25m / 32Mi; limit n/a / n/a | n/a / n/a | n/a / n/a | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
+| prod | Deployment/scaled\-zero | 0/0 | worker/regular | request 250m / 256Mi; limit 500m / 512Mi | n/a / n/a | n/a / n/a | sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | search\-toleration=false; distinct\-host=false; persistent\-volume=false | false |
+| prod | Job/one\-off | 0/0 | job/regular | request n/a / n/a; limit n/a / n/a | n/a / n/a | n/a / n/a | sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc | search\-toleration=false; distinct\-host=false; persistent\-volume=false | true |
 
 ## Actual utilization and effective requests
 
