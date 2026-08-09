@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -66,6 +68,65 @@ func TestNDJSONRoundTrip(t *testing.T) {
 	if strings.Count(string(contents), "\n") != 1 {
 		t.Errorf("output contains %d lines, want 1", strings.Count(string(contents), "\n"))
 	}
+}
+
+func TestNDJSONRejectsSymlinkAncestorsForEveryPathOpen(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	realParent := filepath.Join(directory, "real")
+	require.NoError(t, os.Mkdir(realParent, 0o700))
+	samplePath := filepath.Join(realParent, "samples.ndjson")
+	writer, err := OpenNewWriter(samplePath, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteSample(validSample()))
+	require.NoError(t, writer.Close())
+	linkedParent := filepath.Join(directory, "linked")
+	require.NoError(t, os.Symlink(realParent, linkedParent))
+	linkedSample := filepath.Join(linkedParent, "samples.ndjson")
+
+	_, err = OpenWriter(linkedSample, DefaultMaxSampleFileBytes)
+	require.Error(t, err)
+	_, err = ReadSnapshot(linkedSample, DefaultMaxSampleFileBytes)
+	require.Error(t, err)
+	_, err = ReadSamples(linkedSample)
+	require.Error(t, err)
+	_, err = OpenNewWriter(filepath.Join(linkedParent, "new.ndjson"), DefaultMaxSampleFileBytes)
+	require.Error(t, err)
+}
+
+func TestNDJSONDescriptorTraversalPinsAncestorAcrossSwap(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	parent := filepath.Join(directory, "evidence")
+	require.NoError(t, os.Mkdir(parent, 0o700))
+	path := filepath.Join(parent, "sample.ndjson")
+	require.NoError(t, os.WriteFile(path, []byte("original"), 0o600))
+	originalParent := parent + "-original"
+	file, _, err := openPrivateRegularFileWithHook(path, unix.O_RDONLY|unix.O_CLOEXEC, 0, "sample source", func() {
+		require.NoError(t, os.Rename(parent, originalParent))
+		require.NoError(t, os.Mkdir(parent, 0o700))
+		require.NoError(t, os.WriteFile(filepath.Join(parent, "sample.ndjson"), []byte("attacker"), 0o600))
+	})
+	require.NoError(t, err)
+	data, err := io.ReadAll(file)
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+	require.Equal(t, "original", string(data))
+
+	outputParent := filepath.Join(directory, "output")
+	require.NoError(t, os.Mkdir(outputParent, 0o700))
+	originalOutputParent := outputParent + "-original"
+	outputPath := filepath.Join(outputParent, "new.ndjson")
+	output, _, err := openPrivateRegularFileWithHook(outputPath, unix.O_RDWR|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC, 0o600, "sample destination", func() {
+		require.NoError(t, os.Rename(outputParent, originalOutputParent))
+		require.NoError(t, os.Mkdir(outputParent, 0o700))
+	})
+	require.NoError(t, err)
+	require.NoError(t, output.Close())
+	_, err = os.Stat(filepath.Join(originalOutputParent, "new.ndjson"))
+	require.NoError(t, err)
+	_, err = os.Stat(filepath.Join(outputParent, "new.ndjson"))
+	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
 func TestSamplePrivacyAndQuantityPresence(t *testing.T) {

@@ -11,6 +11,8 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -470,7 +472,11 @@ func privateRegularFileStat(fd int, description string) (unix.Stat_t, error) {
 }
 
 func openPrivateRegularFile(path string, flags int, mode uint32, description string) (*os.File, int, error) {
-	fd, err := unix.Open(path, flags, mode)
+	return openPrivateRegularFileWithHook(path, flags, mode, description, nil)
+}
+
+func openPrivateRegularFileWithHook(path string, flags int, mode uint32, description string, beforeLeaf func()) (*os.File, int, error) {
+	fd, err := openPathNoFollow(path, flags, mode, beforeLeaf)
 	if err != nil {
 		return nil, -1, fmt.Errorf("open sample file: %w", err)
 	}
@@ -485,6 +491,68 @@ func openPrivateRegularFile(path string, flags int, mode uint32, description str
 		return nil, -1, closeFileAfterError(file, err)
 	}
 	return file, fd, nil
+}
+
+//nolint:cyclop // Descriptor traversal keeps every ancestor/open/close race gate explicit.
+func openPathNoFollow(path string, flags int, mode uint32, beforeLeaf func()) (int, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return -1, errors.New("resolve sample path")
+	}
+	absolute = canonicalDarwinRootAlias(filepath.Clean(absolute))
+	components := strings.Split(strings.TrimPrefix(absolute, string(filepath.Separator)), string(filepath.Separator))
+	if len(components) == 0 || components[0] == "" {
+		return -1, errors.New("sample path has no leaf")
+	}
+	parentFD, err := unix.Open(string(filepath.Separator), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	if err != nil {
+		return -1, fmt.Errorf("open filesystem root: %w", err)
+	}
+	for _, component := range components[:len(components)-1] {
+		if component == "" || component == "." || component == ".." {
+			return -1, closeDescriptorAfterError(parentFD, errors.New("sample path has invalid ancestor"))
+		}
+		nextFD, openErr := unix.Openat(parentFD, component, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+		closeErr := unix.Close(parentFD)
+		if openErr != nil || closeErr != nil {
+			if openErr == nil {
+				return -1, closeDescriptorAfterError(nextFD, closeErr)
+			}
+			return -1, errors.Join(openErr, closeErr)
+		}
+		parentFD = nextFD
+	}
+	if beforeLeaf != nil {
+		beforeLeaf()
+	}
+	leafFD, openErr := unix.Openat(parentFD, components[len(components)-1], flags|unix.O_NOFOLLOW, mode)
+	closeErr := unix.Close(parentFD)
+	if openErr != nil || closeErr != nil {
+		if openErr == nil {
+			return -1, closeDescriptorAfterError(leafFD, closeErr)
+		}
+		return -1, errors.Join(openErr, closeErr)
+	}
+	return leafFD, nil
+}
+
+func closeDescriptorAfterError(fd int, cause error) error {
+	return errors.Join(cause, unix.Close(fd))
+}
+
+func canonicalDarwinRootAlias(path string) string {
+	if runtime.GOOS != "darwin" {
+		return path
+	}
+	for alias, target := range map[string]string{"/tmp": "/private/tmp", "/var": "/private/var", "/etc": "/private/etc"} {
+		if path == alias {
+			return target
+		}
+		if strings.HasPrefix(path, alias+string(filepath.Separator)) {
+			return target + strings.TrimPrefix(path, alias)
+		}
+	}
+	return path
 }
 
 func withFileLock(fd, operation int, action func() error) (returnErr error) {
