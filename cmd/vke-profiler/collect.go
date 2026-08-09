@@ -24,12 +24,14 @@ const (
 )
 
 type collectOptions struct {
-	kubeconfig string
-	context    string
-	output     string
-	interval   time.Duration
-	duration   time.Duration
-	resume     bool
+	kubeconfig    string
+	context       string
+	output        string
+	interval      time.Duration
+	duration      time.Duration
+	resume        bool
+	allowOIDCExec bool
+	oidcHelper    string
 }
 
 type collectionState struct {
@@ -55,6 +57,8 @@ func newCollectCommand(deps commandDeps) *cobra.Command {
 	flags.DurationVar(&options.interval, "interval", defaultCollectionInterval, "Sampling interval")
 	flags.DurationVar(&options.duration, "duration", 0, "Collection duration (minimum 24h)")
 	flags.BoolVar(&options.resume, "resume", false, "Resume a structurally valid collection")
+	flags.BoolVar(&options.allowOIDCExec, "allow-oidc-exec", false, "Allow the strictly verified kubelogin OIDC credential helper")
+	flags.StringVar(&options.oidcHelper, "oidc-helper", "", "Exact private path to the reviewed kubelogin executable")
 	mustMarkFlagRequired(command, "kubeconfig")
 	mustMarkFlagRequired(command, "context")
 	mustMarkFlagRequired(command, "output")
@@ -64,6 +68,9 @@ func newCollectCommand(deps commandDeps) *cobra.Command {
 
 //nolint:cyclop // The collection trust boundary keeps validation, same-inode opening, and cleanup explicit.
 func runCollect(command *cobra.Command, deps commandDeps, options *collectOptions) error {
+	if options.oidcHelper != "" && !options.allowOIDCExec {
+		return errors.New("--oidc-helper requires --allow-oidc-exec")
+	}
 	if err := validateCollectionDurations(options.interval, options.duration); err != nil {
 		return err
 	}
@@ -76,7 +83,11 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 	if err != nil {
 		return err
 	}
-	config, err := loadRESTConfig(options.kubeconfig, options.context)
+	config, err := loadRESTConfigWithOptions(options.kubeconfig, options.context, kubeconfigLoadOptions{
+		allowOIDCExec: options.allowOIDCExec,
+		oidcHelper:    options.oidcHelper,
+		oidcExec:      deps.OIDCExec,
+	})
 	if err != nil {
 		return err
 	}
@@ -101,7 +112,7 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 		return errors.Join(errors.New("resume evidence has no persisted header"), writer.Close())
 	}
 	operationStarted := deps.Clock.Now().UTC()
-	state, err := prepareCollectionState(operationStarted, *options, snapshot.Samples)
+	state, err := prepareCollectionState(operationStarted, options, snapshot.Samples)
 	if err != nil {
 		return errors.Join(err, writer.Close())
 	}
@@ -158,7 +169,7 @@ func collectionOutputPath(path string, resume bool) (string, error) {
 	return cleanPath, nil
 }
 
-func prepareCollectionState(now time.Time, options collectOptions, existing []vkeprofile.Sample) (collectionState, error) {
+func prepareCollectionState(now time.Time, options *collectOptions, existing []vkeprofile.Sample) (collectionState, error) {
 	if len(existing) == 0 {
 		expected := int(options.duration/options.interval) + 1
 		return collectionState{

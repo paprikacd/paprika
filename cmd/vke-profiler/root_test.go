@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +20,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
+	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	metricsv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 	clocktesting "k8s.io/utils/clock/testing"
 
@@ -201,6 +205,453 @@ func TestRootKubeconfigRejectsExecAndAuthProviderWithoutExecution(t *testing.T) 
 			require.NotContains(t, err.Error(), "provider-secret")
 		})
 	}
+}
+
+func TestRootOIDCExecOptInIsLimitedToInventoryAndCollect(t *testing.T) {
+	t.Parallel()
+	command := newRootCommand(commandDeps{}, &bytes.Buffer{}, &bytes.Buffer{})
+	for _, name := range []string{"inventory", "collect"} {
+		subcommand, _, err := command.Find([]string{name})
+		require.NoError(t, err)
+		require.NotNil(t, subcommand.Flags().Lookup("allow-oidc-exec"))
+		require.NotNil(t, subcommand.Flags().Lookup("oidc-helper"))
+	}
+	for _, name := range []string{"validate", "report"} {
+		subcommand, _, err := command.Find([]string{name})
+		require.NoError(t, err)
+		require.Nil(t, subcommand.Flags().Lookup("allow-oidc-exec"))
+		require.Nil(t, subcommand.Flags().Lookup("oidc-helper"))
+	}
+}
+
+func TestRootOIDCHelperRequiresOptIn(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	kubeconfig := writeTestKubeconfig(t, directory, "wanted", "https://fixture.invalid", "pairing-secret")
+	for _, subcommand := range []string{"inventory", "collect"} {
+		command := newRootCommand(commandDeps{}, &bytes.Buffer{}, &bytes.Buffer{})
+		args := []string{subcommand, "--kubeconfig", kubeconfig, "--context", "wanted", "--output", filepath.Join(directory, subcommand+"-pairing.out"), "--oidc-helper", filepath.Join(directory, "helper")}
+		if subcommand == "collect" {
+			args = append(args, "--duration", "24h")
+		}
+		command.SetArgs(args)
+		err := command.Execute()
+		require.EqualError(t, err, "--oidc-helper requires --allow-oidc-exec")
+		require.NotContains(t, err.Error(), "pairing-secret")
+	}
+}
+
+func TestRootOIDCExecUsesExactPrivateHelperWithoutPathLookup(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	helper := writeExecutable(t, directory, "reviewed-kubelogin", "#!/bin/sh\nexit 99\n")
+	cache := filepath.Join(directory, "cache")
+	config := validOIDCExecConfig(filepath.Join(directory, "kubectl"), cache, "private-helper-secret")
+	kubeconfig := writeOIDCExecKubeconfig(t, directory, "https://fixture.invalid", config)
+	resolver := defaultOIDCExecResolver()
+	resolver.lookPath = func(string) (string, error) { return "", errors.New("PATH lookup must not occur") }
+	restConfig, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{
+		allowOIDCExec: true,
+		oidcHelper:    helper,
+		oidcExec:      resolver,
+	})
+	require.NoError(t, err)
+	require.Equal(t, helper, restConfig.ExecProvider.Command)
+	require.NotContains(t, restConfig.ExecProvider.Command, "kubectl")
+}
+
+func TestRootOIDCExecRejectsUnsafeExplicitHelpers(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name   string
+		helper func(t *testing.T, directory string) string
+	}{
+		{name: "relative", helper: func(_ *testing.T, _ string) string { return "relative/helper" }},
+		{name: "symlink", helper: func(t *testing.T, directory string) string {
+			t.Helper()
+			target := writeExecutable(t, directory, "target-helper", "#!/bin/sh\nexit 99\n")
+			link := filepath.Join(directory, "linked-helper")
+			require.NoError(t, os.Symlink(target, link))
+			return link
+		}},
+		{name: "writable file", helper: func(t *testing.T, directory string) string {
+			t.Helper()
+			path := writeExecutable(t, directory, "writable-helper", "#!/bin/sh\nexit 99\n")
+			require.NoError(t, os.Chmod(path, 0o722)) //nolint:gosec // Intentionally unsafe mode exercises rejection.
+			return path
+		}},
+		{name: "writable parent", helper: func(t *testing.T, directory string) string {
+			t.Helper()
+			parent := filepath.Join(directory, "writable-parent")
+			require.NoError(t, os.Mkdir(parent, 0o777)) //nolint:gosec // Intentionally unsafe mode exercises rejection.
+			require.NoError(t, os.Chmod(parent, 0o777)) //nolint:gosec // Intentionally unsafe mode exercises rejection.
+			return writeExecutable(t, parent, "helper", "#!/bin/sh\nexit 99\n")
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := resolvedTempDir(t)
+			helper := test.helper(t, directory)
+			config := validOIDCExecConfig(filepath.Join(directory, "kubectl"), filepath.Join(directory, "cache"), "unsafe-helper-secret")
+			kubeconfig := writeOIDCExecKubeconfig(t, directory, "https://fixture.invalid", config)
+			_, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{
+				allowOIDCExec: true,
+				oidcHelper:    helper,
+			})
+			require.EqualError(t, err, "unsupported or unsafe OIDC exec credential configuration")
+			require.NotContains(t, err.Error(), "unsafe-helper-secret")
+		})
+	}
+}
+
+func TestRootOIDCExecOptInRewritesOnlyVerifiedKubelogin(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	plugin := writeExecutable(t, directory, "kubectl-oidc_login", "#!/bin/sh\nexit 99\n")
+	entry := filepath.Join(directory, "plugin-entry")
+	require.NoError(t, os.Symlink(plugin, entry))
+	cache := filepath.Join(directory, "new-cache")
+	secret := "omega-client-secret-must-not-leak"
+	execConfig := validOIDCExecConfig(filepath.Join(directory, "kubectl"), cache, secret)
+	kubeconfig := writeOIDCExecKubeconfig(t, directory, "https://fixture.invalid", execConfig)
+
+	resolver := defaultOIDCExecResolver()
+	resolver.lookPath = func(name string) (string, error) {
+		require.Equal(t, "kubectl-oidc_login", name)
+		return entry, nil
+	}
+	config, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{
+		allowOIDCExec: true,
+		oidcExec:      resolver,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, config.ExecProvider)
+	require.Equal(t, plugin, config.ExecProvider.Command)
+	require.Equal(t, "get-token", config.ExecProvider.Args[0])
+	require.NotContains(t, config.ExecProvider.Args, "oidc-login")
+	require.Equal(t, clientcmdapi.PluginPolicyAllowlist, config.ExecProvider.PluginPolicy.PolicyType)
+	require.Equal(t, plugin, config.ExecProvider.PluginPolicy.Allowlist[0].Command)
+}
+
+func TestRootOIDCExecOptInIsWiredThroughInventoryAndCollect(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	plugin := writeExecutable(t, directory, "kubectl-oidc_login", "#!/bin/sh\nexit 99\n")
+	resolver := defaultOIDCExecResolver()
+	resolver.lookPath = func(string) (string, error) { return plugin, nil }
+	for _, subcommand := range []string{"inventory", "collect"} {
+		t.Run(subcommand, func(t *testing.T) {
+			commandResolver := resolver
+			execConfig := validOIDCExecConfig(filepath.Join(directory, "kubectl"), filepath.Join(directory, "cache-"+subcommand), "wiring-secret")
+			if subcommand == "collect" {
+				execConfig.APIVersion = "client.authentication.k8s.io/v1beta1"
+				execConfig.InteractiveMode = clientcmdapi.IfAvailableExecInteractiveMode
+			} else {
+				commandResolver.lookPath = func(string) (string, error) { return "", errors.New("explicit helper must bypass PATH") }
+			}
+			kubeconfig := writeOIDCExecKubeconfig(t, directory, "https://fixture.invalid", execConfig)
+			var captured *rest.Config
+			deps := commandDeps{OIDCExec: commandResolver, NewCollector: func(config *rest.Config) (*vkeprofile.Collector, error) {
+				captured = rest.CopyConfig(config)
+				return nil, errors.New("factory detail must be sanitized")
+			}}
+			command := newRootCommand(deps, &bytes.Buffer{}, &bytes.Buffer{})
+			args := []string{subcommand, "--kubeconfig", kubeconfig, "--context", "wanted", "--output", filepath.Join(directory, subcommand+".out"), "--allow-oidc-exec"}
+			if subcommand == "collect" {
+				args = append(args, "--duration", "24h")
+			} else {
+				args = append(args, "--oidc-helper", plugin)
+			}
+			command.SetArgs(args)
+			err := command.Execute()
+			require.ErrorContains(t, err, "vke_api_read_failed")
+			require.NotNil(t, captured)
+			require.Equal(t, plugin, captured.ExecProvider.Command)
+			require.Equal(t, "get-token", captured.ExecProvider.Args[0])
+			require.NotContains(t, err.Error(), "wiring-secret")
+		})
+	}
+}
+
+func TestRootOIDCExecOptInStillRejectsAuthProvider(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	config := clientcmdapi.NewConfig()
+	config.CurrentContext = "wanted"
+	config.Clusters["cluster"] = &clientcmdapi.Cluster{Server: "https://fixture.invalid"}
+	config.AuthInfos["operator"] = &clientcmdapi.AuthInfo{AuthProvider: &clientcmdapi.AuthProviderConfig{
+		Name: "oidc", Config: map[string]string{"id-token": "auth-provider-secret"}, //nolint:gosec // Deliberate sentinel proves error redaction.
+	}}
+	config.Contexts["wanted"] = &clientcmdapi.Context{Cluster: "cluster", AuthInfo: "operator"}
+	data, err := clientcmd.Write(*config)
+	require.NoError(t, err)
+	kubeconfig := filepath.Join(directory, "auth-provider-kubeconfig")
+	require.NoError(t, os.WriteFile(kubeconfig, data, 0o600))
+	_, err = loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{allowOIDCExec: true})
+	require.EqualError(t, err, "unsupported kubeconfig credential provider")
+	require.NotContains(t, err.Error(), "auth-provider-secret")
+}
+
+func TestRootOIDCExecOptInRejectsUnsafeShapesWithoutDisclosingSecrets(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name   string
+		mutate func(t *testing.T, directory string, execConfig *clientcmdapi.ExecConfig, resolver *oidcExecResolver)
+	}{
+		{name: "wrong command", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.Command = "kubectl-other"
+		}},
+		{name: "wrong prefix", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.Args[0] = "get-token"
+		}},
+		{name: "unknown argument", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.Args = append(config.Args, "--evil=credential-secret")
+		}},
+		{name: "missing argument value", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.Args = append(config.Args, "--grant-type")
+		}},
+		{name: "environment", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.Env = []clientcmdapi.ExecEnvVar{{Name: "TOKEN", Value: "environment-secret"}}
+		}},
+		{name: "api version", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.APIVersion = "client.authentication.k8s.io/v1alpha1"
+		}},
+		{name: "cluster info", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.ProvideClusterInfo = true
+		}},
+		{name: "interactive always", mutate: func(_ *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			config.InteractiveMode = clientcmdapi.AlwaysExecInteractiveMode
+		}},
+		{name: "insecure issuer", mutate: replaceOIDCArgument("oidc-issuer-url", "http://issuer.invalid/credential-secret")},
+		{name: "issuer userinfo", mutate: replaceOIDCArgument("oidc-issuer-url", "https://operator:credential-secret@issuer.invalid")},
+		{name: "non-loopback listener", mutate: replaceOIDCArgument("listen-address", "0.0.0.0:8000")},
+		{name: "relative cache", mutate: replaceOIDCArgument("token-cache-dir", "relative/credential-secret")},
+		{name: "writable executable", mutate: func(t *testing.T, directory string, _ *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+			t.Helper()
+			require.NoError(t, os.Chmod(filepath.Join(directory, "kubectl-oidc_login"), 0o722)) //nolint:gosec // Intentionally unsafe mode exercises rejection.
+		}},
+		{name: "foreign executable", mutate: func(_ *testing.T, _ string, _ *clientcmdapi.ExecConfig, resolver *oidcExecResolver) {
+			ownerUID := resolver.ownerUID
+			resolver.ownerUID = func(info os.FileInfo) (uint32, bool) {
+				uid, ok := ownerUID(info)
+				if info.Name() == "kubectl-oidc_login" {
+					return ^uint32(0), true
+				}
+				return uid, ok
+			}
+		}},
+		{name: "foreign cache", mutate: func(t *testing.T, directory string, _ *clientcmdapi.ExecConfig, resolver *oidcExecResolver) {
+			t.Helper()
+			require.NoError(t, os.Mkdir(filepath.Join(directory, "cache"), 0o700))
+			ownerUID := resolver.ownerUID
+			resolver.ownerUID = func(info os.FileInfo) (uint32, bool) {
+				uid, ok := ownerUID(info)
+				if info.Name() == "cache" {
+					return ^uint32(0), true
+				}
+				return uid, ok
+			}
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := resolvedTempDir(t)
+			plugin := writeExecutable(t, directory, "kubectl-oidc_login", "#!/bin/sh\nexit 99\n")
+			cache := filepath.Join(directory, "cache")
+			execConfig := validOIDCExecConfig(filepath.Join(directory, "kubectl"), cache, "credential-secret")
+			resolver := defaultOIDCExecResolver()
+			resolver.lookPath = func(string) (string, error) { return plugin, nil }
+			test.mutate(t, directory, execConfig, &resolver)
+			kubeconfig := writeOIDCExecKubeconfig(t, directory, "https://fixture.invalid", execConfig)
+			_, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{allowOIDCExec: true, oidcExec: resolver})
+			require.EqualError(t, err, "unsupported or unsafe OIDC exec credential configuration")
+			for _, forbidden := range []string{"credential-secret", "environment-secret", "http://", "operator:"} {
+				require.NotContains(t, err.Error(), forbidden)
+			}
+		})
+	}
+}
+
+func TestRootOIDCExecOptInRejectsUnsafeExecutableAndCachePaths(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name  string
+		setup func(t *testing.T, root, plugin, cache string) string
+	}{
+		{name: "writable executable parent", setup: func(t *testing.T, root, plugin, _ string) string {
+			t.Helper()
+			unsafeParent := filepath.Join(root, "unsafe-bin")
+			require.NoError(t, os.Mkdir(unsafeParent, 0o777)) //nolint:gosec // Intentionally unsafe mode exercises rejection.
+			require.NoError(t, os.Chmod(unsafeParent, 0o777)) //nolint:gosec // Intentionally unsafe mode exercises rejection.
+			return writeExecutable(t, unsafeParent, filepath.Base(plugin), "#!/bin/sh\nexit 99\n")
+		}},
+		{name: "symlinked executable parent", setup: func(t *testing.T, root, plugin, _ string) string {
+			t.Helper()
+			realParent := filepath.Join(root, "real-bin")
+			require.NoError(t, os.Mkdir(realParent, 0o700))
+			target := writeExecutable(t, realParent, filepath.Base(plugin), "#!/bin/sh\nexit 99\n")
+			symlinkParent := filepath.Join(root, "linked-bin")
+			require.NoError(t, os.Symlink(realParent, symlinkParent))
+			return filepath.Join(symlinkParent, filepath.Base(target))
+		}},
+		{name: "symlinked cache", setup: func(t *testing.T, root, plugin, cache string) string {
+			t.Helper()
+			writeExecutable(t, root, filepath.Base(plugin), "#!/bin/sh\nexit 99\n")
+			realCache := filepath.Join(root, "real-cache")
+			require.NoError(t, os.Mkdir(realCache, 0o700))
+			require.NoError(t, os.Symlink(realCache, cache))
+			return plugin
+		}},
+		{name: "accessible cache", setup: func(t *testing.T, root, plugin, cache string) string {
+			t.Helper()
+			writeExecutable(t, root, filepath.Base(plugin), "#!/bin/sh\nexit 99\n")
+			require.NoError(t, os.Mkdir(cache, 0o755)) //nolint:gosec // Intentionally accessible mode exercises rejection.
+			return plugin
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := resolvedTempDir(t)
+			plugin := filepath.Join(root, "kubectl-oidc_login")
+			cache := filepath.Join(root, "cache")
+			entry := test.setup(t, root, plugin, cache)
+			resolver := defaultOIDCExecResolver()
+			resolver.lookPath = func(string) (string, error) { return entry, nil }
+			config := validOIDCExecConfig(filepath.Join(root, "kubectl"), cache, "path-secret")
+			kubeconfig := writeOIDCExecKubeconfig(t, root, "https://fixture.invalid", config)
+			_, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{allowOIDCExec: true, oidcExec: resolver})
+			require.EqualError(t, err, "unsupported or unsafe OIDC exec credential configuration")
+			require.NotContains(t, err.Error(), "path-secret")
+		})
+	}
+}
+
+func TestRootOIDCExecCanonicalTargetSwapIsRejected(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	plugin := writeExecutable(t, directory, "kubectl-oidc_login", "#!/bin/sh\nexit 99\n")
+	resolver := defaultOIDCExecResolver()
+	resolver.lookPath = func(string) (string, error) { return plugin, nil }
+	resolver.afterResolve = func() {
+		require.NoError(t, os.Rename(plugin, plugin+".original"))
+		writeExecutable(t, directory, filepath.Base(plugin), "#!/bin/sh\nexit 98\n")
+	}
+	config := validOIDCExecConfig(filepath.Join(directory, "kubectl"), filepath.Join(directory, "cache"), "swap-secret")
+	kubeconfig := writeOIDCExecKubeconfig(t, directory, "https://fixture.invalid", config)
+	_, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{allowOIDCExec: true, oidcExec: resolver})
+	require.EqualError(t, err, "unsupported or unsafe OIDC exec credential configuration")
+	require.NotContains(t, err.Error(), "swap-secret")
+}
+
+func TestRootOIDCExecIntegrationExecutesVerifiedHelperForGETOnly(t *testing.T) {
+	t.Parallel()
+	directory := resolvedTempDir(t)
+	kubectlMarker := filepath.Join(directory, "kubectl-ran")
+	pluginMarker := filepath.Join(directory, "plugin-ran")
+	kubectl := writeExecutable(t, directory, "kubectl", "#!/bin/sh\nprintf ran > '"+kubectlMarker+"'\nexit 97\n")
+	pluginBody := "#!/bin/sh\nprintf ran > '" + pluginMarker + "'\nprintf '%s\\n' '{\"apiVersion\":\"client.authentication.k8s.io/v1\",\"kind\":\"ExecCredential\",\"status\":{\"token\":\"verified-integration-token\"}}'\n"
+	plugin := writeExecutable(t, directory, "kubectl-oidc_login", pluginBody)
+	type requestRecord struct{ method, authorization string }
+	requests := make(chan requestRecord, 16)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		requests <- requestRecord{method: request.Method, authorization: request.Header.Get("Authorization")}
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(writer, `{"kind":"Namespace","apiVersion":"v1","metadata":{"name":"kube-system","uid":"cluster-uid","resourceVersion":"1"}}`)
+	}))
+	t.Cleanup(server.Close)
+	config := validOIDCExecConfig(kubectl, filepath.Join(directory, "cache"), "integration-client-secret")
+	kubeconfig := writeOIDCExecKubeconfig(t, directory, server.URL, config)
+	resolver := defaultOIDCExecResolver()
+	resolver.lookPath = func(string) (string, error) { return plugin, nil }
+	restConfig, err := loadRESTConfigWithOptions(kubeconfig, "wanted", kubeconfigLoadOptions{allowOIDCExec: true, oidcExec: resolver})
+	require.NoError(t, err)
+	reader, err := vkeprofile.NewReader(restConfig)
+	require.NoError(t, err)
+	namespace, err := reader.GetNamespace(t.Context(), "kube-system")
+	require.NoError(t, err)
+	require.Equal(t, "cluster-uid", string(namespace.UID))
+	request := <-requests
+	require.Equal(t, http.MethodGet, request.method)
+	require.Equal(t, "Bearer verified-integration-token", request.authorization)
+	draining := true
+	for draining {
+		select {
+		case request = <-requests:
+			require.Equal(t, http.MethodGet, request.method)
+			require.Equal(t, "Bearer verified-integration-token", request.authorization)
+		default:
+			draining = false
+		}
+	}
+	require.FileExists(t, pluginMarker)
+	require.NoFileExists(t, kubectlMarker)
+}
+
+func replaceOIDCArgument(name, value string) func(*testing.T, string, *clientcmdapi.ExecConfig, *oidcExecResolver) {
+	return func(t *testing.T, _ string, config *clientcmdapi.ExecConfig, _ *oidcExecResolver) {
+		t.Helper()
+		prefix := "--" + name + "="
+		for index := range config.Args {
+			if strings.HasPrefix(config.Args[index], prefix) {
+				config.Args[index] = prefix + value
+				return
+			}
+		}
+		t.Fatalf("argument %s is absent", name)
+	}
+}
+
+func validOIDCExecConfig(kubectl, cache, secret string) *clientcmdapi.ExecConfig {
+	return &clientcmdapi.ExecConfig{
+		Command: kubectl,
+		Args: []string{
+			"oidc-login", "get-token",
+			"--oidc-issuer-url=https://issuer.example.invalid/oidc",
+			"--oidc-client-id=omega-client",
+			"--grant-type=authcode-keyboard",
+			"--skip-open-browser",
+			"--authentication-timeout-sec=180",
+			"--oidc-extra-scope=groups",
+			"--oidc-extra-scope=profile",
+			"--token-cache-dir=" + cache,
+			"--listen-address=127.0.0.1:8000",
+			"--oidc-client-secret=" + secret,
+		},
+		APIVersion:      "client.authentication.k8s.io/v1",
+		InteractiveMode: clientcmdapi.NeverExecInteractiveMode,
+	}
+}
+
+func writeOIDCExecKubeconfig(t *testing.T, directory, server string, execConfig *clientcmdapi.ExecConfig) string {
+	t.Helper()
+	config := clientcmdapi.NewConfig()
+	config.CurrentContext = "wanted"
+	config.Clusters["cluster"] = &clientcmdapi.Cluster{Server: server, InsecureSkipTLSVerify: true}
+	config.AuthInfos["operator"] = &clientcmdapi.AuthInfo{Exec: execConfig}
+	config.Contexts["wanted"] = &clientcmdapi.Context{Cluster: "cluster", AuthInfo: "operator"}
+	data, err := clientcmd.Write(*config)
+	require.NoError(t, err)
+	path := filepath.Join(directory, "kubeconfig")
+	require.NoError(t, os.WriteFile(path, data, 0o600))
+	return path
+}
+
+func resolvedTempDir(t *testing.T) string {
+	t.Helper()
+	directory, err := os.MkdirTemp(".", ".oidc-test-")
+	require.NoError(t, err)
+	require.NoError(t, os.Chmod(directory, 0o700)) //nolint:gosec // Private test trust root must be traversable.
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(directory)) })
+	directory, err = filepath.Abs(directory)
+	require.NoError(t, err)
+	directory, err = filepath.EvalSymlinks(directory)
+	require.NoError(t, err)
+	return directory
+}
+
+func writeExecutable(t *testing.T, directory, name, body string) string {
+	t.Helper()
+	path := filepath.Join(directory, name)
+	require.NoError(t, os.WriteFile(path, []byte(body), 0o700)) //nolint:gosec // Test-only credential helpers must be executable.
+	require.NoError(t, os.Chmod(path, 0o700))                   //nolint:gosec // Test-only credential helpers must be executable.
+	return path
 }
 
 func TestRootKubeconfigRejectsUnsafeReferencedFiles(t *testing.T) {

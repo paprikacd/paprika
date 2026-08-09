@@ -35,6 +35,41 @@ context name before profiling, then check `auth can-i` for every `get`/`list`
 operation above and Metrics API discovery. A context mismatch, symlinked
 kubeconfig, missing Metrics API, or denied list is a stop condition.
 
+Kubeconfig exec credentials are rejected by default. For the reviewed int128
+kubelogin configuration only, `--allow-oidc-exec` explicitly authorizes the
+profiler to resolve and verify the local `kubectl-oidc_login` executable, then
+invoke that canonical executable directly. The profiler rejects auth-provider
+plugins, arbitrary exec commands, unknown kubelogin flags, environment
+injection, non-loopback listeners, insecure issuers, unsafe token-cache paths,
+and untrusted executable paths. This opt-in does not authorize any Kubernetes
+write. Because the upstream exec-plugin interface passes arguments to a local
+process, an OIDC client secret stored in kubeconfig arguments may be visible to
+other processes running as the same operating-system user. Use a dedicated
+operator account and follow the credential issuer's rotation policy.
+
+Prefer an exact reviewed helper copy over PATH lookup. Every parent directory
+of both the selected path and executable must be owned by the current user or
+root and must not be group/world writable. The private helper itself must be a
+regular executable owned by the current user or root and must not be
+group/world writable. A default Homebrew hierarchy that is group-writable is
+rejected even when the binary itself has safe permissions. Record and verify a
+reviewed upstream SHA-256 before and after making the private mode-`0500` copy:
+
+```sh
+OIDC_HELPER_SOURCE=/reviewed/path/to/kubectl-oidc_login
+OIDC_HELPER_DIR=/private/operator/bin
+OIDC_HELPER_PATH="$OIDC_HELPER_DIR/kubectl-oidc_login"
+EXPECTED_OIDC_HELPER_SHA256=reviewed-lowercase-sha256
+mkdir -m 0700 "$OIDC_HELPER_DIR"
+printf '%s  %s\n' "$EXPECTED_OIDC_HELPER_SHA256" "$OIDC_HELPER_SOURCE" | shasum -a 256 -c -
+install -m 0500 "$OIDC_HELPER_SOURCE" "$OIDC_HELPER_PATH"
+printf '%s  %s\n' "$EXPECTED_OIDC_HELPER_SHA256" "$OIDC_HELPER_PATH" | shasum -a 256 -c -
+```
+
+`--oidc-helper` is valid only together with `--allow-oidc-exec`. It bypasses
+PATH lookup and executes only that validated, clean, absolute, non-symlink
+path.
+
 Example placeholders below must be replaced deliberately; never paste bearer
 tokens or kubeconfig contents into a terminal transcript:
 
@@ -69,6 +104,8 @@ mkdir -m 0700 -p artifacts/vke-profile
 ./bin/vke-profiler inventory \
   --kubeconfig "$KUBECONFIG_PATH" \
   --context "$CONTEXT_NAME" \
+  --allow-oidc-exec \
+  --oidc-helper "$OIDC_HELPER_PATH" \
   --output artifacts/vke-profile/inventory.md
 ```
 
@@ -81,6 +118,8 @@ reviewed YAML policy. Then require an exact live-to-policy comparison:
 ./bin/vke-profiler inventory \
   --kubeconfig "$KUBECONFIG_PATH" \
   --context "$CONTEXT_NAME" \
+  --allow-oidc-exec \
+  --oidc-helper "$OIDC_HELPER_PATH" \
   --policy config/vkeprofile/reviewed.yaml \
   --output artifacts/vke-profile/policy-review.md
 ```
@@ -98,6 +137,8 @@ Keep the collection in an observable terminal. The production minimum remains
 ./bin/vke-profiler collect \
   --kubeconfig "$KUBECONFIG_PATH" \
   --context "$CONTEXT_NAME" \
+  --allow-oidc-exec \
+  --oidc-helper "$OIDC_HELPER_PATH" \
   --output artifacts/vke-profile/evidence.ndjson \
   --interval 5m \
   --duration 24h
@@ -111,6 +152,8 @@ After the cause is understood, resume only the same validated file:
 ./bin/vke-profiler collect \
   --kubeconfig "$KUBECONFIG_PATH" \
   --context "$CONTEXT_NAME" \
+  --allow-oidc-exec \
+  --oidc-helper "$OIDC_HELPER_PATH" \
   --output artifacts/vke-profile/evidence.ndjson \
   --interval 5m \
   --duration 24h \

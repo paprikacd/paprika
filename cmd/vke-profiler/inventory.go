@@ -22,6 +22,8 @@ type inventoryOptions struct {
 	output        string
 	policy        string
 	compareMatrix string
+	allowOIDCExec bool
+	oidcHelper    string
 }
 
 func newInventoryCommand(deps commandDeps) *cobra.Command {
@@ -39,6 +41,8 @@ func newInventoryCommand(deps commandDeps) *cobra.Command {
 	flags.StringVar(&options.output, "output", "", "Exact private inventory output path")
 	flags.StringVar(&options.policy, "policy", "", "Optional reviewed policy path")
 	flags.StringVar(&options.compareMatrix, "compare-matrix", "", "Optional committed matrix path")
+	flags.BoolVar(&options.allowOIDCExec, "allow-oidc-exec", false, "Allow the strictly verified kubelogin OIDC credential helper")
+	flags.StringVar(&options.oidcHelper, "oidc-helper", "", "Exact private path to the reviewed kubelogin executable")
 	mustMarkFlagRequired(command, "kubeconfig")
 	mustMarkFlagRequired(command, "context")
 	mustMarkFlagRequired(command, "output")
@@ -47,7 +51,14 @@ func newInventoryCommand(deps commandDeps) *cobra.Command {
 
 //nolint:cyclop // Inventory preflight keeps every read, exact-diff, and private-output gate explicit.
 func runInventory(command *cobra.Command, deps commandDeps, options *inventoryOptions) error {
-	config, err := loadRESTConfig(options.kubeconfig, options.context)
+	if options.oidcHelper != "" && !options.allowOIDCExec {
+		return errors.New("--oidc-helper requires --allow-oidc-exec")
+	}
+	config, err := loadRESTConfigWithOptions(options.kubeconfig, options.context, kubeconfigLoadOptions{
+		allowOIDCExec: options.allowOIDCExec,
+		oidcHelper:    options.oidcHelper,
+		oidcExec:      deps.OIDCExec,
+	})
 	if err != nil {
 		return err
 	}
