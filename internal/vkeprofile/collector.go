@@ -218,6 +218,41 @@ type digestVolume struct {
 	Reference string `json:"reference,omitempty"`
 }
 
+type digestLabel struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type digestSelectorRequirement struct {
+	Key      string   `json:"key"`
+	Operator string   `json:"operator"`
+	Values   []string `json:"values,omitempty"`
+}
+
+type digestLabelSelector struct {
+	MatchLabels      []digestLabel               `json:"matchLabels,omitempty"`
+	MatchExpressions []digestSelectorRequirement `json:"matchExpressions,omitempty"`
+}
+
+type digestObjectReference struct {
+	APIGroup  string `json:"apiGroup,omitempty"`
+	Kind      string `json:"kind"`
+	Name      string `json:"name"`
+	Namespace string `json:"namespace,omitempty"`
+}
+
+type digestEphemeralClaim struct {
+	AccessModes               []corev1.PersistentVolumeAccessMode `json:"accessModes,omitempty"`
+	Selector                  *digestLabelSelector                `json:"selector,omitempty"`
+	Resources                 corev1.VolumeResourceRequirements   `json:"resources"`
+	VolumeName                string                              `json:"volumeName,omitempty"`
+	StorageClassName          string                              `json:"storageClassName,omitempty"`
+	VolumeMode                string                              `json:"volumeMode,omitempty"`
+	DataSource                *digestObjectReference              `json:"dataSource,omitempty"`
+	DataSourceRef             *digestObjectReference              `json:"dataSourceRef,omitempty"`
+	VolumeAttributesClassName string                              `json:"volumeAttributesClassName,omitempty"`
+}
+
 type digestPodSpec struct {
 	Containers                []digestContainer                 `json:"containers"`
 	InitContainers            map[string]digestContainer        `json:"initContainers,omitempty"`
@@ -280,9 +315,7 @@ func schedulingVolume(volume *corev1.Volume) (digestVolume, bool, bool) {
 	case volume.Ephemeral != nil:
 		reference := ""
 		if template := volume.Ephemeral.VolumeClaimTemplate; template != nil {
-			accessModes := slices.Clone(template.Spec.AccessModes)
-			sort.Slice(accessModes, func(left, right int) bool { return accessModes[left] < accessModes[right] })
-			reference = fmt.Sprintf("class=%s;mode=%s;access=%v;requests=%v;selector=%v", pointerText(template.Spec.StorageClassName), pointerText(template.Spec.VolumeMode), accessModes, template.Spec.Resources.Requests, template.Spec.Selector)
+			reference = mustMarshalJSON(projectEphemeralClaim(&template.Spec))
 		}
 		return project("ephemeral", reference)
 	case volume.CSI != nil:
@@ -349,6 +382,63 @@ func pointerText[T ~string](value *T) string {
 		return ""
 	}
 	return string(*value)
+}
+
+func projectEphemeralClaim(claim *corev1.PersistentVolumeClaimSpec) digestEphemeralClaim {
+	accessModes := slices.Clone(claim.AccessModes)
+	sort.Slice(accessModes, func(left, right int) bool { return accessModes[left] < accessModes[right] })
+	return digestEphemeralClaim{
+		AccessModes: accessModes, Selector: projectLabelSelector(claim.Selector), Resources: *claim.Resources.DeepCopy(),
+		VolumeName: claim.VolumeName, StorageClassName: pointerText(claim.StorageClassName), VolumeMode: pointerText(claim.VolumeMode),
+		DataSource: projectLocalObjectReference(claim.DataSource), DataSourceRef: projectObjectReference(claim.DataSourceRef),
+		VolumeAttributesClassName: pointerText(claim.VolumeAttributesClassName),
+	}
+}
+
+func projectLabelSelector(selector *metav1.LabelSelector) *digestLabelSelector {
+	if selector == nil {
+		return nil
+	}
+	projection := &digestLabelSelector{MatchLabels: make([]digestLabel, 0, len(selector.MatchLabels)), MatchExpressions: make([]digestSelectorRequirement, 0, len(selector.MatchExpressions))}
+	labelKeys := make([]string, 0, len(selector.MatchLabels))
+	for key := range selector.MatchLabels {
+		labelKeys = append(labelKeys, key)
+	}
+	sort.Strings(labelKeys)
+	for _, key := range labelKeys {
+		projection.MatchLabels = append(projection.MatchLabels, digestLabel{Key: key, Value: selector.MatchLabels[key]})
+	}
+	for expressionIndex := range selector.MatchExpressions {
+		expression := &selector.MatchExpressions[expressionIndex]
+		values := slices.Clone(expression.Values)
+		sort.Strings(values)
+		projection.MatchExpressions = append(projection.MatchExpressions, digestSelectorRequirement{Key: expression.Key, Operator: string(expression.Operator), Values: values})
+	}
+	sort.Slice(projection.MatchExpressions, func(left, right int) bool {
+		leftExpression, rightExpression := projection.MatchExpressions[left], projection.MatchExpressions[right]
+		if leftExpression.Key != rightExpression.Key {
+			return leftExpression.Key < rightExpression.Key
+		}
+		if leftExpression.Operator != rightExpression.Operator {
+			return leftExpression.Operator < rightExpression.Operator
+		}
+		return strings.Join(leftExpression.Values, "\x00") < strings.Join(rightExpression.Values, "\x00")
+	})
+	return projection
+}
+
+func projectLocalObjectReference(reference *corev1.TypedLocalObjectReference) *digestObjectReference {
+	if reference == nil {
+		return nil
+	}
+	return &digestObjectReference{APIGroup: pointerText(reference.APIGroup), Kind: reference.Kind, Name: reference.Name}
+}
+
+func projectObjectReference(reference *corev1.TypedObjectReference) *digestObjectReference {
+	if reference == nil {
+		return nil
+	}
+	return &digestObjectReference{APIGroup: pointerText(reference.APIGroup), Kind: reference.Kind, Name: reference.Name, Namespace: pointerText(reference.Namespace)}
 }
 
 func canonicalizeJSON(value any) {

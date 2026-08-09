@@ -365,6 +365,83 @@ func TestTemplateDigestSchedulingSensitivityAndCanonicalInvariance(t *testing.T)
 	}
 }
 
+func TestTemplateDigestCanonicalizesEphemeralVolumeSelectors(t *testing.T) {
+	t.Parallel()
+	storageClass := "fast"
+	volumeMode := corev1.PersistentVolumeFilesystem
+	apiGroup := "snapshot.storage.k8s.io"
+	selector := func(reverse bool) *metav1.LabelSelector {
+		labels := make(map[string]string, 2)
+		if reverse {
+			labels["zone"] = "a"
+			labels["disk"] = "ssd"
+		} else {
+			labels["disk"] = "ssd"
+			labels["zone"] = "a"
+		}
+		expressions := []metav1.LabelSelectorRequirement{
+			{Key: "region", Operator: metav1.LabelSelectorOpIn, Values: []string{"mel", "syd"}},
+			{Key: "tier", Operator: metav1.LabelSelectorOpNotIn, Values: []string{"cold", "archive"}},
+		}
+		if reverse {
+			expressions[0].Values[0], expressions[0].Values[1] = expressions[0].Values[1], expressions[0].Values[0]
+			expressions[1].Values[0], expressions[1].Values[1] = expressions[1].Values[1], expressions[1].Values[0]
+			expressions[0], expressions[1] = expressions[1], expressions[0]
+		}
+		return &metav1.LabelSelector{MatchLabels: labels, MatchExpressions: expressions}
+	}
+	spec := func(reverse bool) corev1.PodSpec {
+		claim := corev1.PersistentVolumeClaimSpec{
+			AccessModes:      []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany, corev1.ReadWriteOnce},
+			Selector:         selector(reverse),
+			Resources:        corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("10Gi")}},
+			StorageClassName: &storageClass,
+			VolumeMode:       &volumeMode,
+			DataSource:       &corev1.TypedLocalObjectReference{APIGroup: &apiGroup, Kind: "VolumeSnapshot", Name: "seed"},
+		}
+		return corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}, Volumes: []corev1.Volume{{
+			Name: "scratch", VolumeSource: corev1.VolumeSource{Ephemeral: &corev1.EphemeralVolumeSource{
+				VolumeClaimTemplate: &corev1.PersistentVolumeClaimTemplate{Spec: claim},
+			}},
+		}}}
+	}
+	base := spec(false)
+	reordered := spec(true)
+	reordered.Volumes[0].Ephemeral.VolumeClaimTemplate.Spec.AccessModes[0], reordered.Volumes[0].Ephemeral.VolumeClaimTemplate.Spec.AccessModes[1] = reordered.Volumes[0].Ephemeral.VolumeClaimTemplate.Spec.AccessModes[1], reordered.Volumes[0].Ephemeral.VolumeClaimTemplate.Spec.AccessModes[0]
+	require.Equal(t, templateDigest(&base), templateDigest(&reordered), "unordered PVC selector and access mode declarations must hash identically")
+
+	sensitivities := map[string]func(*corev1.PersistentVolumeClaimSpec){
+		"selector key": func(claim *corev1.PersistentVolumeClaimSpec) { claim.Selector.MatchExpressions[0].Key = "changed" },
+		"selector operator": func(claim *corev1.PersistentVolumeClaimSpec) {
+			claim.Selector.MatchExpressions[0].Operator = metav1.LabelSelectorOpExists
+		},
+		"selector value": func(claim *corev1.PersistentVolumeClaimSpec) {
+			claim.Selector.MatchExpressions[0].Values[0] = "changed"
+		},
+		"storage class": func(claim *corev1.PersistentVolumeClaimSpec) { value := "slow"; claim.StorageClassName = &value },
+		"access modes": func(claim *corev1.PersistentVolumeClaimSpec) {
+			claim.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadOnlyMany}
+		},
+		"resources": func(claim *corev1.PersistentVolumeClaimSpec) {
+			claim.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("20Gi")
+		},
+		"volume mode": func(claim *corev1.PersistentVolumeClaimSpec) {
+			value := corev1.PersistentVolumeBlock
+			claim.VolumeMode = &value
+		},
+		"data source": func(claim *corev1.PersistentVolumeClaimSpec) { claim.DataSource.Name = "other-seed" },
+	}
+	baseDigest := templateDigest(&base)
+	for name, mutate := range sensitivities {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := spec(false)
+			mutate(&changed.Volumes[0].Ephemeral.VolumeClaimTemplate.Spec)
+			require.NotEqual(t, baseDigest, templateDigest(&changed))
+		})
+	}
+}
+
 func controllerKeys(observations []ControllerObservation) []string {
 	result := make([]string, 0, len(observations))
 	for _, observation := range observations {
