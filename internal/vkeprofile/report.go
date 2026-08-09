@@ -1,0 +1,1089 @@
+package vkeprofile
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+const reportMiB int64 = 1024 * 1024
+
+// Inventory is a privacy-safe, normalized view of the latest controller
+// templates, fallback Pod owners, scheduler-effective requests, and nodes.
+// It deliberately contains no raw Kubernetes objects.
+type Inventory struct {
+	Controllers          []InventoryController
+	PodSchedulerRequests []PodSchedulerRequest
+	Nodes                []NodeObservation
+	OwnerWarnings        []string
+}
+
+type InventoryController struct {
+	Workload         WorkloadRef
+	TemplateDigest   string
+	Desired          int32
+	Ready            int32
+	Containers       []DeclaredContainer
+	PodLevelRequests Quantity
+	Overhead         Quantity
+	Scheduling       SchedulingProjection
+	ShortLived       bool
+	Source           string
+	OwnerWarnings    []string
+}
+
+// Provenance records the values needed to reproduce and audit one report. Raw
+// paths and credentials are intentionally not represented by this type.
+type Provenance struct {
+	ClusterUID            string
+	Interval              time.Duration
+	Start                 time.Time
+	End                   time.Time
+	SampleCount           int
+	ExpectedSamples       int
+	MinimumCPUCoverage    int
+	MinimumMemoryCoverage int
+	RawEvidenceSHA256     string
+	PolicySHA256          string
+}
+
+// FitPlacement, FitNode, FitScenario, and FitResult form the stable output seam
+// for the scheduler-fit projection implemented in the next phase.
+type FitPlacement struct {
+	Workload  WorkloadRef
+	Replica   int32
+	Node      string
+	Effective Quantity
+}
+
+type FitNode struct {
+	Name        string
+	Pool        string
+	Allocatable Quantity
+	Requested   Quantity
+	Free        Quantity
+}
+
+type FitScenario struct {
+	SurvivingCoreNodes []string
+	RemovedCoreNodes   []string
+	Nodes              []FitNode
+	Placements         []FitPlacement
+	BlockedReasons     []string
+}
+
+type FitResult struct {
+	Status         string
+	Scenarios      []FitScenario
+	BlockedReasons []string
+}
+
+// BuildInventory constructs the sorted union of direct controller templates
+// and workload identities observed only through Pods. The input is never
+// mutated and raw Pod identities are not retained.
+//
+//nolint:cyclop,gocognit,gocritic // The by-value builder keeps its immutable input API and audits the union in one pass.
+func BuildInventory(sample Sample) (Inventory, error) {
+	controllers := make(map[WorkloadRef]InventoryController, len(sample.Controllers))
+	type replicaState struct {
+		ready bool
+		seen  bool
+	}
+	synthesizedReplicas := make(map[WorkloadRef]map[string]replicaState)
+	for index := range sample.Controllers {
+		controller := sample.Controllers[index]
+		if err := validateWorkload(controller.Workload); err != nil {
+			return Inventory{}, fmt.Errorf("inventory controller %d: %w", index, err)
+		}
+		if _, duplicate := controllers[controller.Workload]; duplicate {
+			return Inventory{}, fmt.Errorf("inventory has duplicate controller %s", workloadText(controller.Workload))
+		}
+		controllers[controller.Workload] = inventoryControllerFromDirect(&controller)
+	}
+
+	for index := range sample.Containers {
+		observation := sample.Containers[index]
+		if err := validateWorkload(observation.Workload); err != nil {
+			return Inventory{}, fmt.Errorf("inventory container %d: %w", index, err)
+		}
+		if _, direct := controllers[observation.Workload]; direct {
+			continue
+		}
+		controller := controllers[observation.Workload]
+		if controller.Source == "" {
+			controller = InventoryController{
+				Workload: observation.Workload, TemplateDigest: observation.TemplateDigest,
+				Source: "pod-synthesized",
+			}
+		} else if controller.TemplateDigest != observation.TemplateDigest {
+			return Inventory{}, fmt.Errorf("inventory synthesized controller %s has mixed template digests", workloadText(observation.Workload))
+		}
+		replicas := synthesizedReplicas[observation.Workload]
+		if replicas == nil {
+			replicas = make(map[string]replicaState)
+			synthesizedReplicas[observation.Workload] = replicas
+		}
+		state := replicas[observation.ReplicaKey]
+		if !state.seen {
+			state = replicaState{ready: observation.Ready, seen: true}
+		} else {
+			state.ready = state.ready && observation.Ready
+		}
+		replicas[observation.ReplicaKey] = state
+		declaration := DeclaredContainer{Name: observation.ContainerName, Type: observation.ContainerType, Requests: cloneQuantity(observation.Requests), Limits: cloneQuantity(observation.Limits)}
+		var err error
+		controller.Containers, err = mergeDeclaration(controller.Containers, declaration)
+		if err != nil {
+			return Inventory{}, fmt.Errorf("inventory synthesized controller %s: %w", workloadText(observation.Workload), err)
+		}
+		controllers[observation.Workload] = controller
+	}
+	for workload, replicas := range synthesizedReplicas {
+		if len(replicas) > math.MaxInt32 {
+			return Inventory{}, fmt.Errorf("inventory synthesized controller %s has too many replicas", workloadText(workload))
+		}
+		controller := controllers[workload]
+		controller.Desired = int32(len(replicas)) //nolint:gosec // The MaxInt32 guard above proves this conversion safe.
+		for _, replica := range replicas {
+			controller.Ready += boolInt32(replica.ready)
+		}
+		controllers[workload] = controller
+	}
+
+	result := Inventory{
+		PodSchedulerRequests: clonePodSchedulerRequests(sample.PodSchedulerRequests),
+		Nodes:                cloneNodeObservations(sample.Nodes),
+	}
+	for _, warning := range sample.WarningCodes {
+		if strings.HasPrefix(warning, "owner_") {
+			result.OwnerWarnings = append(result.OwnerWarnings, warning)
+		}
+	}
+	result.OwnerWarnings = sortedUniqueReport(result.OwnerWarnings)
+	// Map iteration necessarily copies the normalized value before sorting.
+	//nolint:gocritic // The value is immediately moved into the result slice.
+	for _, controller := range controllers {
+		result.Controllers = append(result.Controllers, controller)
+	}
+	sortInventory(&result)
+	if err := validateInventory(&result); err != nil {
+		return Inventory{}, err
+	}
+	return result, nil
+}
+
+// RenderInventory writes a deterministic Markdown inventory without exposing
+// raw Pod identities or arbitrary Kubernetes metadata.
+//
+//nolint:gocritic // The required public API accepts an immutable snapshot by value.
+func RenderInventory(writer io.Writer, inventory Inventory) error {
+	copyOfInventory := cloneInventory(&inventory)
+	sortInventory(&copyOfInventory)
+	if err := validateInventory(&copyOfInventory); err != nil {
+		return err
+	}
+	var output strings.Builder
+	output.WriteString("# VKE workload inventory\n\n")
+	output.WriteString("## Controller templates\n\n")
+	output.WriteString("| namespace | controller | source | desired/ready | container/type | current request/limit | template digest | scheduling | short-lived | owner warnings |\n")
+	output.WriteString("|---|---|---|---:|---|---|---|---|---|---|\n")
+	if len(copyOfInventory.Controllers) == 0 {
+		output.WriteString("| n/a | n/a | n/a | 0/0 | n/a | n/a | n/a | n/a | n/a | n/a |\n")
+	}
+	for controllerIndex := range copyOfInventory.Controllers {
+		controller := &copyOfInventory.Controllers[controllerIndex]
+		if len(controller.Containers) == 0 {
+			writeInventoryControllerRow(&output, controller, nil)
+			continue
+		}
+		for index := range controller.Containers {
+			writeInventoryControllerRow(&output, controller, &controller.Containers[index])
+		}
+	}
+	output.WriteString("\n## Pod scheduler-effective requests\n\n")
+	output.WriteString("| namespace | controller | effective request |\n|---|---|---|\n")
+	if len(copyOfInventory.PodSchedulerRequests) == 0 {
+		output.WriteString("| n/a | n/a | n/a |\n")
+	}
+	for _, request := range copyOfInventory.PodSchedulerRequests {
+		writeTableRow(&output, []string{request.Namespace, workloadLabel(request.Workload), formatQuantity(request.Effective)})
+	}
+	output.WriteString("\n## Node capacities\n\n")
+	output.WriteString("| node | pool | ready | allocatable |\n|---|---|---|---|\n")
+	if len(copyOfInventory.Nodes) == 0 {
+		output.WriteString("| n/a | n/a | false | n/a |\n")
+	}
+	for _, node := range copyOfInventory.Nodes {
+		writeTableRow(&output, []string{node.Name, node.Pool, strconv.FormatBool(node.Ready), formatQuantity(node.Allocatable)})
+	}
+	output.WriteString("\nOwner-resolution warnings: ")
+	output.WriteString(reportList(copyOfInventory.OwnerWarnings))
+	output.WriteString("\n")
+	return writeComplete(writer, output.String())
+}
+
+// RenderMarkdown writes the audited workload recommendation and scheduler-fit
+// report. It rejects incomplete policy coverage and malformed provenance.
+//
+//nolint:gocritic // The required public API accepts immutable report inputs by value.
+func RenderMarkdown(writer io.Writer, analysis Analysis, policy Policy, fit FitResult, provenance Provenance) error {
+	if err := validateProvenance(&analysis, &provenance); err != nil {
+		return err
+	}
+	matched, err := matchReportEntries(&analysis, &policy)
+	if err != nil {
+		return err
+	}
+	if err := validateCapacity(analysis.Capacity); err != nil {
+		return err
+	}
+	fitCopy := cloneFitResult(fit)
+	if err := validateAndSortFit(&fitCopy); err != nil {
+		return err
+	}
+	controllers := cloneControllers(analysis.Controllers)
+	sort.Slice(controllers, func(left, right int) bool {
+		return workloadLess(controllers[left].Workload, controllers[right].Workload)
+	})
+	capacity := cloneAndSortCapacity(analysis.Capacity)
+	warnings := sortedUniqueReport(analysis.Warnings)
+
+	var output strings.Builder
+	writeProvenance(&output, &analysis, &provenance)
+	writeRecommendationMatrix(&output, matched)
+	writeControllerTemplateInventory(&output, controllers)
+	writeCapacityTables(&output, capacity)
+	writeFitTables(&output, fitCopy)
+	output.WriteString("\n## Analysis warnings\n\n")
+	output.WriteString(reportList(warnings))
+	output.WriteString("\n")
+	if strings.Count(output.String(), "Raw evidence SHA-256: ") != 1 {
+		return errors.New("report must contain exactly one raw evidence hash line")
+	}
+	return writeComplete(writer, output.String())
+}
+
+type reportMatch struct {
+	analysis ContainerAnalysis
+	policy   PolicyEntry
+	decision Decision
+}
+
+func matchReportEntries(analysis *Analysis, policy *Policy) ([]reportMatch, error) {
+	if len(analysis.Containers) == 0 {
+		if len(policy.Entries) != 0 {
+			return nil, errors.New("policy contains stale entries for an empty analysis")
+		}
+		return nil, nil
+	}
+	containers := slices.Clone(analysis.Containers)
+	sort.Slice(containers, func(left, right int) bool { return policyKeyLess(&containers[left].Key, &containers[right].Key) })
+	keys := make([]PolicyKey, len(containers))
+	for index := range containers {
+		keys[index] = containers[index].Key
+	}
+	entries, err := Match(*policy, keys)
+	if err != nil {
+		return nil, fmt.Errorf("match report policy: %w", err)
+	}
+	result := make([]reportMatch, 0, len(containers))
+	for index := range containers {
+		container := &containers[index]
+		entry := entries[index]
+		decision := Recommend(*container, entry)
+		if err := validateDecision(&decision); err != nil {
+			return nil, fmt.Errorf("decision %s: %w", policyKeyText(container.Key), err)
+		}
+		result = append(result, reportMatch{analysis: *container, policy: entry, decision: decision})
+	}
+	return result, nil
+}
+
+func validateDecision(decision *Decision) error {
+	if err := validateCPUDecision(&decision.CPU); err != nil {
+		return err
+	}
+	return validateMemoryDecision(&decision.Memory)
+}
+
+func validateCPUDecision(decision *CPUDecision) error {
+	if decision.Action == ActionBlocked && (decision.ProposedRequestMilliCPU != nil || decision.ProposedLimitMilliCPU != nil) {
+		return errors.New("blocked CPU decision contains a numeric proposal")
+	}
+	if decision.Confidence == ConfidenceNone && decision.Action != ActionBlocked && decision.Action != ActionRemoveCPULimitThenReprofile {
+		return errors.New("non-blocked CPU decision has no confidence")
+	}
+	return nil
+}
+
+func validateMemoryDecision(decision *MemoryDecision) error {
+	if decision.Action == ActionBlocked && (decision.ProposedRequestBytes != nil || decision.ProposedLimitBytes != nil) {
+		return errors.New("blocked memory decision contains a numeric proposal")
+	}
+	if decision.Confidence == ConfidenceNone && decision.Action != ActionBlocked {
+		return errors.New("non-blocked memory decision has no confidence")
+	}
+	return nil
+}
+
+//nolint:cyclop // Provenance is a trust boundary; each independent invariant fails closed.
+func validateProvenance(analysis *Analysis, value *Provenance) error {
+	if strings.TrimSpace(value.ClusterUID) == "" || strings.ContainsAny(value.ClusterUID, "/\\\n\r\t") {
+		return errors.New("report cluster UID is empty or unsafe")
+	}
+	if !isLowerHexDigest(value.RawEvidenceSHA256) || !isLowerHexDigest(value.PolicySHA256) {
+		return errors.New("report evidence digests must be exactly 64 lowercase hexadecimal characters")
+	}
+	if value.Start.Location() != time.UTC || value.End.Location() != time.UTC {
+		return errors.New("report bounds must use UTC")
+	}
+	if value.Interval <= 0 || value.End.Before(value.Start) || value.End.Sub(value.Start)%value.Interval != 0 {
+		return errors.New("report interval and inclusive bounds are invalid")
+	}
+	expectedDuration := value.End.Sub(value.Start)/value.Interval + 1
+	if expectedDuration > time.Duration(math.MaxInt) || value.ExpectedSamples != int(expectedDuration) {
+		return errors.New("report expected sample count does not match inclusive bounds")
+	}
+	if value.SampleCount < 0 || value.SampleCount > value.ExpectedSamples {
+		return errors.New("report sample count is invalid")
+	}
+	minimumCPU, minimumMemory := minimumCoverage(analysis.Containers)
+	if value.MinimumCPUCoverage != minimumCPU || value.MinimumMemoryCoverage != minimumMemory {
+		return errors.New("report minimum per-container coverage does not match analysis")
+	}
+	return nil
+}
+
+func minimumCoverage(containers []ContainerAnalysis) (minimumCPU, minimumMemory int) {
+	if len(containers) == 0 {
+		return 0, 0
+	}
+	minimumCPU, minimumMemory = containers[0].CPUValidSlots, containers[0].MemoryValidSlots
+	for index := 1; index < len(containers); index++ {
+		minimumCPU = min(minimumCPU, containers[index].CPUValidSlots)
+		minimumMemory = min(minimumMemory, containers[index].MemoryValidSlots)
+	}
+	return minimumCPU, minimumMemory
+}
+
+func isLowerHexDigest(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for _, character := range value {
+		if (character < '0' || character > '9') && (character < 'a' || character > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func writeProvenance(output *strings.Builder, analysis *Analysis, value *Provenance) {
+	output.WriteString("# VKE sizing evidence\n\n")
+	output.WriteString("Cluster UID: ")
+	output.WriteString(markdownCell(value.ClusterUID))
+	output.WriteString("\n\nInterval: ")
+	output.WriteString(value.Interval.String())
+	output.WriteString("\n\nUTC inclusive bounds: ")
+	output.WriteString(value.Start.Format(time.RFC3339))
+	output.WriteString(" to ")
+	output.WriteString(value.End.Format(time.RFC3339))
+	output.WriteString("\n\nSamples: ")
+	output.WriteString(strconv.Itoa(value.SampleCount))
+	output.WriteString("/")
+	output.WriteString(strconv.Itoa(value.ExpectedSamples))
+	output.WriteString(" (observed/expected)\n\n")
+	if len(analysis.Containers) == 0 {
+		output.WriteString("Minimum per-container coverage: n/a (no containers)\n\n")
+	} else {
+		output.WriteString("Minimum per-container coverage: CPU ")
+		output.WriteString(strconv.Itoa(value.MinimumCPUCoverage))
+		output.WriteString("/")
+		output.WriteString(strconv.Itoa(value.ExpectedSamples))
+		output.WriteString("; memory ")
+		output.WriteString(strconv.Itoa(value.MinimumMemoryCoverage))
+		output.WriteString("/")
+		output.WriteString(strconv.Itoa(value.ExpectedSamples))
+		output.WriteString("\n\n")
+	}
+	output.WriteString("Raw evidence SHA-256: ")
+	output.WriteString(value.RawEvidenceSHA256)
+	output.WriteString("\n\nPolicy SHA-256: ")
+	output.WriteString(value.PolicySHA256)
+	output.WriteString("\n")
+}
+
+func writeRecommendationMatrix(output *strings.Builder, matches []reportMatch) {
+	output.WriteString("\n## Workload sizing matrix\n\n")
+	columns := []string{"namespace", "controller", "container/type", "replicas", "owner repo/path", "resource class", "placement class", "risk/rationale", "current request/limit", "P95 CPU", "P99 memory", "peak memory", "coverage/window", "template/cohort", "restarts/OOM", "proposed request/limit", "action", "short-lived/fit concurrency", "confidence", "blocked reasons"}
+	output.WriteString("| " + strings.Join(columns, " | ") + " |\n")
+	separators := make([]string, len(columns))
+	for index := range separators {
+		separators[index] = "---"
+	}
+	output.WriteString("|" + strings.Join(separators, "|") + "|\n")
+	if len(matches) == 0 {
+		row := make([]string, len(columns))
+		for index := range row {
+			row[index] = "n/a"
+		}
+		writeTableRow(output, row)
+		return
+	}
+	for index := range matches {
+		match := &matches[index]
+		analysis, policy, decision := match.analysis, match.policy, match.decision
+		writeTableRow(output, []string{
+			analysis.Key.Namespace,
+			analysis.Key.ControllerKind + "/" + analysis.Key.ControllerName,
+			analysis.Key.ContainerName + "/" + analysis.Key.ContainerType,
+			strconv.FormatInt(int64(analysis.DesiredReplicas), 10),
+			policy.OwnerRepository + "/" + policy.OwnerPath,
+			policy.ResourceClass,
+			policy.PlacementClass,
+			policy.Risk + ": " + policy.RiskRationale,
+			formatRequestLimit(analysis.CurrentRequests, analysis.CurrentLimits),
+			formatCPU(analysis.P95MilliCPU),
+			formatMemory(analysis.P99MemoryBytes),
+			formatMemory(analysis.PeakMemoryBytes),
+			fmt.Sprintf("CPU %d/%d, memory %d/%d; %s to %s", analysis.CPUValidSlots, analysis.ExpectedSlots, analysis.MemoryValidSlots, analysis.ExpectedSlots, analysis.WindowStart.Format(time.RFC3339), analysis.WindowEnd.Format(time.RFC3339)),
+			analysis.TemplateDigest + "; desired=" + strconv.FormatInt(int64(analysis.DesiredReplicas), 10),
+			fmt.Sprintf("restarts=%d; reasons=%s", analysis.RestartDelta, rawReportList(analysis.LastReasons)),
+			formatDecisionProposal(&decision),
+			"CPU=" + string(decision.CPU.Action) + "; memory=" + string(decision.Memory.Action),
+			formatShortLived(&policy),
+			"CPU=" + string(decision.CPU.Confidence) + "; memory=" + string(decision.Memory.Confidence),
+			rawReportList(append(slices.Clone(decision.CPU.BlockedReasons), decision.Memory.BlockedReasons...)),
+		})
+	}
+}
+
+func writeControllerTemplateInventory(output *strings.Builder, controllers []ControllerObservation) {
+	output.WriteString("\n## Controller-template inventory\n\n")
+	output.WriteString("Includes scaled-zero Deployments and Job/CronJob templates without Pods.\n\n")
+	output.WriteString("| namespace | controller | desired/ready | container/type | current declaration | template digest | scheduling | short-lived |\n|---|---|---:|---|---|---|---|---|\n")
+	if len(controllers) == 0 {
+		output.WriteString("| n/a | n/a | 0/0 | n/a | n/a | n/a | n/a | n/a |\n")
+	}
+	for controllerIndex := range controllers {
+		controller := &controllers[controllerIndex]
+		containers := slices.Clone(controller.Containers)
+		sort.Slice(containers, func(left, right int) bool {
+			return containers[left].Name < containers[right].Name || (containers[left].Name == containers[right].Name && containers[left].Type < containers[right].Type)
+		})
+		if len(containers) == 0 {
+			writeControllerReportRow(output, controller, nil)
+		}
+		for index := range containers {
+			writeControllerReportRow(output, controller, &containers[index])
+		}
+	}
+}
+
+func writeCapacityTables(output *strings.Builder, capacity CapacityAnalysis) {
+	output.WriteString("\n## Actual utilization and effective requests\n\n")
+	output.WriteString("Actual usage is measured utilization; it is not a request or limit. Effective requested fields are shown separately.\n\n")
+	writeCapacityTable(output, "Per-node ACTUAL usage", capacity.Nodes)
+	writeCapacityTable(output, "Per-pool ACTUAL usage", capacity.Pools)
+}
+
+func writeCapacityTable(output *strings.Builder, title string, values []CapacitySeries) {
+	output.WriteString("### " + title + "\n\n")
+	output.WriteString("| name | pool | ACTUAL CPU P95 | ACTUAL memory P99 | valid/expected | effective requested CPU | effective requested memory |\n|---|---|---:|---:|---:|---:|---:|\n")
+	if len(values) == 0 {
+		output.WriteString("| n/a | n/a | n/a | n/a | 0/0 | n/a | n/a |\n\n")
+		return
+	}
+	for _, value := range values {
+		writeTableRow(output, []string{value.Name, value.Pool, formatPercent(value.P95CPUToAllocatable), formatPercent(value.P99MemoryToAllocatable), fmt.Sprintf("%d/%d", value.ValidSlots, value.ExpectedSlots), formatCPU(value.EffectiveRequestedCPU), formatMemory(value.EffectiveRequestedMemory)})
+	}
+	output.WriteString("\n")
+}
+
+func writeFitTables(output *strings.Builder, fit FitResult) {
+	status := renderedFitStatus(fit)
+	output.WriteString("## Scheduler fit projection\n\n**Fit status:** ")
+	output.WriteString(status)
+	output.WriteString("\n\nBlocked reasons: ")
+	output.WriteString(reportList(fit.BlockedReasons))
+	output.WriteString("\n")
+	for index, scenario := range fit.Scenarios {
+		output.WriteString("\n### Scenario ")
+		output.WriteString(strconv.Itoa(index + 1))
+		output.WriteString("\n\n")
+		output.WriteString("Surviving core nodes: " + reportList(scenario.SurvivingCoreNodes) + "\n\n")
+		output.WriteString("Removed core nodes: " + reportList(scenario.RemovedCoreNodes) + "\n\n")
+		output.WriteString("Scenario blocked reasons: " + reportList(scenario.BlockedReasons) + "\n\n")
+		output.WriteString("#### Pod scheduler-fit/effective-request table\n\n")
+		output.WriteString("| namespace | controller | replica | target node | effective request |\n|---|---|---:|---|---|\n")
+		if len(scenario.Placements) == 0 {
+			output.WriteString("| n/a | n/a | n/a | n/a | n/a |\n")
+		}
+		for _, placement := range scenario.Placements {
+			writeTableRow(output, []string{placement.Workload.Namespace, workloadLabel(placement.Workload), strconv.FormatInt(int64(placement.Replica), 10), placement.Node, formatQuantity(placement.Effective)})
+		}
+		output.WriteString("\n#### Fit node accounting\n\n")
+		output.WriteString("| node | pool | allocatable | effective requested | free |\n|---|---|---|---|---|\n")
+		if len(scenario.Nodes) == 0 {
+			output.WriteString("| n/a | n/a | n/a | n/a | n/a |\n")
+		}
+		for _, node := range scenario.Nodes {
+			writeTableRow(output, []string{node.Name, node.Pool, formatQuantity(node.Allocatable), formatQuantity(node.Requested), formatQuantity(node.Free)})
+		}
+	}
+}
+
+func renderedFitStatus(fit FitResult) string {
+	if fit.Status != "pass" || len(fit.BlockedReasons) != 0 || len(fit.Scenarios) == 0 {
+		return "blocked"
+	}
+	for _, scenario := range fit.Scenarios {
+		if len(scenario.BlockedReasons) != 0 {
+			return "blocked"
+		}
+	}
+	return "pass"
+}
+
+//nolint:cyclop,gocognit // Fit validation keeps all scenario identity and quantity gates visibly fail-closed.
+func validateAndSortFit(fit *FitResult) error {
+	fit.BlockedReasons = sortedUniqueReport(fit.BlockedReasons)
+	for scenarioIndex := range fit.Scenarios {
+		scenario := &fit.Scenarios[scenarioIndex]
+		sort.Strings(scenario.SurvivingCoreNodes)
+		sort.Strings(scenario.RemovedCoreNodes)
+		scenario.SurvivingCoreNodes = slices.Compact(scenario.SurvivingCoreNodes)
+		scenario.RemovedCoreNodes = slices.Compact(scenario.RemovedCoreNodes)
+		scenario.BlockedReasons = sortedUniqueReport(scenario.BlockedReasons)
+		nodes := make(map[string]struct{}, len(scenario.Nodes))
+		for nodeIndex := range scenario.Nodes {
+			node := &scenario.Nodes[nodeIndex]
+			if node.Name == "" || node.Pool == "" {
+				return fmt.Errorf("fit scenario %d node %d has an empty identity", scenarioIndex, nodeIndex)
+			}
+			if err := validateFitNodeQuantities(node); err != nil {
+				return fmt.Errorf("fit scenario %d node %q: %w", scenarioIndex, node.Name, err)
+			}
+			if _, duplicate := nodes[node.Name]; duplicate {
+				return fmt.Errorf("fit scenario %d has duplicate node %q", scenarioIndex, node.Name)
+			}
+			nodes[node.Name] = struct{}{}
+		}
+		sort.Slice(scenario.Nodes, func(left, right int) bool { return scenario.Nodes[left].Name < scenario.Nodes[right].Name })
+		placements := make(map[string]struct{}, len(scenario.Placements))
+		for placementIndex := range scenario.Placements {
+			placement := &scenario.Placements[placementIndex]
+			if err := validateWorkload(placement.Workload); err != nil {
+				return fmt.Errorf("fit scenario %d placement %d: %w", scenarioIndex, placementIndex, err)
+			}
+			if placement.Replica < 0 || placement.Node == "" {
+				return fmt.Errorf("fit scenario %d placement %d has an invalid replica or node", scenarioIndex, placementIndex)
+			}
+			if err := validateQuantities(placement.Effective, "fit placement effective request"); err != nil {
+				return fmt.Errorf("fit scenario %d placement %d: %w", scenarioIndex, placementIndex, err)
+			}
+			identity := workloadText(placement.Workload) + "\x00" + strconv.FormatInt(int64(placement.Replica), 10)
+			if _, duplicate := placements[identity]; duplicate {
+				return fmt.Errorf("fit scenario %d has duplicate placement %q", scenarioIndex, identity)
+			}
+			placements[identity] = struct{}{}
+		}
+		sort.Slice(scenario.Placements, func(left, right int) bool {
+			if scenario.Placements[left].Workload != scenario.Placements[right].Workload {
+				return workloadLess(scenario.Placements[left].Workload, scenario.Placements[right].Workload)
+			}
+			return scenario.Placements[left].Replica < scenario.Placements[right].Replica
+		})
+	}
+	sort.Slice(fit.Scenarios, func(left, right int) bool {
+		return strings.Join(fit.Scenarios[left].RemovedCoreNodes, "\x00") < strings.Join(fit.Scenarios[right].RemovedCoreNodes, "\x00")
+	})
+	return nil
+}
+
+func validateFitNodeQuantities(node *FitNode) error {
+	if err := validateQuantities(node.Allocatable, "fit node allocatable"); err != nil {
+		return err
+	}
+	if err := validateQuantities(node.Requested, "fit node requested"); err != nil {
+		return err
+	}
+	return validateQuantities(node.Free, "fit node free")
+}
+
+func validateCapacity(capacity CapacityAnalysis) error {
+	if err := validateCapacitySeries("node", capacity.Nodes); err != nil {
+		return err
+	}
+	return validateCapacitySeries("pool", capacity.Pools)
+}
+
+//nolint:cyclop // Capacity evidence has several independent finite, coverage, and identity invariants.
+func validateCapacitySeries(kind string, values []CapacitySeries) error {
+	seen := make(map[string]struct{}, len(values))
+	for index := range values {
+		value := &values[index]
+		if value.Name == "" || value.Pool == "" {
+			return fmt.Errorf("capacity %s %d has an empty identity", kind, index)
+		}
+		if _, duplicate := seen[value.Name]; duplicate {
+			return fmt.Errorf("capacity has duplicate %s %q", kind, value.Name)
+		}
+		seen[value.Name] = struct{}{}
+		if value.ExpectedSlots < 0 || value.ValidSlots < 0 || value.ValidSlots > value.ExpectedSlots {
+			return fmt.Errorf("capacity %s %q has invalid coverage", kind, value.Name)
+		}
+		if math.IsNaN(value.P95CPUToAllocatable) || math.IsInf(value.P95CPUToAllocatable, 0) || value.P95CPUToAllocatable < 0 ||
+			math.IsNaN(value.P99MemoryToAllocatable) || math.IsInf(value.P99MemoryToAllocatable, 0) || value.P99MemoryToAllocatable < 0 ||
+			value.EffectiveRequestedCPU < 0 || value.EffectiveRequestedMemory < 0 {
+			return fmt.Errorf("capacity %s %q has invalid usage or requested evidence", kind, value.Name)
+		}
+	}
+	return nil
+}
+
+//nolint:cyclop,gocognit,gocyclo // Inventory validation checks independent identity and quantity boundaries.
+func validateInventory(inventory *Inventory) error {
+	seen := make(map[WorkloadRef]struct{}, len(inventory.Controllers))
+	for controllerIndex := range inventory.Controllers {
+		controller := &inventory.Controllers[controllerIndex]
+		if err := validateWorkload(controller.Workload); err != nil {
+			return err
+		}
+		if _, duplicate := seen[controller.Workload]; duplicate {
+			return fmt.Errorf("inventory has duplicate controller %s", workloadText(controller.Workload))
+		}
+		seen[controller.Workload] = struct{}{}
+		if controller.Desired < 0 || controller.Ready < 0 {
+			return fmt.Errorf("inventory controller %s has negative replicas", workloadText(controller.Workload))
+		}
+		declarations := make(map[string]struct{}, len(controller.Containers))
+		for _, declaration := range controller.Containers {
+			if declaration.Name == "" || declaration.Type == "" {
+				return fmt.Errorf("inventory controller %s has an empty declaration identity", workloadText(controller.Workload))
+			}
+			identity := declaration.Name + "\x00" + declaration.Type
+			if _, duplicate := declarations[identity]; duplicate {
+				return fmt.Errorf("inventory controller %s has duplicate declaration", workloadText(controller.Workload))
+			}
+			declarations[identity] = struct{}{}
+			if err := validateQuantities(declaration.Requests, "inventory declaration requests"); err != nil {
+				return fmt.Errorf("inventory controller %s: %w", workloadText(controller.Workload), err)
+			}
+			if err := validateQuantities(declaration.Limits, "inventory declaration limits"); err != nil {
+				return fmt.Errorf("inventory controller %s: %w", workloadText(controller.Workload), err)
+			}
+		}
+	}
+	for index := range inventory.PodSchedulerRequests {
+		request := &inventory.PodSchedulerRequests[index]
+		if err := validateWorkload(request.Workload); err != nil {
+			return fmt.Errorf("inventory Pod scheduler request %d: %w", index, err)
+		}
+		if request.Namespace != request.Workload.Namespace {
+			return fmt.Errorf("inventory Pod scheduler request %d changes namespace", index)
+		}
+		if err := validateReplicaKey(request.ReplicaKey); err != nil {
+			return fmt.Errorf("inventory Pod scheduler request %d: %w", index, err)
+		}
+		if err := validateQuantities(request.Effective, "inventory Pod effective request"); err != nil {
+			return fmt.Errorf("inventory Pod scheduler request %d: %w", index, err)
+		}
+	}
+	nodes := make(map[string]struct{}, len(inventory.Nodes))
+	for _, node := range inventory.Nodes {
+		if node.Name == "" {
+			return errors.New("inventory node name is empty")
+		}
+		if _, duplicate := nodes[node.Name]; duplicate {
+			return fmt.Errorf("inventory has duplicate node %q", node.Name)
+		}
+		nodes[node.Name] = struct{}{}
+		if err := validateQuantities(node.Allocatable, "inventory node allocatable"); err != nil {
+			return fmt.Errorf("inventory node %q: %w", node.Name, err)
+		}
+	}
+	return nil
+}
+
+func sortInventory(inventory *Inventory) {
+	sort.Slice(inventory.Controllers, func(left, right int) bool {
+		return workloadLess(inventory.Controllers[left].Workload, inventory.Controllers[right].Workload)
+	})
+	for index := range inventory.Controllers {
+		sort.Slice(inventory.Controllers[index].Containers, func(left, right int) bool {
+			leftValue, rightValue := inventory.Controllers[index].Containers[left], inventory.Controllers[index].Containers[right]
+			return leftValue.Name < rightValue.Name || (leftValue.Name == rightValue.Name && leftValue.Type < rightValue.Type)
+		})
+		inventory.Controllers[index].OwnerWarnings = sortedUniqueReport(inventory.Controllers[index].OwnerWarnings)
+	}
+	sort.Slice(inventory.PodSchedulerRequests, func(left, right int) bool {
+		leftValue, rightValue := inventory.PodSchedulerRequests[left], inventory.PodSchedulerRequests[right]
+		if leftValue.Workload != rightValue.Workload {
+			return workloadLess(leftValue.Workload, rightValue.Workload)
+		}
+		return leftValue.ReplicaKey < rightValue.ReplicaKey
+	})
+	sort.Slice(inventory.Nodes, func(left, right int) bool { return inventory.Nodes[left].Name < inventory.Nodes[right].Name })
+	inventory.OwnerWarnings = sortedUniqueReport(inventory.OwnerWarnings)
+}
+
+func inventoryControllerFromDirect(value *ControllerObservation) InventoryController {
+	return InventoryController{Workload: value.Workload, TemplateDigest: value.TemplateDigest, Desired: value.Desired, Ready: value.Ready, Containers: cloneDeclaredContainers(value.Containers), PodLevelRequests: cloneQuantity(value.PodLevelRequests), Overhead: cloneQuantity(value.Overhead), Scheduling: cloneScheduling(&value.Scheduling), ShortLived: value.ShortLived, Source: "direct-controller"}
+}
+
+func mergeDeclaration(values []DeclaredContainer, candidate DeclaredContainer) ([]DeclaredContainer, error) {
+	for _, value := range values {
+		if value.Name == candidate.Name && value.Type == candidate.Type {
+			if !quantityEqual(value.Requests, candidate.Requests) || !quantityEqual(value.Limits, candidate.Limits) {
+				return nil, errors.New("observed declarations disagree")
+			}
+			return values, nil
+		}
+	}
+	return append(values, candidate), nil
+}
+
+func writeInventoryControllerRow(output *strings.Builder, controller *InventoryController, container *DeclaredContainer) {
+	identity, declaration := "n/a", "n/a"
+	if container != nil {
+		identity = container.Name + "/" + container.Type
+		declaration = formatRequestLimit(container.Requests, container.Limits)
+	}
+	writeTableRow(output, []string{controller.Workload.Namespace, workloadLabel(controller.Workload), controller.Source, fmt.Sprintf("%d/%d", controller.Desired, controller.Ready), identity, declaration, controller.TemplateDigest, schedulingSummary(&controller.Scheduling), strconv.FormatBool(controller.ShortLived), rawReportList(controller.OwnerWarnings)})
+}
+
+func writeControllerReportRow(output *strings.Builder, controller *ControllerObservation, container *DeclaredContainer) {
+	identity, declaration := "n/a", "n/a"
+	if container != nil {
+		identity = container.Name + "/" + container.Type
+		declaration = formatRequestLimit(container.Requests, container.Limits)
+	}
+	writeTableRow(output, []string{controller.Workload.Namespace, workloadLabel(controller.Workload), fmt.Sprintf("%d/%d", controller.Desired, controller.Ready), identity, declaration, controller.TemplateDigest, schedulingSummary(&controller.Scheduling), strconv.FormatBool(controller.ShortLived)})
+}
+
+func schedulingSummary(value *SchedulingProjection) string {
+	parts := []string{
+		"search-toleration=" + strconv.FormatBool(value.ToleratesSearch),
+		"distinct-host=" + strconv.FormatBool(value.RequiresDistinctHost),
+		"persistent-volume=" + strconv.FormatBool(value.HasPersistentVolume),
+	}
+	if len(value.ReferencedTopologyKeys) != 0 {
+		parts = append(parts, "topology="+strings.Join(value.ReferencedTopologyKeys, ","))
+	}
+	if len(value.UnsupportedRequired) != 0 {
+		parts = append(parts, "unsupported="+strings.Join(value.UnsupportedRequired, ","))
+	}
+	if len(value.SoftConstraintWarnings) != 0 {
+		parts = append(parts, "soft-warnings="+strings.Join(value.SoftConstraintWarnings, ","))
+	}
+	return strings.Join(parts, "; ")
+}
+
+func formatDecisionProposal(value *Decision) string {
+	cpu := formatPointerCPU(value.CPU.ProposedRequestMilliCPU) + "/" + formatPointerCPU(value.CPU.ProposedLimitMilliCPU)
+	memory := formatPointerMemory(value.Memory.ProposedRequestBytes) + "/" + formatPointerMemory(value.Memory.ProposedLimitBytes)
+	return "CPU " + cpu + "; memory " + memory
+}
+
+func formatShortLived(value *PolicyEntry) string {
+	if !value.ShortLived {
+		return "false/n-a"
+	}
+	if value.ShortLivedFitConcurrency == nil {
+		return "true/missing"
+	}
+	return "true/" + strconv.FormatInt(int64(*value.ShortLivedFitConcurrency), 10)
+}
+
+func formatRequestLimit(request, limit Quantity) string {
+	return "request " + formatQuantity(request) + "; limit " + formatQuantity(limit)
+}
+
+func formatQuantity(value Quantity) string {
+	return formatPointerCPU(value.MilliCPU) + " / " + formatPointerMemory(value.MemoryBytes)
+}
+
+func formatPointerCPU(value *int64) string {
+	if value == nil {
+		return "n/a"
+	}
+	return formatCPU(*value)
+}
+
+func formatPointerMemory(value *int64) string {
+	if value == nil {
+		return "n/a"
+	}
+	return formatMemory(*value)
+}
+
+func formatCPU(value int64) string { return strconv.FormatInt(value, 10) + "m" }
+
+func formatMemory(value int64) string {
+	if value%reportMiB == 0 {
+		return strconv.FormatInt(value/reportMiB, 10) + "Mi"
+	}
+	return strconv.FormatInt(value, 10) + "B"
+}
+
+func formatPercent(value float64) string { return strconv.FormatFloat(value*100, 'f', 2, 64) + "%" }
+
+func reportList(values []string) string {
+	values = sortedUniqueReport(values)
+	if len(values) == 0 {
+		return "none"
+	}
+	escaped := make([]string, len(values))
+	for index := range values {
+		escaped[index] = markdownCell(values[index])
+	}
+	return strings.Join(escaped, ", ")
+}
+
+func rawReportList(values []string) string {
+	values = sortedUniqueReport(values)
+	if len(values) == 0 {
+		return "none"
+	}
+	return strings.Join(values, ", ")
+}
+
+func writeTableRow(output *strings.Builder, values []string) {
+	output.WriteString("| ")
+	for index, value := range values {
+		if index != 0 {
+			output.WriteString(" | ")
+		}
+		output.WriteString(markdownCell(value))
+	}
+	output.WriteString(" |\n")
+}
+
+//nolint:cyclop // Escaping is explicit per Markdown, HTML, terminal, and control character class.
+func markdownCell(value string) string {
+	value = stripTerminalSequences(value)
+	var result strings.Builder
+	for _, character := range value {
+		switch character {
+		case '\n':
+			result.WriteString(`\n`)
+		case '\r':
+			result.WriteString(`\r`)
+		case '\t':
+			result.WriteString(`\t`)
+		case '\\':
+			result.WriteString(`\\`)
+		case '|':
+			result.WriteString(`\|`)
+		case '<':
+			result.WriteString("&lt;")
+		case '>':
+			result.WriteString("&gt;")
+		case '&':
+			result.WriteString("&amp;")
+		case '*', '_', '[', ']', '(', ')', '#', '+', '-', '!', '`', '{', '}':
+			result.WriteByte('\\')
+			result.WriteRune(character)
+		default:
+			if character < 0x20 || character == 0x7f {
+				result.WriteString(`\x`)
+				if character < 0x10 {
+					result.WriteByte('0')
+				}
+				result.WriteString(strconv.FormatInt(int64(character), 16))
+			} else {
+				result.WriteRune(character)
+			}
+		}
+	}
+	return result.String()
+}
+
+//nolint:cyclop // CSI and OSC parsing is intentionally small and explicit.
+func stripTerminalSequences(value string) string {
+	var output strings.Builder
+	for index := 0; index < len(value); {
+		if value[index] != 0x1b {
+			_, size := utf8.DecodeRuneInString(value[index:])
+			output.WriteString(value[index : index+size])
+			index += size
+			continue
+		}
+		index++
+		if index >= len(value) {
+			break
+		}
+		switch value[index] {
+		case '[':
+			index++
+			for index < len(value) {
+				final := value[index]
+				index++
+				if final >= 0x40 && final <= 0x7e {
+					break
+				}
+			}
+		case ']':
+			index++
+			for index < len(value) {
+				if value[index] == 0x07 {
+					index++
+					break
+				}
+				if value[index] == 0x1b && index+1 < len(value) && value[index+1] == '\\' {
+					index += 2
+					break
+				}
+				index++
+			}
+		default:
+			index++
+		}
+	}
+	return output.String()
+}
+
+func writeComplete(writer io.Writer, value string) error {
+	written, err := io.WriteString(writer, value)
+	if err != nil {
+		return fmt.Errorf("write report: %w", err)
+	}
+	if written != len(value) {
+		return io.ErrShortWrite
+	}
+	return nil
+}
+
+func sortedUniqueReport(values []string) []string {
+	result := slices.Clone(values)
+	sort.Strings(result)
+	return slices.Compact(result)
+}
+
+func policyKeyLess(left, right *PolicyKey) bool {
+	leftValues := []string{left.Namespace, left.ControllerKind, left.ControllerName, left.ContainerName, left.ContainerType}
+	rightValues := []string{right.Namespace, right.ControllerKind, right.ControllerName, right.ContainerName, right.ContainerType}
+	for index := range leftValues {
+		if leftValues[index] != rightValues[index] {
+			return leftValues[index] < rightValues[index]
+		}
+	}
+	return false
+}
+
+func workloadLess(left, right WorkloadRef) bool {
+	if left.Namespace != right.Namespace {
+		return left.Namespace < right.Namespace
+	}
+	if left.ControllerKind != right.ControllerKind {
+		return left.ControllerKind < right.ControllerKind
+	}
+	return left.ControllerName < right.ControllerName
+}
+
+func workloadLabel(value WorkloadRef) string {
+	return value.ControllerKind + "/" + value.ControllerName
+}
+
+func boolInt32(value bool) int32 {
+	if value {
+		return 1
+	}
+	return 0
+}
+
+func cloneDeclaredContainers(values []DeclaredContainer) []DeclaredContainer {
+	result := make([]DeclaredContainer, len(values))
+	for index := range values {
+		result[index] = DeclaredContainer{Name: values[index].Name, Type: values[index].Type, Requests: cloneQuantity(values[index].Requests), Limits: cloneQuantity(values[index].Limits)}
+	}
+	return result
+}
+
+func cloneScheduling(value *SchedulingProjection) SchedulingProjection {
+	result := *value
+	result.RequiredNodeTerms = make([][]NodeRequirement, len(value.RequiredNodeTerms))
+	for term := range value.RequiredNodeTerms {
+		result.RequiredNodeTerms[term] = make([]NodeRequirement, len(value.RequiredNodeTerms[term]))
+		for requirement := range value.RequiredNodeTerms[term] {
+			result.RequiredNodeTerms[term][requirement] = value.RequiredNodeTerms[term][requirement]
+			result.RequiredNodeTerms[term][requirement].Values = slices.Clone(value.RequiredNodeTerms[term][requirement].Values)
+		}
+	}
+	result.ReferencedTopologyKeys = slices.Clone(value.ReferencedTopologyKeys)
+	result.UnsupportedRequired = slices.Clone(value.UnsupportedRequired)
+	result.SoftConstraintWarnings = slices.Clone(value.SoftConstraintWarnings)
+	return result
+}
+
+func clonePodSchedulerRequests(values []PodSchedulerRequest) []PodSchedulerRequest {
+	result := make([]PodSchedulerRequest, len(values))
+	for index := range values {
+		result[index] = values[index]
+		result[index].Effective = cloneQuantity(values[index].Effective)
+	}
+	return result
+}
+
+func cloneNodeObservations(values []NodeObservation) []NodeObservation {
+	result := make([]NodeObservation, len(values))
+	for index := range values {
+		result[index] = values[index]
+		result[index].Allocatable = cloneQuantity(values[index].Allocatable)
+		result[index].Topology = nil
+	}
+	return result
+}
+
+func cloneInventory(value *Inventory) Inventory {
+	result := Inventory{PodSchedulerRequests: clonePodSchedulerRequests(value.PodSchedulerRequests), Nodes: cloneNodeObservations(value.Nodes), OwnerWarnings: slices.Clone(value.OwnerWarnings)}
+	result.Controllers = make([]InventoryController, len(value.Controllers))
+	for index := range value.Controllers {
+		result.Controllers[index] = value.Controllers[index]
+		result.Controllers[index].Containers = cloneDeclaredContainers(value.Controllers[index].Containers)
+		result.Controllers[index].Scheduling = cloneScheduling(&value.Controllers[index].Scheduling)
+		result.Controllers[index].PodLevelRequests = cloneQuantity(value.Controllers[index].PodLevelRequests)
+		result.Controllers[index].Overhead = cloneQuantity(value.Controllers[index].Overhead)
+		result.Controllers[index].OwnerWarnings = slices.Clone(value.Controllers[index].OwnerWarnings)
+	}
+	return result
+}
+
+func cloneFitResult(value FitResult) FitResult {
+	result := FitResult{Status: value.Status, BlockedReasons: slices.Clone(value.BlockedReasons), Scenarios: make([]FitScenario, len(value.Scenarios))}
+	for scenarioIndex := range value.Scenarios {
+		source := value.Scenarios[scenarioIndex]
+		target := &result.Scenarios[scenarioIndex]
+		target.SurvivingCoreNodes = slices.Clone(source.SurvivingCoreNodes)
+		target.RemovedCoreNodes = slices.Clone(source.RemovedCoreNodes)
+		target.BlockedReasons = slices.Clone(source.BlockedReasons)
+		target.Nodes = make([]FitNode, len(source.Nodes))
+		for index := range source.Nodes {
+			target.Nodes[index] = source.Nodes[index]
+			target.Nodes[index].Allocatable = cloneQuantity(source.Nodes[index].Allocatable)
+			target.Nodes[index].Requested = cloneQuantity(source.Nodes[index].Requested)
+			target.Nodes[index].Free = cloneQuantity(source.Nodes[index].Free)
+		}
+		target.Placements = make([]FitPlacement, len(source.Placements))
+		for index := range source.Placements {
+			target.Placements[index] = source.Placements[index]
+			target.Placements[index].Effective = cloneQuantity(source.Placements[index].Effective)
+		}
+	}
+	return result
+}
+
+func cloneAndSortCapacity(value CapacityAnalysis) CapacityAnalysis {
+	result := CapacityAnalysis{Nodes: slices.Clone(value.Nodes), Pools: slices.Clone(value.Pools)}
+	sort.Slice(result.Nodes, func(left, right int) bool { return result.Nodes[left].Name < result.Nodes[right].Name })
+	sort.Slice(result.Pools, func(left, right int) bool { return result.Pools[left].Name < result.Pools[right].Name })
+	return result
+}
