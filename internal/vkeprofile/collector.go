@@ -729,6 +729,10 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	if err != nil {
 		return Sample{}, err
 	}
+	listNamespaces := namespaces
+	if len(namespaces) == 1 && namespaces[0] == "*" {
+		listNamespaces = []string{""}
+	}
 	collectionCtx, cancel := context.WithTimeout(ctx, collectorTotalTimeout)
 	defer cancel()
 	ctx = collectionCtx
@@ -757,7 +761,7 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	allJobs := make([]batchv1.Job, 0)
 	allCronJobs := make([]batchv1.CronJob, 0)
 	allMetrics := make([]metricsv1beta1.PodMetrics, 0)
-	for _, namespaceName := range namespaces {
+	for _, namespaceName := range listNamespaces {
 		pods, listErr := c.Reader.ListPods(ctx, namespaceName, metav1.ListOptions{})
 		if listErr != nil {
 			return Sample{}, fmt.Errorf("list pods in %q: %w", namespaceName, listErr)
@@ -791,16 +795,9 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 			return Sample{}, fmt.Errorf("list pod metrics in %q: %w", namespaceName, listErr)
 		}
 
-		versions = append(versions,
-			resourceVersion{"/api/v1/namespaces/" + namespaceName + "/pods", pods.ResourceVersion},
-			resourceVersion{"/apis/apps/v1/namespaces/" + namespaceName + "/deployments", deployments.ResourceVersion},
-			resourceVersion{"/apis/apps/v1/namespaces/" + namespaceName + "/statefulsets", statefulSets.ResourceVersion},
-			resourceVersion{"/apis/apps/v1/namespaces/" + namespaceName + "/daemonsets", daemonSets.ResourceVersion},
-			resourceVersion{"/apis/apps/v1/namespaces/" + namespaceName + "/replicasets", replicaSets.ResourceVersion},
-			resourceVersion{"/apis/batch/v1/namespaces/" + namespaceName + "/jobs", jobs.ResourceVersion},
-			resourceVersion{"/apis/batch/v1/namespaces/" + namespaceName + "/cronjobs", cronJobs.ResourceVersion},
-			resourceVersion{"/apis/metrics.k8s.io/v1beta1/namespaces/" + namespaceName + "/pods", metrics.ResourceVersion},
-		)
+		versions = append(versions, namespaceResourceVersions(namespaceName, pods.ResourceVersion, deployments.ResourceVersion,
+			statefulSets.ResourceVersion, daemonSets.ResourceVersion, replicaSets.ResourceVersion, jobs.ResourceVersion,
+			cronJobs.ResourceVersion, metrics.ResourceVersion)...)
 		allPods = append(allPods, pods.Items...)
 		allDeployments = append(allDeployments, deployments.Items...)
 		allStatefulSets = append(allStatefulSets, statefulSets.Items...)
@@ -810,10 +807,13 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		allCronJobs = append(allCronJobs, cronJobs.Items...)
 		for metricIndex := range metrics.Items {
 			metric := metrics.Items[metricIndex].DeepCopy()
-			if metric.Namespace == "" {
+			if namespaceName == "" && metric.Namespace == "" {
+				return Sample{}, fmt.Errorf("PodMetrics %q returned without a nonempty namespace", metric.Name)
+			}
+			if namespaceName != "" && metric.Namespace == "" {
 				metric.Namespace = namespaceName
 			}
-			if metric.Namespace != namespaceName {
+			if namespaceName != "" && metric.Namespace != namespaceName {
 				return Sample{}, fmt.Errorf("PodMetrics %q returned outside requested namespace %q", metric.Name, namespaceName)
 			}
 			allMetrics = append(allMetrics, *metric)
@@ -979,6 +979,12 @@ func validateNamespaceScope(namespaces []string) ([]string, error) {
 		return nil, errors.New("collector namespace scope is empty")
 	}
 	result := slices.Clone(namespaces)
+	if slices.Contains(result, "*") {
+		if len(result) != 1 {
+			return nil, errors.New("all-namespace scope must be exactly [\"*\"]")
+		}
+		return result, nil
+	}
 	for _, namespace := range result {
 		if namespace == "" || namespace != strings.TrimSpace(namespace) {
 			return nil, fmt.Errorf("collector namespace %q is empty or contains surrounding whitespace", namespace)
@@ -989,6 +995,32 @@ func validateNamespaceScope(namespaces []string) ([]string, error) {
 	}
 	sort.Strings(result)
 	return slices.Compact(result), nil
+}
+
+func namespaceResourceVersions(namespace, pods, deployments, statefulSets, daemonSets, replicaSets, jobs, cronJobs, metrics string) []resourceVersion {
+	if namespace == "" {
+		return []resourceVersion{
+			{path: "/api/v1/pods", version: pods},
+			{path: "/apis/apps/v1/deployments", version: deployments},
+			{path: "/apis/apps/v1/statefulsets", version: statefulSets},
+			{path: "/apis/apps/v1/daemonsets", version: daemonSets},
+			{path: "/apis/apps/v1/replicasets", version: replicaSets},
+			{path: "/apis/batch/v1/jobs", version: jobs},
+			{path: "/apis/batch/v1/cronjobs", version: cronJobs},
+			{path: "/apis/metrics.k8s.io/v1beta1/pods", version: metrics},
+		}
+	}
+	prefix := "/namespaces/" + namespace
+	return []resourceVersion{
+		{path: "/api/v1" + prefix + "/pods", version: pods},
+		{path: "/apis/apps/v1" + prefix + "/deployments", version: deployments},
+		{path: "/apis/apps/v1" + prefix + "/statefulsets", version: statefulSets},
+		{path: "/apis/apps/v1" + prefix + "/daemonsets", version: daemonSets},
+		{path: "/apis/apps/v1" + prefix + "/replicasets", version: replicaSets},
+		{path: "/apis/batch/v1" + prefix + "/jobs", version: jobs},
+		{path: "/apis/batch/v1" + prefix + "/cronjobs", version: cronJobs},
+		{path: "/apis/metrics.k8s.io/v1beta1" + prefix + "/pods", version: metrics},
+	}
 }
 
 type resourceVersion struct{ path, version string }

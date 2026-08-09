@@ -129,6 +129,87 @@ func TestReaderPaginatesEveryListAndUsesGETOnly(t *testing.T) {
 	}
 }
 
+func TestReaderAllNamespaceListsUseClusterPathsAndExactIdentity(t *testing.T) {
+	t.Parallel()
+
+	var mu sync.Mutex
+	paths := make([]string, 0)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		paths = append(paths, request.URL.Path)
+		mu.Unlock()
+		writeJSON(t, writer, map[string]any{
+			"apiVersion": apiVersionForPath(request.URL.Path),
+			"kind":       kindForPath(request.URL.Path),
+			"metadata":   map[string]any{"resourceVersion": "rv"},
+			"items": []any{
+				map[string]any{"metadata": map[string]any{"name": "shared", "namespace": "apps", "uid": "apps-uid"}},
+				map[string]any{"metadata": map[string]any{"name": "shared", "namespace": "system", "uid": "system-uid"}},
+			},
+		})
+	}))
+	defer server.Close()
+
+	reader, err := NewReader(&rest.Config{Host: server.URL})
+	require.NoError(t, err)
+	ctx := context.Background()
+	options := metav1.ListOptions{}
+	pods, err := reader.ListPods(ctx, "", options)
+	require.NoError(t, err)
+	require.Len(t, pods.Items, 2)
+	_, err = reader.ListDeployments(ctx, "", options)
+	require.NoError(t, err)
+	_, err = reader.ListStatefulSets(ctx, "", options)
+	require.NoError(t, err)
+	_, err = reader.ListDaemonSets(ctx, "", options)
+	require.NoError(t, err)
+	_, err = reader.ListReplicaSets(ctx, "", options)
+	require.NoError(t, err)
+	_, err = reader.ListJobs(ctx, "", options)
+	require.NoError(t, err)
+	_, err = reader.ListCronJobs(ctx, "", options)
+	require.NoError(t, err)
+	_, err = reader.ListPodMetrics(ctx, "", options)
+	require.NoError(t, err)
+
+	mu.Lock()
+	defer mu.Unlock()
+	require.ElementsMatch(t, []string{
+		"/api/v1/pods",
+		"/apis/apps/v1/deployments",
+		"/apis/apps/v1/statefulsets",
+		"/apis/apps/v1/daemonsets",
+		"/apis/apps/v1/replicasets",
+		"/apis/batch/v1/jobs",
+		"/apis/batch/v1/cronjobs",
+		"/apis/metrics.k8s.io/v1beta1/pods",
+	}, paths)
+
+	identity, err := namespacedPageIdentity(&metav1.ObjectMeta{Namespace: "apps", Name: "shared", UID: "apps-uid"}, "")
+	require.NoError(t, err)
+	require.Equal(t, "apps\x00shared", identity.key)
+	_, err = namespacedPageIdentity(&metav1.ObjectMeta{Name: "shared", UID: "uid"}, "")
+	require.ErrorContains(t, err, "namespace")
+}
+
+func TestReaderAllNamespaceDuplicateIdentityStillFailsClosed(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writeJSON(t, writer, map[string]any{
+			"apiVersion": "v1", "kind": "PodList", "metadata": map[string]any{"resourceVersion": "rv"},
+			"items": []any{
+				map[string]any{"metadata": map[string]any{"name": "duplicate", "namespace": "apps", "uid": "uid-a"}},
+				map[string]any{"metadata": map[string]any{"name": "duplicate", "namespace": "apps", "uid": "uid-b"}},
+			},
+		})
+	}))
+	defer server.Close()
+	reader, err := NewReader(&rest.Config{Host: server.URL})
+	require.NoError(t, err)
+	_, err = reader.ListPods(context.Background(), "", metav1.ListOptions{})
+	require.ErrorContains(t, err, "conflicting UID")
+}
+
 func TestReaderRejectsBrokenPaginationAndFailures(t *testing.T) {
 	t.Parallel()
 

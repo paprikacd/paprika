@@ -787,12 +787,71 @@ func TestCollectorHeaderSortingAndPrivacy(t *testing.T) {
 
 func TestCollectorRejectsInvalidNamespaceScopeWithoutReaderCalls(t *testing.T) {
 	t.Parallel()
-	for _, scope := range [][]string{nil, {}, {""}, {"   "}, {"UPPER"}, {"bad_name"}, {"-leading"}, {strings.Repeat("a", 64)}} {
+	for _, scope := range [][]string{nil, {}, {""}, {"   "}, {"UPPER"}, {"bad_name"}, {"-leading"}, {strings.Repeat("a", 64)}, {"*", "apps"}, {"*", "*"}} {
 		reader := &rejectSpyReader{}
 		_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), scope)
 		require.Error(t, err, scope)
 		require.Zero(t, reader.calls, scope)
 	}
+}
+
+func TestCollectorAllNamespaceScopeUsesClusterListsAndPaths(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 8, 5, 2, 3, 4, 0, time.UTC)
+	reader := completeFakeReader()
+	basePod := reader.pods["apps"].Items[0]
+	secondPod := *basePod.DeepCopy()
+	secondPod.Namespace = "system"
+	secondPod.Name = "api-system"
+	secondPod.UID = "pod-system-uid"
+	secondMetric := *reader.metrics["apps"].Items[0].DeepCopy()
+	secondMetric.Namespace = "system"
+	secondMetric.Name = secondPod.Name
+	rv := metav1.ListMeta{ResourceVersion: "rv"}
+	reader.pods[""] = &corev1.PodList{ListMeta: rv, Items: []corev1.Pod{basePod, secondPod}}
+	reader.deployments[""] = &appsv1.DeploymentList{ListMeta: rv}
+	reader.statefulSets[""] = &appsv1.StatefulSetList{ListMeta: rv}
+	reader.daemonSets[""] = &appsv1.DaemonSetList{ListMeta: rv}
+	reader.replicaSets[""] = &appsv1.ReplicaSetList{ListMeta: rv}
+	reader.jobs[""] = &batchv1.JobList{ListMeta: rv}
+	reader.cronJobs[""] = &batchv1.CronJobList{ListMeta: rv}
+	reader.metrics[""] = &metricsv1beta1.PodMetricsList{ListMeta: rv, Items: []metricsv1beta1.PodMetrics{reader.metrics["apps"].Items[0], secondMetric}}
+
+	sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(now), Header: SampleHeader{IntervalSeconds: 60}}).Collect(context.Background(), []string{"*"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"*"}, sample.Header.NamespaceScope)
+	require.Len(t, sample.PodSchedulerRequests, 2)
+
+	paths := []string{
+		"/api/v1/namespaces/kube-system", "/api/v1/nodes", "/api/v1/pods",
+		"/apis/apps/v1/deployments", "/apis/apps/v1/statefulsets", "/apis/apps/v1/daemonsets", "/apis/apps/v1/replicasets",
+		"/apis/batch/v1/jobs", "/apis/batch/v1/cronjobs", "/apis/metrics.k8s.io/v1beta1/pods",
+	}
+	versions := make([]resourceVersion, 0, len(paths))
+	for _, path := range paths {
+		versions = append(versions, resourceVersion{path: path, version: "rv"})
+	}
+	wantGeneration, err := collectionGeneration(versions)
+	require.NoError(t, err)
+	require.Equal(t, wantGeneration, sample.CollectionGeneration)
+}
+
+func TestCollectorAllNamespaceMetricsRequireNamespace(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	rv := metav1.ListMeta{ResourceVersion: "rv"}
+	reader.pods[""] = &corev1.PodList{ListMeta: rv}
+	reader.deployments[""] = &appsv1.DeploymentList{ListMeta: rv}
+	reader.statefulSets[""] = &appsv1.StatefulSetList{ListMeta: rv}
+	reader.daemonSets[""] = &appsv1.DaemonSetList{ListMeta: rv}
+	reader.replicaSets[""] = &appsv1.ReplicaSetList{ListMeta: rv}
+	reader.jobs[""] = &batchv1.JobList{ListMeta: rv}
+	reader.cronJobs[""] = &batchv1.CronJobList{ListMeta: rv}
+	metric := reader.metrics["apps"].Items[0]
+	metric.Namespace = ""
+	reader.metrics[""] = &metricsv1beta1.PodMetricsList{ListMeta: rv, Items: []metricsv1beta1.PodMetrics{metric}}
+	_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now()), Header: SampleHeader{IntervalSeconds: 60}}).Collect(context.Background(), []string{"*"})
+	require.ErrorContains(t, err, "nonempty namespace")
 }
 
 func TestCollectorDoesNotMutateSharedNamespaceScope(t *testing.T) {

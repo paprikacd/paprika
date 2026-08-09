@@ -271,10 +271,10 @@ func (r *Reader) ListPodMetrics(ctx context.Context, namespace string, options m
 
 func namespacedPageIdentity(metadata *metav1.ObjectMeta, namespace string) (pageIdentity, error) {
 	objectNamespace := metadata.Namespace
-	if objectNamespace == "" {
+	if objectNamespace == "" && namespace != "" {
 		objectNamespace = namespace
 	}
-	if objectNamespace != namespace || metadata.Name == "" {
+	if objectNamespace == "" || (namespace != "" && objectNamespace != namespace) || metadata.Name == "" {
 		return pageIdentity{}, fmt.Errorf("object identity is outside namespace %q or has empty name", namespace)
 	}
 	return pageIdentity{key: objectNamespace + "\x00" + metadata.Name, uid: string(metadata.UID)}, nil
