@@ -3,6 +3,7 @@ package vkeprofile
 import (
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
@@ -70,10 +71,11 @@ func ProjectFit(inventory Inventory, decisions []Decision, policy Policy, opts F
 	return result
 }
 
-//nolint:cyclop,gocritic // Node and option validation is a fail-closed trust boundary with independent reasons.
+//nolint:cyclop,gocritic,gocyclo // Node and option validation is a fail-closed trust boundary with independent reasons.
 func prepareFitNodes(observations []NodeObservation, opts FitOptions) (map[string]NodeObservation, []string, []string) {
 	nodes := make(map[string]NodeObservation, len(observations))
 	reasons := []string{}
+	searchNodeCount := 0
 	for _, node := range observations {
 		if node.Name == "" {
 			reasons = fitAppendReason(reasons, "invalid_node_identity")
@@ -84,6 +86,9 @@ func prepareFitNodes(observations []NodeObservation, opts FitOptions) (map[strin
 			continue
 		}
 		nodes[node.Name] = node
+		if node.Pool == opts.SearchPool {
+			searchNodeCount++
+		}
 		if node.Pool != opts.CorePool && node.Pool != opts.SearchPool {
 			reasons = fitAppendReason(reasons, "unknown_node_pool:"+node.Pool)
 		}
@@ -93,6 +98,9 @@ func prepareFitNodes(observations []NodeObservation, opts FitOptions) (map[strin
 		if !fitCompletePositive(node.Allocatable) {
 			reasons = fitAppendReason(reasons, "invalid_node_allocatable:"+node.Name)
 		}
+	}
+	if searchNodeCount != 1 {
+		reasons = fitAppendReason(reasons, "invalid_search_node_count:"+strconv.Itoa(searchNodeCount))
 	}
 
 	coreNames := slices.Clone(opts.CandidateCoreNodes)
@@ -115,17 +123,29 @@ func prepareFitNodes(observations []NodeObservation, opts FitOptions) (map[strin
 	return nodes, coreNames, fitUniqueSorted(reasons)
 }
 
-//nolint:gocritic // By-value iteration preserves the immutable projection inputs while building independent indexes.
+//nolint:cyclop,gocritic // By-value iteration preserves immutable inputs while structural and exact-key gates remain together.
 func prepareFitProjections(controllers []InventoryController, decisions []Decision, policy Policy) ([]fitProjection, []string) {
 	declarations := make(map[PolicyKey]struct{})
+	workloads := make(map[WorkloadRef]struct{}, len(controllers))
+	reasons := []string{}
 	for _, controller := range controllers {
-		for _, container := range controller.Containers {
-			declarations[policyKeyFor(controller.Workload, container)] = struct{}{}
+		if _, duplicate := workloads[controller.Workload]; duplicate {
+			reasons = fitAppendReason(reasons, "duplicate_controller_workload:"+fitWorkloadText(controller.Workload))
 		}
+		workloads[controller.Workload] = struct{}{}
+		for _, container := range controller.Containers {
+			key := policyKeyFor(controller.Workload, container)
+			if _, duplicate := declarations[key]; duplicate {
+				reasons = fitAppendReason(reasons, "duplicate_declared_key:"+fitPolicyKeyText(key))
+			}
+			declarations[key] = struct{}{}
+		}
+	}
+	if len(reasons) != 0 {
+		return nil, fitUniqueSorted(reasons)
 	}
 
 	decisionByKey := make(map[PolicyKey]Decision, len(decisions))
-	reasons := []string{}
 	for _, decision := range decisions {
 		if _, duplicate := decisionByKey[decision.Key]; duplicate {
 			reasons = fitAppendReason(reasons, "duplicate_decision_key:"+fitPolicyKeyText(decision.Key))
@@ -201,7 +221,10 @@ func prepareFitProjection(controller InventoryController, decisions map[PolicyKe
 				reasons = fitAppendReason(reasons, "inconsistent_placement_class:"+workload)
 				projection.valid = false
 			}
-			if entry.ShortLivedFitConcurrency != nil {
+			if shortLived && entry.ShortLivedFitConcurrency == nil {
+				reasons = fitAppendReason(reasons, "missing_short_lived_fit_concurrency:"+workload)
+				projection.valid = false
+			} else if entry.ShortLivedFitConcurrency != nil {
 				if concurrency == nil {
 					value := *entry.ShortLivedFitConcurrency
 					concurrency = &value

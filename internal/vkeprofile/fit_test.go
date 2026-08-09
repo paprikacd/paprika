@@ -337,6 +337,125 @@ func TestFitDecisionKeysJoinExactlyToDeclarations(t *testing.T) {
 	}
 }
 
+func TestFitRejectsDuplicateDeclaredContainerKeyBeforeDecisionJoin(t *testing.T) {
+	t.Parallel()
+	controller := fitController("Deployment", "app", 1, "core_only", false,
+		fitContainer("app", "regular", 100, 100),
+		fitContainer("app", "regular", 200, 200),
+	)
+	inventory := fitInventory(controller)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	policy.Entries = policy.Entries[:1]
+	decisions = decisions[:1]
+
+	got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+	require.Equal(t, "blocked", got.Status)
+	require.Contains(t, got.BlockedReasons, "duplicate_declared_key:apps/Deployment/app/app/regular")
+}
+
+func TestFitRequiresMatchingShortLivedConcurrencyOnEveryContainer(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		kind   string
+		mutate func([]PolicyEntry)
+		want   string
+	}{
+		{
+			name: "Job sibling omits concurrency", kind: "Job",
+			mutate: func(entries []PolicyEntry) {
+				concurrency := int32(2)
+				entries[0].ShortLivedFitConcurrency = &concurrency
+				entries[1].ShortLivedFitConcurrency = nil
+			},
+			want: "missing_short_lived_fit_concurrency:apps/Job/worker",
+		},
+		{
+			name: "CronJob siblings disagree", kind: "CronJob",
+			mutate: func(entries []PolicyEntry) {
+				left, right := int32(2), int32(3)
+				entries[0].ShortLivedFitConcurrency = &left
+				entries[1].ShortLivedFitConcurrency = &right
+			},
+			want: "inconsistent_short_lived_fit_concurrency:apps/CronJob/worker",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			controller := fitController(tt.kind, "worker", 0, "core_only", false,
+				fitContainer("main", "regular", 100, 200),
+				fitContainer("sidecar", "regular", 50, 50),
+			)
+			controller.ShortLived = true
+			inventory := fitInventory(controller)
+			policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+			for index := range policy.Entries {
+				policy.Entries[index].ShortLived = true
+			}
+			tt.mutate(policy.Entries)
+
+			got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+			require.Equal(t, "blocked", got.Status)
+			require.Contains(t, got.BlockedReasons, tt.want)
+		})
+	}
+}
+
+func TestFitRejectsDuplicateControllerWorkloadIdentity(t *testing.T) {
+	t.Parallel()
+	left := fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 100, 100))
+	right := fitController("Deployment", "app", 1, "core_only", false, fitContainer("sidecar", "regular", 50, 50))
+	inventory := fitInventory(left, right)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+
+	got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+	require.Equal(t, "blocked", got.Status)
+	require.Contains(t, got.BlockedReasons, "duplicate_controller_workload:apps/Deployment/app")
+	validated := cloneFitResult(got)
+	require.NoError(t, validateAndSortFit(&validated), "structural rejection must not emit duplicate placements")
+}
+
+func TestFitRequiresExactlyOneObservedSearchNode(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		mutate func(*Inventory)
+		want   string
+	}{
+		{
+			name: "zero search nodes",
+			mutate: func(inventory *Inventory) {
+				inventory.Nodes = inventory.Nodes[:3]
+			},
+			want: "invalid_search_node_count:0",
+		},
+		{
+			name: "multiple search nodes",
+			mutate: func(inventory *Inventory) {
+				inventory.Nodes = append(inventory.Nodes, fitNode("search-b", "search", 500, 500))
+			},
+			want: "invalid_search_node_count:2",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			inventory := fitInventory(fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 100, 100)))
+			tt.mutate(&inventory)
+			policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+
+			got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+			require.Equal(t, "blocked", got.Status)
+			require.Contains(t, got.BlockedReasons, tt.want)
+		})
+	}
+}
+
 func fitInventory(controllers ...InventoryController) Inventory {
 	return Inventory{
 		Controllers: controllers,
