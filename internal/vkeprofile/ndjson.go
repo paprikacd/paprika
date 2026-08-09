@@ -1,18 +1,31 @@
 package vkeprofile
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
 
-const DefaultMaxSampleFileBytes int64 = 256 << 20
+const (
+	DefaultMaxSampleFileBytes   int64 = 256 << 20
+	DefaultMaxSampleRecordBytes int64 = 8 << 20
+	DefaultMaxSamplesPerFile          = 1_000_000
+)
+
+type sampleReadLimits struct {
+	maxFileBytes   int64
+	maxRecordBytes int64
+	maxSamples     int
+}
 
 var allowedTopologyKeys = map[string]struct{}{
 	"kubernetes.io/hostname":        {},
@@ -21,65 +34,71 @@ var allowedTopologyKeys = map[string]struct{}{
 }
 
 type Writer struct {
-	file     *os.File
-	maxBytes int64
-	size     int64
+	mu             sync.Mutex
+	file           *os.File
+	fd             int
+	maxBytes       int64
+	maxRecordBytes int64
 }
 
 func OpenWriter(path string, maxBytes int64) (*Writer, error) {
+	return openWriterWithRecordLimit(path, maxBytes, DefaultMaxSampleRecordBytes)
+}
+
+func openWriterWithRecordLimit(path string, maxBytes, maxRecordBytes int64) (*Writer, error) {
 	if maxBytes <= 0 {
 		return nil, errors.New("maximum file size must be positive")
 	}
+	if maxRecordBytes <= 0 {
+		return nil, errors.New("maximum record size must be positive")
+	}
 
-	fd, err := unix.Open(path, unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0o600)
+	file, fd, err := openPrivateRegularFile(
+		path,
+		unix.O_RDWR|unix.O_APPEND|unix.O_CREAT|unix.O_CLOEXEC|unix.O_NOFOLLOW,
+		0o600,
+		"sample destination",
+	)
 	if err != nil {
-		return nil, fmt.Errorf("open sample file: %w", err)
-	}
-	file := os.NewFile(uintptr(fd), path) //nolint:gosec // unix.Open returned a valid non-negative descriptor.
-	if file == nil {
-		if closeErr := unix.Close(fd); closeErr != nil {
-			return nil, fmt.Errorf("open sample file: invalid descriptor; close descriptor: %w", closeErr)
-		}
-		return nil, errors.New("open sample file: invalid descriptor")
-	}
-	fail := func(err error) (*Writer, error) {
-		if closeErr := file.Close(); closeErr != nil {
-			return nil, errors.Join(err, fmt.Errorf("close rejected sample file: %w", closeErr))
-		}
 		return nil, err
 	}
 
-	size, err := validateWriterDestination(file, fd, maxBytes)
+	err = withFileLock(fd, unix.LOCK_SH, func() error {
+		return validateWriterDestination(file, fd, maxBytes)
+	})
 	if err != nil {
-		return fail(err)
+		return nil, closeFileAfterError(file, err)
 	}
 
-	return &Writer{file: file, maxBytes: maxBytes, size: size}, nil
+	return &Writer{file: file, fd: fd, maxBytes: maxBytes, maxRecordBytes: maxRecordBytes}, nil
 }
 
-func validateWriterDestination(file *os.File, fd int, maxBytes int64) (int64, error) {
-	var stat unix.Stat_t
-	if err := unix.Fstat(fd, &stat); err != nil {
-		return 0, fmt.Errorf("inspect sample file: %w", err)
-	}
-	if stat.Mode&unix.S_IFMT != unix.S_IFREG {
-		return 0, errors.New("sample destination is not a regular file")
-	}
-	if os.FileMode(stat.Mode).Perm()&0o077 != 0 {
-		return 0, fmt.Errorf("sample file permissions %#o expose group or other access", os.FileMode(stat.Mode).Perm())
+func validateWriterDestination(file *os.File, fd int, maxBytes int64) error {
+	stat, err := privateRegularFileStat(fd, "sample destination")
+	if err != nil {
+		return err
 	}
 	if stat.Size > maxBytes {
-		return 0, fmt.Errorf("sample file size %d exceeds limit %d", stat.Size, maxBytes)
+		return fmt.Errorf("sample file size %d exceeds limit %d", stat.Size, maxBytes)
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return fmt.Errorf("seek sample file: %w", err)
 	}
 	if _, err := readSamplesFrom(file, stat.Size, maxBytes); err != nil {
-		return 0, fmt.Errorf("validate existing sample file: %w", err)
+		return fmt.Errorf("validate existing sample file: %w", err)
 	}
-	return stat.Size, nil
+	return nil
 }
 
 //nolint:gocritic // Passing Sample by value keeps the append API immutable for callers.
 func (w *Writer) WriteSample(sample Sample) error {
-	if w == nil || w.file == nil {
+	if w == nil {
+		return errors.New("sample writer is closed")
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	if w.file == nil {
 		return errors.New("sample writer is closed")
 	}
 	if err := validateSample(sample); err != nil {
@@ -91,27 +110,46 @@ func (w *Writer) WriteSample(sample Sample) error {
 		return fmt.Errorf("encode sample: %w", err)
 	}
 	line = append(line, '\n')
-	if int64(len(line)) > w.maxBytes-w.size {
-		return fmt.Errorf("sample line would exceed file limit %d", w.maxBytes)
+	if int64(len(line)) > w.maxRecordBytes {
+		return fmt.Errorf("sample record byte limit %d exceeded", w.maxRecordBytes)
 	}
+	return w.appendLine(line)
+}
 
-	written, err := w.file.Write(line)
-	w.size += int64(written)
-	if err != nil {
-		return fmt.Errorf("append sample: %w", err)
-	}
-	if written != len(line) {
-		return io.ErrShortWrite
-	}
-	return nil
+func (w *Writer) appendLine(line []byte) error {
+	return withFileLock(w.fd, unix.LOCK_EX, func() error {
+		stat, err := privateRegularFileStat(w.fd, "sample destination")
+		if err != nil {
+			return err
+		}
+		if stat.Size > w.maxBytes || int64(len(line)) > w.maxBytes-stat.Size {
+			return fmt.Errorf("sample line would exceed file limit %d", w.maxBytes)
+		}
+
+		written, err := w.file.Write(line)
+		if err != nil {
+			return fmt.Errorf("append sample: %w", err)
+		}
+		if written != len(line) {
+			return io.ErrShortWrite
+		}
+		return nil
+	})
 }
 
 func (w *Writer) Close() error {
-	if w == nil || w.file == nil {
+	if w == nil {
+		return nil
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	if w.file == nil {
 		return nil
 	}
 	err := w.file.Close()
 	w.file = nil
+	w.fd = -1
 	if err != nil {
 		return fmt.Errorf("close sample file: %w", err)
 	}
@@ -123,67 +161,174 @@ func ReadSamples(path string) ([]Sample, error) {
 }
 
 func readSamples(path string, maxBytes int64) ([]Sample, error) {
-	if maxBytes <= 0 {
-		return nil, errors.New("maximum file size must be positive")
-	}
-	file, err := os.Open(path) //nolint:gosec // The caller explicitly selects the local sample file.
-	if err != nil {
-		return nil, fmt.Errorf("open sample file: %w", err)
-	}
-	defer func() { _ = file.Close() }() //nolint:errcheck // A read-only close error cannot affect decoded data.
+	return readSamplesWithLimits(path, sampleReadLimits{
+		maxFileBytes:   maxBytes,
+		maxRecordBytes: DefaultMaxSampleRecordBytes,
+		maxSamples:     DefaultMaxSamplesPerFile,
+	})
+}
 
-	info, err := file.Stat()
+func readSamplesWithLimits(path string, limits sampleReadLimits) ([]Sample, error) {
+	if err := validateReadLimits(limits); err != nil {
+		return nil, err
+	}
+	file, fd, err := openPrivateRegularFile(
+		path,
+		unix.O_RDONLY|unix.O_CLOEXEC|unix.O_NOFOLLOW,
+		0,
+		"sample source",
+	)
 	if err != nil {
-		return nil, fmt.Errorf("inspect sample file: %w", err)
+		return nil, err
 	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.New("sample source is not a regular file")
+
+	var samples []Sample
+	readErr := withFileLock(fd, unix.LOCK_SH, func() error {
+		stat, err := privateRegularFileStat(fd, "sample source")
+		if err != nil {
+			return err
+		}
+		if _, seekErr := file.Seek(0, io.SeekStart); seekErr != nil {
+			return fmt.Errorf("seek sample file: %w", seekErr)
+		}
+		samples, err = readSamplesFromWithLimits(file, stat.Size, limits)
+		return err
+	})
+	return closeSampleRead(file, samples, readErr)
+}
+
+func closeSampleRead(file *os.File, samples []Sample, readErr error) ([]Sample, error) {
+	closeErr := file.Close()
+	if readErr != nil {
+		if closeErr != nil {
+			return nil, errors.Join(readErr, fmt.Errorf("close sample file: %w", closeErr))
+		}
+		return nil, readErr
 	}
-	return readSamplesFrom(file, info.Size(), maxBytes)
+	if closeErr != nil {
+		return nil, fmt.Errorf("close sample file: %w", closeErr)
+	}
+	return samples, nil
 }
 
 func readSamplesFrom(reader io.Reader, size, maxBytes int64) ([]Sample, error) {
-	if size > maxBytes {
-		return nil, fmt.Errorf("sample file size %d exceeds limit %d", size, maxBytes)
-	}
-	contents, err := io.ReadAll(io.LimitReader(reader, maxBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("read sample file: %w", err)
-	}
-	if int64(len(contents)) > maxBytes {
-		return nil, fmt.Errorf("sample file exceeds limit %d", maxBytes)
-	}
-	if len(contents) == 0 {
-		return nil, nil
-	}
-	if contents[len(contents)-1] != '\n' {
-		return nil, errors.New("sample file has a trailing partial line")
-	}
-	return decodeSampleLines(contents)
+	return readSamplesFromWithLimits(reader, size, sampleReadLimits{
+		maxFileBytes:   maxBytes,
+		maxRecordBytes: DefaultMaxSampleRecordBytes,
+		maxSamples:     DefaultMaxSamplesPerFile,
+	})
 }
 
-func decodeSampleLines(contents []byte) ([]Sample, error) {
-	lines := bytes.Split(contents[:len(contents)-1], []byte{'\n'})
-	samples := make([]Sample, 0, len(lines))
-	for index, line := range lines {
-		if len(line) == 0 {
-			return nil, fmt.Errorf("sample line %d is empty", index+1)
+func readSamplesFromWithLimits(reader io.Reader, size int64, limits sampleReadLimits) ([]Sample, error) {
+	if err := validateReadLimits(limits); err != nil {
+		return nil, err
+	}
+	if size > limits.maxFileBytes {
+		return nil, fmt.Errorf("sample file size %d exceeds limit %d", size, limits.maxFileBytes)
+	}
+	limited := &io.LimitedReader{R: reader, N: limits.maxFileBytes}
+	samples, err := decodeSampleStream(limited, limits)
+	if err != nil {
+		return nil, err
+	}
+	if err := rejectDataBeyondLimit(reader, limited.N, limits.maxFileBytes); err != nil {
+		return nil, err
+	}
+	return samples, nil
+}
+
+func validateReadLimits(limits sampleReadLimits) error {
+	if limits.maxFileBytes <= 0 {
+		return errors.New("maximum file size must be positive")
+	}
+	if limits.maxRecordBytes <= 0 {
+		return errors.New("maximum record size must be positive")
+	}
+	if limits.maxSamples <= 0 {
+		return errors.New("maximum sample count must be positive")
+	}
+	return nil
+}
+
+func decodeSampleStream(reader io.Reader, limits sampleReadLimits) ([]Sample, error) {
+	buffered := bufio.NewReader(reader)
+	samples := make([]Sample, 0)
+	for {
+		record, err := readBoundedRecord(buffered, limits.maxRecordBytes)
+		if errors.Is(err, io.EOF) {
+			return samples, nil
 		}
-		var sample Sample
-		decoder := json.NewDecoder(bytes.NewReader(line))
-		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&sample); err != nil {
-			return nil, fmt.Errorf("decode sample line %d: %w", index+1, err)
+		if err != nil {
+			return nil, err
 		}
-		if err := ensureJSONEOF(decoder); err != nil {
-			return nil, fmt.Errorf("decode sample line %d: %w", index+1, err)
+		if len(samples) >= limits.maxSamples {
+			return nil, fmt.Errorf("sample count limit %d exceeded", limits.maxSamples)
 		}
-		if err := validateSample(sample); err != nil {
-			return nil, fmt.Errorf("validate sample line %d: %w", index+1, err)
+		sample, err := decodeSampleRecord(record, len(samples)+1)
+		if err != nil {
+			return nil, err
 		}
 		samples = append(samples, sample)
 	}
-	return samples, nil
+}
+
+func readBoundedRecord(reader *bufio.Reader, maxRecordBytes int64) ([]byte, error) {
+	var record []byte
+	for {
+		fragment, err := reader.ReadSlice('\n')
+		if int64(len(fragment)) > maxRecordBytes || int64(len(record)) > maxRecordBytes-int64(len(fragment)) {
+			return nil, fmt.Errorf("sample record byte limit %d exceeded", maxRecordBytes)
+		}
+		record = append(record, fragment...)
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue
+		}
+		if errors.Is(err, io.EOF) {
+			if len(record) == 0 {
+				return nil, io.EOF
+			}
+			return nil, errors.New("sample file has a trailing partial line")
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read sample record: %w", err)
+		}
+		return record, nil
+	}
+}
+
+func decodeSampleRecord(record []byte, lineNumber int) (Sample, error) {
+	line := record[:len(record)-1]
+	if len(line) == 0 {
+		return Sample{}, fmt.Errorf("sample line %d is empty", lineNumber)
+	}
+	var sample Sample
+	decoder := json.NewDecoder(bytes.NewReader(line))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&sample); err != nil {
+		return Sample{}, fmt.Errorf("decode sample line %d: %w", lineNumber, err)
+	}
+	if err := ensureJSONEOF(decoder); err != nil {
+		return Sample{}, fmt.Errorf("decode sample line %d: %w", lineNumber, err)
+	}
+	if err := validateSample(sample); err != nil {
+		return Sample{}, fmt.Errorf("validate sample line %d: %w", lineNumber, err)
+	}
+	return sample, nil
+}
+
+func rejectDataBeyondLimit(reader io.Reader, remaining, maxBytes int64) error {
+	if remaining != 0 {
+		return nil
+	}
+	var probe [1]byte
+	read, err := reader.Read(probe[:])
+	if read > 0 {
+		return fmt.Errorf("sample file exceeds limit %d", maxBytes)
+	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		return fmt.Errorf("probe sample file limit: %w", err)
+	}
+	return nil
 }
 
 func ensureJSONEOF(decoder *json.Decoder) error {
@@ -195,6 +340,58 @@ func ensureJSONEOF(decoder *json.Decoder) error {
 		return fmt.Errorf("decode trailing JSON value: %w", err)
 	}
 	return nil
+}
+
+func privateRegularFileStat(fd int, description string) (unix.Stat_t, error) {
+	var stat unix.Stat_t
+	if err := unix.Fstat(fd, &stat); err != nil {
+		return unix.Stat_t{}, fmt.Errorf("inspect %s: %w", description, err)
+	}
+	if stat.Mode&unix.S_IFMT != unix.S_IFREG {
+		return unix.Stat_t{}, fmt.Errorf("%s is not a regular file", description)
+	}
+	permissions := os.FileMode(stat.Mode).Perm()
+	if permissions&0o077 != 0 {
+		return unix.Stat_t{}, fmt.Errorf("%s permissions %#o expose group or other access", description, permissions)
+	}
+	return stat, nil
+}
+
+func openPrivateRegularFile(path string, flags int, mode uint32, description string) (*os.File, int, error) {
+	fd, err := unix.Open(path, flags, mode)
+	if err != nil {
+		return nil, -1, fmt.Errorf("open sample file: %w", err)
+	}
+	file := os.NewFile(uintptr(fd), path) //nolint:gosec // unix.Open returned a valid non-negative descriptor.
+	if file == nil {
+		if closeErr := unix.Close(fd); closeErr != nil {
+			return nil, -1, fmt.Errorf("open sample file: invalid descriptor; close descriptor: %w", closeErr)
+		}
+		return nil, -1, errors.New("open sample file: invalid descriptor")
+	}
+	if _, err := privateRegularFileStat(fd, description); err != nil {
+		return nil, -1, closeFileAfterError(file, err)
+	}
+	return file, fd, nil
+}
+
+func withFileLock(fd, operation int, action func() error) (returnErr error) {
+	if err := unix.Flock(fd, operation); err != nil {
+		return fmt.Errorf("lock sample file: %w", err)
+	}
+	defer func() {
+		if err := unix.Flock(fd, unix.LOCK_UN); err != nil {
+			returnErr = errors.Join(returnErr, fmt.Errorf("unlock sample file: %w", err))
+		}
+	}()
+	return action()
+}
+
+func closeFileAfterError(file *os.File, cause error) error {
+	if err := file.Close(); err != nil {
+		return errors.Join(cause, fmt.Errorf("close rejected sample file: %w", err))
+	}
+	return cause
 }
 
 //nolint:gocritic // Validation accepts the same immutable value contract as WriteSample.
@@ -217,11 +414,49 @@ func validateSample(sample Sample) error {
 	if sample.CollectionDurationMillis < 0 {
 		return errors.New("collection_duration_millis must not be negative")
 	}
-	for _, node := range sample.Nodes {
+	if err := validateReplicaKeys(sample); err != nil {
+		return err
+	}
+	return validateNodeTopology(sample.Nodes)
+}
+
+//nolint:gocritic // Validation accepts the same immutable value contract as validateSample.
+func validateReplicaKeys(sample Sample) error {
+	for index, container := range sample.Containers {
+		if err := validateReplicaKey(container.ReplicaKey); err != nil {
+			return fmt.Errorf("container observation %d: %w", index+1, err)
+		}
+	}
+	for index, pod := range sample.PodSchedulerRequests {
+		if err := validateReplicaKey(pod.ReplicaKey); err != nil {
+			return fmt.Errorf("pod scheduler request %d: %w", index+1, err)
+		}
+	}
+	return nil
+}
+
+func validateNodeTopology(nodes []NodeObservation) error {
+	for _, node := range nodes {
 		for key := range node.Topology {
 			if _, ok := allowedTopologyKeys[key]; !ok {
 				return fmt.Errorf("node %q has non-allowlisted topology key %q", node.Name, key)
 			}
+		}
+	}
+	return nil
+}
+
+func validateReplicaKey(value string) error {
+	const (
+		prefix    = "sha256:"
+		hexLength = 64
+	)
+	if len(value) != len(prefix)+hexLength || !strings.HasPrefix(value, prefix) {
+		return errors.New("replica_key must match sha256:<64 lowercase hexadecimal characters>")
+	}
+	for _, character := range value[len(prefix):] {
+		if (character < '0' || character > '9') && (character < 'a' || character > 'f') {
+			return errors.New("replica_key must match sha256:<64 lowercase hexadecimal characters>")
 		}
 	}
 	return nil

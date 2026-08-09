@@ -53,7 +53,7 @@ type SchedulingProjection struct {
 //nolint:tagliatelle // The versioned NDJSON contract intentionally uses snake_case.
 type ContainerObservation struct {
 	Workload       WorkloadRef `json:"workload"`
-	ReplicaKey     string      `json:"replica_key"`
+	ReplicaKey     string      `json:"replica_key"` // sha256:<64 lowercase hexadecimal characters>
 	ContainerName  string      `json:"container_name"`
 	ContainerType  string      `json:"container_type"`
 	TemplateDigest string      `json:"template_digest"`
@@ -70,7 +70,7 @@ type ContainerObservation struct {
 //nolint:tagliatelle // The versioned NDJSON contract intentionally uses snake_case.
 type PodSchedulerRequest struct {
 	Namespace  string      `json:"namespace"`
-	ReplicaKey string      `json:"replica_key"`
+	ReplicaKey string      `json:"replica_key"` // sha256:<64 lowercase hexadecimal characters>
 	Workload   WorkloadRef `json:"workload"`
 	Effective  Quantity    `json:"effective"`
 }
