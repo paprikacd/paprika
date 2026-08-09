@@ -158,6 +158,8 @@ func TestSizingClassFloorsAndStatefulRetention(t *testing.T) {
 	decision := Recommend(analysis, policy)
 	require.Contains(t, decision.CPU.BlockedReasons, ReasonMissingCurrentCPURequest)
 	require.Contains(t, decision.Memory.BlockedReasons, ReasonMissingCurrentMemoryRequest)
+	require.False(t, decision.CPU.RequiresNewCohort)
+	require.False(t, decision.Memory.RequiresNewCohort)
 	require.Nil(t, decision.CPU.ProposedRequestMilliCPU)
 	require.Nil(t, decision.Memory.ProposedRequestBytes)
 }
@@ -190,12 +192,18 @@ func TestSizingCoverageGatesCPUAndMemoryIndependently(t *testing.T) {
 				require.Equal(t, []string{ReasonInsufficientCPUCoverage}, decision.CPU.BlockedReasons)
 				require.Equal(t, int64(25), decision.CPU.ClassFloorMilliCPU)
 				require.Nil(t, decision.CPU.ProposedRequestMilliCPU)
+				require.True(t, decision.CPU.RequiresNewCohort)
+			} else {
+				require.False(t, decision.CPU.RequiresNewCohort)
 			}
 			if test.memoryBlocked {
 				require.Equal(t, []string{ReasonInsufficientMemoryCoverage}, decision.Memory.BlockedReasons)
 				require.Equal(t, int64(64*sizingMiB), decision.Memory.ClassFloorBytes)
 				require.Nil(t, decision.Memory.ProposedRequestBytes)
+				require.True(t, decision.Memory.RequiresNewCohort)
 				require.NotNil(t, decision.CPU.ProposedRequestMilliCPU)
+			} else {
+				require.False(t, decision.Memory.RequiresNewCohort)
 			}
 		})
 	}
@@ -228,6 +236,8 @@ func TestSizingRequiresExactInclusiveUTC24HourCohort(t *testing.T) {
 			require.Equal(t, []string{ReasonIncomplete24HourCohort}, decision.Memory.BlockedReasons)
 			require.Nil(t, decision.CPU.ProposedRequestMilliCPU)
 			require.Nil(t, decision.Memory.ProposedRequestBytes)
+			require.True(t, decision.CPU.RequiresNewCohort)
+			require.True(t, decision.Memory.RequiresNewCohort)
 		})
 	}
 }
@@ -257,6 +267,8 @@ func TestSizingShortLivedAndPolicyMismatchBlockBothResources(t *testing.T) {
 			require.Nil(t, decision.CPU.ProposedLimitMilliCPU)
 			require.Nil(t, decision.Memory.ProposedRequestBytes)
 			require.Nil(t, decision.Memory.ProposedLimitBytes)
+			require.False(t, decision.CPU.RequiresNewCohort)
+			require.False(t, decision.Memory.RequiresNewCohort)
 		})
 	}
 }
@@ -374,6 +386,7 @@ func TestSizingUnchangedCPURetainsExactValuesOrBlocks(t *testing.T) {
 	analysis.CurrentLimits.MilliCPU = nil
 	decision = Recommend(analysis, policy)
 	require.Equal(t, []string{ReasonMissingCurrentCPULimit, ReasonMissingCurrentCPURequest}, decision.CPU.BlockedReasons)
+	require.False(t, decision.CPU.RequiresNewCohort)
 	require.Nil(t, decision.CPU.ProposedRequestMilliCPU)
 	require.Nil(t, decision.CPU.ProposedLimitMilliCPU)
 }
@@ -413,6 +426,7 @@ func TestSizingMemoryLimitPolicies(t *testing.T) {
 		policy.MemoryLimitExceptionReason = "reviewed vendor ceiling"
 		decision := Recommend(analysis, policy)
 		require.Equal(t, []string{ReasonMemoryLimitBelowRequired}, decision.Memory.BlockedReasons)
+		require.False(t, decision.Memory.RequiresNewCohort)
 		require.Nil(t, decision.Memory.ProposedRequestBytes)
 		require.Nil(t, decision.Memory.ProposedLimitBytes)
 	})
@@ -431,6 +445,7 @@ func TestSizingMemoryLimitPolicies(t *testing.T) {
 		analysis.CurrentLimits.MemoryBytes = nil
 		decision = Recommend(analysis, policy)
 		require.Equal(t, []string{ReasonMissingCurrentMemoryLimit}, decision.Memory.BlockedReasons)
+		require.False(t, decision.Memory.RequiresNewCohort)
 		require.Nil(t, decision.Memory.ProposedRequestBytes)
 
 		limit = 64 * sizingMiB
@@ -438,27 +453,52 @@ func TestSizingMemoryLimitPolicies(t *testing.T) {
 		analysis.PeakMemoryBytes = 65 * sizingMiB
 		decision = Recommend(analysis, policy)
 		require.Equal(t, []string{ReasonMemoryLimitBelowRequired}, decision.Memory.BlockedReasons)
+		require.False(t, decision.Memory.RequiresNewCohort)
 		require.Nil(t, decision.Memory.ProposedLimitBytes)
 	})
 }
 
-func TestSizingInvalidAndOverflowEvidenceFailsClosed(t *testing.T) {
+func TestSizingInvalidAndOverflowEvidenceBlocksOnlyItsDimension(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name   string
-		mutate func(*ContainerAnalysis, *PolicyEntry)
+		name                 string
+		mutate               func(*ContainerAnalysis, *PolicyEntry)
+		cpuBlocked           bool
+		memoryBlocked        bool
+		cpuRequiresCohort    bool
+		memoryRequiresCohort bool
 	}{
-		{name: "negative CPU percentile", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.P95MilliCPU = -1 }},
-		{name: "negative memory peak", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.PeakMemoryBytes = -1 }},
-		{name: "negative current explicit zero boundary", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.CurrentRequests.MilliCPU = sizingInt64(-1) }},
-		{name: "CPU safety factor overflow", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.P95MilliCPU = math.MaxInt64 }},
-		{name: "memory safety factor overflow", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.P99MemoryBytes = math.MaxInt64 }},
-		{name: "memory rounding overflow", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.PeakMemoryBytes = math.MaxInt64 }},
+		{name: "negative CPU percentile", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.P95MilliCPU = -1 }, cpuBlocked: true, cpuRequiresCohort: true},
+		{name: "negative CPU valid slots", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.CPUValidSlots = -1 }, cpuBlocked: true, cpuRequiresCohort: true},
+		{name: "uncensored CPU exceeds valid slots", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) {
+			analysis.CPUUncensoredSlots = analysis.CPUValidSlots + 1
+		}, cpuBlocked: true, cpuRequiresCohort: true},
+		{name: "negative memory peak", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.PeakMemoryBytes = -1 }, memoryBlocked: true, memoryRequiresCohort: true},
+		{name: "negative memory valid slots", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.MemoryValidSlots = -1 }, memoryBlocked: true, memoryRequiresCohort: true},
+		{name: "negative current CPU request", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.CurrentRequests.MilliCPU = sizingInt64(-1) }, cpuBlocked: true},
+		{name: "negative current CPU limit", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.CurrentLimits.MilliCPU = sizingInt64(-1) }, cpuBlocked: true},
+		{name: "negative current memory request", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) {
+			analysis.CurrentRequests.MemoryBytes = sizingInt64(-1)
+		}, memoryBlocked: true},
+		{name: "negative current memory limit", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) {
+			analysis.CurrentLimits.MemoryBytes = sizingInt64(-1)
+		}, memoryBlocked: true},
+		{name: "CPU safety factor overflow", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.P95MilliCPU = math.MaxInt64 }, cpuBlocked: true, cpuRequiresCohort: true},
+		{name: "memory safety factor overflow", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.P99MemoryBytes = math.MaxInt64 }, memoryBlocked: true, memoryRequiresCohort: true},
+		{name: "memory rounding overflow", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.PeakMemoryBytes = math.MaxInt64 }, memoryBlocked: true, memoryRequiresCohort: true},
+		{name: "invalid CPU policy", mutate: func(_ *ContainerAnalysis, policy *PolicyEntry) { policy.CPULimitPolicy = "invalid" }, cpuBlocked: true},
+		{name: "invalid memory policy", mutate: func(_ *ContainerAnalysis, policy *PolicyEntry) { policy.MemoryLimitPolicy = "invalid" }, memoryBlocked: true},
+		{name: "missing memory exception", mutate: func(_ *ContainerAnalysis, policy *PolicyEntry) { policy.MemoryLimitPolicy = "exception" }, memoryBlocked: true},
+		{name: "zero memory exception", mutate: func(_ *ContainerAnalysis, policy *PolicyEntry) {
+			policy.MemoryLimitPolicy = "exception"
+			policy.MemoryLimitExceptionBytes = sizingInt64(0)
+			policy.MemoryLimitExceptionReason = "reviewed ceiling"
+		}, memoryBlocked: true},
 		{name: "exception rounding overflow", mutate: func(_ *ContainerAnalysis, policy *PolicyEntry) {
 			policy.MemoryLimitPolicy = "exception"
 			policy.MemoryLimitExceptionBytes = sizingInt64(math.MaxInt64)
 			policy.MemoryLimitExceptionReason = "reviewed ceiling"
-		}},
+		}, memoryBlocked: true},
 	}
 	for _, test := range tests {
 		test := test
@@ -468,11 +508,52 @@ func TestSizingInvalidAndOverflowEvidenceFailsClosed(t *testing.T) {
 			policy := sizingPolicy()
 			test.mutate(&analysis, &policy)
 			decision := Recommend(analysis, policy)
-			require.NotEmpty(t, append(decision.CPU.BlockedReasons, decision.Memory.BlockedReasons...))
+			require.Equal(t, test.cpuBlocked, len(decision.CPU.BlockedReasons) != 0)
+			require.Equal(t, test.memoryBlocked, len(decision.Memory.BlockedReasons) != 0)
+			require.Equal(t, test.cpuRequiresCohort, decision.CPU.RequiresNewCohort)
+			require.Equal(t, test.memoryRequiresCohort, decision.Memory.RequiresNewCohort)
+			if test.cpuBlocked {
+				require.Nil(t, decision.CPU.ProposedRequestMilliCPU)
+				require.Nil(t, decision.CPU.ProposedLimitMilliCPU)
+			} else {
+				require.NotNil(t, decision.CPU.ProposedRequestMilliCPU)
+				require.NotNil(t, decision.CPU.ProposedLimitMilliCPU)
+			}
+			if test.memoryBlocked {
+				require.Nil(t, decision.Memory.ProposedRequestBytes)
+				require.Nil(t, decision.Memory.ProposedLimitBytes)
+			} else {
+				require.NotNil(t, decision.Memory.ProposedRequestBytes)
+				require.NotNil(t, decision.Memory.ProposedLimitBytes)
+			}
+		})
+	}
+}
+
+func TestSizingSharedInvalidStateBlocksBothWithCorrectCohortRequirement(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name              string
+		mutate            func(*ContainerAnalysis, *PolicyEntry)
+		requiresNewCohort bool
+	}{
+		{name: "invalid resource class", mutate: func(_ *ContainerAnalysis, policy *PolicyEntry) { policy.ResourceClass = "invalid" }},
+		{name: "negative restart delta", mutate: func(analysis *ContainerAnalysis, _ *PolicyEntry) { analysis.RestartDelta = -1 }, requiresNewCohort: true},
+	}
+	for _, test := range tests {
+		test := test
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			analysis := sizingAnalysis()
+			policy := sizingPolicy()
+			test.mutate(&analysis, &policy)
+			decision := Recommend(analysis, policy)
+			require.Equal(t, []string{ReasonInvalidSizingEvidence}, decision.CPU.BlockedReasons)
+			require.Equal(t, []string{ReasonInvalidSizingEvidence}, decision.Memory.BlockedReasons)
+			require.Equal(t, test.requiresNewCohort, decision.CPU.RequiresNewCohort)
+			require.Equal(t, test.requiresNewCohort, decision.Memory.RequiresNewCohort)
 			require.Nil(t, decision.CPU.ProposedRequestMilliCPU)
-			require.Nil(t, decision.CPU.ProposedLimitMilliCPU)
 			require.Nil(t, decision.Memory.ProposedRequestBytes)
-			require.Nil(t, decision.Memory.ProposedLimitBytes)
 		})
 	}
 }

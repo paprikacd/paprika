@@ -85,6 +85,7 @@ type MemoryDecision struct {
 	Confidence              RecommendationConfidence
 	BlockedReasons          []string
 	Warnings                []string
+	RequiresNewCohort       bool
 }
 
 type Decision struct {
@@ -100,44 +101,74 @@ type Decision struct {
 func Recommend(analysis ContainerAnalysis, policy PolicyEntry) Decision {
 	warnings := sizingWarnings(&analysis)
 	decision := newDecision(&analysis, warnings)
+	if blockSharedSizingFault(&decision, &analysis, &policy) {
+		return decision
+	}
+	evaluateCPUDecision(&decision.CPU, &analysis, &policy)
+	evaluateMemoryDecision(&decision.Memory, &analysis, &policy)
+	return decision
+}
 
-	if analysis.Key != policy.Key {
-		blockBoth(&decision, ReasonPolicyKeyMismatch)
-		return decision
-	}
-	if cpuFloor, memoryFloor, valid := resourceClassFloors(policy.ResourceClass); valid {
-		decision.CPU.ClassFloorMilliCPU = cpuFloor
-		decision.Memory.ClassFloorBytes = memoryFloor
-	}
-	if policy.ShortLived {
-		blockBoth(&decision, ReasonShortLivedWorkload)
-		return decision
-	}
-	if invalidSizingInput(&analysis, &policy) {
-		blockBoth(&decision, ReasonInvalidSizingEvidence)
-		return decision
-	}
-	if !complete24HourCohort(&analysis) {
-		blockBoth(&decision, ReasonIncomplete24HourCohort)
-		return decision
-	}
-
-	if analysis.CPUValidSlots < requiredEvidenceSlots {
-		blockCPU(&decision.CPU, ReasonInsufficientCPUCoverage)
+func evaluateCPUDecision(decision *CPUDecision, analysis *ContainerAnalysis, policy *PolicyEntry) {
+	if invalidCPUConfiguration(analysis, policy) {
+		blockCPU(decision, ReasonInvalidSizingEvidence)
+	} else if invalidCPUEvidence(analysis) {
+		blockCPU(decision, ReasonInvalidSizingEvidence)
+		decision.RequiresNewCohort = true
+	} else if analysis.CPUValidSlots < requiredEvidenceSlots {
+		blockCPU(decision, ReasonInsufficientCPUCoverage)
+		decision.RequiresNewCohort = true
 		if policy.CPULimitPolicy == "omit_after_reprofile" {
-			blockCPU(&decision.CPU, ReasonInsufficientUncensoredCPUCoverage)
-			decision.CPU.Action = ActionRemoveCPULimitThenReprofile
-			decision.CPU.RequiresNewCohort = true
+			blockCPU(decision, ReasonInsufficientUncensoredCPUCoverage)
+			decision.Action = ActionRemoveCPULimitThenReprofile
 		}
 	} else {
-		recommendCPU(&decision.CPU, &analysis, &policy)
+		recommendCPU(decision, analysis, policy)
 	}
-	if analysis.MemoryValidSlots < requiredEvidenceSlots {
-		blockMemory(&decision.Memory, ReasonInsufficientMemoryCoverage)
+}
+
+func evaluateMemoryDecision(decision *MemoryDecision, analysis *ContainerAnalysis, policy *PolicyEntry) {
+	_, memoryFloor, _ := resourceClassFloors(policy.ResourceClass)
+	if invalidMemoryConfiguration(analysis, policy) {
+		blockMemory(decision, ReasonInvalidSizingEvidence)
+	} else if invalidMemoryEvidence(analysis, policy, memoryFloor) {
+		blockMemory(decision, ReasonInvalidSizingEvidence)
+		decision.RequiresNewCohort = true
+	} else if analysis.MemoryValidSlots < requiredEvidenceSlots {
+		blockMemory(decision, ReasonInsufficientMemoryCoverage)
+		decision.RequiresNewCohort = true
 	} else {
-		recommendMemory(&decision.Memory, &analysis, &policy)
+		recommendMemory(decision, analysis, policy)
 	}
-	return decision
+}
+
+func blockSharedSizingFault(decision *Decision, analysis *ContainerAnalysis, policy *PolicyEntry) bool {
+	if analysis.Key != policy.Key {
+		blockBoth(decision, ReasonPolicyKeyMismatch)
+		return true
+	}
+	cpuFloor, memoryFloor, validClass := resourceClassFloors(policy.ResourceClass)
+	if !validClass {
+		blockBoth(decision, ReasonInvalidSizingEvidence)
+		return true
+	}
+	decision.CPU.ClassFloorMilliCPU = cpuFloor
+	decision.Memory.ClassFloorBytes = memoryFloor
+	if policy.ShortLived {
+		blockBoth(decision, ReasonShortLivedWorkload)
+		return true
+	}
+	if analysis.RestartDelta < 0 {
+		blockBoth(decision, ReasonInvalidSizingEvidence)
+		markBothForNewCohort(decision)
+		return true
+	}
+	if !complete24HourCohort(analysis) {
+		blockBoth(decision, ReasonIncomplete24HourCohort)
+		markBothForNewCohort(decision)
+		return true
+	}
+	return false
 }
 
 func newDecision(analysis *ContainerAnalysis, warnings []string) Decision {
@@ -171,67 +202,64 @@ func complete24HourCohort(analysis *ContainerAnalysis) bool {
 		analysis.WindowEnd.Sub(analysis.WindowStart) == 24*time.Hour
 }
 
-func invalidSizingInput(analysis *ContainerAnalysis, policy *PolicyEntry) bool {
-	return invalidSizingCounts(analysis) || invalidSizingQuantities(analysis) ||
-		invalidSizingPolicy(policy) || !sizingArithmeticValid(analysis, policy)
+func invalidCPUConfiguration(analysis *ContainerAnalysis, policy *PolicyEntry) bool {
+	return negativeQuantity(analysis.CurrentRequests.MilliCPU) || negativeQuantity(analysis.CurrentLimits.MilliCPU) ||
+		!oneOf(policy.CPULimitPolicy, "omit_after_reprofile", "bounded", "unchanged")
 }
 
-func invalidSizingCounts(analysis *ContainerAnalysis) bool {
-	if analysis.CPUValidSlots < 0 || analysis.MemoryValidSlots < 0 || analysis.CPUUncensoredSlots < 0 ||
-		analysis.CPUUncensoredSlots > analysis.CPUValidSlots || analysis.RestartDelta < 0 ||
-		analysis.P95MilliCPU < 0 || analysis.PeakMilliCPU < 0 ||
-		analysis.P99MemoryBytes < 0 || analysis.PeakMemoryBytes < 0 {
+func invalidCPUEvidence(analysis *ContainerAnalysis) bool {
+	if analysis.CPUValidSlots < 0 || analysis.CPUUncensoredSlots < 0 ||
+		analysis.CPUUncensoredSlots > analysis.CPUValidSlots ||
+		analysis.P95MilliCPU < 0 || analysis.PeakMilliCPU < 0 {
 		return true
 	}
-	return false
+	request, requestOK := ceilRatio(analysis.P95MilliCPU, 5, 4)
+	if requestOK {
+		_, requestOK = roundUp(request, cpuRoundingMilliCPU)
+	}
+	limit, limitOK := ceilRatio(analysis.PeakMilliCPU, 5, 4)
+	if limitOK {
+		_, limitOK = roundUp(limit, cpuRoundingMilliCPU)
+	}
+	return !requestOK || !limitOK
 }
 
-func invalidSizingQuantities(analysis *ContainerAnalysis) bool {
-	for _, value := range []*int64{
-		analysis.CurrentRequests.MilliCPU, analysis.CurrentLimits.MilliCPU,
-		analysis.CurrentRequests.MemoryBytes, analysis.CurrentLimits.MemoryBytes,
-	} {
-		if value != nil && *value < 0 {
-			return true
-		}
-	}
-	return false
-}
-
-func invalidSizingPolicy(policy *PolicyEntry) bool {
-	if _, _, ok := resourceClassFloors(policy.ResourceClass); !ok {
-		return true
-	}
-	if !oneOf(policy.CPULimitPolicy, "omit_after_reprofile", "bounded", "unchanged") ||
+func invalidMemoryConfiguration(analysis *ContainerAnalysis, policy *PolicyEntry) bool {
+	if negativeQuantity(analysis.CurrentRequests.MemoryBytes) || negativeQuantity(analysis.CurrentLimits.MemoryBytes) ||
 		!oneOf(policy.MemoryLimitPolicy, "default_150", "exception", "unchanged") {
 		return true
 	}
-	if policy.MemoryLimitPolicy == "exception" &&
-		(policy.MemoryLimitExceptionBytes == nil || *policy.MemoryLimitExceptionBytes <= 0) {
+	if err := validateMemoryPolicy(policy); err != nil {
 		return true
+	}
+	if policy.MemoryLimitExceptionBytes != nil {
+		_, ok := roundUp(*policy.MemoryLimitExceptionBytes, memoryRoundingBytes)
+		return !ok
 	}
 	return false
 }
 
-func sizingArithmeticValid(analysis *ContainerAnalysis, policy *PolicyEntry) bool {
-	if _, ok := ceilRatio(analysis.P95MilliCPU, 5, 4); !ok {
-		return false
+func invalidMemoryEvidence(analysis *ContainerAnalysis, policy *PolicyEntry, classFloor int64) bool {
+	if analysis.MemoryValidSlots < 0 || analysis.P99MemoryBytes < 0 || analysis.PeakMemoryBytes < 0 {
+		return true
 	}
-	if _, ok := ceilRatio(analysis.PeakMilliCPU, 5, 4); !ok {
-		return false
+	usageFloor, ok := ceilRatio(analysis.P99MemoryBytes, 6, 5)
+	if !ok {
+		return true
 	}
-	if _, ok := ceilRatio(analysis.P99MemoryBytes, 6, 5); !ok {
-		return false
+	request, ok := roundUp(max(classFloor, analysis.PeakMemoryBytes, usageFloor), memoryRoundingBytes)
+	if !ok || policy.MemoryLimitPolicy != "default_150" {
+		return !ok
 	}
-	if _, ok := roundUp(analysis.PeakMemoryBytes, memoryRoundingBytes); !ok {
-		return false
+	limit, ok := ceilRatio(request, 3, 2)
+	if ok {
+		_, ok = roundUp(limit, memoryRoundingBytes)
 	}
-	if policy.MemoryLimitExceptionBytes != nil {
-		if _, ok := roundUp(*policy.MemoryLimitExceptionBytes, memoryRoundingBytes); !ok {
-			return false
-		}
-	}
-	return true
+	return !ok
+}
+
+func negativeQuantity(value *int64) bool {
+	return value != nil && *value < 0
 }
 
 func recommendCPU(decision *CPUDecision, analysis *ContainerAnalysis, policy *PolicyEntry) {
@@ -491,6 +519,11 @@ func sizingWarnings(analysis *ContainerAnalysis) []string {
 func blockBoth(decision *Decision, reasons ...string) {
 	blockCPU(&decision.CPU, reasons...)
 	blockMemory(&decision.Memory, reasons...)
+}
+
+func markBothForNewCohort(decision *Decision) {
+	decision.CPU.RequiresNewCohort = true
+	decision.Memory.RequiresNewCohort = true
 }
 
 func blockCPU(decision *CPUDecision, reasons ...string) {
