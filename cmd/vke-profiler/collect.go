@@ -109,6 +109,9 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 		return errors.Join(writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, 0), writer.Close())
 	}
 	returnErr := collectSlots(command.Context(), command, deps, collector, writer, &state, operationStarted, outputPath)
+	if returnErr != nil && !options.resume {
+		returnErr = errors.Join(returnErr, writer.DiscardIfEmpty())
+	}
 	if closeErr := writer.Close(); closeErr != nil {
 		returnErr = errors.Join(returnErr, closeErr)
 	}
@@ -248,7 +251,7 @@ func collectSlots(ctx context.Context, command commandOutput, deps commandDeps, 
 		ticker = deps.Clock.NewTicker(interval)
 		defer ticker.Stop()
 	}
-	if err := collectOneSlot(ctx, collector, writer, state, state.nextSlot); err != nil {
+	if err := collectOneSlot(ctx, deps.Clock, collector, writer, state, state.nextSlot); err != nil {
 		return err
 	}
 	if done, err := collectionDone(ctx, command, deps.Clock, state, operationStarted, outputPath); done {
@@ -266,7 +269,7 @@ func collectSlots(ctx context.Context, command commandOutput, deps commandDeps, 
 		if canceled {
 			return writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, deps.Clock.Now().UTC().Sub(operationStarted))
 		}
-		if err := collectOneSlot(ctx, collector, writer, state, state.nextSlot); err != nil {
+		if err := collectOneSlot(ctx, deps.Clock, collector, writer, state, state.nextSlot); err != nil {
 			return err
 		}
 		if done, err := collectionDone(ctx, command, deps.Clock, state, operationStarted, outputPath); done {
@@ -282,18 +285,18 @@ func collectSlots(ctx context.Context, command commandOutput, deps commandDeps, 
 		case <-ctx.Done():
 			elapsed := deps.Clock.Now().UTC().Sub(operationStarted)
 			return writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, elapsed)
-		case tick, ok := <-ticker.C():
+		case _, ok := <-ticker.C():
 			if !ok {
 				return errors.New("collection clock stopped before persisted deadline")
 			}
-			current := tick.UTC()
+			current := deps.Clock.Now().UTC()
 			if current.Before(state.nextSlot) {
 				continue
 			}
 			if current.Sub(state.nextSlot) >= interval {
 				return errors.New("collection clock missed a persisted cadence slot")
 			}
-			if err := collectOneSlot(ctx, collector, writer, state, state.nextSlot); err != nil {
+			if err := collectOneSlot(ctx, deps.Clock, collector, writer, state, state.nextSlot); err != nil {
 				return err
 			}
 			if done, err := collectionDone(ctx, command, deps.Clock, state, operationStarted, outputPath); done {
@@ -332,11 +335,26 @@ type commandOutput interface {
 	OutOrStdout() io.Writer
 }
 
-func collectOneSlot(ctx context.Context, collector *vkeprofile.Collector, writer *vkeprofile.Writer, state *collectionState, slot time.Time) error {
+func collectOneSlot(ctx context.Context, clock Clock, collector *vkeprofile.Collector, writer *vkeprofile.Writer, state *collectionState, slot time.Time) error {
+	interval := time.Duration(state.header.IntervalSeconds) * time.Second
+	started := clock.Now().UTC()
+	if started.Before(slot) {
+		return errors.New("collection clock woke before the canonical cadence slot")
+	}
+	if started.Sub(slot) >= interval {
+		return errors.New("collection clock missed a persisted cadence slot before collection")
+	}
 	collector.Header.IntervalSeconds = state.header.IntervalSeconds
 	sample, err := collector.Collect(ctx, []string{allNamespacesScope})
 	if err != nil {
 		return publicError(fmt.Errorf("collect read-only sample: %w", err))
+	}
+	finished := clock.Now().UTC()
+	if finished.Before(started) {
+		return errors.New("collection clock moved backward during collection")
+	}
+	if finished.Sub(slot) >= interval {
+		return errors.New("collection crossed the next canonical cadence boundary")
 	}
 	if state.header.ClusterUID == "" {
 		state.header.ClusterUID = sample.Header.ClusterUID

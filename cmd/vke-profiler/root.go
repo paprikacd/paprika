@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -118,6 +120,9 @@ func loadRESTConfigWithSnapshotHook(kubeconfigPath, contextName string, afterSna
 	if resolveErr := clientcmd.ResolveLocalPaths(rawSnapshot); resolveErr != nil {
 		return nil, errors.New("resolve kubeconfig file references")
 	}
+	if snapshotErr := snapshotKubeconfigReferences(rawSnapshot); snapshotErr != nil {
+		return nil, snapshotErr
+	}
 	if afterSnapshot != nil {
 		afterSnapshot()
 	}
@@ -136,6 +141,83 @@ func loadRESTConfigWithSnapshotHook(kubeconfigPath, contextName string, afterSna
 		return nil, errors.New("build Kubernetes client configuration")
 	}
 	return config, nil
+}
+
+//nolint:cyclop,gocognit // Each supported credential reference has distinct mode, inlining, and path-clearing rules.
+func snapshotKubeconfigReferences(config *clientcmdapi.Config) error {
+	for _, cluster := range config.Clusters {
+		if cluster.CertificateAuthority == "" {
+			continue
+		}
+		data, err := readKubeconfigReference(cluster.CertificateAuthority, false)
+		if err != nil {
+			return errors.New("load bounded kubeconfig certificate authority")
+		}
+		if len(cluster.CertificateAuthorityData) == 0 {
+			cluster.CertificateAuthorityData = data
+		}
+		cluster.CertificateAuthority = ""
+	}
+	for _, authInfo := range config.AuthInfos {
+		if authInfo.Exec != nil || authInfo.AuthProvider != nil {
+			return errors.New("unsupported kubeconfig credential provider")
+		}
+		if authInfo.ClientCertificate != "" {
+			data, err := readKubeconfigReference(authInfo.ClientCertificate, false)
+			if err != nil {
+				return errors.New("load bounded kubeconfig client certificate")
+			}
+			if len(authInfo.ClientCertificateData) == 0 {
+				authInfo.ClientCertificateData = data
+			}
+			authInfo.ClientCertificate = ""
+		}
+		if authInfo.ClientKey != "" {
+			data, err := readKubeconfigReference(authInfo.ClientKey, true)
+			if err != nil {
+				return errors.New("load private kubeconfig client key")
+			}
+			if len(authInfo.ClientKeyData) == 0 {
+				authInfo.ClientKeyData = data
+			}
+			authInfo.ClientKey = ""
+		}
+		if authInfo.TokenFile != "" {
+			data, err := readKubeconfigReference(authInfo.TokenFile, true)
+			if err != nil {
+				return errors.New("load private kubeconfig token file")
+			}
+			if authInfo.Token == "" {
+				authInfo.Token = strings.TrimSpace(string(data))
+			}
+			authInfo.TokenFile = ""
+		}
+	}
+	return nil
+}
+
+func readKubeconfigReference(path string, private bool) ([]byte, error) {
+	file, err := openBoundedInput(path, maxAuxiliaryInputBytes)
+	if err != nil {
+		return nil, errors.New("open kubeconfig referenced file")
+	}
+	info, statErr := file.Stat()
+	if statErr != nil {
+		return nil, errors.Join(errors.New("inspect kubeconfig referenced file"), file.Close())
+	}
+	permissions := info.Mode().Perm()
+	if private && permissions != 0o600 {
+		return nil, errors.Join(errors.New("kubeconfig referenced secret must have mode 0600"), file.Close())
+	}
+	if !private && permissions&0o022 != 0 {
+		return nil, errors.Join(errors.New("kubeconfig referenced certificate is writable by group or other"), file.Close())
+	}
+	data, readErr := io.ReadAll(io.LimitReader(file, maxAuxiliaryInputBytes+1))
+	closeErr := file.Close()
+	if readErr != nil || closeErr != nil || int64(len(data)) > maxAuxiliaryInputBytes {
+		return nil, errors.Join(errors.New("read bounded kubeconfig referenced file"), readErr, closeErr)
+	}
+	return data, nil
 }
 
 type snapshotConfigLoader struct {
@@ -243,39 +325,127 @@ func createPrivateOutputWithHook(path string, beforeLeaf func()) (*os.File, erro
 	return file, nil
 }
 
-//nolint:cyclop // Descriptor traversal keeps every ancestor/open/close race gate explicit.
+type transactionalOutputOps struct {
+	write         func(*os.File, func(io.Writer) error) error
+	sync          func(*os.File) error
+	close         func(*os.File) error
+	link          func(int, string, string) error
+	beforePublish func()
+}
+
+func defaultTransactionalOutputOps() transactionalOutputOps {
+	return transactionalOutputOps{
+		write: func(file *os.File, render func(io.Writer) error) error { return render(file) },
+		sync:  func(file *os.File) error { return file.Sync() },
+		close: func(file *os.File) error { return file.Close() },
+		link: func(parentFD int, temporaryLeaf, finalLeaf string) error {
+			return unix.Linkat(parentFD, temporaryLeaf, parentFD, finalLeaf, 0)
+		},
+	}
+}
+
+func writePrivateOutputAtomically(path string, render func(io.Writer) error) error {
+	return writePrivateOutputAtomicallyWithOps(path, render, defaultTransactionalOutputOps())
+}
+
+//nolint:cyclop // Transaction phases keep exact temp cleanup and no-replace publication explicit.
+func writePrivateOutputAtomicallyWithOps(path string, render func(io.Writer) error, ops transactionalOutputOps) (returnErr error) {
+	cleanPath, err := validateExplicitPath(path, false)
+	if err != nil {
+		return err
+	}
+	parentFD, finalLeaf, err := openPathParentNoFollow(cleanPath)
+	if err != nil {
+		return errors.New("open transactional output parent")
+	}
+	defer func() {
+		if closeErr := unix.Close(parentFD); closeErr != nil {
+			returnErr = errors.Join(returnErr, fmt.Errorf("close transactional output parent: %w", closeErr))
+		}
+	}()
+	var finalStat unix.Stat_t
+	if statErr := unix.Fstatat(parentFD, finalLeaf, &finalStat, unix.AT_SYMLINK_NOFOLLOW); statErr == nil {
+		return errors.New("transactional output already exists")
+	} else if !errors.Is(statErr, unix.ENOENT) {
+		return errors.New("inspect transactional output")
+	}
+	temporaryLeaf, file, err := createTransactionalTemporary(parentFD, cleanPath)
+	if err != nil {
+		return err
+	}
+	temporaryExists := true
+	fileOpen := true
+	defer func() {
+		if fileOpen {
+			returnErr = errors.Join(returnErr, file.Close())
+		}
+		if temporaryExists {
+			returnErr = errors.Join(returnErr, unix.Unlinkat(parentFD, temporaryLeaf, 0))
+		}
+	}()
+	if ops.write == nil || ops.sync == nil || ops.close == nil || ops.link == nil {
+		return errors.New("transactional output operations are incomplete")
+	}
+	if err := ops.write(file, render); err != nil {
+		return fmt.Errorf("write transactional output: %w", err)
+	}
+	if err := ops.sync(file); err != nil {
+		return fmt.Errorf("sync transactional output: %w", err)
+	}
+	if err := ops.close(file); err != nil {
+		fileOpen = false
+		return fmt.Errorf("close transactional output: %w", err)
+	}
+	fileOpen = false
+	if ops.beforePublish != nil {
+		ops.beforePublish()
+	}
+	if err := ops.link(parentFD, temporaryLeaf, finalLeaf); err != nil {
+		return fmt.Errorf("publish transactional output without replacement: %w", err)
+	}
+	if err := unix.Unlinkat(parentFD, temporaryLeaf, 0); err != nil {
+		return fmt.Errorf("unlink transactional output temporary file: %w", err)
+	}
+	temporaryExists = false
+	if err := unix.Fsync(parentFD); err != nil {
+		return fmt.Errorf("sync transactional output directory: %w", err)
+	}
+	return nil
+}
+
+func createTransactionalTemporary(parentFD int, displayPath string) (string, *os.File, error) {
+	for range 16 {
+		var entropy [16]byte
+		if _, err := rand.Read(entropy[:]); err != nil {
+			return "", nil, errors.New("generate transactional output name")
+		}
+		leaf := ".vke-profiler-output-" + hex.EncodeToString(entropy[:]) + ".tmp"
+		fd, err := unix.Openat(parentFD, leaf, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0o600)
+		if errors.Is(err, unix.EEXIST) {
+			continue
+		}
+		if err != nil {
+			return "", nil, errors.New("create transactional output temporary file")
+		}
+		file := os.NewFile(uintptr(fd), displayPath) //nolint:gosec // Openat returned a valid non-negative descriptor.
+		if file == nil {
+			cleanupErr := errors.Join(unix.Unlinkat(parentFD, leaf, 0), unix.Close(fd))
+			return "", nil, errors.Join(errors.New("open transactional output temporary file"), cleanupErr)
+		}
+		return leaf, file, nil
+	}
+	return "", nil, errors.New("allocate unique transactional output temporary file")
+}
+
 func openPathNoFollow(path string, flags int, mode uint32, beforeLeaf func()) (int, error) {
-	absolute, err := filepath.Abs(path)
+	parentFD, leaf, err := openPathParentNoFollow(path)
 	if err != nil {
-		return -1, errors.New("resolve path")
-	}
-	absolute = canonicalDarwinRootAlias(filepath.Clean(absolute))
-	components := strings.Split(strings.TrimPrefix(absolute, string(filepath.Separator)), string(filepath.Separator))
-	if len(components) == 0 || components[0] == "" {
-		return -1, errors.New("path has no leaf")
-	}
-	parentFD, err := unix.Open(string(filepath.Separator), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
-	if err != nil {
-		return -1, errors.New("open filesystem root")
-	}
-	for _, component := range components[:len(components)-1] {
-		if component == "" || component == "." || component == ".." {
-			return -1, closeDescriptorAfterError(parentFD, errors.New("path has invalid ancestor"))
-		}
-		nextFD, openErr := unix.Openat(parentFD, component, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
-		closeErr := unix.Close(parentFD)
-		if openErr != nil || closeErr != nil {
-			if openErr == nil {
-				return -1, closeDescriptorAfterError(nextFD, closeErr)
-			}
-			return -1, errors.New("open no-follow path ancestor")
-		}
-		parentFD = nextFD
+		return -1, err
 	}
 	if beforeLeaf != nil {
 		beforeLeaf()
 	}
-	leafFD, openErr := unix.Openat(parentFD, components[len(components)-1], flags|unix.O_NOFOLLOW, mode)
+	leafFD, openErr := unix.Openat(parentFD, leaf, flags|unix.O_NOFOLLOW, mode)
 	closeErr := unix.Close(parentFD)
 	if openErr != nil || closeErr != nil {
 		if openErr == nil {
@@ -284,6 +454,38 @@ func openPathNoFollow(path string, flags int, mode uint32, beforeLeaf func()) (i
 		return -1, errors.New("open no-follow path leaf")
 	}
 	return leafFD, nil
+}
+
+//nolint:cyclop // Descriptor traversal keeps every ancestor/open/close race gate explicit.
+func openPathParentNoFollow(path string) (parentFD int, leaf string, returnErr error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return -1, "", errors.New("resolve path")
+	}
+	absolute = canonicalDarwinRootAlias(filepath.Clean(absolute))
+	components := strings.Split(strings.TrimPrefix(absolute, string(filepath.Separator)), string(filepath.Separator))
+	if len(components) == 0 || components[0] == "" {
+		return -1, "", errors.New("path has no leaf")
+	}
+	parentFD, err = unix.Open(string(filepath.Separator), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	if err != nil {
+		return -1, "", errors.New("open filesystem root")
+	}
+	for _, component := range components[:len(components)-1] {
+		if component == "" || component == "." || component == ".." {
+			return -1, "", closeDescriptorAfterError(parentFD, errors.New("path has invalid ancestor"))
+		}
+		nextFD, openErr := unix.Openat(parentFD, component, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+		closeErr := unix.Close(parentFD)
+		if openErr != nil || closeErr != nil {
+			if openErr == nil {
+				return -1, "", closeDescriptorAfterError(nextFD, closeErr)
+			}
+			return -1, "", errors.New("open no-follow path ancestor")
+		}
+		parentFD = nextFD
+	}
+	return parentFD, components[len(components)-1], nil
 }
 
 func closeDescriptorAfterError(fd int, cause error) error {

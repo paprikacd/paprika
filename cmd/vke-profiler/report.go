@@ -1,10 +1,9 @@
 package main
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
-	"os"
+	"io"
 	"sort"
 	"strings"
 	"time"
@@ -44,7 +43,7 @@ func newReportCommand() *cobra.Command {
 	return command
 }
 
-//nolint:cyclop,gocyclo // Report generation keeps each cohort, integrity, fit, and private-write gate explicit.
+//nolint:cyclop // Report generation keeps each cohort, integrity, fit, and private-write gate explicit.
 func runReport(command *cobra.Command, options reportOptions) error {
 	if options.window != latestCompleteWindow {
 		return errors.New("report window must be latest-complete-24h")
@@ -98,19 +97,10 @@ func runReport(command *cobra.Command, options reportOptions) error {
 		return fmt.Errorf("build exact fit decisions: %w", err)
 	}
 	fit := projectOmegaFit(&inventory, decisions, policy)
-	var rendered bytes.Buffer
-	if renderErr := vkeprofile.RenderMarkdown(&rendered, analysis, policy, fit, provenance); renderErr != nil {
-		return fmt.Errorf("render report: %w", renderErr)
-	}
-	file, err := createPrivateOutput(outputPath)
-	if err != nil {
-		return fmt.Errorf("create report output: %w", err)
-	}
-	written, writeErr := file.Write(rendered.Bytes())
-	closeErr := file.Close()
-	if writeErr != nil || written != rendered.Len() || closeErr != nil {
-		cleanupErr := os.Remove(outputPath)
-		return errors.Join(writeErr, closeErr, cleanupErr, errors.New("write complete report"))
+	if outputErr := writePrivateOutputAtomically(outputPath, func(writer io.Writer) error {
+		return vkeprofile.RenderMarkdown(writer, analysis, policy, fit, provenance)
+	}); outputErr != nil {
+		return fmt.Errorf("write complete report output: %w", outputErr)
 	}
 	_, err = fmt.Fprintf(command.OutOrStdout(), "samples=%d coverage=%d/%d output=%s\n", len(cohort), len(cohort), expected, outputPath)
 	if err != nil {

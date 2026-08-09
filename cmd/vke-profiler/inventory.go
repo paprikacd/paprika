@@ -87,14 +87,10 @@ func runInventory(command *cobra.Command, deps commandDeps, options *inventoryOp
 			return fmt.Errorf("matrix exact-diff: %w", diffErr)
 		}
 	}
-	file, err := createPrivateOutput(outputPath)
-	if err != nil {
-		return fmt.Errorf("open inventory output: %w", err)
-	}
-	renderErr := vkeprofile.RenderInventory(file, inventory)
-	closeErr := file.Close()
-	if renderErr != nil || closeErr != nil {
-		return errors.Join(renderErr, closeErr)
+	if outputErr := writePrivateOutputAtomically(outputPath, func(writer io.Writer) error {
+		return vkeprofile.RenderInventory(writer, inventory)
+	}); outputErr != nil {
+		return fmt.Errorf("write complete inventory output: %w", outputErr)
 	}
 	_, err = fmt.Fprintf(command.OutOrStdout(), "cluster_uid=%s controllers=%d output=%s\n", sample.Header.ClusterUID, len(inventory.Controllers), outputPath)
 	if err != nil {

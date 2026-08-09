@@ -172,6 +172,44 @@ func TestCollectAPIFailureAppendsNoPartialAndResumeKeepsDeadline(t *testing.T) {
 	require.Equal(t, start.Add(24*time.Hour), samples[1].Header.CollectionEndsAt)
 }
 
+func TestCollectFirstFailureLeavesNoEmptyPoisonFile(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name string
+		deps func(time.Time) commandDeps
+	}{
+		{
+			name: "first API failure",
+			deps: func(start time.Time) commandDeps {
+				reader := &emptyReader{clusterUID: "cluster-uid", metricsFailOn: 1, metricsErr: errors.New("first-call-secret")}
+				return collectDeps(start, nil, &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(start)})
+			},
+		},
+		{
+			name: "first call crosses cadence before write",
+			deps: func(start time.Time) commandDeps {
+				clock := &advancingClock{now: start}
+				reader := &emptyReader{clusterUID: "cluster-uid", afterMetrics: func(int) { clockTimeSet(clock, start.Add(5*time.Minute)) }}
+				collector := &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(start)}
+				return commandDeps{Clock: clock, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }}
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+			kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "first-failure-token")
+			output := filepath.Join(directory, "samples.ndjson")
+			command := newCollectCommand(test.deps(start))
+			command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "24h"})
+			err := command.Execute()
+			require.Error(t, err)
+			require.NoFileExists(t, output)
+			require.NotContains(t, err.Error(), "first-call-secret")
+		})
+	}
+}
+
 func TestCollectResumeCompletesInclusive289SlotsWithoutExtending(t *testing.T) {
 	t.Parallel()
 	directory := t.TempDir()
@@ -262,6 +300,118 @@ func TestCollectResumeUsesAbsoluteCanonicalCadence(t *testing.T) {
 	}
 }
 
+func TestCollectRejectsStaleWakeupsAndSamplesThatCrossCadence(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+
+	t.Run("buffered old tick cannot hide a full missed slot", func(t *testing.T) {
+		directory := t.TempDir()
+		kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "stale-tick-token")
+		output := filepath.Join(directory, "samples.ndjson")
+		writeCollectSamples(t, output, []vkeprofile.Sample{collectSample(start, start), collectSample(start, start.Add(5*time.Minute))})
+		clock := &advancingClock{now: start.Add(10 * time.Minute)}
+		clock.tickers = []advancingTickerScript{{
+			ticks:  []time.Time{start.Add(15 * time.Minute)},
+			onRead: func() { clockTimeSet(clock, start.Add(20*time.Minute)) },
+		}}
+		reader := &emptyReader{clusterUID: "cluster-uid"}
+		collector := &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(start)}
+		command := newCollectCommand(commandDeps{Clock: clock, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }})
+		command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "24h", "--resume"})
+		err := command.Execute()
+		require.ErrorContains(t, err, "missed")
+		samples, readErr := vkeprofile.ReadSamples(output)
+		require.NoError(t, readErr)
+		require.Len(t, samples, 3, "the canonical 15-minute slot must not be appended from a stale buffered wakeup")
+		require.Equal(t, start.Add(10*time.Minute), samples[2].ObservedAt)
+	})
+
+	for _, test := range []struct {
+		name      string
+		existing  []vkeprofile.Sample
+		now       time.Time
+		finishNow time.Time
+	}{
+		{
+			name:     "slow first resumed call crosses the next cadence boundary",
+			existing: []vkeprofile.Sample{collectSample(start, start)},
+			now:      start.Add(5 * time.Minute), finishNow: start.Add(10 * time.Minute),
+		},
+		{
+			name:     "slow last-slot call is rejected before append",
+			existing: collectSampleRange(start, 288),
+			now:      start.Add(24 * time.Hour), finishNow: start.Add(24*time.Hour + 5*time.Minute),
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "slow-call-token")
+			output := filepath.Join(directory, "samples.ndjson")
+			writeCollectSamples(t, output, test.existing)
+			clock := &advancingClock{now: test.now}
+			reader := &emptyReader{clusterUID: "cluster-uid", afterMetrics: func(int) { clockTimeSet(clock, test.finishNow) }}
+			collector := &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(start)}
+			command := newCollectCommand(commandDeps{Clock: clock, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }})
+			command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "24h", "--resume"})
+			err := command.Execute()
+			require.ErrorContains(t, err, "cadence")
+			samples, readErr := vkeprofile.ReadSamples(output)
+			require.NoError(t, readErr)
+			require.Len(t, samples, len(test.existing), "a call that crosses a cadence boundary must append no sample")
+		})
+	}
+}
+
+type advancingTickerScript struct {
+	ticks  []time.Time
+	onRead func()
+}
+
+type advancingClock struct {
+	now     time.Time
+	tickers []advancingTickerScript
+}
+
+func (clock *advancingClock) Now() time.Time { return clock.now }
+
+func (clock *advancingClock) NewTicker(time.Duration) Ticker {
+	script := advancingTickerScript{}
+	if len(clock.tickers) > 0 {
+		script = clock.tickers[0]
+		clock.tickers = clock.tickers[1:]
+	}
+	channel := make(chan time.Time, len(script.ticks))
+	for _, tick := range script.ticks {
+		channel <- tick
+	}
+	close(channel)
+	return &advancingTicker{channel: channel, onRead: script.onRead}
+}
+
+type advancingTicker struct {
+	channel <-chan time.Time
+	onRead  func()
+}
+
+func (ticker *advancingTicker) C() <-chan time.Time {
+	if ticker.onRead != nil {
+		ticker.onRead()
+		ticker.onRead = nil
+	}
+	return ticker.channel
+}
+func (*advancingTicker) Stop() {}
+
+func clockTimeSet(clock *advancingClock, now time.Time) { clock.now = now }
+
+func collectSampleRange(start time.Time, count int) []vkeprofile.Sample {
+	samples := make([]vkeprofile.Sample, count)
+	for index := range samples {
+		samples[index] = collectSample(start, start.Add(time.Duration(index)*5*time.Minute))
+	}
+	return samples
+}
+
 type scriptClock struct {
 	now           time.Time
 	ticks         []time.Time
@@ -285,8 +435,24 @@ func (clock *scriptClock) NewTicker(interval time.Duration) Ticker {
 		channel <- tick
 	}
 	close(channel)
-	return &closedTicker{channel: channel}
+	return &scriptTicker{channel: channel, clock: clock, ticks: ticks}
 }
+
+type scriptTicker struct {
+	channel <-chan time.Time
+	clock   *scriptClock
+	ticks   []time.Time
+	reads   int
+}
+
+func (ticker *scriptTicker) C() <-chan time.Time {
+	if ticker.reads < len(ticker.ticks) {
+		ticker.clock.now = ticker.ticks[ticker.reads]
+		ticker.reads++
+	}
+	return ticker.channel
+}
+func (*scriptTicker) Stop() {}
 
 func collectDeps(now time.Time, outer *scriptClock, collector *vkeprofile.Collector) commandDeps {
 	if outer == nil {

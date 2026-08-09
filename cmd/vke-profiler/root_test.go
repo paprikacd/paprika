@@ -121,10 +121,139 @@ func TestRootKubeconfigSnapshotResolvesRelativeCredentialFiles(t *testing.T) {
 	require.NoError(t, os.WriteFile(kubeconfig, []byte(document), 0o600))
 	config, err := loadRESTConfig(kubeconfig, "wanted")
 	require.NoError(t, err)
-	require.Equal(t, filepath.Join(directory, "ca.pem"), config.CAFile)
-	require.Equal(t, filepath.Join(directory, "client.pem"), config.CertFile)
-	require.Equal(t, filepath.Join(directory, "client-key.pem"), config.KeyFile)
-	require.Equal(t, filepath.Join(directory, "token.txt"), config.BearerTokenFile)
+	require.Equal(t, []byte("fixture"), config.CAData)
+	require.Equal(t, []byte("fixture"), config.CertData)
+	require.Equal(t, []byte("fixture"), config.KeyData)
+	require.Equal(t, "fixture", config.BearerToken)
+	require.Empty(t, config.CAFile)
+	require.Empty(t, config.CertFile)
+	require.Empty(t, config.KeyFile)
+	require.Empty(t, config.BearerTokenFile)
+}
+
+func TestRootKubeconfigReferencedFilesAreSnapshottedBeforeDeferredLoading(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name string
+		swap func(*testing.T, string)
+	}{
+		{
+			name: "leaf replacement",
+			swap: func(t *testing.T, credentials string) {
+				t.Helper()
+				for name, replacement := range map[string]string{"ca.pem": "replacement-ca", "client.pem": "replacement-cert", "client-key.pem": "replacement-key", "token.txt": "replacement-token"} {
+					path := filepath.Join(credentials, name)
+					require.NoError(t, os.Rename(path, path+".original"))
+					require.NoError(t, os.WriteFile(path, []byte(replacement), 0o600))
+				}
+			},
+		},
+		{
+			name: "parent replacement",
+			swap: func(t *testing.T, credentials string) {
+				t.Helper()
+				require.NoError(t, os.Rename(credentials, credentials+".original"))
+				require.NoError(t, os.Mkdir(credentials, 0o700))
+				for name, replacement := range map[string]string{"ca.pem": "replacement-ca", "client.pem": "replacement-cert", "client-key.pem": "replacement-key", "token.txt": "replacement-token"} {
+					require.NoError(t, os.WriteFile(filepath.Join(credentials, name), []byte(replacement), 0o600))
+				}
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			credentials := filepath.Join(directory, "credentials")
+			require.NoError(t, os.Mkdir(credentials, 0o700))
+			for name, contents := range map[string]string{"ca.pem": "original-ca", "client.pem": "original-cert", "client-key.pem": "original-key", "token.txt": "original-token\n"} {
+				require.NoError(t, os.WriteFile(filepath.Join(credentials, name), []byte(contents), 0o600))
+			}
+			kubeconfig := writeReferencedKubeconfig(t, directory, "credentials")
+			config, err := loadRESTConfigWithSnapshotHook(kubeconfig, "wanted", func() { test.swap(t, credentials) })
+			require.NoError(t, err)
+			require.Equal(t, []byte("original-ca"), config.CAData)
+			require.Equal(t, []byte("original-cert"), config.CertData)
+			require.Equal(t, []byte("original-key"), config.KeyData)
+			require.Equal(t, "original-token", config.BearerToken)
+		})
+	}
+}
+
+func TestRootKubeconfigRejectsExecAndAuthProviderWithoutExecution(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	marker := filepath.Join(directory, "exec-ran")
+	script := filepath.Join(directory, "credential-helper")
+	require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\nprintf ran > '"+marker+"'\n"), 0o700)) //nolint:gosec // Executability is required to prove the forbidden helper is never launched.
+	base := "apiVersion: v1\nkind: Config\ncurrent-context: wanted\nclusters:\n- name: cluster\n  cluster:\n    server: https://fixture.invalid\ncontexts:\n- name: wanted\n  context:\n    cluster: cluster\n    user: operator\nusers:\n- name: operator\n  user:\n"
+	for _, test := range []struct {
+		name string
+		auth string
+	}{
+		{name: "exec", auth: "    exec:\n      apiVersion: client.authentication.k8s.io/v1\n      command: " + script + "\n      interactiveMode: Never\n"},
+		{name: "auth provider", auth: "    auth-provider:\n      name: oidc\n      config:\n        id-token: provider-secret\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := filepath.Join(directory, strings.ReplaceAll(test.name, " ", "-")+".yaml")
+			require.NoError(t, os.WriteFile(path, []byte(base+test.auth), 0o600))
+			_, err := loadRESTConfig(path, "wanted")
+			require.ErrorContains(t, err, "unsupported")
+			require.NoFileExists(t, marker)
+			require.NotContains(t, err.Error(), "provider-secret")
+		})
+	}
+}
+
+func TestRootKubeconfigRejectsUnsafeReferencedFiles(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name       string
+		reference  string
+		mode       os.FileMode
+		contents   []byte
+		useSymlink bool
+	}{
+		{name: "oversized CA", reference: "ca.pem", mode: 0o644, contents: bytes.Repeat([]byte("x"), int(maxAuxiliaryInputBytes)+1)},
+		{name: "writable CA", reference: "ca.pem", mode: 0o666, contents: []byte("unsafe-ca-secret")},
+		{name: "writable client certificate", reference: "client.pem", mode: 0o664, contents: []byte("unsafe-cert-secret")},
+		{name: "non-private client key", reference: "client-key.pem", mode: 0o640, contents: []byte("unsafe-key-secret")},
+		{name: "non-private token", reference: "token.txt", mode: 0o644, contents: []byte("unsafe-token-secret")},
+		{name: "symlinked token", reference: "token.txt", mode: 0o600, contents: []byte("symlink-token-secret"), useSymlink: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			for _, name := range []string{"ca.pem", "client.pem", "client-key.pem", "token.txt"} {
+				mode := os.FileMode(0o600)
+				contents := []byte("safe-fixture")
+				if name == test.reference {
+					mode, contents = test.mode, test.contents
+				}
+				path := filepath.Join(directory, name)
+				if test.useSymlink && name == test.reference {
+					target := filepath.Join(directory, "token-target")
+					require.NoError(t, os.WriteFile(target, contents, mode))
+					require.NoError(t, os.Symlink(target, path))
+					continue
+				}
+				require.NoError(t, os.WriteFile(path, contents, mode))
+				require.NoError(t, os.Chmod(path, mode))
+			}
+			kubeconfig := writeReferencedKubeconfig(t, directory, ".")
+			_, err := loadRESTConfig(kubeconfig, "wanted")
+			require.Error(t, err)
+			for _, secret := range []string{"unsafe-ca-secret", "unsafe-cert-secret", "unsafe-key-secret", "unsafe-token-secret", "symlink-token-secret"} {
+				require.NotContains(t, err.Error(), secret)
+			}
+		})
+	}
+}
+
+func writeReferencedKubeconfig(t *testing.T, directory, credentialDirectory string) string {
+	t.Helper()
+	path := filepath.Join(directory, "kubeconfig")
+	prefix := credentialDirectory + string(filepath.Separator)
+	document := "apiVersion: v1\nkind: Config\ncurrent-context: wanted\nclusters:\n- name: cluster\n  cluster:\n    server: https://fixture.invalid\n    certificate-authority: " + prefix + "ca.pem\ncontexts:\n- name: wanted\n  context:\n    cluster: cluster\n    user: operator\nusers:\n- name: operator\n  user:\n    client-certificate: " + prefix + "client.pem\n    client-key: " + prefix + "client-key.pem\n    tokenFile: " + prefix + "token.txt\n"
+	require.NoError(t, os.WriteFile(path, []byte(document), 0o600))
+	return path
 }
 
 func TestRootRejectsNonPrivateOrOversizedKubeconfig(t *testing.T) {
@@ -221,6 +350,108 @@ func TestRootRejectsSymlinkAncestorsAndPinsOpenedParents(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
+func TestTransactionalPrivateOutputFailureLeavesNoPartialFinalOrTemp(t *testing.T) {
+	t.Parallel()
+	sentinel := errors.New("transactional phase sentinel")
+	for _, test := range []struct {
+		name   string
+		mutate func(*transactionalOutputOps)
+	}{
+		{name: "write", mutate: func(ops *transactionalOutputOps) {
+			ops.write = func(*os.File, func(io.Writer) error) error { return sentinel }
+		}},
+		{name: "sync", mutate: func(ops *transactionalOutputOps) {
+			ops.sync = func(*os.File) error { return sentinel }
+		}},
+		{name: "close", mutate: func(ops *transactionalOutputOps) {
+			ops.close = func(file *os.File) error { return errors.Join(file.Close(), sentinel) }
+		}},
+		{name: "publish", mutate: func(ops *transactionalOutputOps) {
+			ops.link = func(int, string, string) error { return sentinel }
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			output := filepath.Join(directory, "final.md")
+			ops := defaultTransactionalOutputOps()
+			test.mutate(&ops)
+			err := writePrivateOutputAtomicallyWithOps(output, func(writer io.Writer) error {
+				_, writeErr := io.WriteString(writer, "complete private output")
+				return writeErr
+			}, ops)
+			require.ErrorIs(t, err, sentinel)
+			require.NoFileExists(t, output)
+			entries, readErr := os.ReadDir(directory)
+			require.NoError(t, readErr)
+			require.Empty(t, entries, "failed transactions must unlink the exact temporary inode")
+		})
+	}
+}
+
+func TestTransactionalPrivateOutputPublishesCompleteBytesWithoutReplacement(t *testing.T) {
+	t.Parallel()
+	t.Run("final is invisible until complete publish", func(t *testing.T) {
+		directory := t.TempDir()
+		output := filepath.Join(directory, "final.md")
+		err := writePrivateOutputAtomically(output, func(writer io.Writer) error {
+			require.NoFileExists(t, output)
+			_, writeErr := io.WriteString(writer, "complete output")
+			require.NoFileExists(t, output)
+			return writeErr
+		})
+		require.NoError(t, err)
+		contents, readErr := os.ReadFile(output) //nolint:gosec // Test reads its own private output.
+		require.NoError(t, readErr)
+		require.Equal(t, "complete output", string(contents))
+		info, statErr := os.Stat(output)
+		require.NoError(t, statErr)
+		require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	})
+
+	t.Run("publish collision preserves winner", func(t *testing.T) {
+		directory := t.TempDir()
+		output := filepath.Join(directory, "final.md")
+		ops := defaultTransactionalOutputOps()
+		ops.beforePublish = func() { require.NoError(t, os.WriteFile(output, []byte("winner"), 0o600)) }
+		err := writePrivateOutputAtomicallyWithOps(output, func(writer io.Writer) error {
+			_, writeErr := io.WriteString(writer, "loser")
+			return writeErr
+		}, ops)
+		require.Error(t, err)
+		contents, readErr := os.ReadFile(output) //nolint:gosec // Test reads its own collision fixture.
+		require.NoError(t, readErr)
+		require.Equal(t, "winner", string(contents))
+		entries, readErr := os.ReadDir(directory)
+		require.NoError(t, readErr)
+		require.Len(t, entries, 1, "collision cleanup must remove only the transaction temp")
+	})
+}
+
+func TestTransactionalPrivateOutputPinsParentAcrossSwap(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	parent := filepath.Join(root, "output")
+	displaced := filepath.Join(root, "output-original")
+	require.NoError(t, os.Mkdir(parent, 0o700))
+	output := filepath.Join(parent, "report.md")
+	ops := defaultTransactionalOutputOps()
+	ops.beforePublish = func() {
+		require.NoError(t, os.Rename(parent, displaced))
+		require.NoError(t, os.Mkdir(parent, 0o700))
+		require.NoError(t, os.WriteFile(filepath.Join(parent, "report.md"), []byte("attacker"), 0o600))
+	}
+	require.NoError(t, writePrivateOutputAtomicallyWithOps(output, func(writer io.Writer) error {
+		_, err := io.WriteString(writer, "trusted")
+		return err
+	}, ops))
+	trusted, err := os.ReadFile(filepath.Join(displaced, "report.md")) //nolint:gosec // Test reads its own displaced directory.
+	require.NoError(t, err)
+	require.Equal(t, "trusted", string(trusted))
+	attacker, err := os.ReadFile(filepath.Join(parent, "report.md")) //nolint:gosec // Test reads its own replacement directory.
+	require.NoError(t, err)
+	require.Equal(t, "attacker", string(attacker))
+}
+
 func TestRootSanitizesEveryExternalReadErrorForInventoryAndCollect(t *testing.T) {
 	t.Parallel()
 	directory := t.TempDir()
@@ -293,6 +524,7 @@ type emptyReader struct {
 	metricsErr          error
 	cancel              context.CancelFunc
 	cancelOnMetricsCall int
+	afterMetrics        func(int)
 }
 
 func (reader *emptyReader) GetNamespace(context.Context, string) (*corev1.Namespace, error) {
@@ -325,6 +557,11 @@ func (*emptyReader) ListCronJobs(context.Context, string, metav1.ListOptions) (*
 
 func (reader *emptyReader) ListPodMetrics(context.Context, string, metav1.ListOptions) (*metricsv1beta1.PodMetricsList, error) {
 	reader.metricsCalls++
+	defer func() {
+		if reader.afterMetrics != nil {
+			reader.afterMetrics(reader.metricsCalls)
+		}
+	}()
 	if reader.metricsFailOn == reader.metricsCalls && reader.metricsErr != nil {
 		return nil, reader.metricsErr
 	}
