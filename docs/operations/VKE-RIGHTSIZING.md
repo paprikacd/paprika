@@ -1,0 +1,168 @@
+# VKE rightsizing evidence runbook
+
+This runbook is Phase A only: capture and review evidence. The profiler is a
+read-only operator tool. It does not change workloads, nodes, cloud resources,
+or source configuration, and a completed report is not authorization to make a
+change.
+
+## Hard safety boundary
+
+The operator identity may use only Kubernetes discovery plus these read calls:
+
+- `get` the `kube-system` Namespace to obtain the stable cluster UID;
+- `list` Pods and Nodes from the core API;
+- `list` Deployments, StatefulSets, DaemonSets, and ReplicaSets from `apps/v1`;
+- `list` Jobs and CronJobs from `batch/v1`;
+- `list` PodMetrics from `metrics.k8s.io/v1beta1`.
+
+The identity does not need access to Secrets, ConfigMap contents, logs, exec,
+port-forwarding, or mutation verbs. Do not grant `create`, `update`, `patch`,
+or `delete`. Stop if Metrics API discovery or any whole-list request fails; a
+partial response is not evidence.
+
+During Phase A, explicitly prohibited actions include:
+
+- workload writes, rollouts, evictions, scaling, or resource edits;
+- node cordon, drain, taint, label, pool, or capacity changes;
+- Terraform plan application or state changes;
+- Vultr/VKE API writes or cluster/node-pool changes;
+- applying, patching, or committing generated recommendations.
+
+## 1. Verify the OIDC context and read-only access
+
+Use an OIDC kubeconfig stored as a private regular file. Confirm the exact
+context name before profiling, then check `auth can-i` for every `get`/`list`
+operation above and Metrics API discovery. A context mismatch, symlinked
+kubeconfig, missing Metrics API, or denied list is a stop condition.
+
+Example placeholders below must be replaced deliberately; never paste bearer
+tokens or kubeconfig contents into a terminal transcript:
+
+```sh
+KUBECONFIG_PATH=/private/path/to/oidc.kubeconfig
+CONTEXT_NAME=reviewed-oidc-context
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" config current-context
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i get namespaces/kube-system
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list pods --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list nodes
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list deployments.apps --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list statefulsets.apps --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list daemonsets.apps --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list replicasets.apps --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list jobs.batch --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list cronjobs.batch --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" auth can-i list pods.metrics.k8s.io --all-namespaces
+kubectl --kubeconfig "$KUBECONFIG_PATH" --context "$CONTEXT_NAME" get --raw /apis/metrics.k8s.io/v1beta1
+```
+
+Every authorization answer must be `yes`, and Metrics discovery must return an
+`APIResourceList`. Do not broaden RBAC to get past a failed check without a
+separate access review.
+
+## 2. Capture and reconcile inventory
+
+Choose new, explicit paths beneath a private operator-controlled directory.
+The profiler rejects traversal, symlink destinations, and existing outputs.
+
+```sh
+mkdir -m 0700 -p artifacts/vke-profile
+./bin/vke-profiler inventory \
+  --kubeconfig "$KUBECONFIG_PATH" \
+  --context "$CONTEXT_NAME" \
+  --output artifacts/vke-profile/inventory.md
+```
+
+Review every exact namespace/controller/container/type key, including scaled-
+zero templates, init containers, restartable sidecars, Jobs, CronJobs, and
+standalone Pods. Record ownership, placement, risk, and limit policy in a
+reviewed YAML policy. Then require an exact live-to-policy comparison:
+
+```sh
+./bin/vke-profiler inventory \
+  --kubeconfig "$KUBECONFIG_PATH" \
+  --context "$CONTEXT_NAME" \
+  --policy config/vkeprofile/reviewed.yaml \
+  --output artifacts/vke-profile/policy-review.md
+```
+
+Any missing, stale, duplicate, or unmatched key is a stop condition. A
+committed Markdown sizing matrix can be checked separately with
+`--compare-matrix`; it is also an exact-key comparison.
+
+## 3. Collect the inclusive 24-hour window
+
+Keep the collection in an observable terminal. The production minimum remains
+24 hours at five-minute cadence, yielding 289 inclusive slots:
+
+```sh
+./bin/vke-profiler collect \
+  --kubeconfig "$KUBECONFIG_PATH" \
+  --context "$CONTEXT_NAME" \
+  --output artifacts/vke-profile/evidence.ndjson \
+  --interval 5m \
+  --duration 24h
+```
+
+The evidence file is mode `0600`. Collection stops nonzero on any API/list
+failure and never persists a warning-only substitute or partial JSON line.
+After the cause is understood, resume only the same validated file:
+
+```sh
+./bin/vke-profiler collect \
+  --kubeconfig "$KUBECONFIG_PATH" \
+  --context "$CONTEXT_NAME" \
+  --output artifacts/vke-profile/evidence.ndjson \
+  --interval 5m \
+  --duration 24h \
+  --resume
+```
+
+Resume cannot extend the original persisted deadline or change the cluster,
+scope, schema, interval, or cadence.
+
+## 4. Validate evidence
+
+During an actively growing collection, `--allow-incomplete` reports status but
+does not waive permission, schema, header, duplicate, or integrity failures:
+
+```sh
+./bin/vke-profiler validate \
+  --input artifacts/vke-profile/evidence.ndjson \
+  --policy config/vkeprofile/reviewed.yaml \
+  --allow-incomplete \
+  --output json
+```
+
+After the deadline, omit `--allow-incomplete` and require `status=complete`,
+289/289 samples, no duplicates, exact inclusive UTC bounds, the expected
+cluster UID and interval, acceptable per-container coverage, and recorded raw
+evidence and policy SHA-256 values.
+
+## 5. Generate the report
+
+```sh
+./bin/vke-profiler report \
+  --input artifacts/vke-profile/evidence.ndjson \
+  --policy config/vkeprofile/reviewed.yaml \
+  --window latest-complete-24h \
+  --output artifacts/vke-profile/report.md
+```
+
+The newest cohort is authoritative. An incomplete newest cohort blocks report
+generation even if an older cohort was complete. Review warning codes,
+coverage, recommendation blocks, and the Phase A scheduler-fit stop with a
+second operator.
+
+## 6. Approval gate and evidence retention
+
+Stop here. Do not turn the report into workload, node, Terraform, or Vultr
+writes. Any Phase B change needs a separately reviewed plan, explicit human
+approval, rollback criteria, and fresh pre-change health evidence.
+
+Raw NDJSON is sensitive operational evidence even though the schema excludes
+tokens, Secret values, raw Pod UIDs, and arbitrary Kubernetes payloads. Retain
+it in the private evidence directory until the designated approver explicitly
+authorizes cleanup of the exact file. There is no profiler cleanup command.
+After approval, verify the exact path and remove only that approved raw-evidence
+file using the operator's normal recoverable retention procedure; keep the
+reviewed report and its recorded hashes according to the audit policy.

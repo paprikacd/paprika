@@ -526,6 +526,14 @@ release-dry-run: goreleaser ## Run goreleaser in dry-run mode (simulate a releas
 release: goreleaser ## Run goreleaser (requires a git tag).
 	"$(GORELEASER)" release --clean
 
+.PHONY: build-vke-profiler test-vke-profiler
+build-vke-profiler:
+	mkdir -p bin
+	go build -o bin/vke-profiler ./cmd/vke-profiler
+
+test-vke-profiler:
+	go test -race ./internal/vkeprofile ./cmd/vke-profiler
+
 CHART_VERSION ?= $(shell grep '^version:' charts/chart/Chart.yaml | awk '{print $$2}')
 CHART_REGISTRY ?= oci://ghcr.io/paprikacd/charts
 

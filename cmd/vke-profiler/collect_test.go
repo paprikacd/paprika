@@ -1,0 +1,255 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"k8s.io/client-go/rest"
+	clocktesting "k8s.io/utils/clock/testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/benebsworth/paprika/internal/vkeprofile"
+)
+
+func TestCollectRejectsInvalidIntervalDurationAndExistingOutput(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "collect-validation-token")
+	deps := collectDeps(time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC), nil, emptyCollector("cluster-uid"))
+	for _, test := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "zero interval", args: []string{"--interval", "0", "--duration", "24h"}, want: "interval"},
+		{name: "subsecond interval", args: []string{"--interval", "1500ms", "--duration", "24h"}, want: "whole seconds"},
+		{name: "short duration", args: []string{"--duration", "23h59m"}, want: "24h"},
+		{name: "unaligned duration", args: []string{"--interval", "7m", "--duration", "24h"}, want: "aligned"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			output := filepath.Join(directory, strings.ReplaceAll(test.name, " ", "-")+".ndjson")
+			command := newCollectCommand(deps)
+			command.SetArgs(append([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output}, test.args...))
+			err := command.Execute()
+			require.ErrorContains(t, err, test.want)
+		})
+	}
+
+	existing := filepath.Join(directory, "existing.ndjson")
+	require.NoError(t, os.WriteFile(existing, []byte("sentinel\n"), 0o600))
+	command := newCollectCommand(deps)
+	command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", existing, "--duration", "24h"})
+	err := command.Execute()
+	require.ErrorContains(t, err, "--resume")
+	content, readErr := os.ReadFile(existing) //nolint:gosec // Test path is contained in t.TempDir.
+	require.NoError(t, readErr)
+	require.Equal(t, "sentinel\n", string(content))
+}
+
+func TestCollectDefaultIntervalPersistsOriginalHeaderAndCancellationIsClean(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "collect-header-token")
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	ctx, cancel := context.WithCancel(context.Background())
+	reader := &emptyReader{clusterUID: "stable-cluster-uid", cancel: cancel}
+	collector := &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(start)}
+	clock := &scriptClock{now: start}
+	deps := commandDeps{Clock: clock, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }}
+	output := filepath.Join(directory, "samples.ndjson")
+	stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
+	command := newCollectCommand(deps)
+	command.SetOut(stdout)
+	command.SetErr(stderr)
+	command.SetContext(ctx)
+	command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "24h"})
+	require.NoError(t, command.Execute())
+	require.Equal(t, 5*time.Minute, clock.interval)
+	samples, err := vkeprofile.ReadSamples(output)
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	header := samples[0].Header
+	require.Equal(t, "stable-cluster-uid", header.ClusterUID)
+	require.Equal(t, int64(300), header.IntervalSeconds)
+	require.Equal(t, []string{"*"}, header.NamespaceScope)
+	require.Equal(t, start, header.CollectionStartedAt)
+	require.Equal(t, start.Add(24*time.Hour), header.CollectionEndsAt)
+	require.Equal(t, start, samples[0].ObservedAt)
+	captured := stdout.String() + stderr.String()
+	for _, forbidden := range []string{"collect-header-token", "stable-cluster-uid", "pod-uid", "{\""} {
+		require.NotContains(t, captured, forbidden)
+	}
+
+	canceledOutput := filepath.Join(directory, "canceled.ndjson")
+	canceledCtx, canceled := context.WithCancel(context.Background())
+	canceled()
+	command = newCollectCommand(collectDeps(start, nil, emptyCollector("cluster-uid")))
+	command.SetContext(canceledCtx)
+	command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", canceledOutput, "--duration", "24h"})
+	require.NoError(t, command.Execute())
+	content, err := os.ReadFile(canceledOutput) //nolint:gosec // Test path is contained in t.TempDir.
+	if errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	require.NoError(t, err)
+	require.Empty(t, content)
+}
+
+func TestCollectResumeValidatesEveryLineAndHeader(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "collect-resume-token")
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name    string
+		samples []vkeprofile.Sample
+		raw     string
+		want    string
+	}{
+		{name: "partial line", raw: "{\"schema_version\":1}", want: "partial line"},
+		{name: "duplicate timestamp", samples: []vkeprofile.Sample{collectSample(start, start), collectSample(start, start)}, want: "duplicate"},
+		{name: "changed cluster", samples: func() []vkeprofile.Sample {
+			first, second := collectSample(start, start), collectSample(start, start.Add(5*time.Minute))
+			second.Header.ClusterUID = "other-cluster"
+			return []vkeprofile.Sample{first, second}
+		}(), want: "header"},
+		{name: "changed schema", raw: validSampleLine(t, collectSample(start, start)) + strings.Replace(validSampleLine(t, collectSample(start, start.Add(5*time.Minute))), `"schema_version":1`, `"schema_version":2`, 1), want: "schema_version"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			output := filepath.Join(directory, strings.ReplaceAll(test.name, " ", "-")+".ndjson")
+			if test.raw != "" {
+				require.NoError(t, os.WriteFile(output, []byte(test.raw), 0o600))
+			} else {
+				writeCollectSamples(t, output, test.samples)
+			}
+			command := newCollectCommand(collectDeps(start.Add(10*time.Minute), nil, emptyCollector("cluster-uid")))
+			command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "48h", "--resume"})
+			err := command.Execute()
+			require.ErrorContains(t, err, test.want)
+		})
+	}
+}
+
+func TestCollectAPIFailureAppendsNoPartialAndResumeKeepsDeadline(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "collect-api-token")
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	sentinel := errors.New("whole-list sentinel")
+	reader := &emptyReader{clusterUID: "cluster-uid", metricsFailOn: 2, metricsErr: sentinel}
+	collector := &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(start)}
+	clock := &scriptClock{now: start, ticks: []time.Time{start.Add(5 * time.Minute)}}
+	deps := commandDeps{Clock: clock, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }}
+	output := filepath.Join(directory, "samples.ndjson")
+	command := newCollectCommand(deps)
+	command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "24h"})
+	err := command.Execute()
+	require.ErrorIs(t, err, sentinel)
+	content, readErr := os.ReadFile(output) //nolint:gosec // Test path is contained in t.TempDir.
+	require.NoError(t, readErr)
+	require.True(t, bytes.HasSuffix(content, []byte("\n")))
+	require.Equal(t, 1, bytes.Count(content, []byte("\n")))
+
+	resumeCtx, cancel := context.WithCancel(context.Background())
+	resumeReader := &emptyReader{clusterUID: "cluster-uid", cancel: cancel}
+	resumeCollector := &vkeprofile.Collector{Reader: resumeReader, Clock: clocktesting.NewFakeClock(start.Add(5 * time.Minute))}
+	resumeDeps := commandDeps{Clock: &scriptClock{now: start.Add(5 * time.Minute)}, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return resumeCollector, nil }}
+	command = newCollectCommand(resumeDeps)
+	command.SetContext(resumeCtx)
+	command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "72h", "--resume"})
+	require.NoError(t, command.Execute())
+	samples, readErr := vkeprofile.ReadSamples(output)
+	require.NoError(t, readErr)
+	require.Len(t, samples, 2)
+	require.Equal(t, start.Add(24*time.Hour), samples[1].Header.CollectionEndsAt)
+}
+
+func TestCollectResumeCompletesInclusive289SlotsWithoutExtending(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "collect-inclusive-token")
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	output := filepath.Join(directory, "samples.ndjson")
+	writeCollectSamples(t, output, []vkeprofile.Sample{collectSample(start, start)})
+	ticks := make([]time.Time, 0, 288)
+	for slot := 2; slot <= 288; slot++ {
+		ticks = append(ticks, start.Add(time.Duration(slot)*5*time.Minute))
+	}
+	ticks = append(ticks, start.Add(24*time.Hour+5*time.Minute))
+	clock := &scriptClock{now: start.Add(5 * time.Minute), ticks: ticks}
+	command := newCollectCommand(collectDeps(start.Add(5*time.Minute), clock, emptyCollector("cluster-uid")))
+	command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "48h", "--resume"})
+	require.NoError(t, command.Execute())
+	samples, err := vkeprofile.ReadSamples(output)
+	require.NoError(t, err)
+	require.Len(t, samples, 289)
+	require.Equal(t, start, samples[0].ObservedAt)
+	require.Equal(t, start.Add(24*time.Hour), samples[288].ObservedAt)
+	seen := make(map[time.Time]struct{}, len(samples))
+	for _, sample := range samples {
+		_, duplicate := seen[sample.ObservedAt]
+		require.False(t, duplicate)
+		seen[sample.ObservedAt] = struct{}{}
+		require.Equal(t, start.Add(24*time.Hour), sample.Header.CollectionEndsAt)
+	}
+}
+
+type scriptClock struct {
+	now      time.Time
+	ticks    []time.Time
+	interval time.Duration
+}
+
+func (clock *scriptClock) Now() time.Time { return clock.now }
+
+func (clock *scriptClock) NewTicker(interval time.Duration) Ticker {
+	clock.interval = interval
+	channel := make(chan time.Time, len(clock.ticks))
+	for _, tick := range clock.ticks {
+		channel <- tick
+	}
+	close(channel)
+	return &closedTicker{channel: channel}
+}
+
+func collectDeps(now time.Time, outer *scriptClock, collector *vkeprofile.Collector) commandDeps {
+	if outer == nil {
+		outer = &scriptClock{now: now}
+	}
+	return commandDeps{Clock: outer, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }}
+}
+
+func collectSample(start, observed time.Time) vkeprofile.Sample {
+	return vkeprofile.Sample{
+		SchemaVersion: vkeprofile.SampleSchemaVersion,
+		Header:        vkeprofile.SampleHeader{ClusterUID: "cluster-uid", IntervalSeconds: 300, NamespaceScope: []string{"*"}, CollectionStartedAt: start, CollectionEndsAt: start.Add(24 * time.Hour)},
+		ObservedAt:    observed, CollectionGeneration: "sha256:" + strings.Repeat("0", 64),
+	}
+}
+
+func writeCollectSamples(t *testing.T, path string, samples []vkeprofile.Sample) {
+	t.Helper()
+	writer, err := vkeprofile.OpenWriter(path, vkeprofile.DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	for _, sample := range samples {
+		require.NoError(t, writer.WriteSample(sample))
+	}
+	require.NoError(t, writer.Close())
+}
+
+func validSampleLine(t *testing.T, sample vkeprofile.Sample) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "one.ndjson")
+	writeCollectSamples(t, path, []vkeprofile.Sample{sample})
+	content, err := os.ReadFile(path) //nolint:gosec // Test path is contained in t.TempDir.
+	require.NoError(t, err)
+	return string(content)
+}
