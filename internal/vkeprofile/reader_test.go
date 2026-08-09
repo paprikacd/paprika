@@ -271,6 +271,46 @@ func TestReaderRejectsInitialContinuationAndMetricsFailure(t *testing.T) {
 	require.ErrorContains(t, err, "unable to handle")
 }
 
+func TestReaderAllowsUnversionedPodMetricsOnly(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if !strings.Contains(request.URL.Path, "metrics.k8s.io") {
+			writeJSON(t, writer, listPage("v1", "PodList", "", ""))
+			return
+		}
+		continuation := request.URL.Query().Get("continue")
+		metadata := map[string]any{}
+		name := "one"
+		if continuation == "" {
+			metadata["continue"] = "next"
+		} else {
+			name = "two"
+		}
+		writeJSON(t, writer, map[string]any{
+			"apiVersion": "metrics.k8s.io/v1beta1",
+			"kind":       "PodMetricsList",
+			"metadata":   metadata,
+			"items": []any{map[string]any{
+				"metadata":   map[string]any{"namespace": "apps", "name": name},
+				"timestamp":  "2026-08-10T00:00:00Z",
+				"window":     "30s",
+				"containers": []any{},
+			}},
+		})
+	}))
+	defer server.Close()
+
+	reader, err := NewReader(&rest.Config{Host: server.URL})
+	require.NoError(t, err)
+	metrics, err := reader.ListPodMetrics(context.Background(), "apps", metav1.ListOptions{})
+	require.NoError(t, err)
+	require.Len(t, metrics.Items, 2)
+	require.Empty(t, metrics.ResourceVersion)
+
+	_, err = reader.ListPods(context.Background(), "apps", metav1.ListOptions{})
+	require.ErrorContains(t, err, "resourceVersion")
+}
+
 func TestReaderRejectsMalformedEmptyContinuationButAcceptsTerminalPage(t *testing.T) {
 	t.Parallel()
 	malformed := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {

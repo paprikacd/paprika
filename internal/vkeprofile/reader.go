@@ -30,9 +30,10 @@ const (
 )
 
 type readerPaginationLimits struct {
-	maxPages             int
-	maxItems             int
-	maxContinuationBytes int
+	maxPages                  int
+	maxItems                  int
+	maxContinuationBytes      int
+	allowEmptyResourceVersion bool
 }
 
 var defaultReaderPaginationLimits = readerPaginationLimits{
@@ -257,7 +258,9 @@ func (r *Reader) ListCronJobs(ctx context.Context, namespace string, options met
 }
 
 func (r *Reader) ListPodMetrics(ctx context.Context, namespace string, options metav1.ListOptions) (*metricsv1beta1.PodMetricsList, error) { //nolint:gocritic // ClusterReader's exact API requires ListOptions by value.
-	items, meta, err := paginate(ctx, "pod metrics", options, func(pageCtx context.Context, pageOptions metav1.ListOptions) ([]metricsv1beta1.PodMetrics, metav1.ListMeta, error) {
+	limits := defaultReaderPaginationLimits
+	limits.allowEmptyResourceVersion = true
+	items, meta, err := paginateWithLimits(ctx, "pod metrics", options, limits, func(pageCtx context.Context, pageOptions metav1.ListOptions) ([]metricsv1beta1.PodMetrics, metav1.ListMeta, error) {
 		page, listErr := r.metrics.MetricsV1beta1().PodMetricses(namespace).List(pageCtx, pageOptions)
 		if listErr != nil {
 			return nil, metav1.ListMeta{}, fmt.Errorf("request pod metrics page: %w", listErr)
@@ -319,6 +322,7 @@ func paginateWithLimits[T any](
 	identities := make(map[string]string)
 	var all []T
 	var stableResourceVersion string
+	resourceVersionSet := false
 	pageCount := 0
 	for {
 		if pageCount >= limits.maxPages {
@@ -331,11 +335,12 @@ func paginateWithLimits[T any](
 		if err != nil {
 			return nil, metav1.ListMeta{}, fmt.Errorf("list %s page: %w", resourceName, err)
 		}
-		if metadata.ResourceVersion == "" {
+		if metadata.ResourceVersion == "" && !limits.allowEmptyResourceVersion {
 			return nil, metav1.ListMeta{}, fmt.Errorf("list %s page has empty resourceVersion", resourceName)
 		}
-		if stableResourceVersion == "" {
+		if !resourceVersionSet {
 			stableResourceVersion = metadata.ResourceVersion
+			resourceVersionSet = true
 		} else if metadata.ResourceVersion != stableResourceVersion {
 			return nil, metav1.ListMeta{}, fmt.Errorf("list %s resourceVersion changed from %q to %q", resourceName, stableResourceVersion, metadata.ResourceVersion)
 		}
