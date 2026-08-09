@@ -244,7 +244,6 @@ func TestAnalyzeRejectsInconsistentContainerDeclarations(t *testing.T) {
 		"requests mismatch":                 func(sample *Sample) { sample.Containers[0].Requests.MilliCPU = analysisInt64(251) },
 		"explicit zero differs from absent": func(sample *Sample) { sample.Containers[0].Limits.MilliCPU = &zero },
 		"missing declaration":               func(sample *Sample) { sample.Controllers[0].Containers = nil },
-		"template digest mismatch":          func(sample *Sample) { sample.Containers[0].TemplateDigest = "digest-other" },
 	}
 	for name, mutate := range tests {
 		name, mutate := name, mutate
@@ -273,6 +272,53 @@ func TestAnalyzeRejectsInconsistentContainerDeclarations(t *testing.T) {
 		samples[100].Controllers[0].Containers[0].Limits.MilliCPU = &cpuLimit
 		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start.Add(24 * time.Hour), Interval: 5 * time.Minute})
 		require.Error(t, err)
+	})
+}
+
+func TestAnalyzeRollingOverlapKeepsCapacitySeparateFromCurrentRevision(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	oldCPU, oldMemory, newCPU, newMemory := int64(100), int64(1000), int64(20), int64(200)
+	oldLimit := int64(700)
+	samples := analysisSamples(start, 1, "digest-new", 1)
+	old := analysisContainer("a", "digest-old", "node-a", true, &oldCPU, &oldMemory, &oldLimit, 0)
+	old.Requests.MilliCPU = analysisInt64(999) // Old revision declarations must not be compared with the new template.
+	newRevision := analysisContainer("b", "digest-new", "node-a", true, &newCPU, &newMemory, nil, 0)
+	samples[0].Containers = []ContainerObservation{old, newRevision}
+	samples[0].PodSchedulerRequests = []PodSchedulerRequest{
+		{Namespace: "apps", ReplicaKey: old.ReplicaKey, Workload: old.Workload, Effective: Quantity{MilliCPU: analysisInt64(999), MemoryBytes: analysisInt64(512)}},
+		{Namespace: "apps", ReplicaKey: newRevision.ReplicaKey, Workload: newRevision.Workload, Effective: Quantity{MilliCPU: analysisInt64(250), MemoryBytes: analysisInt64(512)}},
+	}
+
+	got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+	require.NoError(t, err)
+	require.Len(t, got.Containers, 1)
+	require.Equal(t, int64(20), got.Containers[0].P95MilliCPU, "old revision usage must not merge into the current cohort")
+	require.Equal(t, 1, got.Containers[0].CPUUncensoredSlots, "old revision CPU limits must not censor the current revision")
+	require.InDelta(t, 0.06, got.Capacity.Nodes[0].P95CPUToAllocatable, 0.000001, "capacity must retain actual old and new revision usage")
+	require.InDelta(t, 0.06, got.Capacity.Pools[0].P95CPUToAllocatable, 0.000001)
+	require.Equal(t, int64(1249), got.Capacity.Nodes[0].EffectiveRequestedCPU)
+
+	t.Run("old revision does not complete desired new replicas", func(t *testing.T) {
+		incomplete := analysisSamples(start, 1, "digest-new", 2)
+		incomplete[0].Containers = []ContainerObservation{old, newRevision}
+		incomplete[0].PodSchedulerRequests = samples[0].PodSchedulerRequests
+		analysis, analyzeErr := Analyze(incomplete, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, analyzeErr)
+		require.Zero(t, analysis.Containers[0].CPUValidSlots)
+		require.Zero(t, analysis.Containers[0].MemoryValidSlots)
+	})
+
+	t.Run("empty digest fails closed", func(t *testing.T) {
+		invalid := analysisSamples(start, 1, "digest-new", 1)
+		invalid[0].Containers[0].TemplateDigest = ""
+		_, analyzeErr := Analyze(invalid, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.ErrorContains(t, analyzeErr, "template digest")
+	})
+	t.Run("empty direct controller digest fails closed", func(t *testing.T) {
+		invalid := analysisSamples(start, 1, "", 1)
+		_, analyzeErr := Analyze(invalid, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.ErrorContains(t, analyzeErr, "template digest")
 	})
 }
 
@@ -367,6 +413,11 @@ func TestCoverageCapacityUsesTimestampSumsAndExcludesMissing(t *testing.T) {
 			analysisContainer("1", "digest-a", "node-a", true, &cpu, &memory, nil, 0),
 			analysisContainer("2", "digest-a", "node-a", true, &cpu, &memory, nil, 0),
 		}
+		samples[index].PodSchedulerRequests = append(samples[index].PodSchedulerRequests, PodSchedulerRequest{
+			Namespace: "apps", ReplicaKey: analysisReplica("2"),
+			Workload:  WorkloadRef{Namespace: "apps", ControllerKind: "Deployment", ControllerName: "api"},
+			Effective: Quantity{MilliCPU: analysisInt64(250), MemoryBytes: analysisInt64(512)},
+		})
 	}
 	// One missing required memory metric excludes the entire node/pool timestamp.
 	samples[1].Containers[1].Usage.MemoryBytes = nil
@@ -380,7 +431,7 @@ func TestCoverageCapacityUsesTimestampSumsAndExcludesMissing(t *testing.T) {
 	require.Equal(t, 2, node.ValidSlots)
 	require.InDelta(t, 0.30, node.P95CPUToAllocatable, 0.000001)
 	require.InDelta(t, 0.30, node.P99MemoryToAllocatable, 0.000001)
-	require.Equal(t, int64(9999), node.EffectiveRequestedCPU, "capacity requests report the latest scheduler demand once per Pod and do not alter usage ratios")
+	require.Equal(t, int64(10249), node.EffectiveRequestedCPU, "capacity requests report the latest scheduler demand once per Pod and do not alter usage ratios")
 	require.Len(t, got.Capacity.Pools, 1)
 	require.Equal(t, node.P95CPUToAllocatable, got.Capacity.Pools[0].P95CPUToAllocatable)
 }
@@ -481,6 +532,7 @@ func TestCoverageSchedulerRequestJoinIsFailClosed(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, int64(250), got.Capacity.Nodes[0].EffectiveRequestedCPU)
 		require.Len(t, got.Capacity.Pools, 1)
+		require.NotContains(t, strings.Join(got.Warnings, "\n"), "scheduler request missing")
 	})
 	for _, tc := range []struct {
 		name   string
@@ -518,6 +570,25 @@ func TestCoverageSchedulerRequestJoinIsFailClosed(t *testing.T) {
 		samples[0].PodSchedulerRequests = append(samples[0].PodSchedulerRequests, samples[0].PodSchedulerRequests[0])
 		_, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
 		require.ErrorContains(t, err, "duplicate Pod scheduler request")
+	})
+	t.Run("observed Pod missing reverse request blocks all pools", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-a", 1)
+		samples[0].PodSchedulerRequests = nil
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Empty(t, got.Capacity.Pools)
+		require.Contains(t, strings.Join(got.Warnings, "\n"), "scheduler request missing for observed Pod")
+	})
+	t.Run("old and new replicas each require a request", func(t *testing.T) {
+		samples := analysisSamples(start, 1, "digest-new", 1)
+		old := analysisContainer("a", "digest-old", "node-a", true, analysisInt64(50), analysisInt64(500), nil, 0)
+		newRevision := analysisContainer("b", "digest-new", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0)
+		samples[0].Containers = []ContainerObservation{old, newRevision}
+		samples[0].PodSchedulerRequests[0].ReplicaKey = newRevision.ReplicaKey
+		got, err := Analyze(samples, AnalysisOptions{Start: start, End: start, Interval: 5 * time.Minute})
+		require.NoError(t, err)
+		require.Empty(t, got.Capacity.Pools)
+		require.Contains(t, strings.Join(got.Warnings, "\n"), old.ReplicaKey)
 	})
 }
 

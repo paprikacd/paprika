@@ -272,6 +272,9 @@ func validateControllerIdentities(observations []ControllerObservation, sampleIn
 			return fmt.Errorf("sample %d has duplicate controller identity %s", sampleIndex, workloadText(controller.Workload))
 		}
 		controllers[controller.Workload] = struct{}{}
+		if strings.TrimSpace(controller.TemplateDigest) == "" {
+			return fmt.Errorf("sample %d controller %s has empty template digest", sampleIndex, workloadText(controller.Workload))
+		}
 		if controller.Desired < 0 || controller.Ready < 0 {
 			return fmt.Errorf("sample %d controller %s has negative replica count", sampleIndex, workloadText(controller.Workload))
 		}
@@ -335,12 +338,18 @@ func validateContainerDeclarations(sample *Sample, sampleIndex int) error {
 	}
 	for index := range sample.Containers {
 		observation := &sample.Containers[index]
+		if strings.TrimSpace(observation.TemplateDigest) == "" {
+			return fmt.Errorf("sample %d container %d has empty template digest", sampleIndex, index)
+		}
 		controller, found := controllers[observation.Workload]
 		if !found {
 			return fmt.Errorf("sample %d container %d has no direct controller observation", sampleIndex, index)
 		}
+		// A Deployment rollout can retain live Pods from an older template.
+		// Their actual usage and placement remain capacity evidence, but their
+		// declarations and usage must never enter the current template cohort.
 		if observation.TemplateDigest != controller.TemplateDigest {
-			return fmt.Errorf("sample %d container %d template digest does not match direct controller", sampleIndex, index)
+			continue
 		}
 		declaration, found := findDeclaration(controller.Containers, observation.ContainerName, observation.ContainerType)
 		if !found {
@@ -868,8 +877,10 @@ func schedulerRequestPlacements(samples []Sample) (schedulerPlacementAnalysis, e
 func podPlacement(sample *Sample) (podPlacementAnalysis, error) {
 	placement := make(map[string]string, len(sample.PodSchedulerRequests))
 	warnings := make([]string, 0)
+	requests := make(map[string]WorkloadRef, len(sample.PodSchedulerRequests))
 	for requestIndex := range sample.PodSchedulerRequests {
 		request := &sample.PodSchedulerRequests[requestIndex]
+		requests[request.ReplicaKey] = request.Workload
 		join, err := joinSchedulerRequest(request, sample.Containers)
 		if err != nil {
 			return podPlacementAnalysis{}, err
@@ -879,6 +890,21 @@ func podPlacement(sample *Sample) (podPlacementAnalysis, error) {
 			continue
 		}
 		placement[request.ReplicaKey] = join.nodeName
+	}
+	observed := make(map[string]WorkloadRef)
+	missingRequests := make(map[string]WorkloadRef)
+	for index := range sample.Containers {
+		container := &sample.Containers[index]
+		if previous, found := observed[container.ReplicaKey]; found && previous != container.Workload {
+			return podPlacementAnalysis{}, fmt.Errorf("replica %s has conflicting observed workloads", container.ReplicaKey)
+		}
+		observed[container.ReplicaKey] = container.Workload
+		if _, found := requests[container.ReplicaKey]; !found {
+			missingRequests[container.ReplicaKey] = container.Workload
+		}
+	}
+	for replicaKey, workload := range missingRequests {
+		warnings = append(warnings, fmt.Sprintf("scheduler request missing for observed Pod: %s %s", workloadText(workload), replicaKey))
 	}
 	sort.Strings(warnings)
 	return podPlacementAnalysis{nodes: placement, warnings: warnings}, nil
