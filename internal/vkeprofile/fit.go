@@ -1,0 +1,583 @@
+package vkeprofile
+
+import (
+	"slices"
+	"sort"
+	"strings"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+)
+
+// FitOptions bounds the fit projection to the provider-selected core nodes and
+// the reviewed core/search pool boundary.
+type FitOptions struct {
+	CandidateCoreNodes []string
+	SurvivingCoreNodes int
+	CorePool           string
+	SearchPool         string
+}
+
+type fitProjection struct {
+	controller InventoryController
+	placement  string
+	effective  Quantity
+	replicas   int32
+	valid      bool
+}
+
+type fitPod struct {
+	workload             WorkloadRef
+	replica              int32
+	effective            Quantity
+	placement            string
+	scheduling           SchedulingProjection
+	requiresDistinctHost bool
+}
+
+type fitNodeState struct {
+	observation     NodeObservation
+	isSearch        bool
+	requestedCPU    int64
+	requestedMemory int64
+}
+
+// ProjectFit performs a deterministic, conservative scheduler preflight over
+// every provider-selected core survivor combination. It deliberately supports
+// only the scheduling constraints represented by SchedulingProjection.
+//
+//nolint:gocritic // The public projection API accepts immutable snapshots by value.
+func ProjectFit(inventory Inventory, decisions []Decision, policy Policy, opts FitOptions) FitResult {
+	nodes, coreNames, globalReasons := prepareFitNodes(inventory.Nodes, opts)
+	projections, projectionReasons := prepareFitProjections(inventory.Controllers, decisions, policy)
+	globalReasons = append(globalReasons, projectionReasons...)
+	globalReasons = fitUniqueSorted(globalReasons)
+
+	combinations := fitCombinations(coreNames, opts.SurvivingCoreNodes)
+	if len(combinations) == 0 {
+		globalReasons = fitAppendReason(globalReasons, "invalid_fit_options")
+	}
+	result := FitResult{Status: "pass"}
+	for _, survivors := range combinations {
+		scenario := projectFitScenario(nodes, coreNames, survivors, projections, globalReasons, opts)
+		result.Scenarios = append(result.Scenarios, scenario)
+		result.BlockedReasons = append(result.BlockedReasons, scenario.BlockedReasons...)
+	}
+	result.BlockedReasons = fitUniqueSorted(append(result.BlockedReasons, globalReasons...))
+	if len(result.BlockedReasons) != 0 {
+		result.Status = "blocked"
+	}
+	return result
+}
+
+//nolint:cyclop,gocritic // Node and option validation is a fail-closed trust boundary with independent reasons.
+func prepareFitNodes(observations []NodeObservation, opts FitOptions) (map[string]NodeObservation, []string, []string) {
+	nodes := make(map[string]NodeObservation, len(observations))
+	reasons := []string{}
+	for _, node := range observations {
+		if node.Name == "" {
+			reasons = fitAppendReason(reasons, "invalid_node_identity")
+			continue
+		}
+		if _, duplicate := nodes[node.Name]; duplicate {
+			reasons = fitAppendReason(reasons, "duplicate_node:"+node.Name)
+			continue
+		}
+		nodes[node.Name] = node
+		if node.Pool != opts.CorePool && node.Pool != opts.SearchPool {
+			reasons = fitAppendReason(reasons, "unknown_node_pool:"+node.Pool)
+		}
+		if !node.Ready {
+			reasons = fitAppendReason(reasons, "node_not_ready:"+node.Name)
+		}
+		if !fitCompletePositive(node.Allocatable) {
+			reasons = fitAppendReason(reasons, "invalid_node_allocatable:"+node.Name)
+		}
+	}
+
+	coreNames := slices.Clone(opts.CandidateCoreNodes)
+	sort.Strings(coreNames)
+	if opts.CorePool == "" || opts.SearchPool == "" || opts.CorePool == opts.SearchPool || len(coreNames) == 0 || opts.SurvivingCoreNodes <= 0 || opts.SurvivingCoreNodes > len(coreNames) {
+		reasons = fitAppendReason(reasons, "invalid_fit_options")
+	}
+	for index, name := range coreNames {
+		if name == "" || (index > 0 && coreNames[index-1] == name) {
+			reasons = fitAppendReason(reasons, "invalid_candidate_core_nodes")
+			continue
+		}
+		node, found := nodes[name]
+		if !found {
+			reasons = fitAppendReason(reasons, "candidate_core_node_missing:"+name)
+		} else if node.Pool != opts.CorePool {
+			reasons = fitAppendReason(reasons, "candidate_core_node_wrong_pool:"+name)
+		}
+	}
+	return nodes, coreNames, fitUniqueSorted(reasons)
+}
+
+//nolint:gocritic // By-value iteration preserves the immutable projection inputs while building independent indexes.
+func prepareFitProjections(controllers []InventoryController, decisions []Decision, policy Policy) ([]fitProjection, []string) {
+	declarations := make(map[PolicyKey]struct{})
+	for _, controller := range controllers {
+		for _, container := range controller.Containers {
+			declarations[policyKeyFor(controller.Workload, container)] = struct{}{}
+		}
+	}
+
+	decisionByKey := make(map[PolicyKey]Decision, len(decisions))
+	reasons := []string{}
+	for _, decision := range decisions {
+		if _, duplicate := decisionByKey[decision.Key]; duplicate {
+			reasons = fitAppendReason(reasons, "duplicate_decision_key:"+fitPolicyKeyText(decision.Key))
+		}
+		decisionByKey[decision.Key] = decision
+		if _, declared := declarations[decision.Key]; !declared {
+			reasons = fitAppendReason(reasons, "unknown_decision_key:"+fitPolicyKeyText(decision.Key))
+		}
+	}
+	policyByKey := make(map[PolicyKey]PolicyEntry, len(policy.Entries))
+	for _, entry := range policy.Entries {
+		if _, duplicate := policyByKey[entry.Key]; duplicate {
+			reasons = fitAppendReason(reasons, "duplicate_policy_key:"+fitPolicyKeyText(entry.Key))
+		}
+		policyByKey[entry.Key] = entry
+	}
+
+	ordered := slices.Clone(controllers)
+	sort.Slice(ordered, func(left, right int) bool { return workloadLess(ordered[left].Workload, ordered[right].Workload) })
+	projections := make([]fitProjection, 0, len(ordered))
+	for _, controller := range ordered {
+		projection, controllerReasons := prepareFitProjection(controller, decisionByKey, policyByKey)
+		projections = append(projections, projection)
+		reasons = append(reasons, controllerReasons...)
+	}
+	return projections, fitUniqueSorted(reasons)
+}
+
+//nolint:cyclop,gocognit,gocritic,gocyclo,nestif // Exact identity, short-lived, and resource gates intentionally remain together for fail-closed projection.
+func prepareFitProjection(controller InventoryController, decisions map[PolicyKey]Decision, policies map[PolicyKey]PolicyEntry) (fitProjection, []string) {
+	projection := fitProjection{controller: controller, replicas: controller.Desired, valid: true}
+	reasons := []string{}
+	workload := fitWorkloadText(controller.Workload)
+	if controller.Desired < 0 {
+		reasons = fitAppendReason(reasons, "invalid_replica_count:"+workload)
+		projection.valid = false
+	}
+	if controller.Scheduling.HasPersistentVolume {
+		reasons = fitAppendReason(reasons, "persistent_volume_topology:"+workload)
+		projection.valid = false
+	}
+	for _, unsupported := range controller.Scheduling.UnsupportedRequired {
+		reasons = fitAppendReason(reasons, "unsupported_required:"+workload+":"+unsupported)
+		projection.valid = false
+	}
+
+	containers := slices.Clone(controller.Containers)
+	sort.SliceStable(containers, func(left, right int) bool {
+		if containers[left].Type != containers[right].Type {
+			return fitContainerTypeOrder(containers[left].Type) < fitContainerTypeOrder(containers[right].Type)
+		}
+		return containers[left].Name < containers[right].Name
+	})
+	shortLived := controller.ShortLived || controller.Workload.ControllerKind == "Job" || controller.Workload.ControllerKind == "CronJob"
+	var placement string
+	var concurrency *int32
+	for index := range containers {
+		container := &containers[index]
+		key := policyKeyFor(controller.Workload, *container)
+		decision, hasDecision := decisions[key]
+		if !hasDecision {
+			reasons = fitAppendReason(reasons, "missing_decision_key:"+fitPolicyKeyText(key))
+			projection.valid = false
+		}
+		entry, hasPolicy := policies[key]
+		if !hasPolicy {
+			reasons = fitAppendReason(reasons, "missing_policy_key:"+fitPolicyKeyText(key))
+			projection.valid = false
+		} else {
+			if placement == "" {
+				placement = entry.PlacementClass
+			} else if placement != entry.PlacementClass {
+				reasons = fitAppendReason(reasons, "inconsistent_placement_class:"+workload)
+				projection.valid = false
+			}
+			if entry.ShortLivedFitConcurrency != nil {
+				if concurrency == nil {
+					value := *entry.ShortLivedFitConcurrency
+					concurrency = &value
+				} else if *concurrency != *entry.ShortLivedFitConcurrency {
+					reasons = fitAppendReason(reasons, "inconsistent_short_lived_fit_concurrency:"+workload)
+					projection.valid = false
+				}
+			}
+		}
+
+		if shortLived {
+			if !fitCompleteNonnegative(container.Requests) {
+				reasons = fitAppendReason(reasons, "missing_current_request:"+fitPolicyKeyText(key))
+				projection.valid = false
+			}
+		} else if !hasDecision || decision.CPU.ProposedRequestMilliCPU == nil || decision.Memory.ProposedRequestBytes == nil || *decision.CPU.ProposedRequestMilliCPU < 0 || *decision.Memory.ProposedRequestBytes < 0 {
+			reasons = fitAppendReason(reasons, "missing_proposed_request:"+fitPolicyKeyText(key))
+			projection.valid = false
+		} else {
+			container.Requests = Quantity{MilliCPU: fitCloneInt64(decision.CPU.ProposedRequestMilliCPU), MemoryBytes: fitCloneInt64(decision.Memory.ProposedRequestBytes)}
+		}
+	}
+	if !fitPlacementClass(placement) {
+		reasons = fitAppendReason(reasons, "unknown_placement_class:"+workload)
+		projection.valid = false
+	}
+	projection.placement = placement
+	if shortLived {
+		if concurrency == nil || *concurrency <= 0 {
+			reasons = fitAppendReason(reasons, "missing_short_lived_fit_concurrency:"+workload)
+			projection.valid = false
+		} else {
+			projection.replicas = *concurrency
+		}
+	}
+	if len(containers) == 0 {
+		reasons = fitAppendReason(reasons, "missing_declared_containers:"+workload)
+		projection.valid = false
+	}
+	if projection.valid {
+		projection.effective = fitEffectiveRequest(containers, controller.PodLevelRequests, controller.Overhead)
+		if !fitCompleteNonnegative(projection.effective) {
+			reasons = fitAppendReason(reasons, "missing_effective_request:"+workload)
+			projection.valid = false
+		}
+	}
+	return projection, fitUniqueSorted(reasons)
+}
+
+func fitEffectiveRequest(containers []DeclaredContainer, podLevel, overhead Quantity) Quantity {
+	pod := corev1.Pod{}
+	for _, declared := range containers {
+		container := corev1.Container{Name: declared.Name, Resources: corev1.ResourceRequirements{
+			Requests: fitResourceList(declared.Requests), Limits: fitResourceList(declared.Limits),
+		}}
+		switch declared.Type {
+		case "regular":
+			pod.Spec.Containers = append(pod.Spec.Containers, container)
+		case "restartable_init":
+			always := corev1.ContainerRestartPolicyAlways
+			container.RestartPolicy = &always
+			pod.Spec.InitContainers = append(pod.Spec.InitContainers, container)
+		case "init":
+			pod.Spec.InitContainers = append(pod.Spec.InitContainers, container)
+		}
+	}
+	if podLevel.MilliCPU != nil || podLevel.MemoryBytes != nil {
+		pod.Spec.Resources = &corev1.ResourceRequirements{Requests: fitResourceList(podLevel)}
+	}
+	pod.Spec.Overhead = fitResourceList(overhead)
+	_, effective, _ := ProjectPodResources(pod)
+	return effective
+}
+
+func fitResourceList(value Quantity) corev1.ResourceList {
+	result := corev1.ResourceList{}
+	if value.MilliCPU != nil {
+		result[corev1.ResourceCPU] = *resource.NewMilliQuantity(*value.MilliCPU, resource.DecimalSI)
+	}
+	if value.MemoryBytes != nil {
+		result[corev1.ResourceMemory] = *resource.NewQuantity(*value.MemoryBytes, resource.BinarySI)
+	}
+	return result
+}
+
+//nolint:cyclop,funlen,gocognit,gocritic,gocyclo // Scenario construction keeps reservation, placement, and accounting in one auditable pass.
+func projectFitScenario(nodes map[string]NodeObservation, allCore, survivors []string, projections []fitProjection, initialReasons []string, opts FitOptions) FitScenario {
+	survivorSet := make(map[string]struct{}, len(survivors))
+	for _, name := range survivors {
+		survivorSet[name] = struct{}{}
+	}
+	scenario := FitScenario{SurvivingCoreNodes: slices.Clone(survivors), BlockedReasons: slices.Clone(initialReasons)}
+	for _, name := range allCore {
+		if _, surviving := survivorSet[name]; !surviving {
+			scenario.RemovedCoreNodes = append(scenario.RemovedCoreNodes, name)
+		}
+	}
+
+	states := make(map[string]*fitNodeState)
+	for _, name := range survivors {
+		if node, found := nodes[name]; found && fitCompletePositive(node.Allocatable) {
+			copyOfNode := node
+			states[name] = &fitNodeState{observation: copyOfNode}
+		}
+	}
+	for name, node := range nodes {
+		if node.Pool == opts.SearchPool && fitCompletePositive(node.Allocatable) {
+			copyOfNode := node
+			states[name] = &fitNodeState{observation: copyOfNode, isSearch: true}
+		}
+	}
+
+	ordinary := []fitPod{}
+	for _, projection := range projections {
+		if !projection.valid {
+			continue
+		}
+		if projection.controller.Workload.ControllerKind == "DaemonSet" {
+			placeFitDaemonSet(&scenario, states, projection)
+			continue
+		}
+		for replica := int32(0); replica < projection.replicas; replica++ {
+			ordinary = append(ordinary, fitPod{
+				workload: projection.controller.Workload, replica: replica, effective: projection.effective,
+				placement: projection.placement, scheduling: projection.controller.Scheduling,
+				requiresDistinctHost: projection.controller.Scheduling.RequiresDistinctHost,
+			})
+		}
+	}
+	sort.SliceStable(ordinary, func(left, right int) bool {
+		leftMemory, rightMemory := *ordinary[left].effective.MemoryBytes, *ordinary[right].effective.MemoryBytes
+		if leftMemory != rightMemory {
+			return leftMemory > rightMemory
+		}
+		leftCPU, rightCPU := *ordinary[left].effective.MilliCPU, *ordinary[right].effective.MilliCPU
+		if leftCPU != rightCPU {
+			return leftCPU > rightCPU
+		}
+		if ordinary[left].workload != ordinary[right].workload {
+			return workloadLess(ordinary[left].workload, ordinary[right].workload)
+		}
+		return ordinary[left].replica < ordinary[right].replica
+	})
+	distinctHosts := make(map[WorkloadRef]map[string]struct{})
+	for _, pod := range ordinary {
+		eligible := fitEligibleNodes(states, pod.placement, pod.scheduling)
+		if len(eligible) == 0 {
+			scenario.BlockedReasons = fitAppendReason(scenario.BlockedReasons, "unmatched_node_selector:"+fitWorkloadText(pod.workload))
+			continue
+		}
+		placed := false
+		for _, name := range eligible {
+			if pod.requiresDistinctHost {
+				if _, used := distinctHosts[pod.workload][name]; used {
+					continue
+				}
+			}
+			state := states[name]
+			if !fitHasCapacity(state, pod.effective) {
+				continue
+			}
+			fitReserve(state, pod.effective)
+			scenario.Placements = append(scenario.Placements, FitPlacement{Workload: pod.workload, Replica: pod.replica, Node: name, Effective: cloneQuantity(pod.effective)})
+			if pod.requiresDistinctHost {
+				if distinctHosts[pod.workload] == nil {
+					distinctHosts[pod.workload] = make(map[string]struct{})
+				}
+				distinctHosts[pod.workload][name] = struct{}{}
+			}
+			placed = true
+			break
+		}
+		if !placed {
+			scenario.BlockedReasons = fitAppendReason(scenario.BlockedReasons, "insufficient_capacity:"+fitWorkloadText(pod.workload))
+		}
+	}
+
+	names := make([]string, 0, len(states))
+	for name := range states {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		state := states[name]
+		allocCPU, allocMemory := *state.observation.Allocatable.MilliCPU, *state.observation.Allocatable.MemoryBytes
+		scenario.Nodes = append(scenario.Nodes, FitNode{
+			Name: state.observation.Name, Pool: state.observation.Pool, Allocatable: cloneQuantity(state.observation.Allocatable),
+			Requested: fitQuantity(state.requestedCPU, state.requestedMemory),
+			Free:      fitQuantity(allocCPU-state.requestedCPU, allocMemory-state.requestedMemory),
+		})
+	}
+	scenario.BlockedReasons = fitUniqueSorted(scenario.BlockedReasons)
+	return scenario
+}
+
+//nolint:gocritic // A value copy prevents the reservation pass from mutating the shared projection.
+func placeFitDaemonSet(scenario *FitScenario, states map[string]*fitNodeState, projection fitProjection) {
+	eligible := fitEligibleNodes(states, projection.placement, projection.controller.Scheduling)
+	if len(eligible) == 0 {
+		scenario.BlockedReasons = fitAppendReason(scenario.BlockedReasons, "unmatched_node_selector:"+fitWorkloadText(projection.controller.Workload))
+		return
+	}
+	for replica, name := range eligible {
+		state := states[name]
+		if !fitHasCapacity(state, projection.effective) {
+			scenario.BlockedReasons = fitAppendReason(scenario.BlockedReasons, "insufficient_capacity:"+fitWorkloadText(projection.controller.Workload))
+			continue
+		}
+		fitReserve(state, projection.effective)
+		scenario.Placements = append(scenario.Placements, FitPlacement{
+			Workload: projection.controller.Workload, Replica: int32(replica), Node: name, Effective: cloneQuantity(projection.effective),
+		})
+	}
+}
+
+//nolint:cyclop,gocritic // The explicit placement-class branches are the search taint safety boundary.
+func fitEligibleNodes(states map[string]*fitNodeState, placement string, scheduling SchedulingProjection) []string {
+	search := []string{}
+	core := []string{}
+	for name, state := range states {
+		if !fitNodeMatches(state.observation, scheduling.RequiredNodeTerms) {
+			continue
+		}
+		switch placement {
+		case "core_only":
+			if !state.isSearch {
+				core = append(core, name)
+			}
+		case "search_pinned":
+			if scheduling.ToleratesSearch && state.isSearch {
+				search = append(search, name)
+			}
+		case "selective_shared":
+			if scheduling.ToleratesSearch && state.isSearch {
+				search = append(search, name)
+			} else if !state.isSearch {
+				core = append(core, name)
+			}
+		}
+	}
+	sort.Strings(search)
+	sort.Strings(core)
+	return append(search, core...)
+}
+
+//nolint:cyclop // Supported selector operators are intentionally enumerated and all others fail closed.
+func fitNodeMatches(node NodeObservation, terms [][]NodeRequirement) bool {
+	if len(terms) == 0 {
+		return true
+	}
+	labels := make(map[string]string, len(node.Topology)+1)
+	for key, value := range node.Topology {
+		labels[key] = value
+	}
+	if _, found := labels[hostnameLabel]; !found {
+		labels[hostnameLabel] = node.Name
+	}
+	for _, term := range terms {
+		matches := true
+		for _, requirement := range term {
+			value, exists := labels[requirement.Key]
+			switch requirement.Operator {
+			case "In":
+				matches = exists && slices.Contains(requirement.Values, value)
+			case "NotIn":
+				matches = !exists || !slices.Contains(requirement.Values, value)
+			case "Exists":
+				matches = exists
+			case "DoesNotExist":
+				matches = !exists
+			default:
+				matches = false
+			}
+			if !matches {
+				break
+			}
+		}
+		if matches {
+			return true
+		}
+	}
+	return false
+}
+
+func fitHasCapacity(node *fitNodeState, request Quantity) bool {
+	return node.requestedCPU <= *node.observation.Allocatable.MilliCPU-*request.MilliCPU &&
+		node.requestedMemory <= *node.observation.Allocatable.MemoryBytes-*request.MemoryBytes
+}
+
+func fitReserve(node *fitNodeState, request Quantity) {
+	node.requestedCPU += *request.MilliCPU
+	node.requestedMemory += *request.MemoryBytes
+}
+
+func fitCombinations(names []string, count int) [][]string {
+	if count <= 0 || count > len(names) {
+		return nil
+	}
+	result := [][]string{}
+	current := make([]string, 0, count)
+	var visit func(int)
+	visit = func(start int) {
+		if len(current) == count {
+			result = append(result, slices.Clone(current))
+			return
+		}
+		for index := start; index <= len(names)-(count-len(current)); index++ {
+			current = append(current, names[index])
+			visit(index + 1)
+			current = current[:len(current)-1]
+		}
+	}
+	visit(0)
+	return result
+}
+
+func fitCompletePositive(value Quantity) bool {
+	return value.MilliCPU != nil && value.MemoryBytes != nil && *value.MilliCPU > 0 && *value.MemoryBytes > 0
+}
+
+func fitCompleteNonnegative(value Quantity) bool {
+	return value.MilliCPU != nil && value.MemoryBytes != nil && *value.MilliCPU >= 0 && *value.MemoryBytes >= 0
+}
+
+func fitPlacementClass(value string) bool {
+	return value == "core_only" || value == "search_pinned" || value == "selective_shared"
+}
+
+func fitContainerTypeOrder(value string) int {
+	switch value {
+	case "regular":
+		return 0
+	case "restartable_init":
+		return 1
+	case "init":
+		return 2
+	default:
+		return 3
+	}
+}
+
+//nolint:gocritic // Keeping the exact key by value makes reason formatting independent of caller mutation.
+func fitPolicyKeyText(key PolicyKey) string {
+	return strings.Join([]string{key.Namespace, key.ControllerKind, key.ControllerName, key.ContainerName, key.ContainerType}, "/")
+}
+
+func fitWorkloadText(workload WorkloadRef) string {
+	return strings.Join([]string{workload.Namespace, workload.ControllerKind, workload.ControllerName}, "/")
+}
+
+func fitQuantity(cpu, memory int64) Quantity {
+	return Quantity{MilliCPU: fitInt64(cpu), MemoryBytes: fitInt64(memory)}
+}
+
+func fitInt64(value int64) *int64 { return &value }
+
+func fitCloneInt64(value *int64) *int64 {
+	if value == nil {
+		return nil
+	}
+	copyOfValue := *value
+	return &copyOfValue
+}
+
+func fitAppendReason(values []string, reason string) []string {
+	if reason == "" || slices.Contains(values, reason) {
+		return values
+	}
+	return append(values, reason)
+}
+
+func fitUniqueSorted(values []string) []string {
+	result := []string{}
+	for _, value := range values {
+		result = fitAppendReason(result, value)
+	}
+	sort.Strings(result)
+	return result
+}
