@@ -1,0 +1,420 @@
+package vkeprofile
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestNDJSONRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "samples.ndjson")
+	want := validSample()
+
+	writer, err := OpenWriter(path, 1<<20)
+	if err != nil {
+		t.Fatalf("OpenWriter() error = %v", err)
+	}
+	if writeErr := writer.WriteSample(want); writeErr != nil {
+		t.Fatalf("WriteSample() error = %v", writeErr)
+	}
+	if closeErr := writer.Close(); closeErr != nil {
+		t.Fatalf("Close() error = %v", closeErr)
+	}
+
+	got, err := ReadSamples(path)
+	if err != nil {
+		t.Fatalf("ReadSamples() error = %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("ReadSamples() returned %d samples, want 1", len(got))
+	}
+	if !reflect.DeepEqual(got[0], want) {
+		t.Fatalf("round trip mismatch:\n got: %#v\nwant: %#v", got[0], want)
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("Stat() error = %v", err)
+	}
+	if gotPerm := info.Mode().Perm(); gotPerm != 0o600 {
+		t.Errorf("output permissions = %#o, want 0600", gotPerm)
+	}
+	contents, err := os.ReadFile(path) //nolint:gosec // The test reads its own temporary file.
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+	if len(contents) == 0 || contents[len(contents)-1] != '\n' {
+		t.Error("sample is not terminated by exactly one newline")
+	}
+	if strings.Count(string(contents), "\n") != 1 {
+		t.Errorf("output contains %d lines, want 1", strings.Count(string(contents), "\n"))
+	}
+}
+
+func TestSamplePrivacyAndQuantityPresence(t *testing.T) {
+	t.Parallel()
+
+	encoded, err := json.Marshal(validSample())
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+
+	var document any
+	if err := json.Unmarshal(encoded, &document); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+
+	allowed := stringSet(
+		"schema_version", "header", "cluster_uid", "interval_seconds", "namespace_scope",
+		"collection_started_at", "collection_ends_at", "observed_at", "collection_generation",
+		"collection_duration_millis", "containers", "controllers", "pod_scheduler_requests", "nodes",
+		"warning_codes", "workload", "namespace", "controller_kind", "controller_name", "replica_key",
+		"container_name", "container_type", "template_digest", "ready", "usage", "requests", "limits",
+		"restart_count", "last_reason", "node_name", "node_pool", "desired", "effective", "pool",
+		"allocatable", "topology", "name", "type", "milli_cpu", "memory_bytes", "pod_level_requests",
+		"overhead", "scheduling", "required_node_terms", "referenced_topology_keys", "tolerates_search",
+		"requires_distinct_host", "has_persistent_volume", "unsupported_required", "soft_constraint_warnings",
+		"short_lived", "key", "operator", "values", "topology.kubernetes.io/zone", "kubernetes.io/hostname",
+	)
+	forbidden := []string{"secret", "token", "env", "annotation", "image", "command", "args", "log", "label", "payload"}
+	walkJSONKeys(t, document, func(path, key string) {
+		if _, ok := allowed[key]; !ok {
+			t.Errorf("unexpected serialized key %q at %s", key, path)
+		}
+		lower := strings.ToLower(key)
+		for _, term := range forbidden {
+			// "topology" necessarily contains the letters "log"; topology is an
+			// explicit part of the contract, not a serialized log descriptor.
+			if term == "log" && strings.Contains(lower, "topology") {
+				continue
+			}
+			if strings.Contains(lower, term) {
+				t.Errorf("privacy-sensitive key %q at %s contains %q", key, path, term)
+			}
+		}
+	})
+
+	root, ok := document.(map[string]any)
+	if !ok {
+		t.Fatalf("serialized sample type = %T, want JSON object", document)
+	}
+	containers, ok := root["containers"].([]any)
+	if !ok || len(containers) == 0 {
+		t.Fatalf("serialized containers = %#v, want non-empty JSON array", root["containers"])
+	}
+	container, ok := containers[0].(map[string]any)
+	if !ok {
+		t.Fatalf("serialized container type = %T, want JSON object", containers[0])
+	}
+	usage, ok := container["usage"].(map[string]any)
+	if !ok {
+		t.Fatalf("serialized usage = %#v, want JSON object", container["usage"])
+	}
+	if value, ok := usage["milli_cpu"]; !ok || value != float64(0) {
+		t.Errorf("zero milli_cpu = %#v, present = %v; want present zero", value, ok)
+	}
+	if _, ok := usage["memory_bytes"]; ok {
+		t.Error("missing memory metric serialized unexpectedly")
+	}
+}
+
+func TestNDJSONRejectsInvalidSamples(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]func(*Sample){
+		"missing schema": func(sample *Sample) { sample.SchemaVersion = 0 },
+		"future schema":  func(sample *Sample) { sample.SchemaVersion = 2 },
+		"non UTC observed time": func(sample *Sample) {
+			sample.ObservedAt = sample.ObservedAt.In(time.FixedZone("offset", 3600))
+		},
+		"zero collection start": func(sample *Sample) { sample.Header.CollectionStartedAt = time.Time{} },
+		"unknown topology": func(sample *Sample) {
+			sample.Nodes[0].Topology["sensitive.example/label"] = "private"
+		},
+	}
+
+	for name, mutate := range tests {
+		name, mutate := name, mutate
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			path := filepath.Join(t.TempDir(), "samples.ndjson")
+			writer, err := OpenWriter(path, 1<<20)
+			if err != nil {
+				t.Fatalf("OpenWriter() error = %v", err)
+			}
+			defer writer.Close()
+
+			sample := validSample()
+			mutate(&sample)
+			if writeErr := writer.WriteSample(sample); writeErr == nil {
+				t.Fatal("WriteSample() error = nil, want invalid sample rejection")
+			}
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatalf("Stat() error = %v", err)
+			}
+			if info.Size() != 0 {
+				t.Errorf("invalid sample wrote %d bytes, want 0", info.Size())
+			}
+		})
+	}
+}
+
+func TestNDJSONReaderRejectsMalformedAndBoundedInput(t *testing.T) {
+	t.Parallel()
+
+	validLine, err := json.Marshal(validSample())
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+	versionTwo := validSample()
+	versionTwo.SchemaVersion = 2
+	versionTwoLine, err := json.Marshal(versionTwo)
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+
+	tests := []struct {
+		name     string
+		contents []byte
+		limit    int64
+	}{
+		{name: "trailing partial line", contents: validLine, limit: 1 << 20},
+		{name: "mixed schema versions", contents: append(append(append([]byte{}, validLine...), '\n'), append(versionTwoLine, '\n')...), limit: 1 << 20},
+		{name: "raw file exceeds limit", contents: append(make([]byte, 64), '\n'), limit: 64},
+		{name: "unknown descriptor", contents: append(bytesWithField(validLine, `,"token":"private"`), '\n'), limit: 1 << 20},
+	}
+
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			path := filepath.Join(t.TempDir(), "samples.ndjson")
+			if err := os.WriteFile(path, tc.contents, 0o600); err != nil {
+				t.Fatalf("WriteFile() error = %v", err)
+			}
+			if _, err := readSamples(path, tc.limit); err == nil {
+				t.Fatal("readSamples() error = nil, want rejection")
+			}
+		})
+	}
+}
+
+func TestNDJSONWriterSecuresAndValidatesDestination(t *testing.T) {
+	t.Parallel()
+
+	t.Run("refuses symlink", func(t *testing.T) {
+		dir := t.TempDir()
+		target := filepath.Join(dir, "target.ndjson")
+		if err := os.WriteFile(target, nil, 0o600); err != nil {
+			t.Fatalf("WriteFile() error = %v", err)
+		}
+		link := filepath.Join(dir, "link.ndjson")
+		if err := os.Symlink(target, link); err != nil {
+			t.Fatalf("Symlink() error = %v", err)
+		}
+		if _, err := OpenWriter(link, 1<<20); err == nil {
+			t.Fatal("OpenWriter() error = nil, want symlink rejection")
+		}
+	})
+
+	t.Run("refuses broad existing permissions", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "samples.ndjson")
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatalf("WriteFile() error = %v", err)
+		}
+		if err := os.Chmod(path, 0o640); err != nil { //nolint:gosec // Deliberately insecure mode exercises rejection.
+			t.Fatalf("Chmod() error = %v", err)
+		}
+		if _, err := OpenWriter(path, 1<<20); err == nil {
+			t.Fatal("OpenWriter() error = nil, want permission rejection")
+		}
+	})
+
+	t.Run("refuses non regular destination", func(t *testing.T) {
+		if _, err := OpenWriter(t.TempDir(), 1<<20); err == nil {
+			t.Fatal("OpenWriter() error = nil, want non-regular file rejection")
+		}
+	})
+
+	t.Run("validates existing content before append", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "samples.ndjson")
+		before := []byte(`{"schema_version":1}`)
+		if err := os.WriteFile(path, before, 0o600); err != nil {
+			t.Fatalf("WriteFile() error = %v", err)
+		}
+		if _, err := OpenWriter(path, 1<<20); err == nil {
+			t.Fatal("OpenWriter() error = nil, want invalid existing content rejection")
+		}
+		after, err := os.ReadFile(path) //nolint:gosec // The test reads its own temporary file.
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		if !reflect.DeepEqual(after, before) {
+			t.Errorf("OpenWriter() changed rejected file: got %q, want %q", after, before)
+		}
+	})
+}
+
+func TestNDJSONWriterChecksLimitBeforeAppend(t *testing.T) {
+	t.Parallel()
+
+	sample := validSample()
+	line, err := json.Marshal(sample)
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+	lineBytes := int64(len(line) + 1)
+	path := filepath.Join(t.TempDir(), "samples.ndjson")
+	writer, err := OpenWriter(path, lineBytes*2-1)
+	if err != nil {
+		t.Fatalf("OpenWriter() error = %v", err)
+	}
+	defer writer.Close()
+
+	if writeErr := writer.WriteSample(sample); writeErr != nil {
+		t.Fatalf("first WriteSample() error = %v", writeErr)
+	}
+	before, err := os.ReadFile(path) //nolint:gosec // The test reads its own temporary file.
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+	if writeErr := writer.WriteSample(sample); writeErr == nil {
+		t.Fatal("second WriteSample() error = nil, want byte-limit rejection")
+	}
+	after, err := os.ReadFile(path) //nolint:gosec // The test reads its own temporary file.
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+	if !reflect.DeepEqual(after, before) {
+		t.Errorf("rejected append changed file size from %d to %d", len(before), len(after))
+	}
+}
+
+func TestNDJSONWriterAppendsValidatedExistingContent(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "samples.ndjson")
+	for i := 0; i < 2; i++ {
+		writer, err := OpenWriter(path, 1<<20)
+		if err != nil {
+			t.Fatalf("OpenWriter() iteration %d error = %v", i, err)
+		}
+		if writeErr := writer.WriteSample(validSample()); writeErr != nil {
+			t.Fatalf("WriteSample() iteration %d error = %v", i, writeErr)
+		}
+		if closeErr := writer.Close(); closeErr != nil {
+			t.Fatalf("Close() iteration %d error = %v", i, closeErr)
+		}
+	}
+
+	samples, err := ReadSamples(path)
+	if err != nil {
+		t.Fatalf("ReadSamples() error = %v", err)
+	}
+	if len(samples) != 2 {
+		t.Fatalf("ReadSamples() returned %d samples, want 2", len(samples))
+	}
+}
+
+func validSample() Sample {
+	zero := int64(0)
+	cpuRequest := int64(50)
+	memoryRequest := int64(64 << 20)
+	cpuLimit := int64(500)
+	memoryLimit := int64(256 << 20)
+	started := time.Date(2026, time.August, 5, 1, 2, 3, 0, time.UTC)
+
+	workload := WorkloadRef{Namespace: "paprika-e2e", ControllerKind: "Deployment", ControllerName: "api-server"}
+	return Sample{
+		SchemaVersion: SampleSchemaVersion,
+		Header: SampleHeader{
+			ClusterUID:          "7997fb87-6982-4cf1-a693-8cfee32d9668",
+			IntervalSeconds:     60,
+			NamespaceScope:      []string{"paprika-e2e"},
+			CollectionStartedAt: started,
+			CollectionEndsAt:    started.Add(24 * time.Hour),
+		},
+		ObservedAt:               started.Add(90 * time.Second),
+		CollectionGeneration:     "sha256:2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+		CollectionDurationMillis: 37,
+		Containers: []ContainerObservation{
+			{
+				Workload: workload, ReplicaKey: "sha256:1111111111111111", ContainerName: "api",
+				ContainerType: "app", TemplateDigest: "sha256:aaaaaaaaaaaaaaaa", Ready: true,
+				Usage: Quantity{MilliCPU: &zero}, Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest},
+				Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}, RestartCount: 1,
+				LastReason: "Completed", NodeName: "core-a", NodePool: "core",
+			},
+			{
+				Workload: workload, ReplicaKey: "sha256:2222222222222222", ContainerName: "api",
+				ContainerType: "app", TemplateDigest: "sha256:aaaaaaaaaaaaaaaa", Ready: true,
+				Usage:    Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest},
+				Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest},
+				Limits:   Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}, NodeName: "core-b", NodePool: "core",
+			},
+		},
+		Controllers: []ControllerObservation{{
+			Workload: workload, TemplateDigest: "sha256:aaaaaaaaaaaaaaaa", Desired: 2, Ready: 2,
+			Containers: []DeclaredContainer{{
+				Name: "api", Type: "app", Requests: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest},
+				Limits: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit},
+			}},
+			PodLevelRequests: Quantity{}, Overhead: Quantity{},
+			Scheduling: SchedulingProjection{
+				RequiredNodeTerms:      [][]NodeRequirement{{{Key: "topology.kubernetes.io/zone", Operator: "In", Values: []string{"ewr"}}}},
+				ReferencedTopologyKeys: []string{"kubernetes.io/hostname"}, RequiresDistinctHost: true,
+				UnsupportedRequired: []string{"pod-affinity"}, SoftConstraintWarnings: []string{"preferred-node-affinity"},
+			},
+		}},
+		PodSchedulerRequests: []PodSchedulerRequest{
+			{Namespace: "paprika-e2e", ReplicaKey: "sha256:1111111111111111", Workload: workload, Effective: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}},
+			{Namespace: "paprika-e2e", ReplicaKey: "sha256:2222222222222222", Workload: workload, Effective: Quantity{MilliCPU: &cpuRequest, MemoryBytes: &memoryRequest}},
+		},
+		Nodes: []NodeObservation{
+			{Name: "core-a", Pool: "core", Allocatable: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}, Topology: map[string]string{"topology.kubernetes.io/zone": "ewr", "kubernetes.io/hostname": "core-a"}, Ready: true},
+			{Name: "core-b", Pool: "core", Allocatable: Quantity{MilliCPU: &cpuLimit, MemoryBytes: &memoryLimit}, Topology: map[string]string{"topology.kubernetes.io/zone": "ewr", "kubernetes.io/hostname": "core-b"}, Ready: true},
+		},
+		WarningCodes: []string{"metrics-memory-missing"},
+	}
+}
+
+func walkJSONKeys(t *testing.T, value any, visit func(path, key string)) {
+	t.Helper()
+	var walk func(string, any)
+	walk = func(path string, value any) {
+		switch value := value.(type) {
+		case map[string]any:
+			for key, child := range value {
+				childPath := path + "." + key
+				visit(childPath, key)
+				walk(childPath, child)
+			}
+		case []any:
+			for _, child := range value {
+				walk(path+"[]", child)
+			}
+		}
+	}
+	walk("$", value)
+}
+
+func stringSet(values ...string) map[string]struct{} {
+	set := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		set[value] = struct{}{}
+	}
+	return set
+}
+
+func bytesWithField(object []byte, field string) []byte {
+	result := append([]byte{}, object[:len(object)-1]...)
+	result = append(result, field...)
+	return append(result, '}')
+}
