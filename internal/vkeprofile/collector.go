@@ -998,6 +998,11 @@ func validateNamespaceScope(namespaces []string) ([]string, error) {
 }
 
 func namespaceResourceVersions(namespace, pods, deployments, statefulSets, daemonSets, replicaSets, jobs, cronJobs, metrics string) []resourceVersion {
+	if metrics == "" {
+		// Metrics Server commonly omits ListMeta.ResourceVersion. Keep its path in
+		// the generation while preserving strict version checks for persisted APIs.
+		metrics = "unversioned"
+	}
 	if namespace == "" {
 		return []resourceVersion{
 			{path: "/api/v1/pods", version: pods},

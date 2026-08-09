@@ -713,6 +713,24 @@ func TestCollectionGenerationIsExactAndOrderInvariant(t *testing.T) {
 	require.Equal(t, got, second)
 }
 
+func TestCollectorAcceptsUnversionedPodMetricsList(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	reader.metrics["apps"].ResourceVersion = ""
+
+	sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), []string{"apps"})
+	require.NoError(t, err)
+
+	versions := namespaceResourceVersions("apps", "rv", "rv", "rv", "rv", "rv", "rv", "rv", "unversioned")
+	versions = append(versions,
+		resourceVersion{path: "/api/v1/namespaces/kube-system", version: "rv"},
+		resourceVersion{path: "/api/v1/nodes", version: "rv"},
+	)
+	wantGeneration, err := collectionGeneration(versions)
+	require.NoError(t, err)
+	require.Equal(t, wantGeneration, sample.CollectionGeneration)
+}
+
 func TestCollectorHeaderSortingAndPrivacy(t *testing.T) {
 	t.Parallel()
 	reader := completeFakeReader()
