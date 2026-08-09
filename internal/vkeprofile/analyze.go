@@ -113,12 +113,53 @@ type schedulerRequestJoin struct {
 	unplaced bool
 }
 
+type analysisWorkEstimate struct {
+	samples                    uint64
+	controllers                uint64
+	declarations               uint64
+	containerObservations      uint64
+	podSchedulerRequests       uint64
+	nodes                      uint64
+	declarationControllerScans uint64
+	declarationContainerScans  uint64
+	placementJoins             uint64
+	total                      uint64
+}
+
+type analysisWorkLimits struct {
+	maxSamples               uint64
+	maxControllers           uint64
+	maxDeclarations          uint64
+	maxContainerObservations uint64
+	maxPodSchedulerRequests  uint64
+	maxNodes                 uint64
+	maxWorkUnits             uint64
+}
+
+func defaultAnalysisWorkLimits() analysisWorkLimits {
+	return analysisWorkLimits{
+		maxSamples: 2_500, maxControllers: 100_000, maxDeclarations: 200_000,
+		maxContainerObservations: 500_000, maxPodSchedulerRequests: 250_000,
+		maxNodes: 25_000, maxWorkUnits: 100_000_000,
+	}
+}
+
 // Analyze derives immutable, deterministic workload and capacity evidence from
 // already-collected samples. It performs no I/O and treats missing observations
 // as missing evidence, never as zero usage.
-//
-//nolint:cyclop // Top-level orchestration keeps every fail-closed stage explicit.
 func Analyze(samples []Sample, opts AnalysisOptions) (Analysis, error) {
+	return analyzeWithLimits(samples, opts, defaultAnalysisWorkLimits())
+}
+
+//nolint:cyclop // Top-level orchestration keeps every fail-closed stage explicit.
+func analyzeWithLimits(samples []Sample, opts AnalysisOptions, limits analysisWorkLimits) (Analysis, error) {
+	estimate, err := estimateAnalysisWork(samples)
+	if err != nil {
+		return Analysis{}, err
+	}
+	if limitsErr := enforceAnalysisWorkLimits(&estimate, limits); limitsErr != nil {
+		return Analysis{}, limitsErr
+	}
 	expectedSlots, err := validateAnalysisInput(samples, opts)
 	if err != nil {
 		return Analysis{}, err
@@ -166,6 +207,118 @@ func Analyze(samples []Sample, opts AnalysisOptions) (Analysis, error) {
 	}
 	sort.Strings(result.Warnings)
 	return result, nil
+}
+
+//nolint:cyclop,gocognit // The pure estimator accounts for each independent input and cross-product bound explicitly.
+func estimateAnalysisWork(samples []Sample) (analysisWorkEstimate, error) {
+	estimate := analysisWorkEstimate{samples: uint64(len(samples))}
+	var latestDeclarations uint64
+	for sampleIndex := range samples {
+		sample := &samples[sampleIndex]
+		controllers := uint64(len(sample.Controllers))
+		containers := uint64(len(sample.Containers))
+		requests := uint64(len(sample.PodSchedulerRequests))
+		nodes := uint64(len(sample.Nodes))
+		declarations := uint64(0)
+		for controllerIndex := range sample.Controllers {
+			var err error
+			declarations, err = checkedAnalysisWorkAdd(declarations, uint64(len(sample.Controllers[controllerIndex].Containers)))
+			if err != nil {
+				return analysisWorkEstimate{}, err
+			}
+		}
+		if sampleIndex == len(samples)-1 {
+			latestDeclarations = declarations
+		}
+		var err error
+		if estimate.controllers, err = checkedAnalysisWorkAdd(estimate.controllers, controllers); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+		if estimate.declarations, err = checkedAnalysisWorkAdd(estimate.declarations, declarations); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+		if estimate.containerObservations, err = checkedAnalysisWorkAdd(estimate.containerObservations, containers); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+		if estimate.podSchedulerRequests, err = checkedAnalysisWorkAdd(estimate.podSchedulerRequests, requests); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+		if estimate.nodes, err = checkedAnalysisWorkAdd(estimate.nodes, nodes); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+		declarationScans, multiplyErr := checkedAnalysisWorkMultiply(declarations, containers)
+		if multiplyErr != nil {
+			return analysisWorkEstimate{}, multiplyErr
+		}
+		if estimate.declarationContainerScans, err = checkedAnalysisWorkAdd(estimate.declarationContainerScans, declarationScans); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+		placementJoins, multiplyErr := checkedAnalysisWorkMultiply(requests, containers)
+		if multiplyErr != nil {
+			return analysisWorkEstimate{}, multiplyErr
+		}
+		if estimate.placementJoins, err = checkedAnalysisWorkAdd(estimate.placementJoins, placementJoins); err != nil {
+			return analysisWorkEstimate{}, err
+		}
+	}
+	var err error
+	estimate.declarationControllerScans, err = checkedAnalysisWorkMultiply(latestDeclarations, estimate.controllers)
+	if err != nil {
+		return analysisWorkEstimate{}, err
+	}
+	latestContainerScans, err := checkedAnalysisWorkMultiply(latestDeclarations, estimate.containerObservations)
+	if err != nil {
+		return analysisWorkEstimate{}, err
+	}
+	estimate.declarationContainerScans, err = checkedAnalysisWorkAdd(estimate.declarationContainerScans, latestContainerScans)
+	if err != nil {
+		return analysisWorkEstimate{}, err
+	}
+	for _, units := range []uint64{
+		estimate.samples, estimate.controllers, estimate.declarations, estimate.containerObservations,
+		estimate.podSchedulerRequests, estimate.nodes, estimate.declarationControllerScans,
+		estimate.declarationContainerScans, estimate.placementJoins,
+	} {
+		estimate.total, err = checkedAnalysisWorkAdd(estimate.total, units)
+		if err != nil {
+			return analysisWorkEstimate{}, err
+		}
+	}
+	return estimate, nil
+}
+
+func enforceAnalysisWorkLimits(estimate *analysisWorkEstimate, limits analysisWorkLimits) error {
+	for _, bound := range []struct {
+		name       string
+		value, max uint64
+	}{
+		{name: "samples", value: estimate.samples, max: limits.maxSamples},
+		{name: "controllers", value: estimate.controllers, max: limits.maxControllers},
+		{name: "declarations", value: estimate.declarations, max: limits.maxDeclarations},
+		{name: "container observations", value: estimate.containerObservations, max: limits.maxContainerObservations},
+		{name: "Pod scheduler requests", value: estimate.podSchedulerRequests, max: limits.maxPodSchedulerRequests},
+		{name: "nodes", value: estimate.nodes, max: limits.maxNodes},
+		{name: "aggregate work", value: estimate.total, max: limits.maxWorkUnits},
+	} {
+		if bound.value > bound.max {
+			return fmt.Errorf("analysis work bound exceeded for %s", bound.name)
+		}
+	}
+	return nil
+}
+
+func checkedAnalysisWorkAdd(left, right uint64) (uint64, error) {
+	if right > math.MaxUint64-left {
+		return 0, errors.New("analysis work estimate addition overflow")
+	}
+	return left + right, nil
+}
+
+func checkedAnalysisWorkMultiply(left, right uint64) (uint64, error) {
+	if left != 0 && right > math.MaxUint64/left {
+		return 0, errors.New("analysis work estimate multiplication overflow")
+	}
+	return left * right, nil
 }
 
 //nolint:cyclop,gocognit,gocyclo // Window validation intentionally checks every persisted trust boundary in one pass.

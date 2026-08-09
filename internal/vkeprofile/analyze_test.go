@@ -44,6 +44,111 @@ func TestAnalyzeInclusiveWindowReplicaMaxAndRequests(t *testing.T) {
 	require.Equal(t, int64(512), got.Capacity.Nodes[0].EffectiveRequestedMemory)
 }
 
+func TestAnalyzeWorkEstimatorCountsEveryDimensionAndHonorsExactBounds(t *testing.T) {
+	t.Parallel()
+	samples := []Sample{
+		{
+			Controllers: []ControllerObservation{
+				{Containers: make([]DeclaredContainer, 2)},
+				{Containers: make([]DeclaredContainer, 1)},
+			},
+			Containers: make([]ContainerObservation, 4), PodSchedulerRequests: make([]PodSchedulerRequest, 2), Nodes: make([]NodeObservation, 3),
+		},
+		{
+			Controllers:          []ControllerObservation{{Containers: make([]DeclaredContainer, 2)}},
+			Containers:           make([]ContainerObservation, 5),
+			PodSchedulerRequests: make([]PodSchedulerRequest, 3), Nodes: make([]NodeObservation, 4),
+		},
+	}
+	estimate, err := estimateAnalysisWork(samples)
+	require.NoError(t, err)
+	require.Equal(t, analysisWorkEstimate{
+		samples: 2, controllers: 3, declarations: 5, containerObservations: 9, podSchedulerRequests: 5, nodes: 7,
+		declarationControllerScans: 6,
+		declarationContainerScans:  40,
+		placementJoins:             23,
+		total:                      100,
+	}, estimate)
+
+	exact := analysisWorkLimits{
+		maxSamples: 2, maxControllers: 3, maxDeclarations: 5, maxContainerObservations: 9,
+		maxPodSchedulerRequests: 5, maxNodes: 7, maxWorkUnits: 100,
+	}
+	require.NoError(t, enforceAnalysisWorkLimits(&estimate, exact))
+	for _, test := range []struct {
+		name   string
+		mutate func(*analysisWorkLimits)
+	}{
+		{name: "samples", mutate: func(limits *analysisWorkLimits) { limits.maxSamples-- }},
+		{name: "controllers", mutate: func(limits *analysisWorkLimits) { limits.maxControllers-- }},
+		{name: "declarations", mutate: func(limits *analysisWorkLimits) { limits.maxDeclarations-- }},
+		{name: "container observations", mutate: func(limits *analysisWorkLimits) { limits.maxContainerObservations-- }},
+		{name: "Pod scheduler requests", mutate: func(limits *analysisWorkLimits) { limits.maxPodSchedulerRequests-- }},
+		{name: "nodes", mutate: func(limits *analysisWorkLimits) { limits.maxNodes-- }},
+		{name: "aggregate work", mutate: func(limits *analysisWorkLimits) { limits.maxWorkUnits-- }},
+	} {
+		t.Run(test.name+" one over", func(t *testing.T) {
+			limits := exact
+			test.mutate(&limits)
+			require.ErrorContains(t, enforceAnalysisWorkLimits(&estimate, limits), "analysis work bound")
+		})
+	}
+}
+
+func TestAnalyzeWorkPreflightRunsBeforeStructuralValidation(t *testing.T) {
+	t.Parallel()
+	samples := []Sample{{}, {}}
+	limits := analysisWorkLimits{
+		maxSamples: 1, maxControllers: 1, maxDeclarations: 1, maxContainerObservations: 1,
+		maxPodSchedulerRequests: 1, maxNodes: 1, maxWorkUnits: 10,
+	}
+	_, err := analyzeWithLimits(samples, AnalysisOptions{}, limits)
+	require.ErrorContains(t, err, "analysis work bound")
+	require.NotContains(t, err.Error(), "analysis start", "work must be rejected before structural validation or downstream allocation")
+}
+
+func TestDefaultAnalyzeWorkLimitsCoverSevenDayOmegaLikeEnvelope(t *testing.T) {
+	t.Parallel()
+	const fiveMinuteSlotsInSevenDays = 2_017
+	samples := make([]Sample, fiveMinuteSlotsInSevenDays)
+	for index := range samples {
+		samples[index].Controllers = make([]ControllerObservation, 16)
+		for controllerIndex := range samples[index].Controllers {
+			samples[index].Controllers[controllerIndex].Containers = make([]DeclaredContainer, 2)
+		}
+		samples[index].Containers = make([]ContainerObservation, 64)
+		samples[index].PodSchedulerRequests = make([]PodSchedulerRequest, 32)
+		samples[index].Nodes = make([]NodeObservation, 4)
+	}
+	estimate, err := estimateAnalysisWork(samples)
+	require.NoError(t, err)
+	require.Equal(t, uint64(13_725_685), estimate.total)
+	limits := defaultAnalysisWorkLimits()
+	require.Equal(t, uint64(100_000_000), limits.maxWorkUnits)
+	require.Equal(t, uint64(2_500), limits.maxSamples)
+	require.Equal(t, uint64(100_000), limits.maxControllers)
+	require.Equal(t, uint64(200_000), limits.maxDeclarations)
+	require.Equal(t, uint64(500_000), limits.maxContainerObservations)
+	require.Equal(t, uint64(250_000), limits.maxPodSchedulerRequests)
+	require.Equal(t, uint64(25_000), limits.maxNodes)
+	require.NoError(t, enforceAnalysisWorkLimits(&estimate, limits))
+	require.GreaterOrEqual(t, limits.maxWorkUnits/estimate.total, uint64(7), "default work budget must retain at least 7x margin over a 7-day four-node omega-like envelope")
+}
+
+func TestAnalyzeWorkArithmeticRejectsOverflow(t *testing.T) {
+	t.Parallel()
+	_, err := checkedAnalysisWorkAdd(math.MaxUint64, 1)
+	require.ErrorContains(t, err, "overflow")
+	_, err = checkedAnalysisWorkMultiply(math.MaxUint64, 2)
+	require.ErrorContains(t, err, "overflow")
+	value, err := checkedAnalysisWorkAdd(math.MaxUint64-1, 1)
+	require.NoError(t, err)
+	require.Equal(t, uint64(math.MaxUint64), value)
+	value, err = checkedAnalysisWorkMultiply(math.MaxUint64-1, 1)
+	require.NoError(t, err)
+	require.Equal(t, uint64(math.MaxUint64-1), value)
+}
+
 func TestAnalyzeRejectsDuplicateAndOffGridSamples(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
