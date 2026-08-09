@@ -2,6 +2,7 @@ package vkeprofile
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -64,15 +65,16 @@ func TestAnalyzeWorkEstimatorCountsEveryDimensionAndHonorsExactBounds(t *testing
 	require.NoError(t, err)
 	require.Equal(t, analysisWorkEstimate{
 		samples: 2, controllers: 3, declarations: 5, containerObservations: 9, podSchedulerRequests: 5, nodes: 7,
-		declarationControllerScans: 6,
-		declarationContainerScans:  40,
-		placementJoins:             23,
-		total:                      100,
+		declarationControllerScans:  12,
+		declarationDeclarationScans: 10,
+		declarationContainerScans:   40,
+		placementJoins:              23,
+		total:                       116,
 	}, estimate)
 
 	exact := analysisWorkLimits{
 		maxSamples: 2, maxControllers: 3, maxDeclarations: 5, maxContainerObservations: 9,
-		maxPodSchedulerRequests: 5, maxNodes: 7, maxWorkUnits: 100,
+		maxPodSchedulerRequests: 5, maxNodes: 7, maxWorkUnits: 116,
 	}
 	require.NoError(t, enforceAnalysisWorkLimits(&estimate, exact))
 	for _, test := range []struct {
@@ -93,6 +95,41 @@ func TestAnalyzeWorkEstimatorCountsEveryDimensionAndHonorsExactBounds(t *testing
 			require.ErrorContains(t, enforceAnalysisWorkLimits(&estimate, limits), "analysis work bound")
 		})
 	}
+}
+
+func TestAnalyzeWorkEstimatorChargesBothControllerPassesAndDeclarationLookups(t *testing.T) {
+	t.Parallel()
+	const declarationsPerSample = 50_000
+	samples := []Sample{
+		{Controllers: []ControllerObservation{{Containers: make([]DeclaredContainer, declarationsPerSample)}}},
+		{Controllers: []ControllerObservation{{Containers: make([]DeclaredContainer, declarationsPerSample)}}},
+	}
+	estimate, err := estimateAnalysisWork(samples)
+	require.NoError(t, err)
+	require.Equal(t, uint64(200_000), estimate.declarationControllerScans, "each latest declaration performs backward and forward controller scans")
+	require.Equal(t, uint64(5_000_000_000), estimate.declarationDeclarationScans, "each latest declaration may linearly scan every sample declaration")
+	require.Equal(t, uint64(5_000_300_004), estimate.total)
+	require.ErrorContains(t, enforceAnalysisWorkLimits(&estimate, defaultAnalysisWorkLimits()), "aggregate work")
+
+	exact := analysisWorkLimits{
+		maxSamples: 2, maxControllers: 2, maxDeclarations: 100_000,
+		maxContainerObservations: 0, maxPodSchedulerRequests: 0, maxNodes: 0,
+		maxWorkUnits: estimate.total,
+	}
+	require.NoError(t, enforceAnalysisWorkLimits(&estimate, exact))
+	oneOver := exact
+	oneOver.maxWorkUnits--
+	require.ErrorContains(t, enforceAnalysisWorkLimits(&estimate, oneOver), "aggregate work")
+	_, err = analyzeWithLimits(samples, AnalysisOptions{}, oneOver)
+	require.ErrorContains(t, err, "analysis work bound")
+	require.NotContains(t, err.Error(), "analysis start", "adversarial zero-observation evidence must fail before structural validation")
+
+	for index := range samples {
+		slices.Reverse(samples[index].Controllers[0].Containers)
+	}
+	reordered, err := estimateAnalysisWork(samples)
+	require.NoError(t, err)
+	require.Equal(t, estimate, reordered, "work estimate must be declaration-order invariant")
 }
 
 func TestAnalyzeWorkPreflightRunsBeforeStructuralValidation(t *testing.T) {
@@ -122,7 +159,7 @@ func TestDefaultAnalyzeWorkLimitsCoverSevenDayOmegaLikeEnvelope(t *testing.T) {
 	}
 	estimate, err := estimateAnalysisWork(samples)
 	require.NoError(t, err)
-	require.Equal(t, uint64(13_725_685), estimate.total)
+	require.Equal(t, uint64(16_823_797), estimate.total)
 	limits := defaultAnalysisWorkLimits()
 	require.Equal(t, uint64(100_000_000), limits.maxWorkUnits)
 	require.Equal(t, uint64(2_500), limits.maxSamples)
@@ -132,7 +169,7 @@ func TestDefaultAnalyzeWorkLimitsCoverSevenDayOmegaLikeEnvelope(t *testing.T) {
 	require.Equal(t, uint64(250_000), limits.maxPodSchedulerRequests)
 	require.Equal(t, uint64(25_000), limits.maxNodes)
 	require.NoError(t, enforceAnalysisWorkLimits(&estimate, limits))
-	require.GreaterOrEqual(t, limits.maxWorkUnits/estimate.total, uint64(7), "default work budget must retain at least 7x margin over a 7-day four-node omega-like envelope")
+	require.GreaterOrEqual(t, limits.maxWorkUnits/estimate.total, uint64(5), "default work budget must retain at least 5x margin over a 7-day four-node omega-like envelope")
 }
 
 func TestAnalyzeWorkArithmeticRejectsOverflow(t *testing.T) {

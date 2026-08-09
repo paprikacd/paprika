@@ -114,16 +114,17 @@ type schedulerRequestJoin struct {
 }
 
 type analysisWorkEstimate struct {
-	samples                    uint64
-	controllers                uint64
-	declarations               uint64
-	containerObservations      uint64
-	podSchedulerRequests       uint64
-	nodes                      uint64
-	declarationControllerScans uint64
-	declarationContainerScans  uint64
-	placementJoins             uint64
-	total                      uint64
+	samples                     uint64
+	controllers                 uint64
+	declarations                uint64
+	containerObservations       uint64
+	podSchedulerRequests        uint64
+	nodes                       uint64
+	declarationControllerScans  uint64
+	declarationDeclarationScans uint64
+	declarationContainerScans   uint64
+	placementJoins              uint64
+	total                       uint64
 }
 
 type analysisWorkLimits struct {
@@ -209,7 +210,7 @@ func analyzeWithLimits(samples []Sample, opts AnalysisOptions, limits analysisWo
 	return result, nil
 }
 
-//nolint:cyclop,gocognit // The pure estimator accounts for each independent input and cross-product bound explicitly.
+//nolint:cyclop,gocognit,gocyclo // The pure estimator accounts for each independent input and cross-product bound explicitly.
 func estimateAnalysisWork(samples []Sample) (analysisWorkEstimate, error) {
 	estimate := analysisWorkEstimate{samples: uint64(len(samples))}
 	var latestDeclarations uint64
@@ -266,6 +267,14 @@ func estimateAnalysisWork(samples []Sample) (analysisWorkEstimate, error) {
 	if err != nil {
 		return analysisWorkEstimate{}, err
 	}
+	estimate.declarationControllerScans, err = checkedAnalysisWorkMultiply(estimate.declarationControllerScans, 2)
+	if err != nil {
+		return analysisWorkEstimate{}, err
+	}
+	estimate.declarationDeclarationScans, err = checkedAnalysisWorkMultiply(latestDeclarations, estimate.declarations)
+	if err != nil {
+		return analysisWorkEstimate{}, err
+	}
 	latestContainerScans, err := checkedAnalysisWorkMultiply(latestDeclarations, estimate.containerObservations)
 	if err != nil {
 		return analysisWorkEstimate{}, err
@@ -277,7 +286,7 @@ func estimateAnalysisWork(samples []Sample) (analysisWorkEstimate, error) {
 	for _, units := range []uint64{
 		estimate.samples, estimate.controllers, estimate.declarations, estimate.containerObservations,
 		estimate.podSchedulerRequests, estimate.nodes, estimate.declarationControllerScans,
-		estimate.declarationContainerScans, estimate.placementJoins,
+		estimate.declarationDeclarationScans, estimate.declarationContainerScans, estimate.placementJoins,
 	} {
 		estimate.total, err = checkedAnalysisWorkAdd(estimate.total, units)
 		if err != nil {
