@@ -469,7 +469,7 @@ func analyzeContainer(samples []Sample, opts AnalysisOptions, expectedSlots int,
 				memoryCandidates++
 			}
 		}
-		replicasComplete := controller.Ready == controller.Desired && readyCandidates >= int(controller.Desired)
+		replicasComplete := controller.Ready == controller.Desired && readyCandidates == int(controller.Desired)
 		cpuValid := replicasComplete && readyCandidates > 0 && cpuCandidates == readyCandidates
 		memoryValid := replicasComplete && readyCandidates > 0 && memoryCandidates == readyCandidates
 		if cpuValid {

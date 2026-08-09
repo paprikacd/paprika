@@ -210,6 +210,16 @@ func TestAnalyzeCompleteReplicaEvidenceAndCPUCensoring(t *testing.T) {
 			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
 			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), &cpuLimit, 0),
 		}, wantCPU: 1, wantMem: 1},
+		{name: "extra complete Ready replica", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), nil, 0),
+			analysisContainer("3", "digest-a", "node-a", true, analysisInt64(9999), analysisInt64(9999), nil, 0),
+		}},
+		{name: "extra limited Ready replica with missing CPU", controllerReady: 2, containers: []ContainerObservation{
+			analysisContainer("1", "digest-a", "node-a", true, analysisInt64(10), analysisInt64(100), nil, 0),
+			analysisContainer("2", "digest-a", "node-a", true, analysisInt64(20), analysisInt64(200), nil, 0),
+			analysisContainer("3", "digest-a", "node-a", true, nil, analysisInt64(9999), &cpuLimit, 0),
+		}},
 	}
 	for _, tc := range tests {
 		tc := tc
