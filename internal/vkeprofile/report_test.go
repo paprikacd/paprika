@@ -109,6 +109,31 @@ func TestReportCompleteControllerUnionRequiresPolicyAndSynthesizesMissingEvidenc
 	require.Contains(t, output.String(), "CPU n/a/n/a; memory n/a/n/a")
 }
 
+func TestBuildReportDecisionsReturnsExactControllerDeclarationUnion(t *testing.T) {
+	t.Parallel()
+	analysis, policy, _, provenance := reportFixture()
+	decisions, err := BuildReportDecisions(analysis, policy, provenance)
+	require.NoError(t, err)
+	declared := make(map[PolicyKey]struct{})
+	for _, controller := range analysis.Controllers {
+		for _, container := range controller.Containers {
+			declared[policyKeyFor(controller.Workload, container)] = struct{}{}
+		}
+	}
+	require.Len(t, decisions, len(declared))
+	for _, decision := range decisions {
+		_, ok := declared[decision.Key]
+		require.True(t, ok)
+		delete(declared, decision.Key)
+	}
+	require.Empty(t, declared)
+
+	changed := deepClonePolicyForReportTest(policy)
+	changed.Entries = changed.Entries[:1]
+	_, err = BuildReportDecisions(analysis, changed, provenance)
+	require.ErrorContains(t, err, "exact policy")
+}
+
 func TestReportRejectsAnalyzedContainerWithoutExactControllerDeclaration(t *testing.T) {
 	t.Parallel()
 	analysis, policy, fit, provenance := reportFixtureWithAnalyzedController()

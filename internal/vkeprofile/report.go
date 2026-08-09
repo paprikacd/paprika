@@ -301,6 +301,29 @@ type controllerDeclaration struct {
 	container  DeclaredContainer
 }
 
+// BuildReportDecisions returns the deterministic sizing decisions for the
+// complete controller-declaration union used by RenderMarkdown. Missing live
+// container evidence is synthesized with the same fail-closed report rules.
+//
+//nolint:gocritic // The public report API accepts immutable snapshots by value.
+func BuildReportDecisions(analysis Analysis, policy Policy, provenance Provenance) ([]Decision, error) {
+	if err := validateProvenance(&provenance); err != nil {
+		return nil, err
+	}
+	matched, err := matchReportEntries(&analysis, &policy, &provenance)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateMatchedCoverage(matched, &provenance); err != nil {
+		return nil, err
+	}
+	decisions := make([]Decision, len(matched))
+	for index := range matched {
+		decisions[index] = matched[index].decision
+	}
+	return decisions, nil
+}
+
 //nolint:cyclop // Complete union, policy coverage, synthesis, and recommendation gates remain explicit.
 func matchReportEntries(analysis *Analysis, policy *Policy, provenance *Provenance) ([]reportMatch, error) {
 	declarations, err := validateReportControllers(analysis.Controllers)
