@@ -1,7 +1,9 @@
 package vkeprofile
 
 import (
+	"math"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -454,6 +456,418 @@ func TestFitRequiresExactlyOneObservedSearchNode(t *testing.T) {
 			require.Contains(t, got.BlockedReasons, tt.want)
 		})
 	}
+}
+
+func TestFitRejectsInvalidOrOverflowingEffectiveDemand(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name       string
+		controller func() InventoryController
+		mutate     func(*Inventory, []Decision)
+		want       string
+	}{
+		{
+			name: "negative pod-level request cannot be offset by overhead",
+			controller: func() InventoryController {
+				controller := fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 100, 100))
+				controller.PodLevelRequests = fitQ(-100, 100)
+				controller.Overhead = fitQ(200, 0)
+				return controller
+			},
+			want: "invalid_effective_demand:apps/Deployment/app",
+		},
+		{
+			name: "negative overhead cannot offset positive requests",
+			controller: func() InventoryController {
+				controller := fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 200, 100))
+				controller.Overhead = fitQ(-100, 0)
+				return controller
+			},
+			want: "invalid_effective_demand:apps/Deployment/app",
+		},
+		{
+			name: "unknown container type is not omitted",
+			controller: func() InventoryController {
+				return fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "mystery", 100, 100))
+			},
+			want: "invalid_declared_container:apps/Deployment/app/app/mystery",
+		},
+		{
+			name: "CPU aggregation overflow",
+			controller: func() InventoryController {
+				return fitController("Deployment", "app", 1, "core_only", false,
+					fitContainer("a", "regular", 1, 1), fitContainer("b", "regular", 1, 1))
+			},
+			mutate: func(_ *Inventory, decisions []Decision) {
+				*decisions[0].CPU.ProposedRequestMilliCPU = math.MaxInt64
+				*decisions[1].CPU.ProposedRequestMilliCPU = math.MaxInt64
+			},
+			want: "invalid_effective_demand:apps/Deployment/app",
+		},
+		{
+			name: "memory aggregation overflow",
+			controller: func() InventoryController {
+				return fitController("Deployment", "app", 1, "core_only", false,
+					fitContainer("a", "regular", 1, 1), fitContainer("b", "regular", 1, 1))
+			},
+			mutate: func(_ *Inventory, decisions []Decision) {
+				*decisions[0].Memory.ProposedRequestBytes = math.MaxInt64
+				*decisions[1].Memory.ProposedRequestBytes = math.MaxInt64
+			},
+			want: "invalid_effective_demand:apps/Deployment/app",
+		},
+		{
+			name: "pod-level plus overhead conversion overflow",
+			controller: func() InventoryController {
+				controller := fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 1, 1))
+				controller.PodLevelRequests = fitQ(math.MaxInt64, math.MaxInt64)
+				controller.Overhead = fitQ(1, 1)
+				return controller
+			},
+			want: "invalid_effective_demand:apps/Deployment/app",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			inventory := fitInventory(tt.controller())
+			policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+			if tt.mutate != nil {
+				tt.mutate(&inventory, decisions)
+			}
+
+			got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+			require.Equal(t, "blocked", got.Status)
+			require.Contains(t, got.BlockedReasons, tt.want)
+		})
+	}
+}
+
+func TestFitCandidateAndScenarioBounds(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name       string
+		candidates int
+		survivors  int
+		wantStatus string
+		wantReason string
+		wantCount  int
+	}{
+		{name: "candidate exact bound", candidates: 12, survivors: 1, wantStatus: "pass", wantCount: 12},
+		{name: "candidate one over", candidates: 13, survivors: 1, wantStatus: "blocked", wantReason: "candidate_node_limit:13"},
+		{name: "scenario exact bound", candidates: 10, survivors: 5, wantStatus: "pass", wantCount: 252},
+		{name: "scenario one over", candidates: 11, survivors: 5, wantStatus: "blocked", wantReason: "scenario_limit:462"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			controller := fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 1, 1))
+			inventory, opts := fitBoundInventory(tt.candidates, tt.survivors, controller)
+			policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+
+			got := ProjectFit(inventory, decisions, policy, opts)
+
+			require.Equal(t, tt.wantStatus, got.Status)
+			if tt.wantReason != "" {
+				require.Contains(t, got.BlockedReasons, tt.wantReason)
+				require.Empty(t, got.Scenarios, "bounds must block before survivor allocation")
+			} else {
+				require.Len(t, got.Scenarios, tt.wantCount)
+				validated := cloneFitResult(got)
+				require.NoError(t, validateAndSortFit(&validated))
+			}
+		})
+	}
+}
+
+func TestFitObservedNodeBound(t *testing.T) {
+	t.Parallel()
+	controller := fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 1, 1))
+	inventory, opts := fitBoundInventory(12, 1, controller)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	exact := ProjectFit(inventory, decisions, policy, opts)
+	require.Equal(t, "pass", exact.Status)
+
+	inventory.Nodes = append(inventory.Nodes, fitNode("rogue-a", "gpu", 1000, 1000))
+	oneOver := ProjectFit(inventory, decisions, policy, opts)
+	require.Equal(t, "blocked", oneOver.Status)
+	require.Contains(t, oneOver.BlockedReasons, "observed_node_limit:14")
+	require.Empty(t, oneOver.Scenarios, "node bounds must block before node indexing")
+}
+
+func TestFitReplicaConcurrencyAndTotalPlacementBounds(t *testing.T) {
+	t.Parallel()
+	t.Run("replica exact bound", func(t *testing.T) {
+		t.Parallel()
+		fitAssertBoundedReplicas(t, "Deployment", 256, "pass", "")
+	})
+	t.Run("replica one over", func(t *testing.T) {
+		t.Parallel()
+		fitAssertBoundedReplicas(t, "Deployment", 257, "blocked", "workload_replica_limit:apps/Deployment/worker:257")
+	})
+	t.Run("concurrency exact bound", func(t *testing.T) {
+		t.Parallel()
+		fitAssertBoundedReplicas(t, "Job", 256, "pass", "")
+	})
+	t.Run("concurrency one over", func(t *testing.T) {
+		t.Parallel()
+		fitAssertBoundedReplicas(t, "CronJob", 257, "blocked", "workload_replica_limit:apps/CronJob/worker:257")
+	})
+	t.Run("total placements exact bound", func(t *testing.T) {
+		t.Parallel()
+		controllers := fitBoundControllers(4, 256)
+		inventory, opts := fitBoundInventory(1, 1, controllers...)
+		policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+		got := ProjectFit(inventory, decisions, policy, opts)
+		require.Equal(t, "pass", got.Status)
+		require.Len(t, got.Scenarios[0].Placements, 1024)
+	})
+	t.Run("total placements one over", func(t *testing.T) {
+		t.Parallel()
+		controllers := append(fitBoundControllers(4, 256), fitController("Deployment", "extra", 1, "core_only", false, fitContainer("app", "regular", 1, 1)))
+		inventory, opts := fitBoundInventory(1, 1, controllers...)
+		policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+		got := ProjectFit(inventory, decisions, policy, opts)
+		require.Equal(t, "blocked", got.Status)
+		require.Contains(t, got.BlockedReasons, "total_placement_limit:1025")
+		require.Empty(t, got.Scenarios)
+	})
+}
+
+func TestFitRejectsStaleAmbiguousOrMismatchedPolicyJoin(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		mutate func(*Inventory, *[]Decision, *Policy)
+		want   string
+	}{
+		{
+			name: "unknown stale policy", mutate: func(_ *Inventory, _ *[]Decision, policy *Policy) {
+				stale := policy.Entries[0]
+				stale.Key.ContainerName = "stale"
+				policy.Entries = append(policy.Entries, stale)
+			}, want: "unknown_policy_key:apps/Deployment/app/stale/regular",
+		},
+		{
+			name: "duplicate policy", mutate: func(_ *Inventory, _ *[]Decision, policy *Policy) {
+				policy.Entries = append(policy.Entries, policy.Entries[0])
+			}, want: "duplicate_policy_key:apps/Deployment/app/app/regular",
+		},
+		{
+			name: "duplicate decision", mutate: func(_ *Inventory, decisions *[]Decision, _ *Policy) {
+				*decisions = append(*decisions, (*decisions)[0])
+			}, want: "duplicate_decision_key:apps/Deployment/app/app/regular",
+		},
+		{
+			name: "policy short-lived mismatch", mutate: func(_ *Inventory, _ *[]Decision, policy *Policy) {
+				policy.Entries[0].ShortLived = true
+				concurrency := int32(1)
+				policy.Entries[0].ShortLivedFitConcurrency = &concurrency
+			}, want: "short_lived_mismatch:apps/Deployment/app/app/regular",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			inventory := fitInventory(fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 100, 100)))
+			policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+			tt.mutate(&inventory, &decisions, &policy)
+
+			got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+			require.Equal(t, "blocked", got.Status)
+			require.Contains(t, got.BlockedReasons, tt.want)
+			for _, scenario := range got.Scenarios {
+				require.Empty(t, scenario.Placements, "ambiguous joins must stop before projection")
+			}
+		})
+	}
+}
+
+func TestFitAmbiguousJoinIsInputOrderInvariant(t *testing.T) {
+	t.Parallel()
+	inventory := fitInventory(fitController("Deployment", "app", 1, "selective_shared", true, fitContainer("app", "regular", 100, 100)))
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	duplicate := policy.Entries[0]
+	duplicate.PlacementClass = "core_only"
+	policy.Entries = append(policy.Entries, duplicate)
+
+	first := ProjectFit(inventory, decisions, policy, fitOptions())
+	slices.Reverse(policy.Entries)
+	slices.Reverse(decisions)
+	slices.Reverse(inventory.Nodes)
+	second := ProjectFit(inventory, decisions, policy, fitOptions())
+
+	require.Equal(t, first, second)
+}
+
+func TestFitValidatesControllerAndSelectorTrustBoundary(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		mutate func(*Inventory)
+		want   string
+	}{
+		{name: "invalid workload identity", mutate: func(inventory *Inventory) { inventory.Controllers[0].Workload.Namespace = "" }, want: "invalid_workload_identity"},
+		{name: "empty declaration name", mutate: func(inventory *Inventory) { inventory.Controllers[0].Containers[0].Name = "" }, want: "invalid_declared_container:apps/Deployment/app//regular"},
+		{name: "negative desired", mutate: func(inventory *Inventory) { inventory.Controllers[0].Desired = -1 }, want: "invalid_controller_counts:apps/Deployment/app"},
+		{name: "negative ready", mutate: func(inventory *Inventory) { inventory.Controllers[0].Ready = -1 }, want: "invalid_controller_counts:apps/Deployment/app"},
+		{name: "ready exceeds desired", mutate: func(inventory *Inventory) { inventory.Controllers[0].Ready = 2 }, want: "invalid_controller_counts:apps/Deployment/app"},
+		{name: "empty selector term", mutate: func(inventory *Inventory) {
+			inventory.Controllers[0].Scheduling.RequiredNodeTerms = [][]NodeRequirement{{}}
+		}, want: "invalid_scheduling_projection:apps/Deployment/app"},
+		{name: "unsupported selector operator", mutate: func(inventory *Inventory) {
+			inventory.Controllers[0].Scheduling.RequiredNodeTerms = [][]NodeRequirement{{{Key: "disk", Operator: "Gt", Values: []string{"1"}}}}
+		}, want: "invalid_scheduling_projection:apps/Deployment/app"},
+		{name: "selector missing values", mutate: func(inventory *Inventory) {
+			inventory.Controllers[0].Scheduling.RequiredNodeTerms = [][]NodeRequirement{{{Key: "disk", Operator: "In"}}}
+		}, want: "invalid_scheduling_projection:apps/Deployment/app"},
+		{name: "selector invalid value", mutate: func(inventory *Inventory) {
+			inventory.Controllers[0].Scheduling.RequiredNodeTerms = [][]NodeRequirement{{{Key: "disk", Operator: "In", Values: []string{"bad/value"}}}}
+		}, want: "invalid_scheduling_projection:apps/Deployment/app"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			inventory := fitInventory(fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 100, 100)))
+			tt.mutate(&inventory)
+			policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+
+			got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+			require.Equal(t, "blocked", got.Status)
+			require.Contains(t, got.BlockedReasons, tt.want)
+		})
+	}
+}
+
+func TestFitRejectsEmptyControllerInventory(t *testing.T) {
+	t.Parallel()
+	got := ProjectFit(fitInventory(), nil, Policy{}, fitOptions())
+	require.Equal(t, "blocked", got.Status)
+	require.Contains(t, got.BlockedReasons, "empty_controller_inventory")
+}
+
+func TestFitRequiredHostnameAntiAffinityConservativelySeparatesOtherWorkloads(t *testing.T) {
+	t.Parallel()
+	distinct := fitController("Deployment", "distinct", 1, "core_only", false, fitContainer("app", "regular", 200, 200))
+	distinct.Scheduling.RequiresDistinctHost = true
+	ordinary := fitController("Deployment", "ordinary", 1, "core_only", false, fitContainer("app", "regular", 100, 100))
+	inventory, opts := fitBoundInventory(1, 1, distinct, ordinary)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+
+	got := ProjectFit(inventory, decisions, policy, opts)
+
+	require.Equal(t, "blocked", got.Status)
+	require.Len(t, got.Scenarios, 1)
+	require.Len(t, got.Scenarios[0].Placements, 1, "ambiguous anti-affinity must never manufacture ordinary-pod colocation")
+}
+
+func TestFitRequiredHostnameAntiAffinityAllowsDaemonSetInfrastructureReservation(t *testing.T) {
+	t.Parallel()
+	daemon := fitController("DaemonSet", "agent", 1, "core_only", false, fitContainer("agent", "regular", 100, 100))
+	distinct := fitController("Deployment", "distinct", 1, "core_only", false, fitContainer("app", "regular", 200, 200))
+	distinct.Scheduling.RequiresDistinctHost = true
+	inventory, opts := fitBoundInventory(1, 1, daemon, distinct)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+
+	got := ProjectFit(inventory, decisions, policy, opts)
+
+	require.Equal(t, "pass", got.Status)
+	require.Len(t, got.Scenarios[0].Placements, 2, "DaemonSet reservation is infrastructure, not an ordinary anti-affinity match")
+	validated := cloneFitResult(got)
+	require.NoError(t, validateAndSortFit(&validated))
+}
+
+func TestFitDoesNotMutateInputs(t *testing.T) {
+	t.Parallel()
+	inventory := fitInventory(fitController("Deployment", "app", 2, "selective_shared", true, fitContainer("app", "regular", 100, 100)))
+	inventory.PodSchedulerRequests = []PodSchedulerRequest{}
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	opts := fitOptions()
+	wantInventory := deepCloneInventoryForReportTest(inventory)
+	wantPolicy := deepClonePolicyForReportTest(policy)
+	wantDecisions := fitCloneDecisions(decisions)
+	wantOpts := FitOptions{CandidateCoreNodes: slices.Clone(opts.CandidateCoreNodes), SurvivingCoreNodes: opts.SurvivingCoreNodes, CorePool: opts.CorePool, SearchPool: opts.SearchPool}
+
+	_ = ProjectFit(inventory, decisions, policy, opts)
+
+	require.Equal(t, wantInventory, inventory)
+	require.Equal(t, wantPolicy, policy)
+	require.Equal(t, wantDecisions, decisions)
+	require.Equal(t, wantOpts, opts)
+}
+
+func fitBoundInventory(candidateCount, surviving int, controllers ...InventoryController) (Inventory, FitOptions) {
+	inventory := Inventory{Controllers: controllers}
+	opts := FitOptions{SurvivingCoreNodes: surviving, CorePool: "core", SearchPool: "search"}
+	for index := 0; index < candidateCount; index++ {
+		name := "core-" + strconv.Itoa(index)
+		inventory.Nodes = append(inventory.Nodes, fitNode(name, "core", 1_000_000, 1_000_000))
+		opts.CandidateCoreNodes = append(opts.CandidateCoreNodes, name)
+	}
+	inventory.Nodes = append(inventory.Nodes, fitNode("search-a", "search", 1_000_000, 1_000_000))
+	return inventory, opts
+}
+
+func fitAssertBoundedReplicas(t *testing.T, kind string, replicas int32, wantStatus, wantReason string) {
+	t.Helper()
+	controller := fitController(kind, "worker", replicas, "core_only", false, fitContainer("app", "regular", 1, 1))
+	if kind == "Job" || kind == "CronJob" {
+		controller.ShortLived = true
+		controller.Desired = 0
+	}
+	inventory, opts := fitBoundInventory(1, 1, controller)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	if controller.ShortLived {
+		policy.Entries[0].ShortLived = true
+		policy.Entries[0].ShortLivedFitConcurrency = &replicas
+	}
+	got := ProjectFit(inventory, decisions, policy, opts)
+	require.Equal(t, wantStatus, got.Status)
+	if wantReason != "" {
+		require.Contains(t, got.BlockedReasons, wantReason)
+		require.Empty(t, got.Scenarios)
+	} else {
+		require.Len(t, got.Scenarios, 1)
+		require.Len(t, got.Scenarios[0].Placements, int(replicas))
+	}
+}
+
+func fitBoundControllers(count int, replicas int32) []InventoryController {
+	result := make([]InventoryController, 0, count)
+	for index := 0; index < count; index++ {
+		result = append(result, fitController("Deployment", "worker-"+strconv.Itoa(index), replicas, "core_only", false, fitContainer("app", "regular", 1, 1)))
+	}
+	return result
+}
+
+func fitCloneDecisions(values []Decision) []Decision {
+	result := slices.Clone(values)
+	for index := range result {
+		result[index].CPU.CurrentRequestMilliCPU = fitCloneTestInt64(result[index].CPU.CurrentRequestMilliCPU)
+		result[index].CPU.CurrentLimitMilliCPU = fitCloneTestInt64(result[index].CPU.CurrentLimitMilliCPU)
+		result[index].CPU.ObservedP95MilliCPU = fitCloneTestInt64(result[index].CPU.ObservedP95MilliCPU)
+		result[index].CPU.ObservedPeakMilliCPU = fitCloneTestInt64(result[index].CPU.ObservedPeakMilliCPU)
+		result[index].CPU.ProposedRequestMilliCPU = fitCloneTestInt64(result[index].CPU.ProposedRequestMilliCPU)
+		result[index].CPU.ProposedLimitMilliCPU = fitCloneTestInt64(result[index].CPU.ProposedLimitMilliCPU)
+		result[index].Memory.CurrentRequestBytes = fitCloneTestInt64(result[index].Memory.CurrentRequestBytes)
+		result[index].Memory.CurrentLimitBytes = fitCloneTestInt64(result[index].Memory.CurrentLimitBytes)
+		result[index].Memory.ObservedP99Bytes = fitCloneTestInt64(result[index].Memory.ObservedP99Bytes)
+		result[index].Memory.ObservedPeakBytes = fitCloneTestInt64(result[index].Memory.ObservedPeakBytes)
+		result[index].Memory.ProposedRequestBytes = fitCloneTestInt64(result[index].Memory.ProposedRequestBytes)
+		result[index].Memory.ProposedLimitBytes = fitCloneTestInt64(result[index].Memory.ProposedLimitBytes)
+	}
+	return result
+}
+
+func fitCloneTestInt64(value *int64) *int64 {
+	if value == nil {
+		return nil
+	}
+	copyOfValue := *value
+	return &copyOfValue
 }
 
 func fitInventory(controllers ...InventoryController) Inventory {

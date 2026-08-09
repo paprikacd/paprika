@@ -1,6 +1,7 @@
 package vkeprofile
 
 import (
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -8,6 +9,14 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+)
+
+const (
+	maxFitCandidateCoreNodes = 12
+	maxFitObservedNodes      = 13
+	maxFitScenarios          = 252
+	maxFitWorkloadReplicas   = 256
+	maxFitTotalPlacements    = 1024
 )
 
 // FitOptions bounds the fit projection to the provider-selected core nodes and
@@ -49,10 +58,20 @@ type fitNodeState struct {
 //
 //nolint:gocritic // The public projection API accepts immutable snapshots by value.
 func ProjectFit(inventory Inventory, decisions []Decision, policy Policy, opts FitOptions) FitResult {
+	if len(opts.CandidateCoreNodes) > maxFitCandidateCoreNodes {
+		return FitResult{Status: "blocked", BlockedReasons: []string{"candidate_node_limit:" + strconv.Itoa(len(opts.CandidateCoreNodes))}}
+	}
+	if len(inventory.Nodes) > maxFitObservedNodes {
+		return FitResult{Status: "blocked", BlockedReasons: []string{"observed_node_limit:" + strconv.Itoa(len(inventory.Nodes))}}
+	}
 	nodes, coreNames, globalReasons := prepareFitNodes(inventory.Nodes, opts)
 	projections, projectionReasons := prepareFitProjections(inventory.Controllers, decisions, policy)
 	globalReasons = append(globalReasons, projectionReasons...)
 	globalReasons = fitUniqueSorted(globalReasons)
+	boundReasons := validateFitBounds(coreNames, opts.SurvivingCoreNodes, projections)
+	if len(boundReasons) != 0 {
+		return FitResult{Status: "blocked", BlockedReasons: fitUniqueSorted(append(globalReasons, boundReasons...))}
+	}
 
 	combinations := fitCombinations(coreNames, opts.SurvivingCoreNodes)
 	if len(combinations) == 0 {
@@ -123,18 +142,38 @@ func prepareFitNodes(observations []NodeObservation, opts FitOptions) (map[strin
 	return nodes, coreNames, fitUniqueSorted(reasons)
 }
 
-//nolint:cyclop,gocritic // By-value iteration preserves immutable inputs while structural and exact-key gates remain together.
+//nolint:cyclop,gocognit,gocritic,gocyclo // By-value iteration preserves immutable inputs while structural and exact-key gates remain together.
 func prepareFitProjections(controllers []InventoryController, decisions []Decision, policy Policy) ([]fitProjection, []string) {
 	declarations := make(map[PolicyKey]struct{})
 	workloads := make(map[WorkloadRef]struct{}, len(controllers))
 	reasons := []string{}
+	if len(controllers) == 0 {
+		return nil, []string{"empty_controller_inventory"}
+	}
 	for _, controller := range controllers {
+		workload := fitWorkloadText(controller.Workload)
+		if err := validateWorkload(controller.Workload); err != nil {
+			reasons = fitAppendReason(reasons, "invalid_workload_identity")
+		}
+		if controller.Desired < 0 || controller.Ready < 0 || controller.Ready > controller.Desired {
+			reasons = fitAppendReason(reasons, "invalid_controller_counts:"+workload)
+		}
+		expectedShortLived := controller.Workload.ControllerKind == "Job" || controller.Workload.ControllerKind == "CronJob"
+		if controller.ShortLived != expectedShortLived {
+			reasons = fitAppendReason(reasons, "invalid_controller_short_lived:"+workload)
+		}
+		if err := validateSchedulingProjection(controller.Workload, &controller.Scheduling); err != nil {
+			reasons = fitAppendReason(reasons, "invalid_scheduling_projection:"+workload)
+		}
 		if _, duplicate := workloads[controller.Workload]; duplicate {
-			reasons = fitAppendReason(reasons, "duplicate_controller_workload:"+fitWorkloadText(controller.Workload))
+			reasons = fitAppendReason(reasons, "duplicate_controller_workload:"+workload)
 		}
 		workloads[controller.Workload] = struct{}{}
 		for _, container := range controller.Containers {
 			key := policyKeyFor(controller.Workload, container)
+			if container.Name == "" || !isReportContainerType(container.Type) {
+				reasons = fitAppendReason(reasons, "invalid_declared_container:"+fitPolicyKeyText(key))
+			}
 			if _, duplicate := declarations[key]; duplicate {
 				reasons = fitAppendReason(reasons, "duplicate_declared_key:"+fitPolicyKeyText(key))
 			}
@@ -149,6 +188,7 @@ func prepareFitProjections(controllers []InventoryController, decisions []Decisi
 	for _, decision := range decisions {
 		if _, duplicate := decisionByKey[decision.Key]; duplicate {
 			reasons = fitAppendReason(reasons, "duplicate_decision_key:"+fitPolicyKeyText(decision.Key))
+			continue
 		}
 		decisionByKey[decision.Key] = decision
 		if _, declared := declarations[decision.Key]; !declared {
@@ -159,8 +199,15 @@ func prepareFitProjections(controllers []InventoryController, decisions []Decisi
 	for _, entry := range policy.Entries {
 		if _, duplicate := policyByKey[entry.Key]; duplicate {
 			reasons = fitAppendReason(reasons, "duplicate_policy_key:"+fitPolicyKeyText(entry.Key))
+			continue
 		}
 		policyByKey[entry.Key] = entry
+		if _, declared := declarations[entry.Key]; !declared {
+			reasons = fitAppendReason(reasons, "unknown_policy_key:"+fitPolicyKeyText(entry.Key))
+		}
+	}
+	if len(reasons) != 0 {
+		return nil, fitUniqueSorted(reasons)
 	}
 
 	ordered := slices.Clone(controllers)
@@ -174,7 +221,7 @@ func prepareFitProjections(controllers []InventoryController, decisions []Decisi
 	return projections, fitUniqueSorted(reasons)
 }
 
-//nolint:cyclop,gocognit,gocritic,gocyclo,nestif // Exact identity, short-lived, and resource gates intentionally remain together for fail-closed projection.
+//nolint:cyclop,funlen,gocognit,gocritic,gocyclo,nestif // Exact identity, short-lived, and resource gates intentionally remain together for fail-closed projection.
 func prepareFitProjection(controller InventoryController, decisions map[PolicyKey]Decision, policies map[PolicyKey]PolicyEntry) (fitProjection, []string) {
 	projection := fitProjection{controller: controller, replicas: controller.Desired, valid: true}
 	reasons := []string{}
@@ -215,6 +262,10 @@ func prepareFitProjection(controller InventoryController, decisions map[PolicyKe
 			reasons = fitAppendReason(reasons, "missing_policy_key:"+fitPolicyKeyText(key))
 			projection.valid = false
 		} else {
+			if entry.ShortLived != controller.ShortLived {
+				reasons = fitAppendReason(reasons, "short_lived_mismatch:"+fitPolicyKeyText(key))
+				projection.valid = false
+			}
 			if placement == "" {
 				placement = entry.PlacementClass
 			} else if placement != entry.PlacementClass {
@@ -265,20 +316,27 @@ func prepareFitProjection(controller InventoryController, decisions map[PolicyKe
 		projection.valid = false
 	}
 	if projection.valid {
-		projection.effective = fitEffectiveRequest(containers, controller.PodLevelRequests, controller.Overhead)
-		if !fitCompleteNonnegative(projection.effective) {
-			reasons = fitAppendReason(reasons, "missing_effective_request:"+workload)
+		var effectiveOK bool
+		projection.effective, effectiveOK = fitEffectiveRequest(containers, controller.PodLevelRequests, controller.Overhead)
+		if !effectiveOK {
+			reasons = fitAppendReason(reasons, "invalid_effective_demand:"+workload)
 			projection.valid = false
 		}
 	}
 	return projection, fitUniqueSorted(reasons)
 }
 
-func fitEffectiveRequest(containers []DeclaredContainer, podLevel, overhead Quantity) Quantity {
+//nolint:cyclop // Container categories are mirrored explicitly before comparing the Kubernetes helper result.
+func fitEffectiveRequest(containers []DeclaredContainer, podLevel, overhead Quantity) (Quantity, bool) {
+	expectedCPU, cpuOK := fitEffectiveDimension(containers, podLevel.MilliCPU, overhead.MilliCPU, func(value Quantity) *int64 { return value.MilliCPU })
+	expectedMemory, memoryOK := fitEffectiveDimension(containers, podLevel.MemoryBytes, overhead.MemoryBytes, func(value Quantity) *int64 { return value.MemoryBytes })
+	if !cpuOK || !memoryOK {
+		return Quantity{}, false
+	}
 	pod := corev1.Pod{}
 	for _, declared := range containers {
 		container := corev1.Container{Name: declared.Name, Resources: corev1.ResourceRequirements{
-			Requests: fitResourceList(declared.Requests), Limits: fitResourceList(declared.Limits),
+			Requests: fitResourceList(declared.Requests),
 		}}
 		switch declared.Type {
 		case "regular":
@@ -296,7 +354,56 @@ func fitEffectiveRequest(containers []DeclaredContainer, podLevel, overhead Quan
 	}
 	pod.Spec.Overhead = fitResourceList(overhead)
 	_, effective, _ := ProjectPodResources(pod)
-	return effective
+	if !fitCompleteNonnegative(effective) || *effective.MilliCPU != expectedCPU || *effective.MemoryBytes != expectedMemory {
+		return Quantity{}, false
+	}
+	return effective, true
+}
+
+//nolint:cyclop // Checked scheduler aggregation keeps all init-container cases auditable in one dimension pass.
+func fitEffectiveDimension(containers []DeclaredContainer, podLevel, overhead *int64, dimension func(Quantity) *int64) (int64, bool) {
+	if (podLevel != nil && *podLevel < 0) || (overhead != nil && *overhead < 0) {
+		return 0, false
+	}
+	if podLevel != nil {
+		return fitAddOverhead(*podLevel, overhead)
+	}
+	steady, runningSidecars, initMaximum := int64(0), int64(0), int64(0)
+	for _, container := range containers {
+		request := dimension(container.Requests)
+		if request == nil || *request < 0 {
+			return 0, false
+		}
+		var ok bool
+		switch container.Type {
+		case "regular":
+			steady, ok = checkedAddNonnegative(steady, *request)
+		case "restartable_init":
+			steady, ok = checkedAddNonnegative(steady, *request)
+			if ok {
+				runningSidecars, ok = checkedAddNonnegative(runningSidecars, *request)
+			}
+		case "init":
+			var stage int64
+			stage, ok = checkedAddNonnegative(runningSidecars, *request)
+			if stage > initMaximum {
+				initMaximum = stage
+			}
+		default:
+			return 0, false
+		}
+		if !ok {
+			return 0, false
+		}
+	}
+	return fitAddOverhead(max(steady, initMaximum), overhead)
+}
+
+func fitAddOverhead(base int64, overhead *int64) (int64, bool) {
+	if overhead == nil {
+		return base, true
+	}
+	return checkedAddNonnegative(base, *overhead)
 }
 
 func fitResourceList(value Quantity) corev1.ResourceList {
@@ -308,6 +415,64 @@ func fitResourceList(value Quantity) corev1.ResourceList {
 		result[corev1.ResourceMemory] = *resource.NewQuantity(*value.MemoryBytes, resource.BinarySI)
 	}
 	return result
+}
+
+// validateFitBounds keeps the evidence projection lightweight. Limits apply to
+// the complete emitted result, not only to one survivor scenario.
+//
+//nolint:cyclop // Every count and multiplication is checked before scenario or replica allocation.
+func validateFitBounds(coreNames []string, surviving int, projections []fitProjection) []string {
+	if len(coreNames) > maxFitCandidateCoreNodes {
+		return []string{"candidate_node_limit:" + strconv.Itoa(len(coreNames))}
+	}
+	scenarioCount, ok := fitCombinationCount(len(coreNames), surviving)
+	if !ok {
+		return []string{"scenario_count_overflow"}
+	}
+	if scenarioCount > maxFitScenarios {
+		return []string{"scenario_limit:" + strconv.FormatInt(scenarioCount, 10)}
+	}
+	perScenario := int64(0)
+	for index := range projections {
+		projection := &projections[index]
+		replicas := int64(projection.replicas)
+		if projection.controller.Workload.ControllerKind == "DaemonSet" {
+			replicas = int64(len(coreNames) + 1)
+		} else if replicas > maxFitWorkloadReplicas {
+			return []string{"workload_replica_limit:" + fitWorkloadText(projection.controller.Workload) + ":" + strconv.FormatInt(replicas, 10)}
+		}
+		if replicas < 0 {
+			continue
+		}
+		perScenario, ok = checkedAddNonnegative(perScenario, replicas)
+		if !ok {
+			return []string{"total_placement_count_overflow"}
+		}
+	}
+	if scenarioCount != 0 && perScenario > math.MaxInt64/scenarioCount {
+		return []string{"total_placement_count_overflow"}
+	}
+	total := perScenario * scenarioCount
+	if total > maxFitTotalPlacements {
+		return []string{"total_placement_limit:" + strconv.FormatInt(total, 10)}
+	}
+	return nil
+}
+
+func fitCombinationCount(total, selected int) (int64, bool) {
+	if selected <= 0 || selected > total {
+		return 0, true
+	}
+	selected = min(selected, total-selected)
+	result := int64(1)
+	for index := 1; index <= selected; index++ {
+		factor := int64(total - selected + index)
+		if result > math.MaxInt64/factor {
+			return 0, false
+		}
+		result = result * factor / int64(index)
+	}
+	return result, true
 }
 
 //nolint:cyclop,funlen,gocognit,gocritic,gocyclo // Scenario construction keeps reservation, placement, and accounting in one auditable pass.
@@ -368,7 +533,8 @@ func projectFitScenario(nodes map[string]NodeObservation, allCore, survivors []s
 		}
 		return ordinary[left].replica < ordinary[right].replica
 	})
-	distinctHosts := make(map[WorkloadRef]map[string]struct{})
+	ordinaryOccupied := make(map[string]bool, len(states))
+	ordinaryExclusive := make(map[string]bool, len(states))
 	for _, pod := range ordinary {
 		eligible := fitEligibleNodes(states, pod.placement, pod.scheduling)
 		if len(eligible) == 0 {
@@ -377,10 +543,8 @@ func projectFitScenario(nodes map[string]NodeObservation, allCore, survivors []s
 		}
 		placed := false
 		for _, name := range eligible {
-			if pod.requiresDistinctHost {
-				if _, used := distinctHosts[pod.workload][name]; used {
-					continue
-				}
+			if ordinaryExclusive[name] || (pod.requiresDistinctHost && ordinaryOccupied[name]) {
+				continue
 			}
 			state := states[name]
 			if !fitHasCapacity(state, pod.effective) {
@@ -388,11 +552,9 @@ func projectFitScenario(nodes map[string]NodeObservation, allCore, survivors []s
 			}
 			fitReserve(state, pod.effective)
 			scenario.Placements = append(scenario.Placements, FitPlacement{Workload: pod.workload, Replica: pod.replica, Node: name, Effective: cloneQuantity(pod.effective)})
+			ordinaryOccupied[name] = true
 			if pod.requiresDistinctHost {
-				if distinctHosts[pod.workload] == nil {
-					distinctHosts[pod.workload] = make(map[string]struct{})
-				}
-				distinctHosts[pod.workload][name] = struct{}{}
+				ordinaryExclusive[name] = true
 			}
 			placed = true
 			break
@@ -422,6 +584,8 @@ func projectFitScenario(nodes map[string]NodeObservation, allCore, survivors []s
 
 //nolint:gocritic // A value copy prevents the reservation pass from mutating the shared projection.
 func placeFitDaemonSet(scenario *FitScenario, states map[string]*fitNodeState, projection fitProjection) {
+	// DaemonSets are per-node infrastructure reservations, not ordinary
+	// workload replicas selected by required Pod anti-affinity.
 	eligible := fitEligibleNodes(states, projection.placement, projection.controller.Scheduling)
 	if len(eligible) == 0 {
 		scenario.BlockedReasons = fitAppendReason(scenario.BlockedReasons, "unmatched_node_selector:"+fitWorkloadText(projection.controller.Workload))
