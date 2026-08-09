@@ -8,14 +8,17 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 )
 
 const (
-	warningOwnerResolutionIncomplete       = "owner_resolution_incomplete"
-	warningOwnerResolutionBlockedAmbiguous = "owner_resolution_blocked_ambiguous"
-	warningOwnerResolutionBlockedCrossNS   = "owner_resolution_blocked_cross_namespace"
-	warningOwnerIndexAmbiguous             = "owner_index_ambiguous"
+	warningOwnerResolutionIncomplete                  = "owner_resolution_incomplete"
+	warningOwnerResolutionBlockedAmbiguous            = "owner_resolution_blocked_ambiguous"
+	warningOwnerResolutionBlockedCrossNS              = "owner_resolution_blocked_cross_namespace"
+	warningOwnerResolutionBlockedUnsupportedReference = "owner_resolution_blocked_unsupported_reference"
+	warningOwnerResolutionBlockedUnsupportedChain     = "owner_resolution_blocked_unsupported_chain"
+	warningOwnerIndexAmbiguous                        = "owner_index_ambiguous"
 )
 
 // IndexedOwner records an object's UID and its single controller owner, when
@@ -120,6 +123,9 @@ func (i OwnerIndex) Resolve(pod corev1.Pod) (workload WorkloadRef, warningCodes 
 	}
 
 	owner := &controllers[0]
+	if !validOwnerReference(owner) {
+		return podRef, []string{warningOwnerResolutionBlockedUnsupportedReference}
+	}
 	switch owner.Kind {
 	case "ReplicaSet":
 		return i.resolveReplicaSet(podRef, pod.Namespace, owner)
@@ -153,8 +159,8 @@ func (i OwnerIndex) resolveReplicaSet(
 	if indexed.Parent == nil {
 		return immediate, nil
 	}
-	if indexed.Parent.Kind != "Deployment" {
-		return immediate, nil
+	if indexed.Parent.Kind != "Deployment" || !validOwnerReference(indexed.Parent) {
+		return immediate, []string{warningOwnerResolutionBlockedUnsupportedChain}
 	}
 
 	return i.resolveParent(immediate, namespace, indexed.Parent, i.Deployments)
@@ -179,8 +185,8 @@ func (i OwnerIndex) resolveJob(
 	if indexed.Parent == nil {
 		return immediate, nil
 	}
-	if indexed.Parent.Kind != "CronJob" {
-		return immediate, nil
+	if indexed.Parent.Kind != "CronJob" || !validOwnerReference(indexed.Parent) {
+		return immediate, []string{warningOwnerResolutionBlockedUnsupportedChain}
 	}
 
 	return i.resolveParent(immediate, namespace, indexed.Parent, i.CronJobs)
@@ -329,6 +335,9 @@ func controllerOwners(references []metav1.OwnerReference) []metav1.OwnerReferenc
 		}
 	}
 	sort.Slice(owners, func(left, right int) bool {
+		if owners[left].APIVersion != owners[right].APIVersion {
+			return owners[left].APIVersion < owners[right].APIVersion
+		}
 		if owners[left].Kind != owners[right].Kind {
 			return owners[left].Kind < owners[right].Kind
 		}
@@ -341,16 +350,14 @@ func controllerOwners(references []metav1.OwnerReference) []metav1.OwnerReferenc
 }
 
 func cloneOwnerReference(reference *metav1.OwnerReference) metav1.OwnerReference {
-	cloned := *reference
-	if reference.Controller != nil {
-		controller := *reference.Controller
-		cloned.Controller = &controller
+	controller := true
+	return metav1.OwnerReference{
+		APIVersion: reference.APIVersion,
+		Kind:       reference.Kind,
+		Name:       reference.Name,
+		UID:        reference.UID,
+		Controller: &controller,
 	}
-	if reference.BlockOwnerDeletion != nil {
-		blockOwnerDeletion := *reference.BlockOwnerDeletion
-		cloned.BlockOwnerDeletion = &blockOwnerDeletion
-	}
-	return cloned
 }
 
 func indexedOwnersEqual(left, right IndexedOwner) bool {
@@ -360,7 +367,8 @@ func indexedOwnersEqual(left, right IndexedOwner) bool {
 	if left.Parent == nil || right.Parent == nil {
 		return left.Parent == nil && right.Parent == nil
 	}
-	return left.Parent.Kind == right.Parent.Kind &&
+	return left.Parent.APIVersion == right.Parent.APIVersion &&
+		left.Parent.Kind == right.Parent.Kind &&
 		left.Parent.Name == right.Parent.Name &&
 		left.Parent.UID == right.Parent.UID
 }
@@ -372,6 +380,9 @@ func indexedOwnerLess(left, right IndexedOwner) bool {
 	if left.Parent == nil || right.Parent == nil {
 		return left.Parent == nil && right.Parent != nil
 	}
+	if left.Parent.APIVersion != right.Parent.APIVersion {
+		return left.Parent.APIVersion < right.Parent.APIVersion
+	}
 	if left.Parent.Kind != right.Parent.Kind {
 		return left.Parent.Kind < right.Parent.Kind
 	}
@@ -379,6 +390,32 @@ func indexedOwnerLess(left, right IndexedOwner) bool {
 		return left.Parent.Name < right.Parent.Name
 	}
 	return left.Parent.UID < right.Parent.UID
+}
+
+func validOwnerReference(owner *metav1.OwnerReference) bool {
+	if owner.APIVersion == "" || owner.Kind == "" || owner.Name == "" || owner.UID == "" {
+		return false
+	}
+	groupVersion, err := schema.ParseGroupVersion(owner.APIVersion)
+	if err != nil || groupVersion.Version == "" {
+		return false
+	}
+
+	expected, known := expectedOwnerAPIVersion(owner.Kind)
+	return !known || owner.APIVersion == expected
+}
+
+func expectedOwnerAPIVersion(kind string) (apiVersion string, known bool) {
+	switch kind {
+	case "Deployment", "ReplicaSet", "StatefulSet", "DaemonSet":
+		return "apps/v1", true
+	case "CronJob", "Job":
+		return "batch/v1", true
+	case "Pod":
+		return "v1", true
+	default:
+		return "", false
+	}
 }
 
 func objectLess(left, right *metav1.ObjectMeta) bool {
