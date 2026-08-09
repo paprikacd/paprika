@@ -33,6 +33,9 @@ const (
 	nodePoolLabel                        = "vke.vultr.com/node-pool"
 	hostnameLabel                        = "kubernetes.io/hostname"
 	podMetricsFutureSkew                 = 2 * time.Minute
+	podMetricsFreshnessAllowance         = 2 * time.Minute
+	podMetricsDefaultInterval            = time.Minute
+	collectorTotalTimeout                = 2 * time.Minute
 )
 
 type ControllerInventory struct {
@@ -726,6 +729,9 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	if err != nil {
 		return Sample{}, err
 	}
+	collectionCtx, cancel := context.WithTimeout(ctx, collectorTotalTimeout)
+	defer cancel()
+	ctx = collectionCtx
 	started := c.Clock.Now().UTC()
 
 	namespace, err := c.Reader.GetNamespace(ctx, "kube-system")
@@ -818,6 +824,9 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		return Sample{}, err
 	}
 	inventory := ProjectControllerInventory(allPods, allDeployments, allStatefulSets, allDaemonSets, allReplicaSets, allJobs, allCronJobs)
+	if mergeErr := mergeLivePodTopology(&inventory, allPods); mergeErr != nil {
+		return Sample{}, mergeErr
+	}
 	metricIndex, err := indexMetrics(allMetrics)
 	if err != nil {
 		return Sample{}, err
@@ -825,10 +834,6 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	warnings := slices.Clone(inventory.WarningCodes)
 	containers := make([]ContainerObservation, 0)
 	schedulerRequests := make([]PodSchedulerRequest, 0)
-	podSpecs := make([]corev1.PodSpec, 0, len(allPods))
-	for index := range allPods {
-		podSpecs = append(podSpecs, *allPods[index].Spec.DeepCopy())
-	}
 	for podIndex := range allPods {
 		pod := &allPods[podIndex]
 		if pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed {
@@ -843,7 +848,7 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		replicaKey := hashReplicaKey(pod.UID)
 		schedulerRequests = append(schedulerRequests, PodSchedulerRequest{Namespace: pod.Namespace, ReplicaKey: replicaKey, Workload: workload, Effective: effective})
 		indexedMetrics, hasMetrics := metricIndex[types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}]
-		metricsUsable := hasMetrics && podMetricsUsable(indexedMetrics, pod, started)
+		metricsUsable := hasMetrics && podMetricsUsable(indexedMetrics, pod, started, c.Header.IntervalSeconds)
 		if !hasMetrics {
 			warnings = append(warnings, warningPodMetricsMissing)
 		} else if !metricsUsable {
@@ -889,7 +894,7 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	if len(metricIndex) > 0 {
 		warnings = append(warnings, warningPodMetricsUnmatched)
 	}
-	topologyKeys := ReferencedTopologyKeys(podSpecs)
+	topologyKeys := make([]string, 0)
 	for controllerIndex := range inventory.Controllers {
 		topologyKeys = append(topologyKeys, inventory.Controllers[controllerIndex].Scheduling.ReferencedTopologyKeys...)
 	}
@@ -926,6 +931,47 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		Controllers: inventory.Controllers, PodSchedulerRequests: schedulerRequests, Nodes: nodeObservations,
 		WarningCodes: sortedUnique(warnings),
 	}, nil
+}
+
+func mergeLivePodTopology(inventory *ControllerInventory, pods []corev1.Pod) error {
+	positions := make(map[WorkloadRef]int, len(inventory.Controllers))
+	for index := range inventory.Controllers {
+		controller := &inventory.Controllers[index]
+		if err := validateTopologyKeys("controller workload "+controller.Workload.Namespace+"/"+controller.Workload.ControllerName, controller.Scheduling.ReferencedTopologyKeys); err != nil {
+			return err
+		}
+		positions[inventory.Controllers[index].Workload] = index
+	}
+	for podIndex := range pods {
+		pod := &pods[podIndex]
+		if pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed {
+			continue
+		}
+		workload, found := inventory.PodWorkloads[types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}]
+		if !found {
+			return fmt.Errorf("pod %s/%s has no workload join", pod.Namespace, pod.Name)
+		}
+		position, found := positions[workload]
+		if !found {
+			return fmt.Errorf("pod workload %s/%s has no controller observation", workload.Namespace, workload.ControllerName)
+		}
+		keys := ReferencedTopologyKeys([]corev1.PodSpec{pod.Spec})
+		if err := validateTopologyKeys("pod workload "+workload.Namespace+"/"+workload.ControllerName, keys); err != nil {
+			return err
+		}
+		controller := &inventory.Controllers[position]
+		controller.Scheduling.ReferencedTopologyKeys = sortedUnique(append(controller.Scheduling.ReferencedTopologyKeys, keys...))
+	}
+	return nil
+}
+
+func validateTopologyKeys(source string, keys []string) error {
+	for _, key := range keys {
+		if problems := utilvalidation.IsQualifiedName(key); len(problems) > 0 {
+			return fmt.Errorf("%s references invalid topology key %q: %s", source, key, strings.Join(problems, "; "))
+		}
+	}
+	return nil
 }
 
 func validateNamespaceScope(namespaces []string) ([]string, error) {
@@ -991,15 +1037,23 @@ func indexMetrics(items []metricsv1beta1.PodMetrics) (map[types.NamespacedName]i
 // podMetricsFutureSkew permits minor API-server and metrics-server clock drift,
 // while identity safety still requires the complete measurement window to fall
 // after the current Pod object's creation time.
-func podMetricsUsable(metrics indexedPodMetrics, pod *corev1.Pod, now time.Time) bool {
+func podMetricsUsable(metrics indexedPodMetrics, pod *corev1.Pod, now time.Time, intervalSeconds int64) bool {
 	if metrics.timestamp.IsZero() || metrics.window <= 0 || metrics.timestamp.After(now.Add(podMetricsFutureSkew)) {
 		return false
 	}
-	if !pod.CreationTimestamp.IsZero() {
-		created := pod.CreationTimestamp.Time
-		if metrics.timestamp.Before(created) || metrics.timestamp.Add(-metrics.window).Before(created) {
-			return false
-		}
+	if pod.CreationTimestamp.IsZero() {
+		return false
+	}
+	interval := time.Duration(intervalSeconds) * time.Second
+	if interval <= 0 {
+		interval = podMetricsDefaultInterval
+	}
+	if now.Sub(metrics.timestamp) > interval+podMetricsFreshnessAllowance {
+		return false
+	}
+	created := pod.CreationTimestamp.Time
+	if metrics.timestamp.Before(created) || metrics.timestamp.Add(-metrics.window).Before(created) {
+		return false
 	}
 	return true
 }

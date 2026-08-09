@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -954,6 +955,134 @@ func TestCollectorBoundsContainerReasonsAndPreservesOOMKilled(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(encoded), "private-arbitrary-reason")
 	require.NotContains(t, string(encoded), "private-init-reason")
+}
+
+func TestCollectorMergesLivePodTopologyIntoJoinedController(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	controller := true
+	pod := &reader.pods["apps"].Items[0]
+	pod.Spec.NodeSelector = map[string]string{"rollout.example.com/class": "legacy", "capacity.example.com/tier": "storage"}
+	pod.OwnerReferences = []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: "ReplicaSet", Name: "api-rs", UID: "rs", Controller: &controller}}
+	secondPod := *pod.DeepCopy()
+	secondPod.Name, secondPod.UID = "api-1", "pod-uid-2"
+	secondPod.Spec.NodeSelector = map[string]string{"hardware.example.com/generation": "2"}
+	reader.pods["apps"].Items = append(reader.pods["apps"].Items, secondPod)
+	secondMetric := *reader.metrics["apps"].Items[0].DeepCopy()
+	secondMetric.Name = secondPod.Name
+	reader.metrics["apps"].Items = append(reader.metrics["apps"].Items, secondMetric)
+	reader.replicaSets["apps"].Items = []appsv1.ReplicaSet{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-rs", UID: "rs", OwnerReferences: []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: "Deployment", Name: "api", UID: "dep", Controller: &controller}}},
+		Spec:       appsv1.ReplicaSetSpec{Template: corev1.PodTemplateSpec{Spec: *pod.Spec.DeepCopy()}},
+	}}
+	reader.deployments["apps"].Items = []appsv1.Deployment{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api", UID: "dep"},
+		Spec:       appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: slices.Clone(pod.Spec.Containers)}}},
+	}}
+	for key, value := range pod.Spec.NodeSelector {
+		reader.nodes.Items[0].Labels[key] = value
+	}
+	reader.nodes.Items[0].Labels["hardware.example.com/generation"] = "2"
+
+	sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Date(2026, 8, 9, 2, 0, 0, 0, time.UTC)), Header: SampleHeader{IntervalSeconds: 60}}).Collect(context.Background(), []string{"apps"})
+	require.NoError(t, err)
+	require.Len(t, sample.Controllers, 1)
+	require.Equal(t, []string{"capacity.example.com/tier", "hardware.example.com/generation", "rollout.example.com/class"}, sample.Controllers[0].Scheduling.ReferencedTopologyKeys)
+
+	path := filepath.Join(t.TempDir(), "rollout.ndjson")
+	writer, err := OpenWriter(path, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteSample(sample))
+	require.NoError(t, writer.Close())
+	roundTrip, err := ReadSamples(path)
+	require.NoError(t, err)
+	require.Equal(t, sample.Controllers[0].Scheduling.ReferencedTopologyKeys, roundTrip[0].Controllers[0].Scheduling.ReferencedTopologyKeys)
+}
+
+func TestCollectorRejectsInvalidLivePodTopologyKey(t *testing.T) {
+	t.Parallel()
+	for _, source := range []string{"live Pod", "controller template"} {
+		t.Run(source, func(t *testing.T) {
+			reader := completeFakeReader()
+			if source == "live Pod" {
+				reader.pods["apps"].Items[0].Spec.NodeSelector = map[string]string{"bad key": "value"}
+			} else {
+				reader.deployments["apps"].Items = []appsv1.Deployment{{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "invalid"}, Spec: appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}, NodeSelector: map[string]string{"bad key": "value"}}}}}}
+			}
+			_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), []string{"apps"})
+			require.ErrorContains(t, err, "invalid topology key")
+		})
+	}
+}
+
+func TestCollectorMetricsFreshnessBoundaries(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 8, 9, 2, 0, 0, 0, time.UTC)
+	const intervalSeconds = int64(5 * 60)
+	maxAge := time.Duration(intervalSeconds)*time.Second + podMetricsFreshnessAllowance
+	tests := []struct {
+		name            string
+		age             time.Duration
+		missingCreation bool
+		wantUsage       bool
+	}{
+		{name: "fresh", age: 30 * time.Second, wantUsage: true},
+		{name: "exact boundary", age: maxAge, wantUsage: true},
+		{name: "one over", age: maxAge + time.Nanosecond},
+		{name: "ancient long-lived Pod", age: 24 * time.Hour},
+		{name: "missing Pod creation", age: 30 * time.Second, missingCreation: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader := completeFakeReader()
+			pod := &reader.pods["apps"].Items[0]
+			pod.CreationTimestamp = metav1.NewTime(now.Add(-48 * time.Hour))
+			if tt.missingCreation {
+				pod.CreationTimestamp = metav1.Time{}
+			}
+			metric := &reader.metrics["apps"].Items[0]
+			metric.Timestamp = metav1.NewTime(now.Add(-tt.age))
+			metric.Window = metav1.Duration{Duration: 30 * time.Second}
+			sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(now), Header: SampleHeader{IntervalSeconds: intervalSeconds}}).Collect(context.Background(), []string{"apps"})
+			require.NoError(t, err)
+			if tt.wantUsage {
+				require.NotNil(t, sample.Containers[0].Usage.MilliCPU)
+			} else {
+				require.Nil(t, sample.Containers[0].Usage.MilliCPU)
+				require.Contains(t, sample.WarningCodes, warningPodMetricsTemporallyInvalid)
+			}
+		})
+	}
+}
+
+type deadlineSpyReader struct {
+	ClusterReader
+	remaining time.Duration
+}
+
+func (r *deadlineSpyReader) GetNamespace(ctx context.Context, _ string) (*corev1.Namespace, error) {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return nil, errors.New("missing collection deadline")
+	}
+	r.remaining = time.Until(deadline)
+	return nil, errors.New("stop after deadline inspection")
+}
+
+func TestCollectorBoundsTotalDeadlineAndRespectsCallerDeadline(t *testing.T) {
+	t.Parallel()
+	reader := &deadlineSpyReader{}
+	_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), []string{"apps"})
+	require.Error(t, err)
+	require.InDelta(t, collectorTotalTimeout, reader.remaining, float64(time.Second))
+
+	callerCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	reader = &deadlineSpyReader{}
+	_, err = (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(callerCtx, []string{"apps"})
+	require.Error(t, err)
+	require.LessOrEqual(t, reader.remaining, 10*time.Second)
+	require.Greater(t, reader.remaining, 9*time.Second)
 }
 
 type sequenceClock struct {

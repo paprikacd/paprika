@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -18,11 +19,14 @@ import (
 )
 
 const (
-	readerPageLimit            int64 = 200
-	readerPageTimeout                = 5 * time.Second
-	readerMaxPages                   = 10_000
-	readerMaxItems                   = 2_000_000
-	readerMaxContinuationBytes       = 16 << 10
+	readerPageLimit   int64 = 200
+	readerPageTimeout       = 5 * time.Second
+	// These caps cover 10,000 objects per resource while bounding a small-cluster
+	// profile to at most 50 API round trips and 32 MiB of decoded input per page.
+	readerMaxPages                   = 50
+	readerMaxItems                   = 10_000
+	readerMaxContinuationBytes       = 4 << 10
+	readerMaxResponseBytes     int64 = 32 << 20
 )
 
 type readerPaginationLimits struct {
@@ -70,6 +74,7 @@ func NewReader(config *rest.Config) (*Reader, error) {
 	// redirect policy so constructing a Reader never mutates global state.
 	httpClientCopy := *baseHTTPClient
 	httpClient := &httpClientCopy
+	httpClient.Transport = responseBodyLimitRoundTripper{base: httpClient.Transport, maxBytes: readerMaxResponseBytes}
 	httpClient.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
 		return errors.New("kubernetes API redirect rejected")
 	}
@@ -82,6 +87,61 @@ func NewReader(config *rest.Config) (*Reader, error) {
 		return nil, fmt.Errorf("create Kubernetes metrics client: %w", err)
 	}
 	return &Reader{kubernetes: clientset, metrics: metricset}, nil
+}
+
+type responseBodyLimitRoundTripper struct {
+	base     http.RoundTripper
+	maxBytes int64
+}
+
+func (transport responseBodyLimitRoundTripper) RoundTrip(request *http.Request) (*http.Response, error) {
+	base := transport.base
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	response, err := base.RoundTrip(request)
+	if err != nil {
+		return response, fmt.Errorf("request Kubernetes API response: %w", err)
+	}
+	if response == nil || response.Body == nil {
+		return response, nil
+	}
+	response.Body = &responseBodyLimitReadCloser{body: response.Body, remaining: transport.maxBytes, maxBytes: transport.maxBytes}
+	return response, nil
+}
+
+type responseBodyLimitReadCloser struct {
+	body      io.ReadCloser
+	remaining int64
+	maxBytes  int64
+}
+
+//nolint:wrapcheck // io.Reader requires preserving io.EOF exactly.
+func (body *responseBodyLimitReadCloser) Read(buffer []byte) (int, error) {
+	if len(buffer) == 0 {
+		return 0, nil
+	}
+	if body.remaining > 0 {
+		if int64(len(buffer)) > body.remaining {
+			buffer = buffer[:body.remaining]
+		}
+		count, err := body.body.Read(buffer)
+		body.remaining -= int64(count)
+		return count, err
+	}
+	var probe [1]byte
+	count, err := body.body.Read(probe[:])
+	if count > 0 {
+		return 0, fmt.Errorf("response body byte limit %d exceeded", body.maxBytes)
+	}
+	return 0, err
+}
+
+func (body *responseBodyLimitReadCloser) Close() error {
+	if err := body.body.Close(); err != nil {
+		return fmt.Errorf("close Kubernetes API response body: %w", err)
+	}
+	return nil
 }
 
 func (r *Reader) GetNamespace(ctx context.Context, name string) (*corev1.Namespace, error) {

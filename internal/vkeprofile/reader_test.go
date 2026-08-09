@@ -274,6 +274,46 @@ func TestReaderPaginationBoundsAndDuplicateIdentities(t *testing.T) {
 	}
 }
 
+func TestReaderProductionBoundsAreLightweight(t *testing.T) {
+	t.Parallel()
+	require.Equal(t, 50, readerMaxPages)
+	require.Equal(t, 10_000, readerMaxItems)
+	require.Equal(t, 4<<10, readerMaxContinuationBytes)
+	require.Equal(t, int64(32<<20), readerMaxResponseBytes)
+}
+
+func TestResponseBodyLimitExactAndOneOver(t *testing.T) {
+	t.Parallel()
+	const limit int64 = 128
+	requestSize := int64(0)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		_, err := io.WriteString(writer, strings.Repeat("x", int(requestSize)))
+		require.NoError(t, err)
+	}))
+	defer server.Close()
+	client := server.Client()
+	client.Transport = responseBodyLimitRoundTripper{base: client.Transport, maxBytes: limit}
+
+	requestSize = limit
+	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, server.URL, nil)
+	require.NoError(t, err)
+	response, err := client.Do(request) //nolint:gosec // httptest URL is process-local and controlled by this test.
+	require.NoError(t, err)
+	body, err := io.ReadAll(response.Body)
+	require.NoError(t, err)
+	require.Len(t, body, int(limit))
+	require.NoError(t, response.Body.Close())
+
+	requestSize = limit + 1
+	request, err = http.NewRequestWithContext(context.Background(), http.MethodGet, server.URL, nil)
+	require.NoError(t, err)
+	response, err = client.Do(request) //nolint:gosec // httptest URL is process-local and controlled by this test.
+	require.NoError(t, err)
+	_, err = io.ReadAll(response.Body)
+	require.ErrorContains(t, err, "response body byte limit")
+	require.NoError(t, response.Body.Close())
+}
+
 func TestReaderAppliesFiveSecondPageDeadline(t *testing.T) {
 	t.Parallel()
 	deadlines := make(chan time.Duration, 1)
