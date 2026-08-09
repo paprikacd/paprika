@@ -202,18 +202,86 @@ func TestCollectResumeCompletesInclusive289SlotsWithoutExtending(t *testing.T) {
 	}
 }
 
+func TestCollectResumeUsesAbsoluteCanonicalCadence(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name             string
+		restart          time.Time
+		tickerScripts    [][]time.Time
+		cancelOnCall     int
+		wantErr          string
+		wantObserved     []time.Time
+		wantTickerDelays []time.Duration
+	}{
+		{
+			name: "seconds after failed next slot catches up then returns to cadence", restart: start.Add(5*time.Minute + 30*time.Second),
+			tickerScripts: [][]time.Time{{start.Add(10 * time.Minute)}, {start.Add(15 * time.Minute)}}, cancelOnCall: 3,
+			wantObserved:     []time.Time{start, start.Add(5 * time.Minute), start.Add(10 * time.Minute), start.Add(15 * time.Minute)},
+			wantTickerDelays: []time.Duration{4*time.Minute + 30*time.Second, 5 * time.Minute},
+		},
+		{
+			name: "before next slot waits only to absolute slot", restart: start.Add(4*time.Minute + 30*time.Second),
+			tickerScripts: [][]time.Time{{start.Add(5 * time.Minute)}}, cancelOnCall: 1,
+			wantObserved: []time.Time{start, start.Add(5 * time.Minute)}, wantTickerDelays: []time.Duration{30 * time.Second},
+		},
+		{
+			name: "one full interval late fails closed", restart: start.Add(10 * time.Minute),
+			wantErr: "missed", wantObserved: []time.Time{start},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			kubeconfig := writeTestKubeconfig(t, directory, "operator", "https://fixture.invalid", "resume-offset-token")
+			output := filepath.Join(directory, "samples.ndjson")
+			writeCollectSamples(t, output, []vkeprofile.Sample{collectSample(start, start)})
+			ctx, cancel := context.WithCancel(context.Background())
+			reader := &emptyReader{clusterUID: "cluster-uid", cancel: cancel, cancelOnMetricsCall: test.cancelOnCall}
+			collector := &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(test.restart)}
+			clock := &scriptClock{now: test.restart, tickerScripts: test.tickerScripts}
+			command := newCollectCommand(commandDeps{Clock: clock, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) { return collector, nil }})
+			command.SetContext(ctx)
+			command.SetArgs([]string{"--kubeconfig", kubeconfig, "--context", "operator", "--output", output, "--duration", "24h", "--resume"})
+			err := command.Execute()
+			if test.wantErr == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, test.wantErr)
+			}
+			samples, readErr := vkeprofile.ReadSamples(output)
+			require.NoError(t, readErr)
+			observed := make([]time.Time, len(samples))
+			for index := range samples {
+				observed[index] = samples[index].ObservedAt
+				require.Equal(t, start.Add(24*time.Hour), samples[index].Header.CollectionEndsAt)
+			}
+			require.Equal(t, test.wantObserved, observed)
+			require.Equal(t, test.wantTickerDelays, clock.intervals)
+		})
+	}
+}
+
 type scriptClock struct {
-	now      time.Time
-	ticks    []time.Time
-	interval time.Duration
+	now           time.Time
+	ticks         []time.Time
+	tickerScripts [][]time.Time
+	interval      time.Duration
+	intervals     []time.Duration
 }
 
 func (clock *scriptClock) Now() time.Time { return clock.now }
 
 func (clock *scriptClock) NewTicker(interval time.Duration) Ticker {
 	clock.interval = interval
-	channel := make(chan time.Time, len(clock.ticks))
-	for _, tick := range clock.ticks {
+	clock.intervals = append(clock.intervals, interval)
+	ticks := clock.ticks
+	if len(clock.tickerScripts) > 0 {
+		ticks = clock.tickerScripts[0]
+		clock.tickerScripts = clock.tickerScripts[1:]
+	}
+	channel := make(chan time.Time, len(ticks))
+	for _, tick := range ticks {
 		channel <- tick
 	}
 	close(channel)

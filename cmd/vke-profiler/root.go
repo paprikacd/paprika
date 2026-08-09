@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -193,11 +194,15 @@ func validateExplicitPath(path string, mustExist bool) (string, error) {
 }
 
 func openBoundedInput(path string, maxBytes int64) (*os.File, error) {
+	return openBoundedInputWithHook(path, maxBytes, nil)
+}
+
+func openBoundedInputWithHook(path string, maxBytes int64, beforeLeaf func()) (*os.File, error) {
 	cleanPath, err := validateExplicitPath(path, true)
 	if err != nil {
 		return nil, err
 	}
-	fd, err := unix.Open(cleanPath, unix.O_RDONLY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	fd, err := openPathNoFollow(cleanPath, unix.O_RDONLY|unix.O_CLOEXEC, 0, beforeLeaf)
 	if err != nil {
 		return nil, errors.New("open input")
 	}
@@ -216,11 +221,15 @@ func openBoundedInput(path string, maxBytes int64) (*os.File, error) {
 }
 
 func createPrivateOutput(path string) (*os.File, error) {
+	return createPrivateOutputWithHook(path, nil)
+}
+
+func createPrivateOutputWithHook(path string, beforeLeaf func()) (*os.File, error) {
 	cleanPath, err := validateExplicitPath(path, false)
 	if err != nil {
 		return nil, err
 	}
-	fd, err := unix.Open(cleanPath, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0o600)
+	fd, err := openPathNoFollow(cleanPath, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC, 0o600, beforeLeaf)
 	if err != nil {
 		return nil, errors.New("create private output")
 	}
@@ -234,6 +243,68 @@ func createPrivateOutput(path string) (*os.File, error) {
 	return file, nil
 }
 
+//nolint:cyclop // Descriptor traversal keeps every ancestor/open/close race gate explicit.
+func openPathNoFollow(path string, flags int, mode uint32, beforeLeaf func()) (int, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return -1, errors.New("resolve path")
+	}
+	absolute = canonicalDarwinRootAlias(filepath.Clean(absolute))
+	components := strings.Split(strings.TrimPrefix(absolute, string(filepath.Separator)), string(filepath.Separator))
+	if len(components) == 0 || components[0] == "" {
+		return -1, errors.New("path has no leaf")
+	}
+	parentFD, err := unix.Open(string(filepath.Separator), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+	if err != nil {
+		return -1, errors.New("open filesystem root")
+	}
+	for _, component := range components[:len(components)-1] {
+		if component == "" || component == "." || component == ".." {
+			return -1, closeDescriptorAfterError(parentFD, errors.New("path has invalid ancestor"))
+		}
+		nextFD, openErr := unix.Openat(parentFD, component, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
+		closeErr := unix.Close(parentFD)
+		if openErr != nil || closeErr != nil {
+			if openErr == nil {
+				return -1, closeDescriptorAfterError(nextFD, closeErr)
+			}
+			return -1, errors.New("open no-follow path ancestor")
+		}
+		parentFD = nextFD
+	}
+	if beforeLeaf != nil {
+		beforeLeaf()
+	}
+	leafFD, openErr := unix.Openat(parentFD, components[len(components)-1], flags|unix.O_NOFOLLOW, mode)
+	closeErr := unix.Close(parentFD)
+	if openErr != nil || closeErr != nil {
+		if openErr == nil {
+			return -1, closeDescriptorAfterError(leafFD, closeErr)
+		}
+		return -1, errors.New("open no-follow path leaf")
+	}
+	return leafFD, nil
+}
+
+func closeDescriptorAfterError(fd int, cause error) error {
+	return errors.Join(cause, unix.Close(fd))
+}
+
+func canonicalDarwinRootAlias(path string) string {
+	if runtime.GOOS != "darwin" {
+		return path
+	}
+	for alias, target := range map[string]string{"/tmp": "/private/tmp", "/var": "/private/var", "/etc": "/private/etc"} {
+		if path == alias {
+			return target
+		}
+		if strings.HasPrefix(path, alias+string(filepath.Separator)) {
+			return target + strings.TrimPrefix(path, alias)
+		}
+	}
+	return path
+}
+
 func mustMarkFlagRequired(command *cobra.Command, name string) {
 	if err := command.MarkFlagRequired(name); err != nil {
 		panic(fmt.Sprintf("mark static flag %q required: %v", name, err))
@@ -244,9 +315,16 @@ func publicError(err error) error {
 	if err == nil {
 		return nil
 	}
-	message := err.Error()
-	if strings.Contains(strings.ToLower(message), "token") || strings.Contains(message, "{\"") {
-		return errors.New("operation failed; sensitive details suppressed")
+	var sanitized *externalReadError
+	if errors.As(err, &sanitized) {
+		return sanitized
 	}
-	return err
+	return &externalReadError{cause: err}
 }
+
+type externalReadError struct{ cause error }
+
+func (*externalReadError) Error() string {
+	return "read-only Kubernetes API operation failed (vke_api_read_failed)"
+}
+func (err *externalReadError) Unwrap() error { return err.cause }

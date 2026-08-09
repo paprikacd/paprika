@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -43,7 +44,7 @@ func newReportCommand() *cobra.Command {
 	return command
 }
 
-//nolint:cyclop // Report generation keeps each latest-cohort, integrity, and private-write gate explicit.
+//nolint:cyclop,gocyclo // Report generation keeps each cohort, integrity, fit, and private-write gate explicit.
 func runReport(command *cobra.Command, options reportOptions) error {
 	if options.window != latestCompleteWindow {
 		return errors.New("report window must be latest-complete-24h")
@@ -80,7 +81,7 @@ func runReport(command *cobra.Command, options reportOptions) error {
 	}
 	analysis, err := vkeprofile.Analyze(cohort, vkeprofile.AnalysisOptions{Start: header.CollectionStartedAt, End: header.CollectionEndsAt, Interval: defaultCollectionInterval})
 	if err != nil {
-		return publicError(fmt.Errorf("analyze report cohort: %w", err))
+		return fmt.Errorf("analyze report cohort: %w", err)
 	}
 	coverage := minimumCoverage(&analysis, expected)
 	provenance := vkeprofile.Provenance{
@@ -88,10 +89,18 @@ func runReport(command *cobra.Command, options reportOptions) error {
 		SampleCount: len(cohort), ExpectedSamples: expected, MinimumCPUCoverage: coverage.CPUSlots, MinimumMemoryCoverage: coverage.MemorySlots,
 		RawEvidenceSHA256: evidence.digest, PolicySHA256: policyDigest,
 	}
-	fit := vkeprofile.FitResult{Status: "blocked", BlockedReasons: []string{"phase_a_stop"}}
+	inventory, err := vkeprofile.BuildInventory(cohort[len(cohort)-1])
+	if err != nil {
+		return fmt.Errorf("build fit inventory: %w", err)
+	}
+	decisions, err := vkeprofile.BuildReportDecisions(analysis, policy, provenance)
+	if err != nil {
+		return fmt.Errorf("build exact fit decisions: %w", err)
+	}
+	fit := projectOmegaFit(&inventory, decisions, policy)
 	var rendered bytes.Buffer
 	if renderErr := vkeprofile.RenderMarkdown(&rendered, analysis, policy, fit, provenance); renderErr != nil {
-		return publicError(fmt.Errorf("render report: %w", renderErr))
+		return fmt.Errorf("render report: %w", renderErr)
 	}
 	file, err := createPrivateOutput(outputPath)
 	if err != nil {
@@ -108,6 +117,54 @@ func runReport(command *cobra.Command, options reportOptions) error {
 		return fmt.Errorf("write report summary: %w", err)
 	}
 	return nil
+}
+
+func projectOmegaFit(inventory *vkeprofile.Inventory, decisions []vkeprofile.Decision, policy vkeprofile.Policy) vkeprofile.FitResult {
+	options, ok := omegaFitOptions(inventory.Nodes)
+	if !ok {
+		return vkeprofile.FitResult{Status: "blocked", BlockedReasons: []string{"unproven_omega_topology"}}
+	}
+	return vkeprofile.ProjectFit(*inventory, decisions, policy, options)
+}
+
+//nolint:cyclop // Exact two-pool cardinality inference is a fail-closed topology boundary.
+func omegaFitOptions(nodes []vkeprofile.NodeObservation) (vkeprofile.FitOptions, bool) {
+	if len(nodes) != 4 {
+		return vkeprofile.FitOptions{}, false
+	}
+	poolNodes := make(map[string][]string, 2)
+	seen := make(map[string]struct{}, len(nodes))
+	for index := range nodes {
+		node := &nodes[index]
+		if node.Name == "" || node.Pool == "" {
+			return vkeprofile.FitOptions{}, false
+		}
+		if _, duplicate := seen[node.Name]; duplicate {
+			return vkeprofile.FitOptions{}, false
+		}
+		seen[node.Name] = struct{}{}
+		poolNodes[node.Pool] = append(poolNodes[node.Pool], node.Name)
+	}
+	if len(poolNodes) != 2 {
+		return vkeprofile.FitOptions{}, false
+	}
+	corePool, searchPool := "", ""
+	coreNames := []string(nil)
+	for pool, names := range poolNodes {
+		switch len(names) {
+		case 3:
+			corePool, coreNames = pool, names
+		case 1:
+			searchPool = pool
+		default:
+			return vkeprofile.FitOptions{}, false
+		}
+	}
+	if corePool == "" || searchPool == "" {
+		return vkeprofile.FitOptions{}, false
+	}
+	sort.Strings(coreNames)
+	return vkeprofile.FitOptions{CandidateCoreNodes: coreNames, SurvivingCoreNodes: 2, CorePool: corePool, SearchPool: searchPool}, true
 }
 
 func newestEvidenceCohort(samples []vkeprofile.Sample) ([]vkeprofile.Sample, error) {

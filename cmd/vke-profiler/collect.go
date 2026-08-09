@@ -91,11 +91,11 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 		writer, err = vkeprofile.OpenNewWriter(outputPath, vkeprofile.DefaultMaxSampleFileBytes)
 	}
 	if err != nil {
-		return publicError(fmt.Errorf("open collection output: %w", err))
+		return fmt.Errorf("open collection output: %w", err)
 	}
 	snapshot, err := writer.Snapshot()
 	if err != nil {
-		return errors.Join(publicError(fmt.Errorf("snapshot collection output: %w", err)), writer.Close())
+		return errors.Join(fmt.Errorf("snapshot collection output: %w", err), writer.Close())
 	}
 	if options.resume && len(snapshot.Samples) == 0 {
 		return errors.Join(errors.New("resume evidence has no persisted header"), writer.Close())
@@ -104,9 +104,6 @@ func runCollect(command *cobra.Command, deps commandDeps, options *collectOption
 	state, err := prepareCollectionState(operationStarted, *options, snapshot.Samples)
 	if err != nil {
 		return errors.Join(err, writer.Close())
-	}
-	if !operationStarted.After(state.header.CollectionEndsAt) && operationStarted.After(state.nextSlot) {
-		return errors.Join(errors.New("resume has missed the next persisted cadence slot"), writer.Close())
 	}
 	if state.nextSlot.After(state.header.CollectionEndsAt) {
 		return errors.Join(writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, 0), writer.Close())
@@ -230,25 +227,57 @@ func sameSampleHeader(left, right *vkeprofile.SampleHeader) bool {
 		left.CollectionEndsAt.Equal(right.CollectionEndsAt)
 }
 
-//nolint:cyclop // Slot progression handles completion, cancellation, closed clocks, and missed cadence separately.
+//nolint:cyclop,gocognit,gocyclo,nestif // Slot progression keeps catch-up, absolute alignment, cancellation, and missed cadence explicit.
 func collectSlots(ctx context.Context, command commandOutput, deps commandDeps, collector *vkeprofile.Collector, writer *vkeprofile.Writer, state *collectionState, operationStarted time.Time, outputPath string) error {
-	ticker := deps.Clock.NewTicker(time.Duration(state.header.IntervalSeconds) * time.Second)
-	defer ticker.Stop()
-	current := operationStarted
-	for {
-		if current.Equal(state.nextSlot) {
-			if err := collectOneSlot(ctx, collector, writer, state, current); err != nil {
-				return err
-			}
-			if state.nextSlot.After(state.header.CollectionEndsAt) {
-				elapsed := deps.Clock.Now().UTC().Sub(operationStarted)
-				return writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, elapsed)
-			}
-			if ctx.Err() != nil {
-				elapsed := deps.Clock.Now().UTC().Sub(operationStarted)
-				return writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, elapsed)
-			}
+	interval := time.Duration(state.header.IntervalSeconds) * time.Second
+	lateness := operationStarted.Sub(state.nextSlot)
+	if lateness >= interval {
+		return errors.New("resume has missed at least one persisted cadence slot")
+	}
+	if operationStarted.Before(state.nextSlot) {
+		canceled, err := waitForAbsoluteSlot(ctx, deps.Clock, state.nextSlot.Sub(operationStarted))
+		if err != nil {
+			return err
 		}
+		if canceled {
+			return writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, deps.Clock.Now().UTC().Sub(operationStarted))
+		}
+	}
+	var ticker Ticker
+	if lateness == 0 {
+		ticker = deps.Clock.NewTicker(interval)
+		defer ticker.Stop()
+	}
+	if err := collectOneSlot(ctx, collector, writer, state, state.nextSlot); err != nil {
+		return err
+	}
+	if done, err := collectionDone(ctx, command, deps.Clock, state, operationStarted, outputPath); done {
+		return err
+	}
+	if lateness > 0 {
+		delay := state.nextSlot.Sub(deps.Clock.Now().UTC())
+		if delay <= 0 {
+			return errors.New("resume missed the next absolute cadence slot during catch-up")
+		}
+		canceled, err := waitForAbsoluteSlot(ctx, deps.Clock, delay)
+		if err != nil {
+			return err
+		}
+		if canceled {
+			return writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, deps.Clock.Now().UTC().Sub(operationStarted))
+		}
+		if err := collectOneSlot(ctx, collector, writer, state, state.nextSlot); err != nil {
+			return err
+		}
+		if done, err := collectionDone(ctx, command, deps.Clock, state, operationStarted, outputPath); done {
+			return err
+		}
+	}
+	if ticker == nil {
+		ticker = deps.Clock.NewTicker(interval)
+		defer ticker.Stop()
+	}
+	for {
 		select {
 		case <-ctx.Done():
 			elapsed := deps.Clock.Now().UTC().Sub(operationStarted)
@@ -257,18 +286,45 @@ func collectSlots(ctx context.Context, command commandOutput, deps commandDeps, 
 			if !ok {
 				return errors.New("collection clock stopped before persisted deadline")
 			}
-			current = tick.UTC()
-			if current.After(state.header.CollectionEndsAt) {
-				return errors.New("collection clock passed persisted deadline before all slots were captured")
-			}
+			current := tick.UTC()
 			if current.Before(state.nextSlot) {
 				continue
 			}
-			if current.After(state.nextSlot) {
+			if current.Sub(state.nextSlot) >= interval {
 				return errors.New("collection clock missed a persisted cadence slot")
+			}
+			if err := collectOneSlot(ctx, collector, writer, state, state.nextSlot); err != nil {
+				return err
+			}
+			if done, err := collectionDone(ctx, command, deps.Clock, state, operationStarted, outputPath); done {
+				return err
 			}
 		}
 	}
+}
+
+func waitForAbsoluteSlot(ctx context.Context, clock Clock, delay time.Duration) (bool, error) {
+	if delay <= 0 {
+		return false, errors.New("absolute cadence delay must be positive")
+	}
+	ticker := clock.NewTicker(delay)
+	defer ticker.Stop()
+	select {
+	case <-ctx.Done():
+		return true, nil
+	case _, ok := <-ticker.C():
+		if !ok {
+			return false, errors.New("collection clock stopped before absolute cadence slot")
+		}
+		return false, nil
+	}
+}
+
+func collectionDone(ctx context.Context, command commandOutput, clock Clock, state *collectionState, operationStarted time.Time, outputPath string) (bool, error) {
+	if !state.nextSlot.After(state.header.CollectionEndsAt) && ctx.Err() == nil {
+		return false, nil
+	}
+	return true, writeCollectionSummary(command, outputPath, state.samples, state.expectedSamples, clock.Now().UTC().Sub(operationStarted))
 }
 
 // commandOutput is the narrow seam used by the slot loop without retaining the Cobra command.
@@ -290,7 +346,7 @@ func collectOneSlot(ctx context.Context, collector *vkeprofile.Collector, writer
 	sample.Header = state.header
 	sample.ObservedAt = slot
 	if err := writer.WriteSample(sample); err != nil {
-		return publicError(fmt.Errorf("append complete sample: %w", err))
+		return fmt.Errorf("append complete sample: %w", err)
 	}
 	state.samples = append(state.samples, sample)
 	state.nextSlot = state.nextSlot.Add(time.Duration(state.header.IntervalSeconds) * time.Second)

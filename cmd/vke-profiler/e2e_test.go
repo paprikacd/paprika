@@ -57,6 +57,7 @@ func TestProfilerE2E(t *testing.T) {
 	inventory := filepath.Join(directory, "inventory.md")
 	evidence := filepath.Join(directory, "evidence.ndjson")
 	report := filepath.Join(directory, "report.md")
+	roundtripInventory := filepath.Join(directory, "roundtrip-inventory.md")
 	allOutput := strings.Builder{}
 
 	output, err := runProfiler(binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", inventory, "--policy", policy)
@@ -103,6 +104,11 @@ func TestProfilerE2E(t *testing.T) {
 	golden, err := os.ReadFile(report) //nolint:gosec // The test reads its own private output.
 	require.NoError(t, err)
 	require.Contains(t, string(golden), "289/289")
+	require.Contains(t, string(golden), "**Fit status:** blocked")
+	require.NotContains(t, string(golden), `phase\_a\_stop`)
+	require.NotContains(t, string(golden), `unproven\_omega\_topology`)
+	require.Contains(t, string(golden), `omega\-workers`)
+	require.Contains(t, string(golden), `greenveil\-search`)
 	secondReport := filepath.Join(directory, "report-second.md")
 	output, err = runProfiler(binary, "report", "--input", evidence, "--policy", policy, "--window", latestCompleteWindow, "--output", secondReport)
 	allOutput.WriteString(output)
@@ -110,6 +116,10 @@ func TestProfilerE2E(t *testing.T) {
 	second, err := os.ReadFile(secondReport) //nolint:gosec // The test reads its own private output.
 	require.NoError(t, err)
 	require.Equal(t, golden, second, "report output must be deterministic")
+
+	output, err = runProfiler(binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", roundtripInventory, "--policy", policy, "--compare-matrix", report)
+	allOutput.WriteString(output)
+	require.NoError(t, err, output)
 
 	require.NotContains(t, allOutput.String(), e2eFixtureSecret)
 	state.mu.Lock()
@@ -176,14 +186,24 @@ func (state *e2eServerState) serve(t *testing.T, writer http.ResponseWriter, req
 	items := []any{}
 	if continuation == "" && paginate {
 		metadata["continue"] = "next"
-	} else if (continuation == "next" || !paginate) && request.URL.Path == "/apis/apps/v1/deployments" {
-		items = append(items, map[string]any{
-			"apiVersion": "apps/v1", "kind": "Deployment",
-			"metadata": map[string]any{"namespace": "apps", "name": "api", "uid": "deployment-uid", "resourceVersion": "rv"},
-			"spec": map[string]any{"replicas": 1, "selector": map[string]any{"matchLabels": map[string]any{"app": "api"}}, "template": map[string]any{
-				"metadata": map[string]any{"labels": map[string]any{"app": "api"}}, "spec": map[string]any{"containers": []any{map[string]any{"name": "api", "image": "example.invalid/api"}}},
-			}},
-		})
+	} else if continuation == "next" || !paginate {
+		switch request.URL.Path {
+		case "/apis/apps/v1/deployments":
+			items = append(items, map[string]any{
+				"apiVersion": "apps/v1", "kind": "Deployment",
+				"metadata": map[string]any{"namespace": "apps", "name": "api", "uid": "deployment-uid", "resourceVersion": "rv"},
+				"spec": map[string]any{"replicas": 1, "selector": map[string]any{"matchLabels": map[string]any{"app": "api"}}, "template": map[string]any{
+					"metadata": map[string]any{"labels": map[string]any{"app": "api"}}, "spec": map[string]any{"containers": []any{map[string]any{"name": "api", "image": "example.invalid/api"}}},
+				}},
+			})
+		case "/api/v1/nodes":
+			for _, node := range []struct{ name, pool string }{{"core-c", "omega-workers"}, {"search-a", "greenveil-search"}, {"core-a", "omega-workers"}, {"core-b", "omega-workers"}} {
+				items = append(items, map[string]any{
+					"apiVersion": "v1", "kind": "Node", "metadata": map[string]any{"name": node.name, "resourceVersion": "rv", "labels": map[string]any{"vke.vultr.com/node-pool": node.pool}},
+					"status": map[string]any{"allocatable": map[string]any{"cpu": "4", "memory": "8Gi"}, "conditions": []any{map[string]any{"type": "Ready", "status": "True"}}},
+				})
+			}
+		}
 	} else if continuation != "next" && paginate {
 		http.Error(writer, fmt.Sprintf("unexpected continuation %q", continuation), http.StatusBadRequest)
 		return

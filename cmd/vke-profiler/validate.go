@@ -114,7 +114,7 @@ func readEvidenceFile(path string) (evidenceFile, error) {
 	}
 	snapshot, err := vkeprofile.ReadSnapshot(cleanPath, vkeprofile.DefaultMaxSampleFileBytes)
 	if err != nil {
-		return evidenceFile{}, publicError(fmt.Errorf("snapshot evidence: %w", err))
+		return evidenceFile{}, fmt.Errorf("snapshot evidence: %w", err)
 	}
 	if len(snapshot.Samples) == 0 {
 		return evidenceFile{}, errors.New("evidence contains no samples")
@@ -130,11 +130,11 @@ func loadPolicyAndDigest(path string) (vkeprofile.Policy, string, error) {
 	data, readErr := io.ReadAll(io.LimitReader(file, maxAuxiliaryInputBytes+1))
 	closeErr := file.Close()
 	if readErr != nil || closeErr != nil || int64(len(data)) > maxAuxiliaryInputBytes {
-		return vkeprofile.Policy{}, "", publicError(errors.Join(readErr, closeErr, errors.New("read bounded policy")))
+		return vkeprofile.Policy{}, "", errors.Join(readErr, closeErr, errors.New("read bounded policy"))
 	}
 	policy, err := vkeprofile.LoadPolicy(bytes.NewReader(data))
 	if err != nil {
-		return vkeprofile.Policy{}, "", publicError(err)
+		return vkeprofile.Policy{}, "", errors.New("policy validation failed")
 	}
 	digest := sha256.Sum256(data)
 	return policy, hex.EncodeToString(digest[:]), nil
@@ -152,7 +152,7 @@ func validateSingleCohort(evidence evidenceFile, policy vkeprofile.Policy) (vali
 	}
 	analysis, err := vkeprofile.Analyze(evidence.samples, vkeprofile.AnalysisOptions{Start: header.CollectionStartedAt, End: header.CollectionEndsAt, Interval: interval})
 	if err != nil {
-		return validationStatus{}, false, publicError(fmt.Errorf("analyze evidence: %w", err))
+		return validationStatus{}, false, fmt.Errorf("analyze evidence: %w", err)
 	}
 	if err := requireExactPolicy(&policy, &evidence.samples[len(evidence.samples)-1]); err != nil {
 		return validationStatus{}, false, err
@@ -170,11 +170,11 @@ func validateSingleCohort(evidence evidenceFile, policy vkeprofile.Policy) (vali
 func requireExactPolicy(policy *vkeprofile.Policy, latest *vkeprofile.Sample) error {
 	inventory, err := vkeprofile.BuildInventory(*latest)
 	if err != nil {
-		return publicError(errors.New("build policy inventory"))
+		return errors.New("build policy inventory")
 	}
 	keys := inventoryPolicyKeys(&inventory)
 	if _, err := vkeprofile.Match(*policy, keys); err != nil {
-		return publicError(fmt.Errorf("match exact policy: %w", err))
+		return fmt.Errorf("match exact policy: %w", err)
 	}
 	return nil
 }

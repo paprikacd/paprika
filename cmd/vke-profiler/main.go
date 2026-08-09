@@ -8,7 +8,7 @@ import (
 func main() {
 	command := newRootCommand(defaultDeps(), os.Stdout, os.Stderr)
 	if err := command.Execute(); err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, "vke-profiler:", publicError(err))
+		_, _ = fmt.Fprintln(os.Stderr, "vke-profiler:", err)
 		os.Exit(1)
 	}
 }

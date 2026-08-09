@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -173,6 +176,102 @@ func TestRootRejectsUnsafeOutputPaths(t *testing.T) {
 	require.Equal(t, "do not overwrite", string(content))
 }
 
+func TestRootRejectsSymlinkAncestorsAndPinsOpenedParents(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	realParent := filepath.Join(directory, "real")
+	require.NoError(t, os.Mkdir(realParent, 0o700))
+	input := filepath.Join(realParent, "policy.yaml")
+	require.NoError(t, os.WriteFile(input, []byte("original"), 0o600))
+	linkedParent := filepath.Join(directory, "linked")
+	require.NoError(t, os.Symlink(realParent, linkedParent))
+	_, err := openBoundedInput(filepath.Join(linkedParent, "policy.yaml"), maxAuxiliaryInputBytes)
+	require.Error(t, err)
+	_, err = createPrivateOutput(filepath.Join(linkedParent, "report.md"))
+	require.Error(t, err)
+
+	swapParent := filepath.Join(directory, "swap")
+	require.NoError(t, os.Mkdir(swapParent, 0o700))
+	swapInput := filepath.Join(swapParent, "input")
+	require.NoError(t, os.WriteFile(swapInput, []byte("trusted"), 0o600))
+	originalParent := swapParent + "-original"
+	file, err := openBoundedInputWithHook(swapInput, maxAuxiliaryInputBytes, func() {
+		require.NoError(t, os.Rename(swapParent, originalParent))
+		require.NoError(t, os.Mkdir(swapParent, 0o700))
+		require.NoError(t, os.WriteFile(filepath.Join(swapParent, "input"), []byte("attacker"), 0o600))
+	})
+	require.NoError(t, err)
+	data, err := io.ReadAll(file)
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+	require.Equal(t, "trusted", string(data))
+
+	outputParent := filepath.Join(directory, "output-swap")
+	require.NoError(t, os.Mkdir(outputParent, 0o700))
+	originalOutputParent := outputParent + "-original"
+	output, err := createPrivateOutputWithHook(filepath.Join(outputParent, "report.md"), func() {
+		require.NoError(t, os.Rename(outputParent, originalOutputParent))
+		require.NoError(t, os.Mkdir(outputParent, 0o700))
+	})
+	require.NoError(t, err)
+	require.NoError(t, output.Close())
+	_, err = os.Stat(filepath.Join(originalOutputParent, "report.md"))
+	require.NoError(t, err)
+	_, err = os.Stat(filepath.Join(outputParent, "report.md"))
+	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestRootSanitizesEveryExternalReadErrorForInventoryAndCollect(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	kubeconfig := writeTestKubeconfig(t, directory, "wanted", "https://fixture.invalid", "kubeconfig-secret")
+	externalMessages := []string{
+		"Secret value super-secret-value",
+		`  { "kind": "Status", "message": "raw status body" }  `,
+		`["raw","json","array"]`,
+		`Kubernetes Status Forbidden: response body credential-value`,
+		`https://operator:password@example.invalid/api?token=query-secret`,
+		"ordinary arbitrary sentinel details",
+	}
+	for messageIndex, message := range externalMessages {
+		for _, subcommand := range []string{"inventory", "collect"} {
+			t.Run(fmt.Sprintf("%s-%d", subcommand, messageIndex), func(t *testing.T) {
+				reader := &emptyReader{clusterUID: "cluster-uid", metricsFailOn: 1, metricsErr: errors.New(message)}
+				deps := commandDeps{Clock: &staticClock{now: time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)}, NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) {
+					return &vkeprofile.Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC))}, nil
+				}}
+				stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
+				command := newRootCommand(deps, stdout, stderr)
+				output := filepath.Join(directory, fmt.Sprintf("%s-%d.out", subcommand, messageIndex))
+				args := []string{subcommand, "--kubeconfig", kubeconfig, "--context", "wanted", "--output", output}
+				if subcommand == "collect" {
+					args = append(args, "--duration", "24h")
+				}
+				command.SetArgs(args)
+				err := command.Execute()
+				require.Error(t, err)
+				captured := stdout.String() + stderr.String() + err.Error()
+				require.Contains(t, captured, "vke_api_read_failed")
+				require.NotContains(t, captured, message)
+				for _, secret := range []string{"super-secret-value", "raw status body", `"raw"`, "credential-value", "password", "query-secret", "ordinary arbitrary sentinel details", "kubeconfig-secret"} {
+					require.NotContains(t, captured, secret)
+				}
+			})
+		}
+	}
+
+	stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
+	command := newRootCommand(commandDeps{NewCollector: func(*rest.Config) (*vkeprofile.Collector, error) {
+		return nil, errors.New("factory-secret-value")
+	}}, stdout, stderr)
+	command.SetArgs([]string{"inventory", "--kubeconfig", kubeconfig, "--context", "wanted", "--output", filepath.Join(directory, "factory.md")})
+	err := command.Execute()
+	require.Error(t, err)
+	captured := stdout.String() + stderr.String() + err.Error()
+	require.Contains(t, captured, "vke_api_read_failed")
+	require.NotContains(t, captured, "factory-secret-value")
+}
+
 type staticClock struct{ now time.Time }
 
 func (clock *staticClock) Now() time.Time { return clock.now }
@@ -187,12 +286,13 @@ func (ticker *closedTicker) C() <-chan time.Time { return ticker.channel }
 func (ticker *closedTicker) Stop()               {}
 
 type emptyReader struct {
-	clusterUID    types.UID
-	deployments   []appsv1.Deployment
-	metricsCalls  int
-	metricsFailOn int
-	metricsErr    error
-	cancel        context.CancelFunc
+	clusterUID          types.UID
+	deployments         []appsv1.Deployment
+	metricsCalls        int
+	metricsFailOn       int
+	metricsErr          error
+	cancel              context.CancelFunc
+	cancelOnMetricsCall int
 }
 
 func (reader *emptyReader) GetNamespace(context.Context, string) (*corev1.Namespace, error) {
@@ -228,7 +328,7 @@ func (reader *emptyReader) ListPodMetrics(context.Context, string, metav1.ListOp
 	if reader.metricsFailOn == reader.metricsCalls && reader.metricsErr != nil {
 		return nil, reader.metricsErr
 	}
-	if reader.cancel != nil {
+	if reader.cancel != nil && (reader.cancelOnMetricsCall == 0 || reader.metricsCalls == reader.cancelOnMetricsCall) {
 		reader.cancel()
 		reader.cancel = nil
 	}

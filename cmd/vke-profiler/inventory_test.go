@@ -81,6 +81,52 @@ func TestInventoryPolicyAndMatrixExactDiffs(t *testing.T) {
 	}
 }
 
+func TestInventoryMatrixRoundTripsRenderedTwentyColumnReport(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	start := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	samples := fitProfileSamples(start)
+	analysis, err := vkeprofile.Analyze(samples, vkeprofile.AnalysisOptions{Start: start, End: start.Add(24 * time.Hour), Interval: 5 * time.Minute})
+	require.NoError(t, err)
+	policy, err := vkeprofile.LoadPolicy(strings.NewReader(strings.Replace(validInventoryPolicy(), "controller_name: stale", "controller_name: api", 1)))
+	require.NoError(t, err)
+	policy.Entries[0].RiskRationale = "hostile | <script> line\\path"
+	provenance := vkeprofile.Provenance{
+		ClusterUID: "cluster-uid", Interval: 5 * time.Minute, Start: start, End: start.Add(24 * time.Hour), SampleCount: 289, ExpectedSamples: 289,
+		MinimumCPUCoverage: 289, MinimumMemoryCoverage: 289, RawEvidenceSHA256: strings.Repeat("a", 64), PolicySHA256: strings.Repeat("b", 64),
+	}
+	var rendered bytes.Buffer
+	require.NoError(t, vkeprofile.RenderMarkdown(&rendered, analysis, policy, vkeprofile.FitResult{Status: "blocked", BlockedReasons: []string{"unproven_omega_topology"}}, provenance))
+	matrix := filepath.Join(directory, "rendered.md")
+	require.NoError(t, os.WriteFile(matrix, rendered.Bytes(), 0o600))
+	keys, err := loadMatrixKeys(matrix)
+	require.NoError(t, err)
+	require.Equal(t, []vkeprofile.PolicyKey{{Namespace: "apps", ControllerKind: "Deployment", ControllerName: "api", ContainerName: "api", ContainerType: "regular"}}, keys)
+
+	rendered.Reset()
+	provenance.MinimumCPUCoverage = 0
+	provenance.MinimumMemoryCoverage = 0
+	require.NoError(t, vkeprofile.RenderMarkdown(&rendered, vkeprofile.Analysis{}, vkeprofile.Policy{}, vkeprofile.FitResult{Status: "blocked", BlockedReasons: []string{"unproven_omega_topology"}}, provenance))
+	emptyMatrix := filepath.Join(directory, "empty.md")
+	require.NoError(t, os.WriteFile(emptyMatrix, rendered.Bytes(), 0o600))
+	keys, err = loadMatrixKeys(emptyMatrix)
+	require.NoError(t, err)
+	require.Empty(t, keys)
+
+	malformed := filepath.Join(directory, "malformed.md")
+	document := "## Workload sizing matrix\n\n| namespace | controller | container/type | replicas | owner repo/path | resource class | placement class | risk/rationale | current request/limit | P95 CPU | P99 memory | peak memory | coverage/window | template/cohort | restarts/OOM | proposed request/limit | action | short-lived/fit concurrency | confidence | blocked reasons |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| apps | Deployment/api/extra | api/regular | 1/1 | x | x | x | x | x | x | x | x | x | x | x | x | x | x | x | x |\n"
+	require.NoError(t, os.WriteFile(malformed, []byte(document), 0o600))
+	_, err = loadMatrixKeys(malformed)
+	require.ErrorContains(t, err, "controller")
+
+	duplicate := filepath.Join(directory, "duplicate.md")
+	row := "| apps | Deployment/api | api/regular | 1/1 | x | x | x | x | x | x | x | x | x | x | x | x | x | x | x | x |\n"
+	document = strings.Replace(document, "| apps | Deployment/api/extra | api/regular | 1/1 | x | x | x | x | x | x | x | x | x | x | x | x | x | x | x | x |\n", row+row, 1)
+	require.NoError(t, os.WriteFile(duplicate, []byte(document), 0o600))
+	_, err = loadMatrixKeys(duplicate)
+	require.ErrorContains(t, err, "duplicate")
+}
+
 func TestInventoryUsesClusterWideListURLsAndObjects(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex

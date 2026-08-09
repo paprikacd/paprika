@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
+	utilvalidation "k8s.io/apimachinery/pkg/util/validation"
 
 	"github.com/benebsworth/paprika/internal/vkeprofile"
 )
@@ -64,7 +66,7 @@ func runInventory(command *cobra.Command, deps commandDeps, options *inventoryOp
 	}
 	inventory, err := vkeprofile.BuildInventory(sample)
 	if err != nil {
-		return publicError(errors.New("build normalized inventory"))
+		return errors.New("build normalized inventory")
 	}
 	liveKeys := inventoryPolicyKeys(&inventory)
 	if options.policy != "" {
@@ -135,11 +137,12 @@ func loadPolicyFile(path string) (vkeprofile.Policy, error) {
 	policy, loadErr := vkeprofile.LoadPolicy(io.LimitReader(file, maxAuxiliaryInputBytes+1))
 	closeErr := file.Close()
 	if loadErr != nil || closeErr != nil {
-		return vkeprofile.Policy{}, publicError(errors.Join(loadErr, closeErr))
+		return vkeprofile.Policy{}, errors.Join(errors.New("policy validation failed"), closeErr)
 	}
 	return policy, nil
 }
 
+//nolint:cyclop,gocognit,gocyclo // Generated and legacy table parsing keeps every format and identity gate explicit.
 func loadMatrixKeys(path string) ([]vkeprofile.PolicyKey, error) {
 	file, err := openBoundedInput(path, maxAuxiliaryInputBytes)
 	if err != nil {
@@ -148,35 +151,180 @@ func loadMatrixKeys(path string) ([]vkeprofile.PolicyKey, error) {
 	scanner := bufio.NewScanner(io.LimitReader(file, maxAuxiliaryInputBytes+1))
 	scanner.Buffer(make([]byte, 4096), 64<<10)
 	keys := make([]vkeprofile.PolicyKey, 0)
+	seen := make(map[vkeprofile.PolicyKey]struct{})
+	format := ""
+	inSizingMatrix := false
 	for scanner.Scan() {
-		fields := splitMatrixRow(scanner.Text())
-		if len(fields) != 5 || fields[0] == "namespace" || strings.Trim(fields[0], "-") == "" {
+		line := strings.TrimSpace(scanner.Text())
+		if strings.HasPrefix(line, "## ") {
+			if inSizingMatrix && line != "## Workload sizing matrix" {
+				break
+			}
+			inSizingMatrix = line == "## Workload sizing matrix"
 			continue
 		}
-		keys = append(keys, vkeprofile.PolicyKey{Namespace: fields[0], ControllerKind: fields[1], ControllerName: fields[2], ContainerName: fields[3], ContainerType: fields[4]})
+		fields, splitErr := splitMatrixRow(line)
+		if splitErr != nil {
+			return nil, splitErr
+		}
+		if len(fields) == 0 {
+			continue
+		}
+		if format == "" && inSizingMatrix && isGeneratedMatrixHeader(fields) {
+			format = "generated"
+			continue
+		}
+		if format == "" && isLegacyMatrixHeader(fields) {
+			format = "legacy"
+			continue
+		}
+		if format == "" || isMatrixSeparator(fields) {
+			continue
+		}
+		var key vkeprofile.PolicyKey
+		var parseErr error
+		switch format {
+		case "generated":
+			if len(fields) != 20 {
+				return nil, fmt.Errorf("generated matrix row has %d columns, want 20", len(fields))
+			}
+			if fields[0] == "n/a" && fields[1] == "n/a" && fields[2] == "n/a" {
+				continue
+			}
+			key, parseErr = generatedMatrixKey(fields[0], fields[1], fields[2])
+		case "legacy":
+			if len(fields) != 5 {
+				return nil, fmt.Errorf("legacy matrix row has %d columns, want 5", len(fields))
+			}
+			key = vkeprofile.PolicyKey{Namespace: fields[0], ControllerKind: fields[1], ControllerName: fields[2], ContainerName: fields[3], ContainerType: fields[4]}
+			parseErr = validateMatrixKey(&key)
+		}
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		if _, duplicate := seen[key]; duplicate {
+			return nil, fmt.Errorf("matrix contains duplicate key %s", policyKeyString(&key))
+		}
+		seen[key] = struct{}{}
+		keys = append(keys, key)
 	}
 	readErr := scanner.Err()
 	closeErr := file.Close()
 	if readErr != nil || closeErr != nil {
 		return nil, errors.Join(errors.New("read bounded matrix"), readErr, closeErr)
 	}
-	if len(keys) == 0 {
-		return nil, errors.New("matrix contains no exact policy keys")
+	if format == "" {
+		return nil, errors.New("matrix contains no recognized exact-key table")
 	}
 	sortPolicyKeys(keys)
 	return keys, nil
 }
 
-func splitMatrixRow(line string) []string {
+func splitMatrixRow(line string) ([]string, error) {
 	line = strings.TrimSpace(line)
 	if !strings.HasPrefix(line, "|") || !strings.HasSuffix(line, "|") {
-		return nil
+		return nil, nil
 	}
-	parts := strings.Split(strings.Trim(line, "|"), "|")
-	for index := range parts {
-		parts[index] = strings.TrimSpace(parts[index])
+	content := line[1 : len(line)-1]
+	parts := make([]string, 0, 20)
+	var cell strings.Builder
+	for index := 0; index < len(content); index++ {
+		if content[index] == '\\' {
+			if index+1 >= len(content) {
+				return nil, errors.New("matrix row has dangling escape")
+			}
+			cell.WriteByte(content[index])
+			index++
+			cell.WriteByte(content[index])
+			continue
+		}
+		if content[index] == '|' {
+			parts = append(parts, strings.TrimSpace(cell.String()))
+			cell.Reset()
+			continue
+		}
+		cell.WriteByte(content[index])
 	}
-	return parts
+	parts = append(parts, strings.TrimSpace(cell.String()))
+	return parts, nil
+}
+
+func isGeneratedMatrixHeader(fields []string) bool {
+	return len(fields) == 20 && fields[0] == "namespace" && fields[1] == "controller" && fields[2] == "container/type"
+}
+
+func isLegacyMatrixHeader(fields []string) bool {
+	return len(fields) == 5 && slices.Equal(fields, []string{"namespace", "controller_kind", "controller_name", "container_name", "container_type"})
+}
+
+func isMatrixSeparator(fields []string) bool {
+	for index := range fields {
+		if strings.Trim(fields[index], "-: ") != "" {
+			return false
+		}
+	}
+	return len(fields) > 0
+}
+
+//nolint:cyclop // Identity unescaping and strict Kind/Name and Name/Type checks are intentionally explicit.
+func generatedMatrixKey(namespace, controller, container string) (vkeprofile.PolicyKey, error) {
+	namespace, err := unescapeMatrixIdentity(namespace)
+	if err != nil {
+		return vkeprofile.PolicyKey{}, fmt.Errorf("matrix namespace: %w", err)
+	}
+	controller, err = unescapeMatrixIdentity(controller)
+	if err != nil {
+		return vkeprofile.PolicyKey{}, fmt.Errorf("matrix controller: %w", err)
+	}
+	container, err = unescapeMatrixIdentity(container)
+	if err != nil {
+		return vkeprofile.PolicyKey{}, fmt.Errorf("matrix container: %w", err)
+	}
+	kind, controllerName, ok := strings.Cut(controller, "/")
+	if !ok || kind == "" || controllerName == "" || strings.Contains(controllerName, "/") {
+		return vkeprofile.PolicyKey{}, errors.New("matrix controller identity must be Kind/Name")
+	}
+	containerName, containerType, ok := strings.Cut(container, "/")
+	if !ok || containerName == "" || containerType == "" || strings.Contains(containerType, "/") {
+		return vkeprofile.PolicyKey{}, errors.New("matrix container identity must be Name/Type")
+	}
+	key := vkeprofile.PolicyKey{Namespace: namespace, ControllerKind: kind, ControllerName: controllerName, ContainerName: containerName, ContainerType: containerType}
+	return key, validateMatrixKey(&key)
+}
+
+func unescapeMatrixIdentity(value string) (string, error) {
+	var result strings.Builder
+	for index := 0; index < len(value); index++ {
+		if value[index] != '\\' {
+			result.WriteByte(value[index])
+			continue
+		}
+		if index+1 >= len(value) || strings.ContainsRune("nrtxu", rune(value[index+1])) {
+			return "", errors.New("identity contains an unsupported escape")
+		}
+		index++
+		result.WriteByte(value[index])
+	}
+	return result.String(), nil
+}
+
+func validateMatrixKey(key *vkeprofile.PolicyKey) error {
+	if len(utilvalidation.IsDNS1123Label(key.Namespace)) != 0 {
+		return errors.New("matrix namespace is invalid")
+	}
+	if len(utilvalidation.IsDNS1123Subdomain(key.ControllerName)) != 0 {
+		return errors.New("matrix controller name is invalid")
+	}
+	if len(utilvalidation.IsDNS1123Label(key.ContainerName)) != 0 {
+		return errors.New("matrix container name is invalid")
+	}
+	if !slices.Contains([]string{"Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob", "Pod"}, key.ControllerKind) {
+		return errors.New("matrix controller kind is invalid")
+	}
+	if !slices.Contains([]string{"regular", "init", "restartable_init"}, key.ContainerType) {
+		return errors.New("matrix container type is invalid")
+	}
+	return nil
 }
 
 func compareExactKeys(live, reviewed []vkeprofile.PolicyKey) error {
