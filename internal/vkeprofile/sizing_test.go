@@ -458,6 +458,58 @@ func TestSizingMemoryLimitPolicies(t *testing.T) {
 	})
 }
 
+func TestSizingUnchangedMemoryActionReflectsWholeDecision(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name           string
+		resourceClass  string
+		currentRequest *int64
+		currentLimit   int64
+		p99            int64
+		peak           int64
+		wantRequest    int64
+		wantAction     RecommendationAction
+		wantBlocked    bool
+	}{
+		{name: "stateful exact request and limit", resourceClass: "stateful_unchanged", currentRequest: sizingInt64(512 * sizingMiB), currentLimit: 768 * sizingMiB, wantRequest: 512 * sizingMiB, wantAction: ActionUnchanged},
+		{name: "stateless absent request is added", resourceClass: "stateless", currentLimit: 128 * sizingMiB, wantRequest: 64 * sizingMiB, wantAction: ActionRecommend},
+		{name: "control plane absent request is added", resourceClass: "control_plane", currentLimit: 256 * sizingMiB, wantRequest: 128 * sizingMiB, wantAction: ActionRecommend},
+		{name: "request decreases", resourceClass: "stateless", currentRequest: sizingInt64(256 * sizingMiB), currentLimit: 256 * sizingMiB, wantRequest: 128 * sizingMiB, wantAction: ActionRecommend},
+		{name: "request increases", resourceClass: "stateless", currentRequest: sizingInt64(32 * sizingMiB), currentLimit: 128 * sizingMiB, p99: 80 * sizingMiB, wantRequest: 96 * sizingMiB, wantAction: ActionRecommend},
+		{name: "explicit zero differs from recommended request", resourceClass: "stateless", currentRequest: sizingInt64(0), currentLimit: 128 * sizingMiB, wantRequest: 64 * sizingMiB, wantAction: ActionRecommend},
+		{name: "stateless exact request and limit", resourceClass: "stateless", currentRequest: sizingInt64(64 * sizingMiB), currentLimit: 128 * sizingMiB, wantRequest: 64 * sizingMiB, wantAction: ActionUnchanged},
+		{name: "retained limit below request remains blocked", resourceClass: "stateless", currentRequest: sizingInt64(32 * sizingMiB), currentLimit: 64 * sizingMiB, p99: 80 * sizingMiB, wantBlocked: true, wantAction: ActionBlocked},
+		{name: "retained limit below peak remains blocked", resourceClass: "stateful_unchanged", currentRequest: sizingInt64(64 * sizingMiB), currentLimit: 80 * sizingMiB, peak: 96 * sizingMiB, wantBlocked: true, wantAction: ActionBlocked},
+	}
+	for _, test := range tests {
+		test := test
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			analysis := sizingAnalysis()
+			analysis.CurrentRequests.MemoryBytes = test.currentRequest
+			analysis.CurrentLimits.MemoryBytes = sizingInt64(test.currentLimit)
+			analysis.P99MemoryBytes = test.p99
+			analysis.PeakMemoryBytes = test.peak
+			policy := sizingPolicy()
+			policy.ResourceClass = test.resourceClass
+			policy.MemoryLimitPolicy = "unchanged"
+			decision := Recommend(analysis, policy)
+			require.Equal(t, test.wantAction, decision.Memory.Action)
+			if test.wantBlocked {
+				require.Equal(t, []string{ReasonMemoryLimitBelowRequired}, decision.Memory.BlockedReasons)
+				require.Equal(t, ConfidenceNone, decision.Memory.Confidence)
+				require.Nil(t, decision.Memory.ProposedRequestBytes)
+				require.Nil(t, decision.Memory.ProposedLimitBytes)
+				return
+			}
+			require.Empty(t, decision.Memory.BlockedReasons)
+			require.Equal(t, ConfidenceHigh, decision.Memory.Confidence)
+			require.Equal(t, test.wantRequest, *decision.Memory.ProposedRequestBytes)
+			require.Equal(t, test.currentLimit, *decision.Memory.ProposedLimitBytes)
+		})
+	}
+}
+
 func TestSizingInvalidAndOverflowEvidenceBlocksOnlyItsDimension(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

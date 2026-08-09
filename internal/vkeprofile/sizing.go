@@ -393,11 +393,16 @@ func recommendMemory(decision *MemoryDecision, analysis *ContainerAnalysis, poli
 	decision.ProposedRequestBytes = &request
 	decision.ProposedLimitBytes = &limit
 	decision.Confidence = ConfidenceHigh
-	if policy.MemoryLimitPolicy == "unchanged" {
+	if policy.MemoryLimitPolicy == "unchanged" && memoryValuesUnchanged(analysis, request, limit) {
 		decision.Action = ActionUnchanged
 	} else {
 		decision.Action = ActionRecommend
 	}
+}
+
+func memoryValuesUnchanged(analysis *ContainerAnalysis, request, limit int64) bool {
+	return analysis.CurrentRequests.MemoryBytes != nil && analysis.CurrentLimits.MemoryBytes != nil &&
+		*analysis.CurrentRequests.MemoryBytes == request && *analysis.CurrentLimits.MemoryBytes == limit
 }
 
 func memoryRequest(analysis *ContainerAnalysis, classFloor int64, retain bool) (int64, bool) {
