@@ -14,6 +14,10 @@ import (
 const (
 	maxFitCandidateCoreNodes = 12
 	maxFitObservedNodes      = 13
+	maxFitControllers        = 64
+	maxFitDeclaredContainers = 128
+	maxFitDecisions          = 128
+	maxFitPolicyEntries      = 128
 	maxFitScenarios          = 252
 	maxFitWorkloadReplicas   = 256
 	maxFitTotalPlacements    = 1024
@@ -64,6 +68,9 @@ func ProjectFit(inventory Inventory, decisions []Decision, policy Policy, opts F
 	if len(inventory.Nodes) > maxFitObservedNodes {
 		return FitResult{Status: "blocked", BlockedReasons: []string{"observed_node_limit:" + strconv.Itoa(len(inventory.Nodes))}}
 	}
+	if reason := fitInputCardinalityReason(&inventory, decisions, &policy); reason != "" {
+		return FitResult{Status: "blocked", BlockedReasons: []string{reason}}
+	}
 	nodes, coreNames, globalReasons := prepareFitNodes(inventory.Nodes, opts)
 	projections, projectionReasons := prepareFitProjections(inventory.Controllers, decisions, policy)
 	globalReasons = append(globalReasons, projectionReasons...)
@@ -88,6 +95,32 @@ func ProjectFit(inventory Inventory, decisions []Decision, policy Policy, opts F
 		result.Status = "blocked"
 	}
 	return result
+}
+
+// fitInputCardinalityReason runs before any fit indexes or projection slices
+// are allocated. Zero-replica workloads remain bounded evidence inputs.
+func fitInputCardinalityReason(inventory *Inventory, decisions []Decision, policy *Policy) string {
+	if len(inventory.Controllers) > maxFitControllers {
+		return "controller_limit:" + strconv.Itoa(len(inventory.Controllers))
+	}
+	declared := int64(0)
+	for index := range inventory.Controllers {
+		var ok bool
+		declared, ok = checkedAddNonnegative(declared, int64(len(inventory.Controllers[index].Containers)))
+		if !ok {
+			return "declared_container_count_overflow"
+		}
+	}
+	if declared > maxFitDeclaredContainers {
+		return "declared_container_limit:" + strconv.FormatInt(declared, 10)
+	}
+	if len(decisions) > maxFitDecisions {
+		return "decision_limit:" + strconv.Itoa(len(decisions))
+	}
+	if len(policy.Entries) > maxFitPolicyEntries {
+		return "policy_entry_limit:" + strconv.Itoa(len(policy.Entries))
+	}
+	return ""
 }
 
 //nolint:cyclop,gocritic,gocyclo // Node and option validation is a fail-closed trust boundary with independent reasons.
@@ -272,7 +305,10 @@ func prepareFitProjection(controller InventoryController, decisions map[PolicyKe
 				reasons = fitAppendReason(reasons, "inconsistent_placement_class:"+workload)
 				projection.valid = false
 			}
-			if shortLived && entry.ShortLivedFitConcurrency == nil {
+			if !shortLived && entry.ShortLivedFitConcurrency != nil {
+				reasons = fitAppendReason(reasons, "unexpected_short_lived_fit_concurrency:"+fitPolicyKeyText(key))
+				projection.valid = false
+			} else if shortLived && entry.ShortLivedFitConcurrency == nil {
 				reasons = fitAppendReason(reasons, "missing_short_lived_fit_concurrency:"+workload)
 				projection.valid = false
 			} else if entry.ShortLivedFitConcurrency != nil {

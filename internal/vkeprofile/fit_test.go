@@ -596,6 +596,73 @@ func TestFitObservedNodeBound(t *testing.T) {
 	require.Empty(t, oneOver.Scenarios, "node bounds must block before node indexing")
 }
 
+func TestFitInputCardinalityBoundsWithZeroReplicas(t *testing.T) {
+	t.Parallel()
+	t.Run("controller exact bound", func(t *testing.T) {
+		t.Parallel()
+		fitAssertCardinalityPass(t, fitZeroReplicaControllers(64))
+	})
+	t.Run("controller one over", func(t *testing.T) {
+		t.Parallel()
+		inventory, opts := fitBoundInventory(1, 1, fitZeroReplicaControllers(65)...)
+		policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+		got := ProjectFit(inventory, decisions, policy, opts)
+		require.Equal(t, "blocked", got.Status)
+		require.Equal(t, []string{"controller_limit:65"}, got.BlockedReasons)
+		require.Empty(t, got.Scenarios)
+	})
+	t.Run("declared containers and joins exact bound", func(t *testing.T) {
+		t.Parallel()
+		fitAssertCardinalityPass(t, []InventoryController{fitZeroReplicaControllerWithContainers(128)})
+	})
+	t.Run("declared containers one over", func(t *testing.T) {
+		t.Parallel()
+		inventory, opts := fitBoundInventory(1, 1, fitZeroReplicaControllerWithContainers(129))
+		policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+		got := ProjectFit(inventory, decisions, policy, opts)
+		require.Equal(t, "blocked", got.Status)
+		require.Equal(t, []string{"declared_container_limit:129"}, got.BlockedReasons)
+		require.Empty(t, got.Scenarios)
+	})
+	t.Run("decisions one over", func(t *testing.T) {
+		t.Parallel()
+		inventory, opts := fitBoundInventory(1, 1, fitZeroReplicaControllerWithContainers(128))
+		policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+		stale := decisions[0]
+		stale.Key.ContainerName = "stale"
+		decisions = append(decisions, stale)
+		got := ProjectFit(inventory, decisions, policy, opts)
+		require.Equal(t, "blocked", got.Status)
+		require.Equal(t, []string{"decision_limit:129"}, got.BlockedReasons)
+		require.Empty(t, got.Scenarios)
+	})
+	t.Run("policy entries one over", func(t *testing.T) {
+		t.Parallel()
+		inventory, opts := fitBoundInventory(1, 1, fitZeroReplicaControllerWithContainers(128))
+		policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+		stale := policy.Entries[0]
+		stale.Key.ContainerName = "stale"
+		policy.Entries = append(policy.Entries, stale)
+		got := ProjectFit(inventory, decisions, policy, opts)
+		require.Equal(t, "blocked", got.Status)
+		require.Equal(t, []string{"policy_entry_limit:129"}, got.BlockedReasons)
+		require.Empty(t, got.Scenarios)
+	})
+}
+
+func TestFitRejectsStrayShortLivedConcurrencyOnLongRunningPolicy(t *testing.T) {
+	t.Parallel()
+	inventory := fitInventory(fitController("Deployment", "app", 1, "core_only", false, fitContainer("app", "regular", 100, 100)))
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	concurrency := int32(1)
+	policy.Entries[0].ShortLivedFitConcurrency = &concurrency
+
+	got := ProjectFit(inventory, decisions, policy, fitOptions())
+
+	require.Equal(t, "blocked", got.Status)
+	require.Contains(t, got.BlockedReasons, "unexpected_short_lived_fit_concurrency:apps/Deployment/app/app/regular")
+}
+
 func TestFitReplicaConcurrencyAndTotalPlacementBounds(t *testing.T) {
 	t.Parallel()
 	t.Run("replica exact bound", func(t *testing.T) {
@@ -841,6 +908,34 @@ func fitBoundControllers(count int, replicas int32) []InventoryController {
 		result = append(result, fitController("Deployment", "worker-"+strconv.Itoa(index), replicas, "core_only", false, fitContainer("app", "regular", 1, 1)))
 	}
 	return result
+}
+
+func fitZeroReplicaControllers(count int) []InventoryController {
+	result := make([]InventoryController, 0, count)
+	for index := 0; index < count; index++ {
+		result = append(result, fitController("Deployment", "zero-"+strconv.Itoa(index), 0, "core_only", false, fitContainer("app", "regular", 1, 1)))
+	}
+	return result
+}
+
+func fitZeroReplicaControllerWithContainers(count int) InventoryController {
+	containers := make([]DeclaredContainer, 0, count)
+	for index := 0; index < count; index++ {
+		containers = append(containers, fitContainer("container-"+strconv.Itoa(index), "regular", 1, 1))
+	}
+	return fitController("Deployment", "zero", 0, "core_only", false, containers...)
+}
+
+func fitAssertCardinalityPass(t *testing.T, controllers []InventoryController) {
+	t.Helper()
+	inventory, opts := fitBoundInventory(1, 1, controllers...)
+	policy, decisions := fitPolicyAndDecisions(inventory.Controllers)
+	got := ProjectFit(inventory, decisions, policy, opts)
+	require.Equal(t, "pass", got.Status)
+	require.Len(t, got.Scenarios, 1)
+	require.Empty(t, got.Scenarios[0].Placements)
+	validated := cloneFitResult(got)
+	require.NoError(t, validateAndSortFit(&validated))
 }
 
 func fitCloneDecisions(values []Decision) []Decision {
