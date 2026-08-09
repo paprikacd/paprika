@@ -18,9 +18,24 @@ import (
 )
 
 const (
-	readerPageLimit   int64 = 200
-	readerPageTimeout       = 5 * time.Second
+	readerPageLimit            int64 = 200
+	readerPageTimeout                = 5 * time.Second
+	readerMaxPages                   = 10_000
+	readerMaxItems                   = 2_000_000
+	readerMaxContinuationBytes       = 16 << 10
 )
+
+type readerPaginationLimits struct {
+	maxPages             int
+	maxItems             int
+	maxContinuationBytes int
+}
+
+var defaultReaderPaginationLimits = readerPaginationLimits{
+	maxPages: readerMaxPages, maxItems: readerMaxItems, maxContinuationBytes: readerMaxContinuationBytes,
+}
+
+type pageIdentity struct{ key, uid string }
 
 type ClusterReader interface {
 	GetNamespace(context.Context, string) (*corev1.Namespace, error)
@@ -86,6 +101,8 @@ func (r *Reader) ListPods(ctx context.Context, namespace string, options metav1.
 			return nil, metav1.ListMeta{}, fmt.Errorf("request pods page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *corev1.Pod) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &corev1.PodList{ListMeta: meta, Items: items}, err
 }
@@ -97,7 +114,7 @@ func (r *Reader) ListNodes(ctx context.Context, options metav1.ListOptions) (*co
 			return nil, metav1.ListMeta{}, fmt.Errorf("request nodes page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
-	})
+	}, func(item *corev1.Node) (pageIdentity, error) { return clusterPageIdentity(&item.ObjectMeta) })
 	return &corev1.NodeList{ListMeta: meta, Items: items}, err
 }
 
@@ -108,6 +125,8 @@ func (r *Reader) ListDeployments(ctx context.Context, namespace string, options 
 			return nil, metav1.ListMeta{}, fmt.Errorf("request deployments page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *appsv1.Deployment) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &appsv1.DeploymentList{ListMeta: meta, Items: items}, err
 }
@@ -119,6 +138,8 @@ func (r *Reader) ListStatefulSets(ctx context.Context, namespace string, options
 			return nil, metav1.ListMeta{}, fmt.Errorf("request statefulsets page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *appsv1.StatefulSet) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &appsv1.StatefulSetList{ListMeta: meta, Items: items}, err
 }
@@ -130,6 +151,8 @@ func (r *Reader) ListDaemonSets(ctx context.Context, namespace string, options m
 			return nil, metav1.ListMeta{}, fmt.Errorf("request daemonsets page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *appsv1.DaemonSet) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &appsv1.DaemonSetList{ListMeta: meta, Items: items}, err
 }
@@ -141,6 +164,8 @@ func (r *Reader) ListReplicaSets(ctx context.Context, namespace string, options 
 			return nil, metav1.ListMeta{}, fmt.Errorf("request replicasets page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *appsv1.ReplicaSet) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &appsv1.ReplicaSetList{ListMeta: meta, Items: items}, err
 }
@@ -152,6 +177,8 @@ func (r *Reader) ListJobs(ctx context.Context, namespace string, options metav1.
 			return nil, metav1.ListMeta{}, fmt.Errorf("request jobs page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *batchv1.Job) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &batchv1.JobList{ListMeta: meta, Items: items}, err
 }
@@ -163,6 +190,8 @@ func (r *Reader) ListCronJobs(ctx context.Context, namespace string, options met
 			return nil, metav1.ListMeta{}, fmt.Errorf("request cronjobs page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *batchv1.CronJob) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &batchv1.CronJobList{ListMeta: meta, Items: items}, err
 }
@@ -174,26 +203,68 @@ func (r *Reader) ListPodMetrics(ctx context.Context, namespace string, options m
 			return nil, metav1.ListMeta{}, fmt.Errorf("request pod metrics page: %w", listErr)
 		}
 		return page.Items, page.ListMeta, nil
+	}, func(item *metricsv1beta1.PodMetrics) (pageIdentity, error) {
+		return namespacedPageIdentity(&item.ObjectMeta, namespace)
 	})
 	return &metricsv1beta1.PodMetricsList{ListMeta: meta, Items: items}, err
 }
 
-//nolint:cyclop,gocritic // Explicit protocol-state checks; ListOptions copy prevents caller mutation.
+func namespacedPageIdentity(metadata *metav1.ObjectMeta, namespace string) (pageIdentity, error) {
+	objectNamespace := metadata.Namespace
+	if objectNamespace == "" {
+		objectNamespace = namespace
+	}
+	if objectNamespace != namespace || metadata.Name == "" {
+		return pageIdentity{}, fmt.Errorf("object identity is outside namespace %q or has empty name", namespace)
+	}
+	return pageIdentity{key: objectNamespace + "\x00" + metadata.Name, uid: string(metadata.UID)}, nil
+}
+
+func clusterPageIdentity(metadata *metav1.ObjectMeta) (pageIdentity, error) {
+	if metadata.Name == "" {
+		return pageIdentity{}, errors.New("cluster object identity has empty name")
+	}
+	return pageIdentity{key: metadata.Name, uid: string(metadata.UID)}, nil
+}
+
+//nolint:gocritic // ListOptions copy prevents caller mutation.
 func paginate[T any](
 	ctx context.Context,
 	resourceName string,
 	options metav1.ListOptions,
 	fetch func(context.Context, metav1.ListOptions) ([]T, metav1.ListMeta, error),
+	identity func(*T) (pageIdentity, error),
+) ([]T, metav1.ListMeta, error) {
+	return paginateWithLimits(ctx, resourceName, options, defaultReaderPaginationLimits, fetch, identity)
+}
+
+//nolint:cyclop,gocognit,gocritic,gocyclo // Explicit bounded pagination protocol state machine.
+func paginateWithLimits[T any](
+	ctx context.Context,
+	resourceName string,
+	options metav1.ListOptions,
+	limits readerPaginationLimits,
+	fetch func(context.Context, metav1.ListOptions) ([]T, metav1.ListMeta, error),
+	identity func(*T) (pageIdentity, error),
 ) ([]T, metav1.ListMeta, error) {
 	if options.Continue != "" {
 		return nil, metav1.ListMeta{}, fmt.Errorf("%s: caller continuation token is not allowed", resourceName)
 	}
+	if limits.maxPages <= 0 || limits.maxItems <= 0 || limits.maxContinuationBytes <= 0 {
+		return nil, metav1.ListMeta{}, errors.New("reader pagination limits must be positive")
+	}
 	options.Limit = readerPageLimit
 	options.Watch = false
 	seen := make(map[string]struct{})
+	identities := make(map[string]string)
 	var all []T
 	var stableResourceVersion string
+	pageCount := 0
 	for {
+		if pageCount >= limits.maxPages {
+			return nil, metav1.ListMeta{}, fmt.Errorf("list %s page limit %d exceeded", resourceName, limits.maxPages)
+		}
+		pageCount++
 		pageCtx, cancel := context.WithTimeout(ctx, readerPageTimeout)
 		items, metadata, err := fetch(pageCtx, options)
 		cancel()
@@ -208,12 +279,31 @@ func paginate[T any](
 		} else if metadata.ResourceVersion != stableResourceVersion {
 			return nil, metav1.ListMeta{}, fmt.Errorf("list %s resourceVersion changed from %q to %q", resourceName, stableResourceVersion, metadata.ResourceVersion)
 		}
+		if len(items) > limits.maxItems-len(all) {
+			return nil, metav1.ListMeta{}, fmt.Errorf("list %s item limit %d exceeded", resourceName, limits.maxItems)
+		}
+		for itemIndex := range items {
+			itemIdentity, identityErr := identity(&items[itemIndex])
+			if identityErr != nil {
+				return nil, metav1.ListMeta{}, fmt.Errorf("list %s item identity: %w", resourceName, identityErr)
+			}
+			if priorUID, duplicate := identities[itemIdentity.key]; duplicate {
+				if priorUID != itemIdentity.uid {
+					return nil, metav1.ListMeta{}, fmt.Errorf("list %s has conflicting UID for duplicate object identity %q", resourceName, itemIdentity.key)
+				}
+				return nil, metav1.ListMeta{}, fmt.Errorf("list %s has duplicate object identity %q", resourceName, itemIdentity.key)
+			}
+			identities[itemIdentity.key] = itemIdentity.uid
+		}
 		all = append(all, items...)
 		if metadata.Continue == "" {
 			if metadata.RemainingItemCount != nil && *metadata.RemainingItemCount > 0 {
 				return nil, metav1.ListMeta{}, fmt.Errorf("list %s page has empty continuation token with %d remaining items", resourceName, *metadata.RemainingItemCount)
 			}
 			return all, metav1.ListMeta{ResourceVersion: stableResourceVersion}, nil
+		}
+		if len(metadata.Continue) > limits.maxContinuationBytes {
+			return nil, metav1.ListMeta{}, fmt.Errorf("list %s continuation token byte limit %d exceeded", resourceName, limits.maxContinuationBytes)
 		}
 		if metadata.Continue == options.Continue {
 			return nil, metav1.ListMeta{}, fmt.Errorf("list %s repeated continuation token %q", resourceName, metadata.Continue)

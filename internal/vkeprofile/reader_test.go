@@ -215,6 +215,65 @@ func TestReaderRejectsMalformedEmptyContinuationButAcceptsTerminalPage(t *testin
 	require.Empty(t, pods.Items)
 }
 
+type paginationTestObject struct{ key, uid string }
+
+func TestReaderPaginationBoundsAndDuplicateIdentities(t *testing.T) {
+	t.Parallel()
+	identity := func(object *paginationTestObject) (pageIdentity, error) {
+		return pageIdentity{key: object.key, uid: object.uid}, nil
+	}
+	fetchPages := func(pages [][]paginationTestObject, tokens []string) func(context.Context, metav1.ListOptions) ([]paginationTestObject, metav1.ListMeta, error) {
+		position := 0
+		return func(context.Context, metav1.ListOptions) ([]paginationTestObject, metav1.ListMeta, error) {
+			page := pages[position]
+			token := tokens[position]
+			position++
+			return page, metav1.ListMeta{ResourceVersion: "rv", Continue: token}, nil
+		}
+	}
+
+	t.Run("page boundary and one over", func(t *testing.T) {
+		limits := readerPaginationLimits{maxPages: 2, maxItems: 10, maxContinuationBytes: 10}
+		items, _, err := paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "a"}}, {{key: "b"}}}, []string{"next", ""}), identity)
+		require.NoError(t, err)
+		require.Len(t, items, 2)
+		_, _, err = paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "a"}}, {{key: "b"}}}, []string{"next", "still-more"}), identity)
+		require.ErrorContains(t, err, "page limit")
+	})
+
+	t.Run("item boundary and one over", func(t *testing.T) {
+		limits := readerPaginationLimits{maxPages: 3, maxItems: 3, maxContinuationBytes: 10}
+		items, _, err := paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "a"}, {key: "b"}}, {{key: "c"}}}, []string{"next", ""}), identity)
+		require.NoError(t, err)
+		require.Len(t, items, 3)
+		_, _, err = paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "a"}, {key: "b"}}, {{key: "c"}, {key: "d"}}}, []string{"next", ""}), identity)
+		require.ErrorContains(t, err, "item limit")
+	})
+
+	t.Run("continuation boundary and one over", func(t *testing.T) {
+		limits := readerPaginationLimits{maxPages: 3, maxItems: 10, maxContinuationBytes: 4}
+		_, _, err := paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "a"}}, {{key: "b"}}}, []string{"1234", ""}), identity)
+		require.NoError(t, err)
+		_, _, err = paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "a"}}}, []string{"12345"}), identity)
+		require.ErrorContains(t, err, "continuation token byte limit")
+	})
+
+	for _, tt := range []struct {
+		name   string
+		second paginationTestObject
+		want   string
+	}{
+		{"same UID", paginationTestObject{key: "apps/api", uid: "uid-a"}, "duplicate"},
+		{"conflicting UID", paginationTestObject{key: "apps/api", uid: "uid-b"}, "conflicting UID"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			limits := readerPaginationLimits{maxPages: 3, maxItems: 10, maxContinuationBytes: 10}
+			_, _, err := paginateWithLimits(context.Background(), "objects", metav1.ListOptions{}, limits, fetchPages([][]paginationTestObject{{{key: "apps/api", uid: "uid-a"}}, {tt.second}}, []string{"next", ""}), identity)
+			require.ErrorContains(t, err, tt.want)
+		})
+	}
+}
+
 func TestReaderAppliesFiveSecondPageDeadline(t *testing.T) {
 	t.Parallel()
 	deadlines := make(chan time.Duration, 1)

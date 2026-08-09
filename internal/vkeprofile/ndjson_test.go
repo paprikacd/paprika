@@ -1,6 +1,7 @@
 package vkeprofile
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"os"
@@ -10,6 +11,12 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	clocktesting "k8s.io/utils/clock/testing"
 )
 
 func TestNDJSONRoundTrip(t *testing.T) {
@@ -166,6 +173,51 @@ func TestNDJSONRejectsInvalidSamples(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCollectedCustomTopologyRoundTripsThroughNDJSON(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	customKey := "capacity.example.com/tier"
+	reader.deployments["apps"].Items = []appsv1.Deployment{{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "custom-topology"},
+		Spec: appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{Name: "app"}}, NodeSelector: map[string]string{customKey: "storage"},
+		}}},
+	}}
+	reader.nodes.Items[0].Labels[customKey] = "storage"
+	sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Date(2026, 8, 9, 2, 0, 0, 0, time.UTC))}).Collect(context.Background(), []string{"apps"})
+	require.NoError(t, err)
+	require.Equal(t, "storage", sample.Nodes[0].Topology[customKey])
+
+	path := filepath.Join(t.TempDir(), "custom-topology.ndjson")
+	writer, err := OpenWriter(path, DefaultMaxSampleFileBytes)
+	require.NoError(t, err)
+	require.NoError(t, writer.WriteSample(sample))
+	require.NoError(t, writer.Close())
+	samples, err := ReadSamples(path)
+	require.NoError(t, err)
+	require.Len(t, samples, 1)
+	require.Equal(t, "storage", samples[0].Nodes[0].Topology[customKey])
+}
+
+func TestNDJSONTopologyMustBeReferencedAndValid(t *testing.T) {
+	t.Parallel()
+	t.Run("unreferenced", func(t *testing.T) {
+		for _, key := range []string{"capacity.example.com/tier", "topology.kubernetes.io/zone", "topology.kubernetes.io/region"} {
+			sample := validSample()
+			sample.Controllers[0].Scheduling.ReferencedTopologyKeys = []string{hostnameLabel}
+			delete(sample.Nodes[0].Topology, "topology.kubernetes.io/zone")
+			sample.Nodes[0].Topology[key] = "storage"
+			require.ErrorContains(t, validateSample(sample), "non-allowlisted", key)
+		}
+	})
+	t.Run("invalid referenced key", func(t *testing.T) {
+		sample := validSample()
+		sample.Controllers[0].Scheduling.ReferencedTopologyKeys = append(sample.Controllers[0].Scheduling.ReferencedTopologyKeys, "bad key")
+		sample.Nodes[0].Topology["bad key"] = "value"
+		require.ErrorContains(t, validateSample(sample), "invalid topology key")
+	})
 }
 
 func TestNDJSONReaderRejectsMalformedAndBoundedInput(t *testing.T) {
@@ -656,7 +708,7 @@ func validSample() Sample {
 			PodLevelRequests: Quantity{}, Overhead: Quantity{},
 			Scheduling: SchedulingProjection{
 				RequiredNodeTerms:      [][]NodeRequirement{{{Key: "topology.kubernetes.io/zone", Operator: "In", Values: []string{"ewr"}}}},
-				ReferencedTopologyKeys: []string{"kubernetes.io/hostname"}, RequiresDistinctHost: true,
+				ReferencedTopologyKeys: []string{"kubernetes.io/hostname", "topology.kubernetes.io/zone"}, RequiresDistinctHost: true,
 				UnsupportedRequired: []string{"pod-affinity"}, SoftConstraintWarnings: []string{"preferred-node-affinity"},
 			},
 		}},

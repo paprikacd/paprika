@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	utilvalidation "k8s.io/apimachinery/pkg/util/validation"
 )
 
 const (
@@ -28,9 +29,8 @@ type sampleReadLimits struct {
 }
 
 var allowedTopologyKeys = map[string]struct{}{
-	"kubernetes.io/hostname":        {},
-	"topology.kubernetes.io/zone":   {},
-	"topology.kubernetes.io/region": {},
+	hostnameLabel: {},
+	nodePoolLabel: {},
 }
 
 type Writer struct {
@@ -417,7 +417,7 @@ func validateSample(sample Sample) error {
 	if err := validateReplicaKeys(sample); err != nil {
 		return err
 	}
-	return validateNodeTopology(sample.Nodes)
+	return validateNodeTopology(&sample)
 }
 
 //nolint:gocritic // Validation accepts the same immutable value contract as validateSample.
@@ -435,10 +435,26 @@ func validateReplicaKeys(sample Sample) error {
 	return nil
 }
 
-func validateNodeTopology(nodes []NodeObservation) error {
-	for _, node := range nodes {
+func validateNodeTopology(sample *Sample) error {
+	allowed := make(map[string]struct{}, len(allowedTopologyKeys))
+	for key := range allowedTopologyKeys {
+		allowed[key] = struct{}{}
+	}
+	for controllerIndex := range sample.Controllers {
+		controller := &sample.Controllers[controllerIndex]
+		for _, key := range controller.Scheduling.ReferencedTopologyKeys {
+			if problems := utilvalidation.IsQualifiedName(key); len(problems) > 0 {
+				return fmt.Errorf("controller %s/%s references invalid topology key %q: %s", controller.Workload.Namespace, controller.Workload.ControllerName, key, strings.Join(problems, "; "))
+			}
+			allowed[key] = struct{}{}
+		}
+	}
+	for _, node := range sample.Nodes {
 		for key := range node.Topology {
-			if _, ok := allowedTopologyKeys[key]; !ok {
+			if problems := utilvalidation.IsQualifiedName(key); len(problems) > 0 {
+				return fmt.Errorf("node %q has invalid topology key %q: %s", node.Name, key, strings.Join(problems, "; "))
+			}
+			if _, ok := allowed[key]; !ok {
 				return fmt.Errorf("node %q has non-allowlisted topology key %q", node.Name, key)
 			}
 		}

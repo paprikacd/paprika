@@ -11,12 +11,14 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	utilvalidation "k8s.io/apimachinery/pkg/util/validation"
 	metricsv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 	"k8s.io/utils/clock"
 )
@@ -25,10 +27,12 @@ const (
 	warningContainerMetricsMissing       = "container_metrics_missing"
 	warningContainerMetricsUnmatched     = "container_metrics_unmatched"
 	warningPodMetricsMissing             = "pod_metrics_missing"
+	warningPodMetricsTemporallyInvalid   = "pod_metrics_temporally_invalid"
 	warningPodMetricsUnmatched           = "pod_metrics_unmatched"
 	warningOwnerResolutionMixedTemplates = "owner_resolution_mixed_templates"
 	nodePoolLabel                        = "vke.vultr.com/node-pool"
 	hostnameLabel                        = "kubernetes.io/hostname"
+	podMetricsFutureSkew                 = 2 * time.Minute
 )
 
 type ControllerInventory struct {
@@ -210,6 +214,15 @@ type digestContainer struct {
 	Name          string                         `json:"name"`
 	Resources     corev1.ResourceRequirements    `json:"resources"`
 	RestartPolicy *corev1.ContainerRestartPolicy `json:"restartPolicy,omitempty"`
+	HostPorts     []digestHostPort               `json:"hostPorts,omitempty"`
+}
+
+type digestHostPort struct {
+	Name          string          `json:"name,omitempty"`
+	HostIP        string          `json:"hostIp,omitempty"`
+	HostPort      int32           `json:"hostPort"`
+	ContainerPort int32           `json:"containerPort"`
+	Protocol      corev1.Protocol `json:"protocol"`
 }
 
 type digestVolume struct {
@@ -262,22 +275,36 @@ type digestPodSpec struct {
 	TopologySpreadConstraints []corev1.TopologySpreadConstraint `json:"topologySpreadConstraints,omitempty"`
 	Tolerations               []corev1.Toleration               `json:"tolerations,omitempty"`
 	Volumes                   []digestVolume                    `json:"volumes,omitempty"`
+	NodeName                  string                            `json:"nodeName,omitempty"`
+	RuntimeClassName          string                            `json:"runtimeClassName,omitempty"`
+	SchedulerName             string                            `json:"schedulerName,omitempty"`
+	OS                        string                            `json:"os,omitempty"`
+	SchedulingGates           []string                          `json:"schedulingGates,omitempty"`
 }
 
+//nolint:cyclop // The projection deliberately enumerates scheduling-relevant Pod fields.
 func templateDigest(spec *corev1.PodSpec) string {
 	projection := digestPodSpec{
 		Resources: spec.Resources, NodeSelector: spec.NodeSelector, Affinity: spec.Affinity,
 		TopologySpreadConstraints: slices.Clone(spec.TopologySpreadConstraints), Tolerations: slices.Clone(spec.Tolerations),
+		NodeName: spec.NodeName, RuntimeClassName: pointerText(spec.RuntimeClassName), SchedulerName: spec.SchedulerName,
+	}
+	if spec.OS != nil {
+		projection.OS = string(spec.OS.Name)
+	}
+	for _, gate := range spec.SchedulingGates {
+		projection.SchedulingGates = append(projection.SchedulingGates, gate.Name)
 	}
 	if len(spec.InitContainers) > 0 {
 		projection.InitContainers = make(map[string]digestContainer, len(spec.InitContainers))
 	}
 	for index := range spec.Containers {
-		projection.Containers = append(projection.Containers, digestContainer{Name: spec.Containers[index].Name, Resources: spec.Containers[index].Resources})
+		container := &spec.Containers[index]
+		projection.Containers = append(projection.Containers, digestContainer{Name: container.Name, Resources: container.Resources, HostPorts: digestHostPorts(container.Ports)})
 	}
 	for index := range spec.InitContainers {
 		container := &spec.InitContainers[index]
-		projection.InitContainers[fmt.Sprintf("%06d", index)] = digestContainer{Name: container.Name, Resources: container.Resources, RestartPolicy: container.RestartPolicy}
+		projection.InitContainers[fmt.Sprintf("%06d", index)] = digestContainer{Name: container.Name, Resources: container.Resources, RestartPolicy: container.RestartPolicy, HostPorts: digestHostPorts(container.Ports)}
 	}
 	for index := range spec.Volumes {
 		if volume, _, ok := schedulingVolume(&spec.Volumes[index]); ok {
@@ -299,6 +326,18 @@ func templateDigest(spec *corev1.PodSpec) string {
 	}
 	digest := sha256.Sum256(canonical)
 	return "sha256:" + hex.EncodeToString(digest[:])
+}
+
+func digestHostPorts(ports []corev1.ContainerPort) []digestHostPort {
+	result := make([]digestHostPort, 0, len(ports))
+	for _, port := range ports {
+		if port.HostPort == 0 {
+			continue
+		}
+		result = append(result, digestHostPort{Name: port.Name, HostIP: port.HostIP, HostPort: port.HostPort, ContainerPort: port.ContainerPort, Protocol: port.Protocol})
+	}
+	sort.Slice(result, func(left, right int) bool { return mustMarshalJSON(result[left]) < mustMarshalJSON(result[right]) })
+	return result
 }
 
 // schedulingVolume projects attachable or node-bound volume identity without
@@ -465,9 +504,27 @@ func mustMarshalJSON(value any) string {
 	return string(encoded)
 }
 
-//nolint:cyclop,gocognit,gocyclo // This is an explicit projection of Kubernetes scheduling semantics.
+//nolint:cyclop,funlen,gocognit,gocyclo,nestif // This is an explicit projection of Kubernetes scheduling semantics.
 func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 	projection := SchedulingProjection{ReferencedTopologyKeys: ReferencedTopologyKeys([]corev1.PodSpec{*spec})}
+	if spec.NodeName != "" {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "node_name")
+	}
+	if spec.RuntimeClassName != nil && *spec.RuntimeClassName != "" {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "runtime_class")
+	}
+	if spec.SchedulerName != "" && spec.SchedulerName != "default-scheduler" {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "custom_scheduler")
+	}
+	if spec.OS != nil {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "pod_os")
+	}
+	if len(spec.SchedulingGates) > 0 {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "scheduling_gates")
+	}
+	if hasHostPorts(spec.Containers) || hasHostPorts(spec.InitContainers) {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "host_ports")
+	}
 	selectorKeys := make([]string, 0, len(spec.NodeSelector))
 	for key := range spec.NodeSelector {
 		selectorKeys = append(selectorKeys, key)
@@ -475,6 +532,9 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 	sort.Strings(selectorKeys)
 	baseTerm := make([]NodeRequirement, 0, len(selectorKeys))
 	for _, key := range selectorKeys {
+		if len(utilvalidation.IsQualifiedName(key)) > 0 {
+			projection.UnsupportedRequired = append(projection.UnsupportedRequired, "invalid_node_selector_expression")
+		}
 		baseTerm = append(baseTerm, NodeRequirement{Key: key, Operator: string(corev1.NodeSelectorOpIn), Values: []string{spec.NodeSelector[key]}})
 	}
 	hasRequiredNodeAffinity := false
@@ -482,17 +542,24 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 		required := spec.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution
 		if required != nil {
 			hasRequiredNodeAffinity = true
+			if len(required.NodeSelectorTerms) == 0 {
+				projection.UnsupportedRequired = append(projection.UnsupportedRequired, "empty_required_node_selector")
+			}
 			for _, selectorTerm := range required.NodeSelectorTerms {
 				term := slices.Clone(baseTerm)
+				if len(selectorTerm.MatchExpressions) == 0 && len(selectorTerm.MatchFields) == 0 && len(baseTerm) == 0 {
+					projection.UnsupportedRequired = append(projection.UnsupportedRequired, "empty_required_node_term")
+				}
 				for _, expression := range selectorTerm.MatchExpressions {
 					values := slices.Clone(expression.Values)
 					sort.Strings(values)
+					projection.UnsupportedRequired = append(projection.UnsupportedRequired, validateNodeSelectorExpression(expression)...)
 					term = append(term, NodeRequirement{Key: expression.Key, Operator: string(expression.Operator), Values: values})
 				}
 				if len(selectorTerm.MatchFields) > 0 {
 					projection.UnsupportedRequired = append(projection.UnsupportedRequired, "node_match_fields")
 				}
-				sort.Slice(term, func(i, j int) bool { return term[i].Key < term[j].Key })
+				sort.Slice(term, func(i, j int) bool { return nodeRequirementLess(term[i], term[j]) })
 				projection.RequiredNodeTerms = append(projection.RequiredNodeTerms, term)
 			}
 		}
@@ -503,6 +570,9 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 	if !hasRequiredNodeAffinity && len(baseTerm) > 0 {
 		projection.RequiredNodeTerms = append(projection.RequiredNodeTerms, baseTerm)
 	}
+	sort.Slice(projection.RequiredNodeTerms, func(left, right int) bool {
+		return mustMarshalJSON(projection.RequiredNodeTerms[left]) < mustMarshalJSON(projection.RequiredNodeTerms[right])
+	})
 	for _, toleration := range spec.Tolerations {
 		effectMatches := toleration.Effect == "" || toleration.Effect == corev1.TaintEffectNoSchedule
 		valueMatches := (toleration.Operator == corev1.TolerationOpExists) ||
@@ -514,10 +584,15 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 	if spec.Affinity != nil && spec.Affinity.PodAffinity != nil && len(spec.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution) > 0 {
 		projection.SoftConstraintWarnings = append(projection.SoftConstraintWarnings, "preferred_pod_affinity")
 	}
+	if spec.Affinity != nil && spec.Affinity.PodAffinity != nil && len(spec.Affinity.PodAffinity.RequiredDuringSchedulingIgnoredDuringExecution) > 0 {
+		projection.UnsupportedRequired = append(projection.UnsupportedRequired, "required_pod_affinity")
+	}
 	if spec.Affinity != nil && spec.Affinity.PodAntiAffinity != nil {
 		for _, term := range spec.Affinity.PodAntiAffinity.RequiredDuringSchedulingIgnoredDuringExecution {
 			if term.TopologyKey == hostnameLabel {
 				projection.RequiresDistinctHost = true
+			} else {
+				projection.UnsupportedRequired = append(projection.UnsupportedRequired, "required_pod_anti_affinity")
 			}
 		}
 		if len(spec.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution) > 0 {
@@ -527,6 +602,8 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 	for _, constraint := range spec.TopologySpreadConstraints {
 		if constraint.TopologyKey == hostnameLabel && constraint.WhenUnsatisfiable == corev1.DoNotSchedule && constraint.MaxSkew == 1 {
 			projection.RequiresDistinctHost = true
+		} else if constraint.WhenUnsatisfiable == corev1.DoNotSchedule {
+			projection.UnsupportedRequired = append(projection.UnsupportedRequired, "topology_spread_do_not_schedule")
 		}
 	}
 	for index := range spec.Volumes {
@@ -537,6 +614,51 @@ func projectScheduling(spec *corev1.PodSpec) SchedulingProjection {
 	projection.UnsupportedRequired = sortedUnique(projection.UnsupportedRequired)
 	projection.SoftConstraintWarnings = sortedUnique(projection.SoftConstraintWarnings)
 	return projection
+}
+
+func nodeRequirementLess(left, right NodeRequirement) bool {
+	if left.Key != right.Key {
+		return left.Key < right.Key
+	}
+	if left.Operator != right.Operator {
+		return left.Operator < right.Operator
+	}
+	return strings.Join(left.Values, "\x00") < strings.Join(right.Values, "\x00")
+}
+
+func hasHostPorts(containers []corev1.Container) bool {
+	for containerIndex := range containers {
+		for _, port := range containers[containerIndex].Ports {
+			if port.HostPort != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func validateNodeSelectorExpression(expression corev1.NodeSelectorRequirement) []string {
+	if len(utilvalidation.IsQualifiedName(expression.Key)) > 0 {
+		return []string{"invalid_node_selector_expression"}
+	}
+	switch expression.Operator {
+	case corev1.NodeSelectorOpIn, corev1.NodeSelectorOpNotIn:
+		if len(expression.Values) == 0 {
+			return []string{"invalid_node_selector_expression"}
+		}
+	case corev1.NodeSelectorOpExists, corev1.NodeSelectorOpDoesNotExist:
+		if len(expression.Values) != 0 {
+			return []string{"invalid_node_selector_expression"}
+		}
+	case corev1.NodeSelectorOpGt, corev1.NodeSelectorOpLt:
+		if len(expression.Values) != 1 {
+			return []string{"invalid_node_selector_expression", "unsupported_node_selector_operator"}
+		}
+		return []string{"unsupported_node_selector_operator"}
+	default:
+		return []string{"invalid_node_selector_operator"}
+	}
+	return nil
 }
 
 //nolint:cyclop,gocognit,nestif // Keeping all affinity variants together makes omissions auditable.
@@ -600,11 +722,11 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	if c.Clock == nil {
 		return Sample{}, errors.New("collector clock is nil")
 	}
-	started := c.Clock.Now().UTC()
-	namespaces = sortedUnique(namespaces)
-	if len(namespaces) == 0 {
-		return Sample{}, errors.New("collector namespace scope is empty")
+	namespaces, err := validateNamespaceScope(namespaces)
+	if err != nil {
+		return Sample{}, err
 	}
+	started := c.Clock.Now().UTC()
 
 	namespace, err := c.Reader.GetNamespace(ctx, "kube-system")
 	if err != nil {
@@ -720,16 +842,21 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 		}
 		replicaKey := hashReplicaKey(pod.UID)
 		schedulerRequests = append(schedulerRequests, PodSchedulerRequest{Namespace: pod.Namespace, ReplicaKey: replicaKey, Workload: workload, Effective: effective})
-		metrics, hasMetrics := metricIndex[types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}]
+		indexedMetrics, hasMetrics := metricIndex[types.NamespacedName{Namespace: pod.Namespace, Name: pod.Name}]
+		metricsUsable := hasMetrics && podMetricsUsable(indexedMetrics, pod, started)
 		if !hasMetrics {
 			warnings = append(warnings, warningPodMetricsMissing)
+		} else if !metricsUsable {
+			warnings = append(warnings, warningPodMetricsTemporallyInvalid)
 		}
+		metrics := indexedMetrics.containers
 		statusIndex := liveContainerStatuses(pod)
 		declaredNames := make(map[string]struct{}, len(declared))
 		for _, declaration := range declared {
 			declaredNames[declaration.Name] = struct{}{}
 			status, hasStatus := statusIndex[containerIdentity{declaration.Name, declaration.Type}]
 			usage, hasUsage := metrics[declaration.Name]
+			hasUsage = hasUsage && metricsUsable
 			if declaration.Type == "init" && (!hasStatus || status.State.Terminated != nil) {
 				hasUsage = false
 			}
@@ -750,7 +877,7 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 			}
 			containers = append(containers, observation)
 		}
-		if hasMetrics {
+		if metricsUsable {
 			for name := range metrics {
 				if _, found := declaredNames[name]; !found {
 					warnings = append(warnings, warningContainerMetricsUnmatched)
@@ -801,6 +928,23 @@ func (c Collector) Collect(ctx context.Context, namespaces []string) (Sample, er
 	}, nil
 }
 
+func validateNamespaceScope(namespaces []string) ([]string, error) {
+	if len(namespaces) == 0 {
+		return nil, errors.New("collector namespace scope is empty")
+	}
+	result := slices.Clone(namespaces)
+	for _, namespace := range result {
+		if namespace == "" || namespace != strings.TrimSpace(namespace) {
+			return nil, fmt.Errorf("collector namespace %q is empty or contains surrounding whitespace", namespace)
+		}
+		if problems := utilvalidation.IsDNS1123Label(namespace); len(problems) > 0 {
+			return nil, fmt.Errorf("collector namespace %q is invalid: %s", namespace, strings.Join(problems, "; "))
+		}
+	}
+	sort.Strings(result)
+	return slices.Compact(result), nil
+}
+
 type resourceVersion struct{ path, version string }
 
 func collectionGeneration(versions []resourceVersion) (string, error) {
@@ -817,8 +961,14 @@ func collectionGeneration(versions []resourceVersion) (string, error) {
 	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-func indexMetrics(items []metricsv1beta1.PodMetrics) (map[types.NamespacedName]map[string]corev1.ResourceList, error) {
-	result := make(map[types.NamespacedName]map[string]corev1.ResourceList, len(items))
+type indexedPodMetrics struct {
+	containers map[string]corev1.ResourceList
+	timestamp  time.Time
+	window     time.Duration
+}
+
+func indexMetrics(items []metricsv1beta1.PodMetrics) (map[types.NamespacedName]indexedPodMetrics, error) {
+	result := make(map[types.NamespacedName]indexedPodMetrics, len(items))
 	for itemIndex := range items {
 		item := &items[itemIndex]
 		key := types.NamespacedName{Namespace: item.Namespace, Name: item.Name}
@@ -833,9 +983,25 @@ func indexMetrics(items []metricsv1beta1.PodMetrics) (map[types.NamespacedName]m
 			}
 			containers[container.Name] = container.Usage.DeepCopy()
 		}
-		result[key] = containers
+		result[key] = indexedPodMetrics{containers: containers, timestamp: item.Timestamp.Time, window: item.Window.Duration}
 	}
 	return result, nil
+}
+
+// podMetricsFutureSkew permits minor API-server and metrics-server clock drift,
+// while identity safety still requires the complete measurement window to fall
+// after the current Pod object's creation time.
+func podMetricsUsable(metrics indexedPodMetrics, pod *corev1.Pod, now time.Time) bool {
+	if metrics.timestamp.IsZero() || metrics.window <= 0 || metrics.timestamp.After(now.Add(podMetricsFutureSkew)) {
+		return false
+	}
+	if !pod.CreationTimestamp.IsZero() {
+		created := pod.CreationTimestamp.Time
+		if metrics.timestamp.Before(created) || metrics.timestamp.Add(-metrics.window).Before(created) {
+			return false
+		}
+	}
+	return true
 }
 
 type containerIdentity struct{ name, containerType string }
@@ -864,14 +1030,28 @@ func liveContainerStatuses(pod *corev1.Pod) map[containerIdentity]corev1.Contain
 
 func statusReason(status *corev1.ContainerStatus) string {
 	switch {
-	case status.State.Waiting != nil:
-		return status.State.Waiting.Reason
 	case status.State.Terminated != nil:
-		return status.State.Terminated.Reason
+		return boundedContainerReason(status.State.Terminated.Reason)
 	case status.LastTerminationState.Terminated != nil:
-		return status.LastTerminationState.Terminated.Reason
+		return boundedContainerReason(status.LastTerminationState.Terminated.Reason)
+	case status.State.Waiting != nil:
+		return boundedContainerReason(status.State.Waiting.Reason)
 	default:
 		return ""
+	}
+}
+
+func boundedContainerReason(reason string) string {
+	switch reason {
+	case "":
+		return ""
+	case "OOMKilled", "Error", "Completed", "ContainerCannotRun", "DeadlineExceeded",
+		"CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull", "CreateContainerConfigError",
+		"CreateContainerError", "RunContainerError", "ContainerCreating", "PodInitializing",
+		"ErrImageNeverPull", "InvalidImageName", "StartError", "KillContainerError":
+		return reason
+	default:
+		return "Unknown"
 	}
 }
 

@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -476,6 +478,40 @@ type fakeClusterReader struct {
 	fail         string
 }
 
+type rejectSpyReader struct{ calls int }
+
+func (r *rejectSpyReader) called() error { r.calls++; return errors.New("reader must not be called") }
+func (r *rejectSpyReader) GetNamespace(context.Context, string) (*corev1.Namespace, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListPods(context.Context, string, metav1.ListOptions) (*corev1.PodList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListNodes(context.Context, metav1.ListOptions) (*corev1.NodeList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListDeployments(context.Context, string, metav1.ListOptions) (*appsv1.DeploymentList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListStatefulSets(context.Context, string, metav1.ListOptions) (*appsv1.StatefulSetList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListDaemonSets(context.Context, string, metav1.ListOptions) (*appsv1.DaemonSetList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListReplicaSets(context.Context, string, metav1.ListOptions) (*appsv1.ReplicaSetList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListJobs(context.Context, string, metav1.ListOptions) (*batchv1.JobList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListCronJobs(context.Context, string, metav1.ListOptions) (*batchv1.CronJobList, error) {
+	return nil, r.called()
+}
+func (r *rejectSpyReader) ListPodMetrics(context.Context, string, metav1.ListOptions) (*metricsv1beta1.PodMetricsList, error) {
+	return nil, r.called()
+}
+
 func (f *fakeClusterReader) GetNamespace(context.Context, string) (*corev1.Namespace, error) {
 	if f.fail == "namespace" {
 		return nil, errors.New("namespace failed")
@@ -748,6 +784,178 @@ func TestCollectorHeaderSortingAndPrivacy(t *testing.T) {
 	assertNoForbiddenJSONKeys(t, document, map[string]bool{"uid": true, "pod_name": true, "image": true, "env": true, "command": true, "args": true, "annotations": true, "labels": true})
 }
 
+func TestCollectorRejectsInvalidNamespaceScopeWithoutReaderCalls(t *testing.T) {
+	t.Parallel()
+	for _, scope := range [][]string{nil, {}, {""}, {"   "}, {"UPPER"}, {"bad_name"}, {"-leading"}, {strings.Repeat("a", 64)}} {
+		reader := &rejectSpyReader{}
+		_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), scope)
+		require.Error(t, err, scope)
+		require.Zero(t, reader.calls, scope)
+	}
+}
+
+func TestCollectorDoesNotMutateSharedNamespaceScope(t *testing.T) {
+	shared := []string{"z", "apps", "z"}
+	original := slices.Clone(shared)
+	reader := completeFakeReader()
+	addEmptyNamespace(reader, "z")
+	_, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), shared)
+	require.NoError(t, err)
+	require.Equal(t, original, shared)
+}
+
+func TestSchedulingProjectionFailsClosedForHardConstraints(t *testing.T) {
+	t.Parallel()
+	requiredNodes := func(terms []corev1.NodeSelectorTerm) corev1.PodSpec {
+		return corev1.PodSpec{Affinity: &corev1.Affinity{NodeAffinity: &corev1.NodeAffinity{
+			RequiredDuringSchedulingIgnoredDuringExecution: &corev1.NodeSelector{NodeSelectorTerms: terms},
+		}}}
+	}
+	tests := []struct {
+		name string
+		spec corev1.PodSpec
+		want string
+	}{
+		{"required Pod affinity", corev1.PodSpec{Affinity: &corev1.Affinity{PodAffinity: &corev1.PodAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{TopologyKey: "zone"}}}}}, "required_pod_affinity"},
+		{"non-host required anti-affinity", corev1.PodSpec{Affinity: &corev1.Affinity{PodAntiAffinity: &corev1.PodAntiAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{TopologyKey: "zone"}}}}}, "required_pod_anti_affinity"},
+		{"unsupported hard spread", corev1.PodSpec{TopologySpreadConstraints: []corev1.TopologySpreadConstraint{{TopologyKey: "zone", MaxSkew: 1, WhenUnsatisfiable: corev1.DoNotSchedule}}}, "topology_spread_do_not_schedule"},
+		{"empty required selector", requiredNodes(nil), "empty_required_node_selector"},
+		{"empty required term", requiredNodes([]corev1.NodeSelectorTerm{{}}), "empty_required_node_term"},
+		{"unknown operator", requiredNodes([]corev1.NodeSelectorTerm{{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "disk", Operator: corev1.NodeSelectorOperator("Unknown")}}}}), "invalid_node_selector_operator"},
+		{"empty In values", requiredNodes([]corev1.NodeSelectorTerm{{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "disk", Operator: corev1.NodeSelectorOpIn}}}}), "invalid_node_selector_expression"},
+		{"numeric operator unsupported", requiredNodes([]corev1.NodeSelectorTerm{{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "generation", Operator: corev1.NodeSelectorOpGt, Values: []string{"2"}}}}}), "unsupported_node_selector_operator"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			projection := projectScheduling(&tt.spec)
+			require.Contains(t, projection.UnsupportedRequired, tt.want)
+		})
+	}
+	supported := corev1.PodSpec{Affinity: &corev1.Affinity{PodAntiAffinity: &corev1.PodAntiAffinity{RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{TopologyKey: hostnameLabel}}}}}
+	projection := projectScheduling(&supported)
+	require.True(t, projection.RequiresDistinctHost)
+	require.Empty(t, projection.UnsupportedRequired)
+
+	combined := tests[0].spec
+	combined.Affinity.NodeAffinity = tests[3].spec.Affinity.NodeAffinity
+	combined.Affinity.PodAntiAffinity = tests[1].spec.Affinity.PodAntiAffinity
+	combined.TopologySpreadConstraints = tests[2].spec.TopologySpreadConstraints
+	warnings := projectScheduling(&combined).UnsupportedRequired
+	require.True(t, sort.StringsAreSorted(warnings))
+	require.Len(t, warnings, len(slices.Compact(slices.Clone(warnings))))
+
+	ordered := requiredNodes([]corev1.NodeSelectorTerm{
+		{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "disk", Operator: corev1.NodeSelectorOpIn, Values: []string{"ssd"}}, {Key: "disk", Operator: corev1.NodeSelectorOpNotIn, Values: []string{"slow"}}}},
+		{MatchExpressions: []corev1.NodeSelectorRequirement{{Key: "zone", Operator: corev1.NodeSelectorOpExists}}},
+	})
+	reordered := *ordered.DeepCopy()
+	reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0], reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1] = reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1], reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0]
+	reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1].MatchExpressions[0], reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1].MatchExpressions[1] = reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1].MatchExpressions[1], reordered.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[1].MatchExpressions[0]
+	require.Equal(t, projectScheduling(&ordered), projectScheduling(&reordered))
+}
+
+func TestTemplateDigestAndProjectionCoverAdditionalSchedulingFields(t *testing.T) {
+	t.Parallel()
+	protocol := corev1.ProtocolTCP
+	base := corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Ports: []corev1.ContainerPort{{Name: "b", HostPort: 8081, ContainerPort: 81, Protocol: protocol}, {Name: "a", HostPort: 8080, ContainerPort: 80, Protocol: protocol}}}}, SchedulingGates: []corev1.PodSchedulingGate{{Name: "gate-b"}, {Name: "gate-a"}}}
+	digest := templateDigest(&base)
+	reordered := *base.DeepCopy()
+	reordered.Containers[0].Ports[0], reordered.Containers[0].Ports[1] = reordered.Containers[0].Ports[1], reordered.Containers[0].Ports[0]
+	reordered.SchedulingGates[0], reordered.SchedulingGates[1] = reordered.SchedulingGates[1], reordered.SchedulingGates[0]
+	require.Equal(t, digest, templateDigest(&reordered))
+
+	sensitivities := map[string]func(*corev1.PodSpec){
+		"nodeName":     func(spec *corev1.PodSpec) { spec.NodeName = "pinned" },
+		"runtimeClass": func(spec *corev1.PodSpec) { value := "kata"; spec.RuntimeClassName = &value },
+		"scheduler":    func(spec *corev1.PodSpec) { spec.SchedulerName = "custom" },
+		"os":           func(spec *corev1.PodSpec) { spec.OS = &corev1.PodOS{Name: corev1.Linux} },
+		"gate":         func(spec *corev1.PodSpec) { spec.SchedulingGates[0].Name = "changed" },
+		"hostPort":     func(spec *corev1.PodSpec) { spec.Containers[0].Ports[0].HostPort++ },
+	}
+	for name, mutate := range sensitivities {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			changed := *base.DeepCopy()
+			mutate(&changed)
+			require.NotEqual(t, digest, templateDigest(&changed))
+			require.NotEmpty(t, projectScheduling(&changed).UnsupportedRequired)
+		})
+	}
+}
+
+func TestCollectorRejectsTemporallyInvalidPodMetrics(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 8, 9, 2, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name   string
+		mutate func(*metricsv1beta1.PodMetrics, *corev1.Pod)
+		valid  bool
+	}{
+		{"valid", func(*metricsv1beta1.PodMetrics, *corev1.Pod) {}, true},
+		{"zero timestamp", func(metric *metricsv1beta1.PodMetrics, _ *corev1.Pod) { metric.Timestamp = metav1.Time{} }, false},
+		{"zero window", func(metric *metricsv1beta1.PodMetrics, _ *corev1.Pod) { metric.Window = metav1.Duration{} }, false},
+		{"negative window", func(metric *metricsv1beta1.PodMetrics, _ *corev1.Pod) {
+			metric.Window = metav1.Duration{Duration: -time.Second}
+		}, false},
+		{"future", func(metric *metricsv1beta1.PodMetrics, _ *corev1.Pod) {
+			metric.Timestamp = metav1.NewTime(now.Add(10 * time.Minute))
+		}, false},
+		{"recreated same-name Pod", func(metric *metricsv1beta1.PodMetrics, pod *corev1.Pod) {
+			pod.CreationTimestamp = metav1.NewTime(now.Add(-10 * time.Second))
+			metric.Timestamp = metav1.NewTime(now.Add(-5 * time.Second))
+			metric.Window = metav1.Duration{Duration: 30 * time.Second}
+		}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			reader := completeFakeReader()
+			pod := &reader.pods["apps"].Items[0]
+			pod.CreationTimestamp = metav1.NewTime(now.Add(-time.Hour))
+			metric := &reader.metrics["apps"].Items[0]
+			metric.Timestamp = metav1.NewTime(now.Add(-time.Second))
+			metric.Window = metav1.Duration{Duration: 30 * time.Second}
+			tt.mutate(metric, pod)
+			sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(now)}).Collect(context.Background(), []string{"apps"})
+			require.NoError(t, err)
+			if tt.valid {
+				require.NotNil(t, sample.Containers[0].Usage.MilliCPU)
+				require.NotContains(t, sample.WarningCodes, "pod_metrics_temporally_invalid")
+			} else {
+				require.Nil(t, sample.Containers[0].Usage.MilliCPU)
+				require.Contains(t, sample.WarningCodes, "pod_metrics_temporally_invalid")
+			}
+		})
+	}
+}
+
+func TestCollectorBoundsContainerReasonsAndPreservesOOMKilled(t *testing.T) {
+	t.Parallel()
+	reader := completeFakeReader()
+	always := corev1.ContainerRestartPolicyAlways
+	pod := &reader.pods["apps"].Items[0]
+	pod.Spec.InitContainers = []corev1.Container{{Name: "sidecar", RestartPolicy: &always}}
+	pod.Status.ContainerStatuses[0].State.Waiting = &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}
+	pod.Status.ContainerStatuses[0].LastTerminationState.Terminated = &corev1.ContainerStateTerminated{Reason: "OOMKilled"}
+	pod.Status.ContainerStatuses[1].State.Terminated = &corev1.ContainerStateTerminated{Reason: "private-arbitrary-reason"}
+	pod.Status.InitContainerStatuses = []corev1.ContainerStatus{{Name: "sidecar", Ready: true, State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "private-init-reason"}}}}
+	reader.metrics["apps"].Items[0].Containers = append(reader.metrics["apps"].Items[0].Containers, metricsv1beta1.ContainerMetrics{Name: "sidecar", Usage: list("1m", "1Mi")})
+	sample, err := (Collector{Reader: reader, Clock: clocktesting.NewFakeClock(time.Now())}).Collect(context.Background(), []string{"apps"})
+	require.NoError(t, err)
+	reasons := map[string]string{}
+	for _, observation := range sample.Containers {
+		reasons[observation.ContainerName] = observation.LastReason
+	}
+	require.Equal(t, "OOMKilled", reasons["api"])
+	require.Equal(t, "Unknown", reasons["missing"])
+	require.Equal(t, "Unknown", reasons["sidecar"])
+	encoded, err := json.Marshal(sample)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), "private-arbitrary-reason")
+	require.NotContains(t, string(encoded), "private-init-reason")
+}
+
 type sequenceClock struct {
 	clock.Clock
 	times []time.Time
@@ -789,10 +997,12 @@ func assertNoForbiddenJSONKeys(t *testing.T, value any, forbidden map[string]boo
 
 func completeFakeReader() *fakeClusterReader {
 	ready := true
-	pod := corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-0", UID: "pod-uid"}, Spec: corev1.PodSpec{
+	createdAt := time.Date(2026, 8, 5, 2, 0, 0, 0, time.UTC)
+	metricAt := createdAt.Add(3 * time.Minute)
+	pod := corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-0", UID: "pod-uid", CreationTimestamp: metav1.NewTime(createdAt)}, Spec: corev1.PodSpec{
 		NodeName: "node-a", Containers: []corev1.Container{{Name: "api", Resources: requests("100m", "128Mi")}, {Name: "missing", Resources: requests("50m", "64Mi")}},
 	}, Status: corev1.PodStatus{Phase: corev1.PodRunning, Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}}, ContainerStatuses: []corev1.ContainerStatus{{Name: "api", Ready: ready, RestartCount: 2}, {Name: "missing", Ready: ready}}}}
-	metrics := metricsv1beta1.PodMetrics{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-0"}, Containers: []metricsv1beta1.ContainerMetrics{
+	metrics := metricsv1beta1.PodMetrics{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "api-0"}, Timestamp: metav1.NewTime(metricAt), Window: metav1.Duration{Duration: 30 * time.Second}, Containers: []metricsv1beta1.ContainerMetrics{
 		{Name: "api", Usage: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("20m"), corev1.ResourceMemory: resource.MustParse("32Mi")}},
 		{Name: "unmatched", Usage: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("1m")}},
 	}}
