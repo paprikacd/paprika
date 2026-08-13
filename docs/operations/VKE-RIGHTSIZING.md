@@ -211,7 +211,45 @@ generation even if an older cohort was complete. Review warning codes,
 coverage, recommendation blocks, and the Phase A scheduler-fit stop with a
 second operator.
 
-## 6. Approval gate and evidence retention
+## 6. Export the Cloud Guardian evidence document
+
+After a second operator has reviewed the report, export the same complete
+cohort into Cloud Guardian's machine-readable V1 contract. The provider values
+must come from the current Cloud Guardian/Vultr inventory; `--source-pool` is
+the Kubernetes node-pool label observed by the profiler, while `--pool-id` is
+the opaque Vultr node-pool ID. Never put a Vultr API key or account email in
+this command or document.
+
+```sh
+./bin/vke-profiler export \
+  --input artifacts/vke-profile/evidence.ndjson \
+  --policy config/vkeprofile/reviewed.yaml \
+  --window latest-complete-24h \
+  --connector-account-key VULTR_ACCOUNT_KEY \
+  --cluster-id VULTR_CLUSTER_ID \
+  --source-pool core \
+  --pool-id VULTR_NODE_POOL_ID \
+  --plan-id VULTR_PLAN_ID \
+  --target-node-count 2 \
+  --provider-min-node-count 1 \
+  --provider-max-node-count 100 \
+  --output artifacts/vke-profile/cloudguardian-vke-sizing-v1.json
+```
+
+Add `--pool-auto-scaler` only when the live pool reports autoscaling enabled;
+Cloud Guardian will retain the evidence but block the manual resize workflow.
+The exporter accepts only the newest exact 289-sample cohort, derives a
+deterministic fit-proven survivor set, replaces node names with opaque SHA-256
+keys, reconciles scheduler-effective requests, and fails closed when a hard
+scheduling constraint cannot be represented by Cloud Guardian V1. It writes
+one private regular JSON file atomically and never calls Kubernetes or Vultr.
+
+Upload this JSON through the Cloud Guardian UI or CLI. Do not upload or scrape
+the Markdown report. Cloud Guardian independently decodes, canonicalizes,
+hashes, analyzes, rechecks live provider state, and exposes the resulting
+bounded detail through its VKE MCP list/view tools.
+
+## 7. Approval gate and evidence retention
 
 Stop here. Do not turn the report into workload, node, Terraform, or Vultr
 writes. Any Phase B change needs a separately reviewed plan, explicit human

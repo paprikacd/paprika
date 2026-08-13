@@ -48,7 +48,7 @@ func TestRootHelpRequiredFlagsAndReadOnlySurface(t *testing.T) {
 	command.SetArgs([]string{"--help"})
 	require.NoError(t, command.Execute())
 	help := strings.ToLower(stdout.String() + stderr.String())
-	for _, name := range []string{"inventory", "collect", "validate", "report"} {
+	for _, name := range []string{"inventory", "collect", "validate", "report", "export"} {
 		require.Contains(t, help, name)
 	}
 	for _, forbidden := range []string{"mutate", "apply", "patch", "drain", "terraform", "vultr", "delete", "cleanup"} {
@@ -64,6 +64,7 @@ func TestRootHelpRequiredFlagsAndReadOnlySurface(t *testing.T) {
 		{args: []string{"collect"}, missing: "kubeconfig"},
 		{args: []string{"validate"}, missing: "input"},
 		{args: []string{"report"}, missing: "input"},
+		{args: []string{"export"}, missing: "input"},
 	} {
 		stdout.Reset()
 		stderr.Reset()
@@ -228,7 +229,7 @@ func TestRootOIDCExecOptInIsLimitedToInventoryAndCollect(t *testing.T) {
 		require.NotNil(t, subcommand.Flags().Lookup("allow-oidc-exec"))
 		require.NotNil(t, subcommand.Flags().Lookup("oidc-helper"))
 	}
-	for _, name := range []string{"validate", "report"} {
+	for _, name := range []string{"validate", "report", "export"} {
 		subcommand, _, err := command.Find([]string{name})
 		require.NoError(t, err)
 		require.Nil(t, subcommand.Flags().Lookup("allow-oidc-exec"))

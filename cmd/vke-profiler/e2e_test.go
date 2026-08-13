@@ -138,10 +138,34 @@ func TestProfilerE2E(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, golden, second, "report output must be deterministic")
 
+	cloudGuardianInput := filepath.Join(directory, "cloudguardian-source.ndjson")
+	writeCollectSamples(t, cloudGuardianInput, fitProfileSamples(time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)))
+	cloudGuardianOutput := filepath.Join(directory, "cloudguardian-vke-sizing-v1.json")
+	output, err = runProfiler(t.Context(), binary, "export",
+		"--input", cloudGuardianInput, "--policy", policy, "--window", latestCompleteWindow,
+		"--connector-account-key", "acct-vultr", "--cluster-id", "cluster-vultr",
+		"--source-pool", "core", "--pool-id", "pool-vultr", "--plan-id", "vc2-4c-8gb",
+		"--target-node-count", "2", "--provider-min-node-count", "1", "--provider-max-node-count", "100",
+		"--output", cloudGuardianOutput,
+	)
+	allOutput.WriteString(output)
+	require.NoError(t, err, output)
+	cloudGuardianJSON, err := os.ReadFile(cloudGuardianOutput) //nolint:gosec // Test reads its own private output.
+	require.NoError(t, err)
+	var exported cloudGuardianEvidence
+	require.NoError(t, json.Unmarshal(cloudGuardianJSON, &exported))
+	require.Equal(t, cloudGuardianSchema, exported.Schema)
+	require.Equal(t, int64(3), exported.ObservedNodeCount)
+	require.Equal(t, int64(2), exported.TargetNodeCount)
+	require.Len(t, exported.SurvivorNodeKeys, 2)
+	require.Len(t, exported.Workloads, 1)
+	require.Len(t, exported.Nodes, 3)
+	require.NotContains(t, string(cloudGuardianJSON), "core-a")
+
 	output, err = runProfiler(t.Context(), binary, "inventory", "--kubeconfig", kubeconfig, "--context", "operator", "--output", roundtripInventory, "--policy", policy, "--compare-matrix", report)
 	allOutput.WriteString(output)
 	require.NoError(t, err, output)
-	for _, path := range []string{inventory, evidence, report, secondReport, roundtripInventory} {
+	for _, path := range []string{inventory, evidence, report, secondReport, cloudGuardianOutput, roundtripInventory} {
 		info, statErr := os.Stat(path)
 		require.NoError(t, statErr)
 		require.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "%s must remain private", filepath.Base(path))

@@ -93,6 +93,7 @@ func newRootCommand(deps commandDeps, stdout, stderr io.Writer) *cobra.Command {
 		newCollectCommand(deps),
 		newValidateCommand(),
 		newReportCommand(),
+		newExportCommand(),
 	)
 	return command
 }
