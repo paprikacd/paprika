@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import InsightsPage from "./page"
 
 const state = vi.hoisted(() => ({
-  snapshot: { identityKey: "account-a", identityEpoch: 1, idToken: "first", revision: 1 },
+  snapshot: { status: "authenticated", identityKey: "account-a", identityEpoch: 1, idToken: "first", revision: 1 },
   listeners: new Set<() => void>(), mounts: 0,
 }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -16,13 +16,13 @@ vi.mock("@/lib/browser-session", () => ({
 }))
 vi.mock("next/dynamic", async () => {
   const React = await import("react")
-  return { default: () => function Workspace({ initialExample, embed }: { initialExample: boolean; embed?: { widgetId: string; theme?: string } | null }) {
+  return { default: () => function Workspace({ initialExample, embed, cache }: { initialExample: boolean; embed?: { widgetId: string; theme?: string } | null; cache?: { snapshotOwner?: string } }) {
     const [mount] = React.useState(() => ++state.mounts)
-    return <p>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}</p>
+    return <p data-owner={cache?.snapshotOwner ?? ""}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}</p>
   } }
 })
 beforeEach(() => {
-  state.snapshot = { identityKey: "account-a", identityEpoch: 1, idToken: "first", revision: 1 }
+  state.snapshot = { status: "authenticated", identityKey: "account-a", identityEpoch: 1, idToken: "first", revision: 1 }
   state.mounts = 0
   window.history.replaceState(null, "", "/dashboard/insights/?dashboard=service")
 })
@@ -49,6 +49,15 @@ describe("Insights workspace identity boundary", () => {
     window.history.replaceState(null, "", "/dashboard/insights/?dashboard=service")
     render(<InsightsPage />)
     await screen.findByText("Workspace 2 live")
+  })
+  it("names the identity key as snapshot owner whatever the session status, and none without a key", async () => {
+    state.snapshot = { ...state.snapshot, status: "loading" as "authenticated" }
+    const { unmount } = render(<InsightsPage />)
+    expect((await screen.findByText("Workspace 1 live")).getAttribute("data-owner")).toBe("account-a")
+    unmount()
+    state.snapshot = { ...state.snapshot, identityKey: null as unknown as string }
+    render(<InsightsPage />)
+    expect((await screen.findByText("Workspace 2 live")).getAttribute("data-owner")).toBe("")
   })
   it("keeps anonymous example dashboards available", async () => {
     window.history.replaceState(null, "", "/dashboard/insights/?example=1")

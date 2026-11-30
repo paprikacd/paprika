@@ -1047,6 +1047,10 @@ export function parseQueryDiagnostics(value: unknown): QueryDiagnostics | undefi
 
 export interface QueryResult {
   diagnostics?: QueryDiagnostics
+  /** When the server answered, in Unix seconds, from the response's Date header. The series store settles samples by it, so a wrong browser clock cannot settle a sample early. */
+  serverTime?: number
+  /** Set by the series store on a merged answer. `step` is in seconds; `settledUntil` is the newest settled grid sample in Unix milliseconds, absent when none is settled. */
+  grid?: { step: number; settledUntil?: number }
   records?: RecordFrame
   truncated?: boolean
   /** Why the result is truncated. Absent from older backends; see truncation.ts. */

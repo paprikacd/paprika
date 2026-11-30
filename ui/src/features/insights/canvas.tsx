@@ -28,6 +28,7 @@ import { sourceWaitMessage, useSourceStatus } from "./source-status";
 import { capabilitiesOf, getWidgetDefinition, useWidgetDefinitions } from "./widget-registry";
 import { WidgetDrilldownProvider } from "./widget-drilldown";
 import { useWidgetQuery, type QueryRetention, type RetainedQuery } from "./query";
+import type { WidgetSnapshots } from "./snapshot-store";
 import { ChartEntranceContext, type ChartEntranceSlot } from "./chart-entrance";
 import { TooltipQueryProvider } from "./tooltip-query";
 import { ChartCursorProvider } from "./chart-cursor";
@@ -122,16 +123,33 @@ export interface WidgetResultSnapshot {
  * What a canvas keeps for one widget between remounts: the last outcome it showed and whether its draw-in has played.
  * It lives with the canvas, so it ends with the page session and never reaches another user's session.
  */
-interface WidgetMemory { retained?: RetainedQuery; priorRetained?: RetainedQuery; baselineRetained?: RetainedQuery; annotation?: RetainedAnnotationEvents; entered: boolean }
+/** `cold` marks a result restored from a saved snapshot, not settled in this page session. A cold result is dated and kept out of attention until a live result settles. */
+interface WidgetMemory { retained?: RetainedQuery; priorRetained?: RetainedQuery; baselineRetained?: RetainedQuery; annotation?: RetainedAnnotationEvents; entered: boolean; cold?: boolean }
 /** The dashboard's own recorded events, shared with every time-based widget that has no event source of its own. */
 const DashboardEventsContext = createContext<ReturnType<typeof useRecordedEvents> | undefined>(undefined);
 
+/** The saved-result store and the widget a result is saved under. Absent for the canvas's own records, such as the dashboard's events. */
+interface SavedResults { snapshots: WidgetSnapshots; dashboardId: string; widgetId: string }
 /** The query and draw-in records for one widget, backed by that widget's entry in the canvas memory. */
-function memoryFor(memory: Map<string, WidgetMemory>, key: string): { retention: QueryRetention; priorRetention: QueryRetention; baselineRetention: QueryRetention; annotationRetention: AnnotationEventsRetention; entrance: ChartEntranceSlot } {
+function memoryFor(memory: Map<string, WidgetMemory>, key: string, saved?: SavedResults): { retention: QueryRetention; priorRetention: QueryRetention; baselineRetention: QueryRetention; annotationRetention: AnnotationEventsRetention; entrance: ChartEntranceSlot } {
   return {
     retention: {
-      read: () => memory.get(key)?.retained,
-      write: (retained) => { memory.set(key, { ...memory.get(key), retained, entered: memory.get(key)?.entered ?? false }); },
+      // A tile that was not shown in this page reads the result it saved last, so it paints that at once. The restored
+      // record is kept in memory, so later reads do not copy it again.
+      read: () => {
+        const held = memory.get(key)?.retained;
+        if (held || !saved) return held;
+        const record = saved.snapshots.peek(saved.dashboardId, saved.widgetId);
+        if (record) memory.set(key, { ...memory.get(key), retained: record, cold: true, entered: memory.get(key)?.entered ?? false });
+        return record;
+      },
+      write: (retained) => {
+        const previous = memory.get(key);
+        // A settled outcome of this session, or an error, is no longer a saved result. A rewrite of the same result keeps its state.
+        const cold = retained.request || !retained.result ? false : previous?.cold;
+        memory.set(key, { ...previous, retained, cold, entered: previous?.entered ?? false });
+        saved?.snapshots.offer(saved.dashboardId, saved.widgetId, retained);
+      },
     },
     priorRetention: {
       read: () => memory.get(key)?.priorRetained,
@@ -334,6 +352,8 @@ const Tile = memo(function Tile({
   duplicateBlocked,
   memory,
   memoryKey,
+  snapshots,
+  dashboardId,
   selectionScope,
 }: {
   widget: Widget;
@@ -370,6 +390,10 @@ const Tile = memo(function Tile({
   duplicateBlocked?: string;
   memory: Map<string, WidgetMemory>;
   memoryKey: string;
+  /** Saved results of this principal. A tile reads its last result from here until its own query answers. */
+  snapshots?: WidgetSnapshots;
+  /** The dashboard the tile belongs to; its saved result is keyed by dashboard and widget. */
+  dashboardId: string;
   /** The variable values a selection is compared against, so a mark can show that it is the applied filter. */
   selectionScope?: SelectionScope;
 }) {
@@ -403,7 +427,7 @@ const Tile = memo(function Tile({
   // A prefetching tile queries once, before it is in view. Once it has an answer it waits for the viewport again.
   const [prefetchedOnce, setPrefetchedOnce] = useState(false);
   const prefetching = prefetch && !engaged && !prefetchedOnce;
-  const memoryOf = useMemo(() => memoryFor(memory, memoryKey), [memory, memoryKey]);
+  const memoryOf = useMemo(() => memoryFor(memory, memoryKey, snapshots ? { snapshots, dashboardId, widgetId: widget.id } : undefined), [memory, memoryKey, snapshots, dashboardId, widget.id]);
   // A tile whose source is not in the loaded list waits while the list is pending or
   // unavailable. A loaded source queries even when the shared catalog failed, so local
   // tiles keep working beside the banner.
@@ -412,7 +436,7 @@ const Tile = memo(function Tile({
   const awaitingSources = waitingOn !== null;
   // A shared tile stays busy while the shared catalog reloads, even though it still queries.
   const busyOnSources = waitingOn === "pending" || (sourceStatus === "pending" && provider?.source === "observability");
-  const { data, loading, error, errorCode, refresh, settled } = useWidgetQuery(widget, {
+  const { data, loading, error, errorCode, refresh, settled, stale, asOf, shownEnd } = useWidgetQuery(widget, {
     fetcher,
     start,
     end,
@@ -420,8 +444,14 @@ const Tile = memo(function Tile({
     enabled: active && (engaged || prefetching) && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider),
     debounceMs: editing && selected ? 350 : 0,
     retention: memoryOf.retention,
+    priority: prefetching ? "background" : "interactive",
   });
   if (prefetching && settled && !prefetchedOnce) setPrefetchedOnce(true);
+  // A result restored from a snapshot is dated and kept out of attention until a live result settles, whatever its age. A tile
+  // reloading its own result keeps its verdict and is dated only once it is older than the stale limit.
+  const cold = memory.get(memoryKey)?.cold === true;
+  const restored = cold && asOf !== undefined;
+  const dated = stale || restored;
   // A paused, never-queried tile has no result yet; it is not an empty query
   // response. Keep that distinction through the observer-to-effect handoff.
   const canQuery = !!widget.queryRef || (!!provider && !!widget.providerId && !!widget.query.trim());
@@ -457,7 +487,7 @@ const Tile = memo(function Tile({
   }, [fetcher, widget.providerId, widget.query, widget.queryRef, provider?.minStepSeconds, plannedStep]);
   // A provider that ignores its step would return the same samples for a finer window, so only one that publishes its minimum step can refine a zoom.
   const refinable = provider?.minStepSeconds !== undefined;
-  const windowActions = useMemo(() => ({ apply: editing ? undefined : onTimeRange, previous, refine: refinable ? refine : undefined, minStepSeconds: provider?.minStepSeconds, rangeEnd: end * 1000 }), [editing, onTimeRange, previous, refine, refinable, provider?.minStepSeconds, end]);
+  const windowActions = useMemo(() => ({ apply: editing ? undefined : onTimeRange, previous, refine: refinable ? refine : undefined, minStepSeconds: provider?.minStepSeconds, rangeEnd: (dated && shownEnd !== undefined ? shownEnd : end) * 1000 }), [editing, onTimeRange, previous, refine, refinable, provider?.minStepSeconds, end, dated, shownEnd]);
   const compare = widget.type === "stat" ? widget.options?.compare : undefined;
   const baseline = widget.type === "timeseries" ? widget.options?.baseline : undefined;
   const connectionKey = queryConnectionKey(widget, { start, end });
@@ -521,13 +551,16 @@ const Tile = memo(function Tile({
   const completedAt = retained?.request?.settledAt;
   const resultRangeEnd = settledRequestEnd(retained?.request?.key) ?? end;
   const attention = useMemo(
-    () => widgetAttention(widget, { result: savedQueryLoading ? undefined : data, failure: sourceFailure, rangeEnd: resultRangeEnd * 1000 }),
-    [widget, savedQueryLoading, data, sourceFailure, resultRangeEnd],
+    // A result restored from a saved snapshot gives attention nothing until a live result settles; a result this session settled keeps its verdict.
+    () => widgetAttention(widget, { result: savedQueryLoading || restored ? undefined : data, failure: sourceFailure, rangeEnd: resultRangeEnd * 1000 }),
+    [widget, savedQueryLoading, restored, data, sourceFailure, resultRangeEnd],
   );
   // The strip counts the same facts query_dashboard does. An unmounted tile keeps its last facts, released not dropped.
+  // The verdict a tile's renderers read. A reading restored from a snapshot is marked, so in-tile breach words wait for a live result.
+  const verdict = useMemo(() => (restored ? { ...attention, restored: true } : attention), [attention, restored]);
   const attentionPublisher = useAttentionPublisher();
   const facts = attention.facts;
-  const sampleAt = widget.type === "stat" ? displayedSampleAt(savedQueryLoading ? undefined : data) : undefined;
+  const sampleAt = widget.type === "stat" && !restored ? displayedSampleAt(savedQueryLoading ? undefined : data) : undefined;
   useEffect(() => {
     attentionPublisher.publish({ widgetId: widget.id, title: widget.title, facts, completedAt, sampleAt });
   }, [attentionPublisher, widget.id, widget.title, facts, completedAt, sampleAt]);
@@ -542,6 +575,9 @@ const Tile = memo(function Tile({
   const links = widget.drilldowns ?? [];
   const timeZone = useDashboardTimeZone();
   const sampleTimeFormat = useMemo(() => new Intl.DateTimeFormat("en", { ...fullDateTimeOptions, timeZone }), [timeZone]);
+  // The "as of" label reads a 24-hour clock in the dashboard's zone; the full time is in its title.
+  const staleClock = useMemo(() => new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }), [timeZone]);
+  const staleSentence = asOf !== undefined ? `Showing data from ${sampleTimeFormat.format(new Date(asOf))}. Loading the latest.` : "";
   const needsContext = links.some((link) =>
     linkBindings(link).some((binding) => binding.source !== "constant"),
   );
@@ -725,12 +761,15 @@ const Tile = memo(function Tile({
       data-sparkline-placement={widget.type === "stat" ? widget.options?.sparklinePlacement : undefined}
       data-stat-icon={StatIcon ? "true" : undefined}
       data-attention={attention.state}
+      data-stale={dated || undefined}
       data-shared-sample={sharesSample || undefined}
       data-compact-stat={widget.type === "stat" && widget.layout.h === 1 ? "true" : undefined}
       aria-label={widget.title}
       style={
         {
           background: widget.options?.background,
+          // The label's fade blends into whatever surface the tile paints, including a custom background.
+          "--tile-surface": widget.options?.background,
           color: textColor,
           "--widget-text": textColor,
           "--stat-icon-color": widget.color,
@@ -758,6 +797,8 @@ const Tile = memo(function Tile({
               <span style={{ color: textColor }}>{widget.description}</span>
             </details>
           ) : <p style={{ color: textColor }}>{widget.description}</p>)}
+          {/* Out of flow: the label overlays the end of the title's first line and takes no height or width from the header. */}
+          {dated && asOf !== undefined && <time className={styles.staleMark} dateTime={new Date(asOf).toISOString()} title={staleSentence} aria-label={staleSentence}>as of {staleClock.format(new Date(asOf))}</time>}
         </div>
         {showSeriesPicker && (
           <SeriesLinkPicker
@@ -835,7 +876,7 @@ const Tile = memo(function Tile({
       {/* A tile waiting on its source is busy even when it still shows an earlier result. */}
       <div className={styles.visualization} aria-busy={busyOnSources || undefined} data-widget-state={waitingOn ? (waitingOn === "pending" ? "waiting-for-sources" : "source-unavailable") : undefined}>
         {active && (
-          <AnnotationEventsProvider state={annotationState}><DashboardWindowProvider value={windowActions}><TraceFetcherProvider fetchTrace={fetchTrace}><WidgetDrilldownProvider open={onDrilldown}><ChartEntranceContext.Provider value={memoryOf.entrance}><WidgetAttentionContext.Provider value={attention}>{compare ? (
+          <AnnotationEventsProvider state={annotationState}><DashboardWindowProvider value={windowActions}><TraceFetcherProvider fetchTrace={fetchTrace}><WidgetDrilldownProvider open={onDrilldown}><ChartEntranceContext.Provider value={memoryOf.entrance}><WidgetAttentionContext.Provider value={verdict}>{compare ? (
             <StatComparisonScope
               widget={widget}
               compare={compare}
@@ -846,7 +887,7 @@ const Tile = memo(function Tile({
               enabled={active && engaged && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider) && !error}
               debounceMs={editing && selected ? 350 : 0}
               retention={memoryOf.priorRetention}
-              primary={savedQueryLoading || error ? undefined : data}
+              primary={savedQueryLoading || error || dated ? undefined : data}
               primarySettled={!!settled}
             >
               {visualization}
@@ -862,7 +903,7 @@ const Tile = memo(function Tile({
               enabled={active && engaged && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider) && !error}
               debounceMs={editing && selected ? 350 : 0}
               retention={memoryOf.baselineRetention}
-              primary={savedQueryLoading || error ? undefined : data}
+              primary={savedQueryLoading || error || dated ? undefined : data}
             >
               {visualization}
             </BaselineScope>
@@ -931,6 +972,7 @@ export function DashboardCanvas({
   focus,
   variables,
   sidePanelOpen = false,
+  snapshots,
 }: {
   dashboard: Dashboard;
   active?: boolean;
@@ -963,6 +1005,8 @@ export function DashboardCanvas({
   variables?: VariableValues;
   /** A builder side panel beside the canvas narrows it, so its width is not the dashboard grid's. */
   sidePanelOpen?: boolean;
+  /** Saved results of this principal. A tile paints its last result from here while its live result loads. Absent without IndexedDB or when switched off. */
+  snapshots?: WidgetSnapshots;
 }) {
   // Keyed on the id and variables, not the dashboard object: a layout edit must not re-render every tile.
   const selectionScope = useMemo<SelectionScope>(
@@ -976,8 +1020,23 @@ export function DashboardCanvas({
   useEffect(() => {
     // Forget widgets that were removed from this dashboard. Other dashboards keep theirs for a return visit.
     const live = new Set([...dashboard.widgets.map((widget) => `${dashboard.id}:${widget.id}`), `${dashboard.id}:dashboard-events`]);
-    for (const key of memory.keys()) if (key.startsWith(`${dashboard.id}:`) && !live.has(key)) memory.delete(key);
-  }, [dashboard.id, dashboard.widgets, memory]);
+    for (const key of memory.keys()) if (key.startsWith(`${dashboard.id}:`) && !live.has(key)) {
+      memory.delete(key);
+      snapshots?.forget(dashboard.id, key.slice(dashboard.id.length + 1));
+    }
+  }, [dashboard.id, dashboard.widgets, memory, snapshots]);
+  // A page that is hidden or closed writes its pending results now, since a throttled write would otherwise wait for a later settle.
+  useEffect(() => {
+    if (!snapshots) return;
+    const flush = () => snapshots.flush();
+    const flushWhenHidden = () => { if (document.hidden) snapshots.flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+    };
+  }, [snapshots]);
   const { width, containerRef, mounted } = useContainerWidth({
     initialWidth: 1100,
   });
@@ -1166,6 +1225,8 @@ export function DashboardCanvas({
                   duplicateBlocked={duplicateBlocked}
                   memory={memory}
                   memoryKey={`${dashboard.id}:${widget.id}`}
+                  snapshots={snapshots}
+                  dashboardId={dashboard.id}
                   selectionScope={selectionScope}
                 />
               </div>

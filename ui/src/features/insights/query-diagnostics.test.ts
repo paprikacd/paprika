@@ -190,6 +190,13 @@ describe("scheduler execution receipts", () => {
     expect(single.diagnostics!.getSnapshot()).toHaveLength(1);
   });
 
+  it("forwards the series cache's stats through the resolved-query wrapper", () => {
+    const stats = { identities: 2, samples: 576, bytes: 27_648, mismatches: 0, unmergeable: 1 };
+    const scheduler = Object.assign(createQueryScheduler(vi.fn().mockResolvedValue(result)), { cacheStats: () => stats });
+    expect(createResolvedQueryFetcher(scheduler, value => value).cacheStats?.()).toBe(stats);
+    expect(createResolvedQueryFetcher(createQueryScheduler(vi.fn()), value => value).cacheStats).toBeUndefined();
+  });
+
   it("offers stable passive snapshots and shares them through the resolved-query wrapper", async () => {
     const fetcher = vi.fn().mockResolvedValue(result);
     const scheduler = createQueryScheduler(fetcher);

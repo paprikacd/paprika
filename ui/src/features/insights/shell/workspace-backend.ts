@@ -1,5 +1,7 @@
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { InsightsClient } from "../client"
+import { idbSnapshotBackend } from "../snapshot-idb"
+import { createWidgetSnapshots, type WidgetSnapshots } from "../snapshot-store"
 import type { Dashboard } from "../schema"
 import { createExampleDashboardImportClient, saveExampleWorkspace, writeExampleWorkspace } from "../example-storage"
 import { createExampleSavedQueryClient } from "../saved-query-storage"
@@ -47,6 +49,10 @@ export interface WorkspaceBackend {
   /** Whether the workspace keeps revision history. Sample data keeps none; an older host serves no listing. */
   readonly revisions: boolean
 
+  /** Whether dashboard queries go through the series store. False for sample data and when the host or the URL turns it off. */
+  readonly seriesStore: boolean
+  /** Saved widget results for this principal. Undefined for sample data, when switched off, without a principal, or without IndexedDB. */
+  readonly snapshots: WidgetSnapshots | undefined
   /** Example flags passed to views and links. */
   readonly example: boolean
   readonly copy: {
@@ -63,10 +69,20 @@ export interface WorkspaceBackend {
   }
 }
 
-export function liveBackend(client: InsightsClient): WorkspaceBackend {
+/** Client-side caching switches the host passes to the app. Both default to true. */
+export interface InsightsCacheOptions {
+  seriesStore?: boolean
+  snapshots?: boolean
+  /** Who saved snapshots belong to: the signed-in identity, stable across token renewals and reloads. Without it nothing is saved. */
+  snapshotOwner?: string
+}
+
+export function liveBackend(client: InsightsClient, cache?: { seriesStore?: boolean; snapshotStore?: WidgetSnapshots }): WorkspaceBackend {
   return {
     kind: "live",
     client,
+    seriesStore: cache?.seriesStore !== false,
+    snapshots: cache?.snapshotStore,
     scheduledQuery: (refreshedAt) => (request, signal) => client.query(request, signal, { replayCapacity: false, refresh: Date.now() - refreshedAt < MANUAL_REFRESH_BYPASS_MS }),
     variableScope: (principal) => variableValueScope(false, principal),
     assertSelector: () => {},
@@ -123,6 +139,8 @@ export function exampleBackend(client: InsightsClient, runtime: RepositoryWorksp
       return undefined
     },
     revisions: false,
+    seriesStore: false,
+    snapshots: undefined,
     example: true,
     copy: {
       saved: "Example saved in this browser.",
@@ -134,11 +152,32 @@ export function exampleBackend(client: InsightsClient, runtime: RepositoryWorksp
   }
 }
 
-/** The workspace's backend, rebuilt only when the client or the example runtime changes. */
-export function useWorkspaceBackend(client: InsightsClient, activeExample: RepositoryWorkspace | null) {
+/** The workspace's backend, rebuilt only when the client, the example runtime or the cache switches change. */
+export function useWorkspaceBackend(client: InsightsClient, activeExample: RepositoryWorkspace | null, cache: InsightsCacheOptions | undefined) {
+  // The URL switch is read once, when the workspace mounts. The app rewrites the address, so a later read would
+  // see the switch disappear and rebuild the backend mid-session.
+  const [urlOff] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("insightsCache") === "off")
+  const seriesStore = cache?.seriesStore
+  // One store per mounted workspace, so the live backend keeps its identity: a new store would rebuild the scheduler.
+  // It is returned as well as riding on the backend, because the backend's snapshots are undefined for an example.
+  const owner = cache?.snapshotOwner
+  const [snapshotStore] = useState<WidgetSnapshots | undefined>(() => {
+    if (urlOff || cache?.snapshots === false || !owner) return undefined
+    const backend = idbSnapshotBackend()
+    return backend ? createWidgetSnapshots({ backend, principal: owner }) : undefined
+  })
+  // StrictMode runs this cleanup and then the setup again on a store still in use. The setup cancels the deferred
+  // dispose, so only a real unmount drops the records.
+  const disposeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => {
+    clearTimeout(disposeTimer.current)
+    if (!snapshotStore) return
+    // A real unmount flushes what is pending, then drops the records.
+    return () => { disposeTimer.current = setTimeout(() => { snapshotStore.flush(); snapshotStore.dispose() }, 0) }
+  }, [snapshotStore])
   const backend = useMemo(
-    () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client),
-    [client, activeExample],
+    () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client, { seriesStore: !urlOff && seriesStore !== false, snapshotStore }),
+    [client, activeExample, urlOff, seriesStore, snapshotStore],
   )
-  return [backend] as const
+  return [backend, snapshotStore] as const
 }

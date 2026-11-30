@@ -1,8 +1,9 @@
-import { useMemo } from "react"
+import { useLayoutEffect, useMemo, useRef } from "react"
 import { type QueryRequest } from "../schema"
 import { assertProviderQueryTemplate } from "../provider-query-template"
 import { resolveSavedQueryReference } from "../saved-queries"
-import { createQueryScheduler, createResolvedQueryFetcher } from "../query"
+import { createQueryScheduler, createResolvedQueryFetcher, type QueryFetcher } from "../query"
+import { createSeriesStore, providerEligibility } from "../series-store"
 import { alignedDashboardEnd, dashboardRange } from "../time-range"
 import { sourceWaitMessage } from "../source-status"
 import { sourceQueryStep, type VariableValueLoaders } from "../variable-options"
@@ -24,17 +25,27 @@ export function useDashboardData(
   variableValues: AfterWorkspaceBoot["variableValues"],
   viewDashboard: AfterWorkspaceBoot["viewDashboard"],
 ) {
-  const scheduledFetcher = useMemo(() => {
+  // The store reads the current providers through this ref, so a provider load does not rebuild the store and drop its samples.
+  const providersRef = useRef(providers)
+  useLayoutEffect(() => { providersRef.current = providers }, [providers])
+  const { scheduledFetcher, sharedFetcher } = useMemo(() => {
     // A refresh or provider edit invalidates cached fixed-range observations too.
     void queryRevision
     // The scheduler owns the capacity backoff, so its slot is free while a refused query waits.
-    return createQueryScheduler(backend.scheduledQuery(refreshedAt))
+    const scheduler = createQueryScheduler(backend.scheduledQuery(refreshedAt))
+    // A refresh builds a new store with the scheduler, so a manual refresh empties it.
+    const sharedFetcher: QueryFetcher = backend.seriesStore
+      // The ref is read when the store checks a request, which happens after render, never during it.
+      // eslint-disable-next-line react-hooks/refs
+      ? createSeriesStore(scheduler, { eligible: providerEligibility(() => providersRef.current) })
+      : scheduler
+    return { scheduledFetcher: scheduler, sharedFetcher }
   }, [backend, queryRevision, refreshedAt])
   // Resolve each authoring scope once, before sharing the bounded scheduler.
   // Tooltip label values may themselves contain {{text}}; never interpolate
   // those resolved query literals again as dashboard variables.
   // A saved query whose source is loaded runs even when the shared catalog failed.
-  const fetcher = useMemo(() => createResolvedQueryFetcher(scheduledFetcher, (request: QueryRequest) => {
+  const fetcher = useMemo(() => createResolvedQueryFetcher(sharedFetcher, (request: QueryRequest) => {
     const { queryRef, ...resolved } = request
     if (queryRef) {
       if (queriesLoading) throw new Error("Loading the saved-query library…")
@@ -52,7 +63,7 @@ export function useDashboardData(
     }
     assertProviderQueryTemplate(providers.find(provider => provider.id === request.providerId)?.type, request.query)
     return { ...resolved, query: interpolateQuery(request.query, variableValues) }
-  }), [scheduledFetcher, variableValues, savedQueries, queriesLoading, queriesError, providers, sourceContext])
+  }), [sharedFetcher, variableValues, savedQueries, queriesLoading, queriesError, providers, sourceContext])
   // The view reads its window to the shared grain, so viewers and query_dashboard ask for the same window.
   const alignedEnd = alignedDashboardEnd(viewDashboard, end)
   const range = dashboardRange(viewDashboard, alignedEnd)

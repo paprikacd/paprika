@@ -14,6 +14,7 @@ export function renderWorkspaceNotices(
   dashboard: Shell["dashboard"],
   dashboards: Shell["dashboards"],
   error: Shell["error"],
+  fetcher: Shell["fetcher"],
   importingBundle: Shell["importingBundle"],
   inspectingQueries: Shell["inspectingQueries"],
   linkNotice: Shell["linkNotice"],
@@ -39,7 +40,7 @@ export function renderWorkspaceNotices(
 ) {
   return (
     <>
-      {inspectingQueries && <Suspense fallback={<p role="status" className={styles.loading}>Loading query inspector…</p>}><QueryInspector store={scheduledFetcher.diagnostics} synthetic={backend.example} onClose={() => setInspectingQueries(false)} /></Suspense>}
+      {inspectingQueries && <Suspense fallback={<p role="status" className={styles.loading}>Loading query inspector…</p>}><QueryInspector store={scheduledFetcher.diagnostics} cacheStats={fetcher.cacheStats} synthetic={backend.example} onClose={() => setInspectingQueries(false)} /></Suspense>}
       {returnTo ? (
         <div className={styles.viewContext}>
           <GammaButton size="sm" variant="quiet" onClick={async () => {

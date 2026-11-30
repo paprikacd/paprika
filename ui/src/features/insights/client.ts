@@ -713,14 +713,15 @@ export function createInsightsClient(
     },
     query: async (body, signal, options) => {
       if (body.queryRef) throw new Error("Resolve the saved query through the Insights workspace before executing it.")
-      const result = await readJSON<QueryResult>(
-        await request("/query", {
-          method: "POST",
-          body: JSON.stringify(body),
-          headers: options?.refresh ? { "X-Insights-Diagnostics": "1", "X-Insights-Cache": "refresh" } : { "X-Insights-Diagnostics": "1" },
-          signal,
-        }, undefined, false, false, options?.replayCapacity ?? true)
-      )
+      const response = await request("/query", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: options?.refresh ? { "X-Insights-Diagnostics": "1", "X-Insights-Cache": "refresh" } : { "X-Insights-Diagnostics": "1" },
+        signal,
+      }, undefined, false, false, options?.replayCapacity ?? true)
+      const result = await readJSON<QueryResult>(response)
+      const dateHeader = response.headers.get("Date")
+      const answeredAt = dateHeader ? Date.parse(dateHeader) : Number.NaN
       const diagnostics = parseQueryDiagnostics(result.diagnostics)
       if (body.kind === "records") {
         const records = parseRecordFrame(result.records)
@@ -736,7 +737,8 @@ export function createInsightsClient(
       // older or custom backend adds unrecognized endpoint/credential fields.
       const data = { ...result }
       delete data.diagnostics
-      return diagnostics ? { ...data, diagnostics } : data
+      const served = Number.isFinite(answeredAt) ? { serverTime: answeredAt / 1000 } : {}
+      return diagnostics ? { ...data, ...served, diagnostics } : { ...data, ...served }
     },
   }
 }

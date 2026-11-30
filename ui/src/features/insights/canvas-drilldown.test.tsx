@@ -707,6 +707,22 @@ it("adapts custom-dark widget headings and descriptions while retaining explicit
 });
 
 
+it("keeps the compact record's Details beside its heading, as a sibling in the title block", () => {
+  const risk: Widget = {
+    ...widget, type: "plugin", pluginId: "record-table", dataKind: "records",
+    title: "Risk by source · snapshot", description: "Seed-time source risk snapshot. Trends show up to the latest 240 observations in the selected range.",
+    config: { cellStyles: [
+      { column: "trend", display: "sparkline" },
+      { column: "risk", display: "bar-segments", min: 0, max: 100 },
+      { column: "status", display: "status-badge" },
+    ] },
+  };
+  render(<Canvas current={risk} referenceCompact />);
+  const heading = screen.getByRole("heading", { name: "Risk by source · snapshot" });
+  const details = screen.getByText("Details").closest("details")!;
+  expect(heading.parentElement).toBe(details.parentElement);
+});
+
 it("keeps risk provenance in reachable details only in the compact reference view", () => {
   const risk: Widget = {
     ...widget, type: "plugin", pluginId: "record-table", dataKind: "records",

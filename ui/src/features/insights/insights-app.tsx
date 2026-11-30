@@ -58,7 +58,7 @@ import "./dashboard-view"
 import { ShortcutList } from "./shell/lazy-panels"
 import { NO_VARIABLES } from "./shell/constants"
 import { useWorkspace } from "./shell/use-workspace"
-import { useWorkspaceBackend } from "./shell/workspace-backend"
+import { useWorkspaceBackend, type InsightsCacheOptions } from "./shell/workspace-backend"
 import { useSavedQueryLibrary } from "./shell/use-saved-query-library"
 import { useDashboardSession } from "./shell/use-dashboard-session"
 import { useShellLayout } from "./shell/use-shell-layout"
@@ -95,6 +95,8 @@ export interface InsightsAppProps {
   onOpenApplication?: (ref: { namespace: string; name: string }) => void
   /** Embed mode: one widget of the linked dashboard, read-only, with none of the workspace around it. */
   embed?: EmbedRequest | null
+  /** Client-side caching. Both default to true. The URL parameter insightsCache=off turns both off. */
+  cache?: InsightsCacheOptions
 }
 
 
@@ -110,6 +112,7 @@ function InsightsWorkspace({
   initialExample = false,
   onBack,
   onOpenApplication,
+  cache,
 }: Omit<InsightsAppProps, "embed">) {
   const [
     activeExample,
@@ -150,9 +153,11 @@ function InsightsWorkspace({
   ] = useWorkspace()
   const [
     backend,
+    snapshotStore,
   ] = useWorkspaceBackend(
     client,
     activeExample,
+    cache,
   )
   const [
     dashboards,
@@ -430,6 +435,7 @@ function InsightsWorkspace({
     setWorkspace,
     setWorkspaceFailed,
     showView,
+    snapshotStore,
     sourceNoticeRef,
     sourceRequest,
     sources,
@@ -656,7 +662,7 @@ function InsightsWorkspace({
         <section ref={workspaceRegion} tabIndex={-1} hidden={exploring} aria-label="Dashboard workspace">
         {renderDashboardHeader(actionsRegion, applePlatform, busy, changeViewRefresh, compactShell, dashboard, editing, endGroup, enterEdit, focusTitleOnEdit, historyAvailable, importingBundle, invalidWidgetSaveHintId, isMobile, openBuilderPanel, panel, phoneShell, save, saveButton, setInspectingQueries, setShortcutsOpen, titleField, update, viewDashboard, widgetDraftValid)}
         {renderDashboardToolbar(advanceEnd, applePlatform, applyDashboardVariables, canRedo, canUndo, canvasMode, changeViewRange, changeViewRefresh, compactShell, dashboard, declareVariable, dense, editing, importingBundle, inspectingQueries, invalidWidgetSaveHintId, openBuilderPanel, panel, phoneShell, range, redo, resetViewRange, setDense, setInspectingQueries, setLibraryRevision, setQueryRevision, setRefreshedAt, setViewAsDefault, undo, variableLoaders, variableValues, viewDashboard, viewDiffers, widgetDraftValid)}
-        {renderWorkspaceNotices(backend, bannerRetry, busy, client, dashboard, dashboards, error, importingBundle, inspectingQueries, linkNotice, message, messageAction, openDashboard, reloadRemoteDashboard, remoteDashboard, retrySources, returnTo, saveFindings, scheduledFetcher, selectWidget, setError, setInspectingQueries, setLinkNotice, setMessage, setMessageAction, setReturnTo, sourceNoticeRef, sources, syncError)}
+        {renderWorkspaceNotices(backend, bannerRetry, busy, client, dashboard, dashboards, error, fetcher, importingBundle, inspectingQueries, linkNotice, message, messageAction, openDashboard, reloadRemoteDashboard, remoteDashboard, retrySources, returnTo, saveFindings, scheduledFetcher, selectWidget, setError, setInspectingQueries, setLinkNotice, setMessage, setMessageAction, setReturnTo, sourceNoticeRef, sources, syncError)}
         <div className={styles.workArea}>
           {renderCanvasArea(alignedEnd, autoTick, backend, builderClient, builderPanel, busy, canvasMode, client, close, compactShell, currentWidget, dashboard, dashboards, dense, dirty, drilldown, duplicateTile, editing, editingWidget, enterEdit, exitEdit, exploring, fetcher, finePointer, focusedWidget, importingBundle, latestDocument, layoutUpdate, leaveWidget, markEditorMounted, noticeWithUndo, openBuilderPanel, panel, phoneViewport, previewWidget, providers, queryFieldSnapshot, queryResultSnapshot, range, registerChartCommands, removeTile, save, saveDocument, saveLatest, scheduledFetcher, selectDashboardContext, selectDashboardTime, selectWidget, selected, setCanvasMode, setError, setMessage, setMessageAction, setQueryFieldSnapshot, setQueryResultSnapshot, setShortcutsOpen, setWidgetDraftDirty, setWidgetDraftValid, setWidgetPreview, update, variableValues, viewDashboard, widgetDraftDirty, widgetDraftValid, widgetOpener)}
           {panel && panel !== "widget" && (

@@ -562,6 +562,28 @@
 .tile[data-attention="critical"].selectedTile {
   box-shadow: inset 3px 0 0 var(--attention-mark, var(--gamma-accent)), var(--gamma-focus-ring);
 }
+/* A saved result on screen before its live answer: the visualization is dimmed, and the title shows its age. */
+.tile .visualization { transition: opacity var(--gamma-duration-base) var(--gamma-ease-standard); }
+.tile[data-stale] .visualization { opacity: 0.6; }
+/* The "as of" label overlays the end of the title's first line. It is out of flow, so it takes no width or height from the
+   header: the title keeps its own clamp, and the label fades into the tile's surface (--tile-surface, or the tile background). */
+.tileTitle { position: relative; }
+.staleMark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding-left: 12px;
+  background: linear-gradient(to right, transparent, var(--tile-surface, var(--gamma-bg)) 10px);
+  color: var(--gamma-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .tileHeader {
   display: flex;
   align-items: flex-start;

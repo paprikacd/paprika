@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { renderHook } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InsightsClient } from "../client"
 import { newDashboard } from "../schema"
 import { documentFingerprint } from "../fingerprint"
 import { EXAMPLE_STORAGE_KEY, writeExampleWorkspace } from "../example-storage"
 import type { RepositoryWorkspace } from "./lazy-panels"
-import { exampleBackend, liveBackend } from "./workspace-backend"
+import { exampleBackend, liveBackend, useWorkspaceBackend } from "./workspace-backend"
 
 function stubClient(overrides: Partial<InsightsClient> = {}): InsightsClient {
   return {
@@ -119,6 +120,72 @@ describe("WorkspaceBackend", () => {
       expect(liveBackend(stubClient()).revisions).toBe(false)
       expect(liveBackend(stubClient({ listRevisions: vi.fn() } as Partial<InsightsClient>)).revisions).toBe(true)
       expect(exampleBackend(stubClient({ listRevisions: vi.fn() } as Partial<InsightsClient>), stubRuntime(), localStorage).revisions).toBe(false)
+    })
+  })
+
+  describe("series store switches", () => {
+    afterEach(() => window.history.replaceState({}, "", "/"))
+
+    it("turns the series store off for sample data, for the host option and for the URL switch", () => {
+      const client = stubClient()
+      expect(liveBackend(client).seriesStore).toBe(true)
+      expect(liveBackend(client, { seriesStore: false }).seriesStore).toBe(false)
+      expect(exampleBackend(client, stubRuntime(), undefined).seriesStore).toBe(false)
+      expect(renderHook(() => useWorkspaceBackend(client, null, undefined)).result.current[0].seriesStore).toBe(true)
+      expect(renderHook(() => useWorkspaceBackend(client, null, { seriesStore: false })).result.current[0].seriesStore).toBe(false)
+      window.history.replaceState({}, "", "/?insightsCache=off")
+      expect(renderHook(() => useWorkspaceBackend(client, null, undefined)).result.current[0].seriesStore).toBe(false)
+    })
+
+    it("keeps the switch the page opened with, even when the address later loses it", () => {
+      const client = stubClient()
+      window.history.replaceState({}, "", "/?insightsCache=off")
+      const { result, rerender } = renderHook(() => useWorkspaceBackend(client, null, undefined))
+      const first = result.current[0]
+      expect(first.seriesStore).toBe(false)
+      window.history.replaceState({}, "", "/")
+      rerender()
+      expect(result.current[0]).toBe(first)
+      expect(result.current[0].seriesStore).toBe(false)
+    })
+  })
+
+  describe("snapshots", () => {
+    afterEach(() => { vi.unstubAllGlobals(); window.history.replaceState({}, "", "/") })
+
+    it("keeps one store per mounted workspace, and none without an owner, a host switch or the URL switch", () => {
+      vi.stubGlobal("indexedDB", {})
+      const client = stubClient()
+      const { result, rerender } = renderHook(() => useWorkspaceBackend(client, null, { snapshotOwner: "ada" }))
+      const [first, store] = result.current
+      expect(store).toBeDefined()
+      expect(first.snapshots).toBe(store)
+      rerender()
+      expect(result.current[0]).toBe(first)
+      expect(result.current[1]).toBe(store)
+      expect(renderHook(() => useWorkspaceBackend(client, null, { snapshotOwner: "ada", snapshots: false })).result.current[1]).toBeUndefined()
+      expect(renderHook(() => useWorkspaceBackend(client, null, undefined)).result.current[1]).toBeUndefined()
+      expect(renderHook(() => useWorkspaceBackend(client, null, { snapshotOwner: "" })).result.current[0].snapshots).toBeUndefined()
+      window.history.replaceState({}, "", "/?insightsCache=off")
+      expect(renderHook(() => useWorkspaceBackend(client, null, { snapshotOwner: "ada" })).result.current[1]).toBeUndefined()
+    })
+
+    it("has none without IndexedDB", () => {
+      vi.stubGlobal("indexedDB", undefined)
+      expect(renderHook(() => useWorkspaceBackend(stubClient(), null, { snapshotOwner: "ada" })).result.current[1]).toBeUndefined()
+    })
+
+    it("keeps the same store when an example replaces the live backend, and the example has none", () => {
+      vi.stubGlobal("indexedDB", {})
+      const client = stubClient()
+      const { result, rerender } = renderHook(({ example }) => useWorkspaceBackend(client, example, { snapshotOwner: "ada" }), { initialProps: { example: null as RepositoryWorkspace | null } })
+      const store = result.current[1]
+      expect(store).toBeDefined()
+      expect(result.current[0].snapshots).toBe(store)
+      rerender({ example: stubRuntime() })
+      expect(result.current[0].kind).toBe("example")
+      expect(result.current[1]).toBe(store)
+      expect(result.current[0].snapshots).toBeUndefined()
     })
   })
 

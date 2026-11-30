@@ -1575,6 +1575,18 @@
       ],
       "server": "export",
       "timeoutSeconds": 1800
+    },
+    {
+      "file": "e2e/insights-series-cache.e2e.mjs",
+      "tags": [
+        "full"
+      ],
+      "needs": [
+        "go",
+        "ui"
+      ],
+      "server": "dev",
+      "timeoutSeconds": 600
     }
   ]
 }

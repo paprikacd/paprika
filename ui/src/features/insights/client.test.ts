@@ -508,6 +508,16 @@ describe("Insights HTTP client", () => {
     expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual(query)
   })
 
+  it("reads the server's time from the Date header of a query answer", async () => {
+    const q = { providerId: "prometheus", query: "up", kind: "metrics" as const, start: 1000, end: 1100, step: 10 }
+    mockFetch(response({ series: [] }, 200, { Date: "Mon, 30 Nov 2026 14:00:00 GMT" }))
+    expect((await createInsightsClient().query(q, new AbortController().signal)).serverTime).toBe(Date.UTC(2026, 10, 30, 14) / 1000)
+    mockFetch(response({ series: [] }))
+    expect(await createInsightsClient().query(q, new AbortController().signal)).not.toHaveProperty("serverTime")
+    mockFetch(response({ series: [] }, 200, { Date: "not a date" }))
+    expect(await createInsightsClient().query(q, new AbortController().signal)).not.toHaveProperty("serverTime")
+  })
+
   it("keeps a records result's truncation reason so a row cap stays a neutral fact", async () => {
     mockFetch(response({
       records: { columns: [{ key: "value", type: "number" }], rows: [[1]], truncated: true },

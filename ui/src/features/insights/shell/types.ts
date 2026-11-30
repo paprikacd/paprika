@@ -24,7 +24,7 @@ export type WorkspaceNames = ["activeExample", "canRedo", "canUndo", "dashboard"
 export type AfterWorkspace = ShellProps & Named<WorkspaceNames, ReturnType<typeof useWorkspace>>
 
 export type SavedQueryLibraryNames = ["dashboards", "explorerDirty", "explorerOpened", "explorerSource", "exploring", "inspectingQueries", "libraryClient", "libraryMutation", "queriesError", "queriesLoaded", "queriesLoading", "savedQueries", "setDashboards", "setExplorerDirty", "setExplorerOpened", "setExplorerSource", "setExploring", "setInspectingQueries", "setLibraryRevision", "setQueriesError", "setQueriesLoaded", "updateSavedQueries"]
-export type WorkspaceBackendNames = ["backend"]
+export type WorkspaceBackendNames = ["backend", "snapshotStore"]
 export type AfterWorkspaceBackend = AfterWorkspace & Named<WorkspaceBackendNames, ReturnType<typeof useWorkspaceBackend>>
 
 export type AfterSavedQueryLibrary = AfterWorkspaceBackend & Named<SavedQueryLibraryNames, ReturnType<typeof useSavedQueryLibrary>>

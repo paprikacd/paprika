@@ -27,9 +27,11 @@ export function breachLevelText(entry: BreachLevelSummary): string {
 /**
  * The breach line of a time series. Each level is named in words, so the line reads the same without colour. It is always
  * rendered for a widget with a warning or critical status, and reads "No breaches in range" when nothing breaches. It has a
- * fixed height and truncates, so its text never changes the footer's layout.
+ * fixed height and truncates, so its text never changes the footer's layout. While `pending` (a reading restored from a
+ * snapshot) it keeps its box and says nothing: the breaches on screen are not the window's.
  */
-export function BreachSummary({ summary, partial = false, unshaded = 0 }: { summary: readonly BreachLevelSummary[]; partial?: boolean; unshaded?: number }) {
+export function BreachSummary({ summary, partial = false, unshaded = 0, pending = false }: { summary: readonly BreachLevelSummary[]; partial?: boolean; unshaded?: number; pending?: boolean }) {
+  if (pending) return <span className={`${chartStyles.notice} ${styles.summary}`} data-breach-summary data-breach-state="pending" />
   return (
     <span className={`${chartStyles.notice} ${styles.summary}`} data-breach-summary data-breach-state={summary.length ? "active" : "none"}>
       {summary.length ? summary.map((entry, index) => (
