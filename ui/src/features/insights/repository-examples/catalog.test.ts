@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import { createExampleCatalogQuery } from "../example-catalog-query"
 import { parseDashboardBundle, serializeDashboardBundle, requiredBundleProviders, remapBundleProviders } from "../workspace-transfer"
 import { resolveSavedQueryReference } from "../saved-queries"
-import { widgetKind } from "../schema"
+import { interpolateQuery } from "../drilldown"
+import { widgetKind, type Dashboard, type SavedQuery, type Widget } from "../schema"
 import { singleValueText } from "../variable-values"
 import { repositoryExamples, repositoryExampleFixtures, repositoryExampleProviders } from "."
 import source from "../../../../../docs/design/insights/repository-examples/shorted-sources.json"
@@ -10,13 +11,31 @@ import source from "../../../../../docs/design/insights/repository-examples/shor
 const engine = createExampleCatalogQuery(repositoryExampleFixtures)
 const range = { start: 1_792_500_000, end: 1_792_503_600, step: 30 }
 
+/**
+ * The query a widget runs with the dashboard's default variable values. Most widgets read a saved query, whose
+ * parameters take one string each. A widget may carry its own query instead; that one takes every variable as it is,
+ * so a list variable keeps its list (an empty one is All).
+ */
+function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQuery[] | undefined) {
+  if (widget.queryRef) {
+    const vars = Object.fromEntries((dashboard.variables ?? []).map(v => [v.name, singleValueText(v.defaultValue) ?? ""]))
+    return resolveSavedQueryReference(widget.queryRef, savedQueries ?? [], vars, widgetKind(widget))
+  }
+  const values = Object.fromEntries((dashboard.variables ?? []).map(v => [v.name, v.defaultValue ?? ""]))
+  return { providerId: widget.providerId, kind: widgetKind(widget), query: interpolateQuery(widget.query, values) }
+}
+
 describe("source-derived repository example library", () => {
-  it("keeps all fourteen canonical dashboards and two explicit supplemental collections", () => {
-    expect(repositoryExamples).toHaveLength(16)
-    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(16)
+  it("keeps all fourteen canonical dashboards and three explicit supplemental collections", () => {
+    expect(repositoryExamples).toHaveLength(17)
+    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(17)
     expect(repositoryExamples.filter(entry => entry.project === "shorted")).toHaveLength(12)
     expect(repositoryExamples.filter(entry => entry.project === "uptime")).toHaveLength(3)
-    expect(repositoryExamples.filter(entry => entry.project === "paprika")).toHaveLength(1)
+    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer"])
+    // Dashboard ids are unique across the library: the sample workspace opens them all together.
+    const dashboards = repositoryExamples.flatMap(entry => entry.sample.dashboards.map(dashboard => dashboard.id))
+    expect(new Set(dashboards).size).toBe(dashboards.length)
+    expect(dashboards).toHaveLength(19)
   })
 
   it("requires independent mappings for Shorted production telemetry and each local analysis workload", () => {
@@ -70,10 +89,10 @@ describe("source-derived repository example library", () => {
       const providers = mode === "sample" ? repositoryExampleProviders : entry.providers
       for (const id of requiredBundleProviders(bundle).keys()) expect(providers.some(provider => provider.id === id)).toBe(true)
       for (const dashboard of bundle.dashboards) {
-        const vars = Object.fromEntries((dashboard.variables ?? []).map(v => [v.name, singleValueText(v.defaultValue) ?? ""]))
         for (const widget of dashboard.widgets) {
-          expect(widget.queryRef, widget.id).toBeDefined()
-          const query = resolveSavedQueryReference(widget.queryRef!, bundle.savedQueries!, vars, widgetKind(widget))
+          // Only the Kubernetes explorer writes its queries on the widgets; every other example reads saved queries.
+          if (entry.id !== "paprika-kubernetes-explorer") expect(widget.queryRef, widget.id).toBeDefined()
+          const query = widgetQuery(dashboard, widget, bundle.savedQueries)
           expect(query.query).not.toContain("{{")
           if (mode === "live") {
             expect(query.providerId).not.toMatch(/^example-/)
@@ -86,11 +105,10 @@ describe("source-derived repository example library", () => {
     }
   })
 
-  it.each(repositoryExamples.map(entry => [entry.id, entry] as const))("executes every %s sample saved query without contacting live providers", async (_id, entry) => {
+  it.each(repositoryExamples.map(entry => [entry.id, entry] as const))("executes every %s sample query without contacting live providers", async (_id, entry) => {
     for (const dashboard of entry.sample.dashboards) {
-      const vars = Object.fromEntries((dashboard.variables ?? []).map(v => [v.name, singleValueText(v.defaultValue) ?? ""]))
       for (const widget of dashboard.widgets) {
-        const resolved = resolveSavedQueryReference(widget.queryRef!, entry.sample.savedQueries!, vars, widgetKind(widget))
+        const resolved = widgetQuery(dashboard, widget, entry.sample.savedQueries)
         const result = await engine.query({ ...resolved, ...range }, new AbortController().signal)
         expect(result.series ?? result.records?.rows ?? result.traces, `${entry.id}/${widget.id}`).toBeDefined()
         expect((result.series ?? result.records?.rows ?? result.traces)!.length, `${entry.id}/${widget.id}`).toBeGreaterThan(0)
@@ -188,6 +206,76 @@ describe("source-derived repository example library", () => {
         }
       }
     }
+  })
+
+  it("links the Kubernetes explorer's dashboards and answers every namespace, deployment and pod choice", async () => {
+    const explorer = repositoryExamples.find(entry => entry.id === "paprika-kubernetes-explorer")!
+    const boards = new Map(explorer.sample.dashboards.map(dashboard => [dashboard.id, dashboard]))
+    expect([...boards.keys()]).toEqual(["example-paprika-kubernetes-cluster", "example-paprika-kubernetes-namespace", "example-paprika-kubernetes-workload"])
+    const run = async (dashboard: Dashboard, widget: Widget, values: Record<string, string | string[]>) =>
+      (await engine.query({ providerId: widget.providerId, kind: "metrics", query: interpolateQuery(widget.query, values), ...range }, new AbortController().signal)).series!
+    const labelValues = async (selector: string, label: string) => (await engine.metadata("example-prometheus", { kind: "values", label, selector })).values
+
+    // Every drilldown and click-to-filter binding names a dashboard in this bundle and a variable that dashboard
+    // declares. A series that carries one of a link's labels carries them all, so a click never opens a dashboard
+    // with half its variables set. (Placement also draws nodes, which carry none and are not links.)
+    for (const dashboard of boards.values()) for (const widget of dashboard.widgets) {
+      const defaults = Object.fromEntries((dashboard.variables ?? []).map(v => [v.name, v.defaultValue ?? ""]))
+      const series = await run(dashboard, widget, defaults)
+      for (const link of widget.drilldowns ?? []) {
+        // Every link in the explorer opens a dashboard; none opens an application.
+        if (!("dashboardId" in link)) throw new Error(`${widget.id}: ${link.id} is not a dashboard link`)
+        const target = boards.get(link.dashboardId)
+        expect(target, `${widget.id}: ${link.dashboardId}`).toBeDefined()
+        const bound = (link.bindings ?? []).map(binding => binding.value as string)
+        for (const binding of link.bindings ?? []) expect(target!.variables!.map(v => v.name), widget.id).toContain(binding.variable)
+        const linked = series.filter(item => bound.some(label => item.labels[label]))
+        expect(linked.length, widget.id).toBeGreaterThan(0)
+        if (widget.id !== "cluster-placement") expect(linked, widget.id).toHaveLength(series.length)
+        for (const item of linked) for (const label of bound) expect(item.labels[label], `${widget.id}: ${item.name} has no ${label}`).toBeTruthy()
+      }
+      for (const binding of widget.selectionBindings ?? []) {
+        expect(dashboard.variables!.map(v => v.name), widget.id).toContain(binding.variable)
+        expect(series.some(item => item.labels[binding.value as string]), widget.id).toBe(true)
+      }
+    }
+    expect([...boards.values()].flatMap(dashboard => dashboard.widgets).filter(widget => widget.drilldowns?.length)).toHaveLength(8)
+    expect(boards.get("example-paprika-kubernetes-namespace")!.widgets.filter(widget => widget.selectionBindings?.length).map(widget => widget.id)).toEqual(["namespace-pod-resources", "namespace-cpu-throttling"])
+
+    // Each variable choice the data offers fills every widget, including a single chosen pod.
+    const namespaces = await labelValues("paprika_example_kubernetes_pod_ready", "namespace")
+    expect(namespaces).toEqual(["catalog", "checkout", "payments", "platform"])
+    for (const namespace of namespaces) {
+      const pods = await labelValues(`paprika_example_kubernetes_pod_resources{namespace=${JSON.stringify(namespace)},signal="cpu-usage"}`, "pod")
+      expect(pods.length, namespace).toBeGreaterThan(1)
+      for (const pod of [[], [pods[0]], pods.slice(0, 2)])
+        for (const widget of boards.get("example-paprika-kubernetes-namespace")!.widgets)
+          expect((await run(boards.get("example-paprika-kubernetes-namespace")!, widget, { namespace, pod })).length, `${namespace}/${widget.id}`).toBeGreaterThan(0)
+      for (const deployment of await labelValues(`paprika_example_kubernetes_deployment_availability{namespace=${JSON.stringify(namespace)}}`, "deployment"))
+        for (const widget of boards.get("example-paprika-kubernetes-workload")!.widgets)
+          expect((await run(boards.get("example-paprika-kubernetes-workload")!, widget, { namespace, deployment })).length, `${namespace}/${deployment}/${widget.id}`).toBeGreaterThan(0)
+    }
+    const narrowed = await run(boards.get("example-paprika-kubernetes-namespace")!, boards.get("example-paprika-kubernetes-namespace")!.widgets.find(widget => widget.id === "namespace-cpu-by-pod")!, { namespace: "payments", pod: ["ledger-d3w6m"] })
+    expect(narrowed.map(item => item.name)).toEqual(["ledger-d3w6m"])
+  })
+
+  it("keeps the Kubernetes explorer's totals consistent with its pods", async () => {
+    const latest = async (query: string) => (await engine.query({ providerId: "example-prometheus", kind: "metrics", query, start: range.end, end: range.end, step: 30 }, new AbortController().signal)).series!
+    const value = async (query: string) => (await latest(query)).reduce((sum, item) => sum + (item.points.at(-1)!.value ?? 0), 0)
+    // Requests are settings, so they add up exactly: pods to nodes, and pods to the cluster's reserved share.
+    const podRequests = await value('paprika_example_kubernetes_pod_resources{signal="cpu-request"}')
+    expect(await value('paprika_example_kubernetes_node_resources{signal="cpu-request"}')).toBeCloseTo(podRequests, 6)
+    expect(await value('paprika_example_kubernetes_namespace_resources{signal="cpu-request"}')).toBeCloseTo(podRequests, 6)
+    expect(await value('paprika_example_kubernetes_cluster_summary{stat="cpu-reserved"}')).toBeCloseTo(100 * podRequests / 9, 3)
+    expect(await value('paprika_example_kubernetes_cluster_summary{stat="pods-running"}')).toBe((await latest('paprika_example_kubernetes_pod_resources{signal="cpu-request"}')).length)
+    // One pod waits for a node: it has a request and no node, and its deployment is below desired.
+    const waiting = (await latest('paprika_example_kubernetes_placement{scope="cluster",signal="cpu-request"}')).filter(item => !item.labels.node)
+    expect(waiting.map(item => item.labels.deployment)).toEqual(["search"])
+    expect(await value('paprika_example_kubernetes_cluster_summary{stat="pods-pending"}')).toBe(1)
+    expect((await latest('paprika_example_kubernetes_deployment_availability{deployment="search"}'))[0].points.at(-1)!.value).toBeCloseTo(200 / 3, 3)
+    // No node has room for the waiting pod's one-core request.
+    for (const node of ["node-a", "node-b", "node-c"])
+      expect(3 - await value(`paprika_example_kubernetes_node_resources{signal="cpu-request",node="${node}"}`), node).toBeLessThan(1)
   })
 
   it("binds sample trace service and admin all-environment filters", async () => {

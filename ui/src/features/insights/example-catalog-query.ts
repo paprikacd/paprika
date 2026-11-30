@@ -10,6 +10,8 @@ export interface FixtureSeries {
   readonly variation?: number
   /** Total change from the beginning to the end of the requested range. */
   readonly trend?: number
+  /** Absolute amplitude of a faster ripple on top of the swing, so a sample line reads as telemetry and not as one wave. */
+  readonly ripple?: number
   /** Inclusive fractions of the requested range; { from: 1, to: 1 } omits the latest sample. */
   readonly gaps?: readonly { readonly from: number; readonly to: number }[]
 }
@@ -49,7 +51,41 @@ const MAX_POINTS = 1001
 const MAX_METADATA_VALUES = 1000
 const metricPattern = /^paprika_example_[a-zA-Z0-9_]+$/
 const labelPattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
-const invalidQuery = () => new Error("This sample supports a catalog metric with exact quoted label matches and optional numeric multiplication, or an explicit fixture TraceQL selector.")
+const invalidQuery = () => new Error("This sample supports a catalog metric with exact quoted label matches, a list of values after =~ and optional numeric multiplication, or an explicit fixture TraceQL selector.")
+
+/** How one label is matched: an exact value, one of a list, or any value that is set. */
+type LabelMatch = { readonly exact: string } | { readonly oneOf: ReadonlySet<string> } | { readonly present: true }
+
+/**
+ * Reads the text a list variable writes after `=~`: ".+" for All, or values joined with |, each escaped the way
+ * regexAlternation escapes them. This is a list of literal values, not a regular expression: any other pattern is refused.
+ */
+function listMatch(source: string): LabelMatch {
+  if (source === ".+") return { present: true }
+  const items: string[] = []
+  let item = ""
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index]
+    if (char === "\\") {
+      const escaped = source[++index]
+      if (escaped === undefined || !/[\\.+*?()|[\]{}^$]/.test(escaped)) throw invalidQuery()
+      item += escaped
+    } else if (char === "|") {
+      items.push(item)
+      item = ""
+    } else if (/[.+*?()[\]{}^$]/.test(char)) throw invalidQuery()
+    else item += char
+  }
+  items.push(item)
+  if (items.length > 100 || items.some(value => value === "")) throw invalidQuery()
+  return { oneOf: new Set(items) }
+}
+
+function labelMatches(match: LabelMatch, value: string | undefined): boolean {
+  if ("exact" in match) return value === match.exact
+  if ("oneOf" in match) return value !== undefined && match.oneOf.has(value)
+  return value !== undefined && value !== ""
+}
 
 class Reader {
   private offset = 0
@@ -95,14 +131,18 @@ class Reader {
   }
 }
 
-function matchers(reader: Reader, trace: boolean): Map<string, string> {
-  const values = new Map<string, string>()
+function matchers(reader: Reader, trace: boolean): Map<string, LabelMatch> {
+  const values = new Map<string, LabelMatch>()
   if (reader.take("}")) return values
   do {
     const label = reader.token(trace ? /^[a-zA-Z_][a-zA-Z0-9_.]*/ : /^[a-zA-Z_][a-zA-Z0-9_]*/)
     if (!label || values.has(label) || values.size >= 32) throw invalidQuery()
-    reader.require("=")
-    values.set(label, reader.string())
+    // A metric selector also takes the list a multi-value variable writes after =~. Trace selectors stay exact.
+    if (!trace && reader.take("=~")) values.set(label, listMatch(reader.string()))
+    else {
+      reader.require("=")
+      values.set(label, { exact: reader.string() })
+    }
     if (reader.take("}")) return values
     reader.require(trace ? "&&" : ",")
   } while (true)
@@ -112,7 +152,7 @@ function parseMetric(query: string) {
   const reader = new Reader(query)
   const metric = reader.token(/^paprika_example_[a-zA-Z0-9_]+/)
   if (!metric) throw invalidQuery()
-  const labels = reader.take("{") ? matchers(reader, false) : new Map<string, string>()
+  const labels = reader.take("{") ? matchers(reader, false) : new Map<string, LabelMatch>()
   let factor = 1
   if (reader.take("*")) {
     const literal = reader.token(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/)
@@ -125,8 +165,10 @@ function parseMetric(query: string) {
 function parseTrace(query: string) {
   const reader = new Reader(query)
   reader.require("{")
-  const labels = matchers(reader, true)
+  const matches = matchers(reader, true)
   reader.done()
+  // Trace matchers are always exact, so each one carries its value.
+  const labels = new Map([...matches].map(([label, match]) => [label, "exact" in match ? match.exact : ""]))
   const metric = labels.get("resource.paprika.fixture")
   if (!metric || !metricPattern.test(metric)) throw invalidQuery()
   labels.delete("resource.paprika.fixture")
@@ -134,6 +176,15 @@ function parseTrace(query: string) {
     if (!/^resource\.[a-zA-Z_][a-zA-Z0-9_.]*$/.test(label)) throw invalidQuery()
   }
   return { metric, labels }
+}
+
+/**
+ * A deterministic ripple between -1 and 1: two faster waves and a small jitter for each sample. The same request
+ * always draws the same line.
+ */
+function rippleAt(fraction: number, sample: number, series: number): number {
+  const jitter = Math.sin(sample * 12.9898 + series * 78.233) * 43758.5453
+  return .5 * Math.sin(fraction * 14 * Math.PI + series * 1.9) + .3 * Math.sin(fraction * 38 * Math.PI + series * .7) + .4 * (jitter - Math.floor(jitter) - .5)
 }
 
 function abort(signal?: AbortSignal) {
@@ -158,7 +209,7 @@ function snapshot(fixtures: readonly FixtureDefinition[]) {
     ids.add(fixture.id)
     const series = fixture.series?.map(item => {
       validateLabels(item.labels)
-      if (!item.name || (item.base !== null && !Number.isFinite(item.base)) || !Number.isFinite(item.variation ?? 0) || !Number.isFinite(item.trend ?? 0))
+      if (!item.name || (item.base !== null && !Number.isFinite(item.base)) || !Number.isFinite(item.variation ?? 0) || !Number.isFinite(item.trend ?? 0) || !Number.isFinite(item.ripple ?? 0))
         throw new Error("Sample series require a name and finite values, or a null base.")
       const gaps = item.gaps?.map(gap => {
         if (!Number.isFinite(gap.from) || !Number.isFinite(gap.to) || gap.from < 0 || gap.to > 1 || gap.to < gap.from)
@@ -243,11 +294,12 @@ export function createExampleCatalogQuery(
       const count = Math.min(wanted, MAX_POINTS)
       const series = fixture.series!.flatMap((source, index) => {
         const labels: Record<string, string> = { ...source.labels, __name__: fixture.metric }
-        if (![...parsed.labels].every(([key, value]) => labels[key] === value)) return []
+        if (![...parsed.labels].every(([key, match]) => labelMatches(match, labels[key]))) return []
         const points = Array.from({ length: count }, (_, i) => {
           const fraction = count === 1 ? 1 : i / (count - 1)
           const missing = source.base === null || source.gaps?.some(gap => fraction >= gap.from && fraction <= gap.to)
-          const value = missing ? null : (source.base! + (source.variation ?? 0) * Math.sin(fraction * 2 * Math.PI + index) + (source.trend ?? 0) * fraction) * parsed.factor
+          const ripple = source.ripple ? source.ripple * rippleAt(fraction, i, index) : 0
+          const value = missing ? null : (source.base! + (source.variation ?? 0) * Math.sin(fraction * 2 * Math.PI + index) + ripple + (source.trend ?? 0) * fraction) * parsed.factor
           if (value !== null && !Number.isFinite(value)) throw new Error("Sample scaling produced a non-finite value.")
           return { timestamp: (request.start + (request.end - request.start) * fraction) * 1000, value }
         })
@@ -259,13 +311,16 @@ export function createExampleCatalogQuery(
       abort(signal)
       const kind = providerKind(id)
       if (kind === "records") return { values: [] }
-      const parsed = request.metric ? parseMetric(request.metric) : undefined
+      // A dashboard variable asks for label values with a selector; the metric inspector asks with a metric. Both are
+      // the same fixture selector here.
+      const selected = request.metric ?? request.selector
+      const parsed = selected ? parseMetric(selected) : undefined
       if (parsed && parsed.factor !== 1) throw invalidQuery()
       const fixtures = parsed ? [fixtureFor(parsed.metric, kind)] : [...catalog.values()].filter(fixture => kind === "metrics" ? fixture.series !== undefined : fixture.traces !== undefined)
       const rows = fixtures.flatMap<Record<string, string>>(fixture => fixture.series
         ? fixture.series.map(series => ({ ...series.labels, __name__: fixture.metric }))
         : fixture.traces!.map(trace => ({ ...trace.labels, "service.name": trace.service, "paprika.fixture": fixture.metric })))
-        .filter(labels => !parsed || [...parsed.labels].every(([key, value]) => labels[key] === value))
+        .filter(labels => !parsed || [...parsed.labels].every(([key, match]) => labelMatches(match, labels[key])))
       const values = (entries: Iterable<string>) => [...new Set(entries)].sort()
       const bounded = (entries: string[]): ProviderMetadata => ({ values: entries.slice(0, MAX_METADATA_VALUES), ...(entries.length > MAX_METADATA_VALUES ? { truncated: true } : {}) })
       if (request.kind === "metrics") return bounded(fixtures.map(fixture => fixture.metric).sort())

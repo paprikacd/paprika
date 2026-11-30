@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { createExampleCatalogQuery, type FixtureDefinition } from "./example-catalog-query"
 import { resolveSavedQueryReference } from "./saved-queries"
+import { regexAlternation } from "./variable-values"
 import type { QueryRequest, SavedQuery } from "./schema"
 
 const escaped = 'api"blue\\west\n{{service}}'
@@ -72,6 +73,36 @@ describe("explicit sample fixture catalog", () => {
     }
     expect((await query(`${metric}{unknown="api"}`)).series).toEqual([])
     expect((await query(`${metric}{__name__="paprika_example_states"}`)).series).toEqual([])
+  })
+
+  it("matches the list a multi-value variable writes after =~ as literal values, never as a pattern", async () => {
+    const names = async (expression: string) => (await query(expression)).series!.map(item => item.name)
+    expect(await names(`${metric}{service=~"api|worker"}`)).toEqual(["API", "Worker"])
+    expect(await names(`${metric}{service=~".+"}`)).toEqual(["API", "Worker", "Escaped"])
+    expect(await names(`${metric}{service=~".+",region="eu"}`)).toEqual(["Escaped"])
+    // regexAlternation escapes each value; the escapes are read back as the literal text.
+    expect(await names(`${metric}{service=~${JSON.stringify(regexAlternation([escaped, "api"]))}}`)).toEqual(["API", "Escaped"])
+    expect(await names(`${metric}{service=~"absent"}`)).toEqual([])
+    // All matches a label that is set. A series without the label is left out.
+    expect(await names(`paprika_example_states{region=~".+"}`)).toEqual([])
+    for (const pattern of ["api.*", "a(pi)", "[ab]pi", "api|", "", "api\\d", ".*"])
+      await expect(query(`${metric}{service=~${JSON.stringify(pattern)}}`), pattern).rejects.toThrow(/list of values/)
+    await expect(trace('{ resource.paprika.fixture = "paprika_example_traces" && resource.service.name =~ "api|worker" }')).rejects.toThrow(/sample/)
+  })
+
+  it("adds an optional deterministic ripple that stays within its amplitude", async () => {
+    const calm = { name: "Calm", labels: { pod: "calm" }, base: 10, variation: 2 }
+    const rippled = createExampleCatalogQuery([{ id: "ripple", metric: "paprika_example_ripple", series: [calm, { ...calm, name: "Rippled", labels: { pod: "rippled" }, ripple: .5 }] }])
+    const read = async () => (await rippled.query({ providerId: "example-prometheus", kind: "metrics", query: "paprika_example_ripple", ...range }, signal)).series!
+    const [first, second] = await read()
+    // The second series has phase 1, so compare it with its own calm wave.
+    const differences = second.points.map((point, index) => point.value! - (10 + 2 * Math.sin(index / (second.points.length - 1) * 2 * Math.PI + 1)))
+    expect(Math.max(...differences.map(Math.abs))).toBeLessThanOrEqual(.5)
+    expect(Math.max(...differences.map(Math.abs))).toBeGreaterThan(.2)
+    expect(new Set(differences.map(value => value.toFixed(3))).size).toBeGreaterThan(50)
+    expect(first.points.every((point, index) => Math.abs(point.value! - (10 + 2 * Math.sin(index / (first.points.length - 1) * 2 * Math.PI))) < 1e-9)).toBe(true)
+    expect(await read()).toEqual([first, second])
+    expect(() => createExampleCatalogQuery([{ id: "bad", metric: "paprika_example_bad", series: [{ ...calm, ripple: Number.NaN }] }])).toThrow(/finite/)
   })
 
   it("preserves zero, negative values, null series and explicit historical/latest gaps", async () => {
@@ -146,6 +177,9 @@ describe("explicit sample fixture catalog", () => {
     expect(cardinality.labels.find(label => label.name === "service")).toEqual({ name: "service", cardinality: 3, values: [escaped, "api", "worker"].sort() })
     expect((await metadata("example-prometheus", { kind: "series", metric: `${metric}{region="au"}` })).series!.count).toBe(2)
     expect((await metadata("example-prometheus", { kind: "values", metric, label: "absent" })).values).toEqual([])
+    // A dashboard variable sends its selector in place of a metric.
+    expect((await metadata("example-prometheus", { kind: "values", selector: `${metric}{region="au"}`, label: "service" })).values).toEqual(["api", "worker"])
+    expect((await metadata("example-prometheus", { kind: "values", selector: `${metric}{service=~"api|worker"}`, label: "region" })).values).toEqual(["au"])
     expect((await metadata("example-tempo", { kind: "values", label: "service.name" })).values).toEqual([escaped, "api", "worker"].sort())
     await expect(metadata("example-prometheus", { kind: "series", metric: "paprika_example_missing" })).rejects.toThrow(/catalog/)
     await expect(metadata("example-prometheus", { kind: "series", metric: `${metric} * 2` })).rejects.toThrow(/sample/)

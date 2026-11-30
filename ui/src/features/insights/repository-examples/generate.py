@@ -5,6 +5,7 @@ The source repositories are never modified; optional authored static data is sna
 import copy
 import itertools
 import json
+import math
 import re
 from pathlib import Path
 
@@ -425,17 +426,199 @@ widgets=e['sample']['dashboards'][0]['widgets'];latency=next(w for w in widgets 
 requests['options']['tooltipView']={'type':'stat','title':'Service latency','unit':'ms','decimals':2,'showSparkline':True,'source':{'type':'saved','ref':{'id':latency['queryRef']['id'],'bindings':[{'parameter':'service','source':'label','label':'service'}]}}}
 e['limitations']=['Supplementary synthetic interaction coverage: shared variables, saved queries, hovered-label tooltip, stat sparklines, decimal precision, status history and traces.'];finish(e)
 
+# A linked Kubernetes explorer on one synthetic cluster. It covers what the source-derived examples cannot: drilldowns
+# between dashboards, click-to-filter, variables whose values come from the data, a multi-value variable, and the four
+# Kubernetes widgets. One entry holds the three dashboards, so an import keeps their links together. Every aggregate
+# below is summed from the pod table, so the cluster, namespace, workload and pod figures agree.
+MIB=1024**2;GIB=1024**3
+K8S_NODE={'cpu':3,'memory':8*GIB}
+K8S_NODES={'node-a':'zone-a','node-b':'zone-b','node-c':'zone-c'}
+# namespace, deployment, CPU request / use / limit in cores, memory request / use / limit in MiB, node of each running pod, pods waiting for a node
+K8S_WORKLOADS=[
+ ('checkout','checkout-api',.5,.38,1,512,430,1024,'abc',0),
+ ('checkout','cart',.25,.12,.5,256,190,512,'ab',0),
+ ('payments','payments-api',.5,.41,1,512,610,1024,'ab',0),
+ ('payments','ledger',1,.72,2,2048,1730,4096,'c',0),
+ ('payments','fraud-worker',.5,.48,.5,512,470,512,'ac',0),
+ ('catalog','catalog-api',.25,.15,.5,256,210,512,'bc',0),
+ ('catalog','search',1,.64,2,2048,1500,4096,'ab',1),
+ ('platform','ingress',.25,.21,1,256,170,512,'bc',0),
+ ('platform','otel-collector',.2,.11,.5,256,230,512,'abc',0),
+]
+K8S_SUFFIXES=iter(['4xk2p','7hq9d','m2v8c','z6t4w','b9n3r','q5j7s','k8f2x','d3w6m','p7c4h','v2g9k','t6r5n','x4m8b','h9s3q','c5z7j','n8k2v','w3p6t','g7d4f','j2b9x','r5h8c','s4q6z'])
+K8S_RESTARTS={('fraud-worker',0):14,('payments-api',1):2,('ingress',0):1}
+# Share of CFS periods throttled. fraud-worker runs at its CPU limit; the rest have headroom.
+K8S_THROTTLED={'fraud-worker':.58,'ledger':.12,'payments-api':.07,'search':.04}
+K8S_PODS=[]
+for namespace,deployment,cpu_request,cpu_use,cpu_limit,memory_request,memory_use,memory_limit,placed,waiting in K8S_WORKLOADS:
+ for index,node in enumerate(['node-'+letter for letter in placed]+[None]*waiting):
+  running=node is not None
+  # Replicas of one deployment do not use exactly the same: spread them a little, so their lines can be told apart.
+  cpu_share=[1,.9,1.08][index%3];memory_share=[1,.96,1.03][index%3]
+  K8S_PODS.append({'namespace':namespace,'deployment':deployment,'pod':deployment+'-'+next(K8S_SUFFIXES),'node':node,'restarts':K8S_RESTARTS.get((deployment,index),0),
+   'cpu-request':cpu_request,'cpu-usage':cpu_use*cpu_share if running else 0,'cpu-limit':cpu_limit,
+   'memory-request':memory_request*MIB,'memory-usage':memory_use*memory_share*MIB if running else 0,'memory-limit':memory_limit*MIB})
+K8S_RUNNING=[pod for pod in K8S_PODS if pod['node']]
+K8S_SIGNALS=['cpu-usage','cpu-request','cpu-limit','memory-usage','memory-request','memory-limit']
+def k8s_number(value): return round(value,4) if abs(value)<1000 else round(value)
+def k8s_series(name,labels,base,variation=0,trend=0,ripple=0): return {'name':name,'labels':labels,'base':k8s_number(base),**({'variation':k8s_number(variation)} if variation else {}),**({'trend':k8s_number(trend)} if trend else {}),**({'ripple':k8s_number(ripple)} if ripple else {})}
+def k8s_fixture(key,series):
+ metric='paprika_example_kubernetes_'+key
+ FIXTURES.append({'id':'paprika-kubernetes-explorer-'+key.replace('_','-'),'metric':metric,'series':series});return metric
+def k8s_total(pods,signal): return sum(pod[signal] for pod in pods)
+def k8s_pod_labels(pod): return {'namespace':pod['namespace'],'deployment':pod['deployment'],'pod':pod['pod'],**({'node':pod['node']} if pod['node'] else {})}
+# Usage moves over the range; requests and limits are settings, so they stay flat.
+def k8s_resources(name,labels,pods,signals=K8S_SIGNALS):
+ return [k8s_series(name,{**labels,'signal':signal},k8s_total(pods,signal),
+  variation=k8s_total(pods,signal)*(.1 if signal=='cpu-usage' else .02 if signal=='memory-usage' else 0),
+  trend=k8s_total(pods,signal)*.03 if signal=='memory-usage' else 0,
+  ripple=k8s_total(pods,signal)*(.07 if signal=='cpu-usage' else .006 if signal=='memory-usage' else 0)) for signal in signals]
+def k8s_groups(key): return list(dict.fromkeys(tuple(pod[field] for field in key) for pod in K8S_PODS))
+def k8s_in(pods,**match): return [pod for pod in pods if all(pod[field]==value for field,value in match.items())]
+
+k8s_namespaces=[group[0] for group in k8s_groups(['namespace'])]
+k8s_deployments=k8s_groups(['namespace','deployment'])
+cpu_allocatable=K8S_NODE['cpu']*len(K8S_NODES)
+SUMMARY=k8s_fixture('cluster_summary',[
+ k8s_series('Nodes not ready',{'stat':'nodes-not-ready'},0),
+ k8s_series('Pods running',{'stat':'pods-running'},len(K8S_RUNNING)),
+ k8s_series('Pods waiting for a node',{'stat':'pods-pending'},len(K8S_PODS)-len(K8S_RUNNING)),
+ k8s_series('CPU reserved',{'stat':'cpu-reserved'},100*k8s_total(K8S_RUNNING,'cpu-request')/cpu_allocatable)])
+NODE_RESOURCES=k8s_fixture('node_resources',[item for node in K8S_NODES for item in k8s_resources(node,{'node':node},k8s_in(K8S_RUNNING,node=node))])
+# node-c drops out of Ready for part of the range, so the history has something to show. Its latest sample is ready.
+NODE_READY=k8s_fixture('node_ready',[k8s_series(node,{'node':node},1.45 if node=='node-c' else 1,variation=(.6 if math.sin(index)>=0 else -.6) if node=='node-c' else 0) for index,node in enumerate(K8S_NODES)])
+NAMESPACE_RESOURCES=k8s_fixture('namespace_resources',[item for namespace in k8s_namespaces for item in
+ k8s_resources(namespace,{'namespace':namespace},k8s_in(K8S_RUNNING,namespace=namespace),['cpu-usage','cpu-request','memory-usage','memory-request'])
+ +[k8s_series(namespace,{'namespace':namespace,'signal':signal},rate*len(k8s_in(K8S_RUNNING,namespace=namespace)),variation=rate*.6,ripple=rate*.5) for signal,rate in [('network-rx',184000),('network-tx',96000)]]])
+NAMESPACE_SUMMARY=k8s_fixture('namespace_summary',[item for namespace in k8s_namespaces for item in [
+ k8s_series('Pods running',{'namespace':namespace,'stat':'pods-running'},len(k8s_in(K8S_RUNNING,namespace=namespace))),
+ k8s_series('Deployments below desired',{'namespace':namespace,'stat':'deployments-short'},len({pod['deployment'] for pod in k8s_in(K8S_PODS,namespace=namespace) if not pod['node']}))]])
+POD_RESOURCES=k8s_fixture('pod_resources',[item for pod in K8S_RUNNING for item in k8s_resources(pod['pod'],k8s_pod_labels(pod),[pod])])
+# Placement reads node capacity and pod requests. The cluster scope shows every pod; a namespace scope shows its own.
+placement=[]
+for scope,pods in [('cluster',K8S_PODS)]+[(namespace,k8s_in(K8S_PODS,namespace=namespace)) for namespace in k8s_namespaces]:
+ for node,zone in K8S_NODES.items():
+  if not k8s_in(pods,node=node):continue
+  for signal,value in [('cpu-allocatable',K8S_NODE['cpu']),('memory-allocatable',K8S_NODE['memory']),('node-ready',1)]:
+   placement.append(k8s_series(node,{'scope':scope,'node':node,'zone':zone,'signal':signal},value))
+ for pod in pods:
+  for signal in ['cpu-request','memory-request']:placement.append(k8s_series(pod['pod'],{'scope':scope,**k8s_pod_labels(pod),'signal':signal},pod[signal]))
+PLACEMENT=k8s_fixture('placement',placement)
+# 3,000 CFS periods is five minutes of 100 ms periods.
+THROTTLE=k8s_fixture('cpu_throttling',[item for pod in K8S_RUNNING for item in [
+ k8s_series(pod['pod'],{**k8s_pod_labels(pod),'signal':'periods'},3000),
+ k8s_series(pod['pod'],{**k8s_pod_labels(pod),'signal':'throttled'},3000*K8S_THROTTLED.get(pod['deployment'],.004),variation=3000*K8S_THROTTLED.get(pod['deployment'],.004)*.25,ripple=3000*K8S_THROTTLED.get(pod['deployment'],.004)*.2)]])
+# Readiness: 1 ready, 0 not ready. A pod waiting for a node is never ready. The pod with 14 restarts is not ready for
+# part of the range; the sign of its swing keeps its latest sample ready, as the deployment's availability says.
+def k8s_swing(index,amplitude): return amplitude if math.sin(index)>=0 else -amplitude
+POD_READY=k8s_fixture('pod_ready',[k8s_series(pod['pod'],k8s_pod_labels(pod),0 if not pod['node'] else 1.45 if pod['restarts']>9 else 1,variation=k8s_swing(index,.6) if pod['restarts']>9 else 0) for index,pod in enumerate(K8S_PODS)])
+POD_RESTARTS=k8s_fixture('pod_restarts',[k8s_series(pod['pod'],k8s_pod_labels(pod),pod['restarts']) for pod in K8S_RUNNING])
+# The cluster table lists pods that have restarted, most restarts first.
+TOP_RESTARTS=k8s_fixture('top_pod_restarts',[k8s_series(pod['pod'],k8s_pod_labels(pod),pod['restarts']) for pod in sorted(K8S_RUNNING,key=lambda pod:-pod['restarts']) if pod['restarts']][:6])
+POD_MEMORY_SHARE=k8s_fixture('pod_memory_limit_share',[k8s_series(pod['pod'],k8s_pod_labels(pod),100*pod['memory-usage']/pod['memory-limit'],variation=2*pod['memory-usage']/pod['memory-limit'],ripple=.6*pod['memory-usage']/pod['memory-limit']) for pod in K8S_RUNNING])
+def k8s_replicas(namespace,deployment):
+ pods=k8s_in(K8S_PODS,namespace=namespace,deployment=deployment);return len(pods),len([pod for pod in pods if pod['node']])
+AVAILABILITY=k8s_fixture('deployment_availability',[k8s_series(deployment,{'namespace':namespace,'deployment':deployment},100*k8s_replicas(namespace,deployment)[1]/k8s_replicas(namespace,deployment)[0]) for namespace,deployment in k8s_deployments])
+REPLICAS=k8s_fixture('deployment_replicas',[k8s_series(state.title(),{'namespace':namespace,'deployment':deployment,'state':state},k8s_replicas(namespace,deployment)[index]) for namespace,deployment in k8s_deployments for index,state in enumerate(['desired','available'])])
+DEPLOYMENT_RESOURCES=k8s_fixture('deployment_resources',[item for namespace,deployment in k8s_deployments for item in k8s_resources(deployment,{'namespace':namespace,'deployment':deployment},k8s_in(K8S_RUNNING,namespace=namespace,deployment=deployment),['cpu-usage','memory-usage'])])
+
+K8S_ID='paprika-kubernetes-explorer'
+K8S_BOARD={name:'example-'+K8S_ID.replace('explorer',name) for name in ['cluster','namespace','workload']}
+def k8s_drilldown(target,*labels): return {'id':'open-'+target,'title':'Open '+target,'dashboardId':K8S_BOARD[target],'carryTimeRange':True,'bindings':[{'variable':label,'source':'label','value':label} for label in labels]}
+OPEN_NAMESPACE=[k8s_drilldown('namespace','namespace')];OPEN_WORKLOAD=[k8s_drilldown('workload','namespace','deployment')]
+FILTER_PODS=[{'variable':'pod','source':'label','value':'pod'}]
+def k8s_values(label,selector): return {'type':'labelValues','providerId':'example-prometheus','label':label,'selector':selector,'limit':100}
+NAMESPACE_VARIABLE={'name':'namespace','label':'Namespace','defaultValue':'payments','source':k8s_values('namespace',POD_READY)}
+PODS_VARIABLE={'name':'pod','label':'Pods','multi':True,'allowAll':True,'defaultValue':[],'source':k8s_values('pod',POD_RESOURCES+'{namespace={{namespace}},signal="cpu-usage"}')}
+DEPLOYMENT_VARIABLE={'name':'deployment','label':'Deployment','defaultValue':'fraud-worker','source':k8s_values('deployment',AVAILABILITY+'{namespace={{namespace}}}')}
+NS='namespace={{namespace}}';WORKLOAD=NS+',deployment={{deployment}}'
+READY=[{'value':0,'status':'critical','label':'Not ready'},{'value':1,'status':'ok','label':'Ready'}]
+AVAILABLE=[{'value':0,'status':'critical','label':'No replicas'},{'value':1,'status':'warning','label':'Below desired'},{'value':100,'status':'ok','label':'Available'}]
+LINES={'min':0,'showLegend':True,'showGrid':True,'seriesColorMode':'index'}
+def k8s_widget(board,key,title,query,layout,type='timeseries',unit='',options=None,plugin=None,config=None,**extra):
+ x,y,w,h=layout
+ widget={'id':board+'-'+key,'title':title,'type':'plugin' if plugin else type,'providerId':'example-prometheus','query':query,'unit':unit,'options':{'showTooltip':True,'decimals':2,**(options or {})},'layout':{'x':x,'y':y,'w':w,'h':h},**extra}
+ if plugin:widget.update(pluginId=plugin,dataKind='metrics',config=config or {})
+ return widget
+def k8s_stat(board,key,title,query,column,unit='',decimals=0,thresholds=None,sparkline=False):
+ return k8s_widget(board,key,title,query,(column*3,0,3,2),type='stat',unit=unit,options={'decimals':decimals,'showSparkline':sparkline,**({'thresholds':thresholds} if thresholds else {})})
+def k8s_history(label,series=12): return {'maxSeries':series,'maxPoints':90,'labelField':label,'showTimeAxis':True}
+
+cluster=[
+ k8s_stat('cluster','nodes-not-ready','Nodes not ready',SUMMARY+'{stat="nodes-not-ready"}',0,thresholds=[{'value':0,'status':'ok','label':'All ready'},{'value':1,'status':'critical','label':'Not ready'}]),
+ k8s_stat('cluster','pods-running','Pods running',SUMMARY+'{stat="pods-running"}',1),
+ k8s_stat('cluster','pods-pending','Pods waiting for a node',SUMMARY+'{stat="pods-pending"}',2,thresholds=[{'value':0,'status':'ok','label':'None'},{'value':1,'status':'warning','label':'Waiting'},{'value':5,'status':'critical','label':'Many waiting'}]),
+ k8s_stat('cluster','cpu-reserved','CPU reserved by requests',SUMMARY+'{stat="cpu-reserved"}',3,unit='%',decimals=1,thresholds=[{'value':0,'status':'ok','label':'Room to schedule'},{'value':80,'status':'warning','label':'Mostly reserved'},{'value':95,'status':'critical','label':'Fully reserved'}]),
+ k8s_widget('cluster','placement','Where the pods run',PLACEMENT+'{scope="cluster"}',(0,2,7,6),plugin='kubernetes-placement',config={'resource':'cpu','pressure':.85,'showPods':True},
+  description="A node's box is its allocatable CPU; a pod's tile is its CPU request. Choose a pod to open its namespace.",drilldowns=OPEN_NAMESPACE),
+ k8s_widget('cluster','node-resources','Use, requests and limits by node',NODE_RESOURCES,(7,2,5,3),plugin='kubernetes-resource-bars',config={'groupLabel':'node','maxGroups':3,'showLimits':True,'showValues':True}),
+ k8s_widget('cluster','node-readiness','Node readiness',NODE_READY,(7,5,5,3),options={'decimals':0,'thresholds':READY},plugin='status-history',config=k8s_history('node')),
+ k8s_widget('cluster','namespace-cpu','CPU use by namespace',NAMESPACE_RESOURCES+'{signal="cpu-usage"}',(0,8,7,5),unit='cores',options=LINES,description='Choose a namespace to open it.',drilldowns=OPEN_NAMESPACE),
+ k8s_widget('cluster','namespace-memory','Memory use by namespace',NAMESPACE_RESOURCES+'{signal="memory-usage"}',(7,8,5,5),type='bar',unit='B',options={'decimals':1},drilldowns=OPEN_NAMESPACE),
+ k8s_widget('cluster','deployment-availability','Deployment availability',AVAILABILITY,(0,13,7,4),type='heatmap',unit='%',options={'decimals':0,'showLegend':False,'thresholds':AVAILABLE},
+  description='Share of desired replicas available.',drilldowns=OPEN_WORKLOAD),
+ k8s_widget('cluster','pod-restarts','Pods that restarted',TOP_RESTARTS,(7,13,5,4),type='table',options={'decimals':0},description='Current counters, not restarts within this range. Choose a pod to open its workload.',drilldowns=OPEN_WORKLOAD),
+]
+namespace=[
+ k8s_stat('namespace','pods-running','Pods running',NAMESPACE_SUMMARY+'{'+NS+',stat="pods-running"}',0),
+ k8s_stat('namespace','deployments-short','Deployments below desired',NAMESPACE_SUMMARY+'{'+NS+',stat="deployments-short"}',1,thresholds=[{'value':0,'status':'ok','label':'All available'},{'value':1,'status':'warning','label':'Below desired'}]),
+ k8s_stat('namespace','cpu','CPU use',NAMESPACE_RESOURCES+'{'+NS+',signal="cpu-usage"}',2,unit='cores',decimals=2,sparkline=True),
+ k8s_stat('namespace','memory','Memory use',NAMESPACE_RESOURCES+'{'+NS+',signal="memory-usage"}',3,unit='B',decimals=1,sparkline=True),
+ k8s_widget('namespace','resource-trend','Use against requests',NAMESPACE_RESOURCES+'{'+NS+'}',(0,2,5,5),plugin='kubernetes-resource-trend',config={'showNetwork':True,'showRequested':True,'fill':True}),
+ k8s_widget('namespace','pod-resources','Use, requests and limits by pod',POD_RESOURCES+'{'+NS+'}',(5,2,7,5),plugin='kubernetes-resource-bars',config={'groupLabel':'pod','maxGroups':6,'showLimits':True,'showValues':True},
+  description='Choose a pod to filter the charts to it.',selectionBindings=FILTER_PODS),
+ k8s_widget('namespace','cpu-throttling','CPU throttling by pod',THROTTLE+'{'+NS+'}',(0,7,5,5),plugin='kubernetes-throttle-matrix',config={'groupLabel':'pod','rows':6,'ceiling':50},
+  description='Throttled CFS periods as a share of all periods. Choose a pod to filter the charts to it.',selectionBindings=FILTER_PODS),
+ k8s_widget('namespace','cpu-by-pod','CPU use by pod',POD_RESOURCES+'{'+NS+',signal="cpu-usage",pod=~{{pod}}}',(5,7,7,5),unit='cores',options={'decimals':2,'showLegend':True},plugin='stacked-timeseries',config={'display':'area','maxSeries':8,'maxPoints':120,'legendDisplay':'compact','legendPosition':'right'},
+  description='Stacked, so the top edge is the namespace total.',drilldowns=OPEN_WORKLOAD),
+ k8s_widget('namespace','memory-by-pod','Memory use by pod',POD_RESOURCES+'{'+NS+',signal="memory-usage",pod=~{{pod}}}',(0,12,12,4),unit='B',options={**LINES,'decimals':1},drilldowns=OPEN_WORKLOAD),
+ k8s_widget('namespace','deployments','Deployments',AVAILABILITY+'{'+NS+'}',(7,16,5,4),type='table',unit='%',options={'decimals':0},description='Available replicas as a share of desired. Choose a deployment to open it.',drilldowns=OPEN_WORKLOAD),
+ k8s_widget('namespace','pod-readiness','Pod readiness',POD_READY+'{'+NS+'}',(0,16,7,4),options={'decimals':0,'thresholds':READY},plugin='status-history',config=k8s_history('pod')),
+]
+workload=[
+ k8s_stat('workload','availability','Availability',AVAILABILITY+'{'+WORKLOAD+'}',0,unit='%',thresholds=AVAILABLE),
+ k8s_stat('workload','replicas','Replicas available',REPLICAS+'{'+WORKLOAD+',state="available"}',1),
+ k8s_stat('workload','cpu','CPU use',DEPLOYMENT_RESOURCES+'{'+WORKLOAD+',signal="cpu-usage"}',2,unit='cores',decimals=2,sparkline=True),
+ k8s_stat('workload','memory','Memory use',DEPLOYMENT_RESOURCES+'{'+WORKLOAD+',signal="memory-usage"}',3,unit='B',decimals=1,sparkline=True),
+ k8s_widget('workload','pod-resources','Use, requests and limits by pod',POD_RESOURCES+'{'+WORKLOAD+'}',(0,2,7,3),plugin='kubernetes-resource-bars',config={'groupLabel':'pod','maxGroups':3,'showLimits':True,'showValues':True}),
+ k8s_widget('workload','memory-limit-share','Memory use against the limit',POD_MEMORY_SHARE+'{'+WORKLOAD+'}',(7,2,5,3),unit='%',options={'decimals':0,'thresholds':[{'value':0,'status':'ok','label':'Headroom'},{'value':80,'status':'warning','label':'Near the limit'},{'value':95,'status':'critical','label':'At the limit'}]},
+  plugin='threshold-gauge',config={'display':'segmented','seriesMode':'all','columns':1,'maxSeries':4,'segments':32,'showThresholds':True,'showStatus':True}),
+ k8s_widget('workload','cpu-by-pod','CPU use by pod',POD_RESOURCES+'{'+WORKLOAD+',signal="cpu-usage"}',(0,5,6,4),unit='cores',options={'decimals':2},plugin='small-multiples',config={'maxSeries':3,'columns':3,'maxPoints':120}),
+ k8s_widget('workload','memory-by-pod','Memory use by pod',POD_RESOURCES+'{'+WORKLOAD+',signal="memory-usage"}',(6,5,6,4),unit='B',options={'showLegend':True,'showGrid':True,'seriesColorMode':'index','decimals':1}),
+ k8s_widget('workload','replica-history','Replicas',REPLICAS+'{'+WORKLOAD+'}',(0,9,4,4),options={**LINES,'decimals':0}),
+ k8s_widget('workload','pod-readiness','Pod readiness',POD_READY+'{'+WORKLOAD+'}',(4,9,4,4),options={'decimals':0,'thresholds':READY},plugin='status-history',config=k8s_history('pod',6)),
+ k8s_widget('workload','restarts','Container restarts',POD_RESTARTS+'{'+WORKLOAD+'}',(8,9,4,4),type='table',options={'decimals':0},description='Current counters, not restarts within this range.'),
+]
+K8S_NOTE='Illustrative data for a synthetic three-node Kubernetes cluster. '
+k8s_dashboards=[
+ ('cluster','Cluster',K8S_NOTE+'Nodes, placement and namespaces. Choose a namespace or a deployment to open it.',None,cluster),
+ ('namespace','Namespace',K8S_NOTE+'One namespace: use against requests, throttling and pods. Choose a pod to filter the charts, or a deployment to open it.',[NAMESPACE_VARIABLE,PODS_VARIABLE],namespace),
+ ('workload','Workload',K8S_NOTE+'One deployment: replicas, pods, memory against the limit and restarts.',[NAMESPACE_VARIABLE,DEPLOYMENT_VARIABLE],workload),
+]
+e={'id':K8S_ID,'title':'Kubernetes explorer','project':'paprika','description':'Three linked dashboards for a synthetic cluster: the cluster, one namespace and one workload. They show drilldowns, click-to-filter, variables read from the data and the Kubernetes widgets.',
+ 'source':{'revision':'working-tree','paths':['ui/src/features/insights/repository-examples/generate.py']},
+ 'sample':{'dashboards':[{'schemaVersion':1,'id':K8S_BOARD[name],'title':title+' · Sample','description':description,'folder':'Repository examples/Kubernetes explorer','timeRange':'6h','refreshInterval':0,**({'variables':copy.deepcopy(defs)} if defs else {}),'widgets':widgets} for name,title,description,defs,widgets in k8s_dashboards]},
+ 'liveStatus':'unavailable','providers':[],'coverage':[],
+ 'limitations':['Supplementary synthetic coverage: drilldowns between dashboards, click-to-filter, label-value variables, a multi-value variable and the Kubernetes widgets. The queries are sample fixture selectors written on the widgets; there are no saved queries and no live provider equivalent. docs/design/insights/kubernetes-widgets.md has the PromQL for a real cluster.']}
+for name,title,_,_,widgets in k8s_dashboards:
+ for widget in widgets:
+  c=coverage(e,widget['id'],widget['title'],'paprika-feature',notes=[title+': supplemental synthetic capability example, not a cloned source dashboard.']);c['sampleWidgetIds'].append(widget['id']);c['status']='unsupported-live'
+CATALOG.append(e)
+
 # Strong generator invariants; runtime schemas and query execution are also covered in TypeScript tests.
-assert len(CATALOG)==16
+assert len(CATALOG)==17
 assert len({e['id'] for e in CATALOG})==len(CATALOG)
 assert len({f['metric'] for f in FIXTURES})==len(FIXTURES)
 assert sum(1 for e in CATALOG[:7] for c in e['coverage'] if c.get('language'))==96
 for e in CATALOG:
  for mode in ['sample','live']:
   if mode not in e:continue
-  b=e[mode];assert len(b['dashboards'][0]['widgets'])<=48
-  assert len(b['savedQueries'])==len(b['dashboards'][0]['widgets'])
-  assert all(len(q['query'])<=8192 for q in b['savedQueries'])
-for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':2,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
+  b=e[mode];widgets=[w for d in b['dashboards'] for w in d['widgets']]
+  assert all(len(d['widgets'])<=48 for d in b['dashboards'])
+  assert len({w['id'] for w in widgets})==len(widgets)
+  # A widget reads a saved query or carries its own; the Kubernetes explorer's are written on the widgets.
+  assert len(b.get('savedQueries',[]))==sum(1 for w in widgets if 'queryRef' in w)
+  assert all(len(q['query'])<=8192 for q in b.get('savedQueries',[]))
+for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':3,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
  path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print(f'Generated {len(CATALOG)} entries, {len(FIXTURES)} fixtures and all 96 Grafana targets.')

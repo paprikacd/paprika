@@ -64,6 +64,7 @@ export const repositoryWorkspaceMetadata: InsightsClient["metadata"] = async (
 ) => {
   if (
     options.metric?.startsWith("paprika_example_") ||
+    options.selector?.startsWith("paprika_example_") ||
     provider === "example-records"
   )
     return catalog.metadata(provider, options, signal)

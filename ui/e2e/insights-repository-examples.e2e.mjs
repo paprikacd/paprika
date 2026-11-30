@@ -35,7 +35,10 @@ try{
           await page.waitForFunction(id=>{const element=document.querySelector(`[data-widget-id="${id}"]`);return element && !element.querySelector('[aria-busy="true"]')},widget.id)
           const alerts=await tile.getByRole("alert").allTextContents()
           assert.deepEqual(alerts,[],`${dashboard.id}/${widget.id}: ${alerts.join(" ")}`)
-          assert.ok((await tile.innerText()).trim().length>widget.title.length,"Widget has no visible content")
+          // A dashboard whose variables load from the data shows its tiles before their first query starts, so
+          // give the content a moment to arrive before judging it.
+          await page.waitForFunction(({id,title})=>(document.querySelector(`[data-widget-id="${id}"]`)?.innerText.trim().length??0)>title.length,{id:widget.id,title:widget.title},{timeout:20000}).catch(()=>{})
+          assert.ok((await tile.innerText()).trim().length>widget.title.length,`${dashboard.id}/${widget.id}: widget has no visible content`)
         }
         const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)
         assert.equal(overflow,false,"Dashboard widened the viewport")
@@ -62,6 +65,39 @@ try{
     assert.deepEqual(exported.dashboards,entry.sample.dashboards)
     assert.deepEqual(exported.savedQueries,entry.sample.savedQueries)
     await page.getByRole("button",{name:"Close examples"}).click()
+  })
+  await check("Kubernetes explorer follows a drilldown and filters by a chosen pod",async()=>{
+    const tile=id=>page.locator(`[data-widget-id="${id}"]`)
+    const choose=async(id,name)=>{
+      await tile(id).scrollIntoViewIfNeeded()
+      await tile(id).getByRole("button",{name}).first().click()
+      // Choosing a mark also opens its detail card. Close it, so it cannot cover the tile's header.
+      await page.keyboard.press("Escape");await page.mouse.move(5,5)
+    }
+    const variables=()=>JSON.parse(new URL(page.url()).searchParams.get("vars")??"{}")
+    await page.goto(`${base}/dashboard/insights/?example=1&dashboard=example-paprika-kubernetes-cluster`)
+    await page.getByRole("heading",{name:"Cluster · Sample",exact:true}).waitFor()
+    // One deployment has a replica waiting for a node. Its cell opens the workload dashboard for that deployment.
+    await choose("cluster-deployment-availability",/^search: 67%/)
+    await tile("cluster-deployment-availability").getByRole("button",{name:/Open related dashboard/}).click()
+    await page.getByRole("menuitem",{name:/Open workload/}).click()
+    await page.getByRole("heading",{name:"Workload · Sample",exact:true}).waitFor()
+    assert.deepEqual(variables(),{deployment:"search",namespace:"catalog"})
+    assert.ok(new URL(page.url()).searchParams.get("from"),"A drilldown carries the time range")
+    await tile("workload-availability").getByText("Below desired").first().waitFor()
+    assert.match(await tile("workload-availability").innerText(),/67/)
+    // On the namespace dashboard a pod's bar sets the Pods variable, and the pod charts narrow to it.
+    await page.goto(`${base}/dashboard/insights/?example=1&dashboard=example-paprika-kubernetes-namespace`)
+    await page.getByRole("heading",{name:"Namespace · Sample",exact:true}).waitFor()
+    await tile("namespace-memory-by-pod").scrollIntoViewIfNeeded()
+    await tile("namespace-memory-by-pod").getByText(/payments-api-/).first().waitFor()
+    await choose("namespace-pod-resources",/ledger-d3w6m.*usage/)
+    await page.waitForFunction(()=>(new URL(location.href).searchParams.get("vars")??"").includes("ledger-d3w6m"))
+    assert.deepEqual(variables(),{namespace:"payments",pod:["ledger-d3w6m"]})
+    await tile("namespace-memory-by-pod").scrollIntoViewIfNeeded()
+    await page.waitForFunction(()=>!/payments-api-/.test(document.querySelector('[data-widget-id="namespace-memory-by-pod"]')?.textContent??"payments-api-"))
+    assert.match(await tile("namespace-memory-by-pod").innerText(),/ledger-d3w6m/)
+    assert.deepEqual(await page.locator('[data-widget-id^="namespace-"] [role="alert"]').allTextContents(),[])
   })
   await check("Existing edited workspace survives reload",async()=>{
     const queriesBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika.insights.example-queries.v1")))

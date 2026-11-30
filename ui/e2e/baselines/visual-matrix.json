@@ -228,6 +228,312 @@
         "reference-network-hosts-traffic": {"box":[0,1184,356,280],"state":"loaded"}
       }
     },
+    "example/example-paprika-kubernetes-cluster/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "cluster-cpu-reserved": {"box":[966,0,306,132],"state":"loaded"},
+        "cluster-deployment-availability": {"box":[0,962,735,280],"state":"loaded"},
+        "cluster-namespace-cpu": {"box":[0,592,735,354],"state":"loaded"},
+        "cluster-namespace-memory": {"box":[751,592,521,354],"state":"loaded"},
+        "cluster-node-readiness": {"box":[751,370,521,206],"state":"loaded"},
+        "cluster-node-resources": {"box":[751,148,521,206],"state":"loaded"},
+        "cluster-nodes-not-ready": {"box":[0,0,306,132],"state":"loaded"},
+        "cluster-placement": {"box":[0,148,735,428],"state":"loaded"},
+        "cluster-pod-restarts": {"box":[751,962,521,280],"state":"loaded"},
+        "cluster-pods-pending": {"box":[644,0,306,132],"state":"loaded"},
+        "cluster-pods-running": {"box":[322,0,306,132],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-cluster/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "cluster-cpu-reserved": {"box":[0,330,358,94],"state":"loaded"},
+        "cluster-deployment-availability": {"box":[0,2216,358,428],"state":"loaded"},
+        "cluster-namespace-cpu": {"box":[0,1476,358,354],"state":"loaded"},
+        "cluster-namespace-memory": {"box":[0,1846,358,354],"state":"loaded"},
+        "cluster-node-readiness": {"box":[0,1180,358,280],"state":"loaded"},
+        "cluster-node-resources": {"box":[0,884,358,280],"state":"loaded"},
+        "cluster-nodes-not-ready": {"box":[0,0,358,94],"state":"loaded"},
+        "cluster-placement": {"box":[0,440,358,428],"state":"loaded"},
+        "cluster-pod-restarts": {"box":[0,2660,358,280],"state":"loaded"},
+        "cluster-pods-pending": {"box":[0,220,358,94],"state":"loaded"},
+        "cluster-pods-running": {"box":[0,110,358,94],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-cluster/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "cluster-cpu-reserved": {"box":[372,148,356,132],"state":"loaded"},
+        "cluster-deployment-availability": {"box":[0,2072,728,354],"state":"loaded"},
+        "cluster-namespace-cpu": {"box":[0,1332,728,354],"state":"loaded"},
+        "cluster-namespace-memory": {"box":[0,1702,728,354],"state":"loaded"},
+        "cluster-node-readiness": {"box":[0,1036,728,280],"state":"loaded"},
+        "cluster-node-resources": {"box":[0,740,728,280],"state":"loaded"},
+        "cluster-nodes-not-ready": {"box":[0,0,356,132],"state":"loaded"},
+        "cluster-placement": {"box":[0,296,728,428],"state":"loaded"},
+        "cluster-pod-restarts": {"box":[0,2442,728,280],"state":"loaded"},
+        "cluster-pods-pending": {"box":[0,148,356,132],"state":"loaded"},
+        "cluster-pods-running": {"box":[372,0,356,132],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-cluster/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "cluster-cpu-reserved": {"box":[966,0,306,132],"state":"loaded"},
+        "cluster-deployment-availability": {"box":[0,962,735,280],"state":"loaded"},
+        "cluster-namespace-cpu": {"box":[0,592,735,354],"state":"loaded"},
+        "cluster-namespace-memory": {"box":[751,592,521,354],"state":"loaded"},
+        "cluster-node-readiness": {"box":[751,370,521,206],"state":"loaded"},
+        "cluster-node-resources": {"box":[751,148,521,206],"state":"loaded"},
+        "cluster-nodes-not-ready": {"box":[0,0,306,132],"state":"loaded"},
+        "cluster-placement": {"box":[0,148,735,428],"state":"loaded"},
+        "cluster-pod-restarts": {"box":[751,962,521,280],"state":"loaded"},
+        "cluster-pods-pending": {"box":[644,0,306,132],"state":"loaded"},
+        "cluster-pods-running": {"box":[322,0,306,132],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-cluster/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "cluster-cpu-reserved": {"box":[0,330,358,94],"state":"loaded"},
+        "cluster-deployment-availability": {"box":[0,2216,358,428],"state":"loaded"},
+        "cluster-namespace-cpu": {"box":[0,1476,358,354],"state":"loaded"},
+        "cluster-namespace-memory": {"box":[0,1846,358,354],"state":"loaded"},
+        "cluster-node-readiness": {"box":[0,1180,358,280],"state":"loaded"},
+        "cluster-node-resources": {"box":[0,884,358,280],"state":"loaded"},
+        "cluster-nodes-not-ready": {"box":[0,0,358,94],"state":"loaded"},
+        "cluster-placement": {"box":[0,440,358,428],"state":"loaded"},
+        "cluster-pod-restarts": {"box":[0,2660,358,280],"state":"loaded"},
+        "cluster-pods-pending": {"box":[0,220,358,94],"state":"loaded"},
+        "cluster-pods-running": {"box":[0,110,358,94],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-cluster/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "cluster-cpu-reserved": {"box":[372,148,356,132],"state":"loaded"},
+        "cluster-deployment-availability": {"box":[0,2072,728,354],"state":"loaded"},
+        "cluster-namespace-cpu": {"box":[0,1332,728,354],"state":"loaded"},
+        "cluster-namespace-memory": {"box":[0,1702,728,354],"state":"loaded"},
+        "cluster-node-readiness": {"box":[0,1036,728,280],"state":"loaded"},
+        "cluster-node-resources": {"box":[0,740,728,280],"state":"loaded"},
+        "cluster-nodes-not-ready": {"box":[0,0,356,132],"state":"loaded"},
+        "cluster-placement": {"box":[0,296,728,428],"state":"loaded"},
+        "cluster-pod-restarts": {"box":[0,2442,728,280],"state":"loaded"},
+        "cluster-pods-pending": {"box":[0,148,356,132],"state":"loaded"},
+        "cluster-pods-running": {"box":[372,0,356,132],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-namespace/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "namespace-cpu": {"box":[644,0,306,132],"state":"loaded"},
+        "namespace-cpu-by-pod": {"box":[537,518,735,354],"state":"loaded"},
+        "namespace-cpu-throttling": {"box":[0,518,521,354],"state":"loaded"},
+        "namespace-deployments": {"box":[751,1184,521,280],"state":"loaded"},
+        "namespace-deployments-short": {"box":[322,0,306,132],"state":"loaded"},
+        "namespace-memory": {"box":[966,0,306,132],"state":"loaded"},
+        "namespace-memory-by-pod": {"box":[0,888,1272,280],"state":"loaded"},
+        "namespace-pod-readiness": {"box":[0,1184,735,280],"state":"loaded"},
+        "namespace-pod-resources": {"box":[537,148,735,354],"state":"loaded"},
+        "namespace-pods-running": {"box":[0,0,306,132],"state":"loaded"},
+        "namespace-resource-trend": {"box":[0,148,521,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-namespace/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "namespace-cpu": {"box":[0,220,358,94],"state":"loaded"},
+        "namespace-cpu-by-pod": {"box":[0,1550,358,354],"state":"loaded"},
+        "namespace-cpu-throttling": {"box":[0,1180,358,354],"state":"loaded"},
+        "namespace-deployments": {"box":[0,2512,358,280],"state":"loaded"},
+        "namespace-deployments-short": {"box":[0,110,358,94],"state":"loaded"},
+        "namespace-memory": {"box":[0,330,358,94],"state":"loaded"},
+        "namespace-memory-by-pod": {"box":[0,1920,358,280],"state":"loaded"},
+        "namespace-pod-readiness": {"box":[0,2216,358,280],"state":"loaded"},
+        "namespace-pod-resources": {"box":[0,810,358,354],"state":"loaded"},
+        "namespace-pods-running": {"box":[0,0,358,94],"state":"loaded"},
+        "namespace-resource-trend": {"box":[0,440,358,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-namespace/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "namespace-cpu": {"box":[0,148,356,132],"state":"loaded"},
+        "namespace-cpu-by-pod": {"box":[0,1406,728,354],"state":"loaded"},
+        "namespace-cpu-throttling": {"box":[0,1036,728,354],"state":"loaded"},
+        "namespace-deployments": {"box":[0,2368,728,280],"state":"loaded"},
+        "namespace-deployments-short": {"box":[372,0,356,132],"state":"loaded"},
+        "namespace-memory": {"box":[372,148,356,132],"state":"loaded"},
+        "namespace-memory-by-pod": {"box":[0,1776,728,280],"state":"loaded"},
+        "namespace-pod-readiness": {"box":[0,2072,728,280],"state":"loaded"},
+        "namespace-pod-resources": {"box":[0,666,728,354],"state":"loaded"},
+        "namespace-pods-running": {"box":[0,0,356,132],"state":"loaded"},
+        "namespace-resource-trend": {"box":[0,296,728,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-namespace/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "namespace-cpu": {"box":[644,0,306,132],"state":"loaded"},
+        "namespace-cpu-by-pod": {"box":[537,518,735,354],"state":"loaded"},
+        "namespace-cpu-throttling": {"box":[0,518,521,354],"state":"loaded"},
+        "namespace-deployments": {"box":[751,1184,521,280],"state":"loaded"},
+        "namespace-deployments-short": {"box":[322,0,306,132],"state":"loaded"},
+        "namespace-memory": {"box":[966,0,306,132],"state":"loaded"},
+        "namespace-memory-by-pod": {"box":[0,888,1272,280],"state":"loaded"},
+        "namespace-pod-readiness": {"box":[0,1184,735,280],"state":"loaded"},
+        "namespace-pod-resources": {"box":[537,148,735,354],"state":"loaded"},
+        "namespace-pods-running": {"box":[0,0,306,132],"state":"loaded"},
+        "namespace-resource-trend": {"box":[0,148,521,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-namespace/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "namespace-cpu": {"box":[0,220,358,94],"state":"loaded"},
+        "namespace-cpu-by-pod": {"box":[0,1550,358,354],"state":"loaded"},
+        "namespace-cpu-throttling": {"box":[0,1180,358,354],"state":"loaded"},
+        "namespace-deployments": {"box":[0,2512,358,280],"state":"loaded"},
+        "namespace-deployments-short": {"box":[0,110,358,94],"state":"loaded"},
+        "namespace-memory": {"box":[0,330,358,94],"state":"loaded"},
+        "namespace-memory-by-pod": {"box":[0,1920,358,280],"state":"loaded"},
+        "namespace-pod-readiness": {"box":[0,2216,358,280],"state":"loaded"},
+        "namespace-pod-resources": {"box":[0,810,358,354],"state":"loaded"},
+        "namespace-pods-running": {"box":[0,0,358,94],"state":"loaded"},
+        "namespace-resource-trend": {"box":[0,440,358,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-namespace/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "namespace-cpu": {"box":[0,148,356,132],"state":"loaded"},
+        "namespace-cpu-by-pod": {"box":[0,1406,728,354],"state":"loaded"},
+        "namespace-cpu-throttling": {"box":[0,1036,728,354],"state":"loaded"},
+        "namespace-deployments": {"box":[0,2368,728,280],"state":"loaded"},
+        "namespace-deployments-short": {"box":[372,0,356,132],"state":"loaded"},
+        "namespace-memory": {"box":[372,148,356,132],"state":"loaded"},
+        "namespace-memory-by-pod": {"box":[0,1776,728,280],"state":"loaded"},
+        "namespace-pod-readiness": {"box":[0,2072,728,280],"state":"loaded"},
+        "namespace-pod-resources": {"box":[0,666,728,354],"state":"loaded"},
+        "namespace-pods-running": {"box":[0,0,356,132],"state":"loaded"},
+        "namespace-resource-trend": {"box":[0,296,728,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-workload/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "workload-availability": {"box":[0,0,306,132],"state":"loaded"},
+        "workload-cpu": {"box":[644,0,306,132],"state":"loaded"},
+        "workload-cpu-by-pod": {"box":[0,370,628,280],"state":"loaded"},
+        "workload-memory": {"box":[966,0,306,132],"state":"loaded"},
+        "workload-memory-by-pod": {"box":[644,370,628,280],"state":"loaded"},
+        "workload-memory-limit-share": {"box":[751,148,521,206],"state":"loaded"},
+        "workload-pod-readiness": {"box":[429,666,414,280],"state":"loaded"},
+        "workload-pod-resources": {"box":[0,148,735,206],"state":"loaded"},
+        "workload-replica-history": {"box":[0,666,413,280],"state":"loaded"},
+        "workload-replicas": {"box":[322,0,306,132],"state":"loaded"},
+        "workload-restarts": {"box":[859,666,413,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-workload/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "workload-availability": {"box":[0,0,358,94],"state":"loaded"},
+        "workload-cpu": {"box":[0,220,358,94],"state":"loaded"},
+        "workload-cpu-by-pod": {"box":[0,1032,358,280],"state":"loaded"},
+        "workload-memory": {"box":[0,330,358,94],"state":"loaded"},
+        "workload-memory-by-pod": {"box":[0,1328,358,280],"state":"loaded"},
+        "workload-memory-limit-share": {"box":[0,736,358,280],"state":"loaded"},
+        "workload-pod-readiness": {"box":[0,1920,358,280],"state":"loaded"},
+        "workload-pod-resources": {"box":[0,440,358,280],"state":"loaded"},
+        "workload-replica-history": {"box":[0,1624,358,280],"state":"loaded"},
+        "workload-replicas": {"box":[0,110,358,94],"state":"loaded"},
+        "workload-restarts": {"box":[0,2216,358,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-workload/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "workload-availability": {"box":[0,0,356,132],"state":"loaded"},
+        "workload-cpu": {"box":[0,148,356,132],"state":"loaded"},
+        "workload-cpu-by-pod": {"box":[0,888,728,280],"state":"loaded"},
+        "workload-memory": {"box":[372,148,356,132],"state":"loaded"},
+        "workload-memory-by-pod": {"box":[0,1184,728,280],"state":"loaded"},
+        "workload-memory-limit-share": {"box":[0,592,728,280],"state":"loaded"},
+        "workload-pod-readiness": {"box":[0,1776,728,280],"state":"loaded"},
+        "workload-pod-resources": {"box":[0,296,728,280],"state":"loaded"},
+        "workload-replica-history": {"box":[0,1480,728,280],"state":"loaded"},
+        "workload-replicas": {"box":[372,0,356,132],"state":"loaded"},
+        "workload-restarts": {"box":[0,2072,728,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-workload/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "workload-availability": {"box":[0,0,306,132],"state":"loaded"},
+        "workload-cpu": {"box":[644,0,306,132],"state":"loaded"},
+        "workload-cpu-by-pod": {"box":[0,370,628,280],"state":"loaded"},
+        "workload-memory": {"box":[966,0,306,132],"state":"loaded"},
+        "workload-memory-by-pod": {"box":[644,370,628,280],"state":"loaded"},
+        "workload-memory-limit-share": {"box":[751,148,521,206],"state":"loaded"},
+        "workload-pod-readiness": {"box":[429,666,414,280],"state":"loaded"},
+        "workload-pod-resources": {"box":[0,148,735,206],"state":"loaded"},
+        "workload-replica-history": {"box":[0,666,413,280],"state":"loaded"},
+        "workload-replicas": {"box":[322,0,306,132],"state":"loaded"},
+        "workload-restarts": {"box":[859,666,413,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-workload/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "workload-availability": {"box":[0,0,358,94],"state":"loaded"},
+        "workload-cpu": {"box":[0,220,358,94],"state":"loaded"},
+        "workload-cpu-by-pod": {"box":[0,1032,358,280],"state":"loaded"},
+        "workload-memory": {"box":[0,330,358,94],"state":"loaded"},
+        "workload-memory-by-pod": {"box":[0,1328,358,280],"state":"loaded"},
+        "workload-memory-limit-share": {"box":[0,736,358,280],"state":"loaded"},
+        "workload-pod-readiness": {"box":[0,1920,358,280],"state":"loaded"},
+        "workload-pod-resources": {"box":[0,440,358,280],"state":"loaded"},
+        "workload-replica-history": {"box":[0,1624,358,280],"state":"loaded"},
+        "workload-replicas": {"box":[0,110,358,94],"state":"loaded"},
+        "workload-restarts": {"box":[0,2216,358,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-kubernetes-workload/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "workload-availability": {"box":[0,0,356,132],"state":"loaded"},
+        "workload-cpu": {"box":[0,148,356,132],"state":"loaded"},
+        "workload-cpu-by-pod": {"box":[0,888,728,280],"state":"loaded"},
+        "workload-memory": {"box":[372,148,356,132],"state":"loaded"},
+        "workload-memory-by-pod": {"box":[0,1184,728,280],"state":"loaded"},
+        "workload-memory-limit-share": {"box":[0,592,728,280],"state":"loaded"},
+        "workload-pod-readiness": {"box":[0,1776,728,280],"state":"loaded"},
+        "workload-pod-resources": {"box":[0,296,728,280],"state":"loaded"},
+        "workload-replica-history": {"box":[0,1480,728,280],"state":"loaded"},
+        "workload-replicas": {"box":[372,0,356,132],"state":"loaded"},
+        "workload-restarts": {"box":[0,2072,728,280],"state":"loaded"}
+      }
+    },
     "example/example-paprika-signal-features/dark/1512": {
       "findings": [],
       "page": {"overflowPx":0},
