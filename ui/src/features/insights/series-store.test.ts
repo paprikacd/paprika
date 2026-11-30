@@ -19,12 +19,19 @@ interface HarnessOptions {
   respond?: (request: QueryRequest, answer: QueryResult) => QueryResult
   store?: Partial<SeriesStoreOptions>
   diagnostics?: QueryDiagnosticStore
+  /** Rounds every timestamp to whole milliseconds, as a backend may. */
+  wholeMilliseconds?: boolean
 }
 
 interface Call { request: QueryRequest; options?: QueryCallOptions; signal: AbortSignal }
 interface Held { request: QueryRequest; release: () => void; fail: (reason: unknown) => void }
 
-function answerFor(request: QueryRequest, series: (t: number) => string[], value: NonNullable<HarnessOptions["value"]>): QueryResult {
+function answerFor(
+  request: QueryRequest,
+  series: (t: number) => string[],
+  value: NonNullable<HarnessOptions["value"]>,
+  wholeMilliseconds: boolean,
+): QueryResult {
   const byName = new Map<string, Series>()
   for (let t = request.start; t <= request.end; t += request.step) {
     for (const name of series(t)) {
@@ -33,7 +40,7 @@ function answerFor(request: QueryRequest, series: (t: number) => string[], value
         entry = { name, labels: {}, points: [] }
         byName.set(name, entry)
       }
-      entry.points.push({ timestamp: t * 1000, value: value(name, t, request) })
+      entry.points.push({ timestamp: wholeMilliseconds ? Math.round(t * 1000) : t * 1000, value: value(name, t, request) })
     }
   }
   return { series: [...byName.values()] }
@@ -51,7 +58,7 @@ function harness(options: HarnessOptions = {}) {
   const scheduler = Object.assign(
     (request: QueryRequest, signal: AbortSignal, callOptions?: QueryCallOptions): Promise<QueryResult> => {
       calls.push({ request: { ...request }, options: callOptions, signal })
-      const answer = respond(request, answerFor(request, series, value))
+      const answer = respond(request, answerFor(request, series, value, options.wholeMilliseconds ?? false))
       if (!control.hold(request, callOptions)) return Promise.resolve(answer)
       return new Promise<QueryResult>((resolve, reject) => {
         held.push({ request: { ...request }, release: () => resolve(answer), fail: reject })
@@ -299,13 +306,17 @@ describe("series store", () => {
     h.at(T + 15)
     await h.ask(h.day(T + 15))
     await h.ask(h.day(T + 15))
-    for (let i = 1; i <= 41; i++) {
-      h.at(T + 15 + i)
-      await h.ask(h.day(T + 15 + i))
+    const checkTicks: number[] = []
+    for (let tick = 1; tick <= 41; tick++) {
+      h.at(T + 15 + tick)
+      const before = h.calls.length
+      await h.ask(h.day(T + 15 + tick))
       await flush()
+      const sentChecks = h.calls.slice(before).filter(c => c.options?.priority === "background" && c.request.start === G0 && c.request.end === G1)
+      if (sentChecks.length > 0) checkTicks.push(tick)
     }
-    const checks = h.calls.filter(c => c.options?.priority === "background" && c.request.start === G0 && c.request.end === G1)
-    expect(checks).toHaveLength(3)
+    // Merged answer number n is tick n, because the seeding calls are not merged.
+    expect(checkTicks).toEqual([1, 21, 41])
   })
 
   it("gives sub-requests the caller's priority and the tail receipt", async () => {
@@ -351,13 +362,306 @@ describe("series store", () => {
   })
 
   it("drops the least recently used identity over maxBytes", async () => {
-    const h = harness({ series: () => ["a", "b"], store: { maxBytes: 20_000 } })
-    for (const query of ["up", "down", "cpu"]) {
-      h.at(G1 + 600)
-      await h.ask(h.day(G1, { query }))
+    // One identity holds 289 samples at 48 bytes, about 13.9 kB. Two fit in 30 kB, three do not.
+    const h = harness({ store: { maxBytes: 30_000 } })
+    h.at(G1 + 600)
+    await h.ask(h.day(G1, { query: "up" }))
+    await h.ask(h.day(G1, { query: "down" }))
+    await h.ask(h.day(G1, { query: "up" })) // touches "up", so "down" is now the least recently used
+    await h.ask(h.day(G1, { query: "cpu" }))
+    expect(h.store.stats().bytes).toBeLessThanOrEqual(30_000)
+
+    h.at(G1 + 900)
+    const beforeUp = h.calls.length
+    await h.ask(h.day(G1 + 300, { query: "up" }))
+    const upSent = h.calls.slice(beforeUp).filter(c => c.options?.priority !== "background")
+    expect(upSent.map(c => [c.request.start, c.request.end])).toEqual([[G1, G1 + 300]]) // "up" kept its samples: a tail only
+
+    const beforeDown = h.calls.length
+    await h.ask(h.day(G1, { query: "down" }))
+    const downSent = h.calls.slice(beforeDown).filter(c => c.options?.priority !== "background")
+    expect(downSent.map(c => [c.request.start, c.request.end])).toEqual([[G1 - 86_400, G1]]) // "down" lost its samples: the full window
+  })
+
+  it("bounds the identity map to 500 identities", async () => {
+    const h = harness()
+    h.at(T)
+    for (let i = 0; i < 501; i++) await h.ask(h.day(T, { query: `q${i}` }))
+    expect(h.store.stats().identities).toBe(500)
+  })
+
+  it("answers a concurrent call that resumes after a refusal with the original request's own answer", async () => {
+    let corruptNext = false
+    const h = harness({
+      respond: (request, answer) => {
+        if (corruptNext && request.end === G1) {
+          corruptNext = false
+          return { ...answer, truncated: true }
+        }
+        return answer
+      },
+    })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+
+    h.control.hold = (_request, options) => options?.priority !== "background"
+    h.at(T + 30)
+    const a = h.ask(h.day(T + 30), { priority: "interactive" })
+    corruptNext = true
+    const b = h.ask(h.day(T + 30), { priority: "interactive" })
+    // Held calls: 0 and 1 belong to A, 2 and 3 to B. B's tail is the truncated one.
+    h.control.hold = () => false
+    h.held[2].release()
+    h.held[3].release()
+    const bResult = await b
+    expect(bResult.grid).toBeUndefined()
+    h.held[0].release()
+    h.held[1].release()
+    const aResult = await a
+    expect(aResult.grid).toBeUndefined()
+    expect(aResult.series![0].points).toHaveLength(289)
+    expect(h.store.stats().samples).toBe(0)
+    expect(h.store.stats().unmergeable).toBe(1)
+  })
+
+  it("does not change mismatches when a self-check returns after its identity was refused", async () => {
+    let plus = false
+    let corruptNext = false
+    const h = harness({
+      value: (_name, t, request) => (plus && request.start === G0 && request.end === G1 ? t % 997 + 1 : t % 997),
+      respond: (request, answer) => (corruptNext && request.end === G1 ? { ...answer, truncated: true } : answer),
+    })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+
+    h.control.hold = (_request, options) => options?.priority === "background"
+    plus = true
+    h.at(T + 30)
+    await h.ask(h.day(T + 30)) // starts a check, which is held
+    h.control.hold = () => false
+    corruptNext = true
+    h.at(T + 45)
+    await h.ask(h.day(T + 45)) // refuses the identity
+    expect(h.store.stats().unmergeable).toBe(1)
+
+    h.held[0].release()
+    await flush()
+    expect(h.store.stats().mismatches).toBe(0)
+  })
+
+  it("passes the original request through when the head is truncated and marks the identity unmergeable", async () => {
+    let corruptHead = false
+    const h = harness({
+      respond: (request, answer) => {
+        if (corruptHead && request.end === T + 30) {
+          corruptHead = false
+          return { ...answer, truncated: true }
+        }
+        return answer
+      },
+    })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+
+    corruptHead = true
+    h.at(T + 30)
+    const before = h.calls.length
+    const answer = await h.ask(h.day(T + 30))
+    expect(answer.grid).toBeUndefined()
+    expect(answer.series![0].points).toHaveLength(289)
+    expect(h.calls.slice(before).at(-1)!.request).toEqual(h.day(T + 30))
+    expect(h.store.stats().unmergeable).toBe(1)
+  })
+
+  it("refuses an on-grid first sight that is truncated, returning it without grid", async () => {
+    const h = harness({
+      respond: (request, answer) => (request.query === "bad" ? { ...answer, truncated: true } : answer),
+    })
+    h.at(G1 + 600)
+    const answer = await h.ask(h.day(G1, { query: "bad" }))
+    expect(answer.grid).toBeUndefined()
+    expect(h.store.stats().unmergeable).toBe(1)
+    const before = h.calls.length
+    await h.ask(h.day(G1, { query: "bad" }))
+    expect(h.calls.slice(before).map(c => c.request)).toEqual([h.day(G1, { query: "bad" })])
+  })
+
+  it("refuses a response that sets truncation without truncated", async () => {
+    let corruptNext = false
+    const h = harness({
+      respond: (request, answer) => (corruptNext && request.end === G1 ? { ...answer, truncation: { reason: "row_limit" } } : answer),
+    })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    corruptNext = true
+    h.at(T + 30)
+    const answer = await h.ask(h.day(T + 30))
+    expect(answer.grid).toBeUndefined()
+    expect(h.store.stats().unmergeable).toBe(1)
+  })
+
+  it("starts no second self-check while one is in flight", async () => {
+    const h = harness()
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    h.control.hold = (_request, options) => options?.priority === "background"
+    for (let tick = 1; tick <= 5; tick++) {
+      h.at(T + 15 + tick)
+      await h.ask(h.day(T + 15 + tick))
+      await flush()
     }
-    expect(h.store.stats().identities).toBeLessThan(3)
-    expect(h.store.stats().bytes).toBeLessThanOrEqual(20_000)
+    const checks = h.held.filter(entry => entry.request.start === G0 && entry.request.end === G1)
+    expect(checks).toHaveLength(1)
+    checks[0].release()
+    await flush()
+  })
+
+  it("starts a self-check again after a failed one", async () => {
+    const h = harness()
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    h.control.hold = (_request, options) => options?.priority === "background"
+    h.at(T + 16)
+    await h.ask(h.day(T + 16))
+    await flush()
+    const first = h.held.find(entry => entry.request.start === G0 && entry.request.end === G1)!
+    first.fail(new Error("check failed"))
+    await flush()
+
+    h.at(T + 17)
+    await h.ask(h.day(T + 17))
+    await flush()
+    const checks = h.held.filter(entry => entry.request.start === G0 && entry.request.end === G1)
+    expect(checks).toHaveLength(2)
+    checks[1].release()
+    await flush()
+  })
+
+  it("never reports a head rejection as unhandled, and applies a tail that succeeded", async () => {
+    const unhandled: unknown[] = []
+    const listener = (reason: unknown) => unhandled.push(reason)
+    process.on("unhandledRejection", listener)
+    try {
+      let extra = false
+      const h = harness({
+        series: t => (extra && t === G1 ? ["a", "b"] : ["a"]),
+      })
+      h.at(T + 15)
+      await h.ask(h.day(T + 15))
+      await h.ask(h.day(T + 15))
+      expect(h.store.stats().samples).toBe(288)
+
+      h.control.hold = (_request, options) => options?.priority !== "background"
+      extra = true
+      h.at(T + 30)
+      const pending = h.ask(h.day(T + 30), { priority: "interactive" })
+      h.held[1].fail(new Error("head failed"))
+      await flush()
+      await flush()
+      h.held[0].release()
+      await expect(pending).rejects.toThrow("head failed")
+      await flush()
+      expect(unhandled).toEqual([])
+      // The tail added the series "b" at G1, one sample, and kept "a" at 288.
+      expect(h.store.stats().samples).toBe(289)
+    } finally {
+      process.off("unhandledRejection", listener)
+    }
+  })
+
+  it("throws AbortError after the awaits when the caller aborted, after applying a successful tail", async () => {
+    let extra = false
+    const h = harness({ series: t => (extra && t === G1 ? ["a", "b"] : ["a"]) })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+
+    h.control.hold = (_request, options) => options?.priority !== "background"
+    extra = true
+    const controller = new AbortController()
+    h.at(T + 30)
+    const pending = h.ask(h.day(T + 30), { priority: "interactive" }, controller.signal)
+    controller.abort()
+    h.held[0].release()
+    h.held[1].release()
+    const error = await pending.catch((reason: unknown) => reason)
+    expect((error as DOMException).name).toBe("AbortError")
+    expect(h.store.stats().samples).toBe(289)
+  })
+
+  it("ignores points outside the requested range", async () => {
+    let extraPoint = false
+    const h = harness({
+      respond: (request, answer) => {
+        if (!extraPoint || request.end !== G1) return answer
+        return {
+          ...answer,
+          series: answer.series!.map(s => ({ ...s, points: [...s.points, { timestamp: (G1 + 300) * 1000, value: 1 }] })),
+        }
+      },
+    })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    extraPoint = true
+    h.at(T + 30)
+    await h.ask(h.day(T + 30))
+    expect(h.store.stats().samples).toBe(288)
+  })
+
+  it("refuses a response that repeats a timestamp within one series", async () => {
+    let corruptNext = false
+    const h = harness({
+      respond: (request, answer) => {
+        if (!corruptNext || request.end !== G1) return answer
+        return {
+          ...answer,
+          series: answer.series!.map(s => ({ ...s, points: [...s.points, s.points[0]] })),
+        }
+      },
+    })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    corruptNext = true
+    h.at(T + 30)
+    const answer = await h.ask(h.day(T + 30))
+    expect(answer.grid).toBeUndefined()
+    expect(h.store.stats().unmergeable).toBe(1)
+  })
+
+  it("matches the head when the request start is fractional and timestamps are whole milliseconds", async () => {
+    const h = harness({ wholeMilliseconds: true })
+    // Chosen so that last × 1000 is not an integer.
+    const fractionalStart = 1_700_000_015.4321
+    h.at(T + 15)
+    await h.ask(h.day(T + 15, { start: fractionalStart }))
+    const answer = await h.ask(h.day(T + 15, { start: fractionalStart }))
+    const last = fractionalStart + 288 * STEP
+    expect(Number.isInteger(last * 1000)).toBe(false)
+    const points = answer.series![0].points
+    expect(points.at(-1)!.timestamp).toBe(Math.round(last * 1000))
+    expect(points).toHaveLength(289)
+  })
+
+  it("keeps an unmergeable identity unmergeable after eviction", async () => {
+    const h = harness({ store: { maxBytes: 20_000 }, respond: (request, answer) => (request.query === "bad" ? { ...answer, truncated: true } : answer) })
+    h.at(G1 + 600)
+    await h.ask(h.day(G1, { query: "bad" })) // refused, so it holds no bytes
+    await h.ask(h.day(G1, { query: "x1" }))
+    await h.ask(h.day(G1, { query: "x2" })) // over 20 kB: an identity with samples is dropped
+    expect(h.store.stats().identities).toBe(2)
+
+    const before = h.calls.length
+    await h.ask(h.day(G1, { query: "bad" }))
+    expect(h.calls.slice(before).map(c => c.request)).toEqual([h.day(G1, { query: "bad" })])
+    expect(h.store.stats().unmergeable).toBe(1)
   })
 
   it("exposes the scheduler's diagnostics", () => {
