@@ -16,9 +16,9 @@ vi.mock("@/lib/browser-session", () => ({
 }))
 vi.mock("next/dynamic", async () => {
   const React = await import("react")
-  return { default: () => function Workspace({ initialExample, embed, cache }: { initialExample: boolean; embed?: { widgetId: string; theme?: string } | null; cache?: { snapshotOwner?: string } }) {
+  return { default: () => function Workspace({ initialExample, embed, cache, onBack }: { initialExample: boolean; embed?: { widgetId: string; theme?: string } | null; cache?: { snapshotOwner?: string }; onBack?: () => void }) {
     const [mount] = React.useState(() => ++state.mounts)
-    return <p data-owner={cache?.snapshotOwner ?? ""}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}</p>
+    return <p data-owner={cache?.snapshotOwner ?? ""}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}<button type="button" onClick={onBack}>Back</button></p>
   } }
 })
 beforeEach(() => {
@@ -26,7 +26,7 @@ beforeEach(() => {
   state.mounts = 0
   window.history.replaceState(null, "", "/dashboard/insights/?dashboard=service")
 })
-afterEach(() => { state.listeners.clear(); window.history.replaceState(null, "", "/") })
+afterEach(() => { state.listeners.clear(); window.history.replaceState(null, "", "/"); vi.unstubAllEnvs() })
 function update(next: Partial<typeof state.snapshot>) {
   act(() => { state.snapshot = { ...state.snapshot, ...next }; state.listeners.forEach(listener => listener()) })
 }
@@ -63,5 +63,23 @@ describe("Insights workspace identity boundary", () => {
     window.history.replaceState(null, "", "/dashboard/insights/?example=1")
     render(<InsightsPage />)
     await waitFor(() => expect(screen.getByText("Workspace 1 example")).toBeInTheDocument())
+  })
+})
+
+describe("public demo build", () => {
+  it("opens the sample workspace without the example flag and goes back to the site the build names", async () => {
+    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/")
+    const assign = vi.fn()
+    vi.stubGlobal("location", { ...window.location, search: "?dashboard=service", assign })
+    try {
+      render(<InsightsPage />)
+      await screen.findByText(/Workspace 1 example/)
+      screen.getByRole("button", { name: "Back" }).click()
+      expect(assign).toHaveBeenCalledWith("/paprika/")
+    } finally { vi.unstubAllGlobals() }
+  })
+  it("leaves an ordinary build live and on the console", async () => {
+    render(<InsightsPage />)
+    await screen.findByText(/Workspace 1 live/)
   })
 })

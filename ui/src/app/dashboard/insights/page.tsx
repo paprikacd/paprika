@@ -21,12 +21,15 @@ export default function InsightsPage() {
   // and the workspace reads the owner once, so waiting for "authenticated" would leave snapshots off for the whole session.
   const cache = useMemo(() => ({ snapshotOwner: session.identityKey ?? undefined }), [session.identityKey])
   const [start, setStart] = useState<{ example: boolean; embed: EmbedRequest | null } | null>(null)
+  // A public demo build (the landing site's copy of the console) names the page a visitor goes back to. That site is
+  // static files with no API, so the sample workspace is the only one there is: the demo always opens in example mode.
+  const demoHome = process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME ?? ""
   useEffect(() => {
     queueMicrotask(() => {
       const search = window.location.search
-      setStart({ example: new URLSearchParams(search).get("example") === "1", embed: readEmbedRequest(search) })
+      setStart({ example: demoHome !== "" || new URLSearchParams(search).get("example") === "1", embed: readEmbedRequest(search) })
     })
-  }, [])
+  }, [demoHome])
   if (start === null) return null
   return (
     <InsightsApp
@@ -41,7 +44,7 @@ export default function InsightsPage() {
       sessionRevision={session.revision}
       // Stable across token renewals; variable values are cached per principal.
       principal={JSON.stringify([session.identityKey, session.identityEpoch])}
-      onBack={() => router.push("/dashboard/")}
+      onBack={() => { if (demoHome) window.location.assign(demoHome); else router.push("/dashboard/") }}
     />
   )
 }

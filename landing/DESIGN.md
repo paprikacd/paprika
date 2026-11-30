@@ -76,7 +76,17 @@ The **Charts** landing chapter is the public home for the full interactive chart
 
 The landing chapter uses the existing technical-instrument palette, Barlow typography, thin navy/steel rules and visible focus treatment. Keep one lazy-loaded frame, a compact row of deep-linked representative studies, a direct full-screen link, and factual prose describing the synthetic fixture data. The complete chart/navigation experience belongs to the nested gallery. At narrow widths its own scrolling is expected; the full-screen link is the accessible escape hatch.
 
-**Product separation:** The authenticated Insights app is for connecting providers, building, saving and operating dashboards. Existing importable starter templates remain a builder function, not a marketing demo destination. Site links to the chart gallery must resolve on the GitHub Pages origin, not assume the authenticated console is hosted on the same domain.
+**Product separation:** The authenticated Insights app is for connecting providers, building, saving and operating dashboards. Existing importable starter templates remain a builder function, not a marketing demo destination. Site links to the chart gallery and the demo console must resolve on the GitHub Pages origin, not assume the authenticated console is hosted on the same domain.
+
+## Live demo console
+
+The **Dashboards** landing chapter opens the product's own Insights console in example mode, published as static files beneath `/paprika/demo/` (owner decision, 2026-12-01: the landing page renders the demo library with the real console). `hack/build-landing-demo.mjs` builds `ui/` with the Pages base path and copies only the Insights route and its assets; no other console route is published, because the rest needs a control plane. The demo opens the sample workspace: the repository examples and the service overview. It answers every query from fixtures in the bundle, calls no API, and keeps a visitor's edits in their browser.
+
+The chapter reuses the chart showcase's stage: a row of representative dashboards, one frame, a caption and a full-screen link, then a list of every example dashboard in the demo. Three rules are specific to it:
+
+- **The frame loads from script, never from markup.** The console is about 7 MB of application. `dashboard-demo.js` loads it when the chapter is near the viewport; without JavaScript the chapter shows a plain link in the frame's place.
+- **Every dashboard in the demo is listed, and nothing else.** `hack/verify-landing-demo.mjs` compares the chapter's links, its stated count and each stated widget count with the example library, and holds the demo to a size budget.
+- **Say what each example is.** Sample data is labelled; a caption names the widgets or the source that was reproduced, not an outcome the sample data cannot support.
 
 ## Documentation and engineering articles
 

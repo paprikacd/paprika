@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble the public GitHub Pages site without checking generated chart assets into Git.
+# Assemble the public GitHub Pages site without checking generated chart or demo console assets into Git.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,8 +33,11 @@ cpSync(process.argv[2], process.argv[3], {
 NODE
 cp -a "$repo_root/labs/widget-lab/dist/." "$output/charts/"
 touch "$output/.nojekyll"
+# The demo console: the product's Insights app on its sample workspace, as static files under demo/.
+node "$repo_root/hack/build-landing-demo.mjs" "$output"
 
 node "$repo_root/landing/build-content.mjs" "$output"
 node "$repo_root/hack/verify-landing-charts.mjs" "$output"
 node "$repo_root/hack/verify-landing-content.mjs" "$output"
+node "$repo_root/hack/verify-landing-demo.mjs" "$output"
 

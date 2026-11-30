@@ -8,11 +8,15 @@ on:
       - "docs/**"
       - "plugins/paprika-observe/README.md"
       - "labs/widget-lab/**"
-      - "ui/src/features/insights/**"
+      - "ui/src/**"
+      - "ui/package-lock.json"
+      - "ui/next.config.ts"
       - "ui/patches/**"
       - "hack/build-landing-with-charts.sh"
+      - "hack/build-landing-demo.mjs"
       - "hack/verify-landing-charts.mjs"
       - "hack/verify-landing-content.mjs"
+      - "hack/verify-landing-demo.mjs"
       - ".github/workflows/gh-pages.yml"
   pull_request:
     paths:
@@ -20,11 +24,15 @@ on:
       - "docs/**"
       - "plugins/paprika-observe/README.md"
       - "labs/widget-lab/**"
-      - "ui/src/features/insights/**"
+      - "ui/src/**"
+      - "ui/package-lock.json"
+      - "ui/next.config.ts"
       - "ui/patches/**"
       - "hack/build-landing-with-charts.sh"
+      - "hack/build-landing-demo.mjs"
       - "hack/verify-landing-charts.mjs"
       - "hack/verify-landing-content.mjs"
+      - "hack/verify-landing-demo.mjs"
       - ".github/workflows/gh-pages.yml"
   repository_dispatch:
     types: [publish-pages]
@@ -40,7 +48,7 @@ jobs:
   deploy:
     name: Verify and publish website, docs and charts
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,10 +60,13 @@ jobs:
           cache-dependency-path: |
             landing/package-lock.json
             labs/widget-lab/package-lock.json
+            ui/package-lock.json
       - name: Install content builder dependencies
         run: npm ci --prefix landing --no-audit --no-fund
       - name: Install chart gallery dependencies
         run: npm ci --prefix labs/widget-lab --no-audit --no-fund
+      - name: Install console dependencies for the demo build
+        run: npm ci --prefix ui --no-audit --no-fund
       - name: Verify Markdown rendering and links
         run: npm test --prefix landing
       - name: Assemble and verify public landing

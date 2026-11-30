@@ -1,0 +1,20 @@
+/* Live demo console. It reuses the chart showcase's stage; these rules add the list of every dashboard. */
+.dashboard-demo{padding-bottom:96px;border-bottom:1px solid var(--line-on-dark)}
+.dashboard-demo .chart-showcase-screen::before{content:'Opening the demo console'}
+.dashboard-demo-index{margin-top:60px;padding-top:30px;border-top:1px solid var(--line-on-dark)}
+.dashboard-demo-index h3{max-width:20ch;margin:0 0 26px;font:600 clamp(29px,3.3vw,45px)/1.08 var(--display);color:var(--white)}
+.dashboard-demo-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px clamp(24px,4vw,60px)}
+.dashboard-demo-groups > div{min-width:0}
+.dashboard-demo-groups ul{list-style:none;margin:0;padding:0}
+.dashboard-demo-groups a{display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-height:44px;padding:11px 0 10px;border-bottom:1px solid var(--line-on-dark);color:#dae5ed;font:500 15px/1.35 var(--sans)}
+.dashboard-demo-groups a span{min-width:0;overflow-wrap:anywhere}
+.dashboard-demo-groups a small{flex:none;color:#acc6dc;font:500 11px/1.6 var(--mono);white-space:nowrap}
+.dashboard-demo-groups a:hover{color:var(--white);border-bottom-color:#739ab8}
+.dashboard-demo-groups a[aria-current=true]{color:var(--white);border-bottom-color:#9ac1dc}
+.dashboard-demo-groups a[aria-current=true] span::before{content:'';display:inline-block;width:6px;height:6px;margin-right:9px;border-radius:50%;background:#b5d9fd;vertical-align:middle}
+@media(max-width:920px){.dashboard-demo-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dashboard-demo{padding-bottom:70px}.dashboard-demo-index{margin-top:45px}.dashboard-demo-groups{grid-template-columns:1fr}}
+/* Until the script loads the console the frame has no document: show the plain link in its place. */
+.dashboard-demo .chart-showcase-screen iframe:not([src]){display:none}
+.dashboard-demo-fallback{margin:0;padding:64px 22px 30px;max-width:60ch;color:#cbd9e4;font:400 15px/1.6 var(--sans)}
+.dashboard-demo-fallback a{color:var(--white);font-weight:600;border-bottom:1px solid currentColor}
