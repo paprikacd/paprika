@@ -128,6 +128,32 @@ describe("saved snapshots on the canvas", () => {
     second.dispose();
   });
 
+  it("a restored result is dated and out of attention whatever its age", async () => {
+    const backend = memorySnapshotBackend();
+    const okBelow = { thresholds: [{ value: 0, status: "ok" }, { value: 5, status: "critical", label: "Breached" }] };
+    const dashboard = dashboardOf([timeseries("load", "load", { type: "stat", unit: "%", options: okBelow } as Partial<Widget>)]);
+    const sample = (value: number): QueryResult => ({ series: [{ name: "load", labels: {}, points: [{ timestamp: 3_540_000, value }] }] });
+    await savedBy(backend, T0, dashboard, 3600, async () => sample(9));
+
+    // Thirty seconds later is younger than the 90 s stale limit, yet the saved reading is still not a live one.
+    const second = await reload(backend, T0 + 30_000);
+    await second.preload(dashboard.id);
+    const live = deferred<QueryResult>();
+    const view = render(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcherFor(() => live.promise)} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={second} />);
+    const tile = tileOf(view.container, "load");
+    expect(tile.getAttribute("data-stale")).toBe("true");
+    expect(tile.querySelector("time[title^=\"Showing data from\"]")).not.toBeNull();
+    expect(tile.getAttribute("data-attention")).toBe("pending");
+    expect(screen.queryByRole("button", { name: /critical:/ })).toBeNull();
+    expect(view.container.textContent).not.toMatch(/1 critical/);
+
+    live.resolve(sample(9));
+    await waitFor(() => expect(tile.hasAttribute("data-stale")).toBe(false));
+    expect(tile.querySelector("time[title^=\"Showing data from\"]")).toBeNull();
+    expect(tile.getAttribute("data-attention")).toBe("critical");
+    second.dispose();
+  });
+
   it("ignores a record saved for another query", async () => {
     const backend = memorySnapshotBackend();
     await savedBy(backend, T0, dashboardOf([timeseries("requests", "requests")]), 3600, async () => series());
