@@ -583,7 +583,7 @@ function StyleEditor({
               Time axis
               <GammaSelect
                 aria-label="Time axis"
-                value={options.timeAxis ?? "linear"}
+                value={options.timeAxis ?? "calendar"}
                 onValueChange={(value) => update({ timeAxis: value as WidgetOptions["timeAxis"] })}
                 options={[
                   { value: "linear", label: "Elapsed time" },

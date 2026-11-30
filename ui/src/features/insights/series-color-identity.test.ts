@@ -169,9 +169,9 @@ describe("precedence", () => {
   });
 
   it("keeps a hashed series off a slot a role claims", () => {
-    // api's home is slot 4, which the p99 role claims (SERIES_ROLE_SLOT.p99 - 1), so api steps to slot 5.
-    expect(SERIES_ROLE_SLOT.p99 - 1).toBe(4);
-    expect(colorOf([svc("api"), { name: "", labels: { quantile: "0.99" } }])).toEqual([seriesSlot(5), seriesRole("p99")]);
+    // api's home is slot 4, which the success role claims (SERIES_ROLE_SLOT.success - 1), so api steps to slot 5.
+    expect(SERIES_ROLE_SLOT.success - 1).toBe(4);
+    expect(colorOf([svc("api"), { name: "", labels: { status: "2xx" } }])).toEqual([seriesSlot(5), seriesRole("success")]);
   });
 });
 

@@ -218,7 +218,9 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
               options.showGrid === false
                 ? false
                 : {
+                    // Stated opacity: the grid token is already quiet, and the chart library's default (0.11) hid it.
                     stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
+                    strokeOpacity: 1,
                   },
             axis: !showAxis
               ? false
