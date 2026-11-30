@@ -88,3 +88,31 @@ Reading the numbers:
 - Two of the ten requests are a trace search and a records query. The store never touches them, which is why total bytes fall less than metric steps.
 - Provider time per refresh is 60 to 100 ms in every run. This stack is local and synthetic, so it does not show a time saving; requested steps is the comparable figure.
 - Reload to first data is unchanged, as expected: the series store does not survive a reload.
+
+## After snapshots (commit 95dea27b)
+
+The gallery stack is anonymous, and snapshots are saved only for a signed-in identity, so the reload gain is measured in the signed-in browser check instead of with the script above. `ui/e2e/insights-series-cache.e2e.mjs` runs the app against the reference environment with a query resolver it controls.
+
+Command, run from `ui/` with the pinned Node first on PATH:
+
+```
+node e2e/run-insights.mjs e2e/insights-series-cache.e2e.mjs
+```
+
+Output on 2026-11-30:
+
+```
+PASS series store: 7 ticks, spans after tick 3: 300,300,300,300,300,300,300,300; stat 972
+PASS snapshot paint: chart visible 2733 ms before the first answer; databases paprika-insights
+chart box stale: {"x":229,"y":275.59375,"width":817,"height":186}
+chart box live:  {"x":229,"y":275.59375,"width":817,"height":186}
+PASS stale presentation: as-of label, pending attention, headers fit at 1512, 1024, 768 and 390
+PASS switch off: spans 86400,86400; no database; URL keeps the switch
+```
+
+Reading the output:
+
+- With each query answer held for 3 s, a reloaded time series was on screen 2.7 s before its first query answered. Without a snapshot the tile shows a placeholder for those 3 s.
+- The chart's box is the same while it shows the saved result and after the live result lands, so the hand-off moves nothing.
+- With ten-minute-old snapshots the tiles carry "as of HH:MM" and are not counted by the attention strip until live results settle. The check saves a screenshot at each of the four widths under `ui/artifacts/insights/series-cache/`.
+- With `insightsCache=off` every request spans the full 24 hours and no snapshot database is created.
