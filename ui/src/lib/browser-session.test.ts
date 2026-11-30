@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { deleteInsightsSnapshots } from "./insights-storage"
 import { AUTH_TOKEN_KEY, LOGIN_PREFERENCE_KEY, SessionUnavailableError, bootstrapSession, clearRejectedSession, completeSession, ensureValidSession, exchangeAuthorizationCode, exchangePasswordForSession, forgetLoginPreference, getAuthConfiguration, getSessionSnapshot, hasSessionHint, logoutSession, peekAuthConfiguration, readBrowserStorage, readLoginPreference, recoverUnauthorized, resetBrowserSessionForTests, syncSessionFromStorage } from "./browser-session"
 const cache = vi.hoisted(() => ({ clear: vi.fn() }))
 vi.mock("@/lib/query-provider", () => ({ clearBrowserQueryCache: cache.clear }))
+vi.mock("./insights-storage", () => ({ deleteInsightsSnapshots: vi.fn(), INSIGHTS_SNAPSHOT_DB: "paprika-insights", INSIGHTS_SNAPSHOT_STORE: "widget-snapshots" }))
 
 function token(changes: Record<string, unknown> = {}) {
   return `e30.${btoa(JSON.stringify({ sub: "user-a", name: "Ada", email: "ada@example.test", iss: "issuer", aud: ["paprika-api"], iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600, ...changes })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.sig`
@@ -97,6 +99,12 @@ describe("browser sessions", () => {
     expect(await pending).toBeNull()
     expect(getSessionSnapshot().status).toBe("anonymous")
     expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull()
+  })
+  it("deletes saved Insights snapshots once on sign-out", async () => {
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    fetchMock.mockImplementation(async (url: string) => url === "/auth/config" ? json(config) : new Response(null, { status: 204 }))
+    await logoutSession()
+    expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
   })
   it("blocks a callback response from reviving a logged-out session", async () => {
     const body = deferred<{ idToken: string }>()

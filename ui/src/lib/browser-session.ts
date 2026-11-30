@@ -2,6 +2,7 @@
 
 import { clearBrowserQueryCache } from "@/lib/query-provider"
 import { writeAuthReturnTo } from "@/lib/auth-return-to"
+import { deleteInsightsSnapshots } from "./insights-storage"
 
 export const AUTH_TOKEN_KEY = "paprika_id_token"
 export const AUTH_USER_KEY = "paprika_auth_user"
@@ -352,6 +353,7 @@ export async function logoutSession(options: { keepPending?: boolean } = {}) {
   publish({ logoutPending: true })
   // Write the tombstone before waiting for a refreshing tab's lock.
   writeState({ loggedOut: true, refreshAvailable: false })
+  deleteInsightsSnapshots()
   anonymous(true)
   writeAuthReturnTo(null)
   try {
