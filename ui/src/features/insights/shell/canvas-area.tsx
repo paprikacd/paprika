@@ -113,6 +113,7 @@ export function renderCanvasArea(
       {dashboard.widgets.length ? (
         <DashboardCanvas
           dashboard={viewDashboard}
+          snapshots={backend.snapshots}
           sidePanelOpen={!!panel && panel !== "widget"}
           focus={editingWidget && currentWidget && previewWidget ? {
             widget: previewWidget,

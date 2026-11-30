@@ -10,6 +10,7 @@ import { RepositoryWorkspace, loadRepositoryWorkspace } from "./lazy-panels"
 import { initialNavigation } from "./navigation"
 import { sourceFailureReason } from "./source-catalog"
 import type { AfterTileActions } from "./types"
+import type { WidgetSnapshots } from "../snapshot-store"
 
 export function useWorkspaceBoot(
   acceptCatalog: AfterTileActions["acceptCatalog"],
@@ -47,6 +48,7 @@ export function useWorkspaceBoot(
   setWorkspace: AfterTileActions["setWorkspace"],
   setWorkspaceFailed: AfterTileActions["setWorkspaceFailed"],
   showView: AfterTileActions["showView"],
+  snapshots: WidgetSnapshots | undefined,
   sourceNoticeRef: AfterTileActions["sourceNoticeRef"],
   sourceRequest: AfterTileActions["sourceRequest"],
   sources: AfterTileActions["sources"],
@@ -115,9 +117,12 @@ export function useWorkspaceBoot(
       .then(async (documents) => {
         if (controller.signal.aborted) return
         const initial = initialNavigation(documents, documents[0] ?? newDashboard())
-        const active = documents.length
-          ? await client.get(initial.document.id)
-          : { dashboard: newDashboard(), etag: undefined }
+        // The saved results load while the document does; a preload never rejects and gives up after 100 ms.
+        const [loaded] = await Promise.all([
+          documents.length ? client.get(initial.document.id) : undefined,
+          snapshots?.preload(initial.document.id),
+        ])
+        const active = loaded ?? { dashboard: newDashboard(), etag: undefined }
         if (controller.signal.aborted) return
         if (active.etag) etags.current.set(active.dashboard.id, active.etag)
         // The workspace renders now; the shared source list loads behind it.
@@ -140,7 +145,7 @@ export function useWorkspaceBoot(
         }
       })
     return () => controller.abort()
-  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setSourceRequest, setSources])
+  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setSourceRequest, setSources, snapshots])
 
   // One background load, one retry layer: the client replays a busy listing, and a
   // failure that remains is shown with a manual retry. The listing carries the shared

@@ -237,7 +237,7 @@ export function useDocumentActions(
       const active =
         item.id === dashboard.id
           ? { dashboard, etag: undefined }
-          : await backend.load(item)
+          : (await Promise.all([backend.load(item), backend.snapshots?.preload(item.id)]))[0]
       if (request !== openRequest.current) return false
       if (item.id !== dashboard.id && beforeLoad !== documentFingerprint(latestDocument.current))
         throw new Error("Your dashboard changed while the destination was loading. Open the link again when you are ready.")
