@@ -1,18 +1,16 @@
-// Measures what one dashboard costs per refresh tick in the browser. Each range
+// Measures what one dashboard costs per refresh burst in the browser. Each range
 // gets its own copy of the dashboard, opened in a fresh context, so the numbers
 // before and after a client-side cache change come from the same procedure.
+// The page does not name its build; pass --build so the output says what was served.
 // Run by hand; it is not part of the e2e suite.
-import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const options = parseArguments(process.argv.slice(2));
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repository, encoding: "utf8" }).trim();
 const tickMs = 15_000;
+const burstGapMs = 5_000;
 const settleQuietMs = 1_000;
 const tileSelector = "[data-widget-id] svg.ts-chart, [data-widget-id] [data-metric-value]";
+const isQueryURL = url => new URL(url).pathname.endsWith("/api/insights/query");
 
 const browser = await chromium.launch({ headless: true });
 const api = await browser.newContext();
@@ -37,17 +35,32 @@ function parseArguments(args) {
   };
   const url = read("--url");
   const label = read("--label");
-  if (!url || !label) throw new Error("usage: --url <origin> --label <text> [--dashboard <id>] [--ranges 1h,24h,7d] [--ticks 6] [--query key=value]");
+  const build = read("--build");
+  if (!url || !label || !build) {
+    throw new Error("usage: --url <origin> --label <text> --build <text> [--dashboard <id>] [--ranges 1h,24h,7d] [--ticks 6] [--delay <ms>] [--reloads 5] [--query key=value]");
+  }
+  const ticks = integerOption(read("--ticks") ?? "6", "--ticks", 1);
+  const reloads = integerOption(read("--reloads") ?? "5", "--reloads", 1);
+  const delay = Number(read("--delay") ?? "0");
+  if (!Number.isFinite(delay) || delay < 0) throw new Error(`--delay must be a number of at least 0, got ${read("--delay")}`);
   const queries = args.flatMap((arg, index) => (arg === "--query" ? [args[index + 1]] : []));
   return {
     url: url.replace(/\/$/, ""),
     label,
+    build,
     dashboard: read("--dashboard") ?? "local-gallery-service-pulse",
     ranges: (read("--ranges") ?? "1h,24h,7d").split(",").map(range => range.trim()).filter(Boolean),
-    ticks: Number(read("--ticks") ?? 6),
-    delay: Number(read("--delay") ?? 0),
+    ticks,
+    reloads,
+    delay,
     queries,
   };
+}
+
+function integerOption(value, name, minimum) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < minimum) throw new Error(`${name} must be an integer of at least ${minimum}, got ${value}`);
+  return number;
 }
 
 async function measureRange(range) {
@@ -60,14 +73,14 @@ async function measureRange(range) {
   const pending = new Map();
   if (options.delay > 0) {
     // Holds each query response before the page receives it, to model a slower provider.
-    await page.route("**/api/insights/query", async route => {
-      await new Promise(resolve => setTimeout(resolve, options.delay));
+    await page.route(isQueryURL, async route => {
+      await sleep(options.delay);
       await route.continue();
     });
   }
   page.on("request", request => {
-    if (request.method() !== "POST" || !new URL(request.url()).pathname.endsWith("/api/insights/query")) return;
-    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request) };
+    if (request.method() !== "POST" || !isQueryURL(request.url())) return;
+    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request), bodyRead: false, bodyError: undefined };
     queries.push(entry);
     pending.set(request, entry);
   });
@@ -76,6 +89,7 @@ async function measureRange(range) {
     if (!entry) return;
     entry.status = response.status();
     entry.body = response.body().then(buffer => {
+      // Bytes are the decoded body size that Playwright returns, not the bytes on the wire.
       entry.bytes = buffer.length;
       try {
         const body = JSON.parse(buffer.toString("utf8"));
@@ -85,7 +99,11 @@ async function measureRange(range) {
       } catch {
         // A refused or non-JSON response keeps zero points; its status still counts.
       }
-    }).catch(() => {});
+      entry.bodyRead = true;
+    }).catch(error => {
+      entry.bodyRead = true;
+      entry.bodyError = String(error);
+    });
   });
 
   const pageURL = new URL(`${options.url}/dashboard/insights/`);
@@ -97,34 +115,34 @@ async function measureRange(range) {
   await page.goto(pageURL.toString(), { waitUntil: "load" });
   await waitForSettled(page);
   const settledAt = Date.now();
-  const firstLoadEnd = settledAt;
 
-  // Ticks are consecutive 15 s windows that start once the first load has settled.
-  await page.waitForTimeout(options.ticks * tickMs + settleQuietMs - (Date.now() - settledAt));
-  await Promise.all(queries.map(entry => entry.body ?? Promise.resolve()));
+  const counted = await observeBursts(queries, settledAt);
+  const countedEntries = counted.flat();
+  const firstLoad = queries.filter(entry => entry.startedAt < settledAt);
+  await waitForResponses([...firstLoad, ...countedEntries]);
+  const observedTotals = totals(countedEntries);
 
-  const firstLoad = queries.filter(entry => entry.startedAt < firstLoadEnd);
-  const observed = queries.filter(entry => entry.startedAt >= settledAt && entry.startedAt < settledAt + options.ticks * tickMs);
-  const observedTotals = totals(observed);
-
-  const reloadFirstDataMs = await measureReload(page);
+  const reloadSamplesMs = await measureReloads(page);
   await context.close();
 
   return {
     label: options.label,
-    commit,
+    build: options.build,
     range,
     delay: options.delay,
-    firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs", "steps"]),
+    bursts: counted.length,
+    firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs", "steps", "rows"]),
     perTick: {
       requests: mean(observedTotals.requests, options.ticks),
       bytes: mean(observedTotals.bytes, options.ticks),
       points: mean(observedTotals.points, options.ticks),
       steps: mean(observedTotals.steps, options.ticks),
       providerMs: mean(observedTotals.providerMs, options.ticks),
+      rows: mean(observedTotals.rows, options.ticks),
       refusals: observedTotals.refusals,
     },
-    reloadFirstDataMs,
+    reloadFirstDataMs: median(reloadSamplesMs),
+    reloadSamplesMs,
   };
 }
 
@@ -148,6 +166,44 @@ async function saveCopy(range, id) {
   if (!put.ok()) throw new Error(`Saving ${id} failed with ${put.status()}: ${await put.text()}`);
 }
 
+// Waits until options.ticks complete refresh bursts have been seen after settle.
+// A request that starts 5 s or more after the previous one begins a new burst,
+// and a burst is complete once 5 s have passed since its last request started.
+async function observeBursts(queries, settledAt) {
+  const deadline = settledAt + (options.ticks + 2) * tickMs;
+  for (;;) {
+    const complete = completeBursts(queries, settledAt, Date.now());
+    if (complete.length >= options.ticks) return complete.slice(0, options.ticks);
+    if (Date.now() >= deadline) {
+      throw new Error(`Saw ${complete.length} complete refresh bursts after settle, needed ${options.ticks}, within ${(options.ticks + 2) * tickMs / 1000} s`);
+    }
+    await sleep(250);
+  }
+}
+
+function completeBursts(queries, settledAt, now) {
+  const starts = queries.filter(entry => entry.startedAt >= settledAt).sort((a, b) => a.startedAt - b.startedAt);
+  const bursts = [];
+  for (const entry of starts) {
+    const last = bursts.at(-1);
+    if (last && entry.startedAt - last.at(-1).startedAt < burstGapMs) last.push(entry);
+    else bursts.push([entry]);
+  }
+  return bursts.filter(burst => now - burst.at(-1).startedAt >= burstGapMs);
+}
+
+// Every counted request must have a status and a read body before anything is totalled.
+async function waitForResponses(entries) {
+  const deadline = Date.now() + options.delay + 10_000;
+  while (entries.some(entry => !entry.bodyRead) && Date.now() < deadline) await sleep(100);
+  const missing = entries.filter(entry => entry.status === 0 || !entry.bodyRead);
+  if (missing.length > 0) {
+    throw new Error(`${missing.length} of ${entries.length} counted requests had no response within ${options.delay + 10_000} ms`);
+  }
+  const failed = entries.filter(entry => entry.bodyError);
+  if (failed.length > 0) throw new Error(`${failed.length} counted responses failed to read: ${failed[0].bodyError}`);
+}
+
 async function waitForSettled(page) {
   await page.waitForSelector("[data-widget-id]", { timeout: 60_000 });
   let quietSince;
@@ -165,11 +221,16 @@ async function waitForSettled(page) {
   throw new Error("The dashboard never stopped loading within 120 s");
 }
 
-async function measureReload(page) {
-  const started = Date.now();
-  await page.reload({ waitUntil: "load" });
-  await page.locator(tileSelector).first().waitFor({ state: "visible", timeout: 120_000 });
-  return Date.now() - started;
+async function measureReloads(page) {
+  const samples = [];
+  for (let index = 0; index < options.reloads; index += 1) {
+    await waitForSettled(page);
+    const started = Date.now();
+    await page.reload({ waitUntil: "commit" });
+    await page.locator(tileSelector).first().waitFor({ state: "visible", timeout: 120_000 });
+    samples.push(Date.now() - started);
+  }
+  return samples;
 }
 
 function requestedSteps(request) {
@@ -183,30 +244,43 @@ function requestedSteps(request) {
   }
 }
 
-function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "steps", "refusals"]) {
+function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "steps", "rows", "refusals"]) {
   const all = {
     requests: entries.length,
     bytes: entries.reduce((sum, entry) => sum + entry.bytes, 0),
     points: entries.reduce((sum, entry) => sum + entry.points, 0),
     providerMs: entries.reduce((sum, entry) => sum + entry.providerMs, 0),
     steps: entries.reduce((sum, entry) => sum + entry.steps, 0),
+    rows: entries.reduce((sum, entry) => sum + entry.rows, 0),
     refusals: entries.filter(entry => entry.status === 429).length,
   };
   return Object.fromEntries(keys.map(key => [key, all[key]]));
 }
 
-// The mean over the observed ticks, rounded to one decimal place.
-function mean(total, ticks) {
-  return Math.round((total / ticks) * 10) / 10;
+// The mean over the observed bursts, rounded to one decimal place.
+function mean(total, bursts) {
+  return Math.round((total / bursts) * 10) / 10;
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 function table(rows) {
-  const header = "| Label | Range | Delay ms | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick provider ms | Per tick 429s | Reload to first data ms |";
-  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+  const header = "| Label | Build | Range | Delay ms | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick provider ms | Per tick 429s | Reload median ms |";
+  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(row => [
     row.label,
+    row.build,
     row.range,
     row.delay,
+    row.bursts,
     row.firstLoad.requests,
     row.firstLoad.points,
     row.firstLoad.steps,
