@@ -45,6 +45,7 @@ function parseArguments(args) {
     dashboard: read("--dashboard") ?? "local-gallery-service-pulse",
     ranges: (read("--ranges") ?? "1h,24h,7d").split(",").map(range => range.trim()).filter(Boolean),
     ticks: Number(read("--ticks") ?? 6),
+    delay: Number(read("--delay") ?? 0),
     queries,
   };
 }
@@ -57,9 +58,16 @@ async function measureRange(range) {
   const page = await context.newPage();
   const queries = [];
   const pending = new Map();
+  if (options.delay > 0) {
+    // Holds each query response before the page receives it, to model a slower provider.
+    await page.route("**/api/insights/query", async route => {
+      await new Promise(resolve => setTimeout(resolve, options.delay));
+      await route.continue();
+    });
+  }
   page.on("request", request => {
     if (request.method() !== "POST" || !new URL(request.url()).pathname.endsWith("/api/insights/query")) return;
-    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0 };
+    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request) };
     queries.push(entry);
     pending.set(request, entry);
   });
@@ -96,11 +104,8 @@ async function measureRange(range) {
   await Promise.all(queries.map(entry => entry.body ?? Promise.resolve()));
 
   const firstLoad = queries.filter(entry => entry.startedAt < firstLoadEnd);
-  const windows = Array.from({ length: options.ticks }, (_, index) => {
-    const start = settledAt + index * tickMs;
-    return queries.filter(entry => entry.startedAt >= start && entry.startedAt < start + tickMs);
-  });
-  const perTick = windows.map(window => totals(window));
+  const observed = queries.filter(entry => entry.startedAt >= settledAt && entry.startedAt < settledAt + options.ticks * tickMs);
+  const observedTotals = totals(observed);
 
   const reloadFirstDataMs = await measureReload(page);
   await context.close();
@@ -109,13 +114,15 @@ async function measureRange(range) {
     label: options.label,
     commit,
     range,
-    firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs"]),
+    delay: options.delay,
+    firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs", "steps"]),
     perTick: {
-      requests: median(perTick.map(item => item.requests)),
-      bytes: median(perTick.map(item => item.bytes)),
-      points: median(perTick.map(item => item.points)),
-      providerMs: median(perTick.map(item => item.providerMs)),
-      refusals: median(perTick.map(item => item.refusals)),
+      requests: mean(observedTotals.requests, options.ticks),
+      bytes: mean(observedTotals.bytes, options.ticks),
+      points: mean(observedTotals.points, options.ticks),
+      steps: mean(observedTotals.steps, options.ticks),
+      providerMs: mean(observedTotals.providerMs, options.ticks),
+      refusals: observedTotals.refusals,
     },
     reloadFirstDataMs,
   };
@@ -165,34 +172,48 @@ async function measureReload(page) {
   return Date.now() - started;
 }
 
-function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "refusals"]) {
+function requestedSteps(request) {
+  try {
+    const { start, end, step } = request.postDataJSON();
+    if (!(step > 0)) return 0;
+    return Math.floor((end - start) / step) + 1;
+  } catch {
+    // A body that is not JSON requests no steps.
+    return 0;
+  }
+}
+
+function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "steps", "refusals"]) {
   const all = {
     requests: entries.length,
     bytes: entries.reduce((sum, entry) => sum + entry.bytes, 0),
     points: entries.reduce((sum, entry) => sum + entry.points, 0),
     providerMs: entries.reduce((sum, entry) => sum + entry.providerMs, 0),
+    steps: entries.reduce((sum, entry) => sum + entry.steps, 0),
     refusals: entries.filter(entry => entry.status === 429).length,
   };
   return Object.fromEntries(keys.map(key => [key, all[key]]));
 }
 
-function median(values) {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+// The mean over the observed ticks, rounded to one decimal place.
+function mean(total, ticks) {
+  return Math.round((total / ticks) * 10) / 10;
 }
 
 function table(rows) {
-  const header = "| Range | First load requests | First load points | Per tick requests | Per tick bytes | Per tick points | Per tick provider ms | Per tick 429s | Reload to first data ms |";
-  const divider = "|---|---|---|---|---|---|---|---|---|";
+  const header = "| Label | Range | Delay ms | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick provider ms | Per tick 429s | Reload to first data ms |";
+  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(row => [
+    row.label,
     row.range,
+    row.delay,
     row.firstLoad.requests,
     row.firstLoad.points,
+    row.firstLoad.steps,
     row.perTick.requests,
     row.perTick.bytes,
     row.perTick.points,
+    row.perTick.steps,
     row.perTick.providerMs,
     row.perTick.refusals,
     row.reloadFirstDataMs,
