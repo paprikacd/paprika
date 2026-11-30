@@ -27,6 +27,9 @@ try {
 }
 console.log("");
 console.log(table(results));
+for (const row of results) {
+  console.log(`${row.range} steps per burst: warm-up [${row.warmupSteps.join(", ")}], counted [${row.burstSteps.join(", ")}]`);
+}
 
 function parseArguments(args) {
   const read = name => {
@@ -37,10 +40,11 @@ function parseArguments(args) {
   const label = read("--label");
   const build = read("--build");
   if (!url || !label || !build) {
-    throw new Error("usage: --url <origin> --label <text> --build <text> [--dashboard <id>] [--ranges 1h,24h,7d] [--ticks 6] [--delay <ms>] [--reloads 5] [--query key=value]");
+    throw new Error("usage: --url <origin> --label <text> --build <text> [--dashboard <id>] [--ranges 1h,24h,7d] [--ticks 6] [--warmup 0] [--delay <ms>] [--reloads 5] [--query key=value]");
   }
   const ticks = integerOption(read("--ticks") ?? "6", "--ticks", 1);
   const reloads = integerOption(read("--reloads") ?? "5", "--reloads", 1);
+  const warmup = integerOption(read("--warmup") ?? "0", "--warmup", 0);
   const delay = Number(read("--delay") ?? "0");
   if (!Number.isFinite(delay) || delay < 0) throw new Error(`--delay must be a number of at least 0, got ${read("--delay")}`);
   const queries = args.flatMap((arg, index) => (arg === "--query" ? [args[index + 1]] : []));
@@ -51,6 +55,7 @@ function parseArguments(args) {
     dashboard: read("--dashboard") ?? "local-gallery-service-pulse",
     ranges: (read("--ranges") ?? "1h,24h,7d").split(",").map(range => range.trim()).filter(Boolean),
     ticks,
+    warmup,
     reloads,
     delay,
     queries,
@@ -116,10 +121,11 @@ async function measureRange(range) {
   await waitForSettled(page);
   const settledAt = Date.now();
 
-  const counted = await observeBursts(queries, settledAt);
+  const { warmupBursts, counted } = await observeBursts(queries, settledAt);
+  const warmupEntries = warmupBursts.flat();
   const countedEntries = counted.flat();
   const firstLoad = queries.filter(entry => entry.startedAt < settledAt);
-  await waitForResponses([...firstLoad, ...countedEntries]);
+  await waitForResponses([...firstLoad, ...warmupEntries, ...countedEntries]);
   const observedTotals = totals(countedEntries);
 
   const reloadSamplesMs = await measureReloads(page);
@@ -131,6 +137,11 @@ async function measureRange(range) {
     range,
     delay: options.delay,
     bursts: counted.length,
+    warmup: warmupBursts.length,
+    warmupSteps: warmupBursts.map(burst => totals(burst).steps),
+    warmupRequests: warmupBursts.map(burst => burst.length),
+    burstSteps: counted.map(burst => totals(burst).steps),
+    burstRequests: counted.map(burst => burst.length),
     firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs", "steps", "rows"]),
     perTick: {
       requests: mean(observedTotals.requests, options.ticks),
@@ -166,16 +177,23 @@ async function saveCopy(range, id) {
   if (!put.ok()) throw new Error(`Saving ${id} failed with ${put.status()}: ${await put.text()}`);
 }
 
-// Waits until options.ticks complete refresh bursts have been seen after settle.
+// Waits until options.warmup + options.ticks complete refresh bursts have been seen after settle.
+// The first options.warmup are returned apart, and are observed but not averaged.
 // A request that starts 5 s or more after the previous one begins a new burst,
 // and a burst is complete once 5 s have passed since its last request started.
 async function observeBursts(queries, settledAt) {
-  const deadline = settledAt + (options.ticks + 2) * tickMs;
+  const needed = options.warmup + options.ticks;
+  const deadline = settledAt + (needed + 2) * tickMs;
   for (;;) {
     const complete = completeBursts(queries, settledAt, Date.now());
-    if (complete.length >= options.ticks) return complete.slice(0, options.ticks);
+    if (complete.length >= needed) {
+      return {
+        warmupBursts: complete.slice(0, options.warmup),
+        counted: complete.slice(options.warmup, needed),
+      };
+    }
     if (Date.now() >= deadline) {
-      throw new Error(`Saw ${complete.length} complete refresh bursts after settle, needed ${options.ticks}, within ${(options.ticks + 2) * tickMs / 1000} s`);
+      throw new Error(`Saw ${complete.length} complete refresh bursts after settle, needed ${needed} (${options.warmup} warm-up and ${options.ticks} counted), within ${(needed + 2) * tickMs / 1000} s`);
     }
     await sleep(250);
   }
@@ -273,13 +291,14 @@ function sleep(ms) {
 }
 
 function table(rows) {
-  const header = "| Label | Build | Range | Delay ms | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick provider ms | Per tick 429s | Reload median ms |";
-  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+  const header = "| Label | Build | Range | Delay ms | Warm-up | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick provider ms | Per tick 429s | Reload median ms |";
+  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(row => [
     row.label,
     row.build,
     row.range,
     row.delay,
+    row.warmup,
     row.bursts,
     row.firstLoad.requests,
     row.firstLoad.points,
