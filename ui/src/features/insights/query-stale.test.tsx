@@ -68,21 +68,36 @@ describe("widget query age", () => {
     const { retention } = keep({ series, unidentified: fetcher, result: old, shown: { asOf: Date.now() - 20_000, start: 0, end: 3600 } });
     const { result } = renderHook(() => useWidgetQuery(widget, { ...ahead, fetcher, retention }));
     expect(result.current).toMatchObject({ data: old, stale: false, shownEnd: 3600, loading: true });
+    // The load has started by now: the age is judged again at the start of the load, and it is still fresh.
+    await act(async () => {});
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ data: old, stale: false, shownEnd: 3600, loading: true });
+    await act(async () => pending.resolve(fresh));
+    expect(result.current).toMatchObject({ data: fresh, stale: false, loading: false });
   });
 
   it("is not stale across an ordinary refresh tick", async () => {
     const series = (await liveRecord(widget, vi.fn(async () => fresh))).series;
     vi.useFakeTimers();
-    const fetcher: QueryFetcher = vi.fn(async () => fresh);
+    const tick = deferred<QueryResult>();
+    // The first load settles at once; the ordinary tick (a window move) stays in flight until the test resolves it.
+    const fetcher: QueryFetcher = vi.fn().mockResolvedValueOnce(fresh).mockImplementation(() => tick.promise);
     const { retention } = keep({ series, unidentified: fetcher, result: old, shown: { asOf: Date.now() - 5_000, start: 0, end: 3600 } });
-    const { result, rerender } = renderHook(({ end }) => useWidgetQuery(widget, { ...bounds, end, fetcher, retention }), { initialProps: { end: 2000 } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    // A debounced window move holds the load back, so the state of the request change is observable before the load starts.
+    const { result, rerender } = renderHook(({ end }) => useWidgetQuery(widget, { ...bounds, end, fetcher, retention, debounceMs: 350 }), { initialProps: { end: 2000 } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(350); });
     expect(result.current).toMatchObject({ data: fresh, stale: false });
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
     rerender({ end: 2600 });
-    expect(result.current.stale).toBe(false);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(result.current).toMatchObject({ data: fresh, stale: false });
+    // The window moved, and the result on screen is 30 s old: busy and not stale, before and after the load starts.
+    expect(result.current).toMatchObject({ data: fresh, stale: false, loading: true });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(350); });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject({ data: fresh, stale: false, loading: true });
+    await act(async () => tick.resolve(valued(99)));
+    expect(result.current).toMatchObject({ data: valued(99), stale: false, loading: false });
   });
 
   it("becomes stale when a paused tile resumes after ten minutes, until the load settles", async () => {
@@ -128,15 +143,28 @@ describe("widget query age", () => {
   });
 
   it("starts empty when the kept result belongs to another series", async () => {
-    const series = (await liveRecord(widget, vi.fn(async () => old))).series;
-    const pending = deferred<QueryResult>();
-    const fetcher: QueryFetcher = vi.fn(() => pending.promise);
-    const { retention } = keep({ series, unidentified: fetcher, result: old, shown: { asOf: Date.now() - 600_000, start: 0, end: 3600 } });
-    const other: Widget = { ...widget, query: "worker" };
-    const { result } = renderHook(() => useWidgetQuery(other, { ...bounds, fetcher, retention }));
+    // Series A is mounted; the host keeps a result for series C. The tile then moves to series B, which C does not match.
+    const thirdWidget: Widget = { ...widget, query: "third" };
+    const thirdRecord = await liveRecord(thirdWidget, vi.fn(async () => valued(56)));
+    const pendingB = deferred<QueryResult>();
+    const fetcher: QueryFetcher = vi.fn((request: QueryRequest) => (request.query === "latency" ? Promise.resolve(old) : pendingB.promise));
+    const kept: RetainedQuery = { ...thirdRecord, unidentified: fetcher, request: undefined, shown: { asOf: Date.now() - 600_000, start: 0, end: 3600 } };
+    const retention: QueryRetention = { read: () => kept, write: () => {} };
+    const otherWidget: Widget = { ...widget, query: "worker" };
+    const { result, rerender } = renderHook(
+      ({ value }: { value: Widget }) => useWidgetQuery(value, { ...bounds, fetcher, retention }),
+      { initialProps: { value: widget } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(old));
+    rerender({ value: otherWidget });
+    await act(async () => {});
+    // Series B's load is pending, and the kept series C result is not shown for it.
+    expect(fetcher).toHaveBeenLastCalledWith(expect.objectContaining({ query: "worker" }), expect.any(AbortSignal));
     expect(result.current).toMatchObject({ data: undefined, stale: false, loading: true });
     expect(result.current.asOf).toBeUndefined();
     expect(result.current.shownEnd).toBeUndefined();
+    await act(async () => pendingB.resolve(valued(78)));
+    expect(result.current).toMatchObject({ data: valued(78), stale: false, loading: false });
   });
 
   it("keeps the shown window and age when a run revokes the kept request", async () => {

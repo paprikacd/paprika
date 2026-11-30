@@ -534,7 +534,7 @@ interface QueryState {
   settled?: { key: string; fetcher?: QueryFetcher };
   /** The result on screen: when it settled and the window it answered. Absent when no result is shown. */
   shown?: ShownResult;
-  /** Whether `shown` was more than STALE_AFTER_MS old when last judged (on a request change or a load start). */
+  /** Whether `shown` was more than STALE_AFTER_MS old when last judged: by the initial state, a request change, a load start, or a restore held back by a hidden document. */
   stale: boolean;
 }
 
@@ -813,7 +813,7 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     current: sameSeries && current,
     /** Whether `data` and `error` are the settled outcome of the request just asked for. A request that is still loading is not settled, even when an earlier outcome stays on screen. */
     settled: sameSeries && state.settled?.key === key && state.settled.fetcher === fetcherRevision,
-    /** The result on screen settled more than STALE_AFTER_MS ago and the current request has not settled. */
+    /** The result on screen settled more than STALE_AFTER_MS ago when its age was last judged, and no result has settled since. */
     stale: sameSeries && state.stale,
     /** When the result on screen settled, in Unix milliseconds. */
     asOf: shown?.asOf,
