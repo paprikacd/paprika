@@ -136,6 +136,18 @@ describe("WorkspaceBackend", () => {
       window.history.replaceState({}, "", "/?insightsCache=off")
       expect(renderHook(() => useWorkspaceBackend(client, null, undefined)).result.current[0].seriesStore).toBe(false)
     })
+
+    it("keeps the switch the page opened with, even when the address later loses it", () => {
+      const client = stubClient()
+      window.history.replaceState({}, "", "/?insightsCache=off")
+      const { result, rerender } = renderHook(() => useWorkspaceBackend(client, null, undefined))
+      const first = result.current[0]
+      expect(first.seriesStore).toBe(false)
+      window.history.replaceState({}, "", "/")
+      rerender()
+      expect(result.current[0]).toBe(first)
+      expect(result.current[0].seriesStore).toBe(false)
+    })
   })
 
   describe("flags and copy", () => {

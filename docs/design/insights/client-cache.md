@@ -4,41 +4,39 @@ The series store sits between a live dashboard and the query scheduler. A refres
 
 ## What it holds
 
-For each resolved query (an identity), the store keeps one set of samples per series, keyed by grid time. The
-identity ignores the time window, so a window that slides along the same series reuses the same samples. An identity
-that was seen but holds nothing waits for its next call before it seeds.
+For each resolved query (an identity), the store keeps the samples of each series, keyed by grid time. The identity
+ignores the time window, so a sliding window reuses the same samples.
 
-## Which requests are eligible
+## Which requests go through
 
-A request goes through the store only when all of these hold:
+Tile queries, a stat's earlier-window query, baselines, the previous-period query, zoom refine and the editor preview.
+Never tooltips, variable option loaders, Explore, traces, records, embeds or sample data.
 
-- its kind is `metrics`, and it is not a trace request;
-- its provider publishes a minimum step, and the request's step is at least that minimum;
-- its step is a whole number of seconds;
-- its window holds at least eight steps (`MIN_GRID_POINTS`).
-
-Anything else passes straight through to the scheduler and is not stored.
+A request is eligible only when all of these hold: its kind is `metrics` and it is not a trace request; its provider
+publishes a minimum step and the request's step is at least that; its step is a whole number of seconds; its window
+holds at least eight steps (`MIN_GRID_POINTS`).
 
 ## How a request is answered
 
-The first request for an identity passes through unchanged. The next request seeds the store on the absolute step
-grid. After that, a request asks the provider for two short pieces: the tail (samples the store does not hold yet) and
-the head (the newest point, to match the last stored sample). The rest of the window comes from memory.
+A first request that lies exactly on the grid, and a first background request, seed the store at once. Any other first
+request passes through unchanged, and the next request seeds on the grid. After that, a request asks the provider for
+two short pieces: the tail (samples the store does not hold yet) and the head (the newest point, to match the last
+stored sample). The rest of the window comes from memory.
 
-Only samples at least 300 s older than the request (`SETTLE_SECONDS`) count as settled and stay in the store. Newer
-samples are fetched again on each request.
+A sample is settled when the fetch that returned it was sent at least 300 s after the sample's time
+(`SETTLE_SECONDS`). Only settled samples stay in the store. Newer samples are fetched again on each request.
 
 ## Self-checks
 
 The first merged answer for an identity is checked against a full request to the provider. After that, every 20th
-merged answer is checked the same way. A check runs in the background and never delays or changes the answer that
-was shown. If a check disagrees, the identity becomes unmergeable.
+merged answer is checked the same way. A check runs in the background and never delays or changes the answer shown.
+If a check disagrees, the identity becomes unmergeable.
 
 ## Refusals
 
-A response cannot be merged when it is truncated, repeats a series, or has timestamps that are off the grid. Each
-refusal makes its identity unmergeable for the rest of the session: that identity passes every request through.
-The store remembers up to 2000 unmergeable keys.
+A response cannot be merged when it is truncated, repeats a series, or has timestamps off the grid. Each refusal makes
+its identity unmergeable for the rest of the session, and that identity then passes every request through. The store
+remembers up to 2000 unmergeable keys.
 
 ## Bounds
 
@@ -51,9 +49,8 @@ The store remembers up to 2000 unmergeable keys.
 A manual refresh rebuilds the scheduler and the store together, so the store is emptied and the next request asks for
 the full range. Automatic refreshes keep the store.
 
-Two switches turn the store off, and then every request passes straight through:
+Two switches turn the store off, and every request then passes straight through:
 
 - the host option `cache={{ seriesStore: false }}` on the app;
-- the URL parameter `?insightsCache=off`, read when the workspace starts.
-
-Sample data (the example workspace) never uses the store, and neither do embeds.
+- the URL parameter `?insightsCache=off`. The workspace reads it once when it mounts, and the app keeps it in every
+  address it writes, so a reload stays switched off.

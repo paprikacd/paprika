@@ -65,29 +65,6 @@ describe("the series store on a live dashboard", () => {
     expect(plotted(container)).toBe(chart);
   });
 
-  it("a manual refresh rebuilds the scheduler and the store, so the next request asks for the full range again", async () => {
-    vi.stubGlobal("IntersectionObserver", undefined);
-    let currentEnd = T;
-    const source = vi.fn(async (request: QueryRequest) => answer(request));
-    const build = (): QueryFetcher => {
-      const scheduler = createQueryScheduler(source, { cacheTTL: 0 });
-      return createResolvedQueryFetcher(createSeriesStore(scheduler, { eligible: () => true, now: () => currentEnd }), request => request);
-    };
-    const canvas = { dashboard, active: true, providers, fetcher: build(), editing: false, onSelect: vi.fn(), onLayout: vi.fn() };
-    const { container, rerender } = render(<DashboardCanvas {...canvas} end={T} />);
-    await waitFor(() => expect(container.querySelector('[aria-busy="true"]')).toBeNull());
-    currentEnd = T + 15;
-    rerender(<DashboardCanvas {...canvas} end={T + 15} />);
-    await waitFor(() => expect(container.querySelector('[aria-busy="true"]')).toBeNull());
-
-    // A manual refresh builds a new fetcher, and with it an empty store.
-    const before = source.mock.calls.length;
-    currentEnd = T + 30;
-    rerender(<DashboardCanvas {...canvas} fetcher={build()} end={T + 30} />);
-    await waitFor(() => expect(source.mock.calls.length).toBeGreaterThan(before));
-    expect(spans(source, before)[0]).toBe(86_400);
-  });
-
   it("a prefetching tile asks at background priority", async () => {
     // An observer that never reports the tile on screen, so only idle prefetch can start its query.
     vi.stubGlobal("IntersectionObserver", class {

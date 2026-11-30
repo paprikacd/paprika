@@ -92,6 +92,20 @@ describe("readDashboardView", () => {
 })
 
 describe("serialiseDashboardView", () => {
+  it("keeps the cache switch in every address the app writes, as it keeps example", () => {
+    setAddress("?insightsCache=off")
+    expect(serialiseDashboardView({ dashboardId: "ops" })).toBe(`${ROUTE}?dashboard=ops&insightsCache=off`)
+    setAddress("")
+    expect(serialiseDashboardView({ dashboardId: "ops" })).toBe(`${ROUTE}?dashboard=ops`)
+  })
+
+  it("writes the switch into the address on the first load, which rewrites the whole address", () => {
+    setAddress("?dashboard=ops&insightsCache=off")
+    const { result } = renderHook(() => useDashboardView("ops", false))
+    act(() => result.current.apply({ dashboardId: "ops" }, "load"))
+    expect(window.location.search).toContain("insightsCache=off")
+  })
+
   it("writes the dashboard alone when nothing else is set", () => {
     expect(serialiseDashboardView({ dashboardId: "ops" })).toBe(`${ROUTE}?dashboard=ops`)
   })

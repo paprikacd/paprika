@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import type { InsightsClient } from "../client"
 import type { Dashboard } from "../schema"
 import { createExampleDashboardImportClient, saveExampleWorkspace, writeExampleWorkspace } from "../example-storage"
@@ -8,7 +8,6 @@ import { documentFingerprint } from "../fingerprint"
 import { variableValueScope } from "../variable-options"
 import { MANUAL_REFRESH_BYPASS_MS } from "./constants"
 import type { RepositoryWorkspace } from "./lazy-panels"
-import type { InsightsAppProps } from "../insights-app"
 
 /**
  * Where the workspace reads and writes: the Insights service (live) or the example fixture and this browser's storage
@@ -66,7 +65,13 @@ export interface WorkspaceBackend {
   }
 }
 
-export function liveBackend(client: InsightsClient, cache?: { seriesStore?: boolean }): WorkspaceBackend {
+/** Client-side caching switches the host passes to the app. Both default to true. */
+export interface InsightsCacheOptions {
+  seriesStore?: boolean
+  snapshots?: boolean
+}
+
+export function liveBackend(client: InsightsClient, cache?: InsightsCacheOptions): WorkspaceBackend {
   return {
     kind: "live",
     client,
@@ -140,9 +145,10 @@ export function exampleBackend(client: InsightsClient, runtime: RepositoryWorksp
 }
 
 /** The workspace's backend, rebuilt only when the client, the example runtime or the cache switches change. */
-export function useWorkspaceBackend(client: InsightsClient, activeExample: RepositoryWorkspace | null, cache: InsightsAppProps["cache"]) {
-  // The URL switch is read when the backend is built, so a reload with it set starts with the store off.
-  const urlOff = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("insightsCache") === "off"
+export function useWorkspaceBackend(client: InsightsClient, activeExample: RepositoryWorkspace | null, cache: InsightsCacheOptions | undefined) {
+  // The URL switch is read once, when the workspace mounts. The app rewrites the address, so a later read would
+  // see the switch disappear and rebuild the backend mid-session.
+  const [urlOff] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("insightsCache") === "off")
   const seriesStore = cache?.seriesStore
   const backend = useMemo(
     () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client, { seriesStore: !urlOff && seriesStore !== false }),

@@ -58,7 +58,7 @@ import "./dashboard-view"
 import { ShortcutList } from "./shell/lazy-panels"
 import { NO_VARIABLES } from "./shell/constants"
 import { useWorkspace } from "./shell/use-workspace"
-import { useWorkspaceBackend } from "./shell/workspace-backend"
+import { useWorkspaceBackend, type InsightsCacheOptions } from "./shell/workspace-backend"
 import { useSavedQueryLibrary } from "./shell/use-saved-query-library"
 import { useDashboardSession } from "./shell/use-dashboard-session"
 import { useShellLayout } from "./shell/use-shell-layout"
@@ -96,7 +96,7 @@ export interface InsightsAppProps {
   /** Embed mode: one widget of the linked dashboard, read-only, with none of the workspace around it. */
   embed?: EmbedRequest | null
   /** Client-side caching. Both default to true. The URL parameter insightsCache=off turns both off. */
-  cache?: { seriesStore?: boolean; snapshots?: boolean }
+  cache?: InsightsCacheOptions
 }
 
 
