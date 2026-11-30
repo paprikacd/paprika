@@ -29,6 +29,7 @@ console.log("");
 console.log(table(results));
 for (const row of results) {
   console.log(`${row.range} steps per burst: warm-up [${row.warmupSteps.join(", ")}], counted [${row.burstSteps.join(", ")}]`);
+  console.log(`${row.range} settle ms per burst: warm-up [${row.warmupSettleMs.join(", ")}], counted [${row.burstSettleMs.join(", ")}]`);
   console.log(`${row.range} metric steps per burst: warm-up [${row.warmupMetricSteps.join(", ")}], counted [${row.burstMetricSteps.join(", ")}]`);
 }
 
@@ -86,7 +87,7 @@ async function measureRange(range) {
   }
   page.on("request", request => {
     if (request.method() !== "POST" || !isQueryURL(request.url())) return;
-    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request), kind: requestKind(request), bodyRead: false, bodyError: undefined };
+    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request), kind: requestKind(request), bodyRead: false, bodyError: undefined, endedAt: undefined };
     queries.push(entry);
     pending.set(request, entry);
   });
@@ -106,7 +107,9 @@ async function measureRange(range) {
         // A refused or non-JSON response keeps zero points; its status still counts.
       }
       entry.bodyRead = true;
+      entry.endedAt = Date.now();
     }).catch(error => {
+      entry.endedAt = Date.now();
       entry.bodyRead = true;
       entry.bodyError = String(error);
     });
@@ -141,6 +144,8 @@ async function measureRange(range) {
     warmup: warmupBursts.length,
     warmupSteps: warmupBursts.map(burst => totals(burst).steps),
     warmupRequests: warmupBursts.map(burst => burst.length),
+    warmupSettleMs: warmupBursts.map(settleMs),
+    burstSettleMs: counted.map(settleMs),
     burstSteps: counted.map(burst => totals(burst).steps),
     burstRequests: counted.map(burst => burst.length),
     warmupMetricSteps: warmupBursts.map(burst => totals(burst).metricSteps),
@@ -154,6 +159,7 @@ async function measureRange(range) {
       metricRequests: mean(observedTotals.metricRequests, options.ticks),
       metricSteps: mean(observedTotals.metricSteps, options.ticks),
       providerMs: mean(observedTotals.providerMs, options.ticks),
+      settleMs: mean(counted.map(settleMs).reduce((sum, value) => sum + value, 0), counted.length),
       rows: mean(observedTotals.rows, options.ticks),
       refusals: observedTotals.refusals,
     },
@@ -276,6 +282,13 @@ function requestKind(request) {
   }
 }
 
+// How long a burst took to settle: from its first request starting to its last response ending.
+function settleMs(burst) {
+  const started = Math.min(...burst.map(entry => entry.startedAt));
+  const ended = Math.max(...burst.map(entry => entry.endedAt ?? entry.startedAt));
+  return ended - started;
+}
+
 function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "steps", "metricRequests", "metricSteps", "rows", "refusals"]) {
   const metrics = entries.filter(entry => entry.kind === "metrics");
   const all = {
@@ -308,8 +321,8 @@ function sleep(ms) {
 }
 
 function table(rows) {
-  const header = "| Label | Build | Range | Delay ms | Warm-up | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick metric requests | Per tick metric steps | Per tick provider ms | Per tick 429s | Reload median ms |";
-  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+  const header = "| Label | Build | Range | Delay ms | Warm-up | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick metric requests | Per tick metric steps | Per tick provider ms | Per tick settle ms | Per tick 429s | Reload median ms |";
+  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(row => [
     row.label,
     row.build,
@@ -327,6 +340,7 @@ function table(rows) {
     row.perTick.metricRequests,
     row.perTick.metricSteps,
     row.perTick.providerMs,
+    row.perTick.settleMs,
     row.perTick.refusals,
     row.reloadFirstDataMs,
   ].join(" | "));
