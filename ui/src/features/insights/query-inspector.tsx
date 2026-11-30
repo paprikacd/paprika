@@ -35,10 +35,16 @@ function shortId(receipt: QueryExecutionReceipt): string {
   return receipt.id.replace(/^query-/, "q");
 }
 
+/** A delivery made no provider request: a cache delivery, or a series store answer. */
+function isDelivery(receipt: QueryExecutionReceipt): boolean {
+  return receipt.reuse === "cache" || receipt.reuse === "store";
+}
+
 function State({ receipt }: { receipt: QueryExecutionReceipt }) {
+  const partial = receipt.state === "partial" ? " · partial" : "";
   return <span className={styles.state} data-state={receipt.state}>
-    {receipt.reuse === "cache" ? <Database size={12} aria-hidden="true" /> : receipt.state === "complete" ? <Check size={12} aria-hidden="true" /> : null}
-    {receipt.reuse === "cache" ? `Cached${receipt.state === "partial" ? " · partial" : ""}` : stateLabels[receipt.state]}
+    {isDelivery(receipt) ? <Database size={12} aria-hidden="true" /> : receipt.state === "complete" ? <Check size={12} aria-hidden="true" /> : null}
+    {receipt.reuse === "cache" ? `Cached${partial}` : receipt.reuse === "store" ? `Series cache${partial}` : stateLabels[receipt.state]}
   </span>;
 }
 
@@ -86,7 +92,8 @@ export function QueryInspector({ store, onClose, synthetic = false }: {
   const origin = rows.length ? Math.min(...rows.map(receipt => receipt.queuedAtMs)) : 0;
   const last = rows.length ? Math.max(...rows.map(receipt => receipt.finishedAtMs ?? receipt.startedAtMs ?? receipt.queuedAtMs)) : 0;
   const extent = Math.max(1, last - origin);
-  const executionCount = receipts.filter(receipt => receipt.reuse === "none").length;
+  // A tail fetch is a scheduler execution; a store answer made no request.
+  const executionCount = receipts.filter(receipt => receipt.reuse === "none" || receipt.reuse === "tail").length;
   const cacheCount = receipts.length - executionCount;
   const sharedCount = receipts.reduce((total, receipt) => total + receipt.sharedConsumers, 0);
   const failures = receipts.filter(receipt => ["error", "timeout", "capacity"].includes(receipt.state)).length;
@@ -134,13 +141,13 @@ export function QueryInspector({ store, onClose, synthetic = false }: {
             const requestWidth = (receipt.requestMs ?? 0) / extent * 100;
             return <li key={receipt.id}>
               <GammaButton variant="quiet" className={styles.receiptRow} aria-pressed={selected?.id === receipt.id}
-                aria-label={`Inspect ${shortId(receipt)}, ${receipt.source.providerId}, ${receipt.reuse === "cache" ? "cached" : stateLabels[receipt.state]}, ${receipt.totalMs === undefined ? "in progress" : queryDuration(receipt.totalMs)}`}
+                aria-label={`Inspect ${shortId(receipt)}, ${receipt.source.providerId}, ${isDelivery(receipt) ? (receipt.reuse === "store" ? "series cache" : "cached") : stateLabels[receipt.state]}, ${receipt.totalMs === undefined ? "in progress" : queryDuration(receipt.totalMs)}`}
                 onClick={() => setSelectedId(receipt.id)}>
                 <span className={styles.queryLabel}><strong>{shortId(receipt)}</strong><span>{receipt.source.providerId}</span></span>
                 <State receipt={receipt} />
                 <span className={styles.track} aria-hidden="true">
                   {[0, 25, 50, 75, 100].map(tick => <i key={tick} className={styles.gridLine} style={{ left: `${tick}%` }} />)}
-                  {receipt.reuse === "cache" ? <i className={styles.cacheMarker} style={{ left: `${Math.min(99, offset)}%` }} /> : <>
+                  {isDelivery(receipt) ? <i className={styles.cacheMarker} style={{ left: `${Math.min(99, offset)}%` }} /> : <>
                     <i className={styles.queueBar} style={{ left: `${offset}%`, width: `${queueWidth}%` }} />
                     <i className={styles.requestBar} style={{ left: `${offset + queueWidth}%`, width: `${requestWidth}%` }} />
                     {receipt.totalMs === undefined && <i className={styles.pendingMarker} style={{ left: `${Math.min(99, offset + queueWidth)}%` }} />}
@@ -176,13 +183,15 @@ function ReceiptDetails({ receipt }: { receipt: QueryExecutionReceipt }) {
     {receipt.error && <p className={styles.error}>{receipt.error}</p>}
     {backend?.cache && (backend.cache.status === "hit" || backend.cache.status === "joined") && <p className={styles.callout}>Insights reused execution <strong>{backend.cache.sourceExecutionId}</strong> ({((backend.cache.ageMs ?? 0) / 1000).toFixed(1)} s old). No provider request was made.</p>}
     {receipt.reuse === "cache" && <p className={styles.callout}>Reused execution <strong>{receipt.executionId}</strong>. This delivery made no upstream request. Server timings below belong to the original execution.</p>}
+    {receipt.reuse === "store" && <p className={styles.callout}>Answered from the series cache: {receipt.reusedPoints ?? 0} samples, no request.</p>}
+    {receipt.reuse === "tail" && <p className={styles.callout}>Fetched only the newest samples. {receipt.reusedPoints ?? 0} earlier samples came from the series cache.</p>}
     {receipt.sharedConsumers > 0 && <p className={styles.callout}>{receipt.consumers} consumers shared this execution; it is counted once. {receipt.cancelledConsumers > 0 ? `${receipt.cancelledConsumers} consumers cancelled.` : ""}</p>}
     <section aria-label="Browser timing ledger">
       <h4>Browser phases</h4>
       <p className={styles.note}>Browser scheduler · monotonic clock · exclusive intervals</p>
       <dl className={styles.ledger}>
         <div><dt><i className={styles.queueKey} />Queue wait</dt><dd>{queryDuration(receipt.queueMs)}</dd></div>
-        <div><dt><i className={styles.requestKey} />Request, transfer &amp; parsing</dt><dd>{receipt.startedAtMs === undefined && receipt.reuse !== "cache" ? "Not run" : queryDuration(receipt.requestMs)}</dd></div>
+        <div><dt><i className={styles.requestKey} />Request, transfer &amp; parsing</dt><dd>{receipt.startedAtMs === undefined && !isDelivery(receipt) ? "Not run" : queryDuration(receipt.requestMs)}</dd></div>
         <div className={styles.total}><dt>Browser elapsed</dt><dd>{queryDuration(receipt.totalMs)}</dd></div>
       </dl>
       <p className={styles.note}>The request interval includes network time, response parsing and any capacity retries.</p>

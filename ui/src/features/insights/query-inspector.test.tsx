@@ -325,3 +325,22 @@ describe("server result cache in the inspector", () => {
     expect(details()).toHaveTextContent("Server cache");
   });
 });
+
+describe("series store receipts in the inspector", () => {
+  it("labels a store answer and a tail fetch, and counts only the tail as a scheduled request", () => {
+    const ledger = createQueryDiagnosticLedger();
+    const counts = { series: 1, points: 2, traces: 0, spans: 0, rows: 0 };
+    ledger.add(request, 100, { state: "complete", reuse: "store", reusedPoints: 289, finishedAtMs: 100, queueMs: 0, requestMs: 0, totalMs: 0, counts });
+    ledger.add(request, 200, { state: "complete", reuse: "tail", reusedPoints: 287, startedAtMs: 200, finishedAtMs: 240, queueMs: 0, requestMs: 40, totalMs: 40, counts });
+    render(<QueryInspector store={ledger.store} onClose={() => {}} />);
+    const summary = screen.getByLabelText("Query execution summary");
+    expect(summary).toHaveTextContent("1 scheduled requests");
+    expect(summary).toHaveTextContent("1 cache deliveries");
+    const list = screen.getByRole("list", { name: "Recent query executions" });
+    expect(within(list).getByText("Series cache", { exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Inspect q1, prometheus, series cache, 0 ms" }));
+    expect(details()).toHaveTextContent("Answered from the series cache: 289 samples, no request.");
+    fireEvent.click(screen.getByRole("button", { name: "Inspect q2, prometheus, Complete, 40 ms" }));
+    expect(details()).toHaveTextContent("Fetched only the newest samples. 287 earlier samples came from the series cache.");
+  });
+});

@@ -239,3 +239,15 @@ not kept (`live_edge`, `uncacheable`). The field is absent when the cache is dis
 
 A dashboard signal answered by the cache is reported as `cached` and is not counted as
 executed. Its latency is still the receipt's total.
+
+## Series store receipts
+
+The browser scheduler can tag a receipt with two more `reuse` values. `store` is an
+answer the series store assembled from samples it already held, so no request was
+made. The scheduler's `record` hook adds it with zero browser durations and the
+`reusedPoints` it took from the store. `tail` is an execution that fetched only the
+newest samples, the rest coming from the store; it is a scheduler execution and is
+counted as one, with `reusedPoints` naming how many earlier samples were reused. A
+`store` receipt is a cache delivery in the inspector and is not counted as executed.
+Calls also carry a priority: interactive calls start before background calls, and a
+background call keeps one slot free unless concurrency is 1.

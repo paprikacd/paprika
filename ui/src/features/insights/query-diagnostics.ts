@@ -17,7 +17,14 @@ export interface QueryResultCounts {
 export interface QueryExecutionReceipt {
   readonly id: string;
   readonly executionId: string;
-  readonly reuse: "none" | "cache";
+  /**
+   * "none": a scheduler execution. "cache": a delivery of an earlier execution's result.
+   * "store": an answer the series store assembled from data it held, with no request.
+   * "tail": a scheduler execution that fetched only the newest samples.
+   */
+  readonly reuse: "none" | "cache" | "store" | "tail";
+  /** Samples a store answer or tail fetch took from the series cache instead of the provider. */
+  readonly reusedPoints?: number;
   readonly state: QueryExecutionState;
   readonly source: { readonly providerId: string; readonly kind: QueryRequest["kind"] };
   /** Resolved expression structure only; literal values and comments are removed. */

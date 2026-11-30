@@ -14,6 +14,7 @@ import {
   createQueryDiagnosticLedger,
   diagnosticFailure,
   diagnosticResult,
+  resultCounts,
   type QueryDiagnosticStore,
   type QueryExecutionReceipt,
 } from "./query-diagnostics";
@@ -27,9 +28,26 @@ function queryErrorCodeOf(error: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
+/**
+ * Which queue a call waits in. Interactive calls (a widget the viewer is looking
+ * at) start before background calls (prefetch and warm-up work).
+ */
+export type QueryPriority = "interactive" | "background";
+
+export interface QueryCallOptions {
+  /** Defaults to "interactive". */
+  priority?: QueryPriority;
+  /** Set by the series store. Copied onto the receipt of the execution this call starts. */
+  receipt?: { reuse: "tail"; reusedPoints: number };
+}
+
+/** The transport a scheduler runs. */
+export type QuerySource = (request: QueryRequest, signal: AbortSignal) => Promise<QueryResult>;
+
 export type QueryFetcher = ((
   request: QueryRequest,
   signal: AbortSignal,
+  options?: QueryCallOptions,
 ) => Promise<QueryResult>) & {
   /**
    * Stable identity of the resolved query: what it asks for once bindings and variables apply, with binding errors
@@ -40,6 +58,8 @@ export type QueryFetcher = ((
   requestRevision?: QueryFetcher;
   /** Passive, bounded execution history owned by the authenticated scheduler. */
   diagnostics?: QueryDiagnosticStore;
+  /** Adds a receipt for an answer that made no request. A scheduler provides it. */
+  record?: (request: QueryRequest, data: QueryResult, reusedPoints: number) => void;
 };
 
 /** The request without its window. Requests that differ only in start, end or step are one series. */
@@ -54,9 +74,12 @@ function withoutWindow(request: QueryRequest): Partial<QueryRequest> {
 /** Keep query resolution authoritative while allowing unrelated variable
  * changes to retain an unchanged result and its interaction state. */
 export function createResolvedQueryFetcher(scheduler: QueryFetcher, resolve: (request: QueryRequest) => QueryRequest): QueryFetcher {
-  const fetcher: QueryFetcher = async (request, signal) => scheduler(resolve(request), signal);
+  const fetcher: QueryFetcher = async (request, signal, options) => scheduler(resolve(request), signal, options);
   fetcher.requestRevision = scheduler;
   fetcher.diagnostics = scheduler.diagnostics;
+  // The record names the resolved request, as the receipts of executions do.
+  const record = scheduler.record;
+  if (record) fetcher.record = (request, data, reusedPoints) => record(resolve(request), data, reusedPoints);
   fetcher.requestIdentity = request => {
     try { return JSON.stringify(["resolved", withoutWindow(resolve(request))]); }
     catch (error) { return JSON.stringify(["error", error instanceof Error ? error.message : "Invalid query"]); }
@@ -91,6 +114,8 @@ interface PendingQuery {
   request: QueryRequest;
   controller: AbortController;
   subscribers: Set<QuerySubscriber>;
+  /** Interactive entries start before background ones. A joining interactive call upgrades a queued entry. */
+  priority: QueryPriority;
   /** Capacity refusals replayed so far, and the backoff they have cost. */
   attempts: number;
   capacityWaitMs: number;
@@ -152,7 +177,7 @@ function capacityBackoffMs(retryAfter: string | null, attempt: number): number |
  * Credentials must never share a scheduler across different user sessions.
  */
 export function createQueryScheduler(
-  fetcher: QueryFetcher,
+  source: QuerySource,
   options: QuerySchedulerOptions = {},
 ): QueryFetcher {
   const concurrency = Math.max(
@@ -246,21 +271,31 @@ export function createQueryScheduler(
 
   /**
    * Starts queued entries while slots are free, skipping any whose provider is
-   * holding after a refusal. A timer re-drains when the earliest hold ends.
+   * holding after a refusal. The first startable interactive entry always goes
+   * first. A background entry starts only when none is queued and at least one
+   * slot stays free for interactive work (none is reserved at concurrency 1).
+   * A timer re-drains when the earliest hold ends.
    */
   function drain() {
     let nextRelease = Infinity;
+    const reserved = Math.min(1, concurrency - 1);
     while (active < concurrency) {
       const now = Date.now();
       let index = -1;
+      let background = -1;
       for (let i = 0; i < queue.length; i++) {
         const until = Math.max(providerHolds.get(queue[i].request.providerId) ?? 0, providerHolds.get(BOARD_HOLD) ?? 0);
-        if (until <= now) {
+        if (until > now) {
+          nextRelease = Math.min(nextRelease, until);
+          continue;
+        }
+        if (queue[i].priority === "interactive") {
           index = i;
           break;
         }
-        nextRelease = Math.min(nextRelease, until);
+        if (background < 0) background = i;
       }
+      if (index < 0 && background >= 0 && active < concurrency - reserved) index = background;
       if (index < 0) break;
       const [entry] = queue.splice(index, 1);
       if (!entry.subscribers.size || entry.controller.signal.aborted) continue;
@@ -274,7 +309,7 @@ export function createQueryScheduler(
             startedAtMs: entry.startedAtMs,
             queueMs: Math.max(0, entry.startedAtMs - entry.queuedAtMs),
           });
-          return fetcher(entry.request, entry.controller.signal);
+          return source(entry.request, entry.controller.signal);
         })
         .then(
           (data) => {
@@ -312,8 +347,9 @@ export function createQueryScheduler(
     }
   }
 
-  const schedule: QueryFetcher = (request, signal) => {
+  const schedule: QueryFetcher = (request, signal, callOptions) => {
     const queuedAtMs = performance.now();
+    const priority: QueryPriority = callOptions?.priority ?? "interactive";
     if (signal.aborted) {
       const error = aborted();
       diagnostics.add(request, queuedAtMs, {
@@ -355,7 +391,8 @@ export function createQueryScheduler(
     cache.delete(key);
     let entry = pending.get(key);
     if (!entry) {
-      const receipt = diagnostics.add(request, queuedAtMs);
+      // Only the call that starts the execution sets its receipt fields (a tail fetch, for example).
+      const receipt = diagnostics.add(request, queuedAtMs, callOptions?.receipt ? { ...callOptions.receipt } : undefined);
       entry = {
         key,
         receiptId: receipt.id,
@@ -364,6 +401,7 @@ export function createQueryScheduler(
         request: { ...request },
         controller: new AbortController(),
         subscribers: new Set(),
+        priority,
         attempts: 0,
         capacityWaitMs: 0,
         waiting: false,
@@ -371,6 +409,8 @@ export function createQueryScheduler(
       pending.set(key, entry);
       queue.push(entry);
     } else {
+      // A joining interactive call raises a queued background entry. A background call never lowers one.
+      if (priority === "interactive") entry.priority = "interactive";
       diagnostics.update(entry.receiptId, receipt => ({
         consumers: receipt.consumers + 1,
         sharedConsumers: receipt.sharedConsumers + 1,
@@ -403,6 +443,26 @@ export function createQueryScheduler(
     drain();
     return promise;
   };
+  /**
+   * Adds a finished receipt for an answer that made no request, such as one the
+   * series store assembled from data it already held. It has no browser timing.
+   */
+  const record = (request: QueryRequest, data: QueryResult, reusedPoints: number) => {
+    const now = performance.now();
+    const truncated = Boolean(data.truncated || data.records?.truncated);
+    diagnostics.add(request, now, {
+      reuse: "store",
+      reusedPoints,
+      state: truncated ? "partial" : "complete",
+      counts: resultCounts(data),
+      truncated,
+      finishedAtMs: now,
+      queueMs: 0,
+      requestMs: 0,
+      totalMs: 0,
+    });
+  };
+  schedule.record = record;
   schedule.diagnostics = diagnostics.store;
   return schedule;
 }
