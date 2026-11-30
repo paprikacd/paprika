@@ -24,6 +24,9 @@ export default function InsightsPage() {
   // A public demo build (the landing site's copy of the console) names the page a visitor goes back to. That site is
   // static files with no API, so the sample workspace is the only one there is: the demo always opens in example mode.
   const demoHome = process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME ?? ""
+  // The demo has no control plane to dry-run a dashboard against. Without validate the import review shows no server
+  // checks, instead of a check that fails.
+  const insightsClient = useMemo(() => (demoHome ? { ...client, validate: undefined } : client), [demoHome])
   useEffect(() => {
     queueMicrotask(() => {
       const search = window.location.search
@@ -34,7 +37,7 @@ export default function InsightsPage() {
   return (
     <InsightsApp
       key={JSON.stringify([session.identityKey, session.identityEpoch])}
-      client={client}
+      client={insightsClient}
       cache={cache}
       initialExample={start.example}
       // An application page frames one widget: the workspace around it does not load.

@@ -47,12 +47,15 @@ cpSync(join(exported, '_next'), join(demo, '_next'), { recursive: true });
 cpSync(join(exported, 'dashboard', 'insights'), join(demo, 'dashboard', 'insights'), { recursive: true });
 for (const file of ['favicon.ico', 'icon.png']) if (existsSync(join(exported, file))) cpSync(join(exported, file), join(demo, file));
 
-// The console asks its own origin for /auth/config when it starts. A static site has no such endpoint, and the path is
-// outside this site's prefix, so the page answers it itself: no sign-in is configured. Nothing else is intercepted.
-const DEMO_AUTH_SHIM = '<script data-paprika-demo-shim>(()=>{const f=window.fetch;window.fetch=function(i,o){try{const u=new URL(typeof i==="string"?i:i.url,location.href);if(u.origin===location.origin&&u.pathname==="/auth/config")return Promise.resolve(new Response(\'{"oidc":{"enabled":false},"basic":{"enabled":false},"session":{"refreshEnabled":false}}\',{status:200,headers:{"Content-Type":"application/json"}}))}catch(e){}return f.apply(this,arguments)}})()</script>';
+// The console's API lives at its origin's root (/auth, /api), outside this site's prefix, and a static site has neither.
+// So the page answers those requests itself and none of them leaves the browser: "no sign-in configured" for the
+// /auth/config request the console makes when it starts, and "not available" for anything else. The sample workspace
+// needs no API; this is the guard for a control that would otherwise send a visitor's dashboard to a path that is not ours.
+const siteRoot = `${base}/`;
+const DEMO_API_SHIM = `<script data-paprika-demo-shim>(()=>{const f=window.fetch,site=${JSON.stringify(siteRoot)};window.fetch=function(i){try{const u=new URL(typeof i==="string"?i:i instanceof URL?i.href:i.url,location.href);if(u.origin===location.origin&&!u.pathname.startsWith(site)){const j=(b,s)=>Promise.resolve(new Response(JSON.stringify(b),{status:s,headers:{"Content-Type":"application/json"}}));return u.pathname==="/auth/config"?j({oidc:{enabled:false},basic:{enabled:false},session:{refreshEnabled:false}},200):j({error:"This demo runs on sample data and has no server."},503)}}catch(e){}return f.apply(this,arguments)}})()</script>`;
 assert.equal(source.split('<head>').length, 2, 'The Insights page must have exactly one <head>');
 // noindex: the demo is an application on sample data, not a page to rank beside the guides.
-writeFileSync(join(demo, 'dashboard', 'insights', 'index.html'), source.replace('<head>', `<head><meta name="robots" content="noindex"/>${DEMO_AUTH_SHIM}`));
+writeFileSync(join(demo, 'dashboard', 'insights', 'index.html'), source.replace('<head>', `<head><meta name="robots" content="noindex"/>${DEMO_API_SHIM}`));
 
 writeFileSync(join(demo, 'index.html'), `<!doctype html>
 <html lang="en">

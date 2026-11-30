@@ -6,6 +6,7 @@
 .dashboard-demo-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px clamp(24px,4vw,60px)}
 .dashboard-demo-groups > div{min-width:0}
 .dashboard-demo-groups ul{list-style:none;margin:0;padding:0}
+.dashboard-demo-groups ul + .chart-showcase-context-label{margin-top:30px}
 .dashboard-demo-groups a{display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-height:44px;padding:11px 0 10px;border-bottom:1px solid var(--line-on-dark);color:#dae5ed;font:500 15px/1.35 var(--sans)}
 .dashboard-demo-groups a span{min-width:0;overflow-wrap:anywhere}
 .dashboard-demo-groups a small{flex:none;color:#acc6dc;font:500 11px/1.6 var(--mono);white-space:nowrap}

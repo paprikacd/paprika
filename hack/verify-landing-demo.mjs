@@ -29,7 +29,10 @@ const demo = join(built, 'demo');
 const pagePath = join(demo, 'dashboard', 'insights', 'index.html');
 assert.ok(existsSync(pagePath), 'The demo has no Insights page at demo/dashboard/insights/index.html');
 const page = readFileSync(pagePath, 'utf8');
-assert.ok(page.includes('data-paprika-demo-shim') && page.includes('"/auth/config"'), 'The demo page must answer /auth/config itself');
+// The page answers the console's API requests itself: no sign-in for /auth/config, "not available" for the rest.
+const shim = page.match(/<script data-paprika-demo-shim>(.*?)<\/script>/s)?.[1] ?? '';
+assert.ok(shim.includes('"/auth/config"') && shim.includes('503') && shim.includes(`site=${JSON.stringify(`${base}/`)}`), 'The demo page must answer every console API request itself');
+assert.ok(page.indexOf('data-paprika-demo-shim') < page.indexOf('<script src='), 'The demo shim must run before the console scripts');
 assert.ok(page.includes('<meta name="robots" content="noindex"/>'), 'The demo page must be noindex');
 const references = [...page.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => decode(match[1])).filter(value => value.startsWith('/'));
 assert.ok(references.length > 0, 'The demo page references no assets');

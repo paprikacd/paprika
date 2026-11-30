@@ -698,7 +698,7 @@ async function run() {
   // The demo console behind the landing's dashboards chapter: the chapter switches its frame, and the console opens
   // every listed dashboard on its sample data without a failed request.
   const demoDashboards = [...new Set([...(await readFile(resolve(root, 'index.html'), 'utf8')).matchAll(/data-demo-dashboard="([^"]+)"/g)].map((match) => match[1]))];
-  assert(demoDashboards.length >= 17, 'Landing must list every demo dashboard');
+  assert(demoDashboards.length >= 20, 'Landing must list every demo dashboard');
   const chapter = await newPage({ viewport: { width: 1440, height: 1000 } });
   try {
     await chapter.page.goto(url(''), { waitUntil: 'load' });
@@ -713,6 +713,11 @@ async function run() {
     assertions += 1;
   } finally { await chapter.context.close(); }
   const demo = await newPage({ viewport: { width: 1440, height: 1000 } });
+  // The console's API paths are outside this site. The demo page answers them itself, so no request may leave it.
+  demo.page.on('request', (req) => {
+    const parsed = new URL(req.url());
+    if (parsed.origin === origin && !parsed.pathname.startsWith(BASE)) errors.push(`demo request left the site: ${req.method()} ${parsed.pathname}`);
+  });
   try {
     for (const id of demoDashboards) {
       await demo.page.goto(url(`demo/dashboard/insights/?example=1&dashboard=${id}`), { waitUntil: 'load' });
@@ -722,7 +727,16 @@ async function run() {
       assertions += 1;
     }
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-console.png'), fullPage: false, animations: 'disabled' });
-    console.log(`PASS demo console: ${demoDashboards.length} dashboards open on sample data in Chromium`);
+    // The Examples gallery reviews an import in the browser. With no server there is no dry run to fail.
+    await demo.page.getByRole('button', { name: /^Examples \d+$/ }).click();
+    const examples = demo.page.getByRole('region', { name: 'Repository examples' });
+    await examples.getByRole('textbox', { name: 'Find an example' }).fill('Kubernetes explorer');
+    await examples.getByRole('button').filter({ has: demo.page.getByText('Kubernetes explorer', { exact: true }) }).click();
+    await examples.getByText('3 dashboards', { exact: true }).waitFor();
+    await examples.getByText('Identical saved version').first().waitFor();
+    assert.doesNotMatch(await examples.innerText(), /Could not check/, 'The demo import review must not wait on a server');
+    assertions += 1;
+    console.log(`PASS demo console: ${demoDashboards.length} dashboards open on sample data in Chromium, and the examples gallery reviews an import without a server`);
   } finally { await demo.context.close(); }
 
   assert.deepEqual(errors, [], 'Unexpected browser or local resource errors');

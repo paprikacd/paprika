@@ -35,7 +35,7 @@
   <script src="./google-analytics.js" defer></script>
   <link rel="stylesheet" href="./chart-showcase.css?v=dashboard-notes-1" />
   <link rel="stylesheet" href="./content.css?v=dashboard-notes-1" />
-  <link rel="stylesheet" href="./dashboard-demo.css?v=live-demo-1" />
+  <link rel="stylesheet" href="./dashboard-demo.css?v=live-demo-2" />
   <script src="./gamma-ui.js?v=gamma-story-1" defer></script>
   <script src="./story.js?v=diagram-loading-2" defer></script>
   <script src="./chart-showcase.js?v=public-charts-1" defer></script>
@@ -231,10 +231,10 @@
       <div class="shell">
         <div class="story-heading chart-showcase-heading">
           <div data-enter><p class="eyeline">Paprika Insights · live demo</p><h2 id="dashboards-title">The console itself,<br />on sample data.</h2></div>
-          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. Seventeen example dashboards run in your browser on labelled sample data. Change the time range, filter by a variable, switch to Compact view or open the editor. No provider is connected, and your edits stay in this browser.</p>
+          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. Twenty example dashboards run in your browser on labelled sample data. Change the time range, filter by a variable, follow a drilldown from a cluster to a namespace to a workload, switch to Compact view or open the editor. No provider is connected, and your edits stay in this browser.</p>
         </div>
         <div class="chart-showcase-facts" aria-label="Live demo coverage" data-enter>
-          <span><strong data-demo-count>17</strong> example dashboards</span>
+          <span><strong data-demo-count>20</strong> example dashboards</span>
           <span><strong>3</strong> sample data sources</span>
           <span><strong>0</strong> live provider connections</span>
         </div>
@@ -242,6 +242,7 @@
           <div class="chart-showcase-controls">
             <div class="chart-showcase-tabs" role="group" aria-label="Choose a demo dashboard">
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-dashboard="service-overview" data-demo-description="Traffic, latency, errors and a health grid for six sample services, filtered by service." aria-current="true">Service overview</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it.">Kubernetes explorer</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features" data-demo-dashboard="example-paprika-signal-features" data-demo-description="Metrics, a status history and traces on one board, sharing one service filter.">Signal interactions</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-operations" data-demo-dashboard="example-shorted-operations" data-demo-description="A 25-panel operations board reproduced from Grafana: request rates, latency and errors by service.">Operations board</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-prometheus-stats" data-demo-dashboard="example-shorted-prometheus-stats" data-demo-description="Twenty-one panels reproduced from a Grafana dashboard for Prometheus itself.">Prometheus stats</a>
@@ -263,12 +264,18 @@
           </div>
         </div>
         <div class="dashboard-demo-index" data-enter>
-          <h3>All seventeen dashboards</h3>
+          <h3>All twenty dashboards</h3>
           <div class="dashboard-demo-groups">
             <div><span class="chart-showcase-context-label">Services and signals</span>
             <ul>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-dashboard="service-overview" data-demo-widgets="7" data-demo-description="Traffic, latency, errors and a health grid for six sample services, filtered by service."><span>Service overview</span><small>7 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features" data-demo-dashboard="example-paprika-signal-features" data-demo-widgets="5" data-demo-description="Metrics, a status history and traces on one board, sharing one service filter."><span>Signal interactions</span><small>5 widgets</small></a></li>
+            </ul>
+            <span class="chart-showcase-context-label">Kubernetes explorer, linked by drilldowns</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-widgets="11" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it."><span>Kubernetes cluster</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-namespace" data-demo-dashboard="example-paprika-kubernetes-namespace" data-demo-widgets="11" data-demo-description="One namespace: use against requests, CPU throttling and its pods. Choose a pod to filter the charts, or a deployment to open it."><span>Kubernetes namespace</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-workload" data-demo-dashboard="example-paprika-kubernetes-workload" data-demo-widgets="11" data-demo-description="One deployment: replicas, pod readiness, memory against the limit and restarts."><span>Kubernetes workload</span><small>11 widgets</small></a></li>
             </ul></div>
             <div><span class="chart-showcase-context-label">Reproduced from Grafana dashboards</span>
             <ul>
