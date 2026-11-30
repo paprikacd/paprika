@@ -17,10 +17,9 @@ export default function InsightsPage() {
   const router = useRouter()
   const session = useSyncExternalStore(subscribeSession, getSessionSnapshot, getServerSessionSnapshot)
   // Saved snapshots belong to the signed-in identity; the object is kept stable so the workspace reads it once.
-  // An identity key can exist while the session is still loading, for example from an expired token. Saved snapshots belong
-  // only to an authenticated session.
-  const owner = session.status === "authenticated" ? session.identityKey ?? undefined : undefined
-  const cache = useMemo(() => ({ snapshotOwner: owner }), [owner])
+  // The owner is the identity key whatever the session's status: an expired stored token publishes "loading" with the key set,
+  // and the workspace reads the owner once, so waiting for "authenticated" would leave snapshots off for the whole session.
+  const cache = useMemo(() => ({ snapshotOwner: session.identityKey ?? undefined }), [session.identityKey])
   const [start, setStart] = useState<{ example: boolean; embed: EmbedRequest | null } | null>(null)
   useEffect(() => {
     queueMicrotask(() => {

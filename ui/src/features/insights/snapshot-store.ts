@@ -172,7 +172,7 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
       total -= entry.bytes
     }
     // A record this page has written since is newer than the index that was read, so the prune leaves it.
-    const removable = doomed.filter(key => !lastWritten.has(keyOf(key[1], key[2])))
+    const removable = doomed.filter(key => !(key[0] === principal && lastWritten.has(keyOf(key[1], key[2]))))
     if (removable.length > 0) await quiet(() => backend.remove(removable))
     for (const entry of kept) {
       const k = keyOf(entry.key[1], entry.key[2])

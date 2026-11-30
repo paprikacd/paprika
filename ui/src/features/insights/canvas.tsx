@@ -551,7 +551,7 @@ const Tile = memo(function Tile({
   const completedAt = retained?.request?.settledAt;
   const resultRangeEnd = settledRequestEnd(retained?.request?.key) ?? end;
   const attention = useMemo(
-    // A stale result is a saved one: it neither raises nor clears attention until a live result settles.
+    // A result restored from a saved snapshot gives attention nothing until a live result settles; a result this session settled keeps its verdict.
     () => widgetAttention(widget, { result: savedQueryLoading || restored ? undefined : data, failure: sourceFailure, rangeEnd: resultRangeEnd * 1000 }),
     [widget, savedQueryLoading, restored, data, sourceFailure, resultRangeEnd],
   );

@@ -406,4 +406,21 @@ describe("widget snapshots", () => {
     expect(store.peek("board", "close")).toBeDefined()
     store.dispose()
   })
+
+  it("the prune keeps this session's write only for its own principal's row", async () => {
+    const now = 1_000_000
+    const backend = memorySnapshotBackend()
+    const index = backend.index
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    backend.index = async () => { await gate; return index() }
+    await backend.put({ ...row("w", now - 1000, 100), principal: "other" })
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
+    store.offer("board", "w", shown(now))
+    release()
+    await settle()
+    await settle()
+    expect((await backend.index()).map(entry => entry.key.join("/")).sort()).toEqual(["p/board/w"])
+    store.dispose()
+  })
 })

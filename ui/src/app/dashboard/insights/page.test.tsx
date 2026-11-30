@@ -50,12 +50,14 @@ describe("Insights workspace identity boundary", () => {
     render(<InsightsPage />)
     await screen.findByText("Workspace 2 live")
   })
-  it("names a snapshot owner only for an authenticated session", async () => {
+  it("names the identity key as snapshot owner whatever the session status, and none without a key", async () => {
     state.snapshot = { ...state.snapshot, status: "loading" as "authenticated" }
+    const { unmount } = render(<InsightsPage />)
+    expect((await screen.findByText("Workspace 1 live")).getAttribute("data-owner")).toBe("account-a")
+    unmount()
+    state.snapshot = { ...state.snapshot, identityKey: null as unknown as string }
     render(<InsightsPage />)
-    expect((await screen.findByText("Workspace 1 live")).getAttribute("data-owner")).toBe("")
-    update({ status: "authenticated" })
-    expect(screen.getByText("Workspace 1 live").getAttribute("data-owner")).toBe("account-a")
+    expect((await screen.findByText("Workspace 2 live")).getAttribute("data-owner")).toBe("")
   })
   it("keeps anonymous example dashboards available", async () => {
     window.history.replaceState(null, "", "/dashboard/insights/?example=1")
