@@ -23,11 +23,20 @@ const valueAt = seconds => Math.round(seconds) % 997;
 const log = [];
 let delayMs = 0;
 let firstResolvedAt;
+// Calls are tagged with the generation that was current when they arrived. Only a call of the current generation sets
+// the "first answer" marker, so a call from before a reload that resolves late cannot set it.
+let generation = 0;
+let inflight = 0;
 async function resolver(request) {
-  const call = { at: Date.now(), request, span: request.end - request.start };
+  const call = { at: Date.now(), request, span: request.end - request.start, generation };
   log.push(call);
-  if (delayMs > 0) await sleep(delayMs);
-  firstResolvedAt ??= Date.now();
+  inflight++;
+  try {
+    if (delayMs > 0) await sleep(delayMs);
+  } finally {
+    inflight--;
+  }
+  if (call.generation === generation) firstResolvedAt ??= Date.now();
   const points = [];
   for (let k = 0; request.start + k * request.step <= request.end; k++) {
     const t = request.start + k * request.step;
@@ -35,6 +44,15 @@ async function resolver(request) {
   }
   call.lastTime = points.length ? points[points.length - 1].timestamp / 1000 : undefined;
   return { series: [{ name: request.query, labels: {}, points }] };
+}
+// Waits until every earlier call has resolved, then sets the delay, starts a new generation and clears the marker.
+async function arm(delay) {
+  // Later calls answer at once while the earlier, delayed ones drain.
+  delayMs = 0;
+  await until(() => inflight === 0, "Earlier calls should have resolved", 45000);
+  delayMs = delay;
+  generation++;
+  firstResolvedAt = undefined;
 }
 // Calls from one refresh tick start within a few seconds of each other; a gap of 5 s or more starts the next tick.
 function ticks(calls) {
@@ -62,7 +80,6 @@ try {
   ] };
   await environment.api(`dashboards/${dashboard.id}`, "PUT", dashboard, { "If-None-Match": "*" });
   const url = `${environment.baseURL}/dashboard/insights/?dashboard=${dashboard.id}`;
-  const seriesCalls = from => log.slice(from).filter(call => call.request.query === "cache_series");
   const chart = page => page.locator('[data-widget-id="series"] svg.ts-chart');
 
   // Checks 1 to 3 share one browser context, so the database written by the first load is there on reload.
@@ -91,11 +108,15 @@ try {
   console.log(`PASS series store: ${tickList.length} ticks, spans after tick 3: ${later.map(call => call.span).join(",")}; stat ${expected}`);
 
   // Check 2: a reload paints the saved result before any query has been answered.
-  delayMs = 3000; firstResolvedAt = undefined;
+  await arm(3000);
   await page.reload({ waitUntil: "domcontentloaded" });
   await chart(page).waitFor();
   const chartAt = Date.now();
   assert.equal(firstResolvedAt, undefined, "The chart must paint from the saved result before any query is answered");
+  // The saved result is seconds old, but it is a restored result: dated, and out of attention until a live result settles.
+  const restored = page.locator('[data-widget-id="series"]');
+  assert.equal(await restored.getAttribute("data-stale"), "true", "A restored result is dated whatever its age");
+  assert.equal(await restored.getAttribute("data-attention"), "pending", "A restored result is out of attention");
   const databases = await page.evaluate(async () => (await indexedDB.databases()).map(database => database.name));
   assert.ok(databases.includes("paprika-insights"), `Databases: ${databases}`);
   await until(() => firstResolvedAt !== undefined, "The delayed query should answer", 20000);
@@ -105,7 +126,7 @@ try {
   // Check 3: a saved result ten minutes old is marked stale, with its age, and the tile header still fits.
   await sleep(1500);
   await page.clock.setSystemTime(new Date(Date.now() + 10 * 60 * 1000));
-  delayMs = 15000; firstResolvedAt = undefined;
+  await arm(15000);
   await page.reload({ waitUntil: "domcontentloaded" });
   const tile = page.locator('[data-widget-id="series"]');
   await chart(page).waitFor();
@@ -138,7 +159,42 @@ try {
   const liveBox = await box();
   console.log(`chart box stale: ${JSON.stringify(staleBox)}`);
   console.log(`chart box live:  ${JSON.stringify(liveBox)}`);
+  for (const side of ["x", "y", "width", "height"]) {
+    assert.ok(Math.abs(staleBox[side] - liveBox[side]) <= 0.5, `The chart's ${side} moved when the live result settled: ${staleBox[side]} -> ${liveBox[side]}`);
+  }
   console.log("PASS stale presentation: as-of label, pending attention, headers fit at 1512, 1024, 768 and 390");
+
+  // Check 5: with the switch off the page does not read saved snapshots either, though this context has a database.
+  await arm(3000);
+  await page.goto(`${url}&insightsCache=off`, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-widget-id="series"]').waitFor();
+  await sleep(1500);
+  assert.equal(firstResolvedAt, undefined, "Still waiting on the provider");
+  assert.equal(await chart(page).count(), 0, "With the switch off no chart is drawn before the first answer");
+  await until(() => firstResolvedAt !== undefined, "The delayed query should answer", 20000);
+  await chart(page).waitFor();
+  console.log("PASS switch off ignores saved snapshots");
+
+  // Timing, printed only: reload to the first chart in the time-series tile, with and without snapshots.
+  await arm(0);
+  const reloadTimes = async address => {
+    await page.goto(address, { waitUntil: "networkidle" });
+    await chart(page).waitFor();
+    const samples = [];
+    for (let index = 0; index < 5; index++) {
+      await until(() => inflight === 0, "Queries should be idle before a reload", 30000);
+      const started = Date.now();
+      await page.reload({ waitUntil: "commit" });
+      await chart(page).first().waitFor({ state: "visible", timeout: 60000 });
+      samples.push(Date.now() - started);
+    }
+    return samples;
+  };
+  const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const withSnapshots = await reloadTimes(url);
+  const withoutSnapshots = await reloadTimes(`${url}&insightsCache=off`);
+  console.log(`reload to first chart, snapshots on: [${withSnapshots.join(", ")}] median ${median(withSnapshots)} ms`);
+  console.log(`reload to first chart, snapshots off: [${withoutSnapshots.join(", ")}] median ${median(withoutSnapshots)} ms`);
   await context.close();
 
   // Check 4: the switch turns the store and the snapshots off, in a browser that has no database yet.
