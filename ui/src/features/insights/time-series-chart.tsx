@@ -471,8 +471,8 @@ export function TimeSeriesChart({
   const breachLevels = useMemo(() => breachSummary(windowBreaches), [windowBreaches]);
   // A widget with a warning or critical status always reserves its breach line, so the plot's height is a function of the
   // configuration alone. Whether a breach is active only changes the words on that line, never the layout.
-  // A tile whose verdict is pending shows no breach words: a saved result's breaches are not the current window's.
-  const attentionPending = useWidgetAttentionContext()?.facts.signal === "pending";
+  // A restored reading shows no breach words until a live result settles: its breaches are not the current window's.
+  const restored = useWidgetAttentionContext()?.restored === true;
   const reservesBreachLine = !embedded && (options.thresholds ?? []).some(threshold => threshold.status === "warning" || threshold.status === "critical");
   // Bands: one per merged span with time in it, so instants (single samples) get no zero-width band. Spans closer than one
   // pixel merge into one band. Each level keeps its most recent bands, and warning is drawn before critical so that critical
@@ -759,7 +759,7 @@ export function TimeSeriesChart({
           {outsideBaseline.map(entry => <li key={`runs-${entry.index}`} data-baseline-runs={entry.index}>{`${data[entry.index].name}: ${baselineRunsText(entry.runs, at => runClock.format(new Date(at)))}`}</li>)}
         </ul>
       </details>}
-      {reservesBreachLine && <BreachSummary summary={breachLevels} partial={!!truncated} unshaded={bandPlan.unshaded} pending={attentionPending} />}
+      {reservesBreachLine && <BreachSummary summary={breachLevels} partial={!!truncated} unshaded={bandPlan.unshaded} pending={restored} />}
       {options.showLegend !== false && (
         <div className={styles.legend} role="list" aria-label="Latest values by series" data-series-count={data.length} tabIndex={data.length > 1 && !legendActivates ? 0 : undefined}>
           {data.map((entry, index) => {

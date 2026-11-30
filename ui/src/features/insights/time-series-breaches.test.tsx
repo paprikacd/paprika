@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WidgetVisualization } from "./charts";
+import { WidgetAttentionContext, widgetAttention } from "./widget-attention";
 import { EmbeddedWidgetProvider } from "./widget-presentation";
 import hatchStyles from "./plot-hatch.module.css";
 import type { QueryResult, Threshold, Widget } from "./schema";
@@ -188,5 +189,20 @@ describe("time-series breach summary", () => {
   it("says when the result is partial", () => {
     const { container } = render(<WidgetVisualization widget={configured()} result={{ ...burn, truncated: true }} />);
     expect(container.querySelector("[data-breach-summary]")).toHaveTextContent("partial result");
+  });
+
+  it("keeps the breach words when the verdict is pending for a reason other than a restored snapshot", () => {
+    const pending = widgetAttention(configured(), { result: undefined });
+    expect(pending.state).toBe("pending");
+    const { container } = render(<WidgetAttentionContext.Provider value={pending}><WidgetVisualization widget={configured()} result={burn} /></WidgetAttentionContext.Provider>);
+    expect(container.querySelector("[data-breach-summary]")!.textContent).toMatch(/Critical|Warning/);
+  });
+
+  it("blanks the breach words, and keeps the line's box, while the verdict is restored from a snapshot", () => {
+    const restored = { ...widgetAttention(configured(), { result: undefined }), restored: true };
+    const { container } = render(<WidgetAttentionContext.Provider value={restored}><WidgetVisualization widget={configured()} result={burn} /></WidgetAttentionContext.Provider>);
+    const summary = container.querySelector("[data-breach-summary]")!;
+    expect(summary.textContent).toBe("");
+    expect(summary).toHaveAttribute("data-breach-state", "pending");
   });
 });

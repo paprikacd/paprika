@@ -198,6 +198,8 @@ export interface WidgetAttention {
   ageSeconds?: number;
   /** Whether the displayed sample is older than the author's staleAfterSeconds. */
   stale: boolean;
+  /** The reading was restored from a saved snapshot and no live result has settled; in-tile breach words wait for one. */
+  restored?: boolean;
   /** Whether the provider's response was truncated. A stat shows this as a chip, not a block notice. */
   partial: boolean;
 }

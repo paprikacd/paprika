@@ -66,11 +66,12 @@ Two switches turn the store off, and every request then passes straight through:
   stay under 32 MB, with the oldest dropped first. A widget is written at most once per 30 s; a later result waits
   for the next write. Pending writes are flushed when the page is hidden and when the workspace unmounts.
 - **How it is shown.** A tile paints its saved result at once, dimmed (60% opacity), with an "as of HH:MM" label in the
-  dashboard's time zone. The label sits on the title's line, so the header keeps its height. A saved result is stale when
-  it is older than 90 s and no newer result has arrived.
+  dashboard's time zone. The label overlays the end of the title's first line and takes no layout space, so the header
+  keeps its height in every state. A saved result is stale when it is older than 90 s and no newer result has arrived.
 - **Attention.** Only a result restored from a snapshot is kept out of attention while stale: it is pending until a live
-  result settles, and its breach words and stat comparison are not shown. A tile reloading a result it settled in this
-  page session keeps its last verdict. A stale tile draws no "No samples since" band over time it has not loaded.
+  result settles, and its breach words wait for one too. A tile reloading a result it settled in this page session keeps
+  its last verdict and its breach words. A stat's comparison and a baseline are not drawn from any stale reading, restored
+  or not. A stale tile draws no "No samples since" band over time it has not loaded.
 - **Preload.** Opening the workspace or a dashboard loads that dashboard's records in parallel with the document read,
   for at most 100 ms before the tiles paint without them.
 - **Switching it off.** `cache={{ snapshots: false }}` on the app, or `?insightsCache=off` (the same switch as the series

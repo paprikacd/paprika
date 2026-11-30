@@ -554,6 +554,8 @@ const Tile = memo(function Tile({
     [widget, savedQueryLoading, coldStale, data, sourceFailure, resultRangeEnd],
   );
   // The strip counts the same facts query_dashboard does. An unmounted tile keeps its last facts, released not dropped.
+  // The verdict a tile's renderers read. A reading restored from a snapshot is marked, so in-tile breach words wait for a live result.
+  const verdict = useMemo(() => (coldStale ? { ...attention, restored: true } : attention), [attention, coldStale]);
   const attentionPublisher = useAttentionPublisher();
   const facts = attention.facts;
   const sampleAt = widget.type === "stat" && !coldStale ? displayedSampleAt(savedQueryLoading ? undefined : data) : undefined;
@@ -764,6 +766,8 @@ const Tile = memo(function Tile({
       style={
         {
           background: widget.options?.background,
+          // The label's fade blends into whatever surface the tile paints, including a custom background.
+          "--tile-surface": widget.options?.background,
           color: textColor,
           "--widget-text": textColor,
           "--stat-icon-color": widget.color,
@@ -784,16 +788,15 @@ const Tile = memo(function Tile({
           </span>
         )}
         <div className={`${styles.tileTitle}${compactRecordDescription ? ` ${recordStyles.compactRecordTitle}` : ""}`}>
-          <div className={styles.titleLine}>
-            <h3 style={{ color: textColor }} title={editing && widget.type === "stat" ? widget.title : undefined}>{widget.title}</h3>
-            {stale && asOf !== undefined && <time className={styles.staleMark} dateTime={new Date(asOf).toISOString()} title={staleSentence} aria-label={staleSentence}>as of {staleClock.format(new Date(asOf))}</time>}
-          </div>
+          <h3 style={{ color: textColor }} title={editing && widget.type === "stat" ? widget.title : undefined}>{widget.title}</h3>
           {widget.description && (compactRecordDescription ? (
             <details className={recordStyles.compactRecordDescription}>
               <summary aria-label={`Details for ${widget.title}`}>Details</summary>
               <span style={{ color: textColor }}>{widget.description}</span>
             </details>
           ) : <p style={{ color: textColor }}>{widget.description}</p>)}
+          {/* Out of flow: the label overlays the end of the title's first line and takes no height or width from the header. */}
+          {stale && asOf !== undefined && <time className={styles.staleMark} dateTime={new Date(asOf).toISOString()} title={staleSentence} aria-label={staleSentence}>as of {staleClock.format(new Date(asOf))}</time>}
         </div>
         {showSeriesPicker && (
           <SeriesLinkPicker
@@ -871,7 +874,7 @@ const Tile = memo(function Tile({
       {/* A tile waiting on its source is busy even when it still shows an earlier result. */}
       <div className={styles.visualization} aria-busy={busyOnSources || undefined} data-widget-state={waitingOn ? (waitingOn === "pending" ? "waiting-for-sources" : "source-unavailable") : undefined}>
         {active && (
-          <AnnotationEventsProvider state={annotationState}><DashboardWindowProvider value={windowActions}><TraceFetcherProvider fetchTrace={fetchTrace}><WidgetDrilldownProvider open={onDrilldown}><ChartEntranceContext.Provider value={memoryOf.entrance}><WidgetAttentionContext.Provider value={attention}>{compare ? (
+          <AnnotationEventsProvider state={annotationState}><DashboardWindowProvider value={windowActions}><TraceFetcherProvider fetchTrace={fetchTrace}><WidgetDrilldownProvider open={onDrilldown}><ChartEntranceContext.Provider value={memoryOf.entrance}><WidgetAttentionContext.Provider value={verdict}>{compare ? (
             <StatComparisonScope
               widget={widget}
               compare={compare}
