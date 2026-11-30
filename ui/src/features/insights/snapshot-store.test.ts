@@ -25,6 +25,17 @@ function shown(asOf: number): RetainedQuery {
   return { series: "s", result, shown: { asOf, start: 0, end: 3600 }, request: { key: "k", revision: vi.fn() as never, settledAt: asOf } }
 }
 
+/** A stored row built by hand, so a test can leave one field out. */
+function row(widgetId: string, asOf: number, bytes: number): SnapshotRecord {
+  return { format: 1, principal: "p", dashboardId: "board", widgetId, series: "s", result, asOf, start: 0, end: 3600, bytes }
+}
+
+function without(value: SnapshotRecord, key: keyof SnapshotRecord): SnapshotRecord {
+  const copy: Partial<SnapshotRecord> = { ...value }
+  delete copy[key]
+  return copy as SnapshotRecord
+}
+
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -56,9 +67,12 @@ describe("widget snapshots", () => {
     expect(put).toHaveBeenCalledTimes(1)
     store.flush()
     expect(put).toHaveBeenCalledTimes(2)
+    // The flush wrote the later offer, not the first one.
+    expect(put.mock.calls[1][0].asOf).toBe(1_000_000 + 10_000)
     clock += SNAPSHOT_WRITE_INTERVAL_MS
     store.offer("board", "w", shown(clock))
     expect(put).toHaveBeenCalledTimes(3)
+    expect(put.mock.calls[2][0].asOf).toBe(clock)
   })
 
   it("skips errors, truncated results and results over 1 MB", async () => {
@@ -83,10 +97,10 @@ describe("widget snapshots", () => {
     const withDiagnostics = { ...result, diagnostics: { receipts: [] } } as unknown as QueryResult
     store.offer("board", "w", { ...shown(1_000_000), result: withDiagnostics })
     store.flush()
-    const [record] = await backend.load("p", "board")
-    expect(record.result).toEqual(result)
-    expect(record.result).not.toHaveProperty("diagnostics")
-    expect(record.bytes).toBe(JSON.stringify(result).length)
+    const [saved] = await backend.load("p", "board")
+    expect(saved.result).toEqual(result)
+    expect(saved.result).not.toHaveProperty("diagnostics")
+    expect(saved.bytes).toBe(JSON.stringify(result).length)
   })
 
   it("removes another principal's records on creation", async () => {
@@ -103,19 +117,16 @@ describe("widget snapshots", () => {
   it("removes records older than 24 h and then the oldest over 32 MB", async () => {
     const now = 100 * SNAPSHOT_MAX_AGE_MS
     const backend = memorySnapshotBackend()
-    const base = { format: 1 as const, principal: "p", dashboardId: "board", series: "s", result, start: 0, end: 1 }
-    const put = (widgetId: string, asOf: number, bytes: number) => backend.put({ ...base, widgetId, asOf, bytes } as SnapshotRecord)
-    await put("ancient", now - SNAPSHOT_MAX_AGE_MS - 1, 1)
     const tenMb = 10 * 1024 * 1024
-    await put("oldest", now - 4000, tenMb)
-    await put("second", now - 3000, tenMb)
-    await put("third", now - 2000, tenMb)
-    await put("newest", now - 1000, tenMb)
+    await backend.put(row("ancient", now - SNAPSHOT_MAX_AGE_MS - 1, 1))
+    await backend.put(row("oldest", now - 4000, tenMb))
+    await backend.put(row("second", now - 3000, tenMb))
+    await backend.put(row("third", now - 2000, tenMb))
+    await backend.put(row("newest", now - 1000, tenMb))
     const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
     await store.preload("board")
     const kept = (await backend.index()).map(entry => entry.key[2]).sort()
     expect(kept).toEqual(["newest", "second", "third"])
-    expect(3 * tenMb).toBeLessThanOrEqual(SNAPSHOT_MAX_TOTAL_BYTES)
   })
 
   it("does not return a record older than 24 h", () => {
@@ -128,7 +139,7 @@ describe("widget snapshots", () => {
   })
 
   it("a backend that fails on every call degrades to no snapshots", async () => {
-    const rejected = () => Promise.reject(new Error("backend down"))
+    const rejected = vi.fn(() => Promise.reject(new Error("backend down")))
     const failing: SnapshotBackend = { load: rejected, put: rejected, remove: rejected, index: rejected }
     const unhandled = vi.fn()
     process.on("unhandledRejection", unhandled)
@@ -136,12 +147,37 @@ describe("widget snapshots", () => {
       const store = createWidgetSnapshots({ backend: failing, principal: "p", now: () => 1_000_000 })
       await expect(store.preload("board")).resolves.toBeUndefined()
       expect(store.peek("board", "w")).toBeUndefined()
-      const kept = shown(1_000_000)
       expect(() => {
-        store.offer("board", "w", kept)
+        store.offer("board", "w", shown(1_000_000))
         store.flush()
         store.forget("board")
+        store.forget("board", "w")
       }).not.toThrow()
+      // forget("board", "w") reaches remove directly, so remove is exercised here.
+      expect(rejected.mock.calls.length).toBeGreaterThan(0)
+      await settle()
+      await settle()
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off("unhandledRejection", unhandled)
+    }
+  })
+
+  it("a backend where only remove rejects degrades to no snapshots", async () => {
+    const memory = memorySnapshotBackend()
+    const remove = vi.fn(() => Promise.reject(new Error("remove down")))
+    // A foreign-principal entry makes the creation-time prune call remove.
+    const backend: SnapshotBackend = { ...memory, remove, index: async () => [{ key: ["other", "board", "w"], asOf: 1_000_000, bytes: 1 }] }
+    const unhandled = vi.fn()
+    process.on("unhandledRejection", unhandled)
+    try {
+      const store = createWidgetSnapshots({ backend, principal: "p", now: () => 1_000_000 })
+      await expect(store.preload("board")).resolves.toBeUndefined()
+      store.offer("board", "w", shown(1_000_000))
+      expect(store.peek("board", "w")).toBeDefined()
+      expect(() => { store.flush(); store.forget("board", "w") }).not.toThrow()
+      expect(remove).toHaveBeenCalled()
+      expect(store.peek("board", "w")).toBeUndefined()
       await settle()
       await settle()
       expect(unhandled).not.toHaveBeenCalled()
@@ -184,5 +220,132 @@ describe("widget snapshots", () => {
     expect(store.peek("board", "w2")).toBeUndefined()
     expect(store.peek("other", "w1")).toBeDefined()
     expect((await backend.index()).map(entry => entry.key)).toEqual([["p", "other", "w1"]])
+  })
+
+  it("a forgotten dashboard is not adopted by a preload started straight after the forget", async () => {
+    const now = 1_000_000
+    const memory = memorySnapshotBackend()
+    const seed = createWidgetSnapshots({ backend: memory, principal: "p", now: () => now })
+    seed.offer("board", "w", shown(now))
+    seed.flush()
+    await settle()
+    // The remove settles on a later tick, so the rows still exist when the preload starts.
+    const slow: SnapshotBackend = { ...memory, remove: async keys => { await settle(); return memory.remove(keys) } }
+    const store = createWidgetSnapshots({ backend: slow, principal: "p", now: () => now })
+    store.forget("board")
+    await store.preload("board")
+    expect(store.peek("board", "w")).toBeUndefined()
+  })
+
+  it("forgetting one dashboard's widget keeps another dashboard's in-flight load", async () => {
+    const now = 1_000_000
+    const memory = memorySnapshotBackend()
+    const seed = createWidgetSnapshots({ backend: memory, principal: "p", now: () => now })
+    seed.offer("b", "w", shown(now))
+    seed.flush()
+    await settle()
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const gated: SnapshotBackend = { ...memory, load: async (principal, dashboardId) => { if (dashboardId === "b") await gate; return memory.load(principal, dashboardId) } }
+    const store = createWidgetSnapshots({ backend: gated, principal: "p", now: () => now })
+    const loading = store.preload("b")
+    store.forget("a", "w")
+    release()
+    await loading
+    expect(store.peek("b", "w")).toBeDefined()
+  })
+
+  it("removes an older stored copy when the new result is too large to write", async () => {
+    let clock = 1_000_000
+    const backend = memorySnapshotBackend()
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => clock })
+    store.offer("board", "w", shown(clock))
+    store.flush()
+    await settle()
+    expect(await backend.index()).toHaveLength(1)
+    clock += SNAPSHOT_WRITE_INTERVAL_MS
+    const big: QueryResult = { series: [{ name: "big", labels: { blob: "x".repeat(SNAPSHOT_MAX_ENTRY_BYTES) }, points: [] }] }
+    store.offer("board", "w", { ...shown(clock), result: big })
+    store.flush()
+    await settle()
+    expect(await backend.index()).toEqual([])
+  })
+
+  it("a result that cannot be cloned is not saved and does not throw", async () => {
+    const backend = memorySnapshotBackend()
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => 1_000_000 })
+    const unclonable = { ...result, callback: () => 1 } as unknown as QueryResult
+    expect(() => store.offer("board", "w", { ...shown(1_000_000), result: unclonable })).not.toThrow()
+    expect(() => store.flush()).not.toThrow()
+    await settle()
+    expect(await backend.index()).toEqual([])
+    expect(store.peek("board", "w")).toBeUndefined()
+  })
+
+  it("rejects malformed stored rows on load and never serves them", async () => {
+    const memory = memorySnapshotBackend()
+    await memory.put(without(row("w", 1_000_000, 10), "asOf"))
+    // An index that reports nothing keeps the prune out of the way, so only load validation runs.
+    const store = createWidgetSnapshots({ backend: { ...memory, index: async () => [] }, principal: "p", now: () => 1_000_000 })
+    await store.preload("board")
+    expect(store.peek("board", "w")).toBeUndefined()
+  })
+
+  it("a row without asOf is removed by the next store's prune", async () => {
+    const memory = memorySnapshotBackend()
+    await memory.put(without(row("w", 1_000_000, 10), "asOf"))
+    const store = createWidgetSnapshots({ backend: memory, principal: "p", now: () => 1_000_000 })
+    await store.preload("board")
+    expect(await memory.index()).toEqual([])
+  })
+
+  it("a row without bytes is removed and the other valid rows survive", async () => {
+    const now = 1_000_000
+    const memory = memorySnapshotBackend()
+    await memory.put(row("good", now, 10))
+    await memory.put(without(row("bad", now, 10), "bytes"))
+    await memory.put(row("other", now, 10))
+    const store = createWidgetSnapshots({ backend: memory, principal: "p", now: () => now })
+    await store.preload("board")
+    expect((await memory.index()).map(entry => entry.key[2]).sort()).toEqual(["good", "other"])
+    expect(store.peek("board", "good")).toBeDefined()
+  })
+
+  it("preload called twice for one dashboard calls the backend once", async () => {
+    const backend = memorySnapshotBackend()
+    const load = vi.spyOn(backend, "load")
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => 1_000_000 })
+    await store.preload("board")
+    await store.preload("board")
+    expect(load).toHaveBeenCalledOnce()
+  })
+
+  it("an offer is visible to peek at once even when its write waits for the 30 s rule", () => {
+    let clock = 1_000_000
+    const backend = memorySnapshotBackend()
+    const put = vi.spyOn(backend, "put")
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => clock })
+    store.offer("board", "w", shown(clock))
+    clock += 1_000
+    const later = { ...shown(clock), result: { ...result, series: [] } }
+    store.offer("board", "w", later)
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(store.peek("board", "w")?.shown?.asOf).toBe(clock)
+    expect(store.peek("board", "w")?.result).toEqual({ ...result, series: [] })
+  })
+
+  it("dispose drops the records and stops every later write", async () => {
+    const backend = memorySnapshotBackend()
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => 1_000_000 })
+    store.offer("board", "w", shown(1_000_000))
+    expect(store.peek("board", "w")).toBeDefined()
+    store.dispose()
+    expect(store.peek("board", "w")).toBeUndefined()
+    const put = vi.spyOn(backend, "put")
+    store.offer("board", "w", shown(1_000_000))
+    store.flush()
+    expect(put).not.toHaveBeenCalled()
+    expect(store.peek("board", "w")).toBeUndefined()
+    await expect(store.preload("board")).resolves.toBeUndefined()
   })
 })

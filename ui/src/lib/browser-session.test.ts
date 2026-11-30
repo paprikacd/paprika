@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { deleteInsightsSnapshots } from "./insights-storage"
-import { AUTH_TOKEN_KEY, LOGIN_PREFERENCE_KEY, SessionUnavailableError, bootstrapSession, clearRejectedSession, completeSession, ensureValidSession, exchangeAuthorizationCode, exchangePasswordForSession, forgetLoginPreference, getAuthConfiguration, getSessionSnapshot, hasSessionHint, logoutSession, peekAuthConfiguration, readBrowserStorage, readLoginPreference, recoverUnauthorized, resetBrowserSessionForTests, syncSessionFromStorage } from "./browser-session"
+import { AUTH_TOKEN_KEY, LOGIN_PREFERENCE_KEY, SessionUnavailableError, bootstrapSession, clearRejectedSession, completeSession, ensureValidSession, exchangeAuthorizationCode, exchangePasswordForSession, forgetLoginPreference, getAuthConfiguration, getSessionSnapshot, hasSessionHint, logoutSession, peekAuthConfiguration, readBrowserStorage, readLoginPreference, recoverUnauthorized, resetBrowserSessionForTests, syncSessionFromStorage, writeBrowserStorage } from "./browser-session"
 const cache = vi.hoisted(() => ({ clear: vi.fn() }))
 vi.mock("@/lib/query-provider", () => ({ clearBrowserQueryCache: cache.clear }))
 vi.mock("./insights-storage", () => ({ deleteInsightsSnapshots: vi.fn(), INSIGHTS_SNAPSHOT_DB: "paprika-insights", INSIGHTS_SNAPSHOT_STORE: "widget-snapshots" }))
@@ -105,6 +105,56 @@ describe("browser sessions", () => {
     fetchMock.mockImplementation(async (url: string) => url === "/auth/config" ? json(config) : new Response(null, { status: 204 }))
     await logoutSession()
     expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
+  })
+  it("deletes saved Insights snapshots when a rejected session is cleared", () => {
+    const current = token(); completeSession(current)
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    clearRejectedSession(current)
+    expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
+  })
+  it("deletes saved Insights snapshots when a refresh is refused with 401", async () => {
+    const current = token(); completeSession(current, { method: "oidc", provider: "google", sessionRefreshAvailable: true })
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    fetchMock.mockImplementation(async (url: string) => url === "/auth/config" ? json(config) : json({}, 401))
+    expect(await recoverUnauthorized(current)).toBeNull()
+    expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
+  })
+  it("deletes saved Insights snapshots when an expired session cannot be renewed", async () => {
+    const now = Date.now()
+    const current = token({ exp: Math.floor(now / 1000) + 10 }); completeSession(current)
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    vi.spyOn(Date, "now").mockReturnValue(now + 60_000)
+    fetchMock.mockImplementation(async (url: string) => url === "/auth/config" ? json({ ...config, session: { refreshEnabled: false } }) : json({}, 401))
+    expect(await ensureValidSession()).toBeNull()
+    expect(getSessionSnapshot().status).toBe("anonymous")
+    expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
+  })
+  it("deletes saved Insights snapshots when another tab signs out", () => {
+    completeSession(token())
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    writeBrowserStorage("paprika_session_state", JSON.stringify({ loggedOut: true, revision: "other-tab" }))
+    syncSessionFromStorage()
+    expect(getSessionSnapshot().status).toBe("anonymous")
+    expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
+  })
+  it("deletes saved Insights snapshots when the session changes to a different identity", () => {
+    completeSession(token({ sub: "user-a" }))
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    completeSession(token({ sub: "user-b" }))
+    expect(getSessionSnapshot().user?.sub).toBe("user-b")
+    expect(deleteInsightsSnapshots).toHaveBeenCalledOnce()
+  })
+  it("keeps saved Insights snapshots on a token renewal for the same identity", () => {
+    completeSession(token({ iat: 1 }))
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    completeSession(token({ exp: Math.floor(Date.now() / 1000) + 7200 }))
+    expect(deleteInsightsSnapshots).not.toHaveBeenCalled()
+  })
+  it("keeps saved Insights snapshots when a stored session is read at page load", async () => {
+    localStorage.setItem(AUTH_TOKEN_KEY, token())
+    vi.mocked(deleteInsightsSnapshots).mockClear()
+    expect(await bootstrapSession()).toBeTruthy()
+    expect(deleteInsightsSnapshots).not.toHaveBeenCalled()
   })
   it("blocks a callback response from reviving a logged-out session", async () => {
     const body = deferred<{ idToken: string }>()

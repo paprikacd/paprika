@@ -76,10 +76,35 @@ export interface WidgetSnapshots {
   flush(): void
   /** Removes one widget's record, or a dashboard's. */
   forget(dashboardId: string, widgetId?: string): void
+  /** Drops every record and pending write, and makes every later call a no-op. Used when the principal changes. */
+  dispose(): void
 }
 
 /** A record as the page holds it: the size is worked out only when the record is written. */
 type HeldRecord = Omit<SnapshotRecord, "bytes">
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value)
+}
+
+/** A stored row the store may adopt. Anything else is treated as absent, never as a partial record. */
+function validRecord(value: unknown): value is SnapshotRecord {
+  if (!value || typeof value !== "object") return false
+  const row = value as Record<string, unknown>
+  return row.format === 1
+    && typeof row.principal === "string"
+    && typeof row.dashboardId === "string"
+    && typeof row.widgetId === "string"
+    && typeof row.series === "string"
+    && typeof row.result === "object" && row.result !== null
+    && finite(row.asOf) && finite(row.start) && finite(row.end)
+    && finite(row.bytes) && row.bytes >= 0
+}
+
+/** The index entry the prune sizes and ages. A key it cannot read is skipped, since it cannot be addressed for removal. */
+function validKey(key: unknown): key is SnapshotKey {
+  return Array.isArray(key) && key.length === 3 && key.every(part => typeof part === "string")
+}
 
 function heldFrom(row: SnapshotRecord): HeldRecord {
   return { format: 1, principal: row.principal, dashboardId: row.dashboardId, widgetId: row.widgetId, series: row.series, result: row.result, asOf: row.asOf, start: row.start, end: row.end }
@@ -103,22 +128,33 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
   const pending = new Map<string, HeldRecord>()
   /** When each widget was last written, for the write interval. */
   const lastWritten = new Map<string, number>()
-  /** Loads in flight or done, one per dashboard. Cleared by forget so the next preload reads the backend again. */
+  /** Loads in flight or done, one per dashboard. Dropped by forget so the next preload reads the backend again. */
   const loads = new Map<string, Promise<void>>()
-  /** Bumped by forget so a load that started earlier cannot bring removed records back. */
-  let epoch = 0
+  /** Bumped per dashboard by forget, so a load that started before it cannot adopt rows the forget removes. */
+  const generation = new Map<string, number>()
+  /** Keys forgotten until their backend removal settles: [dashboardId] or [dashboardId, widgetId], counted. */
+  const forgotten = new Map<string, number>()
+  /** The latest removal per dashboard. A preload of that dashboard waits for it, so it reads the backend after the removal. */
+  const removing = new Map<string, Promise<void>>()
+  let disposed = false
 
   const keyOf = (dashboardId: string, widgetId: string) => JSON.stringify([dashboardId, widgetId])
+  const generationOf = (dashboardId: string) => generation.get(dashboardId) ?? 0
+  const isForgotten = (dashboardId: string, widgetId: string) =>
+    forgotten.has(JSON.stringify([dashboardId])) || forgotten.has(keyOf(dashboardId, widgetId))
+  /** Fails closed: a record without a finite, in-range asOf counts as expired. */
+  const expired = (asOf: number) => !(now() - asOf <= SNAPSHOT_MAX_AGE_MS)
 
-  /** Removes other principals' records, records past the maximum age, then the oldest until the total fits. */
+  /** Removes invalid rows, other principals' records, records past the maximum age, then the oldest until the total fits. */
   async function prune(): Promise<void> {
     const entries = await quiet(() => backend.index())
     if (!entries) return
-    const current = now()
     const doomed: SnapshotKey[] = []
     const kept: { key: SnapshotKey; asOf: number; bytes: number }[] = []
     for (const entry of entries) {
-      if (entry.key[0] !== principal || current - entry.asOf > SNAPSHOT_MAX_AGE_MS) doomed.push(entry.key)
+      if (!validKey(entry.key)) continue
+      const valid = finite(entry.asOf) && finite(entry.bytes) && entry.bytes >= 0
+      if (!valid || entry.key[0] !== principal || expired(entry.asOf)) doomed.push(entry.key)
       else kept.push(entry)
     }
     let total = kept.reduce((sum, entry) => sum + entry.bytes, 0)
@@ -139,19 +175,27 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     if (!record) return
     pending.delete(k)
     lastWritten.set(k, now())
-    const bytes = JSON.stringify(record.result).length
-    if (bytes > SNAPSHOT_MAX_ENTRY_BYTES) return
+    // A result that cannot be measured is treated like one too large: nothing new is written, and any older copy goes.
+    let bytes = Number.POSITIVE_INFINITY
+    try { bytes = JSON.stringify(record.result).length } catch { /* Not serialisable: not saved. */ }
+    if (bytes > SNAPSHOT_MAX_ENTRY_BYTES) {
+      void quiet(() => backend.remove([[principal, record.dashboardId, record.widgetId]]))
+      return
+    }
     void quiet(() => backend.put({ ...record, bytes }))
   }
 
   function loadDashboard(dashboardId: string): Promise<void> {
-    const started = epoch
+    const started = generationOf(dashboardId)
     return (async () => {
+      await removing.get(dashboardId)
       await ready
+      if (disposed) return
       const rows = await quiet(() => backend.load(principal, dashboardId))
-      if (!rows || started !== epoch) return
+      if (!rows || disposed || generationOf(dashboardId) !== started) return
       for (const row of rows) {
-        if (row.principal !== principal || row.dashboardId !== dashboardId) continue
+        if (!validRecord(row) || row.principal !== principal || row.dashboardId !== dashboardId) continue
+        if (isForgotten(dashboardId, row.widgetId)) continue
         const k = keyOf(dashboardId, row.widgetId)
         // A result offered in this session is newer than anything loaded.
         if (!held.has(k)) held.set(k, heldFrom(row))
@@ -159,8 +203,16 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     })().catch(() => undefined)
   }
 
+  function release(mark: string) {
+    const count = forgotten.get(mark)
+    if (count === undefined) return
+    if (count <= 1) forgotten.delete(mark)
+    else forgotten.set(mark, count - 1)
+  }
+
   return {
     preload(dashboardId) {
+      if (disposed) return Promise.resolve()
       let load = loads.get(dashboardId)
       if (!load) {
         load = loadDashboard(dashboardId)
@@ -172,8 +224,9 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     },
 
     peek(dashboardId, widgetId) {
+      if (disposed) return undefined
       const record = held.get(keyOf(dashboardId, widgetId))
-      if (!record || now() - record.asOf > SNAPSHOT_MAX_AGE_MS) return undefined
+      if (!record || expired(record.asOf)) return undefined
       return {
         series: record.series,
         result: structuredClone(record.result),
@@ -182,10 +235,17 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     },
 
     offer(dashboardId, widgetId, retained) {
+      if (disposed) return
       const { result, shown, error } = retained
       if (error || !result || !shown) return
       if (result.truncated || result.truncation || result.records?.truncated) return
-      const stored = structuredClone(result)
+      let stored: QueryResult
+      try {
+        stored = structuredClone(result)
+      } catch {
+        // A result that cannot be copied is not saved.
+        return
+      }
       delete stored.diagnostics
       const record: HeldRecord = {
         format: 1,
@@ -201,17 +261,21 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
       const k = keyOf(dashboardId, widgetId)
       held.set(k, record)
       pending.set(k, record)
+      // A new result is new data: it lifts a forget of this exact widget.
+      forgotten.delete(k)
       const last = lastWritten.get(k)
       if (last === undefined || now() - last >= SNAPSHOT_WRITE_INTERVAL_MS) write(k)
     },
 
     flush() {
+      if (disposed) return
       for (const k of [...pending.keys()]) write(k)
     },
 
     forget(dashboardId, widgetId) {
-      epoch += 1
-      loads.clear()
+      if (disposed) return
+      generation.set(dashboardId, generationOf(dashboardId) + 1)
+      loads.delete(dashboardId)
       const selected = (d: string, w: string) => d === dashboardId && (widgetId === undefined || w === widgetId)
       for (const [k, record] of [...held]) if (selected(record.dashboardId, record.widgetId)) held.delete(k)
       for (const [k, record] of [...pending]) if (selected(record.dashboardId, record.widgetId)) pending.delete(k)
@@ -219,14 +283,30 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
         const [d, w] = JSON.parse(k) as [string, string]
         if (selected(d, w)) lastWritten.delete(k)
       }
-      if (widgetId !== undefined) {
-        void quiet(() => backend.remove([[principal, dashboardId, widgetId]]))
-        return
-      }
-      void quiet(() => backend.load(principal, dashboardId)).then(rows => {
-        if (!rows || rows.length === 0) return
-        return quiet(() => backend.remove(rows.map((row): SnapshotKey => [row.principal, row.dashboardId, row.widgetId])))
+
+      const mark = JSON.stringify(widgetId === undefined ? [dashboardId] : [dashboardId, widgetId])
+      forgotten.set(mark, (forgotten.get(mark) ?? 0) + 1)
+      const removal: Promise<void> = widgetId !== undefined
+        ? quiet(() => backend.remove([[principal, dashboardId, widgetId]])).then(() => undefined)
+        : quiet(() => backend.load(principal, dashboardId)).then(rows => {
+          if (!rows || rows.length === 0) return undefined
+          return quiet(() => backend.remove(rows.map((row): SnapshotKey => [row.principal, row.dashboardId, row.widgetId]))).then(() => undefined)
+        })
+      const settled = removal.then(() => release(mark))
+      const chained = (removing.get(dashboardId) ?? Promise.resolve()).then(() => settled)
+      removing.set(dashboardId, chained)
+      void chained.then(() => {
+        if (removing.get(dashboardId) === chained) removing.delete(dashboardId)
       })
+    },
+
+    dispose() {
+      disposed = true
+      held.clear()
+      pending.clear()
+      lastWritten.clear()
+      loads.clear()
+      forgotten.clear()
     },
   }
 }

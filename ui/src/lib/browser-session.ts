@@ -98,6 +98,10 @@ export function sessionRefreshDelay() { return Math.max(1_000, expiresAt(snapsho
 function publish(next: Partial<SessionSnapshot>, invalidate = false) {
   const identityChanged = "identityKey" in next && next.identityKey !== snapshot.identityKey
   if (identityChanged || invalidate) clearBrowserQueryCache()
+  // Saved snapshots belong to the identity that saved them. Leaving that identity by any path (sign-out, expiry,
+  // a refused or rejected session, another tab's sign-out) or moving to another one removes them. A first sign-in
+  // or a page load that restores a session has no previous identity, so it keeps them.
+  if (identityChanged && snapshot.identityKey !== null) deleteInsightsSnapshots()
   snapshot = { ...snapshot, ...next, revision: snapshot.revision + 1, identityEpoch: snapshot.identityEpoch + (identityChanged || invalidate ? 1 : 0) }
   listeners.forEach((listener) => listener())
 }
@@ -353,7 +357,8 @@ export async function logoutSession(options: { keepPending?: boolean } = {}) {
   publish({ logoutPending: true })
   // Write the tombstone before waiting for a refreshing tab's lock.
   writeState({ loggedOut: true, refreshAvailable: false })
-  deleteInsightsSnapshots()
+  // A signed-in session is removed by publish when anonymous() runs below. Only an already anonymous tab needs the call here.
+  if (snapshot.identityKey === null) deleteInsightsSnapshots()
   anonymous(true)
   writeAuthReturnTo(null)
   try {
