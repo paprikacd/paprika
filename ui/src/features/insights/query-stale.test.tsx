@@ -61,6 +61,17 @@ describe("widget query age", () => {
     expect(store.record?.shown).toMatchObject({ start: 600, end: 4200 });
   });
 
+  it("is stale while it shows a result dated well ahead of the clock", async () => {
+    const series = (await liveRecord(widget, vi.fn(async () => old))).series;
+    const pending = deferred<QueryResult>();
+    const fetcher: QueryFetcher = vi.fn(() => pending.promise);
+    const { retention } = keep({ series, unidentified: fetcher, result: old, shown: { asOf: Date.now() + 10 * 60_000, start: 0, end: 3600 } });
+    const { result } = renderHook(() => useWidgetQuery(widget, { ...ahead, fetcher, retention }));
+    expect(result.current).toMatchObject({ data: old, stale: true, loading: true });
+    await act(async () => pending.resolve(fresh));
+    expect(result.current).toMatchObject({ data: fresh, stale: false });
+  });
+
   it("is not stale for a result that settled 20 s ago", async () => {
     const series = (await liveRecord(widget, vi.fn(async () => old))).series;
     const pending = deferred<QueryResult>();

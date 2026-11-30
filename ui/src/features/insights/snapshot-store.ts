@@ -11,6 +11,8 @@ export const SNAPSHOT_MAX_TOTAL_BYTES = 32 * 1024 * 1024
 export const SNAPSHOT_WRITE_INTERVAL_MS = 30_000
 /** A preload stops waiting for the backend after this long and paints without the saved data. */
 export const SNAPSHOT_PRELOAD_WAIT_MS = 100
+/** A record dated further ahead of the clock than this was saved under a fast clock, and is treated as old. */
+export const SNAPSHOT_MAX_FUTURE_MS = 60_000
 
 export type SnapshotKey = readonly [principal: string, dashboardId: string, widgetId: string]
 
@@ -142,8 +144,11 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
   const generationOf = (dashboardId: string) => generation.get(dashboardId) ?? 0
   const isForgotten = (dashboardId: string, widgetId: string) =>
     forgotten.has(JSON.stringify([dashboardId])) || forgotten.has(keyOf(dashboardId, widgetId))
-  /** Fails closed: a record without a finite, in-range asOf counts as expired. */
-  const expired = (asOf: number) => !(now() - asOf <= SNAPSHOT_MAX_AGE_MS)
+  /** The size and age of every saved record of this principal, once the prune has read the index. Kept current by every write and removal. */
+  const sizes = new Map<string, { dashboardId: string; widgetId: string; asOf: number; bytes: number }>()
+  let indexLoaded = false
+  /** Fails closed: a record without a finite, in-range asOf counts as expired. A record from the future, saved under a fast clock, is expired too. */
+  const expired = (asOf: number) => !(now() - asOf <= SNAPSHOT_MAX_AGE_MS) || asOf > now() + SNAPSHOT_MAX_FUTURE_MS
 
   /** Removes invalid rows, other principals' records, records past the maximum age, then the oldest until the total fits. */
   async function prune(): Promise<void> {
@@ -159,16 +164,40 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     }
     let total = kept.reduce((sum, entry) => sum + entry.bytes, 0)
     kept.sort((a, b) => a.asOf - b.asOf)
+    const trimmed = new Set<SnapshotKey>()
     for (const entry of kept) {
       if (total <= SNAPSHOT_MAX_TOTAL_BYTES) break
       doomed.push(entry.key)
+      trimmed.add(entry.key)
       total -= entry.bytes
     }
-    if (doomed.length > 0) await quiet(() => backend.remove(doomed))
+    // A record this page has written since is newer than the index that was read, so the prune leaves it.
+    const removable = doomed.filter(key => !lastWritten.has(keyOf(key[1], key[2])))
+    if (removable.length > 0) await quiet(() => backend.remove(removable))
+    for (const entry of kept) {
+      const k = keyOf(entry.key[1], entry.key[2])
+      if (!trimmed.has(entry.key) && !sizes.has(k)) sizes.set(k, { dashboardId: entry.key[1], widgetId: entry.key[2], asOf: entry.asOf, bytes: entry.bytes })
+    }
+    indexLoaded = true
   }
 
-  // Creation-time pruning runs in the background; preload waits for it.
-  const ready = prune()
+  // Creation-time pruning runs in the background. A preload does not wait for it, and it never fails.
+  void prune().catch(() => undefined)
+
+  /** Removes the oldest other records until `bytes` more fit under the total limit. Does nothing until the prune has read the index. */
+  function makeRoom(k: string, bytes: number) {
+    if (!indexLoaded) return
+    const others = [...sizes].filter(([other]) => other !== k).sort((a, b) => a[1].asOf - b[1].asOf)
+    let total = others.reduce((sum, [, entry]) => sum + entry.bytes, 0) + bytes
+    const doomed: SnapshotKey[] = []
+    for (const [other, entry] of others) {
+      if (total <= SNAPSHOT_MAX_TOTAL_BYTES) break
+      doomed.push([principal, entry.dashboardId, entry.widgetId])
+      sizes.delete(other)
+      total -= entry.bytes
+    }
+    if (doomed.length > 0) void quiet(() => backend.remove(doomed))
+  }
 
   function write(k: string) {
     const record = pending.get(k)
@@ -179,17 +208,30 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     let bytes = Number.POSITIVE_INFINITY
     try { bytes = JSON.stringify(record.result).length } catch { /* Not serialisable: not saved. */ }
     if (bytes > SNAPSHOT_MAX_ENTRY_BYTES) {
+      sizes.delete(k)
       void quiet(() => backend.remove([[principal, record.dashboardId, record.widgetId]]))
       return
     }
-    void quiet(() => backend.put({ ...record, bytes }))
+    makeRoom(k, bytes)
+    sizes.set(k, { dashboardId: record.dashboardId, widgetId: record.widgetId, asOf: record.asOf, bytes })
+    void quiet(async () => {
+      try {
+        await backend.put({ ...record, bytes })
+      } catch (error) {
+        // A result that cannot be copied into storage is not saved, and is not kept for this page either.
+        if (error instanceof Error && error.name === "DataCloneError") {
+          sizes.delete(k)
+          if (held.get(k) === record) held.delete(k)
+        }
+        throw error
+      }
+    })
   }
 
   function loadDashboard(dashboardId: string): Promise<void> {
     const started = generationOf(dashboardId)
     return (async () => {
       await removing.get(dashboardId)
-      await ready
       if (disposed) return
       const rows = await quiet(() => backend.load(principal, dashboardId))
       if (!rows || disposed || generationOf(dashboardId) !== started) return
@@ -229,7 +271,7 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
       if (!record || expired(record.asOf)) return undefined
       return {
         series: record.series,
-        result: structuredClone(record.result),
+        result: record.result,
         shown: { asOf: record.asOf, start: record.start, end: record.end },
       }
     },
@@ -239,14 +281,11 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
       const { result, shown, error } = retained
       if (error || !result || !shown) return
       if (result.truncated || result.truncation || result.records?.truncated) return
-      let stored: QueryResult
-      try {
-        stored = structuredClone(result)
-      } catch {
-        // A result that cannot be copied is not saved.
-        return
-      }
+      // Results are never changed once they are shown, so the record shares the result's parts. Diagnostics and the server's time
+      // are not saved. A result that cannot be copied into storage fails when it is written, and is dropped then.
+      const stored: QueryResult = { ...result }
       delete stored.diagnostics
+      delete stored.serverTime
       const record: HeldRecord = {
         format: 1,
         principal,
@@ -278,6 +317,7 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
       loads.delete(dashboardId)
       const selected = (d: string, w: string) => d === dashboardId && (widgetId === undefined || w === widgetId)
       for (const [k, record] of [...held]) if (selected(record.dashboardId, record.widgetId)) held.delete(k)
+      for (const [k, entry] of [...sizes]) if (selected(entry.dashboardId, entry.widgetId)) sizes.delete(k)
       for (const [k, record] of [...pending]) if (selected(record.dashboardId, record.widgetId)) pending.delete(k)
       for (const k of [...lastWritten.keys()]) {
         const [d, w] = JSON.parse(k) as [string, string]
@@ -305,6 +345,7 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
       held.clear()
       pending.clear()
       lastWritten.clear()
+      sizes.clear()
       loads.clear()
       forgotten.clear()
     },

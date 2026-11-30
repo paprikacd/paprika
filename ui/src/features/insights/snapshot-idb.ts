@@ -1,4 +1,4 @@
-import { INSIGHTS_SNAPSHOT_DB, INSIGHTS_SNAPSHOT_STORE, snapshotRevocation } from "@/lib/insights-storage"
+import { INSIGHTS_SNAPSHOT_DB, INSIGHTS_SNAPSHOT_META_STORE, INSIGHTS_SNAPSHOT_STORE, snapshotRevocation } from "@/lib/insights-storage"
 import type { SnapshotBackend, SnapshotKey, SnapshotRecord } from "./snapshot-store"
 
 const DATABASE_VERSION = 1
@@ -25,6 +25,7 @@ export function idbSnapshotBackend(): SnapshotBackend | null {
       const request = indexedDB.open(INSIGHTS_SNAPSHOT_DB, DATABASE_VERSION)
       request.onupgradeneeded = () => {
         request.result.createObjectStore(INSIGHTS_SNAPSHOT_STORE, { keyPath: ["principal", "dashboardId", "widgetId"] })
+        request.result.createObjectStore(INSIGHTS_SNAPSHOT_META_STORE, { keyPath: ["principal", "dashboardId", "widgetId"] })
       }
       request.onsuccess = () => {
         const db = request.result
@@ -39,19 +40,19 @@ export function idbSnapshotBackend(): SnapshotBackend | null {
     return opened
   }
 
-  async function readonlyStore(): Promise<IDBObjectStore> {
+  async function readonlyStore(name: string): Promise<IDBObjectStore> {
     const db = await database()
     alive()
-    return db.transaction(INSIGHTS_SNAPSHOT_STORE, "readonly").objectStore(INSIGHTS_SNAPSHOT_STORE)
+    return db.transaction(name, "readonly").objectStore(name)
   }
 
-  /** Runs writes in one readwrite transaction. Resolves when it commits, rejects when it fails or aborts. */
-  async function write(run: (objects: IDBObjectStore) => void): Promise<void> {
+  /** Runs writes over both stores in one readwrite transaction. Resolves when it commits, rejects when it fails or aborts. */
+  async function write(run: (objects: IDBObjectStore, meta: IDBObjectStore) => void): Promise<void> {
     const db = await database()
     alive()
     await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(INSIGHTS_SNAPSHOT_STORE, "readwrite")
-      run(transaction.objectStore(INSIGHTS_SNAPSHOT_STORE))
+      const transaction = db.transaction([INSIGHTS_SNAPSHOT_STORE, INSIGHTS_SNAPSHOT_META_STORE], "readwrite")
+      run(transaction.objectStore(INSIGHTS_SNAPSHOT_STORE), transaction.objectStore(INSIGHTS_SNAPSHOT_META_STORE))
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error)
       transaction.onabort = () => reject(transaction.error)
@@ -60,7 +61,7 @@ export function idbSnapshotBackend(): SnapshotBackend | null {
 
   return {
     async load(principal, dashboardId) {
-      const objects = await readonlyStore()
+      const objects = await readonlyStore(INSIGHTS_SNAPSHOT_STORE)
       // Every widget of one dashboard: the first two key parts fix the range.
       const range = IDBKeyRange.bound([principal, dashboardId, ""], [principal, dashboardId, "￿"])
       return new Promise<SnapshotRecord[]>((resolve, reject) => {
@@ -71,29 +72,30 @@ export function idbSnapshotBackend(): SnapshotBackend | null {
     },
 
     async put(record) {
-      await write(objects => { objects.put(record) })
+      await write((objects, meta) => {
+        objects.put(record)
+        meta.put({ principal: record.principal, dashboardId: record.dashboardId, widgetId: record.widgetId, asOf: record.asOf, bytes: record.bytes })
+      })
     },
 
     async remove(keys) {
-      await write(objects => { for (const key of keys) objects.delete([...key]) })
+      await write((objects, meta) => {
+        for (const key of keys) {
+          objects.delete([...key])
+          meta.delete([...key])
+        }
+      })
     },
 
     async index() {
-      const objects = await readonlyStore()
+      // Only the small meta rows are read, never a saved result.
+      const meta = await readonlyStore(INSIGHTS_SNAPSHOT_META_STORE)
       return new Promise((resolve, reject) => {
-        const entries: { key: SnapshotKey; asOf: number; bytes: number }[] = []
-        const cursor = objects.openCursor()
-        cursor.onsuccess = () => {
-          const current = cursor.result
-          if (!current) {
-            resolve(entries)
-            return
-          }
-          const value = current.value as SnapshotRecord
-          entries.push({ key: [value.principal, value.dashboardId, value.widgetId], asOf: value.asOf, bytes: value.bytes })
-          current.continue()
-        }
-        cursor.onerror = () => reject(cursor.error)
+        const request = meta.getAll()
+        request.onsuccess = () => resolve((request.result as Omit<SnapshotRecord, "format" | "series" | "result" | "start" | "end">[]).map(
+          (value): { key: SnapshotKey; asOf: number; bytes: number } => ({ key: [value.principal, value.dashboardId, value.widgetId], asOf: value.asOf, bytes: value.bytes }),
+        ))
+        request.onerror = () => reject(request.error)
       })
     },
   }

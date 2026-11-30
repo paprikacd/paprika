@@ -2,6 +2,8 @@
 export const INSIGHTS_SNAPSHOT_DB = "paprika-insights"
 /** The object store inside that database. */
 export const INSIGHTS_SNAPSHOT_STORE = "widget-snapshots"
+/** A second store with one small row per snapshot (owner, widget, age and size), so the index never reads a saved result. */
+export const INSIGHTS_SNAPSHOT_META_STORE = "widget-snapshot-meta"
 
 /** Counts every delete in this page. A backend that recorded an older count must stop, or it would re-create the database. */
 let revocations = 0

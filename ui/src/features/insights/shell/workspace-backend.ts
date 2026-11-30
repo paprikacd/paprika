@@ -77,12 +77,12 @@ export interface InsightsCacheOptions {
   snapshotOwner?: string
 }
 
-export function liveBackend(client: InsightsClient, cache?: { seriesStore?: boolean; snapshots?: WidgetSnapshots }): WorkspaceBackend {
+export function liveBackend(client: InsightsClient, cache?: { seriesStore?: boolean; snapshotStore?: WidgetSnapshots }): WorkspaceBackend {
   return {
     kind: "live",
     client,
     seriesStore: cache?.seriesStore !== false,
-    snapshots: cache?.snapshots,
+    snapshots: cache?.snapshotStore,
     scheduledQuery: (refreshedAt) => (request, signal) => client.query(request, signal, { replayCapacity: false, refresh: Date.now() - refreshedAt < MANUAL_REFRESH_BYPASS_MS }),
     variableScope: (principal) => variableValueScope(false, principal),
     assertSelector: () => {},
@@ -176,7 +176,7 @@ export function useWorkspaceBackend(client: InsightsClient, activeExample: Repos
     return () => { disposeTimer.current = setTimeout(() => { snapshotStore.flush(); snapshotStore.dispose() }, 0) }
   }, [snapshotStore])
   const backend = useMemo(
-    () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client, { seriesStore: !urlOff && seriesStore !== false, snapshots: snapshotStore }),
+    () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client, { seriesStore: !urlOff && seriesStore !== false, snapshotStore }),
     [client, activeExample, urlOff, seriesStore, snapshotStore],
   )
   return [backend, snapshotStore] as const

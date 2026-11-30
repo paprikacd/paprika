@@ -348,4 +348,62 @@ describe("widget snapshots", () => {
     expect(store.peek("board", "w")).toBeUndefined()
     await expect(store.preload("board")).resolves.toBeUndefined()
   })
+
+  it("serves a dashboard's rows while the creation-time prune is still reading its index", async () => {
+    const now = 1_000_000
+    const backend = memorySnapshotBackend()
+    await backend.put(row("w", now - 1000, 100))
+    backend.index = () => new Promise(() => {})
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
+    await store.preload("board")
+    expect(store.peek("board", "w")).toBeDefined()
+    store.dispose()
+  })
+
+  it("keeps the total under the limit during the session by removing the oldest other records", async () => {
+    const now = 100 * SNAPSHOT_MAX_AGE_MS
+    const backend = memorySnapshotBackend()
+    const mb = 1024 * 1024
+    await backend.put(row("oldest", now - 3000, 10.5 * mb))
+    await backend.put(row("middle", now - 2000, 10.5 * mb))
+    await backend.put(row("newer", now - 1000, 10.5 * mb))
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
+    await settle()
+    await settle()
+    const big: QueryResult = { series: [{ name: "x".repeat(900_000), labels: {}, points: [] }] }
+    store.offer("board", "fresh", { ...shown(now), result: big })
+    await settle()
+    await settle()
+    const left = await backend.index()
+    expect(left.map(entry => entry.key[2]).sort()).toEqual(["fresh", "middle", "newer"])
+    expect(left.reduce((sum, entry) => sum + entry.bytes, 0)).toBeLessThanOrEqual(SNAPSHOT_MAX_TOTAL_BYTES)
+    store.dispose()
+  })
+
+  it("offers without cloning and serves the held result as it is", () => {
+    const now = 1_000_000
+    const backend = memorySnapshotBackend()
+    backend.put = async () => undefined
+    const clone = vi.spyOn(globalThis, "structuredClone")
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
+    const withExtras = { ...result, diagnostics: { receipts: [] }, serverTime: 5 } as unknown as QueryResult
+    store.offer("board", "w", { ...shown(now), result: withExtras })
+    const peeked = store.peek("board", "w")!
+    expect(clone).not.toHaveBeenCalled()
+    expect(peeked.result?.series).toBe(result.series)
+    expect(peeked.result).not.toHaveProperty("diagnostics")
+    expect(peeked.result).not.toHaveProperty("serverTime")
+    expect(store.peek("board", "w")!.result).toBe(peeked.result)
+    store.dispose()
+  })
+
+  it("does not serve a record saved under a clock that ran ahead", () => {
+    const now = 1_000_000
+    const store = createWidgetSnapshots({ backend: memorySnapshotBackend(), principal: "p", now: () => now })
+    store.offer("board", "ahead", shown(now + 120_000))
+    expect(store.peek("board", "ahead")).toBeUndefined()
+    store.offer("board", "close", shown(now + 30_000))
+    expect(store.peek("board", "close")).toBeDefined()
+    store.dispose()
+  })
 })

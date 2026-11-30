@@ -502,7 +502,8 @@ export interface ShownResult {
 
 /** Whether a shown result is older than STALE_AFTER_MS at this moment. */
 function isOld(shown: ShownResult | undefined): boolean {
-  return shown !== undefined && Date.now() - shown.asOf > STALE_AFTER_MS;
+  // A result dated well ahead of the clock was saved under a fast clock; its age cannot be trusted, so it counts as old.
+  return shown !== undefined && (Date.now() - shown.asOf > STALE_AFTER_MS || shown.asOf > Date.now() + 60_000);
 }
 
 /** The last outcome of one series, as a host keeps it between mounts. */
