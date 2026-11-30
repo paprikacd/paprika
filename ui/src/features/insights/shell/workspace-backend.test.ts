@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { renderHook } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InsightsClient } from "../client"
 import { newDashboard } from "../schema"
 import { documentFingerprint } from "../fingerprint"
 import { EXAMPLE_STORAGE_KEY, writeExampleWorkspace } from "../example-storage"
 import type { RepositoryWorkspace } from "./lazy-panels"
-import { exampleBackend, liveBackend } from "./workspace-backend"
+import { exampleBackend, liveBackend, useWorkspaceBackend } from "./workspace-backend"
 
 function stubClient(overrides: Partial<InsightsClient> = {}): InsightsClient {
   return {
@@ -119,6 +120,21 @@ describe("WorkspaceBackend", () => {
       expect(liveBackend(stubClient()).revisions).toBe(false)
       expect(liveBackend(stubClient({ listRevisions: vi.fn() } as Partial<InsightsClient>)).revisions).toBe(true)
       expect(exampleBackend(stubClient({ listRevisions: vi.fn() } as Partial<InsightsClient>), stubRuntime(), localStorage).revisions).toBe(false)
+    })
+  })
+
+  describe("series store switches", () => {
+    afterEach(() => window.history.replaceState({}, "", "/"))
+
+    it("turns the series store off for sample data, for the host option and for the URL switch", () => {
+      const client = stubClient()
+      expect(liveBackend(client).seriesStore).toBe(true)
+      expect(liveBackend(client, { seriesStore: false }).seriesStore).toBe(false)
+      expect(exampleBackend(client, stubRuntime(), undefined).seriesStore).toBe(false)
+      expect(renderHook(() => useWorkspaceBackend(client, null, undefined)).result.current[0].seriesStore).toBe(true)
+      expect(renderHook(() => useWorkspaceBackend(client, null, { seriesStore: false })).result.current[0].seriesStore).toBe(false)
+      window.history.replaceState({}, "", "/?insightsCache=off")
+      expect(renderHook(() => useWorkspaceBackend(client, null, undefined)).result.current[0].seriesStore).toBe(false)
     })
   })
 

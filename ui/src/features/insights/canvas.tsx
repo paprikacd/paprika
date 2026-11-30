@@ -420,6 +420,7 @@ const Tile = memo(function Tile({
     enabled: active && (engaged || prefetching) && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider),
     debounceMs: editing && selected ? 350 : 0,
     retention: memoryOf.retention,
+    priority: prefetching ? "background" : "interactive",
   });
   if (prefetching && settled && !prefetchedOnce) setPrefetchedOnce(true);
   // A paused, never-queried tile has no result yet; it is not an empty query

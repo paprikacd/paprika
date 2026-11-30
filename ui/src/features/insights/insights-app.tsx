@@ -95,6 +95,8 @@ export interface InsightsAppProps {
   onOpenApplication?: (ref: { namespace: string; name: string }) => void
   /** Embed mode: one widget of the linked dashboard, read-only, with none of the workspace around it. */
   embed?: EmbedRequest | null
+  /** Client-side caching. Both default to true. The URL parameter insightsCache=off turns both off. */
+  cache?: { seriesStore?: boolean; snapshots?: boolean }
 }
 
 
@@ -110,6 +112,7 @@ function InsightsWorkspace({
   initialExample = false,
   onBack,
   onOpenApplication,
+  cache,
 }: Omit<InsightsAppProps, "embed">) {
   const [
     activeExample,
@@ -153,6 +156,7 @@ function InsightsWorkspace({
   ] = useWorkspaceBackend(
     client,
     activeExample,
+    cache,
   )
   const [
     dashboards,

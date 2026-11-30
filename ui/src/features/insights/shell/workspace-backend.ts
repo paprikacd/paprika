@@ -8,6 +8,7 @@ import { documentFingerprint } from "../fingerprint"
 import { variableValueScope } from "../variable-options"
 import { MANUAL_REFRESH_BYPASS_MS } from "./constants"
 import type { RepositoryWorkspace } from "./lazy-panels"
+import type { InsightsAppProps } from "../insights-app"
 
 /**
  * Where the workspace reads and writes: the Insights service (live) or the example fixture and this browser's storage
@@ -47,6 +48,8 @@ export interface WorkspaceBackend {
   /** Whether the workspace keeps revision history. Sample data keeps none; an older host serves no listing. */
   readonly revisions: boolean
 
+  /** Whether dashboard queries go through the series store. False for sample data and when the host or the URL turns it off. */
+  readonly seriesStore: boolean
   /** Example flags passed to views and links. */
   readonly example: boolean
   readonly copy: {
@@ -63,10 +66,11 @@ export interface WorkspaceBackend {
   }
 }
 
-export function liveBackend(client: InsightsClient): WorkspaceBackend {
+export function liveBackend(client: InsightsClient, cache?: { seriesStore?: boolean }): WorkspaceBackend {
   return {
     kind: "live",
     client,
+    seriesStore: cache?.seriesStore !== false,
     scheduledQuery: (refreshedAt) => (request, signal) => client.query(request, signal, { replayCapacity: false, refresh: Date.now() - refreshedAt < MANUAL_REFRESH_BYPASS_MS }),
     variableScope: (principal) => variableValueScope(false, principal),
     assertSelector: () => {},
@@ -123,6 +127,7 @@ export function exampleBackend(client: InsightsClient, runtime: RepositoryWorksp
       return undefined
     },
     revisions: false,
+    seriesStore: false,
     example: true,
     copy: {
       saved: "Example saved in this browser.",
@@ -134,11 +139,14 @@ export function exampleBackend(client: InsightsClient, runtime: RepositoryWorksp
   }
 }
 
-/** The workspace's backend, rebuilt only when the client or the example runtime changes. */
-export function useWorkspaceBackend(client: InsightsClient, activeExample: RepositoryWorkspace | null) {
+/** The workspace's backend, rebuilt only when the client, the example runtime or the cache switches change. */
+export function useWorkspaceBackend(client: InsightsClient, activeExample: RepositoryWorkspace | null, cache: InsightsAppProps["cache"]) {
+  // The URL switch is read when the backend is built, so a reload with it set starts with the store off.
+  const urlOff = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("insightsCache") === "off"
+  const seriesStore = cache?.seriesStore
   const backend = useMemo(
-    () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client),
-    [client, activeExample],
+    () => activeExample ? exampleBackend(client, activeExample, typeof window === "undefined" ? undefined : localStorage) : liveBackend(client, { seriesStore: !urlOff && seriesStore !== false }),
+    [client, activeExample, urlOff, seriesStore],
   )
   return [backend] as const
 }

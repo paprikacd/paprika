@@ -480,6 +480,8 @@ export interface WidgetQueryOptions {
   debounceMs?: number;
   /** Where the host keeps this widget's last outcome, so a remounted widget does not start from a placeholder. */
   retention?: QueryRetention;
+  /** The scheduler class of this widget's requests. A prefetching tile uses "background". */
+  priority?: QueryPriority;
 }
 
 /** The last outcome of one series, as a host keeps it between mounts. */
@@ -569,9 +571,13 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     enabled = true,
     debounceMs = 0,
     retention,
+    priority,
   } = options;
   const debounceRef = useRef(debounceMs);
   useEffect(() => { debounceRef.current = debounceMs; }, [debounceMs]);
+  // Read at call time, so a change of priority alone does not start the query again.
+  const priorityRef = useRef(priority);
+  useLayoutEffect(() => { priorityRef.current = priority; }, [priority]);
   const kind = widgetKind({ type, dataKind });
   const request = effectiveWidgetRequest(widget, { start, end, step });
   const query = request.query;
@@ -640,18 +646,19 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
       // place and marks the frame busy instead, so a failing widget does not flash between error and placeholder.
       setState((previous) => ({ ...previous, loading: true, error: manual ? null : previous.error, errorCode: manual ? null : previous.errorCode }));
       try {
-        const data = await fetcherRef.current(
-          {
-            providerId,
-            query,
-            kind,
-            start,
-            end,
-            step: executedStep,
-            ...(queryRef ? { queryRef } : {}),
-          },
-          signal,
-        );
+        const callRequest = {
+          providerId,
+          query,
+          kind,
+          start,
+          end,
+          step: executedStep,
+          ...(queryRef ? { queryRef } : {}),
+        };
+        // Only background calls pass a third argument, so interactive calls look exactly as they did before.
+        const data = priorityRef.current === "background"
+          ? await fetcherRef.current(callRequest, signal, { priority: "background" })
+          : await fetcherRef.current(callRequest, signal);
         if (!disposed && !signal.aborted && generation === requestGeneration) {
           setState({ ...owner, data, loading: false, error: null, errorCode: null, settled: { key, fetcher: fetcherRevision } });
           retentionRef.current?.write({ series, unidentified, result: data, request: { key, revision: fetcherRevision, settledAt: Date.now() } });
