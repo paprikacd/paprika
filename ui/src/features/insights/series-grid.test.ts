@@ -34,6 +34,13 @@ describe("missingRange", () => {
   it("is null when every grid time is settled", () => expect(missingRange(window, [{ from: g0 - 900, to: g1 + 300 }])).toBeNull())
   it("is a hole in the middle", () => expect(missingRange(window, [{ from: g0, to: g0 + 600 }, { from: g0 + 1500, to: g1 }])).toEqual({ from: g0 + 900, to: g0 + 1200 }))
   it("bounds holes on both sides", () => expect(missingRange(window, [{ from: g0 + 900, to: g1 - 900 }])).toEqual({ from: g0, to: g1 }))
+
+  // A short window on grid 0, 300, ..., 3000, so off-grid range ends are easy to probe.
+  const probe = { step: 300, g0: 0, g1: 3000, last: 3000 }
+  it("keeps the grid time after a range that ends off the grid", () => expect(missingRange(probe, [{ from: 0, to: 1499.5 }])).toEqual({ from: 1500, to: 3000 }))
+  it("keeps the grid time before a range that starts off the grid", () => expect(missingRange(probe, [{ from: 1500.5, to: 3000 }])).toEqual({ from: 0, to: 1500 }))
+  it("ignores a range nested inside a longer one", () => expect(missingRange(probe, [{ from: 900, to: 3000 }, { from: 1200, to: 1500 }])).toEqual({ from: 0, to: 600 }))
+  it("gives the same answer when the settled ranges are unsorted", () => expect(missingRange(probe, [{ from: 1500, to: 3000 }, { from: 0, to: 600 }])).toEqual({ from: 900, to: 1200 }))
 })
 
 describe("requests", () => {

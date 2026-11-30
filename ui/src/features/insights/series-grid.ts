@@ -31,22 +31,27 @@ export function gridWindow(request: { start: number; end: number; step: number }
  */
 export function missingRange(window: GridWindow, settled: readonly GridRange[]): GridRange | null {
   const { step, g0, g1 } = window
-  const sorted = [...settled].sort((a, b) => a.from - b.from)
+  // Each walk visits ranges in the order that makes its stop test sound: the
+  // forward walk by start, the backward walk by end. Range ends may be off the
+  // grid, so each step snaps to the grid rather than assuming a 1 s offset.
+  const byStart = [...settled].sort((a, b) => a.from - b.from)
+  const byEnd = [...settled].sort((a, b) => b.to - a.to)
 
-  // Walk forward: `t` is the first grid time not yet covered by a range
+  // Walk forward: `first` is the first grid time not yet covered by a range
   // that starts at or before it.
   let first = g0
-  for (const range of sorted) {
+  for (const range of byStart) {
     if (range.from > first) break
-    if (range.to >= first) first = Math.ceil((range.to + 1) / step) * step
+    if (range.to >= first) first = Math.floor(range.to / step) * step + step
   }
   if (first > g1) return null
 
-  // Walk backward from g1 for the last uncovered grid time.
+  // Walk backward from g1: `last` is the last grid time not yet covered by a
+  // range that ends at or after it.
   let last = g1
-  for (const range of [...sorted].reverse()) {
+  for (const range of byEnd) {
     if (range.to < last) break
-    if (range.from <= last) last = Math.floor((range.from - 1) / step) * step
+    if (range.from <= last) last = Math.ceil(range.from / step) * step - step
   }
   return { from: first, to: last }
 }
