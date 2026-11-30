@@ -484,6 +484,21 @@ export interface WidgetQueryOptions {
   priority?: QueryPriority;
 }
 
+/** A result that settled longer ago than this, while its request has not settled, is stale. */
+export const STALE_AFTER_MS = 90_000;
+
+/** When a result settled (Unix ms) and the window it answered (Unix seconds). */
+export interface ShownResult {
+  asOf: number;
+  start: number;
+  end: number;
+}
+
+/** Whether a shown result is older than STALE_AFTER_MS at this moment. */
+function isOld(shown: ShownResult | undefined): boolean {
+  return shown !== undefined && Date.now() - shown.asOf > STALE_AFTER_MS;
+}
+
 /** The last outcome of one series, as a host keeps it between mounts. */
 export interface RetainedQuery {
   series: string;
@@ -494,6 +509,8 @@ export interface RetainedQuery {
   errorCode?: string | null;
   /** Only a settled, exactly matching request may suppress a remount fetch. */
   request?: { key: string; revision: QueryFetcher; settledAt: number };
+  /** When the kept result settled and the window it answered. It survives a revoked request. */
+  shown?: ShownResult;
 }
 
 /** Session-owned observations survive presentation remounts, never a changed request or scheduler. */
@@ -515,6 +532,10 @@ interface QueryState {
   errorCode: string | null;
   /** The request whose outcome is in data or error, once that outcome has settled. A request still loading does not set it. */
   settled?: { key: string; fetcher?: QueryFetcher };
+  /** The result on screen: when it settled and the window it answered. Absent when no result is shown. */
+  shown?: ShownResult;
+  /** Whether `shown` was more than STALE_AFTER_MS old when last judged (on a request change or a load start). */
+  stale: boolean;
 }
 
 /** The window a widget's query is asked for. */
@@ -597,7 +618,9 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     const completed = kept?.request;
     const current = completed?.key === key && completed.revision === fetcherRevision;
     const due = refreshInterval > 0 && (!completed || Date.now() >= completed.settledAt + Math.max(5_000, refreshInterval));
-    return { key: completed?.key, fetcher: completed?.revision, series, unidentified, data: kept?.result, error: kept?.error ?? null, errorCode: kept?.errorCode ?? null, loading: enabled && (!current || due), settled: completed ? { key: completed.key, fetcher: completed.revision } : undefined };
+    // An exact match with no fetch due is settled, so its age does not matter. Otherwise the age is judged now.
+    const settledHere = current && !due;
+    return { key: completed?.key, fetcher: completed?.revision, series, unidentified, data: kept?.result, error: kept?.error ?? null, errorCode: kept?.errorCode ?? null, loading: enabled && (!current || due), settled: completed ? { key: completed.key, fetcher: completed.revision } : undefined, shown: kept?.shown, stale: !settledHere && isOld(kept?.shown) };
   });
   const runRef = useRef<(manual?: boolean) => void>(() => {});
   const previousRequest = useRef<
@@ -626,7 +649,7 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
       // An outcome is applied only to the request that asked for it, with the series it belongs to.
       const owner = { key, series, unidentified, fetcher: fetcherRevision };
       if (!queryRef && (!providerId || !query.trim())) {
-        setState({ ...owner, data: undefined, loading: false, error: null, errorCode: null, settled: { key, fetcher: fetcherRevision } });
+        setState({ ...owner, data: undefined, loading: false, error: null, errorCode: null, settled: { key, fetcher: fetcherRevision }, shown: undefined, stale: false });
         return;
       }
       if (!enabled) {
@@ -644,7 +667,8 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
         retentionRef.current?.write({ ...retained, request: undefined });
       // A manual retry clears the error, so the widget shows progress. An automatic refresh keeps the last outcome in
       // place and marks the frame busy instead, so a failing widget does not flash between error and placeholder.
-      setState((previous) => ({ ...previous, loading: true, error: manual ? null : previous.error, errorCode: manual ? null : previous.errorCode }));
+      // A load in flight is not yet a settled answer, so the age of the shown result is judged now.
+      setState((previous) => ({ ...previous, loading: true, error: manual ? null : previous.error, errorCode: manual ? null : previous.errorCode, stale: isOld(previous.shown) }));
       try {
         const callRequest = {
           providerId,
@@ -660,14 +684,16 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
           ? await fetcherRef.current(callRequest, signal, { priority: "background" })
           : await fetcherRef.current(callRequest, signal);
         if (!disposed && !signal.aborted && generation === requestGeneration) {
-          setState({ ...owner, data, loading: false, error: null, errorCode: null, settled: { key, fetcher: fetcherRevision } });
-          retentionRef.current?.write({ series, unidentified, result: data, request: { key, revision: fetcherRevision, settledAt: Date.now() } });
+          const settledAt = Date.now();
+          const shown: ShownResult = { asOf: settledAt, start, end };
+          setState({ ...owner, data, loading: false, error: null, errorCode: null, settled: { key, fetcher: fetcherRevision }, shown, stale: false });
+          retentionRef.current?.write({ series, unidentified, result: data, request: { key, revision: fetcherRevision, settledAt }, shown });
         }
       } catch (error) {
         if (!disposed && !signal.aborted && generation === requestGeneration) {
           const message = error instanceof Error ? error.message : "The query could not be completed.";
           const errorCode = queryErrorCodeOf(error);
-          setState({ ...owner, data: undefined, loading: false, error: message, errorCode, settled: { key, fetcher: fetcherRevision } });
+          setState({ ...owner, data: undefined, loading: false, error: message, errorCode, settled: { key, fetcher: fetcherRevision }, shown: undefined, stale: false });
           retentionRef.current?.write({ series, unidentified, error: message, errorCode, request: { key, revision: fetcherRevision, settledAt: Date.now() } });
         }
       } finally {
@@ -699,28 +725,50 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
             retained.request?.key === key && retained.request.revision === fetcherRevision) {
           const remaining = retained.request.settledAt + Math.max(5_000, refreshInterval) - Date.now();
           if (refreshInterval === 0 || remaining > 0 || document.hidden) {
-            setState({ key, series, unidentified, fetcher: fetcherRevision, data: retained.result, error: retained.error ?? null, errorCode: retained.errorCode ?? null, loading: false, settled: { key, fetcher: fetcherRevision } });
+            // A poll that is due but held back (a hidden document) is not settled, so its age is judged.
+            const overdue = refreshInterval > 0 && remaining <= 0;
+            setState({ key, series, unidentified, fetcher: fetcherRevision, data: retained.result, error: retained.error ?? null, errorCode: retained.errorCode ?? null, loading: false, settled: { key, fetcher: fetcherRevision }, shown: retained.shown, stale: overdue && isOld(retained.shown) });
             // Resume the original poll deadline; opening/closing the editor must
             // neither refresh early nor postpone the next real refresh.
             if (refreshInterval > 0 && !document.hidden) timer = setTimeout(run, remaining);
             return;
           }
         }
-        if (requestChanged)
+        if (requestChanged) {
+          // A host that kept another series' result for this one shows it, with its age judged now.
+          const kept = retentionRef.current?.read();
+          const keptForSeries = kept && kept.series === series && kept.unidentified === unidentified && kept.result ? kept : undefined;
           setState((previous) => {
             // The same series keeps its last outcome visible while it reloads. Another series starts empty.
             const sameSeries = previous.series === series && previous.unidentified === unidentified;
+            // A state that already settled this request keeps its judgement; only an unsettled request is judged now.
+            const settledHere = sameSeries && previous.settled?.key === key && previous.settled.fetcher === fetcherRevision;
+            if (sameSeries) return {
+              key,
+              series,
+              unidentified,
+              fetcher: fetcherRevision,
+              data: previous.data,
+              error: previous.error,
+              errorCode: previous.errorCode,
+              loading: enabled,
+              shown: previous.shown,
+              stale: settledHere ? previous.stale : isOld(previous.shown),
+            };
             return {
               key,
               series,
               unidentified,
               fetcher: fetcherRevision,
-              data: sameSeries ? previous.data : undefined,
-              error: sameSeries ? previous.error : null,
-              errorCode: sameSeries ? previous.errorCode : null,
+              data: keptForSeries?.result,
+              error: null,
+              errorCode: null,
               loading: enabled,
+              shown: keptForSeries?.shown,
+              stale: isOld(keptForSeries?.shown),
             };
           });
+        }
         if (requestChanged && debounceRef.current > 0 && enabled)
           timer = setTimeout(run, debounceRef.current);
         else void run();
@@ -755,6 +803,7 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
   const refresh = useCallback(() => runRef.current(true), []);
   const sameSeries = state.series === series && state.unidentified === unidentified;
   const current = sameSeries && state.key === key && state.fetcher === fetcherRevision;
+  const shown = sameSeries ? state.shown : undefined;
   return {
     data: sameSeries ? state.data : undefined,
     loading: current ? state.loading : enabled,
@@ -764,6 +813,12 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     current: sameSeries && current,
     /** Whether `data` and `error` are the settled outcome of the request just asked for. A request that is still loading is not settled, even when an earlier outcome stays on screen. */
     settled: sameSeries && state.settled?.key === key && state.settled.fetcher === fetcherRevision,
+    /** The result on screen settled more than STALE_AFTER_MS ago and the current request has not settled. */
+    stale: sameSeries && state.stale,
+    /** When the result on screen settled, in Unix milliseconds. */
+    asOf: shown?.asOf,
+    /** The range end the result on screen answered, in Unix seconds. */
+    shownEnd: shown?.end,
     refresh,
   };
 }
