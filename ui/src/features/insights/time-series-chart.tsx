@@ -39,7 +39,7 @@ import {
   withGapBreaks,
 } from "./chart-data";
 import { useChartEntrance } from "./chart-entrance";
-import { calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, signedAreaGradient, temporalPosition, visibleBaseline } from "./chart-presentation";
+import { calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, signedAreaGradient, SINGLE_SERIES_WASH_OPACITY, temporalPosition, visibleBaseline } from "./chart-presentation";
 import {
   EMPTY_OPTIONS,
   MAX_SERIES,
@@ -346,8 +346,11 @@ export function TimeSeriesChart({
     // The default lightens only when three or more series actually draw a fill. Empty or all-null series draw nothing.
     const runs = data.map(entry => observedRuns(entry.plotPoints));
     const filledSeries = runs.filter(entryRuns => entryRuns.length > 0).length;
-    const opacity = options.fillOpacity ?? defaultAreaOpacity(filledSeries);
-    const fills = options.display !== "area" ? [] : data.flatMap((entry, index) => runs[index].map((points, part) => {
+    // A lone series with no authored display gets a light wash under its line, as the stat sparkline has. It is
+    // presentation only: the axis domain still follows the authored display, so the wash never forces zero into view.
+    const wash = options.display === undefined && filledSeries === 1;
+    const opacity = options.fillOpacity ?? (wash ? SINGLE_SERIES_WASH_OPACITY : defaultAreaOpacity(filledSeries));
+    const fills = options.display !== "area" && !wash ? [] : data.flatMap((entry, index) => runs[index].map((points, part) => {
       const gradient = signedAreaGradient("", entry.color, points.map(point => point.value), opacity, zeroBaseline);
       const key = JSON.stringify(gradient.stops);
       if (!gradients.has(key)) gradients.set(key, { ...gradient, id: `area-gradient-${gradients.size}` });
@@ -393,8 +396,9 @@ export function TimeSeriesChart({
     () => (dataStart !== undefined && timeEnd !== undefined ? plotTimeDomain(dataStart, timeEnd) : undefined),
     [dataStart, timeEnd],
   );
-  // Calendar ticks sit on the dashboard zone's own boundaries and are placed by true instant. Only the calendar axis reads them.
-  const calendarTickList = useMemo(() => options.timeAxis === "calendar" && timeDomain ? calendarTicks(timeDomain[0], timeDomain[1], ticks.x, timeZone) : undefined, [options.timeAxis, timeDomain, ticks.x, timeZone]);
+  // Calendar ticks sit on the dashboard zone's own boundaries and are placed by true instant. They are the default; only
+  // an authored "linear" axis spaces its ticks evenly instead.
+  const calendarTickList = useMemo(() => options.timeAxis !== "linear" && timeDomain ? calendarTicks(timeDomain[0], timeDomain[1], ticks.x, timeZone) : undefined, [options.timeAxis, timeDomain, ticks.x, timeZone]);
   const calendarLabels = useMemo(() => new Map((calendarTickList ?? []).map(tick => [tick.value, calendarTickLabel(tick, timeZone)] as const)), [calendarTickList, timeZone]);
   // The axis labels follow the domain the chart draws: the resolved one, or the nice extent of the plotted values.
   const plottedValues = useMemo(() => [...data, ...previousData].flatMap(entry => entry.points.flatMap(point => typeof point.value === "number" ? [point.value] : [])), [data, previousData]);
@@ -551,7 +555,7 @@ export function TimeSeriesChart({
           x: {
             scale: timeDomain ? scaleLinear().domain(timeDomain) : scaleLinear,
             // Vertical gridlines at the x ticks. Off by default, and showGrid false turns off every gridline.
-            grid: options.gridX && options.showGrid !== false ? { stroke: GRIDLINE_STROKE } : undefined,
+            grid: options.gridX && options.showGrid !== false ? { stroke: GRIDLINE_STROKE, strokeOpacity: 1 } : undefined,
             axis: !showAxis
               ? false
               : {
@@ -576,7 +580,10 @@ export function TimeSeriesChart({
               options.showGrid === false
                 ? false
                 : {
+                    // The grid token is already the quiet colour the line should have. The chart library's default
+                    // opacity (0.11) on top of it left the lines invisible, so the opacity is stated.
                     stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
+                    strokeOpacity: 1,
                   },
             axis: !showAxis
               ? false
@@ -601,7 +608,7 @@ export function TimeSeriesChart({
         margin: { top: !showAxis ? 8 : separateUnit ? 18 : height < 130 ? 4 : 10, right: plotRight, bottom: !showAxis ? 8 : options.xAxisLabel ? 47 : 29, left: plotLeft },
         clip: true,
         // The zero-anchored gradients, one per distinct run, drawn only when the chart is an area.
-        gradients: options.display === "area" ? areaFills.gradients : undefined,
+        gradients: areaFills.fills.length > 0 ? areaFills.gradients : undefined,
         // The primary-point ring: a 4px disc in the surface colour with a 2px stroke in the series colour. No glow or blur.
         theme: { ...configuredTheme(options), focusRing: { radius: 4, strokeWidth: 2, fill: "var(--widget-background, var(--gamma-bg))" } },
         // Built-in strategy identity preserves TanStack's segment hit testing.

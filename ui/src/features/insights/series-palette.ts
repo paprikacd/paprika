@@ -11,22 +11,22 @@ export type SeriesRole = (typeof SERIES_ROLES)[number];
 
 /** The 1-based slot each role aliases in gamma-theme.module.css. Two roles never share a slot. */
 export const SERIES_ROLE_SLOT: Readonly<Record<SeriesRole, number>> = {
-  traffic: 1,
-  success: 2,
+  traffic: 2,
+  success: 5,
   "client-error": 3,
   "server-error": 7,
-  p50: 4,
+  p50: 1,
   p95: 6,
-  p99: 5,
+  p99: 4,
 };
 
 export type SeriesTheme = "light" | "dark" | "compact";
 
 /** Each block's --gamma-series-1..8 values, in slot order. */
 export const SERIES_HEX: Readonly<Record<SeriesTheme, readonly string[]>> = {
-  light: ["#003d75", "#0c9a93", "#887fd0", "#127a8b", "#a75fa7", "#61516f", "#b77080", "#86885b"],
-  dark: ["#21ccfe", "#32dcd5", "#ae7ecf", "#29a1a3", "#d76fa1", "#a5a1c9", "#e7a5c4", "#999a66"],
-  compact: ["#14c2e8", "#00d8cf", "#b499aa", "#1fa6a9", "#cf7abf", "#9e9ed1", "#ff92b7", "#8f9e54"],
+  light: ["#0c8d9e", "#451bcd", "#d95f19", "#900b69", "#476e04", "#9457ce", "#de5f79", "#89890d"],
+  dark: ["#09b2c7", "#796ce0", "#e86518", "#cd4b92", "#689b1a", "#ad8ed1", "#e3406a", "#a2a203"],
+  compact: ["#09b2c7", "#796ce0", "#e86518", "#cd4b92", "#689b1a", "#ad8ed1", "#e3406a", "#a2a203"],
 };
 
 /** The slot colour for a series index. Indexes wrap after eight; the light value is the fallback outside a Gamma scope. */

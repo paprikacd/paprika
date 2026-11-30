@@ -968,7 +968,7 @@ describe("widget inspector", () => {
     );
     fireEvent.click(screen.getByRole("tab", { name: "Style" }));
     // The gauge draws the second palette slot (--gamma-series-2) until it has a colour of its own.
-    expect(screen.getByLabelText("Series color")).toHaveValue("#0c9a93");
+    expect(screen.getByLabelText("Series color")).toHaveValue("#451bcd");
     expect(screen.queryByLabelText("Y minimum")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("switch", { name: "Show grid" }),
@@ -1084,7 +1084,7 @@ describe("widget inspector", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Style" }));
     expect(screen.queryByLabelText("Fill opacity")).not.toBeInTheDocument();
     // Without loaded data the swatch shows the first palette slot, the colour the first series draws in light mode.
-    expect(screen.getByLabelText("Series color")).toHaveValue("#003d75");
+    expect(screen.getByLabelText("Series color")).toHaveValue("#0c8d9e");
     choose("Display", "Area");
     fireEvent.change(screen.getByLabelText("Fill opacity"), {
       target: { value: "0.35" },

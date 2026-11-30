@@ -578,7 +578,7 @@ export const widgetOptionsSchema = z
     background: hexColor.optional(),
     textColor: hexColor.optional(),
     thresholds: z.array(thresholdSchema).max(12).optional(),
-    // Time-series rendering. gridX and showZeroLine are off by default; timeAxis and axisUnit default to linear and auto.
+    // Time-series rendering. gridX and showZeroLine are off by default; timeAxis and axisUnit default to calendar and auto.
     gridX: z.boolean().optional(),
     timeAxis: z.enum(["linear", "calendar"]).optional(),
     axisUnit: z.enum(["auto", "ticks", "caption"]).optional(),

@@ -51,15 +51,15 @@ describe("table visual cells", () => {
     for (const theme of ["light", "dark"] as const) {
       const block = theme === "light" ? css.split('.scope[data-insights-theme="dark"]')[0] : css.split('.scope[data-insights-theme="dark"]')[1].split("}")[0]
       const background = block.match(/--gamma-bg:\s*(#[\da-f]{6})/)![1]
-      const fallback = block.match(/--gamma-chart-3:\s*(#[\da-f]{6})/)![1]
+      const fallback = block.match(/--gamma-chart-6:\s*(#[\da-f]{6})/)![1]
       const thresholds = ["#f2cc0c", "#73bf69", "#c5b749", "#74b367", background].map((color, value) => ({ color, value }))
       const palette = tableTextPalette(theme, undefined, thresholds)
       for (const { color } of thresholds) {
         expect(palette.get(color)).toBe(tableTextColor(color, background))
         expect(contrastRatio(palette.get(color)!, background)).toBeGreaterThanOrEqual(4.5)
       }
-      expect(palette.get("var(--gamma-chart-3)")).toBe(tableTextColor(fallback, background))
-      expect(contrastRatio(palette.get("var(--gamma-chart-3)")!, background)).toBeGreaterThanOrEqual(4.5)
+      expect(palette.get("var(--gamma-chart-6)")).toBe(tableTextColor(fallback, background))
+      expect(contrastRatio(palette.get("var(--gamma-chart-6)")!, background)).toBeGreaterThanOrEqual(4.5)
       for (const custom of ["#ffffff", "#182127", "#777777", "#fff2c8", "#144b39"]) {
         const palette = tableTextPalette(theme, custom, thresholds, "#eab839")
         for (const color of palette.values()) expect(contrastRatio(color, custom)).toBeGreaterThanOrEqual(4.5)

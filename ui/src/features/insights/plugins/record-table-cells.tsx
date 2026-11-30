@@ -74,8 +74,8 @@ export function resolveColumnThresholds(style: Pick<TableCellStyle, "thresholds"
 
 // Match the scoped Gamma panel and series tokens (guarded by the palette test). Series slot 3 is the default record colour.
 const tableThemes = {
-  light: { background: "#ffffff", color: seriesHex(2, "light") },
-  dark: { background: "#182127", color: seriesHex(2, "dark") },
+  light: { background: "#ffffff", color: seriesHex(5, "light") },
+  dark: { background: "#182127", color: seriesHex(5, "dark") },
 }
 
 /** Retain an authored hue, changing only its rendered text tone when needed. */
@@ -107,7 +107,7 @@ export function tableTextPalette(theme: "light" | "dark", background?: string, t
     else if (background === undefined) colors.set(paint, statusToken(threshold.status!, "-text"))
     else colors.set(paint, tableTextColor(statusHex(theme, threshold.status!, "-text"), surface))
   }
-  colors.set(color ?? "var(--gamma-chart-3)", tableTextColor(color ?? tableThemes[theme].color, surface))
+  colors.set(color ?? "var(--gamma-chart-6)", tableTextColor(color ?? tableThemes[theme].color, surface))
   return colors
 }
 
@@ -254,7 +254,7 @@ export function StyledRecordCell({ value, formatted, format, column, style, thre
   const finite = typeof value === "number" && Number.isFinite(value)
   const unit = style.unit ?? (column.unit === "percent" ? "%" : column.unit ?? "")
   const threshold = finite ? thresholdForValue(value, thresholds) : undefined
-  const fill = thresholdPaint(threshold) ?? color ?? "var(--gamma-chart-3)"
+  const fill = thresholdPaint(threshold) ?? color ?? "var(--gamma-chart-6)"
   const isBar = style.display === "bar" || style.display === "bar-segments"
   const geometry = finite && isBar ? tableBarGeometry(value, style.min!, style.max!) : undefined
   // The label reads what the cell shows, so a screen reader hears the same unit and places as a sighted user.

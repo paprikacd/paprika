@@ -835,6 +835,26 @@
 .chartFooter[data-timeseries-footer] > .notice,
 .chartFooter[data-timeseries-footer] > .gapDetails { flex: none; }
 .chartFooter[data-timeseries-footer] > .priorLegend { flex: 0 0 auto; width: 100%; max-height: 48px; }
+/* From 560px each identity sits beside its reading, so the key needs one short line instead of two. A long key shortens
+   its names evenly, then scrolls sideways. The footer's height depends only on the tile's width, never on its content,
+   so charts side by side keep their plots aligned whatever their series counts. Narrower tiles, and the previous-period
+   overlay, keep the stacked key. Panels up to 260px high already share one row (see the short-panel rule below), so
+   these rules apply only above that height. */
+@container insight-widget (min-width: 560px) and (min-height: 261px) {
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) > .legend[data-series-count] { flex: 0 0 26px; max-height: 26px; gap: 18px; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendItem,
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendButton { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 96px; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendName { flex: 0 1 auto; min-width: 0; max-width: 220px; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendValue { flex: 0 0 auto; }
+}
+/* From 880px the key shares its row with the investigation controls, and the plot takes the row that frees. Notices and
+   disclosures keep a full row above. */
+@container insight-widget (min-width: 880px) and (min-height: 261px) {
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) > :not(.legend):not(.chartActions) { flex: 1 1 100%; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) > .legend[data-series-count] { flex: 1 1 0; width: auto; min-width: 0; max-height: 28px; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .chartActions { flex: 0 0 auto; margin-left: auto; }
+}
 /* Comparison adds both context and actions. Keep that selected state within
    its panel, with keyboard access to every control even in a short chart. */
 .chartFooter[data-timeseries-footer]:has(.priorLegend) {

@@ -81,7 +81,7 @@ try {
           });
           assert.ok(readings.every(reading => reading.fits), `${width}px ${theme}: all short legend names and values must be visible: ${JSON.stringify(readings)}`);
           // Patched series name semantic roles, so the swatch carries the role token (p99, p50, p95 and server-error, client-error).
-          assert.deepEqual(readings.map(reading => reading.color), id === 'latency-percentiles' ? ['var(--gamma-series-p99, #a75fa7)', 'var(--gamma-series-p50, #127a8b)', 'var(--gamma-series-p95, #61516f)'] : ['var(--gamma-series-server-error, #b77080)', 'var(--gamma-series-client-error, #887fd0)']);
+          assert.deepEqual(readings.map(reading => reading.color), id === 'latency-percentiles' ? ['var(--gamma-series-p99, #900b69)', 'var(--gamma-series-p50, #0c8d9e)', 'var(--gamma-series-p95, #9457ce)'] : ['var(--gamma-series-server-error, #de5f79)', 'var(--gamma-series-client-error, #d95f19)']);
         }
         const chart = page.locator('[data-widget-id="latency-percentiles"]');
         await chart.getByRole('img', { name: 'latency-percentiles', exact: true }).focus();

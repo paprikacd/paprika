@@ -68,7 +68,7 @@ describe("bounded tooltip rendering", () => {
     expect(buildTooltipContext(series, view, "ms", "var(--gamma-series-3, #735f8b)").color).toBe("var(--gamma-series-3, #735f8b)");
     const fallback = buildTooltipContext(series, view, "ms").color;
     expect(fallback).toBe(seriesSlot(0));
-    expect(fallback).toBe("var(--gamma-series-1, #003d75)");
+    expect(fallback).toBe("var(--gamma-series-1, #0c8d9e)");
     for (const color of ["var(--arbitrary)", "var(--gamma-chart-9)", "var(--gamma-series-9)", "var(--gamma-series-warning)", "var(--gamma-chart-3, url(https://example.com))", "red; color: white"]) {
       expect(buildTooltipContext(series, view, "ms", color).color).toBe(fallback);
     }

@@ -7,8 +7,8 @@ import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 // The palette and the identity slots are pinned here, and series-palette.ts / series-color-identity.test.ts pin the same
 // values: service=checkout hashes to slot 6 (zero-based), and an unlabelled series takes slot 0.
 const SERIES_HEX = {
-  light: ["#003d75", "#0c9a93", "#887fd0", "#127a8b", "#a75fa7", "#61516f", "#b77080", "#86885b"],
-  dark: ["#21ccfe", "#32dcd5", "#ae7ecf", "#29a1a3", "#d76fa1", "#a5a1c9", "#e7a5c4", "#999a66"],
+  light: ["#0c8d9e", "#451bcd", "#d95f19", "#900b69", "#476e04", "#9457ce", "#de5f79", "#89890d"],
+  dark: ["#09b2c7", "#796ce0", "#e86518", "#cd4b92", "#689b1a", "#ad8ed1", "#e3406a", "#a2a203"],
 }
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
