@@ -29,7 +29,12 @@ export function breachLevelText(entry: BreachLevelSummary): string {
  * rendered for a widget with a warning or critical status, and reads "No breaches in range" when nothing breaches. It has a
  * fixed height and truncates, so its text never changes the footer's layout.
  */
-export function BreachSummary({ summary, partial = false, unshaded = 0 }: { summary: readonly BreachLevelSummary[]; partial?: boolean; unshaded?: number }) {
+/**
+ * While the tile's verdict is pending (a saved result on screen, or no result yet) the line keeps its box and says nothing: the
+ * breaches on screen are not the window's.
+ */
+export function BreachSummary({ summary, partial = false, unshaded = 0, pending = false }: { summary: readonly BreachLevelSummary[]; partial?: boolean; unshaded?: number; pending?: boolean }) {
+  if (pending) return <span className={`${chartStyles.notice} ${styles.summary}`} data-breach-summary data-breach-state="pending" />
   return (
     <span className={`${chartStyles.notice} ${styles.summary}`} data-breach-summary data-breach-state={summary.length ? "active" : "none"}>
       {summary.length ? summary.map((entry, index) => (

@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { applicationURL } from "@/lib/application-url"
 import { consoleInsightsClient as client } from "@/lib/insights-console-client"
@@ -16,6 +16,8 @@ const InsightsApp = dynamic(() => import("@/features/insights/insights-app"), {
 export default function InsightsPage() {
   const router = useRouter()
   const session = useSyncExternalStore(subscribeSession, getSessionSnapshot, getServerSessionSnapshot)
+  // Saved snapshots belong to the signed-in identity; the object is kept stable so the workspace reads it once.
+  const cache = useMemo(() => ({ snapshotOwner: session.identityKey ?? undefined }), [session.identityKey])
   const [start, setStart] = useState<{ example: boolean; embed: EmbedRequest | null } | null>(null)
   useEffect(() => {
     queueMicrotask(() => {
@@ -28,6 +30,7 @@ export default function InsightsPage() {
     <InsightsApp
       key={JSON.stringify([session.identityKey, session.identityEpoch])}
       client={client}
+      cache={cache}
       initialExample={start.example}
       // An application page frames one widget: the workspace around it does not load.
       embed={start.embed}

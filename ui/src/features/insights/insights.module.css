@@ -565,18 +565,23 @@
 /* A saved result on screen before its live answer: the visualization is dimmed, and the title shows its age. */
 .tile .visualization { transition: opacity var(--gamma-duration-base) var(--gamma-ease-standard); }
 .tile[data-stale] .visualization { opacity: 0.6; }
-/* The "as of" label sits under the title in the title's colour and size. It truncates before it can push the header's actions. */
-.staleMark {
-  display: block;
-  margin: 3px 0 0;
+/* The title and its "as of" label share the title's line, so the label adds no header height in any state. The title
+   keeps its own clamp and gives way first; the label never wraps. */
+.titleLine {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.titleLine h3 { min-width: 0; }
+.staleMark {
+  flex: none;
   color: var(--gamma-muted);
   font-size: 11px;
+  font-weight: 400;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .tileHeader {
   display: flex;

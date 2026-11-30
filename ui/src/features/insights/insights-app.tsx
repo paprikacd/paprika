@@ -153,11 +153,11 @@ function InsightsWorkspace({
   ] = useWorkspace()
   const [
     backend,
+    snapshotStore,
   ] = useWorkspaceBackend(
     client,
     activeExample,
     cache,
-    principal,
   )
   const [
     dashboards,
@@ -397,8 +397,6 @@ function InsightsWorkspace({
     workspaceFailed,
   )
 
-  // The store keeps its identity for the workspace, so the boot effect does not rerun when the backend changes.
-  const snapshots = backend.snapshots
   const [
     enterExample,
   ] = useWorkspaceBoot(
@@ -437,7 +435,7 @@ function InsightsWorkspace({
     setWorkspace,
     setWorkspaceFailed,
     showView,
-    snapshots,
+    snapshotStore,
     sourceNoticeRef,
     sourceRequest,
     sources,

@@ -48,7 +48,7 @@ export function useWorkspaceBoot(
   setWorkspace: AfterTileActions["setWorkspace"],
   setWorkspaceFailed: AfterTileActions["setWorkspaceFailed"],
   showView: AfterTileActions["showView"],
-  snapshots: WidgetSnapshots | undefined,
+  snapshotStore: WidgetSnapshots | undefined,
   sourceNoticeRef: AfterTileActions["sourceNoticeRef"],
   sourceRequest: AfterTileActions["sourceRequest"],
   sources: AfterTileActions["sources"],
@@ -120,7 +120,7 @@ export function useWorkspaceBoot(
         // The saved results load while the document does; a preload never rejects and gives up after 100 ms.
         const [loaded] = await Promise.all([
           documents.length ? client.get(initial.document.id) : undefined,
-          snapshots?.preload(initial.document.id),
+          snapshotStore?.preload(initial.document.id),
         ])
         const active = loaded ?? { dashboard: newDashboard(), etag: undefined }
         if (controller.signal.aborted) return
@@ -145,7 +145,7 @@ export function useWorkspaceBoot(
         }
       })
     return () => controller.abort()
-  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setSourceRequest, setSources, snapshots])
+  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setSourceRequest, setSources, snapshotStore])
 
   // One background load, one retry layer: the client replays a busy listing, and a
   // failure that remains is shown with a manual retry. The listing carries the shared

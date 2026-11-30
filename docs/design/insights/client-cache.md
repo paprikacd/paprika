@@ -60,14 +60,17 @@ Two switches turn the store off, and every request then passes straight through:
 - **What is saved.** Each widget's last successful, complete result: the series it answered and the window it showed.
   A partial, truncated or failed result is never saved, and diagnostics are left out.
 - **Where.** IndexedDB database `paprika-insights` in this browser, one object store. Nothing is sent to the service.
-- **For whom.** The signed-in principal only. Records are removed when the session ends and when the identity changes.
+- **For whom.** The signed-in identity (`snapshotOwner`, supplied by the console page and stable across token renewals and
+  reloads). Without an owner nothing is saved: anonymous sessions and sample data. Records are removed on sign-out.
 - **Bounds.** A record is dropped after 24 h. A result over 1 MB is not saved. The saved results of one principal
   stay under 32 MB, with the oldest dropped first. A widget is written at most once per 30 s; a later result waits
-  for the next write, and pending writes are flushed when the page is hidden or closed.
+  for the next write. Pending writes are flushed when the page is hidden and when the workspace unmounts.
 - **How it is shown.** A tile paints its saved result at once, dimmed (60% opacity), with an "as of HH:MM" label in the
-  dashboard's time zone. The tile is not counted toward attention, and nothing is raised or cleared by it, until a live
-  result settles. A saved result is stale when it is older than 90 s and no newer result has arrived. A stale tile
-  draws no "No samples since" band over time it has not loaded: its range ends where the saved result ended.
+  dashboard's time zone. The label sits on the title's line, so the header keeps its height. A saved result is stale when
+  it is older than 90 s and no newer result has arrived.
+- **Attention.** Only a result restored from a snapshot is kept out of attention while stale: it is pending until a live
+  result settles, and its breach words and stat comparison are not shown. A tile reloading a result it settled in this
+  page session keeps its last verdict. A stale tile draws no "No samples since" band over time it has not loaded.
 - **Preload.** Opening the workspace or a dashboard loads that dashboard's records in parallel with the document read,
   for at most 100 ms before the tiles paint without them.
 - **Switching it off.** `cache={{ snapshots: false }}` on the app, or `?insightsCache=off` (the same switch as the series

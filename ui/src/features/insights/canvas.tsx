@@ -123,7 +123,8 @@ export interface WidgetResultSnapshot {
  * What a canvas keeps for one widget between remounts: the last outcome it showed and whether its draw-in has played.
  * It lives with the canvas, so it ends with the page session and never reaches another user's session.
  */
-interface WidgetMemory { retained?: RetainedQuery; priorRetained?: RetainedQuery; baselineRetained?: RetainedQuery; annotation?: RetainedAnnotationEvents; entered: boolean }
+/** `cold` marks a result restored from a saved snapshot, not settled in this page session. Only a cold result is kept out of attention while it is stale. */
+interface WidgetMemory { retained?: RetainedQuery; priorRetained?: RetainedQuery; baselineRetained?: RetainedQuery; annotation?: RetainedAnnotationEvents; entered: boolean; cold?: boolean }
 /** The dashboard's own recorded events, shared with every time-based widget that has no event source of its own. */
 const DashboardEventsContext = createContext<ReturnType<typeof useRecordedEvents> | undefined>(undefined);
 
@@ -133,10 +134,20 @@ interface SavedResults { snapshots: WidgetSnapshots; dashboardId: string; widget
 function memoryFor(memory: Map<string, WidgetMemory>, key: string, saved?: SavedResults): { retention: QueryRetention; priorRetention: QueryRetention; baselineRetention: QueryRetention; annotationRetention: AnnotationEventsRetention; entrance: ChartEntranceSlot } {
   return {
     retention: {
-      // A tile that was not shown in this page reads the result it saved last, so it paints that at once.
-      read: () => memory.get(key)?.retained ?? saved?.snapshots.peek(saved.dashboardId, saved.widgetId),
+      // A tile that was not shown in this page reads the result it saved last, so it paints that at once. The restored
+      // record is kept in memory, so later reads do not copy it again.
+      read: () => {
+        const held = memory.get(key)?.retained;
+        if (held || !saved) return held;
+        const record = saved.snapshots.peek(saved.dashboardId, saved.widgetId);
+        if (record) memory.set(key, { ...memory.get(key), retained: record, cold: true, entered: memory.get(key)?.entered ?? false });
+        return record;
+      },
       write: (retained) => {
-        memory.set(key, { ...memory.get(key), retained, entered: memory.get(key)?.entered ?? false });
+        const previous = memory.get(key);
+        // A settled outcome of this session, or an error, is no longer a saved result. A rewrite of the same result keeps its state.
+        const cold = retained.request || !retained.result ? false : previous?.cold;
+        memory.set(key, { ...previous, retained, cold, entered: previous?.entered ?? false });
         saved?.snapshots.offer(saved.dashboardId, saved.widgetId, retained);
       },
     },
@@ -436,6 +447,9 @@ const Tile = memo(function Tile({
     priority: prefetching ? "background" : "interactive",
   });
   if (prefetching && settled && !prefetchedOnce) setPrefetchedOnce(true);
+  // Only a result restored from a snapshot is kept out of attention while stale; a tile reloading its own result keeps its verdict.
+  const cold = memory.get(memoryKey)?.cold === true;
+  const coldStale = stale && cold;
   // A paused, never-queried tile has no result yet; it is not an empty query
   // response. Keep that distinction through the observer-to-effect handoff.
   const canQuery = !!widget.queryRef || (!!provider && !!widget.providerId && !!widget.query.trim());
@@ -536,13 +550,13 @@ const Tile = memo(function Tile({
   const resultRangeEnd = settledRequestEnd(retained?.request?.key) ?? end;
   const attention = useMemo(
     // A stale result is a saved one: it neither raises nor clears attention until a live result settles.
-    () => widgetAttention(widget, { result: savedQueryLoading || stale ? undefined : data, failure: sourceFailure, rangeEnd: resultRangeEnd * 1000 }),
-    [widget, savedQueryLoading, stale, data, sourceFailure, resultRangeEnd],
+    () => widgetAttention(widget, { result: savedQueryLoading || coldStale ? undefined : data, failure: sourceFailure, rangeEnd: resultRangeEnd * 1000 }),
+    [widget, savedQueryLoading, coldStale, data, sourceFailure, resultRangeEnd],
   );
   // The strip counts the same facts query_dashboard does. An unmounted tile keeps its last facts, released not dropped.
   const attentionPublisher = useAttentionPublisher();
   const facts = attention.facts;
-  const sampleAt = widget.type === "stat" && !stale ? displayedSampleAt(savedQueryLoading ? undefined : data) : undefined;
+  const sampleAt = widget.type === "stat" && !coldStale ? displayedSampleAt(savedQueryLoading ? undefined : data) : undefined;
   useEffect(() => {
     attentionPublisher.publish({ widgetId: widget.id, title: widget.title, facts, completedAt, sampleAt });
   }, [attentionPublisher, widget.id, widget.title, facts, completedAt, sampleAt]);
@@ -559,6 +573,7 @@ const Tile = memo(function Tile({
   const sampleTimeFormat = useMemo(() => new Intl.DateTimeFormat("en", { ...fullDateTimeOptions, timeZone }), [timeZone]);
   // The "as of" label reads a 24-hour clock in the dashboard's zone; the full time is in its title.
   const staleClock = useMemo(() => new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }), [timeZone]);
+  const staleSentence = asOf !== undefined ? `Showing data from ${sampleTimeFormat.format(new Date(asOf))}. Loading the latest.` : "";
   const needsContext = links.some((link) =>
     linkBindings(link).some((binding) => binding.source !== "constant"),
   );
@@ -769,8 +784,10 @@ const Tile = memo(function Tile({
           </span>
         )}
         <div className={`${styles.tileTitle}${compactRecordDescription ? ` ${recordStyles.compactRecordTitle}` : ""}`}>
-          <h3 style={{ color: textColor }} title={editing && widget.type === "stat" ? widget.title : undefined}>{widget.title}</h3>
-          {stale && asOf !== undefined && <time className={styles.staleMark} dateTime={new Date(asOf).toISOString()} title={`Showing data from ${sampleTimeFormat.format(new Date(asOf))}. Loading the latest.`}>as of {staleClock.format(new Date(asOf))}</time>}
+          <div className={styles.titleLine}>
+            <h3 style={{ color: textColor }} title={editing && widget.type === "stat" ? widget.title : undefined}>{widget.title}</h3>
+            {stale && asOf !== undefined && <time className={styles.staleMark} dateTime={new Date(asOf).toISOString()} title={staleSentence} aria-label={staleSentence}>as of {staleClock.format(new Date(asOf))}</time>}
+          </div>
           {widget.description && (compactRecordDescription ? (
             <details className={recordStyles.compactRecordDescription}>
               <summary aria-label={`Details for ${widget.title}`}>Details</summary>
@@ -865,7 +882,7 @@ const Tile = memo(function Tile({
               enabled={active && engaged && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider) && !error}
               debounceMs={editing && selected ? 350 : 0}
               retention={memoryOf.priorRetention}
-              primary={savedQueryLoading || error ? undefined : data}
+              primary={savedQueryLoading || error || stale ? undefined : data}
               primarySettled={!!settled}
             >
               {visualization}
@@ -881,7 +898,7 @@ const Tile = memo(function Tile({
               enabled={active && engaged && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider) && !error}
               debounceMs={editing && selected ? 350 : 0}
               retention={memoryOf.baselineRetention}
-              primary={savedQueryLoading || error ? undefined : data}
+              primary={savedQueryLoading || error || stale ? undefined : data}
             >
               {visualization}
             </BaselineScope>

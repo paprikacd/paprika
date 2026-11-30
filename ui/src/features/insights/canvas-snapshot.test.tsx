@@ -87,16 +87,24 @@ describe("saved snapshots on the canvas", () => {
     expect(tile.getAttribute("data-stale")).toBe("true");
     expect(tile.querySelector("time")!.textContent).toMatch(/^as of \d\d:\d\d$/);
     expect(tile.getAttribute("data-attention")).toBe("pending");
+    // The label sits on the title's own line, after the heading, and says the same as its title.
+    const label = tile.querySelector("time")!;
+    const heading = tile.querySelector("h3")!;
+    expect(label.parentElement).toBe(heading.parentElement);
+    expect(heading.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(label).toHaveAttribute("aria-label", label.getAttribute("title"));
 
     live.resolve(series([5, 6, 7, 8]));
     await waitFor(() => expect(tile.hasAttribute("data-stale")).toBe(false));
+    expect(tile.getAttribute("data-attention")).not.toBe("pending");
     expect(tile.querySelector("time")).toBeNull();
     second.dispose();
   });
 
   it("a stale breach does not raise attention", async () => {
     const backend = memorySnapshotBackend();
-    const dashboard = dashboardOf([timeseries("load", "load", { type: "stat", unit: "%", options: { thresholds: [{ value: 5, status: "critical", label: "Breached" }] } } as Partial<Widget>)]);
+    const okBelow = { thresholds: [{ value: 0, status: "ok" }, { value: 5, status: "critical", label: "Breached" }] };
+    const dashboard = dashboardOf([timeseries("load", "load", { type: "stat", unit: "%", options: okBelow } as Partial<Widget>)]);
     await savedBy(backend, T0, dashboard, 3600, async () => ({ series: [{ name: "load", labels: {}, points: [{ timestamp: 3_540_000, value: 9 }] }] }));
 
     const second = await reload(backend, T0 + 10 * MINUTE);
@@ -109,11 +117,11 @@ describe("saved snapshots on the canvas", () => {
     expect(view.container.querySelector("[data-attention-strip]")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /critical:/ })).toBeNull();
 
-    // The live answer breaches too, so the critical count appears only once it has settled.
-    live.resolve({ series: [{ name: "load", labels: {}, points: [{ timestamp: 3_540_000, value: 9 }] }] });
-    await waitFor(() => expect(tile.hasAttribute("data-stale")).toBe(false));
-    expect(tile.getAttribute("data-attention")).toBe("critical");
-    expect(await screen.findByRole("button", { name: /^1 critical:/ })).toBeInTheDocument();
+    // The live answer is back in the ok band, so the tile settles to ok and the saved breach is gone.
+    live.resolve({ series: [{ name: "load", labels: {}, points: [{ timestamp: 3_540_000, value: 1 }] }] });
+    await waitFor(() => expect(tile.getAttribute("data-attention")).toBe("ok"));
+    expect(tile.hasAttribute("data-stale")).toBe(false);
+    expect(screen.queryByRole("button", { name: /critical:/ })).toBeNull();
     second.dispose();
   });
 
@@ -180,6 +188,95 @@ describe("saved snapshots on the canvas", () => {
 
     view.rerender(<DashboardCanvas dashboard={dashboardOf([kept])} active providers={providers} fetcher={fetcher} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={snapshots} />);
     await waitFor(async () => expect((await backend.index()).map((entry) => entry.key[2])).toEqual(["kept"]));
+    snapshots.dispose();
+  });
+
+  it("a stale stat shows no comparison until its live result settles", async () => {
+    const backend = memorySnapshotBackend();
+    const stat = timeseries("rate", "rate", { type: "stat", unit: "%", options: { compare: { window: "previous", good: "up" } } } as Partial<Widget>);
+    const dashboard = dashboardOf([stat]);
+    const sample = (value: number): QueryResult => ({ series: [{ name: "rate", labels: {}, points: [{ timestamp: 3_540_000, value }] }] });
+    await savedBy(backend, T0, dashboard, 3600, async () => sample(9));
+
+    const second = await reload(backend, T0 + 10 * MINUTE);
+    await second.preload(dashboard.id);
+    const live = deferred<QueryResult>();
+    // The earlier window answers at once; only the displayed window waits for the live result.
+    const answer = (request: QueryRequest) => (request.end === 3600 ? live.promise : Promise.resolve(sample(5)));
+    const view = render(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcherFor(answer)} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={second} />);
+    const tile = tileOf(view.container, "rate");
+    expect(tile.getAttribute("data-stale")).toBe("true");
+    // The chip holds its loading slot: no change is shown, since the saved reading is not the window's.
+    await act(async () => {});
+    expect(view.container.querySelector('[data-stat-delta]:not([data-stat-delta="loading"])')).toBeNull();
+
+    live.resolve(sample(9));
+    await waitFor(() => expect(tile.hasAttribute("data-stale")).toBe(false));
+    await waitFor(() => expect(view.container.querySelector('[data-stat-delta]:not([data-stat-delta="loading"])')).not.toBeNull());
+    second.dispose();
+  });
+
+  it("a cold stale time series shows no breach summary until its live result settles", async () => {
+    const backend = memorySnapshotBackend();
+    const breaching = timeseries("load", "load", { options: { thresholds: [{ value: 0, status: "ok" }, { value: 5, status: "critical", label: "Breached" }] } } as Partial<Widget>);
+    const dashboard = dashboardOf([breaching]);
+    await savedBy(backend, T0, dashboard, 3600, async () => series([9, 9, 9, 9]));
+
+    const second = await reload(backend, T0 + 10 * MINUTE);
+    await second.preload(dashboard.id);
+    const live = deferred<QueryResult>();
+    const view = render(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcherFor(() => live.promise)} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={second} />);
+    expect(plotted(view.container)).not.toBeNull();
+    expect(tileOf(view.container, "load").getAttribute("data-stale")).toBe("true");
+    expect(view.container.querySelector("[data-breach-summary]")!.textContent).toBe("");
+
+    live.resolve(series([9, 9, 9, 9]));
+    await waitFor(() => expect(view.container.querySelector("[data-breach-summary]")!.textContent).not.toBe(""));
+    second.dispose();
+  });
+
+  it("a warm tile reloading its own result keeps its live alarm while it is marked stale", async () => {
+    vi.setSystemTime(T0);
+    const dashboard = dashboardOf([timeseries("load", "load", { type: "stat", unit: "%", options: { thresholds: [{ value: 0, status: "ok" }, { value: 5, status: "critical", label: "Breached" }] } } as Partial<Widget>)]);
+    const sample = (value: number): QueryResult => ({ series: [{ name: "load", labels: {}, points: [{ timestamp: 3_540_000, value }] }] });
+    const later = deferred<QueryResult>();
+    let calls = 0;
+    const fetcher = fetcherFor(() => (calls++ === 0 ? Promise.resolve(sample(9)) : later.promise));
+    const view = render(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcher} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} />);
+    const tile = tileOf(view.container, "load");
+    await waitFor(() => expect(tile.getAttribute("data-attention")).toBe("critical"));
+
+    vi.setSystemTime(T0 + 10 * MINUTE);
+    view.rerender(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcher} end={3630} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} />);
+    await waitFor(() => expect(tile.getAttribute("data-stale")).toBe("true"));
+    expect(tile.querySelector("time")).not.toBeNull();
+    expect(tile.getAttribute("data-attention")).toBe("critical");
+
+    later.resolve(sample(9));
+    await waitFor(() => expect(tile.hasAttribute("data-stale")).toBe(false));
+    expect(tile.getAttribute("data-attention")).toBe("critical");
+  });
+
+  it("flushes pending results when the document becomes hidden", async () => {
+    const backend = memorySnapshotBackend();
+    const snapshots = createWidgetSnapshots({ backend, principal: "p" });
+    const dashboard = dashboardOf([timeseries()]);
+    let calls = 0;
+    const fetcher = fetcherFor(async () => (calls++ === 0 ? series() : series([4, 1, 3, 2])));
+    const view = render(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcher} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={snapshots} />);
+    await waitFor(() => expect(plotted(view.container)).not.toBeNull());
+    view.rerender(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcher} end={3630} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={snapshots} />);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect((await backend.load("p", dashboard.id))[0].end).toBe(3600);
+
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    try {
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+    }
+    expect((await backend.load("p", dashboard.id))[0].end).toBe(3630);
     snapshots.dispose();
   });
 });
