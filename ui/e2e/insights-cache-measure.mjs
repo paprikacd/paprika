@@ -29,6 +29,7 @@ console.log("");
 console.log(table(results));
 for (const row of results) {
   console.log(`${row.range} steps per burst: warm-up [${row.warmupSteps.join(", ")}], counted [${row.burstSteps.join(", ")}]`);
+  console.log(`${row.range} metric steps per burst: warm-up [${row.warmupMetricSteps.join(", ")}], counted [${row.burstMetricSteps.join(", ")}]`);
 }
 
 function parseArguments(args) {
@@ -85,7 +86,7 @@ async function measureRange(range) {
   }
   page.on("request", request => {
     if (request.method() !== "POST" || !isQueryURL(request.url())) return;
-    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request), bodyRead: false, bodyError: undefined };
+    const entry = { startedAt: Date.now(), status: 0, bytes: 0, points: 0, rows: 0, providerMs: 0, steps: requestedSteps(request), kind: requestKind(request), bodyRead: false, bodyError: undefined };
     queries.push(entry);
     pending.set(request, entry);
   });
@@ -142,12 +143,16 @@ async function measureRange(range) {
     warmupRequests: warmupBursts.map(burst => burst.length),
     burstSteps: counted.map(burst => totals(burst).steps),
     burstRequests: counted.map(burst => burst.length),
-    firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs", "steps", "rows"]),
+    warmupMetricSteps: warmupBursts.map(burst => totals(burst).metricSteps),
+    burstMetricSteps: counted.map(burst => totals(burst).metricSteps),
+    firstLoad: totals(firstLoad, ["requests", "bytes", "points", "providerMs", "steps", "metricRequests", "metricSteps", "rows"]),
     perTick: {
       requests: mean(observedTotals.requests, options.ticks),
       bytes: mean(observedTotals.bytes, options.ticks),
       points: mean(observedTotals.points, options.ticks),
       steps: mean(observedTotals.steps, options.ticks),
+      metricRequests: mean(observedTotals.metricRequests, options.ticks),
+      metricSteps: mean(observedTotals.metricSteps, options.ticks),
       providerMs: mean(observedTotals.providerMs, options.ticks),
       rows: mean(observedTotals.rows, options.ticks),
       refusals: observedTotals.refusals,
@@ -262,13 +267,25 @@ function requestedSteps(request) {
   }
 }
 
-function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "steps", "rows", "refusals"]) {
+// The request body's kind; only "metrics" range queries are evaluated per step.
+function requestKind(request) {
+  try {
+    return request.postDataJSON().kind ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function totals(entries, keys = ["requests", "bytes", "points", "providerMs", "steps", "metricRequests", "metricSteps", "rows", "refusals"]) {
+  const metrics = entries.filter(entry => entry.kind === "metrics");
   const all = {
     requests: entries.length,
     bytes: entries.reduce((sum, entry) => sum + entry.bytes, 0),
     points: entries.reduce((sum, entry) => sum + entry.points, 0),
     providerMs: entries.reduce((sum, entry) => sum + entry.providerMs, 0),
     steps: entries.reduce((sum, entry) => sum + entry.steps, 0),
+    metricRequests: metrics.length,
+    metricSteps: metrics.reduce((sum, entry) => sum + entry.steps, 0),
     rows: entries.reduce((sum, entry) => sum + entry.rows, 0),
     refusals: entries.filter(entry => entry.status === 429).length,
   };
@@ -291,8 +308,8 @@ function sleep(ms) {
 }
 
 function table(rows) {
-  const header = "| Label | Build | Range | Delay ms | Warm-up | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick provider ms | Per tick 429s | Reload median ms |";
-  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+  const header = "| Label | Build | Range | Delay ms | Warm-up | Bursts | First load requests | First load points | First load steps | Per tick requests | Per tick bytes | Per tick points | Per tick steps | Per tick metric requests | Per tick metric steps | Per tick provider ms | Per tick 429s | Reload median ms |";
+  const divider = "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
   const lines = rows.map(row => [
     row.label,
     row.build,
@@ -307,6 +324,8 @@ function table(rows) {
     row.perTick.bytes,
     row.perTick.points,
     row.perTick.steps,
+    row.perTick.metricRequests,
+    row.perTick.metricSteps,
     row.perTick.providerMs,
     row.perTick.refusals,
     row.reloadFirstDataMs,
