@@ -196,7 +196,7 @@ A new module, `series-store.ts`, wraps the scheduler as a `QueryFetcher` and sit
 
 It stores samples per series identity. The identity is the request without its window, as `withoutWindow` already defines it, plus the step and the scheduler revision. Requests that differ only in window share one entry.
 
-Eligible requests: `kind: "metrics"` range queries through a provider that publishes `minStepSeconds`, with a whole-second step and at least eight grid points in the window. The provider rule is the one zoom-refine already uses (`canvas.tsx:459`). Records and traces are not eligible. An SLO widget asks for one step that spans its range, so the eight-point rule passes it through.
+Eligible requests: `kind: "metrics"` range queries through a provider that publishes `minStepSeconds`, with a whole-second step and a window at least eight steps long. The provider rule is the one zoom-refine already uses (`canvas.tsx:459`). Records and traces are not eligible. An SLO widget asks for one step that spans its range, so the eight-point rule passes it through.
 
 First sight. The first request for an identity passes through unchanged, exactly as today, unless its start and end already sit on the grid. The store therefore never changes the first paint and never issues more full-range requests than today. The next request for that identity seeds the store on the grid, and merging starts with the one after. A first request at background priority (prefetch, warm-up) seeds on the grid at once, because no paint is waiting on it.
 
@@ -228,16 +228,18 @@ Switch. A host option and a `?insightsCache=off` query parameter bypass the stor
 
 The last successful result of each widget is saved in IndexedDB so a reload or a first visit of the day paints at once.
 
-- Database `paprika-insights`, one object store, key `[principal, dashboardId, widgetId]`. The principal is the string the page already passes to `InsightsApp`.
+- Database `paprika-insights`, one object store, key `[principal, dashboardId, widgetId]`. The principal is the signed-in identity key alone, which is stable across token renewals and reloads. The page passes it as `cache.snapshotOwner`. A session with no identity (anonymous, or still loading) has no store, so it saves nothing and prunes nothing.
 - Value: the widget's `series` string from `useWidgetQuery`, the window, the result without diagnostics, `settledAt`, a format version and the byte size.
 - Written after a settled success, at most once per widget per 30 s, and flushed on `pagehide`.
 - Read when a canvas mounts. Entries land in the canvas memory as `RetainedQuery` values with no `request`, so they are shown and never suppress the fetch. That is the existing rule: only a settled, exactly matching request may suppress a fetch.
 - A snapshot is used only when its `series` string equals the widget's current one, so a changed query or variable never shows old data.
 - Bounds: 24 hours of age, 1 MB per entry, 32 MB in total with the oldest dropped first. Errors and partial results are not saved.
-- Removed on sign-out and whenever the identity changes. Not used by embeds or example workspaces.
+- Removed whenever the session loses or changes its identity, by any path (sign-out here or in another tab, a rejected or expired session, an account switch). Not used by embeds, example workspaces or anonymous sessions.
 - A host option turns it off; the default is on.
 
-Stale presentation. `RetainedQuery` gains the time its result settled and the window it answered. `useWidgetQuery` returns `stale: true` while the result on screen settled more than 90 s ago and the current request has not settled. The rule is by age, so it covers a snapshot after a reload, a return to a dashboard and a tile that was paused, and it never fires on an ordinary refresh tick (the longest refresh interval is 60 s). A stale tile shows "as of 14:02" beside its title, draws at reduced contrast, keeps the range end of the window its data answered (so a chart draws no "No samples since" band for time it has not loaded), and does not count toward the attention strip, breach summaries or status chips until a live result settles.
+Stale presentation. `RetainedQuery` gains the time its result settled and the window it answered. `useWidgetQuery` returns `stale: true` while the result on screen settled more than 90 s ago and the current request has not settled. The rule is by age, so it covers a snapshot after a reload, a return to a dashboard and a tile that was paused, and it never fires on an ordinary refresh tick (the longest refresh interval is 60 s). A stale tile shows "as of 14:02" on its title line (the label takes no height of its own, so nothing moves when it goes), draws at reduced contrast, and keeps the range end of the window its data answered (so a chart draws no "No samples since" band for time it has not loaded).
+
+Attention follows where the result came from, not its age. A result restored from a saved snapshot does not count toward the attention strip, the tile's status rail, a stat's status chip or a time series' breach summary until a live result settles: the page has not yet seen the source in this session. A tile that is reloading a result it settled in this session keeps its last verdict, so a manual refresh or a return to a hidden tab never blinks a live alarm off. A stat's comparison is not drawn from a stale reading, because it would compare an old value with the current window's earlier period. Content that is the visualisation itself (an SLO state, a gauge, a status grid) stays on screen, dimmed and under the age label.
 
 #### 1c. Warm-up on intent
 
@@ -246,6 +248,8 @@ Hovering or focusing a dashboard in the library or sidebar for 150 ms fetches it
 #### Measurement
 
 Before any change, record a baseline on the local gallery stack (`node demo/insights-gallery/up.mjs --rebuild-ui`, which runs real Prometheus, Tempo and PostgreSQL) for the 1h, 24h and 7d presets: requests per tick, samples and bytes transferred per tick, summed provider time from execution receipts, and time from navigation to the first tile with data on a reload. Repeat after each part and report both sets of numbers in the PR. No gain is claimed without them. A reading from a live board after deploy is a confirmation, not a requirement.
+
+As built, the script reports requested steps for metrics queries (the provider's evaluation work, whatever history the synthetic data holds), skips the cache's warm-up refreshes, and compares each build with the same build opened with `?insightsCache=off`. The gallery stack is anonymous, so it saves no snapshots; the paint-before-the-query gain of snapshots is timed in the signed-in browser check (`ui/e2e/insights-series-cache.e2e.mjs`) instead. Results are in `docs/design/insights/receipts/client-cache-measurements.md`.
 
 ### Track 2: motion and loading
 
