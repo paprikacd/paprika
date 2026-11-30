@@ -21,6 +21,10 @@ interface HarnessOptions {
   diagnostics?: QueryDiagnosticStore
   /** Rounds every timestamp to whole milliseconds, as a backend may. */
   wholeMilliseconds?: boolean
+  /** Stamps `serverTime` on every response, from the harness clock in Unix seconds. */
+  serverTime?: (clock: number) => number
+  /** Gives every response a cache age, in milliseconds. */
+  cacheAgeMs?: number
 }
 
 interface Call { request: QueryRequest; options?: QueryCallOptions; signal: AbortSignal }
@@ -58,7 +62,9 @@ function harness(options: HarnessOptions = {}) {
   const scheduler = Object.assign(
     (request: QueryRequest, signal: AbortSignal, callOptions?: QueryCallOptions): Promise<QueryResult> => {
       calls.push({ request: { ...request }, options: callOptions, signal })
-      const answer = respond(request, answerFor(request, series, value, options.wholeMilliseconds ?? false))
+      let answer = respond(request, answerFor(request, series, value, options.wholeMilliseconds ?? false))
+      if (options.serverTime) answer = { ...answer, serverTime: options.serverTime(clock) }
+      if (options.cacheAgeMs !== undefined) answer = { ...answer, diagnostics: { cache: { status: "hit", ageMs: options.cacheAgeMs } } as unknown as QueryResult["diagnostics"] }
       if (!control.hold(request, callOptions)) return Promise.resolve(answer)
       return new Promise<QueryResult>((resolve, reject) => {
         held.push({ request: { ...request }, release: () => resolve(answer), fail: reject })
@@ -135,6 +141,20 @@ describe("series store", () => {
     expect(second.series![0].points.at(-1)).toEqual({ timestamp: (T + 15) * 1000, value: (T + 15) % 997 })
   })
 
+  it("passes concurrent first-sight calls through and seeds on the next", async () => {
+    const h = harness()
+    h.at(T)
+    const [a, b] = await Promise.all([h.ask(h.day(T)), h.ask(h.day(T))])
+    expect(h.calls.map(c => c.request)).toEqual([h.day(T), h.day(T)])
+    expect(a.grid).toBeUndefined()
+    expect(b.grid).toBeUndefined()
+
+    h.at(T + 15)
+    const third = await h.ask(h.day(T + 15))
+    expect(h.calls.slice(2).map(c => [c.request.start, c.request.end])).toEqual([[G0, G1], [T + 15 - 300, T + 15]])
+    expect(third.grid).toBeDefined()
+  })
+
   it("fetches only the provisional tail and the head on a later tick", async () => {
     const h = harness()
     h.at(T)
@@ -149,6 +169,36 @@ describe("series store", () => {
     expect(sent.map(c => [c.request.start, c.request.end])).toEqual([[G1 - 300, G1], [T + 30 - 300, T + 30]])
     expect(sent[0].options?.receipt).toEqual({ reuse: "tail", reusedPoints: 287 })
     expect(third.series![0].points.map(p => p.value)).toEqual(expected(G0, G1, T + 30))
+  })
+
+  it("settles samples by the server's clock when the response carries one", async () => {
+    // The browser clock runs 600 s ahead of the server.
+    const h = harness({ serverTime: clock => clock - 600 })
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    const seeded = await h.ask(h.day(T + 15))
+    const server = T + 15 - 600
+    expect(seeded.grid!.settledUntil).toBeLessThanOrEqual((server - 300) * 1000)
+
+    const before = h.calls.length
+    h.at(T + 30)
+    await h.ask(h.day(T + 30))
+    const tail = h.calls.slice(before).filter(c => c.options?.priority !== "background")[0]
+    // The tail starts right after the newest sample settled by the server's time, so it re-reads every sample younger than 300 s there.
+    expect(tail.request.start).toBe(Math.floor((T + 30 - 600 - 300) / STEP) * STEP + STEP)
+  })
+
+  it("settles a cached response by the time it was produced", async () => {
+    const S = 1_700_086_505
+    const fresh = harness({ serverTime: clock => clock })
+    const aged = harness({ serverTime: clock => clock, cacheAgeMs: 15_000 })
+    const settled: number[] = []
+    for (const h of [fresh, aged]) {
+      h.at(S)
+      await h.ask(h.day(S))
+      settled.push((await h.ask(h.day(S))).grid!.settledUntil!)
+    }
+    expect(settled[0] - settled[1]).toBe(STEP * 1000)
   })
 
   it("seeds at once when the request is already on the grid", async () => {
@@ -505,7 +555,7 @@ describe("series store", () => {
   })
 
   it("starts no second self-check while one is in flight", async () => {
-    const h = harness()
+    const h = harness({ store: { checkEvery: 1 } })
     h.at(T + 15)
     await h.ask(h.day(T + 15))
     await h.ask(h.day(T + 15))
@@ -519,6 +569,38 @@ describe("series store", () => {
     expect(checks).toHaveLength(1)
     checks[0].release()
     await flush()
+  })
+
+  it("stops merging after five merged answers while a due self-check has not finished", async () => {
+    const h = harness()
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    h.control.hold = (_request, options) => options?.priority === "background"
+    // Tick 1 makes the first check due and sends it; it is held.
+    for (let tick = 1; tick <= 6; tick++) {
+      h.at(T + 15 + tick)
+      const answer = await h.ask(h.day(T + 15 + tick))
+      expect(answer.grid).toBeDefined()
+      await flush()
+    }
+    const check = h.held.filter(entry => entry.request.start === G0 && entry.request.end === G1)
+    expect(check).toHaveLength(1)
+
+    const before = h.calls.length
+    h.at(T + 22)
+    const passed = await h.ask(h.day(T + 22), { priority: "interactive" })
+    expect(h.calls.slice(before).map(c => c.request)).toEqual([h.day(T + 22)])
+    expect(h.calls[before].options).toEqual({ priority: "interactive" })
+    expect(passed.grid).toBeUndefined()
+
+    check[0].release()
+    await flush()
+    const after = h.calls.length
+    h.at(T + 23)
+    const merged = await h.ask(h.day(T + 23))
+    expect(merged.grid).toBeDefined()
+    expect(h.calls.slice(after).some(c => c.request.start !== T + 23 - 86_400)).toBe(true)
   })
 
   it("starts a self-check again after a failed one", async () => {
@@ -565,7 +647,14 @@ describe("series store", () => {
       await flush()
       await flush()
       h.held[0].release()
-      await expect(pending).rejects.toThrow("head failed")
+      await flush()
+      // The tail is applied, then the original request is sent once and its answer is returned unchanged.
+      expect(h.held).toHaveLength(3)
+      expect(h.held[2].request).toEqual(h.day(T + 30))
+      h.held[2].release()
+      const answer = await pending
+      expect(answer.grid).toBeUndefined()
+      expect(answer.series![0].points).toHaveLength(289)
       await flush()
       expect(unhandled).toEqual([])
       // The tail added the series "b" at G1, one sample, and kept "a" at 288.
@@ -573,6 +662,22 @@ describe("series store", () => {
     } finally {
       process.off("unhandledRejection", listener)
     }
+  })
+
+  it("rejects with the pass-through's error when the head and then the pass-through fail", async () => {
+    const h = harness()
+    h.at(T + 15)
+    await h.ask(h.day(T + 15))
+    await h.ask(h.day(T + 15))
+    h.control.hold = (_request, options) => options?.priority !== "background"
+    h.at(T + 30)
+    const pending = h.ask(h.day(T + 30), { priority: "interactive" })
+    const outcome = pending.catch((reason: unknown) => reason)
+    h.held[1].fail(new Error("head failed"))
+    h.held[0].release()
+    await flush()
+    h.held[2].fail(new Error("full failed"))
+    expect(((await outcome) as Error).message).toBe("full failed")
   })
 
   it("throws AbortError after the awaits when the caller aborted, after applying a successful tail", async () => {

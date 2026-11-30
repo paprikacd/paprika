@@ -40,6 +40,8 @@ const KEY_CHAR_BYTES = 2
 const MAX_IDENTITIES = 500
 /** Unmergeable keys remembered. Older keys are forgotten past this. */
 const MAX_UNMERGEABLE_KEYS = 2000
+/** Merged answers given while a due self-check has not finished, after which the store stops merging that query. */
+const MAX_UNCHECKED_ANSWERS = 5
 
 /** One series of an identity. Values are keyed by grid time in Unix milliseconds. */
 interface StoredSeries {
@@ -69,6 +71,8 @@ interface Identity {
   /** Merged answers so far, counting answers that used a sample stored by an earlier call. */
   merged: number
   checking: boolean
+  /** Merged answers given since a self-check was started and has not finished. */
+  unchecked: number
   /** Set when a self-check fails, so that the next merged answer checks again. */
   dueCheck: boolean
   lastUsed: number
@@ -191,6 +195,7 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
         windows: [],
         merged: 0,
         checking: false,
+        unchecked: 0,
         dueCheck: false,
         lastUsed: ++lruClock,
       }
@@ -274,6 +279,7 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     response: QueryResult,
     dispatchedAt: number,
     checkGrid: boolean,
+    settleAt: number = dispatchedAt,
   ): "applied" | "refused" {
     if (refuses(response, window.step, checkGrid)) {
       refuse(identity)
@@ -313,10 +319,20 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     identity.order = unique(covers && !older ? [...keys, ...identity.order] : [...identity.order, ...keys])
     if (!older) {
       identity.appliedAt = dispatchedAt
-      const added = settledRange({ from: range.start, to: range.end }, window.step, dispatchedAt)
+      const added = settledRange({ from: range.start, to: range.end }, window.step, settleAt)
       if (added) identity.settled = coveredRanges(identity.settled, added, window.step)
     }
     return "applied"
+  }
+
+  /**
+   * The time, in Unix seconds, by which a response's samples are judged settled. It is the server's clock at dispatch when
+   * the response carries the server's time, less the age of a cached answer; otherwise the browser's time at dispatch.
+   */
+  function settleClock(response: QueryResult, startedAt: number, dispatchedAt: number): number {
+    if (typeof response.serverTime !== "number" || !Number.isFinite(response.serverTime)) return dispatchedAt
+    const elapsed = (performance.now() - startedAt) / 1000
+    return response.serverTime - elapsed - (response.diagnostics?.cache?.ageMs ?? 0) / 1000
   }
 
   /** The newest settled grid sample in the window, in milliseconds, or undefined when none is settled. */
@@ -400,8 +416,10 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
   /** Starts a self-check for an answer. It never delays or changes the answer. */
   function startCheck(identity: Identity, request: QueryRequest, window: GridWindow, answer: QueryResult) {
     identity.checking = true
+    identity.unchecked = 0
     identity.dueCheck = false
     const dispatchedAt = now()
+    const startedAt = performance.now()
     const generation = identity.generation
     const range = { start: window.g0, end: window.g1 }
     const settledAtAnswer = identity.settled
@@ -411,6 +429,7 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     check.then(
       response => {
         identity.checking = false
+        identity.unchecked = 0
         // A response that returns after the identity was refused or dropped changes nothing.
         if (identities.get(identity.key) !== identity || identity.unmergeable || identity.generation !== generation) return
         if (refuses(response, window.step, true)) {
@@ -422,11 +441,12 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
           refuse(identity)
           return
         }
-        apply(identity, window, range, response, dispatchedAt, true)
+        apply(identity, window, range, response, dispatchedAt, true, settleClock(response, startedAt, dispatchedAt))
         enforceLimit()
       },
       () => {
         identity.checking = false
+        identity.unchecked = 0
         identity.dueCheck = true
       },
     )
@@ -442,6 +462,8 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
   ): QueryResult {
     if (usedEarlier) {
       identity.merged++
+      // An answer given while an earlier check has not finished is unchecked.
+      if (identity.checking) identity.unchecked++
       const due = identity.dueCheck || identity.merged === 1 || (identity.merged - 1) % checkEvery === 0
       if (due && !identity.checking) startCheck(identity, request, window, answer)
     }
@@ -458,11 +480,12 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     window: GridWindow,
   ): Promise<QueryResult> {
     const dispatchedAt = now()
+    const startedAt = performance.now()
     const generation = identity.generation
     const response = await scheduler(request, signal, callOptions)
     // A refusal by a concurrent call leaves the identity empty, so this response is returned as it is and stored nowhere.
     if (identity.unmergeable || identity.generation !== generation) return response
-    if (apply(identity, window, { start: window.g0, end: window.g1 }, response, dispatchedAt, true) === "refused") {
+    if (apply(identity, window, { start: window.g0, end: window.g1 }, response, dispatchedAt, true, settleClock(response, startedAt, dispatchedAt)) === "refused") {
       return response
     }
     enforceLimit()
@@ -495,6 +518,7 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     // Each outcome is settled as soon as its sub-request is sent, so a rejection is handled at once.
     const send = (range: { start: number; end: number }) => {
       const dispatchedAt = now()
+      const startedAt = performance.now()
       const outcome = new Promise<QueryResult>(resolve => {
         resolve(scheduler(
           { ...request, start: range.start, end: range.end },
@@ -505,7 +529,7 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
         (value): Outcome => ({ ok: true, value }),
         (reason: unknown): Outcome => ({ ok: false, reason }),
       )
-      return { range, dispatchedAt, outcome }
+      return { range, dispatchedAt, startedAt, outcome }
     }
     // The tail is sent first, then the head, and both are awaited.
     const tailSend = tailRange ? send(tailRange) : null
@@ -518,8 +542,9 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
 
     let refused = false
     let failure: { reason: unknown } | null = null
+    let headFailed = false
     if (tailSend && tail) {
-      if (tail.ok) refused = apply(identity, window, tailSend.range, tail.value, tailSend.dispatchedAt, true) === "refused"
+      if (tail.ok) refused = apply(identity, window, tailSend.range, tail.value, tailSend.dispatchedAt, true, settleClock(tail.value, tailSend.startedAt, tailSend.dispatchedAt)) === "refused"
       else failure = { reason: tail.reason }
     }
     let headResponse: QueryResult | null = null
@@ -532,12 +557,16 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
           headResponse = head.value
         }
       } else if (!failure) {
-        failure = { reason: head.reason }
+        const aborted = signal.aborted || (head.reason instanceof DOMException && head.reason.name === "AbortError")
+        if (aborted) failure = { reason: head.reason }
+        else headFailed = true
       }
     }
     if (refused) return passThrough()
     if (failure) throw failure.reason
     if (signal.aborted) throw cancelled()
+    // A tail that succeeded is kept. A head that failed costs one full request, answered as it comes.
+    if (headFailed) return passThrough()
 
     const answer = buildAnswer(identity, window, headResponse && headRange ? { response: headResponse, last: window.last } : null)
     return finishMerged(identity, request, window, answer, usedEarlier)
@@ -551,8 +580,10 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     if (!window) return passThrough()
 
     const key = JSON.stringify([request.providerId, request.query, request.step])
-    if (unmergeableKeys.has(key)) return passThrough()
+    if (unmergeableKeys.has(key) || identities.get(key)?.unmergeable === true) return passThrough()
     const identity = identityFor(key)
+    // A self-check that is due and has not finished leaves merged answers unchecked; past a few the store stops merging.
+    if (identity.checking && identity.unchecked >= MAX_UNCHECKED_ANSWERS) return passThrough()
     noteWindow(identity, window)
     const hadStored = storedInWindow(identity, window, false) > 0
 
@@ -562,8 +593,11 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
         return seedOnGrid(identity, request, signal, callOptions, window)
       }
       if (callOptions?.priority !== "background") {
-        identity.seen = true
-        return passThrough()
+        // Seen once its answer returns, so a concurrent first call also passes through, and the scheduler shares the request.
+        return passThrough().then(response => {
+          identity.seen = true
+          return response
+        })
       }
     }
     identity.seen = true
