@@ -39,3 +39,52 @@ Raw output of the script, `--delay 400` (one JSON line per range):
 | baseline-delay-400 | 0c502bfa | 1h | 400 | 6 | 10 | 4329 | 2650 | 10 | 250519.5 | 4327.5 | 2650 | 86.1 | 0 | 1318 |
 | baseline-delay-400 | 0c502bfa | 24h | 400 | 6 | 10 | 1649 | 2890 | 10 | 114574.7 | 1650.3 | 2890 | 78.7 | 0 | 1308 |
 | baseline-delay-400 | 0c502bfa | 7d | 400 | 6 | 10 | 575 | 3370 | 10 | 60348.3 | 575 | 3370 | 80.9 | 0 | 1320 |
+
+## After the series store (build 6350b0de)
+
+Recorded 2026-11-30 against the same gallery stack, with the UI export rebuilt at commit `6350b0de`. Both runs use `--warmup 3`, so the three refreshes after the first load are observed but not counted: with the store on, the first seeds it on the grid and the second runs its one-off self-check, each at about the cost of a refresh today (see the warm-up arrays). The six refreshes after that are averaged. `switched-off` is the same build opened with `?insightsCache=off`, which is the like-for-like reference; it matches the baseline above.
+
+Commands, run from `ui/` with the pinned Node first on PATH:
+
+```
+node e2e/insights-cache-measure.mjs --url http://127.0.0.1:52004 --label series-store --build 6350b0de --warmup 3
+node e2e/insights-cache-measure.mjs --url http://127.0.0.1:52004 --label switched-off --build 6350b0de --warmup 3 --query insightsCache=off
+```
+
+Raw output, store on:
+
+```
+{"label":"series-store","build":"6350b0de","range":"1h","delay":0,"bursts":6,"warmup":3,"warmupSteps":[2658,2823,902],"warmupRequests":[18,26,18],"burstSteps":[903,903,903,903,903,903],"burstRequests":[18,18,18,18,18,18],"warmupMetricSteps":[1936,2101,180],"burstMetricSteps":[181,181,181,181,181,181],"firstLoad":{"requests":10,"bytes":250791,"points":4338,"providerMs":63.014541,"steps":2650,"metricRequests":8,"metricSteps":1928,"rows":0},"perTick":{"requests":18,"bytes":61030.7,"points":407,"steps":903,"metricRequests":16,"metricSteps":181,"providerMs":92.3,"rows":0,"refusals":0},"reloadFirstDataMs":130,"reloadSamplesMs":[866,135,128,123,130]}
+{"label":"series-store","build":"6350b0de","range":"24h","delay":0,"bursts":6,"warmup":3,"warmupSteps":[2898,2914,610],"warmupRequests":[18,26,18],"burstSteps":[610,610,610,610,610,610],"burstRequests":[18,18,18,18,18,18],"warmupMetricSteps":[2320,2336,32],"burstMetricSteps":[32,32,32,32,32,32],"firstLoad":{"requests":10,"bytes":119789,"points":1751,"providerMs":65.10429400000001,"steps":2890,"metricRequests":8,"metricSteps":2312,"rows":1},"perTick":{"requests":18,"bytes":44118,"points":72,"steps":610,"metricRequests":16,"metricSteps":32,"providerMs":97.5,"rows":1,"refusals":0},"reloadFirstDataMs":123,"reloadSamplesMs":[866,123,121,122,130]}
+{"label":"series-store","build":"6350b0de","range":"7d","delay":0,"bursts":6,"warmup":3,"warmupSteps":[3378,3378,690],"warmupRequests":[18,18,10],"burstSteps":[690,690,690,690,690,690],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[2704,2704,16],"burstMetricSteps":[16,16,16,16,16,16],"firstLoad":{"requests":10,"bytes":61153,"points":592,"providerMs":75.646085,"steps":3370,"metricRequests":8,"metricSteps":2696,"rows":2},"perTick":{"requests":10,"bytes":31682.2,"points":36,"steps":690,"metricRequests":8,"metricSteps":16,"providerMs":58.3,"rows":2,"refusals":0},"reloadFirstDataMs":131,"reloadSamplesMs":[856,131,128,122,133]}
+```
+
+Raw output, switched off:
+
+```
+{"label":"switched-off","build":"6350b0de","range":"1h","delay":0,"bursts":6,"warmup":3,"warmupSteps":[2650,2650,2650],"warmupRequests":[10,10,10],"burstSteps":[2650,2650,2650,2650,2650,2650],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[1928,1928,1928],"burstMetricSteps":[1928,1928,1928,1928,1928,1928],"firstLoad":{"requests":10,"bytes":250826,"points":4338,"providerMs":74.25921,"steps":2650,"metricRequests":8,"metricSteps":1928,"rows":0},"perTick":{"requests":10,"bytes":250764,"points":4338,"steps":2650,"metricRequests":8,"metricSteps":1928,"providerMs":92,"rows":0,"refusals":0},"reloadFirstDataMs":121,"reloadSamplesMs":[858,122,116,119,121]}
+{"label":"switched-off","build":"6350b0de","range":"24h","delay":0,"bursts":6,"warmup":3,"warmupSteps":[2890,2890,2890],"warmupRequests":[10,10,10],"burstSteps":[2890,2890,2890,2890,2890,2890],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[2312,2312,2312],"burstMetricSteps":[2312,2312,2312,2312,2312,2312],"firstLoad":{"requests":10,"bytes":121528,"points":1785,"providerMs":63.970667999999996,"steps":2890,"metricRequests":8,"metricSteps":2312,"rows":1},"perTick":{"requests":10,"bytes":121415.2,"points":1784,"steps":2890,"metricRequests":8,"metricSteps":2312,"providerMs":70.6,"rows":1,"refusals":0},"reloadFirstDataMs":127,"reloadSamplesMs":[859,127,131,123,123]}
+{"label":"switched-off","build":"6350b0de","range":"7d","delay":0,"bursts":6,"warmup":3,"warmupSteps":[3370,3370,3370],"warmupRequests":[10,10,10],"burstSteps":[3370,3370,3370,3370,3370,3370],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[2696,2696,2696],"burstMetricSteps":[2696,2696,2696,2696,2696,2696],"firstLoad":{"requests":10,"bytes":61255,"points":592,"providerMs":57.615542000000005,"steps":3370,"metricRequests":8,"metricSteps":2696,"rows":2},"perTick":{"requests":10,"bytes":61193.5,"points":592,"steps":3370,"metricRequests":8,"metricSteps":2696,"providerMs":87.7,"rows":2,"refusals":0},"reloadFirstDataMs":121,"reloadSamplesMs":[860,120,130,121,117]}
+```
+
+Per refresh, switched off against store on (means of six counted refreshes):
+
+| Range | Metric steps off | Metric steps on | Change | Points off | Points on | Change | Bytes off | Bytes on | Change | Requests off | Requests on | 429s on | Reload ms off | Reload ms on |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1h | 1928 | 181 | -90.6% | 4338 | 407 | -90.6% | 250764 | 61030.7 | -75.7% | 10 | 18 | 0 | 121 | 130 |
+| 24h | 2312 | 32 | -98.6% | 1784 | 72 | -96.0% | 121415.2 | 44118 | -63.7% | 10 | 18 | 0 | 127 | 123 |
+| 7d | 2696 | 16 | -99.4% | 592 | 36 | -93.9% | 61193.5 | 31682.2 | -48.2% | 10 | 10 | 0 | 121 | 131 |
+
+Metric steps per refresh with the store on, warm-up then counted:
+
+- 1h: warm-up [1936, 2101, 180], counted [181, 181, 181, 181, 181, 181]; requests per counted refresh [18, 18, 18, 18, 18, 18]
+- 24h: warm-up [2320, 2336, 32], counted [32, 32, 32, 32, 32, 32]; requests per counted refresh [18, 18, 18, 18, 18, 18]
+- 7d: warm-up [2704, 2704, 16], counted [16, 16, 16, 16, 16, 16]; requests per counted refresh [10, 10, 10, 10, 10, 10]
+
+Reading the numbers:
+
+- Requested metric steps are the measure of provider work. They fall by about 91% on the 1h board and by 99% on the 24h and 7d boards. The 1h board keeps more because its step is 15 s, so the 300 s of provisional samples it reads again each refresh is 20 samples a query.
+- Requests per refresh rise from 10 to 18 on the 1h and 24h boards: each of the eight metric queries becomes a tail request and a head request. On the 7d board there is nothing provisional between steps, so only the head is sent and the count stays at 10. No request was refused.
+- Two of the ten requests are a trace search and a records query. The store never touches them, which is why total bytes fall less than metric steps.
+- Provider time per refresh is 60 to 100 ms in every run. This stack is local and synthetic, so it does not show a time saving; requested steps is the comparable figure.
+- Reload to first data is unchanged, as expected: the series store does not survive a reload.
