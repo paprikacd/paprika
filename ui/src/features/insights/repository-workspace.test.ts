@@ -9,6 +9,13 @@ describe("repository workspace metadata", () => {
     expect(response.values).toEqual(["omega", "delta"]);
   });
 
+  it("answers a label-values source that names a sample selector, so the Kubernetes explorer's variables load", async () => {
+    const namespaces = await repositoryWorkspaceMetadata(metricsProvider.id, { kind: "values", label: "namespace", selector: "paprika_example_kubernetes_pod_ready" }, undefined);
+    expect(namespaces.values).toEqual(["catalog", "checkout", "payments", "platform"]);
+    const deployments = await repositoryWorkspaceMetadata(metricsProvider.id, { kind: "values", label: "deployment", selector: 'paprika_example_kubernetes_deployment_availability{namespace="payments"}' }, undefined);
+    expect(deployments.values).toEqual(["fraud-worker", "ledger", "payments-api"]);
+  });
+
   it("answers an unknown label with no values rather than failing", async () => {
     const response = await repositoryWorkspaceMetadata(metricsProvider.id, { kind: "values", label: "no_such_label" }, undefined);
     expect(response.values).toEqual([]);

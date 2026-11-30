@@ -11,6 +11,7 @@ From the repository root, with Node.js 22:
 ```sh
 npm ci --prefix landing --no-audit --no-fund
 npm ci --prefix labs/widget-lab --no-audit --no-fund
+npm ci --prefix ui --no-audit --no-fund   # the demo console is the product's own build
 npm test --prefix landing
 bash hack/test-landing-install.sh
 bash hack/build-landing-with-charts.sh output/public-site
@@ -28,8 +29,13 @@ The check serves its own local preview and tests search, copying, mobile
 navigation, no-JavaScript reading and layout overflow. CI retains its screenshots
 as the `paprika-public-site-browser` artifact.
 
-The assembly command verifies content metadata, links and the generated chart
-assets before publishing. Build dependencies, Markdown sources and configuration
+The assembly command also builds the demo console: it runs the console's own
+`npm run build` in `ui/` with the Pages base path and overwrites `ui/out`, so stop a
+local `next dev` first. Set `PAPRIKA_DEMO_SKIP_BUILD=1` to reuse a `ui/out` that was
+already built that way.
+
+The assembly command verifies content metadata, links, the generated chart
+assets and the demo console before publishing. Build dependencies, Markdown sources and configuration
 are excluded from the published directory. The Pages workflow runs on website
 changes and changes to the Markdown sources used by the docs. Pull requests
 build and validate; merged changes on `master` publish to `gh-pages`.

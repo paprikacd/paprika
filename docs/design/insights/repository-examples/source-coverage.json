@@ -1,7 +1,7 @@
 {
   "version": 1,
   "canonicalDashboardCount": 14,
-  "supplementalCollections": 2,
+  "supplementalCollections": 3,
   "sourceGrafanaTargets": 96,
   "entries": [
     {
@@ -3008,6 +3008,452 @@
       ],
       "limitations": [
         "Supplementary synthetic interaction coverage: shared variables, saved queries, hovered-label tooltip, stat sparklines, decimal precision, status history and traces."
+      ]
+    },
+    {
+      "id": "paprika-kubernetes-explorer",
+      "title": "Kubernetes explorer",
+      "project": "paprika",
+      "source": {
+        "revision": "working-tree",
+        "paths": [
+          "ui/src/features/insights/repository-examples/generate.py"
+        ]
+      },
+      "liveStatus": "unavailable",
+      "coverage": [
+        {
+          "sourceId": "cluster-nodes-not-ready",
+          "sourceTitle": "Nodes not ready",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-nodes-not-ready"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-pods-running",
+          "sourceTitle": "Pods running",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-pods-running"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-pods-pending",
+          "sourceTitle": "Pods waiting for a node",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-pods-pending"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-cpu-reserved",
+          "sourceTitle": "CPU reserved by requests",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-cpu-reserved"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-placement",
+          "sourceTitle": "Where the pods run",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-placement"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-node-resources",
+          "sourceTitle": "Use, requests and limits by node",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-node-resources"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-node-readiness",
+          "sourceTitle": "Node readiness",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-node-readiness"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-namespace-cpu",
+          "sourceTitle": "CPU use by namespace",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-namespace-cpu"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-namespace-memory",
+          "sourceTitle": "Memory use by namespace",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-namespace-memory"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-deployment-availability",
+          "sourceTitle": "Deployment availability",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-deployment-availability"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "cluster-pod-restarts",
+          "sourceTitle": "Pods that restarted",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cluster-pod-restarts"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Cluster: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-pods-running",
+          "sourceTitle": "Pods running",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-pods-running"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-deployments-short",
+          "sourceTitle": "Deployments below desired",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-deployments-short"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-cpu",
+          "sourceTitle": "CPU use",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-cpu"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-memory",
+          "sourceTitle": "Memory use",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-memory"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-resource-trend",
+          "sourceTitle": "Use against requests",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-resource-trend"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-pod-resources",
+          "sourceTitle": "Use, requests and limits by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-pod-resources"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-cpu-throttling",
+          "sourceTitle": "CPU throttling by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-cpu-throttling"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-cpu-by-pod",
+          "sourceTitle": "CPU use by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-cpu-by-pod"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-memory-by-pod",
+          "sourceTitle": "Memory use by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-memory-by-pod"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-deployments",
+          "sourceTitle": "Deployments",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-deployments"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "namespace-pod-readiness",
+          "sourceTitle": "Pod readiness",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "namespace-pod-readiness"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Namespace: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-availability",
+          "sourceTitle": "Availability",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-availability"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-replicas",
+          "sourceTitle": "Replicas available",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-replicas"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-cpu",
+          "sourceTitle": "CPU use",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-cpu"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-memory",
+          "sourceTitle": "Memory use",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-memory"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-pod-resources",
+          "sourceTitle": "Use, requests and limits by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-pod-resources"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-memory-limit-share",
+          "sourceTitle": "Memory use against the limit",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-memory-limit-share"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-cpu-by-pod",
+          "sourceTitle": "CPU use by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-cpu-by-pod"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-memory-by-pod",
+          "sourceTitle": "Memory use by pod",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-memory-by-pod"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-replica-history",
+          "sourceTitle": "Replicas",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-replica-history"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-pod-readiness",
+          "sourceTitle": "Pod readiness",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-pod-readiness"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "workload-restarts",
+          "sourceTitle": "Container restarts",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "workload-restarts"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Workload: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        }
+      ],
+      "limitations": [
+        "Supplementary synthetic coverage: drilldowns between dashboards, click-to-filter, label-value variables, a multi-value variable and the Kubernetes widgets. The queries are sample fixture selectors written on the widgets; there are no saved queries and no live provider equivalent. docs/design/insights/kubernetes-widgets.md has the PromQL for a real cluster."
       ]
     }
   ]

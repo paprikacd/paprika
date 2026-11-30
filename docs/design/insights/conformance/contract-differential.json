@@ -6158,6 +6158,1203 @@
    }
   },
   {
+   "name": "catalog/example-paprika-kubernetes-cluster",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "cluster-placement",
+     "pluginId": "kubernetes-placement",
+     "valid": true
+    },
+    {
+     "widget": "cluster-node-resources",
+     "pluginId": "kubernetes-resource-bars",
+     "valid": true
+    },
+    {
+     "widget": "cluster-node-readiness",
+     "pluginId": "status-history",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-kubernetes-cluster",
+    "title": "Cluster · Sample",
+    "description": "Illustrative data for a synthetic three-node Kubernetes cluster. Nodes, placement and namespaces. Choose a namespace or a deployment to open it.",
+    "folder": "Repository examples/Kubernetes explorer",
+    "timeRange": "6h",
+    "refreshInterval": 0,
+    "widgets": [
+     {
+      "id": "cluster-nodes-not-ready",
+      "title": "Nodes not ready",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"nodes-not-ready\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "All ready"
+        },
+        {
+         "value": 1,
+         "status": "critical",
+         "label": "Not ready"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "cluster-pods-running",
+      "title": "Pods running",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"pods-running\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "cluster-pods-pending",
+      "title": "Pods waiting for a node",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"pods-pending\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "None"
+        },
+        {
+         "value": 1,
+         "status": "warning",
+         "label": "Waiting"
+        },
+        {
+         "value": 5,
+         "status": "critical",
+         "label": "Many waiting"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "cluster-cpu-reserved",
+      "title": "CPU reserved by requests",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"cpu-reserved\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Room to schedule"
+        },
+        {
+         "value": 80,
+         "status": "warning",
+         "label": "Mostly reserved"
+        },
+        {
+         "value": 95,
+         "status": "critical",
+         "label": "Fully reserved"
+        }
+       ]
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "cluster-placement",
+      "title": "Where the pods run",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_placement{scope=\"cluster\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 6
+      },
+      "description": "A node's box is its allocatable CPU; a pod's tile is its CPU request. Choose a pod to open its namespace.",
+      "drilldowns": [
+       {
+        "id": "open-namespace",
+        "title": "Open namespace",
+        "dashboardId": "example-paprika-kubernetes-namespace",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         }
+        ]
+       }
+      ],
+      "pluginId": "kubernetes-placement",
+      "dataKind": "metrics",
+      "config": {
+       "resource": "cpu",
+       "pressure": 0.85,
+       "showPods": true
+      }
+     },
+     {
+      "id": "cluster-node-resources",
+      "title": "Use, requests and limits by node",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_node_resources",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 3
+      },
+      "pluginId": "kubernetes-resource-bars",
+      "dataKind": "metrics",
+      "config": {
+       "groupLabel": "node",
+       "maxGroups": 3,
+       "showLimits": true,
+       "showValues": true
+      }
+     },
+     {
+      "id": "cluster-node-readiness",
+      "title": "Node readiness",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_node_ready",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Not ready"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Ready"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 5,
+       "w": 5,
+       "h": 3
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 12,
+       "maxPoints": 90,
+       "labelField": "node",
+       "showTimeAxis": true
+      }
+     },
+     {
+      "id": "cluster-namespace-cpu",
+      "title": "CPU use by namespace",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_resources{signal=\"cpu-usage\"}",
+      "unit": "cores",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index"
+      },
+      "layout": {
+       "x": 0,
+       "y": 8,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Choose a namespace to open it.",
+      "drilldowns": [
+       {
+        "id": "open-namespace",
+        "title": "Open namespace",
+        "dashboardId": "example-paprika-kubernetes-namespace",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "cluster-namespace-memory",
+      "title": "Memory use by namespace",
+      "type": "bar",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_resources{signal=\"memory-usage\"}",
+      "unit": "B",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1
+      },
+      "layout": {
+       "x": 7,
+       "y": 8,
+       "w": 5,
+       "h": 5
+      },
+      "drilldowns": [
+       {
+        "id": "open-namespace",
+        "title": "Open namespace",
+        "dashboardId": "example-paprika-kubernetes-namespace",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "cluster-deployment-availability",
+      "title": "Deployment availability",
+      "type": "heatmap",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_availability",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "No replicas"
+        },
+        {
+         "value": 1,
+         "status": "warning",
+         "label": "Below desired"
+        },
+        {
+         "value": 100,
+         "status": "ok",
+         "label": "Available"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 13,
+       "w": 7,
+       "h": 4
+      },
+      "description": "Share of desired replicas available.",
+      "drilldowns": [
+       {
+        "id": "open-workload",
+        "title": "Open workload",
+        "dashboardId": "example-paprika-kubernetes-workload",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         },
+         {
+          "variable": "deployment",
+          "source": "label",
+          "value": "deployment"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "cluster-pod-restarts",
+      "title": "Pods that restarted",
+      "type": "table",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_top_pod_restarts",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 13,
+       "w": 5,
+       "h": 4
+      },
+      "description": "Current counters, not restarts within this range. Choose a pod to open its workload.",
+      "drilldowns": [
+       {
+        "id": "open-workload",
+        "title": "Open workload",
+        "dashboardId": "example-paprika-kubernetes-workload",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         },
+         {
+          "variable": "deployment",
+          "source": "label",
+          "value": "deployment"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-kubernetes-namespace",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "namespace-resource-trend",
+     "pluginId": "kubernetes-resource-trend",
+     "valid": true
+    },
+    {
+     "widget": "namespace-pod-resources",
+     "pluginId": "kubernetes-resource-bars",
+     "valid": true
+    },
+    {
+     "widget": "namespace-cpu-throttling",
+     "pluginId": "kubernetes-throttle-matrix",
+     "valid": true
+    },
+    {
+     "widget": "namespace-cpu-by-pod",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "namespace-pod-readiness",
+     "pluginId": "status-history",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-kubernetes-namespace",
+    "title": "Namespace · Sample",
+    "description": "Illustrative data for a synthetic three-node Kubernetes cluster. One namespace: use against requests, throttling and pods. Choose a pod to filter the charts, or a deployment to open it.",
+    "folder": "Repository examples/Kubernetes explorer",
+    "timeRange": "6h",
+    "refreshInterval": 0,
+    "variables": [
+     {
+      "name": "namespace",
+      "label": "Namespace",
+      "defaultValue": "payments",
+      "source": {
+       "type": "labelValues",
+       "providerId": "example-prometheus",
+       "label": "namespace",
+       "selector": "paprika_example_kubernetes_pod_ready",
+       "limit": 100
+      }
+     },
+     {
+      "name": "pod",
+      "label": "Pods",
+      "multi": true,
+      "allowAll": true,
+      "defaultValue": [],
+      "source": {
+       "type": "labelValues",
+       "providerId": "example-prometheus",
+       "label": "pod",
+       "selector": "paprika_example_kubernetes_pod_resources{namespace={{namespace}},signal=\"cpu-usage\"}",
+       "limit": 100
+      }
+     }
+    ],
+    "widgets": [
+     {
+      "id": "namespace-pods-running",
+      "title": "Pods running",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_summary{namespace={{namespace}},stat=\"pods-running\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "namespace-deployments-short",
+      "title": "Deployments below desired",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_summary{namespace={{namespace}},stat=\"deployments-short\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "All available"
+        },
+        {
+         "value": 1,
+         "status": "warning",
+         "label": "Below desired"
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "namespace-cpu",
+      "title": "CPU use",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_resources{namespace={{namespace}},signal=\"cpu-usage\"}",
+      "unit": "cores",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "namespace-memory",
+      "title": "Memory use",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_resources{namespace={{namespace}},signal=\"memory-usage\"}",
+      "unit": "B",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "namespace-resource-trend",
+      "title": "Use against requests",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_namespace_resources{namespace={{namespace}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 5,
+       "h": 5
+      },
+      "pluginId": "kubernetes-resource-trend",
+      "dataKind": "metrics",
+      "config": {
+       "showNetwork": true,
+       "showRequested": true,
+       "fill": true
+      }
+     },
+     {
+      "id": "namespace-pod-resources",
+      "title": "Use, requests and limits by pod",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_resources{namespace={{namespace}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 5,
+       "y": 2,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Choose a pod to filter the charts to it.",
+      "selectionBindings": [
+       {
+        "variable": "pod",
+        "source": "label",
+        "value": "pod"
+       }
+      ],
+      "pluginId": "kubernetes-resource-bars",
+      "dataKind": "metrics",
+      "config": {
+       "groupLabel": "pod",
+       "maxGroups": 6,
+       "showLimits": true,
+       "showValues": true
+      }
+     },
+     {
+      "id": "namespace-cpu-throttling",
+      "title": "CPU throttling by pod",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cpu_throttling{namespace={{namespace}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "w": 5,
+       "h": 5
+      },
+      "description": "Throttled CFS periods as a share of all periods. Choose a pod to filter the charts to it.",
+      "selectionBindings": [
+       {
+        "variable": "pod",
+        "source": "label",
+        "value": "pod"
+       }
+      ],
+      "pluginId": "kubernetes-throttle-matrix",
+      "dataKind": "metrics",
+      "config": {
+       "groupLabel": "pod",
+       "rows": 6,
+       "ceiling": 50
+      }
+     },
+     {
+      "id": "namespace-cpu-by-pod",
+      "title": "CPU use by pod",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_resources{namespace={{namespace}},signal=\"cpu-usage\",pod=~{{pod}}}",
+      "unit": "cores",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showLegend": true
+      },
+      "layout": {
+       "x": 5,
+       "y": 7,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Stacked, so the top edge is the namespace total.",
+      "drilldowns": [
+       {
+        "id": "open-workload",
+        "title": "Open workload",
+        "dashboardId": "example-paprika-kubernetes-workload",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         },
+         {
+          "variable": "deployment",
+          "source": "label",
+          "value": "deployment"
+         }
+        ]
+       }
+      ],
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "area",
+       "maxSeries": 8,
+       "maxPoints": 120,
+       "legendDisplay": "compact",
+       "legendPosition": "right"
+      }
+     },
+     {
+      "id": "namespace-memory-by-pod",
+      "title": "Memory use by pod",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_resources{namespace={{namespace}},signal=\"memory-usage\",pod=~{{pod}}}",
+      "unit": "B",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index"
+      },
+      "layout": {
+       "x": 0,
+       "y": 12,
+       "w": 12,
+       "h": 4
+      },
+      "drilldowns": [
+       {
+        "id": "open-workload",
+        "title": "Open workload",
+        "dashboardId": "example-paprika-kubernetes-workload",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         },
+         {
+          "variable": "deployment",
+          "source": "label",
+          "value": "deployment"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "namespace-deployments",
+      "title": "Deployments",
+      "type": "table",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_availability{namespace={{namespace}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 16,
+       "w": 5,
+       "h": 4
+      },
+      "description": "Available replicas as a share of desired. Choose a deployment to open it.",
+      "drilldowns": [
+       {
+        "id": "open-workload",
+        "title": "Open workload",
+        "dashboardId": "example-paprika-kubernetes-workload",
+        "carryTimeRange": true,
+        "bindings": [
+         {
+          "variable": "namespace",
+          "source": "label",
+          "value": "namespace"
+         },
+         {
+          "variable": "deployment",
+          "source": "label",
+          "value": "deployment"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "namespace-pod-readiness",
+      "title": "Pod readiness",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_ready{namespace={{namespace}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Not ready"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Ready"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 16,
+       "w": 7,
+       "h": 4
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 12,
+       "maxPoints": 90,
+       "labelField": "pod",
+       "showTimeAxis": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-kubernetes-workload",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "workload-pod-resources",
+     "pluginId": "kubernetes-resource-bars",
+     "valid": true
+    },
+    {
+     "widget": "workload-memory-limit-share",
+     "pluginId": "threshold-gauge",
+     "valid": true
+    },
+    {
+     "widget": "workload-cpu-by-pod",
+     "pluginId": "small-multiples",
+     "valid": true
+    },
+    {
+     "widget": "workload-pod-readiness",
+     "pluginId": "status-history",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-kubernetes-workload",
+    "title": "Workload · Sample",
+    "description": "Illustrative data for a synthetic three-node Kubernetes cluster. One deployment: replicas, pods, memory against the limit and restarts.",
+    "folder": "Repository examples/Kubernetes explorer",
+    "timeRange": "6h",
+    "refreshInterval": 0,
+    "variables": [
+     {
+      "name": "namespace",
+      "label": "Namespace",
+      "defaultValue": "payments",
+      "source": {
+       "type": "labelValues",
+       "providerId": "example-prometheus",
+       "label": "namespace",
+       "selector": "paprika_example_kubernetes_pod_ready",
+       "limit": 100
+      }
+     },
+     {
+      "name": "deployment",
+      "label": "Deployment",
+      "defaultValue": "fraud-worker",
+      "source": {
+       "type": "labelValues",
+       "providerId": "example-prometheus",
+       "label": "deployment",
+       "selector": "paprika_example_kubernetes_deployment_availability{namespace={{namespace}}}",
+       "limit": 100
+      }
+     }
+    ],
+    "widgets": [
+     {
+      "id": "workload-availability",
+      "title": "Availability",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_availability{namespace={{namespace}},deployment={{deployment}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "No replicas"
+        },
+        {
+         "value": 1,
+         "status": "warning",
+         "label": "Below desired"
+        },
+        {
+         "value": 100,
+         "status": "ok",
+         "label": "Available"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "workload-replicas",
+      "title": "Replicas available",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_replicas{namespace={{namespace}},deployment={{deployment}},state=\"available\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": false
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "workload-cpu",
+      "title": "CPU use",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_resources{namespace={{namespace}},deployment={{deployment}},signal=\"cpu-usage\"}",
+      "unit": "cores",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "workload-memory",
+      "title": "Memory use",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_resources{namespace={{namespace}},deployment={{deployment}},signal=\"memory-usage\"}",
+      "unit": "B",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "workload-pod-resources",
+      "title": "Use, requests and limits by pod",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_resources{namespace={{namespace}},deployment={{deployment}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 3
+      },
+      "pluginId": "kubernetes-resource-bars",
+      "dataKind": "metrics",
+      "config": {
+       "groupLabel": "pod",
+       "maxGroups": 3,
+       "showLimits": true,
+       "showValues": true
+      }
+     },
+     {
+      "id": "workload-memory-limit-share",
+      "title": "Memory use against the limit",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_memory_limit_share{namespace={{namespace}},deployment={{deployment}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Headroom"
+        },
+        {
+         "value": 80,
+         "status": "warning",
+         "label": "Near the limit"
+        },
+        {
+         "value": 95,
+         "status": "critical",
+         "label": "At the limit"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 3
+      },
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "config": {
+       "display": "segmented",
+       "seriesMode": "all",
+       "columns": 1,
+       "maxSeries": 4,
+       "segments": 32,
+       "showThresholds": true,
+       "showStatus": true
+      }
+     },
+     {
+      "id": "workload-cpu-by-pod",
+      "title": "CPU use by pod",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_resources{namespace={{namespace}},deployment={{deployment}},signal=\"cpu-usage\"}",
+      "unit": "cores",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 0,
+       "y": 5,
+       "w": 6,
+       "h": 4
+      },
+      "pluginId": "small-multiples",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 3,
+       "columns": 3,
+       "maxPoints": 120
+      }
+     },
+     {
+      "id": "workload-memory-by-pod",
+      "title": "Memory use by pod",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_resources{namespace={{namespace}},deployment={{deployment}},signal=\"memory-usage\"}",
+      "unit": "B",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index"
+      },
+      "layout": {
+       "x": 6,
+       "y": 5,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "workload-replica-history",
+      "title": "Replicas",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_deployment_replicas{namespace={{namespace}},deployment={{deployment}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index"
+      },
+      "layout": {
+       "x": 0,
+       "y": 9,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "workload-pod-readiness",
+      "title": "Pod readiness",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_ready{namespace={{namespace}},deployment={{deployment}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Not ready"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Ready"
+        }
+       ]
+      },
+      "layout": {
+       "x": 4,
+       "y": 9,
+       "w": 4,
+       "h": 4
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 6,
+       "maxPoints": 90,
+       "labelField": "pod",
+       "showTimeAxis": true
+      }
+     },
+     {
+      "id": "workload-restarts",
+      "title": "Container restarts",
+      "type": "table",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_pod_restarts{namespace={{namespace}},deployment={{deployment}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 8,
+       "y": 9,
+       "w": 4,
+       "h": 4
+      },
+      "description": "Current counters, not restarts within this range."
+     }
+    ]
+   }
+  },
+  {
    "name": "gallery/local-gallery-service-pulse",
    "valid": true,
    "plugins": [

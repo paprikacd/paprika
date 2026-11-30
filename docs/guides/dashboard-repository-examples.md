@@ -2,8 +2,15 @@
 
 Open **Insights → Examples** to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
-Overview, SLO and Reliability dashboards, a Shorted widget collection and a
-Paprika signal-interaction example: 16 entries and 153 sample widgets in total.
+Overview, SLO and Reliability dashboards, a Shorted widget collection, a
+Paprika signal-interaction example and a Kubernetes explorer: 17 entries, 19
+sample dashboards and 186 sample widgets in total.
+
+The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
+cluster, one namespace and one workload. Choose a namespace or a deployment on
+a chart to open it, and choose a pod on the namespace dashboard to filter its
+charts. It has no live bundle; [Kubernetes widgets](../design/insights/kubernetes-widgets.md)
+has the PromQL for a real cluster.
 
 The gallery records source paths, revisions, query mappings and adaptation
 limits. The [coverage inventory](../design/insights/repository-examples/implementation-notes.md)

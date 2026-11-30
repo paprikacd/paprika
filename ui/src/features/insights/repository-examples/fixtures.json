@@ -8499,5 +8499,4896 @@
         "offsetSeconds": 20
       }
     ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-cluster-summary",
+    "metric": "paprika_example_kubernetes_cluster_summary",
+    "series": [
+      {
+        "name": "Nodes not ready",
+        "labels": {
+          "stat": "nodes-not-ready"
+        },
+        "base": 0
+      },
+      {
+        "name": "Pods running",
+        "labels": {
+          "stat": "pods-running"
+        },
+        "base": 19
+      },
+      {
+        "name": "Pods waiting for a node",
+        "labels": {
+          "stat": "pods-pending"
+        },
+        "base": 1
+      },
+      {
+        "name": "CPU reserved",
+        "labels": {
+          "stat": "cpu-reserved"
+        },
+        "base": 95.5556
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-node-resources",
+    "metric": "paprika_example_kubernetes_node_resources",
+    "series": [
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 2.14,
+        "variation": 0.214,
+        "ripple": 0.1498
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 2.95
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 5.5
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 3596615680,
+        "variation": 71932314,
+        "trend": 107898470,
+        "ripple": 21579694
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 4294967296
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 8053063680
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 1.854,
+        "variation": 0.1854,
+        "ripple": 0.1298
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 2.95
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 6.5
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 3378092442,
+        "variation": 67561849,
+        "trend": 101342773,
+        "ripple": 20268555
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 4294967296
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 2.0052,
+        "variation": 0.2005,
+        "ripple": 0.1404
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 2.7
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 5.5
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 3382496461,
+        "variation": 67649929,
+        "trend": 101474894,
+        "ripple": 20294979
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 4026531840
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 7516192768
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-node-ready",
+    "metric": "paprika_example_kubernetes_node_ready",
+    "series": [
+      {
+        "name": "node-a",
+        "labels": {
+          "node": "node-a"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "node": "node-c"
+        },
+        "base": 1.45,
+        "variation": 0.6
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-namespace-resources",
+    "metric": "paprika_example_kubernetes_namespace_resources",
+    "series": [
+      {
+        "name": "checkout",
+        "labels": {
+          "namespace": "checkout",
+          "signal": "cpu-usage"
+        },
+        "base": 1.3604,
+        "variation": 0.136,
+        "ripple": 0.0952
+      },
+      {
+        "name": "checkout",
+        "labels": {
+          "namespace": "checkout",
+          "signal": "cpu-request"
+        },
+        "base": 2.0
+      },
+      {
+        "name": "checkout",
+        "labels": {
+          "namespace": "checkout",
+          "signal": "memory-usage"
+        },
+        "base": 1738643866,
+        "variation": 34772877,
+        "trend": 52159316,
+        "ripple": 10431863
+      },
+      {
+        "name": "checkout",
+        "labels": {
+          "namespace": "checkout",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "checkout",
+        "labels": {
+          "namespace": "checkout",
+          "signal": "network-rx"
+        },
+        "base": 920000,
+        "variation": 110400,
+        "ripple": 92000
+      },
+      {
+        "name": "checkout",
+        "labels": {
+          "namespace": "checkout",
+          "signal": "network-tx"
+        },
+        "base": 480000,
+        "variation": 57600,
+        "ripple": 48000
+      },
+      {
+        "name": "payments",
+        "labels": {
+          "namespace": "payments",
+          "signal": "cpu-usage"
+        },
+        "base": 2.411,
+        "variation": 0.2411,
+        "ripple": 0.1688
+      },
+      {
+        "name": "payments",
+        "labels": {
+          "namespace": "payments",
+          "signal": "cpu-request"
+        },
+        "base": 3.0
+      },
+      {
+        "name": "payments",
+        "labels": {
+          "namespace": "payments",
+          "signal": "memory-usage"
+        },
+        "base": 4033662157,
+        "variation": 80673243,
+        "trend": 121009865,
+        "ripple": 24201973
+      },
+      {
+        "name": "payments",
+        "labels": {
+          "namespace": "payments",
+          "signal": "memory-request"
+        },
+        "base": 4294967296
+      },
+      {
+        "name": "payments",
+        "labels": {
+          "namespace": "payments",
+          "signal": "network-rx"
+        },
+        "base": 920000,
+        "variation": 110400,
+        "ripple": 92000
+      },
+      {
+        "name": "payments",
+        "labels": {
+          "namespace": "payments",
+          "signal": "network-tx"
+        },
+        "base": 480000,
+        "variation": 57600,
+        "ripple": 48000
+      },
+      {
+        "name": "catalog",
+        "labels": {
+          "namespace": "catalog",
+          "signal": "cpu-usage"
+        },
+        "base": 1.501,
+        "variation": 0.1501,
+        "ripple": 0.1051
+      },
+      {
+        "name": "catalog",
+        "labels": {
+          "namespace": "catalog",
+          "signal": "cpu-request"
+        },
+        "base": 2.5
+      },
+      {
+        "name": "catalog",
+        "labels": {
+          "namespace": "catalog",
+          "signal": "memory-usage"
+        },
+        "base": 3514407322,
+        "variation": 70288146,
+        "trend": 105432220,
+        "ripple": 21086444
+      },
+      {
+        "name": "catalog",
+        "labels": {
+          "namespace": "catalog",
+          "signal": "memory-request"
+        },
+        "base": 4831838208
+      },
+      {
+        "name": "catalog",
+        "labels": {
+          "namespace": "catalog",
+          "signal": "network-rx"
+        },
+        "base": 736000,
+        "variation": 110400,
+        "ripple": 92000
+      },
+      {
+        "name": "catalog",
+        "labels": {
+          "namespace": "catalog",
+          "signal": "network-tx"
+        },
+        "base": 384000,
+        "variation": 57600,
+        "ripple": 48000
+      },
+      {
+        "name": "platform",
+        "labels": {
+          "namespace": "platform",
+          "signal": "cpu-usage"
+        },
+        "base": 0.7268,
+        "variation": 0.0727,
+        "ripple": 0.0509
+      },
+      {
+        "name": "platform",
+        "labels": {
+          "namespace": "platform",
+          "signal": "cpu-request"
+        },
+        "base": 1.1
+      },
+      {
+        "name": "platform",
+        "labels": {
+          "namespace": "platform",
+          "signal": "memory-usage"
+        },
+        "base": 1070491238,
+        "variation": 21409825,
+        "trend": 32114737,
+        "ripple": 6422947
+      },
+      {
+        "name": "platform",
+        "labels": {
+          "namespace": "platform",
+          "signal": "memory-request"
+        },
+        "base": 1342177280
+      },
+      {
+        "name": "platform",
+        "labels": {
+          "namespace": "platform",
+          "signal": "network-rx"
+        },
+        "base": 920000,
+        "variation": 110400,
+        "ripple": 92000
+      },
+      {
+        "name": "platform",
+        "labels": {
+          "namespace": "platform",
+          "signal": "network-tx"
+        },
+        "base": 480000,
+        "variation": 57600,
+        "ripple": 48000
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-namespace-summary",
+    "metric": "paprika_example_kubernetes_namespace_summary",
+    "series": [
+      {
+        "name": "Pods running",
+        "labels": {
+          "namespace": "checkout",
+          "stat": "pods-running"
+        },
+        "base": 5
+      },
+      {
+        "name": "Deployments below desired",
+        "labels": {
+          "namespace": "checkout",
+          "stat": "deployments-short"
+        },
+        "base": 0
+      },
+      {
+        "name": "Pods running",
+        "labels": {
+          "namespace": "payments",
+          "stat": "pods-running"
+        },
+        "base": 5
+      },
+      {
+        "name": "Deployments below desired",
+        "labels": {
+          "namespace": "payments",
+          "stat": "deployments-short"
+        },
+        "base": 0
+      },
+      {
+        "name": "Pods running",
+        "labels": {
+          "namespace": "catalog",
+          "stat": "pods-running"
+        },
+        "base": 4
+      },
+      {
+        "name": "Deployments below desired",
+        "labels": {
+          "namespace": "catalog",
+          "stat": "deployments-short"
+        },
+        "base": 1
+      },
+      {
+        "name": "Pods running",
+        "labels": {
+          "namespace": "platform",
+          "stat": "pods-running"
+        },
+        "base": 5
+      },
+      {
+        "name": "Deployments below desired",
+        "labels": {
+          "namespace": "platform",
+          "stat": "deployments-short"
+        },
+        "base": 0
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-pod-resources",
+    "metric": "paprika_example_kubernetes_pod_resources",
+    "series": [
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 0.38,
+        "variation": 0.038,
+        "ripple": 0.0266
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 450887680,
+        "variation": 9017754,
+        "trend": 13526630,
+        "ripple": 2705326
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.342,
+        "variation": 0.0342,
+        "ripple": 0.0239
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 432852173,
+        "variation": 8657043,
+        "trend": 12985565,
+        "ripple": 2597113
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 0.4104,
+        "variation": 0.041,
+        "ripple": 0.0287
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 464414310,
+        "variation": 9288286,
+        "trend": 13932429,
+        "ripple": 2786486
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 0.12,
+        "variation": 0.012,
+        "ripple": 0.0084
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 199229440,
+        "variation": 3984589,
+        "trend": 5976883,
+        "ripple": 1195377
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.108,
+        "variation": 0.0108,
+        "ripple": 0.0076
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 191260262,
+        "variation": 3825205,
+        "trend": 5737808,
+        "ripple": 1147562
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 0.41,
+        "variation": 0.041,
+        "ripple": 0.0287
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 639631360,
+        "variation": 12792627,
+        "trend": 19188941,
+        "ripple": 3837788
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.369,
+        "variation": 0.0369,
+        "ripple": 0.0258
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 614046106,
+        "variation": 12280922,
+        "trend": 18421383,
+        "ripple": 3684277
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 0.72,
+        "variation": 0.072,
+        "ripple": 0.0504
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 2
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 1814036480,
+        "variation": 36280730,
+        "trend": 54421094,
+        "ripple": 10884219
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 4294967296
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 0.48,
+        "variation": 0.048,
+        "ripple": 0.0336
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 492830720,
+        "variation": 9856614,
+        "trend": 14784922,
+        "ripple": 2956984
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 0.432,
+        "variation": 0.0432,
+        "ripple": 0.0302
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 473117491,
+        "variation": 9462350,
+        "trend": 14193525,
+        "ripple": 2838705
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.15,
+        "variation": 0.015,
+        "ripple": 0.0105
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 220200960,
+        "variation": 4404019,
+        "trend": 6606029,
+        "ripple": 1321206
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 0.135,
+        "variation": 0.0135,
+        "ripple": 0.0095
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 211392922,
+        "variation": 4227858,
+        "trend": 6341788,
+        "ripple": 1268358
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 0.64,
+        "variation": 0.064,
+        "ripple": 0.0448
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 2
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 1572864000,
+        "variation": 31457280,
+        "trend": 47185920,
+        "ripple": 9437184
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 4294967296
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.576,
+        "variation": 0.0576,
+        "ripple": 0.0403
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 2
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 1509949440,
+        "variation": 30198989,
+        "trend": 45298483,
+        "ripple": 9059697
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 4294967296
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.21,
+        "variation": 0.021,
+        "ripple": 0.0147
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 178257920,
+        "variation": 3565158,
+        "trend": 5347738,
+        "ripple": 1069548
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 0.189,
+        "variation": 0.0189,
+        "ripple": 0.0132
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 171127603,
+        "variation": 3422552,
+        "trend": 5133828,
+        "ripple": 1026766
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "cpu-usage"
+        },
+        "base": 0.11,
+        "variation": 0.011,
+        "ripple": 0.0077
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "memory-usage"
+        },
+        "base": 241172480,
+        "variation": 4823450,
+        "trend": 7235174,
+        "ripple": 1447035
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "cpu-usage"
+        },
+        "base": 0.099,
+        "variation": 0.0099,
+        "ripple": 0.0069
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "memory-usage"
+        },
+        "base": 231525581,
+        "variation": 4630512,
+        "trend": 6945767,
+        "ripple": 1389153
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "cpu-usage"
+        },
+        "base": 0.1188,
+        "variation": 0.0119,
+        "ripple": 0.0083
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "memory-usage"
+        },
+        "base": 248407654,
+        "variation": 4968153,
+        "trend": 7452230,
+        "ripple": 1490446
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-placement",
+    "metric": "paprika_example_kubernetes_placement",
+    "series": [
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "cluster",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "search-n8k2v",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-n8k2v",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-n8k2v",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-n8k2v",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "scope": "cluster",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "checkout",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "scope": "checkout",
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "payments",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "payments",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "payments",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "payments",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "payments",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "payments",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "payments",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "payments",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "payments",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "scope": "payments",
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "catalog",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "search-n8k2v",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-n8k2v",
+          "signal": "cpu-request"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-n8k2v",
+        "labels": {
+          "scope": "catalog",
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-n8k2v",
+          "signal": "memory-request"
+        },
+        "base": 2147483648
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "platform",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "platform",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-a",
+        "labels": {
+          "scope": "platform",
+          "node": "node-a",
+          "zone": "zone-a",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "platform",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "platform",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-b",
+        "labels": {
+          "scope": "platform",
+          "node": "node-b",
+          "zone": "zone-b",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "platform",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "cpu-allocatable"
+        },
+        "base": 3
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "platform",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "memory-allocatable"
+        },
+        "base": 8589934592
+      },
+      {
+        "name": "node-c",
+        "labels": {
+          "scope": "platform",
+          "node": "node-c",
+          "zone": "zone-c",
+          "signal": "node-ready"
+        },
+        "base": 1
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "cpu-request"
+        },
+        "base": 0.2
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "scope": "platform",
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-cpu-throttling",
+    "metric": "paprika_example_kubernetes_cpu_throttling",
+    "series": [
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a",
+          "signal": "throttled"
+        },
+        "base": 210.0,
+        "variation": 52.5,
+        "ripple": 42.0
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 210.0,
+        "variation": 52.5,
+        "ripple": 42.0
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c",
+          "signal": "throttled"
+        },
+        "base": 360.0,
+        "variation": 90.0,
+        "ripple": 72.0
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a",
+          "signal": "throttled"
+        },
+        "base": 1740,
+        "variation": 435.0,
+        "ripple": 348.0
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c",
+          "signal": "throttled"
+        },
+        "base": 1740,
+        "variation": 435.0,
+        "ripple": 348.0
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a",
+          "signal": "throttled"
+        },
+        "base": 120.0,
+        "variation": 30.0,
+        "ripple": 24.0
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 120.0,
+        "variation": 30.0,
+        "ripple": 24.0
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "periods"
+        },
+        "base": 3000
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c",
+          "signal": "throttled"
+        },
+        "base": 12.0,
+        "variation": 3.0,
+        "ripple": 2.4
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-pod-ready",
+    "metric": "paprika_example_kubernetes_pod_ready",
+    "series": [
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c"
+        },
+        "base": 1
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a"
+        },
+        "base": 1
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a"
+        },
+        "base": 1
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c"
+        },
+        "base": 1
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a"
+        },
+        "base": 1.45,
+        "variation": 0.6
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c"
+        },
+        "base": 1
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "search-n8k2v",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-n8k2v"
+        },
+        "base": 0
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c"
+        },
+        "base": 1
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a"
+        },
+        "base": 1
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c"
+        },
+        "base": 1
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-pod-restarts",
+    "metric": "paprika_example_kubernetes_pod_restarts",
+    "series": [
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a"
+        },
+        "base": 0
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b"
+        },
+        "base": 0
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c"
+        },
+        "base": 0
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a"
+        },
+        "base": 0
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b"
+        },
+        "base": 0
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a"
+        },
+        "base": 0
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b"
+        },
+        "base": 2
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c"
+        },
+        "base": 0
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a"
+        },
+        "base": 14
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c"
+        },
+        "base": 0
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b"
+        },
+        "base": 0
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c"
+        },
+        "base": 0
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a"
+        },
+        "base": 0
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b"
+        },
+        "base": 0
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b"
+        },
+        "base": 1
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c"
+        },
+        "base": 0
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a"
+        },
+        "base": 0
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b"
+        },
+        "base": 0
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c"
+        },
+        "base": 0
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-top-pod-restarts",
+    "metric": "paprika_example_kubernetes_top_pod_restarts",
+    "series": [
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a"
+        },
+        "base": 14
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b"
+        },
+        "base": 2
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b"
+        },
+        "base": 1
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-pod-memory-limit-share",
+    "metric": "paprika_example_kubernetes_pod_memory_limit_share",
+    "series": [
+      {
+        "name": "checkout-api-4xk2p",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-4xk2p",
+          "node": "node-a"
+        },
+        "base": 41.9922,
+        "variation": 0.8398,
+        "ripple": 0.252
+      },
+      {
+        "name": "checkout-api-7hq9d",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-7hq9d",
+          "node": "node-b"
+        },
+        "base": 40.3125,
+        "variation": 0.8063,
+        "ripple": 0.2419
+      },
+      {
+        "name": "checkout-api-m2v8c",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "pod": "checkout-api-m2v8c",
+          "node": "node-c"
+        },
+        "base": 43.252,
+        "variation": 0.865,
+        "ripple": 0.2595
+      },
+      {
+        "name": "cart-z6t4w",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-z6t4w",
+          "node": "node-a"
+        },
+        "base": 37.1094,
+        "variation": 0.7422,
+        "ripple": 0.2227
+      },
+      {
+        "name": "cart-b9n3r",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "pod": "cart-b9n3r",
+          "node": "node-b"
+        },
+        "base": 35.625,
+        "variation": 0.7125,
+        "ripple": 0.2137
+      },
+      {
+        "name": "payments-api-q5j7s",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-q5j7s",
+          "node": "node-a"
+        },
+        "base": 59.5703,
+        "variation": 1.1914,
+        "ripple": 0.3574
+      },
+      {
+        "name": "payments-api-k8f2x",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "pod": "payments-api-k8f2x",
+          "node": "node-b"
+        },
+        "base": 57.1875,
+        "variation": 1.1438,
+        "ripple": 0.3431
+      },
+      {
+        "name": "ledger-d3w6m",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "pod": "ledger-d3w6m",
+          "node": "node-c"
+        },
+        "base": 42.2363,
+        "variation": 0.8447,
+        "ripple": 0.2534
+      },
+      {
+        "name": "fraud-worker-p7c4h",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-p7c4h",
+          "node": "node-a"
+        },
+        "base": 91.7969,
+        "variation": 1.8359,
+        "ripple": 0.5508
+      },
+      {
+        "name": "fraud-worker-v2g9k",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "pod": "fraud-worker-v2g9k",
+          "node": "node-c"
+        },
+        "base": 88.125,
+        "variation": 1.7625,
+        "ripple": 0.5287
+      },
+      {
+        "name": "catalog-api-t6r5n",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-t6r5n",
+          "node": "node-b"
+        },
+        "base": 41.0156,
+        "variation": 0.8203,
+        "ripple": 0.2461
+      },
+      {
+        "name": "catalog-api-x4m8b",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "pod": "catalog-api-x4m8b",
+          "node": "node-c"
+        },
+        "base": 39.375,
+        "variation": 0.7875,
+        "ripple": 0.2362
+      },
+      {
+        "name": "search-h9s3q",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-h9s3q",
+          "node": "node-a"
+        },
+        "base": 36.6211,
+        "variation": 0.7324,
+        "ripple": 0.2197
+      },
+      {
+        "name": "search-c5z7j",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "pod": "search-c5z7j",
+          "node": "node-b"
+        },
+        "base": 35.1562,
+        "variation": 0.7031,
+        "ripple": 0.2109
+      },
+      {
+        "name": "ingress-w3p6t",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-w3p6t",
+          "node": "node-b"
+        },
+        "base": 33.2031,
+        "variation": 0.6641,
+        "ripple": 0.1992
+      },
+      {
+        "name": "ingress-g7d4f",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "pod": "ingress-g7d4f",
+          "node": "node-c"
+        },
+        "base": 31.875,
+        "variation": 0.6375,
+        "ripple": 0.1912
+      },
+      {
+        "name": "otel-collector-j2b9x",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-j2b9x",
+          "node": "node-a"
+        },
+        "base": 44.9219,
+        "variation": 0.8984,
+        "ripple": 0.2695
+      },
+      {
+        "name": "otel-collector-r5h8c",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-r5h8c",
+          "node": "node-b"
+        },
+        "base": 43.125,
+        "variation": 0.8625,
+        "ripple": 0.2587
+      },
+      {
+        "name": "otel-collector-s4q6z",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "pod": "otel-collector-s4q6z",
+          "node": "node-c"
+        },
+        "base": 46.2695,
+        "variation": 0.9254,
+        "ripple": 0.2776
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-deployment-availability",
+    "metric": "paprika_example_kubernetes_deployment_availability",
+    "series": [
+      {
+        "name": "checkout-api",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "cart",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "payments-api",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "ledger",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "fraud-worker",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "catalog-api",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "search",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search"
+        },
+        "base": 66.6667
+      },
+      {
+        "name": "ingress",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress"
+        },
+        "base": 100.0
+      },
+      {
+        "name": "otel-collector",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector"
+        },
+        "base": 100.0
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-deployment-replicas",
+    "metric": "paprika_example_kubernetes_deployment_replicas",
+    "series": [
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "state": "desired"
+        },
+        "base": 3
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "state": "available"
+        },
+        "base": 3
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "state": "desired"
+        },
+        "base": 2
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "state": "available"
+        },
+        "base": 2
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "state": "desired"
+        },
+        "base": 2
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "state": "available"
+        },
+        "base": 2
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "state": "desired"
+        },
+        "base": 1
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "state": "available"
+        },
+        "base": 1
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "state": "desired"
+        },
+        "base": 2
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "state": "available"
+        },
+        "base": 2
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "state": "desired"
+        },
+        "base": 2
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "state": "available"
+        },
+        "base": 2
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "state": "desired"
+        },
+        "base": 3
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "state": "available"
+        },
+        "base": 2
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "state": "desired"
+        },
+        "base": 2
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "state": "available"
+        },
+        "base": 2
+      },
+      {
+        "name": "Desired",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "state": "desired"
+        },
+        "base": 3
+      },
+      {
+        "name": "Available",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "state": "available"
+        },
+        "base": 3
+      }
+    ]
+  },
+  {
+    "id": "paprika-kubernetes-explorer-deployment-resources",
+    "metric": "paprika_example_kubernetes_deployment_resources",
+    "series": [
+      {
+        "name": "checkout-api",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "signal": "cpu-usage"
+        },
+        "base": 1.1324,
+        "variation": 0.1132,
+        "ripple": 0.0793
+      },
+      {
+        "name": "checkout-api",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "checkout-api",
+          "signal": "memory-usage"
+        },
+        "base": 1348154163,
+        "variation": 26963083,
+        "trend": 40444625,
+        "ripple": 8088925
+      },
+      {
+        "name": "cart",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "signal": "cpu-usage"
+        },
+        "base": 0.228,
+        "variation": 0.0228,
+        "ripple": 0.016
+      },
+      {
+        "name": "cart",
+        "labels": {
+          "namespace": "checkout",
+          "deployment": "cart",
+          "signal": "memory-usage"
+        },
+        "base": 390489702,
+        "variation": 7809794,
+        "trend": 11714691,
+        "ripple": 2342938
+      },
+      {
+        "name": "payments-api",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "signal": "cpu-usage"
+        },
+        "base": 0.779,
+        "variation": 0.0779,
+        "ripple": 0.0545
+      },
+      {
+        "name": "payments-api",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "payments-api",
+          "signal": "memory-usage"
+        },
+        "base": 1253677466,
+        "variation": 25073549,
+        "trend": 37610324,
+        "ripple": 7522065
+      },
+      {
+        "name": "ledger",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "signal": "cpu-usage"
+        },
+        "base": 0.72,
+        "variation": 0.072,
+        "ripple": 0.0504
+      },
+      {
+        "name": "ledger",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "ledger",
+          "signal": "memory-usage"
+        },
+        "base": 1814036480,
+        "variation": 36280730,
+        "trend": 54421094,
+        "ripple": 10884219
+      },
+      {
+        "name": "fraud-worker",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "signal": "cpu-usage"
+        },
+        "base": 0.912,
+        "variation": 0.0912,
+        "ripple": 0.0638
+      },
+      {
+        "name": "fraud-worker",
+        "labels": {
+          "namespace": "payments",
+          "deployment": "fraud-worker",
+          "signal": "memory-usage"
+        },
+        "base": 965948211,
+        "variation": 19318964,
+        "trend": 28978446,
+        "ripple": 5795689
+      },
+      {
+        "name": "catalog-api",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "signal": "cpu-usage"
+        },
+        "base": 0.285,
+        "variation": 0.0285,
+        "ripple": 0.02
+      },
+      {
+        "name": "catalog-api",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "catalog-api",
+          "signal": "memory-usage"
+        },
+        "base": 431593882,
+        "variation": 8631878,
+        "trend": 12947816,
+        "ripple": 2589563
+      },
+      {
+        "name": "search",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "signal": "cpu-usage"
+        },
+        "base": 1.216,
+        "variation": 0.1216,
+        "ripple": 0.0851
+      },
+      {
+        "name": "search",
+        "labels": {
+          "namespace": "catalog",
+          "deployment": "search",
+          "signal": "memory-usage"
+        },
+        "base": 3082813440,
+        "variation": 61656269,
+        "trend": 92484403,
+        "ripple": 18496881
+      },
+      {
+        "name": "ingress",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "signal": "cpu-usage"
+        },
+        "base": 0.399,
+        "variation": 0.0399,
+        "ripple": 0.0279
+      },
+      {
+        "name": "ingress",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "ingress",
+          "signal": "memory-usage"
+        },
+        "base": 349385523,
+        "variation": 6987710,
+        "trend": 10481566,
+        "ripple": 2096313
+      },
+      {
+        "name": "otel-collector",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "signal": "cpu-usage"
+        },
+        "base": 0.3278,
+        "variation": 0.0328,
+        "ripple": 0.0229
+      },
+      {
+        "name": "otel-collector",
+        "labels": {
+          "namespace": "platform",
+          "deployment": "otel-collector",
+          "signal": "memory-usage"
+        },
+        "base": 721105715,
+        "variation": 14422114,
+        "trend": 21633171,
+        "ripple": 4326634
+      }
+    ]
   }
 ]

@@ -695,13 +695,57 @@ async function run() {
     console.log(`PASS chart gallery: the catalogue and ${showcaseRoutes.length} showcase routes render in Chromium`);
   } finally { await gallery.context.close(); }
 
+  // The demo console behind the landing's dashboards chapter: the chapter switches its frame, and the console opens
+  // every listed dashboard on its sample data without a failed request.
+  const demoDashboards = [...new Set([...(await readFile(resolve(root, 'index.html'), 'utf8')).matchAll(/data-demo-dashboard="([^"]+)"/g)].map((match) => match[1]))];
+  assert(demoDashboards.length >= 20, 'Landing must list every demo dashboard');
+  const chapter = await newPage({ viewport: { width: 1440, height: 1000 } });
+  try {
+    await chapter.page.goto(url(''), { waitUntil: 'load' });
+    const tab = chapter.page.locator('#dashboards .chart-showcase-tabs a').nth(1);
+    const chosen = await tab.getAttribute('data-demo-dashboard');
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    await chapter.page.waitForFunction((id) => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('dashboard') === id, chosen);
+    assert.equal(await tab.getAttribute('aria-current'), 'true', 'The chosen demo tab is current');
+    assert.equal(await chapter.page.locator('[data-demo-caption]').innerText(), await tab.getAttribute('data-demo-description'), 'The demo caption follows the chosen dashboard');
+    assert.equal(new URL(await chapter.page.locator('[data-demo-open]').getAttribute('href'), chapter.page.url()).searchParams.get('dashboard'), chosen, 'The full-screen link follows the chosen dashboard');
+    assertions += 1;
+  } finally { await chapter.context.close(); }
+  const demo = await newPage({ viewport: { width: 1440, height: 1000 } });
+  // The console's API paths are outside this site. The demo page answers them itself, so no request may leave it.
+  demo.page.on('request', (req) => {
+    const parsed = new URL(req.url());
+    if (parsed.origin === origin && !parsed.pathname.startsWith(BASE)) errors.push(`demo request left the site: ${req.method()} ${parsed.pathname}`);
+  });
+  try {
+    for (const id of demoDashboards) {
+      await demo.page.goto(url(`demo/dashboard/insights/?example=1&dashboard=${id}`), { waitUntil: 'load' });
+      await demo.page.locator('[data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
+      assert.equal(new URL(demo.page.url()).searchParams.get('dashboard'), id, `demo ${id}: dashboard selected`);
+      assert.match(await demo.page.locator('h1').first().innerText(), /\S/, `demo ${id}: a titled dashboard`);
+      assertions += 1;
+    }
+    await demo.page.screenshot({ path: resolve(artifacts, 'demo-console.png'), fullPage: false, animations: 'disabled' });
+    // The Examples gallery reviews an import in the browser. With no server there is no dry run to fail.
+    await demo.page.getByRole('button', { name: /^Examples \d+$/ }).click();
+    const examples = demo.page.getByRole('region', { name: 'Repository examples' });
+    await examples.getByRole('textbox', { name: 'Find an example' }).fill('Kubernetes explorer');
+    await examples.getByRole('button').filter({ has: demo.page.getByText('Kubernetes explorer', { exact: true }) }).click();
+    await examples.getByText('3 dashboards', { exact: true }).waitFor();
+    await examples.getByText('Identical saved version').first().waitFor();
+    assert.doesNotMatch(await examples.innerText(), /Could not check/, 'The demo import review must not wait on a server');
+    assertions += 1;
+    console.log(`PASS demo console: ${demoDashboards.length} dashboards open on sample data in Chromium, and the examples gallery reviews an import without a server`);
+  } finally { await demo.context.close(); }
+
   assert.deepEqual(errors, [], 'Unexpected browser or local resource errors');
   console.log(`Passed public-site browser smoke check (${assertions} page checks). Screenshots: ${artifacts}`);
 }
 
 try {
   await Promise.race([run(), new Promise((_, reject) => {
-    deadline = setTimeout(() => reject(new Error('Public-site browser smoke exceeded 180 seconds')), 180000);
+    deadline = setTimeout(() => reject(new Error('Public-site browser smoke exceeded 300 seconds')), 300000);
   })]);
 } catch (error) {
   console.error(error.stack || error);

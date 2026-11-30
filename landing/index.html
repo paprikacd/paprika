@@ -35,9 +35,11 @@
   <script src="./google-analytics.js" defer></script>
   <link rel="stylesheet" href="./chart-showcase.css?v=dashboard-notes-1" />
   <link rel="stylesheet" href="./content.css?v=dashboard-notes-1" />
+  <link rel="stylesheet" href="./dashboard-demo.css?v=live-demo-2" />
   <script src="./gamma-ui.js?v=gamma-story-1" defer></script>
   <script src="./story.js?v=diagram-loading-2" defer></script>
   <script src="./chart-showcase.js?v=public-charts-1" defer></script>
+  <script src="./dashboard-demo.js?v=live-demo-1" defer></script>
   <style>a:focus-visible,button:focus-visible,.skip-link:focus-visible{outline:3px solid #94bce3;outline-offset:4px}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}</style>
 </head>
 <body>
@@ -48,6 +50,7 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#deployment">Product</a>
         <a href="./docs/">Docs</a>
+        <a href="#dashboards">Dashboards</a>
         <a href="#charts">Charts</a>
         <a href="./blog/">Blog</a>
         <a href="#get-started">Get started</a>
@@ -56,6 +59,7 @@
           <div class="mobile-menu-links">
             <a href="#deployment">Product</a>
             <a href="./docs/">Documentation</a>
+            <a href="#dashboards">Dashboards</a>
             <a href="#charts">Charts</a>
             <a href="./blog/">Engineering blog</a>
             <a href="#get-started">Get started</a>
@@ -223,6 +227,86 @@
       </div>
     </section>
 
+    <section id="dashboards" class="chart-showcase dashboard-demo on-dark" aria-labelledby="dashboards-title">
+      <div class="shell">
+        <div class="story-heading chart-showcase-heading">
+          <div data-enter><p class="eyeline">Paprika Insights · live demo</p><h2 id="dashboards-title">The console itself,<br />on sample data.</h2></div>
+          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. Twenty example dashboards run in your browser on labelled sample data. Change the time range, filter by a variable, follow a drilldown from a cluster to a namespace to a workload, switch to Compact view or open the editor. No provider is connected, and your edits stay in this browser.</p>
+        </div>
+        <div class="chart-showcase-facts" aria-label="Live demo coverage" data-enter>
+          <span><strong data-demo-count>20</strong> example dashboards</span>
+          <span><strong>3</strong> sample data sources</span>
+          <span><strong>0</strong> live provider connections</span>
+        </div>
+        <div class="chart-showcase-stage" data-enter>
+          <div class="chart-showcase-controls">
+            <div class="chart-showcase-tabs" role="group" aria-label="Choose a demo dashboard">
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-dashboard="service-overview" data-demo-description="Traffic, latency, errors and a health grid for six sample services, filtered by service." aria-current="true">Service overview</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it.">Kubernetes explorer</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features" data-demo-dashboard="example-paprika-signal-features" data-demo-description="Metrics, a status history and traces on one board, sharing one service filter.">Signal interactions</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-operations" data-demo-dashboard="example-shorted-operations" data-demo-description="A 25-panel operations board reproduced from Grafana: request rates, latency and errors by service.">Operations board</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-prometheus-stats" data-demo-dashboard="example-shorted-prometheus-stats" data-demo-description="Twenty-one panels reproduced from a Grafana dashboard for Prometheus itself.">Prometheus stats</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-postgres-exporter" data-demo-dashboard="example-shorted-postgres-exporter" data-demo-description="A Grafana PostgreSQL dashboard reproduced, with instance, database and job filters.">PostgreSQL exporter</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-slo" data-demo-dashboard="example-uptime-slo" data-demo-description="Objectives and error budgets as stats and record tables, over a window you choose.">SLO dashboard</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-reliability" data-demo-dashboard="example-uptime-reliability" data-demo-description="Reliability stats, ranked record lists and a threshold gauge.">Reliability insights</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-widget-catalog" data-demo-dashboard="example-shorted-widget-catalog" data-demo-description="Record tables, a treemap, a matrix and a list, driven by eight variables.">Record widgets</a>
+            </div>
+            <a class="chart-showcase-open" href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-open>Open the demo console <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="chart-showcase-screen">
+            <p class="dashboard-demo-fallback" data-demo-fallback>The demo console is an application, so it needs JavaScript. <a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview">Open the demo console</a> in its own tab.</p>
+            <iframe id="dashboard-demo-frame" title="Paprika Insights demo console: Service overview (sample data)" data-src="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+          <div class="chart-showcase-status">
+            <span class="chart-showcase-provenance"><i aria-hidden="true"></i> Sample data only</span>
+            <p data-demo-caption aria-live="polite">Traffic, latency, errors and a health grid for six sample services, filtered by service.</p>
+            <a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-open-mobile>Open full screen <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="dashboard-demo-index" data-enter>
+          <h3>All twenty dashboards</h3>
+          <div class="dashboard-demo-groups">
+            <div><span class="chart-showcase-context-label">Services and signals</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-dashboard="service-overview" data-demo-widgets="7" data-demo-description="Traffic, latency, errors and a health grid for six sample services, filtered by service."><span>Service overview</span><small>7 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features" data-demo-dashboard="example-paprika-signal-features" data-demo-widgets="5" data-demo-description="Metrics, a status history and traces on one board, sharing one service filter."><span>Signal interactions</span><small>5 widgets</small></a></li>
+            </ul>
+            <span class="chart-showcase-context-label">Kubernetes explorer, linked by drilldowns</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-widgets="11" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it."><span>Kubernetes cluster</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-namespace" data-demo-dashboard="example-paprika-kubernetes-namespace" data-demo-widgets="11" data-demo-description="One namespace: use against requests, CPU throttling and its pods. Choose a pod to filter the charts, or a deployment to open it."><span>Kubernetes namespace</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-workload" data-demo-dashboard="example-paprika-kubernetes-workload" data-demo-widgets="11" data-demo-description="One deployment: replicas, pod readiness, memory against the limit and restarts."><span>Kubernetes workload</span><small>11 widgets</small></a></li>
+            </ul></div>
+            <div><span class="chart-showcase-context-label">Reproduced from Grafana dashboards</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-operations" data-demo-dashboard="example-shorted-operations" data-demo-widgets="25" data-demo-description="A 25-panel operations board reproduced from Grafana: request rates, latency and errors by service."><span>Operations board</span><small>25 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-prometheus-stats" data-demo-dashboard="example-shorted-prometheus-stats" data-demo-widgets="21" data-demo-description="Twenty-one panels reproduced from a Grafana dashboard for Prometheus itself."><span>Prometheus 2.0 Stats</span><small>21 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-postgres-exporter" data-demo-dashboard="example-shorted-postgres-exporter" data-demo-widgets="15" data-demo-description="A Grafana PostgreSQL dashboard reproduced, with instance, database and job filters."><span>PostgreSQL exporter</span><small>15 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-grafana-metrics" data-demo-dashboard="example-shorted-grafana-metrics" data-demo-widgets="14" data-demo-description="Time series, stats and tables reproduced from Grafana&#x27;s own metrics dashboard."><span>Grafana metrics</span><small>14 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-stealth-scraping" data-demo-dashboard="example-shorted-stealth-scraping" data-demo-widgets="16" data-demo-description="Fetch latency, error rates and discovery counts across sixteen panels, reproduced from Grafana."><span>Scraping and logo discovery</span><small>16 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-per-stock" data-demo-dashboard="example-shorted-per-stock" data-demo-widgets="5" data-demo-description="Record lists, a gauge, a time series and a bar chart for the stocks you choose."><span>Per stock</span><small>5 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-shorts-overview" data-demo-dashboard="example-shorted-shorts-overview" data-demo-widgets="2" data-demo-description="A bar chart and a time series over a chosen set of stocks."><span>Short positions by stock</span><small>2 widgets</small></a></li>
+            </ul></div>
+            <div><span class="chart-showcase-context-label">Reproduced from application pages</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-slo" data-demo-dashboard="example-uptime-slo" data-demo-widgets="7" data-demo-description="Objectives and error budgets as stats and record tables, over a window you choose."><span>SLO dashboard</span><small>7 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-reliability" data-demo-dashboard="example-uptime-reliability" data-demo-widgets="6" data-demo-description="Reliability stats, ranked record lists and a threshold gauge."><span>Reliability insights</span><small>6 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-overview" data-demo-dashboard="example-uptime-overview" data-demo-widgets="6" data-demo-description="Monitor totals with a table and a list drawn from a records provider."><span>Uptime overview</span><small>6 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-widget-catalog" data-demo-dashboard="example-shorted-widget-catalog" data-demo-widgets="11" data-demo-description="Record tables, a treemap, a matrix and a list, driven by eight variables."><span>Record widget collection</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-my-dashboard" data-demo-dashboard="example-shorted-my-dashboard" data-demo-widgets="2" data-demo-description="A record table beside a treemap, switched by period."><span>My dashboard</span><small>2 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-housing-feature" data-demo-dashboard="example-shorted-housing-feature" data-demo-widgets="8" data-demo-description="Eight line charts drawn from records."><span>Housing: The Widow-Maker</span><small>8 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-industry-intelligence" data-demo-dashboard="example-shorted-industry-intelligence" data-demo-widgets="6" data-demo-description="Six record tables filtered by industry."><span>Industry intelligence</span><small>6 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-admin-dashboard" data-demo-dashboard="example-shorted-admin-dashboard" data-demo-widgets="4" data-demo-description="Four record tables filtered by environment."><span>Admin dashboard</span><small>4 widgets</small></a></li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="chart-showcase-context" data-enter>
+          <div><span class="chart-showcase-context-label">Demo · try</span><h3>Nothing is mocked up.</h3><p>The demo is the console's own build with its sample workspace. Tooltips, variables, time ranges, Compact view, the query inspector and the widget editor all work as they do in a cluster. Queries are answered from fixtures in the page, so nothing leaves your browser.</p><a class="link-arrow" href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview">Open the demo console</a></div>
+          <div><span class="chart-showcase-context-label">Cluster · connect</span><h3>Then point it at your own data.</h3><p>In a cluster the same console reads Prometheus, Tempo, PostgreSQL and the other providers you allow, and saves dashboards for your team. The example dashboards are in every install, under Examples.</p><a class="link-arrow" href="./docs/dashboards/">Dashboard builder documentation</a></div>
+        </div>
+      </div>
+    </section>
+
     <section id="charts" class="chart-showcase on-dark" aria-labelledby="charts-title">
       <div class="shell">
         <div class="story-heading chart-showcase-heading">
@@ -256,7 +340,7 @@
         </div>
         <div class="chart-showcase-context" data-enter>
           <div><span class="chart-showcase-context-label">Public · explore</span><h3>All the examples. One gallery.</h3><p>The full catalogue and every dashboard lens are available inside this showcase. Switch studies in its top navigation, inspect tooltips, try configuration presets and compare responsive layouts.</p><a class="link-arrow" href="./charts/#charts">Browse the complete chart library</a></div>
-          <div><span class="chart-showcase-context-label">Application · build</span><h3>Keep your console focused.</h3><p>The authenticated Insights app remains the dashboard builder: compose panels, connect data sources, configure queries, save dashboards and import starter templates. Public demo navigation lives here, not in the operator console.</p><a class="link-arrow" href="./docs/dashboards/">Dashboard builder documentation</a></div>
+          <div><span class="chart-showcase-context-label">Application · build</span><h3>Keep your console focused.</h3><p>The authenticated Insights app remains the dashboard builder: compose panels, connect data sources, configure queries, save dashboards and import starter templates. The live demo above is that console on sample data; this gallery holds the chart library and the concept studies.</p><a class="link-arrow" href="./docs/dashboards/">Dashboard builder documentation</a></div>
         </div>
         <!-- dashboard-articles:start -->
         <section class="chart-showcase-reading" aria-labelledby="dashboard-notes-title">
