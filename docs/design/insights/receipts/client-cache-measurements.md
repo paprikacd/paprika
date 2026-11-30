@@ -116,3 +116,70 @@ Reading the output:
 - The chart's box is the same while it shows the saved result and after the live result lands, so the hand-off moves nothing.
 - With ten-minute-old snapshots the tiles carry "as of HH:MM" and are not counted by the attention strip until live results settle. The check saves a screenshot at each of the four widths under `ui/artifacts/insights/series-cache/`.
 - With `insightsCache=off` every request spans the full 24 hours and no snapshot database is created.
+
+## Final build (cbab3e5e), and a provider that takes 2 s per request
+
+Recorded 2026-11-30 on a fresh gallery stack with the UI export rebuilt at commit `cbab3e5e`, after the whole-branch review fixes (the store now settles samples by the server's clock, and the script records how long each refresh takes to settle). All three runs use `--warmup 3 --reloads 2`. The second and third hold every query response for 2 s (`--delay 2000`), which models a provider whose latency does not depend on the size of the query. That is the unfavourable case for the store: it sends two small requests per metric query where one was sent before, and here a small request costs as much as a large one.
+
+Commands, run from `ui/` with the pinned Node first on PATH:
+
+```
+node e2e/insights-cache-measure.mjs --url <stack> --label series-store --build cbab3e5e --warmup 3 --reloads 2
+node e2e/insights-cache-measure.mjs --url <stack> --label series-store-delay-2000 --build cbab3e5e --warmup 3 --reloads 2 --delay 2000
+node e2e/insights-cache-measure.mjs --url <stack> --label switched-off-delay-2000 --build cbab3e5e --warmup 3 --reloads 2 --delay 2000 --query insightsCache=off
+```
+
+Raw output, store on, no delay:
+
+```
+{"label":"series-store","build":"cbab3e5e","range":"1h","delay":0,"bursts":6,"warmup":3,"warmupSteps":[2826,891,899],"warmupRequests":[26,10,18],"warmupSettleMs":[3508,3502,3546],"burstSettleMs":[3490,3498,3497,3492,3495,3492],"burstSteps":[891,899,891,899,891,899],"burstRequests":[10,18,10,18,10,18],"warmupMetricSteps":[2104,169,177],"burstMetricSteps":[169,177,169,177,169,177],"firstLoad":{"requests":10,"bytes":250789,"points":4332,"providerMs":84.702501,"steps":2650,"metricRequests":8,"metricSteps":1928,"rows":1},"perTick":{"requests":14,"bytes":54566.5,"points":382,"steps":895,"metricRequests":12,"metricSteps":173,"providerMs":92.2,"settleMs":3494,"rows":1,"refusals":0},"reloadFirstDataMs":501.5,"reloadSamplesMs":[886,117]}
+{"label":"series-store","build":"cbab3e5e","range":"24h","delay":0,"bursts":6,"warmup":3,"warmupSteps":[2898,2914,610],"warmupRequests":[18,26,18],"warmupSettleMs":[3489,3501,3493],"burstSettleMs":[3489,3500,3489,3501,3502,3499],"burstSteps":[610,610,610,610,610,610],"burstRequests":[18,18,18,18,18,18],"warmupMetricSteps":[2320,2336,32],"burstMetricSteps":[32,32,32,32,32,32],"firstLoad":{"requests":10,"bytes":109365,"points":1547,"providerMs":51.301581,"steps":2890,"metricRequests":8,"metricSteps":2312,"rows":1},"perTick":{"requests":18,"bytes":44062.8,"points":71,"steps":610,"metricRequests":16,"metricSteps":32,"providerMs":138.7,"settleMs":3496.7,"rows":1,"refusals":0},"reloadFirstDataMs":496,"reloadSamplesMs":[866,126]}
+{"label":"series-store","build":"cbab3e5e","range":"7d","delay":0,"bursts":6,"warmup":3,"warmupSteps":[3378,3394,706],"warmupRequests":[18,26,18],"warmupSettleMs":[3490,3501,3494],"burstSettleMs":[3490,3494,3491,3491,3488,3489],"burstSteps":[706,706,690,690,690,690],"burstRequests":[18,18,10,10,10,10],"warmupMetricSteps":[2704,2720,32],"burstMetricSteps":[32,32,16,16,16,16],"firstLoad":{"requests":10,"bytes":59488,"points":558,"providerMs":73.169708,"steps":3370,"metricRequests":8,"metricSteps":2696,"rows":2},"perTick":{"requests":12.7,"bytes":35844,"points":48,"steps":695.3,"metricRequests":10.7,"metricSteps":21.3,"providerMs":78.1,"settleMs":3490.5,"rows":2,"refusals":0},"reloadFirstDataMs":497.5,"reloadSamplesMs":[859,136]}
+```
+
+Raw output, store on, 2 s per request:
+
+```
+{"label":"series-store-delay-2000","build":"cbab3e5e","range":"1h","delay":2000,"bursts":6,"warmup":3,"warmupSteps":[2650,3713,906],"warmupRequests":[10,36,18],"warmupSettleMs":[6821,21811,10067],"burstSettleMs":[6823,10071,6825,10083,6826,10073],"burstSteps":[890,906,890,906,890,906],"burstRequests":[10,18,10,18,10,18],"warmupMetricSteps":[1928,2269,184],"burstMetricSteps":[168,184,168,184,168,184],"firstLoad":{"requests":10,"bytes":250869,"points":4332,"providerMs":66.00162300000001,"steps":2650,"metricRequests":8,"metricSteps":1928,"rows":1},"perTick":{"requests":14,"bytes":55234.2,"points":396,"steps":898,"metricRequests":12,"metricSteps":176,"providerMs":76,"settleMs":8450.2,"rows":1,"refusals":0},"reloadFirstDataMs":2823.5,"reloadSamplesMs":[2839,2808]}
+{"label":"series-store-delay-2000","build":"cbab3e5e","range":"24h","delay":2000,"bursts":6,"warmup":3,"warmupSteps":[2898,3508,610],"warmupRequests":[18,36,18],"warmupSettleMs":[10104,21825,10073],"burstSettleMs":[10079,10073,10102,10079,10075,10095],"burstSteps":[610,610,610,610,610,610],"burstRequests":[18,18,18,18,18,18],"warmupMetricSteps":[2320,2352,32],"burstMetricSteps":[32,32,32,32,32,32],"firstLoad":{"requests":10,"bytes":110269,"points":1564,"providerMs":143.82429299999998,"steps":2890,"metricRequests":8,"metricSteps":2312,"rows":1},"perTick":{"requests":18,"bytes":44073.8,"points":72,"steps":610,"metricRequests":16,"metricSteps":32,"providerMs":105.4,"settleMs":10083.8,"rows":1,"refusals":0},"reloadFirstDataMs":2827,"reloadSamplesMs":[2845,2809]}
+{"label":"series-store-delay-2000","build":"cbab3e5e","range":"7d","delay":2000,"bursts":6,"warmup":3,"warmupSteps":[3378,4068,690],"warmupRequests":[18,28,10],"warmupSettleMs":[10074,21831,7324],"burstSettleMs":[6822,6819,6821,6827,6831,6825],"burstSteps":[690,690,690,690,690,690],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[2704,2720,16],"burstMetricSteps":[16,16,16,16,16,16],"firstLoad":{"requests":10,"bytes":59523,"points":558,"providerMs":83.210249,"steps":3370,"metricRequests":8,"metricSteps":2696,"rows":2},"perTick":{"requests":10,"bytes":31646.3,"points":36,"steps":690,"metricRequests":8,"metricSteps":16,"providerMs":73.9,"settleMs":6824.2,"rows":2,"refusals":0},"reloadFirstDataMs":2830,"reloadSamplesMs":[2843,2817]}
+```
+
+Raw output, switched off, 2 s per request:
+
+```
+{"label":"switched-off-delay-2000","build":"cbab3e5e","range":"1h","delay":2000,"bursts":6,"warmup":3,"warmupSteps":[2650,2650,2650],"warmupRequests":[10,10,10],"warmupSettleMs":[6825,6839,6821],"burstSettleMs":[6867,6847,6843,6833,6839,6815],"burstSteps":[2650,2650,2650,2650,2650,2650],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[1928,1928,1928],"burstMetricSteps":[1928,1928,1928,1928,1928,1928],"firstLoad":{"requests":10,"bytes":250839,"points":4332,"providerMs":90.308374,"steps":2650,"metricRequests":8,"metricSteps":1928,"rows":1},"perTick":{"requests":10,"bytes":250778.8,"points":4332,"steps":2650,"metricRequests":8,"metricSteps":1928,"providerMs":116.4,"settleMs":6840.7,"rows":1,"refusals":0},"reloadFirstDataMs":2823.5,"reloadSamplesMs":[2840,2807]}
+{"label":"switched-off-delay-2000","build":"cbab3e5e","range":"24h","delay":2000,"bursts":6,"warmup":3,"warmupSteps":[2890,2890,2890],"warmupRequests":[10,10,10],"warmupSettleMs":[6829,6831,6828],"burstSettleMs":[6831,6826,6825,6820,6826,6837],"burstSteps":[2890,2890,2890,2890,2890,2890],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[2312,2312,2312],"burstMetricSteps":[2312,2312,2312,2312,2312,2312],"firstLoad":{"requests":10,"bytes":112047,"points":1598,"providerMs":66.111,"steps":2890,"metricRequests":8,"metricSteps":2312,"rows":1},"perTick":{"requests":10,"bytes":111930.8,"points":1597.5,"steps":2890,"metricRequests":8,"metricSteps":2312,"providerMs":71.3,"settleMs":6827.5,"rows":1,"refusals":0},"reloadFirstDataMs":2824,"reloadSamplesMs":[2838,2810]}
+{"label":"switched-off-delay-2000","build":"cbab3e5e","range":"7d","delay":2000,"bursts":6,"warmup":3,"warmupSteps":[3370,3370,3370],"warmupRequests":[10,10,10],"warmupSettleMs":[6827,6826,6833],"burstSettleMs":[6830,6832,6822,6835,6819,6832],"burstSteps":[3370,3370,3370,3370,3370,3370],"burstRequests":[10,10,10,10,10,10],"warmupMetricSteps":[2696,2696,2696],"burstMetricSteps":[2696,2696,2696,2696,2696,2696],"firstLoad":{"requests":10,"bytes":59486,"points":558,"providerMs":77.110457,"steps":3370,"metricRequests":8,"metricSteps":2696,"rows":2},"perTick":{"requests":10,"bytes":59495,"points":558,"steps":3370,"metricRequests":8,"metricSteps":2696,"providerMs":77.8,"settleMs":6828.3,"rows":2,"refusals":0},"reloadFirstDataMs":2820,"reloadSamplesMs":[2832,2808]}
+```
+
+Store on, no delay, per counted refresh:
+
+| Range | Metric steps | Requests | Points | Bytes | 429s | Settle ms |
+|---|---|---|---|---|---|---|
+| 1h | 173 | 14 | 382 | 54566.5 | 0 | 3494 |
+| 24h | 32 | 18 | 71 | 44062.8 | 0 | 3496.7 |
+| 7d | 21.3 | 12.7 | 48 | 35844 | 0 | 3490.5 |
+
+With 2 s per request, switched off against store on, per counted refresh:
+
+| Range | Metric steps off | Metric steps on | Change | Requests off | Requests on | Settle ms off | Settle ms on | Change | 429s on |
+|---|---|---|---|---|---|---|---|---|---|
+| 1h | 1928 | 176 | -90.9% | 10 | 14 | 6840.7 | 8450.2 | +23.5% | 0 |
+| 24h | 2312 | 32 | -98.6% | 10 | 18 | 6827.5 | 10083.8 | +47.7% | 0 |
+| 7d | 2696 | 16 | -99.4% | 10 | 10 | 6828.3 | 6824.2 | -0.1% | 0 |
+
+Settle time per refresh with 2 s per request, store on, warm-up then counted (ms):
+
+- 1h: warm-up [6821, 21811, 10067], counted [6823, 10071, 6825, 10083, 6826, 10073]; requests per counted refresh [10, 18, 10, 18, 10, 18]
+- 24h: warm-up [10104, 21825, 10073], counted [10079, 10073, 10102, 10079, 10075, 10095]; requests per counted refresh [18, 18, 18, 18, 18, 18]
+- 7d: warm-up [10074, 21831, 7324], counted [6822, 6819, 6821, 6827, 6831, 6825]; requests per counted refresh [10, 10, 10, 10, 10, 10]
+
+Reading the numbers:
+
+- Steady-state metric steps are unchanged by the review fixes: about 91% fewer on the 1h board and 99% fewer on the 24h and 7d boards.
+- With no delay a refresh settles in about 3.5 s in every run. That is the refresh's own spread: the page staggers each refresh's requests over up to 3.75 s.
+- When every request costs 2 s whatever its size, the store is slower to settle on the boards that send both a tail and a head: about 10.1 s against 6.8 s on the 24h board, and 6.8 s and 10.1 s on alternate refreshes of the 1h board. The 7d board sends only heads and settles as fast as with the store off. No request was refused.
+- The refresh that runs the one-off self-check is the slowest: about 21.8 s here, because it adds eight full-range background requests. It happens once per query after a load or a manual refresh.
+- A real metrics provider answers a two-step query faster than a 289-step one, so this run is a bound, not an expectation. It is recorded so the trade is visible: far less evaluation work per refresh, at the cost of a second small request per metric query on mid-range boards.
+- Reload to first data is the same with the store on and off (about 2.8 s with the delay). The gallery is anonymous, so no snapshots are saved there; snapshot paint is measured in the signed-in browser check above.
