@@ -209,9 +209,17 @@ case "$args" in
       --arg r "ghcr.io/paprikacd/paprika-render-worker@sha256:${FAKE_RENDER_DIGEST}" \
       --arg norender "${FAKE_NO_RENDERER:-}" --arg ready "$ready" \
       --arg bad "${FAKE_IMAGEID_MISMATCH:+sha256:$(printf '0%.0s' $(seq 1 64))}" \
-      --arg containerd "${FAKE_CONTAINERD_STATUS:-}" '
+      --arg containerd "${FAKE_CONTAINERD_STATUS:-}" \
+      --arg spec "${FAKE_POD_SPEC:-}" \
+      --arg staleid "${FAKE_RENDER_STALE_ID:+ghcr.io/paprikacd/paprika-render-worker@sha256:$(printf '1%.0s' $(seq 1 64))}" '
       # FAKE_CONTAINERD_STATUS reports status as containerd does: .image is the bare config ID and imageID has no scheme.
-      def pod(comp; img; id): {metadata: {name: comp}, status: {phase: "Running",
+      # FAKE_POD_SPEC adds spec.containers: "1" names the image the deploy pushed, "stale" names another digest.
+      # FAKE_RENDER_STALE_ID makes the renderer report another digest of its own repository, as a node does when it
+      # already holds the same content under an earlier manifest list.
+      def named(img): if $spec == "stale" then (img | split("@")[0]) + "@sha256:" + ("2" * 64) else img end;
+      def pod(comp; img; id): {metadata: {name: comp}}
+        + (if $spec != "" then {spec: {containers: [{name: comp, image: named(img)}]}} else {} end)
+        + {status: {phase: "Running",
         conditions: [{type: "Ready", status: $ready}],
         containerStatuses: [if $containerd != ""
           then {name: comp, image: "sha256:59715411901e81f6f42c6ec7403765a48ddef36fb7a681aa96d1f65133cb8d9d", imageID: id}
@@ -221,7 +229,7 @@ case "$args" in
         pod("api-server"; $p; $p),
         pod("repo-server"; $p; $p),
         pod("webhook-receiver"; $p; $p),
-        (if $norender != "" then empty else pod("dashboard-renderer"; $r; $r) end)
+        (if $norender != "" then empty else pod("dashboard-renderer"; $r; (if $staleid != "" then $staleid else $r end)) end)
       ]}' ;;
   *"get pods"*) echo "NAME READY STATUS" ;;
   *"wait "*)
@@ -1194,6 +1202,24 @@ log=$work/d8d.log
 run_deploy "$log" FAKE_CONTAINERD_STATUS=1 FAKE_IMAGEID_MISMATCH=1
 expect_output "do not report the pushed digest"
 say "deploy checks image digests when the runtime reports .image as a config ID"
+
+# D8e to D8g: an unchanged image pushed again has a new manifest-list digest, and a node that already holds the content
+# reports the earlier one. The check passes on the pod spec's digest reference, and only on that.
+log=$work/d8e.log
+run_deploy_ok "$log" FAKE_POD_SPEC=1 FAKE_RENDER_STALE_ID=1
+expect_output "image digests: 5 running container(s) report the pushed digest"
+expect_output "image digests: 1 of them by pod spec"
+log=$work/d8f.log
+run_deploy "$log" FAKE_RENDER_STALE_ID=1
+expect_output "do not report the pushed digest"
+log=$work/d8g.log
+run_deploy "$log" FAKE_POD_SPEC=stale FAKE_RENDER_STALE_ID=1
+expect_output "do not report the pushed digest"
+log=$work/d8h.log
+run_deploy_ok "$log" FAKE_POD_SPEC=1
+expect_output "image digests: 5 running container(s) report the pushed digest"
+grep -q "by pod spec" "$log" && die "a deploy whose nodes all report the pushed digest must not mention the pod spec"
+say "deploy accepts an unchanged image a node reports under an earlier digest, by its pod spec only"
 
 # D9 to D15: each cluster-side refusal names its reason.
 log=$work/d9.log

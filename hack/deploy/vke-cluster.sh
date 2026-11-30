@@ -224,29 +224,39 @@ pf_pid=""
 deploy_log "health checks: $health_pass passed, $health_fail failed"
 [ "$health_fail" = 0 ] || deploy_die "health checks failed"
 
-# Verification. Every running Paprika container must report the digest that was pushed.
+# Verification. Every running Paprika container must run the image that was pushed. A container passes when the node
+# reports the pushed digest, or when its pod spec names the image by the pushed digest. The second case is an unchanged
+# image pushed again: its content is the same, but its provenance attestation gives the manifest list a new digest, and a
+# node that already holds the content keeps reporting the digest it first pulled it under. A digest reference is content
+# addressed, so a Running container started from that spec runs the pushed content. A pod left over from an earlier
+# release names an earlier digest in its spec and still fails.
 pods_json=$(k get pods -n "$VKE_NAMESPACE" -l "app.kubernetes.io/instance=$HELM_RELEASE" -o json)
 digest_check=$(jq -c \
   --arg prefix "$PAPRIKA_IMAGE_REPO" --arg rprefix "ghcr.io/paprikacd/paprika-render-worker" \
   --arg pdigest "$paprika_digest" --arg rdigest "$render_digest" '
   [ .items[] | select(.status.phase == "Running" and .metadata.deletionTimestamp == null) as $pod
-    | ($pod.status.containerStatuses // [])[]
+    | ($pod.status.containerStatuses // [])[] as $status
     # containerd can report .image as the bare config ID (sha256:...), so the repository is read from
     # imageID (repo@digest, with an optional runtime scheme). .image is the fallback when imageID has no digest.
-    | ((.imageID // "") | sub("^[a-z-]+://"; "")) as $id
-    | ((if ($id | contains("@")) then $id else (.image // "") end) | split("@")[0] | sub(":[^/:]*$"; "")) as $repo
+    | (($status.imageID // "") | sub("^[a-z-]+://"; "")) as $id
+    | ((if ($id | contains("@")) then $id else ($status.image // "") end) | split("@")[0] | sub(":[^/:]*$"; "")) as $repo
     | select($repo == $prefix or $repo == $rprefix)
-    | if $repo == $rprefix
-      then {ok: ($id | contains($rdigest)), kind: "render-worker"}
-      else {ok: ($id | contains($pdigest)), kind: "paprika"}
-      end
+    | (if $repo == $rprefix then $rdigest else $pdigest end) as $want
+    | ([($pod.spec.containers // [])[] | select(.name == $status.name) | (.image // "")] | first // "") as $spec
+    | {
+        reported: ($id | contains($want)),
+        named: (($spec | split("@")[0]) == $repo and ($spec | contains("@" + $want))),
+        kind: (if $repo == $rprefix then "render-worker" else "paprika" end)
+      }
   ] | {
     checked: length,
-    mismatched: ([.[] | select(.ok | not)] | length),
+    mismatched: ([.[] | select((.reported or .named) | not)] | length),
+    bySpec: ([.[] | select((.reported | not) and .named)] | length),
     renderers: ([.[] | select(.kind == "render-worker")] | length)
   }' <<<"$pods_json")
 checked=$(jq -r '.checked' <<<"$digest_check")
 mismatched=$(jq -r '.mismatched' <<<"$digest_check")
+by_spec=$(jq -r '.bySpec' <<<"$digest_check")
 [ "$checked" -gt 0 ] || deploy_die "no running Paprika containers were found"
 [ "$mismatched" = 0 ] || deploy_die "$mismatched running container(s) do not report the pushed digest"
 if [ "$render_enabled" = true ]; then
@@ -254,6 +264,7 @@ if [ "$render_enabled" = true ]; then
   [ "$renderers" -gt 0 ] || deploy_die "the dashboard renderer is enabled but no running render-worker container was found"
 fi
 deploy_log "image digests: $checked running container(s) report the pushed digest"
+[ "$by_spec" = 0 ] || deploy_log "image digests: $by_spec of them by pod spec; the node reports an earlier digest for the same content"
 
 history_json=$(h history "$HELM_RELEASE" -n "$VKE_NAMESPACE" -o json)
 revision=$(jq -r 'last | .revision' <<<"$history_json")
