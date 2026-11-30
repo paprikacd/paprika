@@ -24,13 +24,19 @@ two short pieces: the tail (samples the store does not hold yet) and the head (t
 stored sample). The rest of the window comes from memory.
 
 A sample is settled when the fetch that returned it was sent at least 300 s after the sample's time
-(`SETTLE_SECONDS`). Only settled samples stay in the store. Newer samples are fetched again on each request.
+(`SETTLE_SECONDS`). Provisional samples are stored too, and the next refresh replaces them. When the response carries the
+server's time (its `Date` header), samples settle by the server's clock, less the age of a cached answer, so a wrong
+browser clock cannot settle a sample early. Without it the browser's time at dispatch is used.
 
 ## Self-checks
 
 The first merged answer for an identity is checked against a full request to the provider. After that, every 20th
 merged answer is checked the same way. A check runs in the background and never delays or changes the answer shown.
 If a check disagrees, the identity becomes unmergeable.
+
+If a self-check has not finished after five merged answers, the store stops merging that query and passes each request
+through unchanged until the check runs. If the head request of a refresh fails, the tail that succeeded is kept and
+the original request is sent once in full.
 
 ## Refusals
 
@@ -66,7 +72,7 @@ Two switches turn the store off, and every request then passes straight through:
 - **For whom.** The signed-in identity (`snapshotOwner`, supplied by the console page and stable across token renewals and
   reloads). Without an owner nothing is saved: anonymous sessions and sample data. Records are removed on sign-out.
 - **Bounds.** A record is dropped after 24 h. A result over 1 MB is not saved. The saved results of one principal
-  stay under 32 MB, with the oldest dropped first. A widget is written at most once per 30 s; a later result waits
+  stay under 32 MB, with the oldest dropped first; the limit is enforced when the records load and on each write. A widget is written at most once per 30 s; a later result waits
   for the next write. Pending writes are flushed when the page is hidden and when the workspace unmounts.
 - **How it is shown.** A tile paints its saved result at once, dimmed (60% opacity), with an "as of HH:MM" label in the
   dashboard's time zone. The label overlays the end of the title's first line and takes no layout space, so the header
