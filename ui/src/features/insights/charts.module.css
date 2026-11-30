@@ -836,15 +836,16 @@
 .chartFooter[data-timeseries-footer] > .gapDetails { flex: none; }
 .chartFooter[data-timeseries-footer] > .priorLegend { flex: 0 0 auto; width: 100%; max-height: 48px; }
 /* From 560px each identity sits beside its reading, so the key needs one short line instead of two. A long key shortens
-   its names evenly, then scrolls sideways. The footer's height depends only on the tile's width, never on its content,
+   its names evenly down to seven characters, then scrolls sideways. The footer's height depends only on the tile's width, never on its content,
    so charts side by side keep their plots aligned whatever their series counts. Narrower tiles, and the previous-period
    overlay, keep the stacked key. Panels up to 260px high already share one row (see the short-panel rule below), so
    these rules apply only above that height. */
 @container insight-widget (min-width: 560px) and (min-height: 261px) {
   .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) > .legend[data-series-count] { flex: 0 0 26px; max-height: 26px; gap: 18px; }
   .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendItem,
-  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendButton { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 96px; }
-  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendName { flex: 0 1 auto; min-width: 0; max-width: 220px; }
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendButton { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: auto; }
+  /* A name shortens to fit, but never below seven characters: past that the key scrolls sideways, as it always has. */
+  .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendName { flex: 0 1 auto; min-width: 7ch; max-width: 220px; }
   .chartFooter[data-timeseries-footer]:not(:has(.priorLegend)) .legendValue { flex: 0 0 auto; }
 }
 /* From 880px the key shares its row with the investigation controls, and the plot takes the row that frees. Notices and
