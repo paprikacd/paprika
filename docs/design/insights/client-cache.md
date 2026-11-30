@@ -86,3 +86,30 @@ Two switches turn the store off, and every request then passes straight through:
   for at most 100 ms before the tiles paint without them.
 - **Switching it off.** `cache={{ snapshots: false }}` on the app, or `?insightsCache=off` (the same switch as the series
   store). Sample data and embeds never use snapshots.
+
+## Known limits and follow-ups
+
+Recorded on 2026-11-30, when the cache first shipped (#374).
+
+- **Two requests where there was one.** When a window's end is past its last grid time, a metric query sends a tail and
+  a head. With every request held to 2 s whatever its size, the 24h board settled in 10.1 s against 6.8 s with the store
+  off, the 1h board alternated between 6.8 s and 10.1 s, and the 7d board was equal
+  (`receipts/client-cache-measurements.md`). A provider that answers a small query faster than a large one does not show
+  this. If a deployment needs it, the follow-up is to skip the head when it is within one refresh of the grid, or to
+  merge the two requests in the service.
+- **The self-check costs one slow refresh.** The first merged answer of each query starts a full-range request in the
+  background. With 2 s per request, that refresh took 21.8 s to settle. It happens once per query after a load or a
+  manual refresh, then on every 20th merged answer.
+- **No warm-up on hover.** The design's warm-up, which loads a dashboard's queries when its link is hovered, is not
+  built. A dashboard not yet opened in this browser gets no head start.
+- **No snapshots without an identity.** Anonymous deployments, including the local gallery, save nothing.
+- **The age label is an overlay.** While a load runs it can cover the end of a long title, or the "Details" control of a
+  compact tile.
+- **Age is judged at three moments, not on a timer:** when a result is first shown, when the request changes and when a
+  load starts. A load that hangs on a board refreshing every 60 s can show data up to about 90 s old without the label.
+- **The label's sentence** says "Loading the latest." for a restored tile that is paused off-screen, where no load is
+  running.
+- **Size accounting can drift.** After a failed write or removal, the in-memory index can disagree with the database
+  until the next load: a record is dropped early, or the total passes 32 MB.
+- **`snapshot-idb.ts` has no unit test.** The unit test environment has no IndexedDB;
+  `ui/e2e/insights-series-cache.e2e.mjs` covers it in a browser.
