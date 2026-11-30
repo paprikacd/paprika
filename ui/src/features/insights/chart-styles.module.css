@@ -526,6 +526,11 @@
   }
 }
 
+/* With a mouse a table row needs no touch-sized target, so a row keeps to the height of its text. Touch and narrow
+   screens keep the 44px target below. */
+@media (pointer: fine) and (min-width: 701px) {
+  td > .observationTrigger.observationTrigger.observationTrigger[data-gamma-button] { min-height: 28px; }
+}
 /* Data remains the visual priority; the shared Gamma button owns interaction. */
 .observationTrigger.observationTrigger.observationTrigger[data-gamma-button] {
   display: flex;
