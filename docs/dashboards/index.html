@@ -47,8 +47,14 @@
 
 <div class="prose"><p>Open <strong>Insights → Examples</strong> to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
-Overview, SLO and Reliability dashboards, a Shorted widget collection and a
-Paprika signal-interaction example: 16 entries and 153 sample widgets in total.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+Overview, SLO and Reliability dashboards, a Shorted widget collection, a
+Paprika signal-interaction example and a Kubernetes explorer: 17 entries, 19
+sample dashboards and 186 sample widgets in total.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+<p>The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
+cluster, one namespace and one workload. Choose a namespace or a deployment on
+a chart to open it, and choose a pod on the namespace dashboard to filter its
+charts. It has no live bundle; <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/kubernetes-widgets.md">Kubernetes widgets</a>
+has the PromQL for a real cluster.</p>
 <p>The gallery records source paths, revisions, query mappings and adaptation
 limits. The <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/repository-examples/implementation-notes.md">coverage inventory</a>
 accounts for every source Grafana target and the application dashboard regions.

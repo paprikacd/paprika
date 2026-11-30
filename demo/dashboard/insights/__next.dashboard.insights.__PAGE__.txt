@@ -1,0 +1,9 @@
+1:"$Sreact.fragment"
+2:I[47257,["/paprika/demo/_next/static/chunks/3k7iaqvqpug84.js","/paprika/demo/_next/static/chunks/3akb0saogjqwg.js","/paprika/demo/_next/static/chunks/2taiwin00415d.js"],"ClientPageRoot"]
+3:I[81142,["/paprika/demo/_next/static/chunks/3k7iaqvqpug84.js","/paprika/demo/_next/static/chunks/3akb0saogjqwg.js","/paprika/demo/_next/static/chunks/2taiwin00415d.js","/paprika/demo/_next/static/chunks/1qxlxo9ta8or5.js","/paprika/demo/_next/static/chunks/3q1gp5ue-m-v6.js","/paprika/demo/_next/static/chunks/1io5me6k4_w9l.js","/paprika/demo/_next/static/chunks/0fjtgx1_vgt5z.js","/paprika/demo/_next/static/chunks/16s-4ppbywijz.js","/paprika/demo/_next/static/chunks/3x1l9r-g5szxv.js","/paprika/demo/_next/static/chunks/1ysg37cz5-q64.js","/paprika/demo/_next/static/chunks/32ym0uaai7odh.js","/paprika/demo/_next/static/chunks/0d_fbsjrbn9uu.js","/paprika/demo/_next/static/chunks/223p75fzz4u3g.js"],"default"]
+6:I[97367,["/paprika/demo/_next/static/chunks/3k7iaqvqpug84.js","/paprika/demo/_next/static/chunks/3akb0saogjqwg.js","/paprika/demo/_next/static/chunks/2taiwin00415d.js"],"OutletBoundary"]
+7:"$Sreact.suspense"
+0:{"rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","script","script-0",{"src":"/paprika/demo/_next/static/chunks/1ysg37cz5-q64.js","async":true}],["$","script","script-1",{"src":"/paprika/demo/_next/static/chunks/32ym0uaai7odh.js","async":true}],["$","script","script-2",{"src":"/paprika/demo/_next/static/chunks/0d_fbsjrbn9uu.js","async":true}],["$","script","script-3",{"src":"/paprika/demo/_next/static/chunks/223p75fzz4u3g.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"xYI1lFzTFOB7LNhPaBx2r"}
+4:{}
+5:"$0:rsc:props:children:0:props:serverProvidedParams:params"
+8:null
