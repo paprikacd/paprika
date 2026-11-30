@@ -1,4 +1,4 @@
-import type { QueryCallOptions, QueryFetcher } from "./query"
+import type { QueryCacheStats, QueryCallOptions, QueryFetcher } from "./query"
 import type { Provider, QueryRequest, QueryResult } from "./schema"
 import {
   coveredRanges,
@@ -26,7 +26,7 @@ export interface SeriesStoreOptions {
   /** Merged answers between self-checks after the first. Default 20. */
   checkEvery?: number
 }
-export interface SeriesStoreStats { identities: number; samples: number; bytes: number; mismatches: number; unmergeable: number }
+export type SeriesStoreStats = QueryCacheStats
 export type SeriesStoreFetcher = QueryFetcher & { stats: () => SeriesStoreStats }
 
 const DEFAULT_MAX_BYTES = 16 * 1024 * 1024
@@ -604,18 +604,17 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     return mergeWindow(key, identity, request, signal, callOptions, window, passThrough)
   }
 
-  return Object.assign(fetchSeries, {
-    diagnostics: scheduler.diagnostics,
-    stats: (): SeriesStoreStats => {
-      let samples = 0
-      let bytes = 0
-      for (const identity of identities.values()) {
-        for (const entry of identity.series.values()) samples += entry.values.size
-        bytes += bytesOf(identity)
-      }
-      return { identities: identities.size, samples, bytes, mismatches: mismatchCount, unmergeable: unmergeableCount }
-    },
-  })
+  const stats = (): SeriesStoreStats => {
+    let samples = 0
+    let bytes = 0
+    for (const identity of identities.values()) {
+      for (const entry of identity.series.values()) samples += entry.values.size
+      bytes += bytesOf(identity)
+    }
+    return { identities: identities.size, samples, bytes, mismatches: mismatchCount, unmergeable: unmergeableCount }
+  }
+
+  return Object.assign(fetchSeries, { diagnostics: scheduler.diagnostics, stats, cacheStats: stats })
 }
 
 /** True when the request's provider publishes minStepSeconds and the step is at least that. */

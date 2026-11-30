@@ -44,6 +44,9 @@ export interface QueryCallOptions {
 /** The transport a scheduler runs. */
 export type QuerySource = (request: QueryRequest, signal: AbortSignal) => Promise<QueryResult>;
 
+/** What the series cache holds and has refused. A fetcher that keeps no cache has none to report. */
+export interface QueryCacheStats { identities: number; samples: number; bytes: number; mismatches: number; unmergeable: number }
+
 export type QueryFetcher = ((
   request: QueryRequest,
   signal: AbortSignal,
@@ -60,6 +63,8 @@ export type QueryFetcher = ((
   diagnostics?: QueryDiagnosticStore;
   /** Adds a receipt for an answer that made no request. A scheduler provides it. */
   record?: (request: QueryRequest, data: QueryResult, reusedPoints: number) => void;
+  /** What the series cache holds and has refused. A series store provides it. */
+  cacheStats?: () => QueryCacheStats;
 };
 
 /** The request without its window. Requests that differ only in start, end or step are one series. */
@@ -77,6 +82,7 @@ export function createResolvedQueryFetcher(scheduler: QueryFetcher, resolve: (re
   const fetcher: QueryFetcher = async (request, signal, options) => scheduler(resolve(request), signal, options);
   fetcher.requestRevision = scheduler;
   fetcher.diagnostics = scheduler.diagnostics;
+  fetcher.cacheStats = scheduler.cacheStats;
   // The record names the resolved request, as the receipts of executions do.
   const record = scheduler.record;
   if (record) fetcher.record = (request, data, reusedPoints) => record(resolve(request), data, reusedPoints);

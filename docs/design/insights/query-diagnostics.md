@@ -251,3 +251,6 @@ counted as one, with `reusedPoints` naming how many earlier samples were reused.
 `store` receipt is a cache delivery in the inspector and is not counted as executed.
 Calls also carry a priority: interactive calls start before background calls, and a
 background call keeps one slot free unless concurrency is 1.
+
+The inspector also shows one line for the series cache under its summary: how many queries it holds, how many samples,
+how many queries it no longer merges, and how many self-checks failed.

@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Check, Clock3, Database, Layers2, X } from "lucide-react";
 import { GammaButton } from "./gamma/button";
 import { lockBodyScroll } from "./gamma/scroll-lock";
+import type { QueryCacheStats } from "./query";
 import type { QueryDiagnosticStore, QueryExecutionReceipt, QueryExecutionState } from "./query-diagnostics";
 import type { QueryDiagnostics } from "./schema";
 import "./lazy-style-boundary.css?query-inspector";
@@ -49,8 +50,10 @@ function State({ receipt }: { receipt: QueryExecutionReceipt }) {
 }
 
 /** A passive view of the host scheduler. It never owns or replays a query. */
-export function QueryInspector({ store, onClose, synthetic = false }: {
+export function QueryInspector({ store, cacheStats, onClose, synthetic = false }: {
   store?: QueryDiagnosticStore;
+  /** What the series cache holds and has refused, read when the inspector renders. */
+  cacheStats?: () => QueryCacheStats;
   onClose: () => void;
   synthetic?: boolean;
 }) {
@@ -96,6 +99,7 @@ export function QueryInspector({ store, onClose, synthetic = false }: {
   const executionCount = receipts.filter(receipt => receipt.reuse === "none" || receipt.reuse === "tail").length;
   const cacheCount = receipts.length - executionCount;
   const sharedCount = receipts.reduce((total, receipt) => total + receipt.sharedConsumers, 0);
+  const cache = cacheStats?.();
   const failures = receipts.filter(receipt => ["error", "timeout", "capacity"].includes(receipt.state)).length;
 
   return <dialog ref={dialog} id="insights-query-inspector" className={styles.inspector} aria-labelledby={`${id}-title`} data-testid="query-inspector"
@@ -114,6 +118,9 @@ export function QueryInspector({ store, onClose, synthetic = false }: {
       <span><Layers2 size={13} aria-hidden="true" /><strong>{sharedCount}</strong> shared consumers</span>
       <span data-attention={failures > 0 || undefined}><strong>{failures}</strong> errors / timeouts / capacity</span>
     </div>
+    {cache && <div className={styles.summary} role="group" aria-label="Series cache summary" data-series-cache>
+      <span>Series cache: {cache.identities} queries held · {cache.samples} samples · {cache.unmergeable} not merged{cache.mismatches > 0 ? ` · ${cache.mismatches} failed self-check` : ""}</span>
+    </div>}
     {!rows.length ? <div className={styles.empty} role="status">
       <Clock3 size={24} aria-hidden="true" />
       <h3>No query receipts yet</h3>

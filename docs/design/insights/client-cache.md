@@ -38,6 +38,9 @@ A response cannot be merged when it is truncated, repeats a series, or has times
 its identity unmergeable for the rest of the session, and that identity then passes every request through. The store
 remembers up to 2000 unmergeable keys.
 
+The query inspector shows what the cache holds and refused: queries held, samples, queries not merged and failed
+self-checks.
+
 ## Bounds
 
 - The store holds at most 16 MB, estimated at 48 bytes per sample plus the key text. The least recently used identity

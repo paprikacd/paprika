@@ -344,3 +344,21 @@ describe("series store receipts in the inspector", () => {
     expect(details()).toHaveTextContent("Fetched only the newest samples. 287 earlier samples came from the series cache.");
   });
 });
+
+describe("series cache line", () => {
+  afterEach(cleanup);
+  it("shows what the series cache holds and refused, and omits the line without stats", () => {
+    const stats = () => ({ identities: 3, samples: 864, bytes: 41_472, mismatches: 2, unmergeable: 1 });
+    const view = render(<QueryInspector cacheStats={stats} onClose={vi.fn()} />);
+    expect(screen.getByText("Series cache: 3 queries held · 864 samples · 1 not merged · 2 failed self-check")).toBeInTheDocument();
+    view.unmount();
+
+    render(<QueryInspector cacheStats={() => ({ identities: 1, samples: 288, bytes: 13_824, mismatches: 0, unmergeable: 0 })} onClose={vi.fn()} />);
+    expect(screen.getByText("Series cache: 1 queries held · 288 samples · 0 not merged")).toBeInTheDocument();
+    cleanup();
+
+    render(<QueryInspector onClose={vi.fn()} />);
+    expect(screen.queryByText(/Series cache:/)).toBeNull();
+  });
+});
+
