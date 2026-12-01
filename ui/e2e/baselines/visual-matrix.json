@@ -614,10 +614,10 @@
         "edge-origins": {"box":[0,1184,628,354],"state":"loaded"},
         "edge-outbound": {"box":[322,0,306,132],"state":"loaded"},
         "edge-outcomes": {"box":[429,518,414,354],"state":"loaded"},
-        "edge-pop-health": {"box":[0,2294,1272,206],"state":"loaded"},
-        "edge-pop-load": {"box":[751,2072,521,206],"state":"loaded"},
+        "edge-pop-health": {"box":[0,2368,1272,206],"state":"loaded"},
+        "edge-pop-load": {"box":[751,2072,521,280],"state":"loaded"},
         "edge-region-latency": {"box":[0,1554,1272,280],"state":"loaded"},
-        "edge-request-path": {"box":[0,1850,735,428],"state":"loaded"},
+        "edge-request-path": {"box":[0,1850,735,502],"state":"loaded"},
         "edge-risk": {"box":[859,518,413,354],"state":"loaded"},
         "edge-traffic": {"box":[0,148,735,354],"state":"loaded"},
         "edge-transfer": {"box":[751,1850,521,206],"state":"loaded"}
@@ -637,13 +637,13 @@
         "edge-origins": {"box":[0,2586,358,354],"state":"loaded"},
         "edge-outbound": {"box":[0,110,358,94],"state":"loaded"},
         "edge-outcomes": {"box":[0,1550,358,354],"state":"loaded"},
-        "edge-pop-health": {"box":[0,4658,358,428],"state":"loaded"},
-        "edge-pop-load": {"box":[0,4362,358,280],"state":"loaded"},
+        "edge-pop-health": {"box":[0,4732,358,428],"state":"loaded"},
+        "edge-pop-load": {"box":[0,4436,358,280],"state":"loaded"},
         "edge-region-latency": {"box":[0,3326,358,280],"state":"loaded"},
-        "edge-request-path": {"box":[0,3622,358,428],"state":"loaded"},
+        "edge-request-path": {"box":[0,3622,358,502],"state":"loaded"},
         "edge-risk": {"box":[0,1920,358,354],"state":"loaded"},
         "edge-traffic": {"box":[0,440,358,354],"state":"loaded"},
-        "edge-transfer": {"box":[0,4066,358,280],"state":"loaded"}
+        "edge-transfer": {"box":[0,4140,358,280],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-edge/dark/768": {
@@ -660,13 +660,13 @@
         "edge-origins": {"box":[0,2072,728,354],"state":"loaded"},
         "edge-outbound": {"box":[372,0,356,132],"state":"loaded"},
         "edge-outcomes": {"box":[372,1036,356,354],"state":"loaded"},
-        "edge-pop-health": {"box":[0,4144,728,354],"state":"loaded"},
-        "edge-pop-load": {"box":[0,3848,728,280],"state":"loaded"},
+        "edge-pop-health": {"box":[0,4218,728,354],"state":"loaded"},
+        "edge-pop-load": {"box":[0,3922,728,280],"state":"loaded"},
         "edge-region-latency": {"box":[0,2812,728,280],"state":"loaded"},
-        "edge-request-path": {"box":[0,3108,728,428],"state":"loaded"},
+        "edge-request-path": {"box":[0,3108,728,502],"state":"loaded"},
         "edge-risk": {"box":[0,1406,728,354],"state":"loaded"},
         "edge-traffic": {"box":[0,296,728,354],"state":"loaded"},
-        "edge-transfer": {"box":[0,3552,728,280],"state":"loaded"}
+        "edge-transfer": {"box":[0,3626,728,280],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-edge/light/1512": {
@@ -683,10 +683,10 @@
         "edge-origins": {"box":[0,1184,628,354],"state":"loaded"},
         "edge-outbound": {"box":[322,0,306,132],"state":"loaded"},
         "edge-outcomes": {"box":[429,518,414,354],"state":"loaded"},
-        "edge-pop-health": {"box":[0,2294,1272,206],"state":"loaded"},
-        "edge-pop-load": {"box":[751,2072,521,206],"state":"loaded"},
+        "edge-pop-health": {"box":[0,2368,1272,206],"state":"loaded"},
+        "edge-pop-load": {"box":[751,2072,521,280],"state":"loaded"},
         "edge-region-latency": {"box":[0,1554,1272,280],"state":"loaded"},
-        "edge-request-path": {"box":[0,1850,735,428],"state":"loaded"},
+        "edge-request-path": {"box":[0,1850,735,502],"state":"loaded"},
         "edge-risk": {"box":[859,518,413,354],"state":"loaded"},
         "edge-traffic": {"box":[0,148,735,354],"state":"loaded"},
         "edge-transfer": {"box":[751,1850,521,206],"state":"loaded"}
@@ -706,13 +706,13 @@
         "edge-origins": {"box":[0,2586,358,354],"state":"loaded"},
         "edge-outbound": {"box":[0,110,358,94],"state":"loaded"},
         "edge-outcomes": {"box":[0,1550,358,354],"state":"loaded"},
-        "edge-pop-health": {"box":[0,4658,358,428],"state":"loaded"},
-        "edge-pop-load": {"box":[0,4362,358,280],"state":"loaded"},
+        "edge-pop-health": {"box":[0,4732,358,428],"state":"loaded"},
+        "edge-pop-load": {"box":[0,4436,358,280],"state":"loaded"},
         "edge-region-latency": {"box":[0,3326,358,280],"state":"loaded"},
-        "edge-request-path": {"box":[0,3622,358,428],"state":"loaded"},
+        "edge-request-path": {"box":[0,3622,358,502],"state":"loaded"},
         "edge-risk": {"box":[0,1920,358,354],"state":"loaded"},
         "edge-traffic": {"box":[0,440,358,354],"state":"loaded"},
-        "edge-transfer": {"box":[0,4066,358,280],"state":"loaded"}
+        "edge-transfer": {"box":[0,4140,358,280],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-edge/light/768": {
@@ -729,13 +729,13 @@
         "edge-origins": {"box":[0,2072,728,354],"state":"loaded"},
         "edge-outbound": {"box":[372,0,356,132],"state":"loaded"},
         "edge-outcomes": {"box":[372,1036,356,354],"state":"loaded"},
-        "edge-pop-health": {"box":[0,4144,728,354],"state":"loaded"},
-        "edge-pop-load": {"box":[0,3848,728,280],"state":"loaded"},
+        "edge-pop-health": {"box":[0,4218,728,354],"state":"loaded"},
+        "edge-pop-load": {"box":[0,3922,728,280],"state":"loaded"},
         "edge-region-latency": {"box":[0,2812,728,280],"state":"loaded"},
-        "edge-request-path": {"box":[0,3108,728,428],"state":"loaded"},
+        "edge-request-path": {"box":[0,3108,728,502],"state":"loaded"},
         "edge-risk": {"box":[0,1406,728,354],"state":"loaded"},
         "edge-traffic": {"box":[0,296,728,354],"state":"loaded"},
-        "edge-transfer": {"box":[0,3552,728,280],"state":"loaded"}
+        "edge-transfer": {"box":[0,3626,728,280],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-reliability/dark/1512": {
@@ -744,16 +744,16 @@
       "widgets": {
         "reliability-availability": {"box":[0,0,306,132],"state":"loaded"},
         "reliability-burn": {"box":[0,148,735,280],"state":"loaded"},
-        "reliability-calendar": {"box":[751,444,521,354],"state":"loaded"},
+        "reliability-calendar": {"box":[859,444,413,354],"state":"loaded"},
         "reliability-change-failure": {"box":[966,0,306,132],"state":"loaded"},
         "reliability-error-ratio": {"box":[322,0,306,132],"state":"loaded"},
-        "reliability-incident-days": {"box":[0,1184,306,724],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,1184,306,650],"state":"loaded"},
         "reliability-incidents": {"box":[0,814,1272,354],"state":"loaded"},
-        "reliability-monitors": {"box":[322,1702,950,206],"state":"loaded"},
+        "reliability-monitors": {"box":[322,1702,950,132],"state":"loaded"},
         "reliability-objectives": {"box":[751,148,521,280],"state":"loaded"},
         "reliability-recovery": {"box":[644,0,306,132],"state":"loaded"},
-        "reliability-releases": {"box":[0,1924,1272,280],"state":"loaded"},
-        "reliability-state": {"box":[0,444,735,354],"state":"loaded"},
+        "reliability-releases": {"box":[0,1850,1272,280],"state":"loaded"},
+        "reliability-state": {"box":[0,444,843,354],"state":"loaded"},
         "reliability-timeline": {"box":[322,1184,950,502],"state":"loaded"}
       }
     },
@@ -766,14 +766,14 @@
         "reliability-calendar": {"box":[0,1624,358,354],"state":"loaded"},
         "reliability-change-failure": {"box":[0,330,358,94],"state":"loaded"},
         "reliability-error-ratio": {"box":[0,110,358,94],"state":"loaded"},
-        "reliability-incident-days": {"box":[0,2364,358,724],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2364,358,650],"state":"loaded"},
         "reliability-incidents": {"box":[0,1994,358,354],"state":"loaded"},
-        "reliability-monitors": {"box":[0,3622,358,280],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3548,358,280],"state":"loaded"},
         "reliability-objectives": {"box":[0,736,358,502],"state":"loaded"},
         "reliability-recovery": {"box":[0,220,358,94],"state":"loaded"},
-        "reliability-releases": {"box":[0,3918,358,280],"state":"loaded"},
+        "reliability-releases": {"box":[0,3844,358,280],"state":"loaded"},
         "reliability-state": {"box":[0,1254,358,354],"state":"loaded"},
-        "reliability-timeline": {"box":[0,3104,358,502],"state":"loaded"}
+        "reliability-timeline": {"box":[0,3030,358,502],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-reliability/dark/768": {
@@ -785,14 +785,14 @@
         "reliability-calendar": {"box":[0,1480,728,354],"state":"loaded"},
         "reliability-change-failure": {"box":[372,148,356,132],"state":"loaded"},
         "reliability-error-ratio": {"box":[372,0,356,132],"state":"loaded"},
-        "reliability-incident-days": {"box":[0,2220,728,724],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2220,728,650],"state":"loaded"},
         "reliability-incidents": {"box":[0,1850,728,354],"state":"loaded"},
-        "reliability-monitors": {"box":[0,3478,728,280],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3404,728,280],"state":"loaded"},
         "reliability-objectives": {"box":[0,592,728,502],"state":"loaded"},
         "reliability-recovery": {"box":[0,148,356,132],"state":"loaded"},
-        "reliability-releases": {"box":[0,3774,728,280],"state":"loaded"},
+        "reliability-releases": {"box":[0,3700,728,280],"state":"loaded"},
         "reliability-state": {"box":[0,1110,728,354],"state":"loaded"},
-        "reliability-timeline": {"box":[0,2960,728,502],"state":"loaded"}
+        "reliability-timeline": {"box":[0,2886,728,502],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-reliability/light/1512": {
@@ -801,16 +801,16 @@
       "widgets": {
         "reliability-availability": {"box":[0,0,306,132],"state":"loaded"},
         "reliability-burn": {"box":[0,148,735,280],"state":"loaded"},
-        "reliability-calendar": {"box":[751,444,521,354],"state":"loaded"},
+        "reliability-calendar": {"box":[859,444,413,354],"state":"loaded"},
         "reliability-change-failure": {"box":[966,0,306,132],"state":"loaded"},
         "reliability-error-ratio": {"box":[322,0,306,132],"state":"loaded"},
-        "reliability-incident-days": {"box":[0,1184,306,724],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,1184,306,650],"state":"loaded"},
         "reliability-incidents": {"box":[0,814,1272,354],"state":"loaded"},
-        "reliability-monitors": {"box":[322,1702,950,206],"state":"loaded"},
+        "reliability-monitors": {"box":[322,1702,950,132],"state":"loaded"},
         "reliability-objectives": {"box":[751,148,521,280],"state":"loaded"},
         "reliability-recovery": {"box":[644,0,306,132],"state":"loaded"},
-        "reliability-releases": {"box":[0,1924,1272,280],"state":"loaded"},
-        "reliability-state": {"box":[0,444,735,354],"state":"loaded"},
+        "reliability-releases": {"box":[0,1850,1272,280],"state":"loaded"},
+        "reliability-state": {"box":[0,444,843,354],"state":"loaded"},
         "reliability-timeline": {"box":[322,1184,950,502],"state":"loaded"}
       }
     },
@@ -823,14 +823,14 @@
         "reliability-calendar": {"box":[0,1624,358,354],"state":"loaded"},
         "reliability-change-failure": {"box":[0,330,358,94],"state":"loaded"},
         "reliability-error-ratio": {"box":[0,110,358,94],"state":"loaded"},
-        "reliability-incident-days": {"box":[0,2364,358,724],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2364,358,650],"state":"loaded"},
         "reliability-incidents": {"box":[0,1994,358,354],"state":"loaded"},
-        "reliability-monitors": {"box":[0,3622,358,280],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3548,358,280],"state":"loaded"},
         "reliability-objectives": {"box":[0,736,358,502],"state":"loaded"},
         "reliability-recovery": {"box":[0,220,358,94],"state":"loaded"},
-        "reliability-releases": {"box":[0,3918,358,280],"state":"loaded"},
+        "reliability-releases": {"box":[0,3844,358,280],"state":"loaded"},
         "reliability-state": {"box":[0,1254,358,354],"state":"loaded"},
-        "reliability-timeline": {"box":[0,3104,358,502],"state":"loaded"}
+        "reliability-timeline": {"box":[0,3030,358,502],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-reliability/light/768": {
@@ -842,14 +842,14 @@
         "reliability-calendar": {"box":[0,1480,728,354],"state":"loaded"},
         "reliability-change-failure": {"box":[372,148,356,132],"state":"loaded"},
         "reliability-error-ratio": {"box":[372,0,356,132],"state":"loaded"},
-        "reliability-incident-days": {"box":[0,2220,728,724],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2220,728,650],"state":"loaded"},
         "reliability-incidents": {"box":[0,1850,728,354],"state":"loaded"},
-        "reliability-monitors": {"box":[0,3478,728,280],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3404,728,280],"state":"loaded"},
         "reliability-objectives": {"box":[0,592,728,502],"state":"loaded"},
         "reliability-recovery": {"box":[0,148,356,132],"state":"loaded"},
-        "reliability-releases": {"box":[0,3774,728,280],"state":"loaded"},
+        "reliability-releases": {"box":[0,3700,728,280],"state":"loaded"},
         "reliability-state": {"box":[0,1110,728,354],"state":"loaded"},
-        "reliability-timeline": {"box":[0,2960,728,502],"state":"loaded"}
+        "reliability-timeline": {"box":[0,2886,728,502],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-service/dark/1512": {
@@ -1110,19 +1110,19 @@
       "widgets": {
         "inference-busy": {"box":[966,0,306,132],"state":"loaded"},
         "inference-gpus": {"box":[0,740,1272,132],"state":"loaded"},
-        "inference-models": {"box":[859,1924,413,354],"state":"loaded"},
+        "inference-models": {"box":[859,1924,413,280],"state":"loaded"},
         "inference-queue": {"box":[751,888,521,354],"state":"loaded"},
         "inference-racks": {"box":[0,148,735,576],"state":"loaded"},
         "inference-regions": {"box":[859,1554,413,354],"state":"loaded"},
         "inference-requests": {"box":[0,0,306,132],"state":"loaded"},
-        "inference-routing": {"box":[0,1554,843,724],"state":"loaded"},
+        "inference-routing": {"box":[0,1554,843,650],"state":"loaded"},
         "inference-temperature": {"box":[751,518,521,206],"state":"loaded"},
         "inference-tokens": {"box":[322,0,306,132],"state":"loaded"},
         "inference-tokens-by-model": {"box":[0,888,735,354],"state":"loaded"},
         "inference-ttft": {"box":[644,0,306,132],"state":"loaded"},
         "inference-ttft-by-model": {"box":[0,1258,1272,280],"state":"loaded"},
         "inference-ttft-distribution": {"box":[751,148,521,354],"state":"loaded"},
-        "inference-workloads": {"box":[0,2294,1272,280],"state":"loaded"}
+        "inference-workloads": {"box":[0,2220,1272,280],"state":"loaded"}
       }
     },
     "example/example-paprika-studies-inference/dark/390": {
@@ -1131,19 +1131,19 @@
       "widgets": {
         "inference-busy": {"box":[0,330,358,94],"state":"loaded"},
         "inference-gpus": {"box":[0,1698,358,280],"state":"loaded"},
-        "inference-models": {"box":[0,4140,358,354],"state":"loaded"},
+        "inference-models": {"box":[0,4066,358,280],"state":"loaded"},
         "inference-queue": {"box":[0,2364,358,354],"state":"loaded"},
         "inference-racks": {"box":[0,440,358,576],"state":"loaded"},
-        "inference-regions": {"box":[0,3770,358,354],"state":"loaded"},
+        "inference-regions": {"box":[0,3696,358,354],"state":"loaded"},
         "inference-requests": {"box":[0,0,358,94],"state":"loaded"},
-        "inference-routing": {"box":[0,3030,358,724],"state":"loaded"},
+        "inference-routing": {"box":[0,3030,358,650],"state":"loaded"},
         "inference-temperature": {"box":[0,1402,358,280],"state":"loaded"},
         "inference-tokens": {"box":[0,110,358,94],"state":"loaded"},
         "inference-tokens-by-model": {"box":[0,1994,358,354],"state":"loaded"},
         "inference-ttft": {"box":[0,220,358,94],"state":"loaded"},
         "inference-ttft-by-model": {"box":[0,2734,358,280],"state":"loaded"},
         "inference-ttft-distribution": {"box":[0,1032,358,354],"state":"loaded"},
-        "inference-workloads": {"box":[0,4510,358,354],"state":"loaded"}
+        "inference-workloads": {"box":[0,4362,358,354],"state":"loaded"}
       }
     },
     "example/example-paprika-studies-inference/dark/768": {
@@ -1152,19 +1152,19 @@
       "widgets": {
         "inference-busy": {"box":[372,148,356,132],"state":"loaded"},
         "inference-gpus": {"box":[0,1554,728,280],"state":"loaded"},
-        "inference-models": {"box":[0,3996,728,354],"state":"loaded"},
+        "inference-models": {"box":[0,3922,728,280],"state":"loaded"},
         "inference-queue": {"box":[0,2220,728,354],"state":"loaded"},
         "inference-racks": {"box":[0,296,728,576],"state":"loaded"},
-        "inference-regions": {"box":[0,3626,728,354],"state":"loaded"},
+        "inference-regions": {"box":[0,3552,728,354],"state":"loaded"},
         "inference-requests": {"box":[0,0,356,132],"state":"loaded"},
-        "inference-routing": {"box":[0,2886,728,724],"state":"loaded"},
+        "inference-routing": {"box":[0,2886,728,650],"state":"loaded"},
         "inference-temperature": {"box":[0,1258,728,280],"state":"loaded"},
         "inference-tokens": {"box":[372,0,356,132],"state":"loaded"},
         "inference-tokens-by-model": {"box":[0,1850,728,354],"state":"loaded"},
         "inference-ttft": {"box":[0,148,356,132],"state":"loaded"},
         "inference-ttft-by-model": {"box":[0,2590,728,280],"state":"loaded"},
         "inference-ttft-distribution": {"box":[0,888,728,354],"state":"loaded"},
-        "inference-workloads": {"box":[0,4366,728,354],"state":"loaded"}
+        "inference-workloads": {"box":[0,4218,728,354],"state":"loaded"}
       }
     },
     "example/example-paprika-studies-inference/light/1512": {
@@ -1173,19 +1173,19 @@
       "widgets": {
         "inference-busy": {"box":[966,0,306,132],"state":"loaded"},
         "inference-gpus": {"box":[0,740,1272,132],"state":"loaded"},
-        "inference-models": {"box":[859,1924,413,354],"state":"loaded"},
+        "inference-models": {"box":[859,1924,413,280],"state":"loaded"},
         "inference-queue": {"box":[751,888,521,354],"state":"loaded"},
         "inference-racks": {"box":[0,148,735,576],"state":"loaded"},
         "inference-regions": {"box":[859,1554,413,354],"state":"loaded"},
         "inference-requests": {"box":[0,0,306,132],"state":"loaded"},
-        "inference-routing": {"box":[0,1554,843,724],"state":"loaded"},
+        "inference-routing": {"box":[0,1554,843,650],"state":"loaded"},
         "inference-temperature": {"box":[751,518,521,206],"state":"loaded"},
         "inference-tokens": {"box":[322,0,306,132],"state":"loaded"},
         "inference-tokens-by-model": {"box":[0,888,735,354],"state":"loaded"},
         "inference-ttft": {"box":[644,0,306,132],"state":"loaded"},
         "inference-ttft-by-model": {"box":[0,1258,1272,280],"state":"loaded"},
         "inference-ttft-distribution": {"box":[751,148,521,354],"state":"loaded"},
-        "inference-workloads": {"box":[0,2294,1272,280],"state":"loaded"}
+        "inference-workloads": {"box":[0,2220,1272,280],"state":"loaded"}
       }
     },
     "example/example-paprika-studies-inference/light/390": {
@@ -1194,19 +1194,19 @@
       "widgets": {
         "inference-busy": {"box":[0,330,358,94],"state":"loaded"},
         "inference-gpus": {"box":[0,1698,358,280],"state":"loaded"},
-        "inference-models": {"box":[0,4140,358,354],"state":"loaded"},
+        "inference-models": {"box":[0,4066,358,280],"state":"loaded"},
         "inference-queue": {"box":[0,2364,358,354],"state":"loaded"},
         "inference-racks": {"box":[0,440,358,576],"state":"loaded"},
-        "inference-regions": {"box":[0,3770,358,354],"state":"loaded"},
+        "inference-regions": {"box":[0,3696,358,354],"state":"loaded"},
         "inference-requests": {"box":[0,0,358,94],"state":"loaded"},
-        "inference-routing": {"box":[0,3030,358,724],"state":"loaded"},
+        "inference-routing": {"box":[0,3030,358,650],"state":"loaded"},
         "inference-temperature": {"box":[0,1402,358,280],"state":"loaded"},
         "inference-tokens": {"box":[0,110,358,94],"state":"loaded"},
         "inference-tokens-by-model": {"box":[0,1994,358,354],"state":"loaded"},
         "inference-ttft": {"box":[0,220,358,94],"state":"loaded"},
         "inference-ttft-by-model": {"box":[0,2734,358,280],"state":"loaded"},
         "inference-ttft-distribution": {"box":[0,1032,358,354],"state":"loaded"},
-        "inference-workloads": {"box":[0,4510,358,354],"state":"loaded"}
+        "inference-workloads": {"box":[0,4362,358,354],"state":"loaded"}
       }
     },
     "example/example-paprika-studies-inference/light/768": {
@@ -1215,19 +1215,19 @@
       "widgets": {
         "inference-busy": {"box":[372,148,356,132],"state":"loaded"},
         "inference-gpus": {"box":[0,1554,728,280],"state":"loaded"},
-        "inference-models": {"box":[0,3996,728,354],"state":"loaded"},
+        "inference-models": {"box":[0,3922,728,280],"state":"loaded"},
         "inference-queue": {"box":[0,2220,728,354],"state":"loaded"},
         "inference-racks": {"box":[0,296,728,576],"state":"loaded"},
-        "inference-regions": {"box":[0,3626,728,354],"state":"loaded"},
+        "inference-regions": {"box":[0,3552,728,354],"state":"loaded"},
         "inference-requests": {"box":[0,0,356,132],"state":"loaded"},
-        "inference-routing": {"box":[0,2886,728,724],"state":"loaded"},
+        "inference-routing": {"box":[0,2886,728,650],"state":"loaded"},
         "inference-temperature": {"box":[0,1258,728,280],"state":"loaded"},
         "inference-tokens": {"box":[372,0,356,132],"state":"loaded"},
         "inference-tokens-by-model": {"box":[0,1850,728,354],"state":"loaded"},
         "inference-ttft": {"box":[0,148,356,132],"state":"loaded"},
         "inference-ttft-by-model": {"box":[0,2590,728,280],"state":"loaded"},
         "inference-ttft-distribution": {"box":[0,888,728,354],"state":"loaded"},
-        "inference-workloads": {"box":[0,4366,728,354],"state":"loaded"}
+        "inference-workloads": {"box":[0,4218,728,354],"state":"loaded"}
       }
     },
     "example/example-paprika-studies-market/dark/1512": {
