@@ -206,9 +206,9 @@ func readYAMLLintFile(path string, data []byte) ([]lintInput, error) {
 	return inputsOfSet(set), nil
 }
 
-// readLintFile reads one file into documents. A YAML file is read as a source, with rows
-// compiled and bundles split. A JSON file is decoded only far enough to tell a document, a
-// document array and a catalog apart.
+// readLintFile reads one file into documents. A YAML file and a JSON object are read as a
+// source, with rows compiled and bundles split. A JSON array is decoded only far enough to tell
+// documents and a repository-examples catalog apart.
 func readLintFile(path string) ([]lintInput, error) {
 	data, err := readBoundedFile(path)
 	if err != nil {
@@ -229,11 +229,12 @@ func readLintFile(path string) ([]lintInput, error) {
 		}
 		return documentsFromArray(path, elements)
 	case bytes.HasPrefix(trimmed, []byte("{")):
-		compiled, err := ascode.CompileRows(trimmed)
+		// One dashboard or a bundle, with rows compiled: the same reading a YAML source gets.
+		set, err := ascode.ParseSource(path, trimmed, ascode.FormatJSON)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, fmt.Errorf("read %s: %w", path, err)
 		}
-		return []lintInput{{name: path, document: insights.Dashboard(compiled)}}, nil
+		return inputsOfSet(set), nil
 	default:
 		return nil, fmt.Errorf("%s: not a JSON document or array", path)
 	}

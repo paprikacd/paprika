@@ -175,3 +175,25 @@ func TestConvertOutWritesTheFile(t *testing.T) {
 		t.Fatalf("written = %q, %v", written, err)
 	}
 }
+
+func TestConvertTakesFlagsAfterThePath(t *testing.T) {
+	dir := t.TempDir()
+	path := writeLintFile(t, dir, "clean.json", cleanDocument)
+	out := filepath.Join(dir, "clean.yaml")
+	code, stdout, stderr := convertRun(t, "", path, "--to", "yaml", "--out", out)
+	if code != exitClean || stdout != "" {
+		t.Fatalf("exit = %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	written, err := os.ReadFile(out) //nolint:gosec // The test reads back the file it wrote.
+	if err != nil || !strings.Contains(string(written), "schemaVersion: 1") {
+		t.Fatalf("output: %v %q", err, written)
+	}
+	// The input may also be refused as its own output when --out comes last.
+	if code, _, _ := convertRun(t, "", path, "--to", "json", "--out", path); code != exitUsage {
+		t.Fatalf("own input after the path: exit = %d, want %d", code, exitUsage)
+	}
+	// Two paths are still a usage error.
+	if code, _, _ := convertRun(t, "", path, "--to", "yaml", path); code != exitUsage {
+		t.Fatalf("two paths: exit = %d, want %d", code, exitUsage)
+	}
+}

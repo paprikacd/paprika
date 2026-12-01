@@ -21,11 +21,12 @@ func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	to := flags.String("to", "", "output form: yaml or json")
 	from := flags.String("from", "", "input form: yaml or json; defaults from the file extension, and is required for -")
 	out := flags.String("out", "", "write the output to this file instead of standard output")
-	if err := flags.Parse(args); err != nil {
+	paths, err := parseFlagsAnywhere(flags, args)
+	if err != nil {
 		return exitUsage
 	}
 	errOut := &lineWriter{w: stderr}
-	if flags.NArg() != 1 {
+	if len(paths) != 1 {
 		errOut.linef("usage: paprika-insights convert --to yaml|json [--from yaml|json] [--out FILE] [PATH|-]")
 		return exitUsage
 	}
@@ -34,7 +35,7 @@ func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		errOut.linef("paprika-insights convert: --to: %v", err)
 		return exitUsage
 	}
-	path := flags.Arg(0)
+	path := paths[0]
 	set, err := readConvertSource(path, *from, stdin)
 	if err != nil {
 		errOut.linef("paprika-insights convert: %v", err)
@@ -51,6 +52,24 @@ func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	return emitConvert(set, target, convertDestination{input: path, out: *out}, stdout, errOut)
+}
+
+// parseFlagsAnywhere parses flags that stand before or after the source path, since
+// `convert PATH --out FILE` is how the command is usually typed. The flag package stops at the
+// first argument that is not a flag, so parsing resumes after each one.
+func parseFlagsAnywhere(flags *flag.FlagSet, args []string) ([]string, error) {
+	var paths []string
+	for {
+		if err := flags.Parse(args); err != nil {
+			return nil, fmt.Errorf("parse flags: %w", err)
+		}
+		rest := flags.Args()
+		if len(rest) == 0 {
+			return paths, nil
+		}
+		paths = append(paths, rest[0])
+		args = rest[1:]
+	}
 }
 
 // convertDestination is where a convert writes: the path it read from, and --out when given.

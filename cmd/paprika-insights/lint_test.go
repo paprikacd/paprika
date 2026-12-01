@@ -157,3 +157,16 @@ func TestLintReadsYAMLAndRows(t *testing.T) {
 		t.Fatalf("directory: exit %d, want 1 for the overlap", code)
 	}
 }
+
+func TestLintReadsAJSONBundleAndJSONRows(t *testing.T) {
+	dir := t.TempDir()
+	dashboard := `{"schemaVersion":1,"id":"one","title":"One","timeRange":"1h","refreshInterval":30,"widgets":[{"id":"a","title":"A","type":"timeseries","providerId":"prometheus","query":"up","unit":"req/s","layout":{"x":0,"y":0,"w":12,"h":4}}]}`
+	bundle := writeLintFile(t, dir, "bundle.json", `{"kind":"PaprikaDashboardLibrary","schemaVersion":1,"dashboards":[`+dashboard+`],"savedQueries":[]}`)
+	if code, stdout, stderr := runLintCommand(t, bundle); code != 0 || !strings.Contains(stdout, "1 documents, 0 errors") {
+		t.Fatalf("bundle: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	rows := writeLintFile(t, dir, "rows.json", `{"schemaVersion":1,"id":"rows","title":"Rows","timeRange":"1h","refreshInterval":30,"rows":[{"widgets":[{"id":"a","title":"A","type":"timeseries","providerId":"prometheus","query":"up","unit":"req/s"}]}]}`)
+	if code, stdout, stderr := runLintCommand(t, rows); code != 0 {
+		t.Fatalf("rows: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
