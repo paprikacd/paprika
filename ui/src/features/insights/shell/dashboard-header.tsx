@@ -1,4 +1,4 @@
-import { Loader2, Pencil, Save, History, Sparkles, Settings2 } from "lucide-react"
+import { Loader2, Pencil, Save, History, Sparkles, Settings2, Unlock } from "lucide-react"
 import { GammaActionMenu } from "../gamma/action-menu"
 import { dashboardActionItems } from "../dashboard-actions"
 import { ariaKeyshortcutsFor, hintFor } from "../shortcuts"
@@ -6,6 +6,7 @@ import styles from "../insights.module.css"
 import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
 import { ClampedDescription } from "../dashboard-description"
+import { managerName, type ManagedRecord } from "../client"
 import type { Shell } from "./types"
 
 export function renderDashboardHeader(
@@ -34,6 +35,9 @@ export function renderDashboardHeader(
   update: Shell["update"],
   viewDashboard: Shell["viewDashboard"],
   widgetDraftValid: Shell["widgetDraftValid"],
+  managedRecord: ManagedRecord | undefined,
+  editManagedCopy: () => void,
+  releaseDashboard: () => void,
 ) {
   return (
     <div className={styles.pageHeader} data-tooltip-obstacle>
@@ -53,6 +57,7 @@ export function renderDashboardHeader(
         ) : (
           <h1>{dashboard.title}</h1>
         )}
+        {managedRecord && !editing && <p className={styles.managedNotice}>{`Managed by ${managerName(managedRecord.manager)} from ${managedRecord.source}`}</p>}
         {dashboard.description && (compactShell
           ? <details className={styles.compactDescription}><summary>Dashboard context</summary><p>{dashboard.description}</p></details>
           : isMobile ? <ClampedDescription text={dashboard.description} /> : <p>{dashboard.description}</p>)}
@@ -63,8 +68,10 @@ export function renderDashboardHeader(
           openerName="dashboard-actions"
           className={styles.iconButton}
           disabled={importingBundle}
-          items={dashboardActionItems({ phoneShell, refreshInterval: viewDashboard.refreshInterval, customRange: !!viewDashboard.customTimeRange, history: historyAvailable }, {
+          items={dashboardActionItems({ phoneShell, refreshInterval: viewDashboard.refreshInterval, customRange: !!viewDashboard.customTimeRange, history: historyAvailable, managed: !!managedRecord }, {
             edit: () => { focusTitleOnEdit.current = true; enterEdit() },
+            editCopy: editManagedCopy,
+            release: releaseDashboard,
             togglePanel: name => openBuilderPanel(panel === name ? null : name),
             inspectQueries: () => setInspectingQueries(value => !value),
             refresh: changeViewRefresh,
@@ -94,7 +101,15 @@ export function renderDashboardHeader(
           <Sparkles size={15} /> Build with AI
         </GammaButton>
         </>}
-        {!phoneShell && (editing ? (
+        {!phoneShell && managedRecord && !editing && <>
+          <GammaButton size="sm" variant="primary" className={styles.primary} onClick={editManagedCopy}>
+            <Pencil size={14} /> Edit a copy
+          </GammaButton>
+          <GammaButton size="sm" variant="secondary" className={styles.secondary} onClick={releaseDashboard}>
+            <Unlock size={14} /> Release
+          </GammaButton>
+        </>}
+        {!phoneShell && !managedRecord && (editing ? (
           <GammaButton ref={saveButton} size="sm" variant="primary" className={styles.primary} aria-keyshortcuts={ariaKeyshortcutsFor("save")} title={hintFor("save", applePlatform)} disabled={busy || !widgetDraftValid} aria-describedby={!widgetDraftValid ? invalidWidgetSaveHintId : undefined} onClick={save}>
             {busy ? (
               <Loader2 size={15} className={styles.spin} />

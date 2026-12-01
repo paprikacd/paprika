@@ -4,8 +4,10 @@ import {
   ChevronRight,
   Folder,
   LayoutDashboard,
+  Lock,
 } from "lucide-react";
 import type { Dashboard } from "./schema";
+import { managerName, type ManagedRecord } from "./client";
 import styles from "./workspace-tools.module.css";
 import shared from "./insights.module.css";
 import { GammaButton } from "./gamma/button";
@@ -63,12 +65,15 @@ export function DashboardTree({
   dashboards,
   activeId,
   search,
+  managed,
   onOpen,
   onMove,
 }: {
   dashboards: Dashboard[];
   activeId: string;
   search: string;
+  /** Ownership records by dashboard id; a managed dashboard shows a lock. */
+  managed?: Record<string, ManagedRecord>;
   onOpen: (dashboard: Dashboard) => void;
   onMove: (id: string, folder?: string) => void;
 }) {
@@ -160,6 +165,11 @@ export function DashboardTree({
             >
               <LayoutDashboard size={12} />
               <span>{dashboard.title}</span>
+              {managed?.[dashboard.id] && (
+                <span role="img" aria-label={`Managed by ${managerName(managed[dashboard.id].manager)}`} title={`Managed by ${managerName(managed[dashboard.id].manager)}`}>
+                  <Lock size={12} aria-hidden="true" />
+                </span>
+              )}
             </GammaButton>
           </li>
         ))}

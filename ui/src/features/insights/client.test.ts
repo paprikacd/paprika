@@ -713,3 +713,34 @@ describe("starter HTTP contracts", () => {
     await expect(createInsightsClient().getStarter!("service-overview")).rejects.toThrow();
   });
 });
+
+describe("Insights managed dashboards client", () => {
+  const record = { manager: "terraform", source: "github.com/acme/dashboards", appliedAt: "2026-12-01T00:00:00Z" }
+
+  it("reads the managed map from the summary listing and ignores a malformed record", async () => {
+    const fetcher = mockFetch(response({ dashboards: [], managed: { production: record, broken: { manager: "pulumi", source: "x", appliedAt: "y" } } }))
+    const managed = await createInsightsClient().managed!()
+    expect(managed).toEqual({ production: record })
+    expect(String(fetcher.mock.calls[0][0])).toMatch(/\/dashboards\?summary=true$/)
+  })
+
+  it("returns an empty map when the listing carries no managed field", async () => {
+    mockFetch(response({ dashboards: [dashboard] }))
+    expect(await createInsightsClient().managed!()).toEqual({})
+  })
+
+  it("releases a dashboard by deleting its ownership record", async () => {
+    const fetcher = mockFetch(new Response(null, { status: 204 }))
+    await createInsightsClient().release!("production")
+    expect(String(fetcher.mock.calls[0][0])).toMatch(/\/dashboards\/production\/ownership$/)
+    expect(fetcher.mock.calls[0][1].method).toBe("DELETE")
+  })
+
+  it("surfaces a managed 409 with the server's message and record", async () => {
+    mockFetch(response({ error: "this dashboard is managed by terraform from github.com/acme/dashboards; change it there, or release it first", managed: record }, 409))
+    const error = await createInsightsClient().save(dashboard, '"v1"').catch((reason: unknown) => reason)
+    expect(error).toBeInstanceOf(InsightsHTTPError)
+    expect((error as Error).message).toBe("this dashboard is managed by terraform from github.com/acme/dashboards; change it there, or release it first")
+    expect((error as { managed?: unknown }).managed).toEqual(record)
+  })
+})

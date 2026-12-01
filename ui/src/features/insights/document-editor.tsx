@@ -82,6 +82,7 @@ export function DocumentEditor({
   onReviewBundle,
   checkDocument,
   onFocusWidget,
+  readOnly = false,
 }: {
   dashboard: Dashboard;
   onApply: (dashboard: Dashboard) => void;
@@ -94,6 +95,8 @@ export function DocumentEditor({
   checkDocument?: DocumentValidator;
   /** Focuses or scrolls to a widget on the canvas, for a finding's "Show widget" action. */
   onFocusWidget?: (widgetId: string) => void;
+  /** A managed dashboard's source can be read and copied, not changed: no import, no replace, no edits. */
+  readOnly?: boolean;
 }) {
   const library = useSavedQueryLibrary();
   const [checkState, setCheckState] = useState<CheckState>({ status: "idle" });
@@ -423,19 +426,19 @@ export function DocumentEditor({
           ))}
         </div>
         <div className={styles.actions}>
-          <GammaButton
+          {!readOnly && <GammaButton
             size="sm"
             variant="quiet"
             onClick={() => file.current?.click()}
           >
             <FileUp size={14} /> Import
-          </GammaButton>
+          </GammaButton>}
           <GammaButton size="sm" variant="quiet" onClick={download}>
             <Download size={14} /> Export
           </GammaButton>
         </div>
       </div>
-      <GammaInput
+      {!readOnly && <GammaInput
         ref={file}
         type="file"
         accept=".json,.yaml,.yml,application/json,application/yaml"
@@ -476,11 +479,12 @@ export function DocumentEditor({
               );
           }
         }}
-      />
+      />}
       <GammaTextarea
         ref={sourceField}
         className={styles.codeEditor}
         aria-label="Dashboard source"
+        readOnly={readOnly}
         spellCheck={false}
         value={source}
         onChange={(event) => {
@@ -552,7 +556,7 @@ export function DocumentEditor({
             Check
           </GammaButton>
         )}
-        <GammaButton
+        {!readOnly && <GammaButton
           size="sm"
           variant="primary"
           className={styles.primary}
@@ -560,7 +564,7 @@ export function DocumentEditor({
           onClick={() => void apply()}
         >
           Replace dashboard draft
-        </GammaButton>
+        </GammaButton>}
       </div>
     </section>
   );

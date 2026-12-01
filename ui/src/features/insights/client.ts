@@ -89,6 +89,19 @@ export interface StarterSummary {
   /** Each widget's grid rectangle, so the picker can draw a thumbnail. */
   tiles: { type: string; x: number; y: number; w: number; h: number }[]
 }
+/**
+ * Who manages a dashboard, and from where. A managed dashboard is read only in the console until it is released.
+ * The record is an accident guard, not access control.
+ */
+export interface ManagedRecord {
+  manager: "terraform" | "cli" | "mcp"
+  source: string
+  appliedAt: string
+}
+/** The name a manager is shown by in the console. */
+export function managerName(manager: ManagedRecord["manager"]): string {
+  return manager === "terraform" ? "Terraform" : manager === "cli" ? "the CLI" : "an agent"
+}
 export interface InsightsClient {
   /** The listing with its shared-catalog status. Absent for hosts that predate it; providers() still works. */
   providerCatalog?(signal?: AbortSignal): Promise<ProviderCatalog>
@@ -102,6 +115,10 @@ export interface InsightsClient {
   removeSavedQuery(id: string, etag?: string): Promise<void>
   providers(signal?: AbortSignal): Promise<Provider[]>
   list(signal?: AbortSignal): Promise<Dashboard[]>
+  /** The ownership records of managed dashboards, keyed by id. Absent for hosts that predate them. */
+  managed?(signal?: AbortSignal): Promise<Record<string, ManagedRecord>>
+  /** Removes a dashboard's ownership record, so it is an ordinary dashboard again. Absent for hosts that predate it. */
+  release?(id: string): Promise<void>
   get(id: string, signal?: AbortSignal): Promise<{ dashboard: Dashboard; etag?: string }>
   save(dashboard: Dashboard, etag?: string): Promise<string | undefined>
   /** Saves with ?checks=true, so a successful save reports its warnings. checks is absent from servers that predate it. */
@@ -229,6 +246,32 @@ export class InsightsHTTPError extends Error {
     this.retryAfter = retryAfter
     this.checks = checks
   }
+}
+
+/** A save refused because the dashboard is managed elsewhere. The server's text is the message. */
+export class InsightsManagedError extends InsightsHTTPError {
+  constructor(message: string, readonly managed: ManagedRecord) {
+    super(message, 409, null)
+    this.name = "InsightsManagedError"
+  }
+}
+
+// Reads a record from a response body. A malformed record is ignored, not an error.
+function parseManagedRecord(value: unknown): ManagedRecord | undefined {
+  if (!value || typeof value !== "object") return undefined
+  const { manager, source, appliedAt } = value as Record<string, unknown>
+  if ((manager !== "terraform" && manager !== "cli" && manager !== "mcp") || typeof source !== "string" || typeof appliedAt !== "string") return undefined
+  return { manager, source, appliedAt }
+}
+
+function parseManagedRecords(value: unknown): Record<string, ManagedRecord> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {}
+  const records: Record<string, ManagedRecord> = {}
+  for (const [id, item] of Object.entries(value)) {
+    const record = parseManagedRecord(item)
+    if (record) records[id] = record
+  }
+  return records
 }
 
 /**
@@ -481,6 +524,12 @@ export function createInsightsClient(
       if (response.status === 403) throw failure("Your account does not have access to Insights.")
       if (response.status === 412 && path.startsWith("/saved-queries/"))
         throw failure("This saved query changed on the server. Reload it before saving to preserve someone else’s work.")
+      // A refusal by the ownership record names its manager; its text is the message the console shows.
+      if (response.status === 409 && path.startsWith("/dashboards/")) {
+        const body = await response.json().catch(() => undefined) as Record<string, unknown> | undefined
+        const managed = parseManagedRecord(body?.managed)
+        if (managed && typeof body?.error === "string") throw new InsightsManagedError(body.error, managed)
+      }
       if ((response.status === 412 || response.status === 409) && path.startsWith("/dashboards/"))
         throw failure(
           "This dashboard changed on the server. Reload before saving to avoid overwriting someone else’s work.",
@@ -659,6 +708,10 @@ export function createInsightsClient(
       }
     },
     // Reads keep a stored zone as saved (storedDashboardSchema), so one dashboard's zone never fails the whole list.
+    managed: async (signal) => parseManagedRecords((await readJSON<Record<string, unknown>>(await request("/dashboards?summary=true", { signal }))).managed),
+    release: async (id) => {
+      await request(`/dashboards/${encodeURIComponent(id)}/ownership`, { method: "DELETE" })
+    },
     list: (signal) => cachedRead("/dashboards", body => {
       return ((body.dashboards ?? []) as unknown[]).map((item: unknown) => storedDashboardSchema.parse(item))
     }, signal),

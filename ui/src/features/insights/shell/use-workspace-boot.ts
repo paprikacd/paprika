@@ -38,6 +38,7 @@ export function useWorkspaceBoot(
   setError: AfterTileActions["setError"],
   setExampleStarting: AfterTileActions["setExampleStarting"],
   setLinkNotice: AfterTileActions["setLinkNotice"],
+  setManaged: AfterTileActions["setManaged"],
   setMobileSidebar: AfterTileActions["setMobileSidebar"],
   setMode: AfterTileActions["setMode"],
   setProviders: AfterTileActions["setProviders"],
@@ -120,9 +121,11 @@ export function useWorkspaceBoot(
         if (controller.signal.aborted) return
         const initial = initialNavigation(documents, documents[0] ?? newDashboard())
         // The saved results load while the document does; a preload never rejects and gives up after 100 ms.
-        const [loaded] = await Promise.all([
+        // The ownership records are read beside the list; a host that cannot answer leaves every dashboard editable.
+        const [loaded, , records] = await Promise.all([
           documents.length ? client.get(initial.document.id) : undefined,
           snapshotStore?.preload(initial.document.id),
+          client.managed?.(controller.signal).catch(() => ({})),
         ])
         const active = loaded ?? { dashboard: newDashboard(), etag: undefined }
         if (controller.signal.aborted) return
@@ -131,6 +134,8 @@ export function useWorkspaceBoot(
         setSources({ status: "pending" })
         setSourceRequest({})
         setDashboards(documents)
+        // An empty answer keeps the empty map it replaces, so a workspace with nothing managed does not render again.
+        setManaged((previous) => (Object.keys(previous).length === 0 && Object.keys(records ?? {}).length === 0 ? previous : records ?? {}))
         reset(active.dashboard)
         setSaved(documentFingerprint(active.dashboard))
         setMode("live")
@@ -147,7 +152,7 @@ export function useWorkspaceBoot(
         }
       })
     return () => controller.abort()
-  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setSourceRequest, setSources, snapshotStore])
+  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setManaged, setSourceRequest, setSources, snapshotStore])
 
   // One background load, one retry layer: the client replays a busy listing, and a
   // failure that remains is shown with a manual retry. The listing carries the shared

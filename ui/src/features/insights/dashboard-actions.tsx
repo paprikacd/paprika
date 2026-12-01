@@ -1,4 +1,4 @@
-import { Braces, Clock3, History, Keyboard, Pencil, Settings2, Sparkles } from "lucide-react"
+import { Braces, Clock3, History, Keyboard, Pencil, Settings2, Sparkles, Unlock } from "lucide-react"
 import type { GammaActionMenuItem } from "./gamma/action-menu"
 import type { Dashboard } from "./schema"
 
@@ -12,10 +12,16 @@ export interface DashboardActionState {
   customRange: boolean
   /** Revision history exists for this dashboard: saved dashboards on a host that serves it. */
   history?: boolean
+  /** A managed dashboard is read only: the menu offers a copy to edit and a release in place of Edit. */
+  managed?: boolean
 }
 
 export interface DashboardActionHandlers {
   edit: () => void
+  /** Saves a managed dashboard under a new id and opens the copy for editing. */
+  editCopy?: () => void
+  /** Removes a managed dashboard's record. */
+  release?: () => void
   /** Opens the panel, or closes it when it is already open. */
   togglePanel: (panel: DashboardPanelName) => void
   inspectQueries: () => void
@@ -49,7 +55,12 @@ export function dashboardActionItems(
   }
   const fixed = state.customRange ? "Fixed custom range" : undefined
   return [
-    { id: "edit", group: "Dashboard", label: "Edit dashboard", icon: <Pencil size={15} />, onSelect: handlers.edit },
+    ...(state.managed
+      ? [
+        { id: "edit-copy", group: "Dashboard", label: "Edit a copy", icon: <Pencil size={15} />, onSelect: () => handlers.editCopy?.() },
+        { id: "release", group: "Dashboard", label: "Release", icon: <Unlock size={15} />, onSelect: () => handlers.release?.() },
+      ]
+      : [{ id: "edit", group: "Dashboard", label: "Edit dashboard", icon: <Pencil size={15} />, onSelect: handlers.edit }]),
     { id: "code", group: "Dashboard", label: "Dashboard as code", icon: <Braces size={15} />, onSelect: () => handlers.togglePanel("source") },
     { id: "queries", group: "Dashboard", label: "Query inspector", icon: <Clock3 size={15} />, onSelect: handlers.inspectQueries },
     ...(state.history ? [{ id: "history", group: "Dashboard", label: "Revision history", icon: <History size={15} />, onSelect: () => handlers.togglePanel("history") }] : []),
