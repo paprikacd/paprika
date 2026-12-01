@@ -447,6 +447,52 @@
 .sourceHead button:hover {
   background: var(--gamma-surface-2);
 }
+/* The header keeps its label, the JSON or YAML switch and Copy on one line, even at the narrowest source column. */
+.sourceHead {
+  flex-wrap: nowrap;
+}
+.sourceHead strong,
+.sourceHead button {
+  white-space: nowrap;
+}
+/* The label keeps the left edge; the switch and Copy stand together at the right. */
+.sourceHead strong {
+  margin-right: auto;
+}
+/* JSON or YAML: two small adjoining buttons, the chosen one filled. */
+.sourceHead .formSwitch {
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--gamma-border);
+  border-radius: 6px;
+  background: var(--gamma-surface);
+}
+.sourceHead .formSwitch button {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--gamma-muted);
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-size: 11px;
+}
+.sourceHead .formSwitch button + button {
+  border-left: 1px solid var(--gamma-border);
+}
+.sourceHead .formSwitch button:hover {
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+}
+.sourceHead .formSwitch button[aria-checked="true"] {
+  background: var(--gamma-accent-soft);
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+.sourceHead .formSwitch button:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: -2px;
+}
 .source pre {
   flex: 1;
   min-height: 0;

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { parse } from "yaml"
 import { registerDefaultWidgetPlugins } from "../plugins/threshold-gauge"
 import { rowsToPixels } from "../grid-geometry"
 import type { RepositoryWorkspace } from "../shell/lazy-panels"
@@ -190,6 +191,35 @@ describe("chart browser", () => {
       // @ts-expect-error jsdom has no matchMedia; restore that.
       delete window.matchMedia
     }
+  })
+
+  it("shows the widget as YAML on request, copies that, and keeps the choice across examples", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    const { container } = open("?view=charts&chart=timeseries")
+    await screen.findAllByTestId("specimen")
+    const source = () => container.querySelector("figcaption")!
+    // JSON is the first form.
+    const json = within(source()).getByRole("radio", { name: "JSON" })
+    expect(json).toHaveAttribute("aria-checked", "true")
+    const jsonValue = JSON.parse(container.querySelector("pre")!.textContent!)
+    fireEvent.click(within(source()).getByRole("radio", { name: "YAML" }))
+    expect(within(source()).getByRole("radio", { name: "YAML" })).toHaveAttribute("aria-checked", "true")
+    expect(within(source()).getByText("Widget YAML")).toBeInTheDocument()
+    expect(container.querySelector("pre")).toHaveAttribute("aria-label", expect.stringMatching(/widget YAML$/))
+    const yamlText = container.querySelector("pre")!.textContent!
+    expect(parse(yamlText)).toEqual(jsonValue)
+    fireEvent.click(within(source()).getByRole("button", { name: "Copy" }))
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(yamlText))
+    // Another example of the same chart type keeps YAML.
+    // Only the visible example is found by role, so the switch and source are read from the chosen tab's panel.
+    const second = views("Time series")[1]
+    fireEvent.click(second)
+    const panel = screen.getByRole("tabpanel", { name: second.textContent! })
+    await within(panel).findByTestId("specimen")
+    expect(within(panel).getByRole("radio", { name: "YAML" })).toHaveAttribute("aria-checked", "true")
+    expect(within(panel).getByText("Widget YAML")).toBeInTheDocument()
+    expect(parse(panel.querySelector("pre")!.textContent!)).not.toEqual(jsonValue)
   })
 
   it("says so when the example library cannot be loaded", async () => {
