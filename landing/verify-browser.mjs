@@ -698,7 +698,9 @@ async function run() {
   // The demo console behind the landing's dashboards chapter: the chapter switches its frame, and the console opens
   // every listed dashboard on its sample data without a failed request.
   const demoDashboards = [...new Set([...(await readFile(resolve(root, 'index.html'), 'utf8')).matchAll(/data-demo-dashboard="([^"]+)"/g)].map((match) => match[1]))];
-  assert(demoDashboards.length >= 20, 'Landing must list every demo dashboard');
+  assert(demoDashboards.length >= 26, 'Landing must list every demo dashboard');
+  const statedChartTypes = Number((await readFile(resolve(root, 'index.html'), 'utf8')).match(/<strong data-demo-charts>(\d+)<\/strong>/)?.[1]);
+  assert(statedChartTypes > 0, 'Landing must state how many chart types the demo shows');
   const chapter = await newPage({ viewport: { width: 1440, height: 1000 } });
   try {
     await chapter.page.goto(url(''), { waitUntil: 'load' });
@@ -710,6 +712,14 @@ async function run() {
     assert.equal(await tab.getAttribute('aria-current'), 'true', 'The chosen demo tab is current');
     assert.equal(await chapter.page.locator('[data-demo-caption]').innerText(), await tab.getAttribute('data-demo-description'), 'The demo caption follows the chosen dashboard');
     assert.equal(new URL(await chapter.page.locator('[data-demo-open]').getAttribute('href'), chapter.page.url()).searchParams.get('dashboard'), chosen, 'The full-screen link follows the chosen dashboard');
+    assertions += 1;
+    // One tab opens the chart browser in the same frame.
+    const chartsTab = chapter.page.locator('#dashboards .chart-showcase-tabs a[data-demo-view="charts"]');
+    await chartsTab.click();
+    await chapter.page.waitForFunction(() => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('view') === 'charts');
+    assert.equal(await chartsTab.getAttribute('aria-current'), 'true', 'The chart types tab is current');
+    assert.equal(await tab.getAttribute('aria-current'), null, 'The earlier demo tab is no longer current');
+    assert.equal(new URL(await chapter.page.locator('[data-demo-open]').getAttribute('href'), chapter.page.url()).searchParams.get('view'), 'charts', 'The full-screen link follows the chart types tab');
     assertions += 1;
   } finally { await chapter.context.close(); }
   const demo = await newPage({ viewport: { width: 1440, height: 1000 } });
@@ -736,7 +746,27 @@ async function run() {
     await examples.getByText('Identical saved version').first().waitFor();
     assert.doesNotMatch(await examples.innerText(), /Could not check/, 'The demo import review must not wait on a server');
     assertions += 1;
-    console.log(`PASS demo console: ${demoDashboards.length} dashboards open on sample data in Chromium, and the examples gallery reviews an import without a server`);
+    // The chart browser: a selector with every chart type, and the chosen one drawn below it with live examples.
+    await demo.page.goto(url('demo/dashboard/insights/?view=charts'), { waitUntil: 'load' });
+    await demo.page.locator('[data-chart-browser]').waitFor({ state: 'visible', timeout: 20000 });
+    await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await demo.page.getByRole('tablist', { name: 'Chart types' }).getByRole('tab').count(), statedChartTypes, 'The chart browser shows the number of chart types the landing page states');
+    await demo.page.getByRole('tab', { name: /^Distribution heatmap/ }).click();
+    await demo.page.getByRole('tabpanel', { name: 'Distribution heatmap' }).waitFor();
+    assert.equal(new URL(demo.page.url()).searchParams.get('chart'), 'distribution-heatmap', 'A chart type has its own address');
+    await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
+    // An example keeps to the frame kept for it: it never runs out of it into the text beside or under it.
+    const spill = await demo.page.locator('figure').evaluateAll(figures => Math.max(0, ...figures.map(figure => {
+      const tile = figure.querySelector('[data-widget-id]'), frame = figure.querySelector(':scope > div');
+      if (!tile || !frame) return 0;
+      const inner = tile.getBoundingClientRect(), outer = frame.getBoundingClientRect();
+      return inner.width ? Math.max(inner.bottom - outer.bottom, inner.right - outer.right) : 0;
+    })));
+    assert(spill <= 1, `A chart example runs ${spill}px out of its frame`);
+    assert.match(await demo.page.getByRole('link', { name: 'Dashboards' }).getAttribute('href'), /\?example=1$/, 'The chart browser returns to the sample workspace');
+    await demo.page.screenshot({ path: resolve(artifacts, 'demo-chart-browser.png'), fullPage: false, animations: 'disabled' });
+    assertions += 1;
+    console.log(`PASS demo console: ${demoDashboards.length} dashboards and ${statedChartTypes} chart types open on sample data in Chromium, and the examples gallery reviews an import without a server`);
   } finally { await demo.context.close(); }
 
   assert.deepEqual(errors, [], 'Unexpected browser or local resource errors');

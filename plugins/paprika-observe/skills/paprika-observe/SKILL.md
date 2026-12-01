@@ -58,6 +58,21 @@ IDs here are placeholders; run the steps in order.
    `get_insights_schema` notes. Starter sizes: stat cards w3 to w6 h2 with
    a sparkline and no bar; half-width series w6 h4 or h5; full-width w12 h4; tables w4 h5.
 
+   **Density.** Size each tile to what it draws. An empty band inside a tile is a defect, as a
+   scrollbar is. A tile of `h` rows is `74h - 16` px tall on the standard grid: h2 is 132 px, h4 280, h5 354.
+   - **Stats** are h2 with `"showSparkline":true,"sparklinePlacement":"side"`. The reading takes the
+     width it needs, a `compare` change sits on a line under it, and the trend fills the rest of the card.
+     Keep the title to a few words.
+   - **Record tables** with `"density":"compact"`, their filter and pager show 5 rows at h4, 8 at h5 and
+     10 at h6. Set `pageSize` to the rows the height shows, and choose the height from the rows you have.
+   - **Status grids** draw 12 px cells, about 90 to a row at full width: under 200 cells is h2 or h3.
+     A segmented gauge of three rows is h3.
+   - **Legends** take room: a table legend beside the plot needs a tile about 700 px wide (w7 on a wide
+     screen), and one under the plot shows four rows before it scrolls. Prefer four series or fewer there.
+   - **Rows** have one height. Put short tiles beside each other, or stack two beside a tall chart.
+
+   After a render, look for empty bands as well as for clipping. Reduce `h`, or give the tile more to show.
+
    **Variables.** Declare a shared filter as a dashboard variable with a `defaultValue` and static
    `options`, then use it as an unquoted `{{service}}` placeholder in a query, or bind it through
    `queryRef.bindings` with `"source":"variable"`. Always ship a default: an unset variable fails

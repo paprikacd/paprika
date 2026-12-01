@@ -20,7 +20,7 @@ export default function InsightsPage() {
   // The owner is the identity key whatever the session's status: an expired stored token publishes "loading" with the key set,
   // and the workspace reads the owner once, so waiting for "authenticated" would leave snapshots off for the whole session.
   const cache = useMemo(() => ({ snapshotOwner: session.identityKey ?? undefined }), [session.identityKey])
-  const [start, setStart] = useState<{ example: boolean; embed: EmbedRequest | null } | null>(null)
+  const [start, setStart] = useState<{ example: boolean; embed: EmbedRequest | null; view?: "charts" } | null>(null)
   // A public demo build (the landing site's copy of the console) names the page a visitor goes back to. That site is
   // static files with no API, so the sample workspace is the only one there is: the demo always opens in example mode.
   const demoHome = process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME ?? ""
@@ -30,7 +30,9 @@ export default function InsightsPage() {
   useEffect(() => {
     queueMicrotask(() => {
       const search = window.location.search
-      setStart({ example: demoHome !== "" || new URLSearchParams(search).get("example") === "1", embed: readEmbedRequest(search) })
+      const params = new URLSearchParams(search)
+      // view=charts opens the chart browser: every chart type on sample data, with no workspace behind it.
+      setStart({ example: demoHome !== "" || params.get("example") === "1", embed: readEmbedRequest(search), view: params.get("view") === "charts" ? "charts" : undefined })
     })
   }, [demoHome])
   if (start === null) return null
@@ -42,6 +44,7 @@ export default function InsightsPage() {
       initialExample={start.example}
       // An application page frames one widget: the workspace around it does not load.
       embed={start.embed}
+      view={start.view}
       onOpenApplication={(ref) => router.push(applicationURL(ref))}
       // A renewed token is a new revision: a banner waiting on sign-in reloads its sources.
       sessionRevision={session.revision}

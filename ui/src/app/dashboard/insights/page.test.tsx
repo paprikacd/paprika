@@ -16,9 +16,9 @@ vi.mock("@/lib/browser-session", () => ({
 }))
 vi.mock("next/dynamic", async () => {
   const React = await import("react")
-  return { default: () => function Workspace({ initialExample, embed, cache, onBack, client }: { client: { validate?: unknown }; initialExample: boolean; embed?: { widgetId: string; theme?: string } | null; cache?: { snapshotOwner?: string }; onBack?: () => void }) {
+  return { default: () => function Workspace({ initialExample, embed, view, cache, onBack, client }: { client: { validate?: unknown }; initialExample: boolean; embed?: { widgetId: string; theme?: string } | null; view?: string; cache?: { snapshotOwner?: string }; onBack?: () => void }) {
     const [mount] = React.useState(() => ++state.mounts)
-    return <p data-owner={cache?.snapshotOwner ?? ""} data-server-checks={client.validate ? "yes" : "no"}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}<button type="button" onClick={onBack}>Back</button></p>
+    return <p data-owner={cache?.snapshotOwner ?? ""} data-server-checks={client.validate ? "yes" : "no"}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}{view ? ` view ${view}` : ""}<button type="button" onClick={onBack}>Back</button></p>
   } }
 })
 beforeEach(() => {
@@ -47,6 +47,15 @@ describe("Insights workspace identity boundary", () => {
     await screen.findByText("Workspace 1 live embed requests dark")
     unmount()
     window.history.replaceState(null, "", "/dashboard/insights/?dashboard=service")
+    render(<InsightsPage />)
+    await screen.findByText("Workspace 2 live")
+  })
+  it("opens the chart browser for its own address, and no other view", async () => {
+    window.history.replaceState(null, "", "/dashboard/insights/?view=charts&example=1")
+    const { unmount } = render(<InsightsPage />)
+    await screen.findByText("Workspace 1 example view charts")
+    unmount()
+    window.history.replaceState(null, "", "/dashboard/insights/?view=settings")
     render(<InsightsPage />)
     await screen.findByText("Workspace 2 live")
   })

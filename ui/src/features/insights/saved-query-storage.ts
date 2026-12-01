@@ -114,6 +114,21 @@ export function createExampleSavedQueryClient(
   };
 }
 
+/**
+ * Adds library queries that a stored example library does not hold yet, for dashboards the library gained after the
+ * browser stored it. A library that was never stored is seeded whole on its first read, so it needs nothing here.
+ */
+export function addExampleSavedQueries(storage: Pick<Storage, "getItem" | "setItem">, queries: readonly SavedQuery[]) {
+  const source = storage.getItem(EXAMPLE_SAVED_QUERIES_KEY);
+  if (source === null) return;
+  const entries: unknown = JSON.parse(source);
+  if (!Array.isArray(entries)) return;
+  const held = new Set(entries.map((entry: { id?: unknown } | null) => entry?.id));
+  const added = queries.filter((query) => !held.has(query.id)).map((query) => ({ ...query, etag: seedETag(query) }));
+  if (added.length && entries.length + added.length <= 256)
+    storage.setItem(EXAMPLE_SAVED_QUERIES_KEY, JSON.stringify([...entries, ...added]));
+}
+
 function seedETag(query: SavedQuery) {
   let hash = 2166136261;
   for (const char of JSON.stringify(query)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);

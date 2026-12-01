@@ -72,6 +72,8 @@ export function useWorkspaceBoot(
       return
     }
     if (!current()) return
+    // A workspace this browser stored on an earlier visit gains the dashboards the library has added since.
+    runtime.syncRepositoryExampleLibrary(localStorage)
     const stored = runtime.readRepositoryExampleWorkspace(localStorage)
     if (localStorage.getItem(EXAMPLE_STORAGE_KEY) === null) writeExampleWorkspace(localStorage, stored.dashboards, stored.activeId)
     const fallback =

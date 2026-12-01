@@ -45,7 +45,7 @@ var dashboardComposition = []string{
 	"A variable source reads a metrics or records saved query, because a traces result has no column or series label to supply values.",
 	"A variable with several values is used after =~ or !~, or as an element of a SQL parameters array, and binds only a saved query parameter of several values. With Include All, All binds NULL in that array, so guard the parameter: ($1::text[] IS NULL OR service = ANY($1::text[])).",
 	"On a stat, set min and max only together with showStatBar, which requires both. A bar that is switched off may keep bounds it already has; do not remove them to tidy the document.",
-	"Avoid widget-internal scrolling; a KPI that needs a scrollbar is too small or too dense. Do not force max to 100 on rate charts unless the full 0 to 100 range is essential.",
+	"Size each widget to what it draws, so no tile holds a band of empty space and none needs a scrollbar. A stat is h 2; give one with a sparkline options.sparklinePlacement side, so the reading takes the width it needs, its change from an earlier window sits on a line beneath it and the trend fills the rest of the card. A table, list or grid of cells is as tall as the rows it shows and no taller: count them before choosing h. Put short widgets beside each other, or stack two beside a tall chart, so a row has one height. Avoid widget-internal scrolling; a KPI that needs a scrollbar is too small or too dense. Do not force max to 100 on rate charts unless the full 0 to 100 range is essential.",
 	"selectionBindings activate only on a timeseries, bar, table, heatmap or traces widget, or a selectable plugin; on any other widget they are retained but inactive. Do not let a selecting widget read the variable it sets; drive filtered panels from an unfiltered overview chart grouped by that label.",
 	"An slo-summary widget runs the query compiled from its objective config: it takes no queryRef and no options.thresholds, and its query text is editor output that is ignored at run time.",
 }
@@ -66,16 +66,16 @@ var dashboardWorkflow = []string{
 // states its full rule's substance in fewer words. The full rules stay in the
 // get_insights_schema notes and the Build with AI prompt, which have no limit.
 var mcpDashboardComposition = []string{
-	"Compact stat cards (h<=2) show a title, exact value and at most one sparkline, with no showStatBar, long description or min and max by default.",
+	"Compact stat cards (h<=2) show a title, exact value and at most one sparkline (sparklinePlacement side), with no showStatBar, long description or min and max by default.",
 	"Use showStatBar only when the bar is the reading: a bounded quantity with min and max at h>=3, never a rate, a count or merely a percentage.",
 	"With an objective, give stat thresholds ascending, each naming a status, from the lowest meaningful value: warn at the objective, critical at the breach. Shade time-series breach intervals with an ok threshold at the lowest meaningful value, as a lone warning threshold shades the whole plot.",
 	"Name a status for a threshold and a series role for a series colour. A hex colour is an override only where it has its own meaning, never a look-alike status colour.",
 	"On a stat, warning and critical bands show a chip and a colour-only band takes a label or value; the reading stays in ink. A labelled referenceLines entry marks an objective and never shades. Label thresholds wherever labels appear.",
-	"Set staleAfterSeconds only when the scrape or evaluation interval is known, at least twice it, on stat and time-series widgets.",
-	"Keep provenance out of titles and descriptions; write a description only when the viewer needs it. Show a unit once, as the widget unit.",
-	"Place widgets without overlaps and fill each row. Avoid widget-internal scrolling, and do not force max to 100 on rate charts.",
+	"Set staleAfterSeconds only when the scrape or evaluation interval is known, at least twice it, on stats and time series.",
+	"Keep provenance out of titles and descriptions; describe only what the viewer needs. Show a unit once, as the widget unit.",
+	"Place widgets without overlaps and fill each row. Size tiles to content: no empty bands, no widget-internal scrolling. Do not force max to 100 on rate charts.",
 	"Declare every variable a query placeholder or binding uses, and give each plugin widget a built-in plugin id and a valid config.",
-	"On a stat, set min and max only with showStatBar, which requires both; keep bounds a stat already has.",
+	"Set a stat's min and max only with showStatBar; keep bounds it already has.",
 }
 
 var mcpDashboardWorkflow = []string{

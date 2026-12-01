@@ -7355,6 +7355,3362 @@
    }
   },
   {
+   "name": "catalog/example-paprika-storefront-service",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "service-requests-by-class",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "service-latency-distribution",
+     "pluginId": "distribution-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "service-regions",
+     "pluginId": "pie",
+     "valid": true
+    },
+    {
+     "widget": "service-dependencies",
+     "pluginId": "status-history",
+     "valid": true
+    },
+    {
+     "widget": "service-incidents",
+     "pluginId": "record-table",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-storefront-service",
+    "title": "Service health · Sample",
+    "description": "Illustrative data for a synthetic online shop. One service over a day: traffic, errors, latency, scaling, its objective and its dependencies. Rushes, releases and incidents mark the charts.",
+    "folder": "Repository examples/Storefront",
+    "timeRange": "24h",
+    "refreshInterval": 0,
+    "variables": [
+     {
+      "name": "service",
+      "label": "Service",
+      "defaultValue": "checkout",
+      "options": [
+       "checkout",
+       "payments",
+       "catalog",
+       "search",
+       "cart"
+      ]
+     }
+    ],
+    "annotationSource": {
+     "queryRef": {
+      "id": "ex-paprika-storefront-events",
+      "bindings": [
+       {
+        "parameter": "service",
+        "source": "variable",
+        "variable": "service"
+       }
+      ]
+     },
+     "timestampColumn": "started",
+     "endColumn": "ended",
+     "labelColumn": "title",
+     "severityColumn": "severity"
+    },
+    "widgets": [
+     {
+      "id": "service-request-rate",
+      "title": "Request rate",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_request_rate{service={{service}}}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       }
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "service-error-ratio",
+      "title": "Error ratio",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_error_ratio{service={{service}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Within budget"
+        },
+        {
+         "value": 0.2,
+         "status": "warning",
+         "label": "2× burn"
+        },
+        {
+         "value": 0.6,
+         "status": "critical",
+         "label": "6× burn"
+        }
+       ],
+       "compare": {
+        "window": "1d",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "service-latency-p95",
+      "title": "p95 latency",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_latency{service={{service}},quantile=\"p95\"}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Within objective"
+        },
+        {
+         "value": 400,
+         "status": "warning",
+         "label": "Above 400 ms"
+        },
+        {
+         "value": 900,
+         "status": "critical",
+         "label": "Above 900 ms"
+        }
+       ],
+       "compare": {
+        "window": "1d",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "service-replicas",
+      "title": "Replicas",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_replicas{service={{service}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       }
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "service-requests-by-class",
+      "title": "Requests by status class",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_requests{service={{service}}}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Stacked, so the top edge is all requests. The markers are this service's rushes, releases and incidents.",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "area",
+       "maxSeries": 4,
+       "maxPoints": 240,
+       "legendDisplay": "table",
+       "legendPosition": "right",
+       "seriesColors": [
+        {
+         "label": "class",
+         "value": "2xx",
+         "role": "success"
+        },
+        {
+         "label": "class",
+         "value": "3xx",
+         "role": "traffic"
+        },
+        {
+         "label": "class",
+         "value": "4xx",
+         "role": "client-error"
+        },
+        {
+         "label": "class",
+         "value": "5xx",
+         "role": "server-error"
+        }
+       ]
+      }
+     },
+     {
+      "id": "service-latency-distribution",
+      "title": "Latency distribution",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_latency_bucket{service={{service}}}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 5
+      },
+      "description": "Darker cells hold more requests. A rush or an incident pushes the band up.",
+      "pluginId": "distribution-heatmap",
+      "dataKind": "metrics",
+      "config": {
+       "bucketLabel": "le",
+       "bucketUnit": "ms",
+       "densityUnit": "req/s",
+       "colorScale": "linear",
+       "maxBuckets": 9,
+       "maxColumns": 72
+      }
+     },
+     {
+      "id": "service-latency-quantiles",
+      "title": "Latency percentiles",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_latency{service={{service}}}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColors": [
+        {
+         "label": "quantile",
+         "value": "p50",
+         "role": "p50"
+        },
+        {
+         "label": "quantile",
+         "value": "p95",
+         "role": "p95"
+        },
+        {
+         "label": "quantile",
+         "value": "p99",
+         "role": "p99"
+        }
+       ],
+       "min": 0,
+       "referenceLines": [
+        {
+         "value": 400,
+         "label": "Objective 400 ms"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "w": 7,
+       "h": 4
+      }
+     },
+     {
+      "id": "service-objective",
+      "title": "Availability objective",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[5m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[5m])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[5m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[30m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[30m])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[30m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[1h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[1h])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[1h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[2h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"2h\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[2h])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[2h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"2h\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[6h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[6h])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[6h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[1d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1d\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[1d])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[1d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1d\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[3d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"3d\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[3d])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[3d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"3d\", \"\", \"\") or label_replace(label_replace(sum(increase(paprika_example_storefront_requests{service={{service}}}[30d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\") or label_replace(label_replace((sum(increase(paprika_example_storefront_requests{service={{service}},class=\"5xx\"}[30d])) or (0 * sum(increase(paprika_example_storefront_requests{service={{service}}}[30d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\")",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 7,
+       "y": 7,
+       "w": 5,
+       "h": 4
+      },
+      "pluginId": "slo-summary",
+      "dataKind": "metrics",
+      "config": {
+       "objective": 99.9,
+       "period": "30d",
+       "total": "paprika_example_storefront_requests{service={{service}}}",
+       "bad": "paprika_example_storefront_requests{service={{service}},class=\"5xx\"}"
+      }
+     },
+     {
+      "id": "service-cpu",
+      "title": "CPU saturation",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_cpu_saturation{service={{service}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "min": 0,
+       "display": "area",
+       "showGrid": true,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Headroom"
+        },
+        {
+         "value": 90,
+         "status": "critical",
+         "label": "Saturated"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 11,
+       "w": 4,
+       "h": 4
+      },
+      "description": "A rush pins the pods at their limit until more replicas arrive."
+     },
+     {
+      "id": "service-replica-count",
+      "title": "Replicas",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_replicas{service={{service}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "min": 0,
+       "curve": "step",
+       "showGrid": true
+      },
+      "layout": {
+       "x": 4,
+       "y": 11,
+       "w": 4,
+       "h": 4
+      },
+      "description": "The autoscaler follows the load a few minutes late."
+     },
+     {
+      "id": "service-queue",
+      "title": "Work queue",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_work_queue{service={{service}}}",
+      "unit": "jobs",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "min": 0,
+       "display": "area",
+       "showGrid": true
+      },
+      "layout": {
+       "x": 8,
+       "y": 11,
+       "w": 4,
+       "h": 4
+      },
+      "description": "Work piles up during a rush or an incident and drains afterwards."
+     },
+     {
+      "id": "service-endpoints",
+      "title": "Requests by endpoint",
+      "type": "bar",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_endpoint_rate{service={{service}}}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showValues": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 15,
+       "w": 4,
+       "h": 5
+      }
+     },
+     {
+      "id": "service-regions",
+      "title": "Requests by region",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_region_rate{service={{service}}}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true
+      },
+      "layout": {
+       "x": 4,
+       "y": 15,
+       "w": 3,
+       "h": 5
+      },
+      "pluginId": "pie",
+      "dataKind": "metrics",
+      "config": {}
+     },
+     {
+      "id": "service-dependencies",
+      "title": "Dependencies",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_dependency_up{service={{service}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Down"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Up"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 15,
+       "w": 5,
+       "h": 5
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 6,
+       "maxPoints": 96,
+       "labelField": "dependency",
+       "showTimeAxis": true
+      }
+     },
+     {
+      "id": "service-endpoint-latency",
+      "title": "p95 latency by endpoint",
+      "type": "table",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_endpoint_latency{service={{service}}}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 20,
+       "w": 7,
+       "h": 4
+      }
+     },
+     {
+      "id": "service-incidents",
+      "title": "Rushes, releases and incidents",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_events\",\"filters\":{\"service\":{{service}}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 20,
+       "w": 5,
+       "h": 4
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "when",
+        "title",
+        "severity",
+        "duration"
+       ],
+       "pageSize": 5,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "severity",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "critical",
+           "status": "critical"
+          },
+          {
+           "value": "warning",
+           "status": "warning"
+          },
+          {
+           "value": "info",
+           "status": "info"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "service-traces",
+      "title": "Recent traces",
+      "type": "traces",
+      "providerId": "example-tempo",
+      "query": "{ resource.paprika.fixture = \"paprika_example_storefront_traces\" && resource.service.name = {{service}} }",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 0,
+       "y": 24,
+       "w": 12,
+       "h": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-storefront-reliability",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "reliability-state",
+     "pluginId": "status-history",
+     "valid": true
+    },
+    {
+     "widget": "reliability-calendar",
+     "pluginId": "uptime-calendar",
+     "valid": true
+    },
+    {
+     "widget": "reliability-incidents",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "reliability-incident-days",
+     "pluginId": "incident-calendar",
+     "valid": true
+    },
+    {
+     "widget": "reliability-timeline",
+     "pluginId": "uptime-timeline",
+     "valid": true
+    },
+    {
+     "widget": "reliability-monitors",
+     "pluginId": "status-grid",
+     "valid": true
+    },
+    {
+     "widget": "reliability-releases",
+     "pluginId": "records-bar",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-storefront-reliability",
+    "title": "Reliability · Sample",
+    "description": "Illustrative data for a synthetic online shop. Thirty days: burn rate, objectives, the state of each service, incidents and releases.",
+    "folder": "Repository examples/Storefront",
+    "timeRange": "30d",
+    "refreshInterval": 0,
+    "variables": [
+     {
+      "name": "service",
+      "label": "Service",
+      "defaultValue": "payments",
+      "options": [
+       "checkout",
+       "payments",
+       "catalog",
+       "search",
+       "cart"
+      ]
+     }
+    ],
+    "annotationSource": {
+     "queryRef": {
+      "id": "ex-paprika-storefront-incidents",
+      "bindings": [
+       {
+        "parameter": "service",
+        "source": "variable",
+        "variable": "service"
+       }
+      ]
+     },
+     "timestampColumn": "started",
+     "endColumn": "ended",
+     "labelColumn": "title",
+     "severityColumn": "severity"
+    },
+    "widgets": [
+     {
+      "id": "reliability-availability",
+      "title": "Achieved availability",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_reliability_summary{service={{service}},stat=\"availability\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 3,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Below 99.9%"
+        },
+        {
+         "value": 99.9,
+         "status": "ok",
+         "label": "Meets 99.9%"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "reliability-error-ratio",
+      "title": "Error ratio",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_error_ratio{service={{service}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Within budget"
+        },
+        {
+         "value": 0.2,
+         "status": "warning",
+         "label": "2× burn"
+        },
+        {
+         "value": 0.6,
+         "status": "critical",
+         "label": "6× burn"
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "reliability-recovery",
+      "title": "Time to recover",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_reliability_summary{service={{service}},stat=\"recovery\"}",
+      "unit": "min",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "reliability-change-failure",
+      "title": "Change failure rate",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_reliability_summary{service={{service}},stat=\"change-failure\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "reliability-burn",
+      "title": "Availability burn rate",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_burn_rate{service={{service}}}",
+      "unit": "×",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index",
+       "min": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Within budget"
+        },
+        {
+         "value": 2,
+         "status": "warning",
+         "label": "2× threshold"
+        },
+        {
+         "value": 6,
+         "status": "critical",
+         "label": "Fast burn"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 4
+      },
+      "description": "How fast the error budget is being spent: at 1× it lasts exactly the month. The bands are this service's major incidents."
+     },
+     {
+      "id": "reliability-objectives",
+      "title": "Objectives by service",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[5m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[5m])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[5m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[30m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[30m])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[30m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[1h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[1h])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[1h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[6h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[6h])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[6h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[30d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[30d])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[30d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\")",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 4
+      },
+      "pluginId": "slo-summary",
+      "dataKind": "metrics",
+      "config": {
+       "objective": 99.9,
+       "period": "30d",
+       "total": "paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}",
+       "bad": "paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}",
+       "burnAlerts": "page",
+       "groupBy": "service",
+       "maxRows": 5
+      }
+     },
+     {
+      "id": "reliability-state",
+      "title": "State by service",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_service_state",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Long incident"
+        },
+        {
+         "value": 1,
+         "status": "warning",
+         "label": "Recovering"
+        },
+        {
+         "value": 2,
+         "status": "ok",
+         "label": "Healthy"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "w": 7,
+       "h": 5
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 5,
+       "maxPoints": 120,
+       "labelField": "service",
+       "showTimeAxis": true
+      }
+     },
+     {
+      "id": "reliability-calendar",
+      "title": "Days with a long incident",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_steady{service={{service}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Long incident"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Steady"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 6,
+       "w": 5,
+       "h": 5
+      },
+      "description": "One cell for each day. A day that held part of a long incident is mixed.",
+      "pluginId": "uptime-calendar",
+      "dataKind": "metrics",
+      "config": {
+       "maxDays": 30,
+       "maxSeries": 1
+      }
+     },
+     {
+      "id": "reliability-incidents",
+      "title": "Recent incidents",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_incident_month\",\"filters\":{\"kind\":\"incident\"}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 11,
+       "w": 12,
+       "h": 5
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "when",
+        "service",
+        "title",
+        "duration",
+        "detail",
+        "state"
+       ],
+       "pageSize": 8,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "state",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Resolved",
+           "status": "ok"
+          },
+          {
+           "value": "Ongoing",
+           "status": "warning"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "reliability-incident-days",
+      "title": "Incident minutes by day",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_incident_history\",\"filters\":{\"service\":{{service}},\"kind\":\"incident\"}}",
+      "unit": "min",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 16,
+       "w": 3,
+       "h": 10
+      },
+      "pluginId": "incident-calendar",
+      "dataKind": "records",
+      "config": {
+       "date": "started",
+       "value": "duration",
+       "label": "title",
+       "status": "severity",
+       "aggregation": "sum",
+       "months": 2
+      }
+     },
+     {
+      "id": "reliability-timeline",
+      "title": "Long incidents by service",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_steady",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Long incident"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Steady"
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 16,
+       "w": 9,
+       "h": 7
+      },
+      "pluginId": "uptime-timeline",
+      "dataKind": "metrics",
+      "config": {
+       "maxDays": 30,
+       "maxSeries": 5
+      }
+     },
+     {
+      "id": "reliability-monitors",
+      "title": "Synthetic checks",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_monitor_up",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Down"
+        },
+        {
+         "value": 0.5,
+         "status": "warning",
+         "label": "Degraded"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Healthy"
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 23,
+       "w": 9,
+       "h": 3
+      },
+      "description": "Twelve journeys through each service, from six places. Each cell is the latest result.",
+      "pluginId": "status-grid",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 360
+      }
+     },
+     {
+      "id": "reliability-releases",
+      "title": "Releases by week",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_releases\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 26,
+       "w": 12,
+       "h": 4
+      },
+      "pluginId": "records-bar",
+      "dataKind": "records",
+      "config": {
+       "x": "week",
+       "y": [
+        "releases"
+       ],
+       "group": "service"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-storefront-edge",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "edge-traffic",
+     "pluginId": "directional-traffic",
+     "valid": true
+    },
+    {
+     "widget": "edge-destinations",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "edge-geography",
+     "pluginId": "connection-map",
+     "valid": true
+    },
+    {
+     "widget": "edge-outcomes",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "edge-risk",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "edge-blocked-requests",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "edge-origins",
+     "pluginId": "geo-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "edge-cache",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "edge-region-latency",
+     "pluginId": "small-multiples",
+     "valid": true
+    },
+    {
+     "widget": "edge-request-path",
+     "pluginId": "pipeline-topology",
+     "valid": true
+    },
+    {
+     "widget": "edge-transfer",
+     "pluginId": "record-treemap",
+     "valid": true
+    },
+    {
+     "widget": "edge-pop-load",
+     "pluginId": "threshold-gauge",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-storefront-edge",
+    "title": "Edge and traffic · Sample",
+    "description": "Illustrative data for a synthetic online shop. The edge network: traffic in both directions, top destinations, request outcomes, risk by source and where requests come from.",
+    "folder": "Repository examples/Storefront",
+    "timeRange": "6h",
+    "refreshInterval": 0,
+    "widgets": [
+     {
+      "id": "edge-inbound",
+      "title": "Ingress traffic",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_traffic{direction=\"inbound\"}",
+      "unit": "Mb/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       },
+       "statIcon": "activity"
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "edge-outbound",
+      "title": "Egress traffic",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_traffic{direction=\"outbound\"}",
+      "unit": "Mb/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       },
+       "statIcon": "activity"
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "edge-blocked",
+      "title": "Blocked traffic",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_summary{stat=\"blocked\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d",
+        "good": "down"
+       },
+       "statIcon": "shield",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Usual"
+        },
+        {
+         "value": 4,
+         "status": "warning",
+         "label": "Raised"
+        },
+        {
+         "value": 8,
+         "status": "critical",
+         "label": "Under attack"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "edge-connections",
+      "title": "Active connections",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_summary{stat=\"connections\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       },
+       "statIcon": "network"
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "edge-traffic",
+      "title": "Network traffic",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_traffic",
+      "unit": "Mb/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Ingress above zero, egress below.",
+      "pluginId": "directional-traffic",
+      "dataKind": "metrics",
+      "config": {
+       "directionLabel": "direction",
+       "outboundValue": "outbound",
+       "symmetricAxis": true,
+       "maxSeries": 2,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      }
+     },
+     {
+      "id": "edge-destinations",
+      "title": "Top destinations",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_top_destinations\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 5
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "destination",
+        "traffic",
+        "share"
+       ],
+       "pageSize": 10,
+       "density": "compact",
+       "showRowNumbers": true,
+       "cellStyles": [
+        {
+         "column": "traffic",
+         "display": "bar",
+         "min": 0,
+         "max": 450,
+         "unit": "Mb/s"
+        }
+       ]
+      }
+     },
+     {
+      "id": "edge-geography",
+      "title": "Connection geography",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_connection_geography\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "w": 4,
+       "h": 5
+      },
+      "pluginId": "connection-map",
+      "dataKind": "records",
+      "config": {
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "value",
+       "status": "status",
+       "display": "density",
+       "showLocations": false,
+       "maxPoints": 200
+      }
+     },
+     {
+      "id": "edge-outcomes",
+      "title": "Request outcomes",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_request_outcomes",
+      "unit": "req/min",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 4,
+       "y": 7,
+       "w": 4,
+       "h": 5
+      },
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "bar",
+       "maxSeries": 3,
+       "maxPoints": 36,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      }
+     },
+     {
+      "id": "edge-risk",
+      "title": "Risk by source",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_risk_by_source\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 8,
+       "y": 7,
+       "w": 4,
+       "h": 5
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "source",
+        "requests",
+        "risk",
+        "status"
+       ],
+       "pageSize": 8,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "requests",
+         "display": "sparkline"
+        },
+        {
+         "column": "risk",
+         "display": "bar-segments",
+         "min": 0,
+         "max": 100,
+         "segments": 5,
+         "barColorMode": "value",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok",
+           "label": "Low"
+          },
+          {
+           "value": 40,
+           "status": "warning",
+           "label": "Raised"
+          },
+          {
+           "value": 70,
+           "status": "critical",
+           "label": "High"
+          }
+         ]
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Blocking",
+           "status": "critical"
+          },
+          {
+           "value": "Challenging",
+           "status": "warning"
+          },
+          {
+           "value": "Monitoring",
+           "status": "info"
+          },
+          {
+           "value": "Allowed",
+           "status": "ok"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "edge-blocked-requests",
+      "title": "Recent blocked requests",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_blocked_requests\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 12,
+       "w": 12,
+       "h": 4
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "seen",
+        "source",
+        "destination",
+        "rule",
+        "count",
+        "status"
+       ],
+       "pageSize": 7,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Blocked",
+           "status": "critical"
+          },
+          {
+           "value": "Challenged",
+           "status": "warning"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "edge-origins",
+      "title": "Where requests come from",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_request_origins\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 16,
+       "w": 6,
+       "h": 5
+      },
+      "pluginId": "geo-heatmap",
+      "dataKind": "records",
+      "config": {
+       "mode": "map",
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "requests",
+       "aggregation": "sum",
+       "radius": 12,
+       "maxRecords": 500
+      }
+     },
+     {
+      "id": "edge-cache",
+      "title": "Cache results",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_cache_requests",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 16,
+       "w": 6,
+       "h": 5
+      },
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "area",
+       "maxSeries": 4,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      }
+     },
+     {
+      "id": "edge-region-latency",
+      "title": "p95 latency by region",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_region_latency",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 21,
+       "w": 12,
+       "h": 4
+      },
+      "pluginId": "small-multiples",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 6,
+       "columns": 6,
+       "maxPoints": 120
+      }
+     },
+     {
+      "id": "edge-request-path",
+      "title": "Request path",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_request_path\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 25,
+       "w": 7,
+       "h": 6
+      },
+      "pluginId": "pipeline-topology",
+      "dataKind": "records",
+      "config": {
+       "source": "source",
+       "target": "target",
+       "value": "value",
+       "status": "status"
+      }
+     },
+     {
+      "id": "edge-transfer",
+      "title": "Transfer by content",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_transfer_by_content\"}",
+      "unit": "GB",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 25,
+       "w": 5,
+       "h": 3
+      },
+      "pluginId": "record-treemap",
+      "dataKind": "records",
+      "config": {
+       "label": "content",
+       "group": "kind",
+       "value": "transfer"
+      }
+     },
+     {
+      "id": "edge-pop-load",
+      "title": "Load by location",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_pop_load",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Headroom"
+        },
+        {
+         "value": 75,
+         "status": "warning",
+         "label": "Busy"
+        },
+        {
+         "value": 90,
+         "status": "critical",
+         "label": "Saturated"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 28,
+       "w": 5,
+       "h": 3
+      },
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "config": {
+       "display": "segmented",
+       "seriesMode": "all",
+       "columns": 1,
+       "maxSeries": 3,
+       "segments": 32,
+       "showThresholds": true,
+       "showStatus": true
+      }
+     },
+     {
+      "id": "edge-pop-health",
+      "title": "Availability by edge location",
+      "type": "heatmap",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_pop_health",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showLegend": false,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Down"
+        },
+        {
+         "value": 95,
+         "status": "warning",
+         "label": "Degraded"
+        },
+        {
+         "value": 99.5,
+         "status": "ok",
+         "label": "Healthy"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 31,
+       "w": 12,
+       "h": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-studies-grid",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "grid-mix",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "grid-battery",
+     "pluginId": "directional-traffic",
+     "valid": true
+    },
+    {
+     "widget": "grid-network",
+     "pluginId": "record-treemap",
+     "valid": true
+    },
+    {
+     "widget": "grid-assets",
+     "pluginId": "status-history",
+     "valid": true
+    },
+    {
+     "widget": "grid-loading",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "grid-charge",
+     "pluginId": "threshold-gauge",
+     "valid": true
+    },
+    {
+     "widget": "grid-constraints",
+     "pluginId": "record-table",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-studies-grid",
+    "title": "Grid operations · Sample",
+    "description": "Illustrative data for an invented electricity network. A day of demand against forecast, the generation mix, the battery, the state of each asset and the lines near their limits.",
+    "folder": "Repository examples/Studies",
+    "timeRange": "24h",
+    "refreshInterval": 0,
+    "widgets": [
+     {
+      "id": "grid-demand",
+      "title": "Demand",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_summary{stat=\"demand\"}",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       }
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "grid-solar",
+      "title": "Solar output",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_generation{source=\"solar\"}",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       }
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "grid-reserve",
+      "title": "Reserve",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_summary{stat=\"reserve\"}",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Short"
+        },
+        {
+         "value": 180,
+         "status": "warning",
+         "label": "Thin"
+        },
+        {
+         "value": 260,
+         "status": "ok",
+         "label": "Covered"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "grid-frequency",
+      "title": "Frequency",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_summary{stat=\"frequency\"}",
+      "unit": "Hz",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "grid-mix",
+      "title": "Generation mix",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_generation",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Solar carries the middle of the day; gas and imports fill the evening.",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "area",
+       "maxSeries": 5,
+       "maxPoints": 240,
+       "legendDisplay": "table",
+       "legendPosition": "right"
+      }
+     },
+     {
+      "id": "grid-battery",
+      "title": "Battery charge and discharge",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_battery",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 5
+      },
+      "description": "Charging above zero while solar is plentiful, discharging below into the evening peak.",
+      "pluginId": "directional-traffic",
+      "dataKind": "metrics",
+      "config": {
+       "directionLabel": "direction",
+       "outboundValue": "discharge",
+       "symmetricAxis": true,
+       "maxSeries": 2,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      }
+     },
+     {
+      "id": "grid-demand-forecast",
+      "title": "Demand: observed and forecast",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_demand",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index"
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "w": 7,
+       "h": 5
+      }
+     },
+     {
+      "id": "grid-network",
+      "title": "Load by substation",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_grid_substations\"}",
+      "unit": "MW",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 7,
+       "w": 5,
+       "h": 5
+      },
+      "description": "Area is the load. Colour is how much of the substation's rating is in use.",
+      "pluginId": "record-treemap",
+      "dataKind": "records",
+      "config": {
+       "label": "substation",
+       "group": "area",
+       "value": "load",
+       "colorField": "rating",
+       "colorMin": 30,
+       "colorMax": 100
+      }
+     },
+     {
+      "id": "grid-assets",
+      "title": "Asset state",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_asset_state",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Outage"
+        },
+        {
+         "value": 1,
+         "status": "warning",
+         "label": "Derated"
+        },
+        {
+         "value": 2,
+         "status": "ok",
+         "label": "Normal"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 12,
+       "w": 7,
+       "h": 5
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 10,
+       "maxPoints": 120,
+       "labelField": "asset",
+       "showTimeAxis": true
+      }
+     },
+     {
+      "id": "grid-loading",
+      "title": "Line loading",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_grid_line_loading\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 12,
+       "w": 5,
+       "h": 5
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "line",
+        "loading",
+        "flow",
+        "status"
+       ],
+       "pageSize": 8,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "loading",
+         "display": "bar-segments",
+         "min": 0,
+         "max": 100,
+         "segments": 10,
+         "barColorMode": "value",
+         "unit": "%",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok",
+           "label": "Normal"
+          },
+          {
+           "value": 80,
+           "status": "warning",
+           "label": "High"
+          },
+          {
+           "value": 93,
+           "status": "critical",
+           "label": "Near limit"
+          }
+         ]
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Normal",
+           "status": "ok"
+          },
+          {
+           "value": "Near limit",
+           "status": "warning"
+          },
+          {
+           "value": "Constrained",
+           "status": "warning"
+          },
+          {
+           "value": "Derated",
+           "status": "warning"
+          },
+          {
+           "value": "Binding",
+           "status": "critical"
+          },
+          {
+           "value": "Active",
+           "status": "critical"
+          },
+          {
+           "value": "Forecast",
+           "status": "info"
+          },
+          {
+           "value": "Cleared",
+           "status": "ok"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "grid-price",
+      "title": "Wholesale price by region",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_price",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index",
+       "min": 0,
+       "yAxisLabel": "$/MWh"
+      },
+      "layout": {
+       "x": 0,
+       "y": 17,
+       "w": 5,
+       "h": 4
+      },
+      "description": "Dollars a megawatt hour. A spike is a region running short."
+     },
+     {
+      "id": "grid-charge",
+      "title": "Battery state of charge",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_grid_summary{stat=\"charge\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "min": 0,
+       "max": 100,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Empty"
+        },
+        {
+         "value": 25,
+         "status": "warning",
+         "label": "Low"
+        },
+        {
+         "value": 45,
+         "status": "ok",
+         "label": "Ready"
+        }
+       ]
+      },
+      "layout": {
+       "x": 5,
+       "y": 17,
+       "w": 2,
+       "h": 4
+      },
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "config": {
+       "display": "radial",
+       "label": "Charged"
+      }
+     },
+     {
+      "id": "grid-constraints",
+      "title": "Recent constraints",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_grid_constraints\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 17,
+       "w": 5,
+       "h": 4
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "seen",
+        "asset",
+        "value",
+        "status"
+       ],
+       "pageSize": 6,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Normal",
+           "status": "ok"
+          },
+          {
+           "value": "Near limit",
+           "status": "warning"
+          },
+          {
+           "value": "Constrained",
+           "status": "warning"
+          },
+          {
+           "value": "Derated",
+           "status": "warning"
+          },
+          {
+           "value": "Binding",
+           "status": "critical"
+          },
+          {
+           "value": "Active",
+           "status": "critical"
+          },
+          {
+           "value": "Forecast",
+           "status": "info"
+          },
+          {
+           "value": "Cleared",
+           "status": "ok"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-studies-inference",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "inference-racks",
+     "pluginId": "status-history",
+     "valid": true
+    },
+    {
+     "widget": "inference-ttft-distribution",
+     "pluginId": "distribution-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "inference-gpus",
+     "pluginId": "status-grid",
+     "valid": true
+    },
+    {
+     "widget": "inference-tokens-by-model",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "inference-ttft-by-model",
+     "pluginId": "small-multiples",
+     "valid": true
+    },
+    {
+     "widget": "inference-routing",
+     "pluginId": "pipeline-topology",
+     "valid": true
+    },
+    {
+     "widget": "inference-temperature",
+     "pluginId": "threshold-gauge",
+     "valid": true
+    },
+    {
+     "widget": "inference-models",
+     "pluginId": "pie",
+     "valid": true
+    },
+    {
+     "widget": "inference-workloads",
+     "pluginId": "record-table",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-studies-inference",
+    "title": "Inference fleet · Sample",
+    "description": "Illustrative data for a fleet of GPUs serving six language models. Utilisation, the time to first token, queues, routing and each model's workload. Rushes, releases and incidents mark the charts.",
+    "folder": "Repository examples/Studies",
+    "timeRange": "6h",
+    "refreshInterval": 0,
+    "annotationSource": {
+     "queryRef": {
+      "id": "ex-paprika-studies-inference-events"
+     },
+     "timestampColumn": "started",
+     "endColumn": "ended",
+     "labelColumn": "title",
+     "severityColumn": "severity"
+    },
+    "widgets": [
+     {
+      "id": "inference-requests",
+      "title": "Requests",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_summary{stat=\"requests\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       }
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "inference-tokens",
+      "title": "Output tokens",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_summary{stat=\"tokens\"}",
+      "unit": "M tok/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d"
+       }
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "inference-ttft",
+      "title": "p95 time to first token",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_summary{stat=\"ttft\"}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "1d",
+        "good": "down"
+       },
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Within objective"
+        },
+        {
+         "value": 400,
+         "status": "warning",
+         "label": "Slow"
+        },
+        {
+         "value": 800,
+         "status": "critical",
+         "label": "Very slow"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "inference-busy",
+      "title": "GPUs busy",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_summary{stat=\"busy\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Headroom"
+        },
+        {
+         "value": 85,
+         "status": "warning",
+         "label": "Tight"
+        },
+        {
+         "value": 95,
+         "status": "critical",
+         "label": "Full"
+        }
+       ]
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "inference-racks",
+      "title": "GPU utilisation by rack",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_rack_utilisation",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "info",
+         "label": "Idle"
+        },
+        {
+         "value": 25,
+         "status": "ok",
+         "label": "Working"
+        },
+        {
+         "value": 85,
+         "status": "warning",
+         "label": "Busy"
+        },
+        {
+         "value": 96,
+         "status": "critical",
+         "label": "Saturated"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 8
+      },
+      "description": "Eighteen racks in three zones. A rush fills the whole fleet; an incident hits zone A hardest.",
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 18,
+       "maxPoints": 120,
+       "labelField": "rack",
+       "showTimeAxis": true
+      }
+     },
+     {
+      "id": "inference-ttft-distribution",
+      "title": "Time to first token",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_ttft_bucket",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 5
+      },
+      "description": "The whole distribution, not one percentile. A rush stretches the tail upward.",
+      "pluginId": "distribution-heatmap",
+      "dataKind": "metrics",
+      "config": {
+       "bucketLabel": "le",
+       "bucketUnit": "ms",
+       "densityUnit": "req/s",
+       "colorScale": "linear",
+       "maxBuckets": 9,
+       "maxColumns": 72
+      }
+     },
+     {
+      "id": "inference-gpus",
+      "title": "GPUs now",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_gpu_utilisation",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "info",
+         "label": "Idle"
+        },
+        {
+         "value": 25,
+         "status": "ok",
+         "label": "Working"
+        },
+        {
+         "value": 85,
+         "status": "warning",
+         "label": "Busy"
+        },
+        {
+         "value": 96,
+         "status": "critical",
+         "label": "Saturated"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 10,
+       "w": 12,
+       "h": 2
+      },
+      "pluginId": "status-grid",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 144
+      }
+     },
+     {
+      "id": "inference-tokens-by-model",
+      "title": "Output tokens by model",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_tokens",
+      "unit": "K/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 12,
+       "w": 7,
+       "h": 5
+      },
+      "description": "Thousands of tokens a second.",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "area",
+       "maxSeries": 4,
+       "maxPoints": 240,
+       "legendDisplay": "table",
+       "legendPosition": "right"
+      }
+     },
+     {
+      "id": "inference-queue",
+      "title": "Queue depth, busiest models",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_queue{model=~\"atlas-70b|ember-22b|pico-3b\"}",
+      "unit": "requests",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index",
+       "min": 0
+      },
+      "layout": {
+       "x": 7,
+       "y": 12,
+       "w": 5,
+       "h": 5
+      },
+      "description": "Requests wait when a rush outruns the fleet, and drain once it catches up."
+     },
+     {
+      "id": "inference-ttft-by-model",
+      "title": "p95 time to first token by model",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_ttft",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 17,
+       "w": 12,
+       "h": 4
+      },
+      "pluginId": "small-multiples",
+      "dataKind": "metrics",
+      "config": {
+       "maxSeries": 6,
+       "columns": 6,
+       "maxPoints": 120
+      }
+     },
+     {
+      "id": "inference-routing",
+      "title": "Request routing",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_inference_routing\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 21,
+       "w": 8,
+       "h": 10
+      },
+      "pluginId": "pipeline-topology",
+      "dataKind": "records",
+      "config": {
+       "source": "source",
+       "target": "target",
+       "value": "value",
+       "status": "status"
+      }
+     },
+     {
+      "id": "inference-temperature",
+      "title": "GPU temperature by zone",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_temperature",
+      "unit": "°C",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "min": 30,
+       "max": 95,
+       "thresholds": [
+        {
+         "value": 30,
+         "status": "ok",
+         "label": "Cool"
+        },
+        {
+         "value": 78,
+         "status": "warning",
+         "label": "Warm"
+        },
+        {
+         "value": 88,
+         "status": "critical",
+         "label": "Throttling"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 7,
+       "w": 5,
+       "h": 3
+      },
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "config": {
+       "display": "segmented",
+       "seriesMode": "all",
+       "columns": 1,
+       "maxSeries": 3,
+       "segments": 32,
+       "showThresholds": true,
+       "showStatus": true
+      }
+     },
+     {
+      "id": "inference-regions",
+      "title": "Requests by region",
+      "type": "bar",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_regions",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showValues": true
+      },
+      "layout": {
+       "x": 8,
+       "y": 21,
+       "w": 4,
+       "h": 5
+      }
+     },
+     {
+      "id": "inference-models",
+      "title": "Requests by model",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_inference_model_requests",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true
+      },
+      "layout": {
+       "x": 8,
+       "y": 26,
+       "w": 4,
+       "h": 5
+      },
+      "pluginId": "pie",
+      "dataKind": "metrics",
+      "config": {}
+     },
+     {
+      "id": "inference-workloads",
+      "title": "Model workloads",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_inference_workloads\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 31,
+       "w": 12,
+       "h": 4
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "model",
+        "pool",
+        "gpus",
+        "allotted",
+        "queue",
+        "ttft",
+        "trend",
+        "tokens",
+        "cost",
+        "status"
+       ],
+       "pageSize": 6,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "allotted",
+         "display": "bar",
+         "min": 0,
+         "max": 100,
+         "unit": "%"
+        },
+        {
+         "column": "trend",
+         "display": "sparkline"
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Healthy",
+           "status": "ok"
+          },
+          {
+           "value": "Busy",
+           "status": "warning"
+          },
+          {
+           "value": "Degraded",
+           "status": "critical"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-studies-market",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "market-holdings",
+     "pluginId": "record-treemap",
+     "valid": true
+    },
+    {
+     "widget": "market-correlation",
+     "pluginId": "record-matrix",
+     "valid": true
+    },
+    {
+     "widget": "market-liquidity-ladder",
+     "pluginId": "records-bar",
+     "valid": true
+    },
+    {
+     "widget": "market-positions",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "market-volume",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-studies-market",
+    "title": "Market risk · Sample",
+    "description": "Illustrative data for an invented investment portfolio over thirty days: holdings, return against a benchmark, drawdown, correlation, liquidity and each position. The companies are invented; any resemblance to a real one is unintended.",
+    "folder": "Repository examples/Studies",
+    "timeRange": "30d",
+    "refreshInterval": 0,
+    "widgets": [
+     {
+      "id": "market-nav",
+      "title": "Net asset value",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_summary{stat=\"nav\"}",
+      "unit": "M USD",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "7d"
+       }
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "market-volatility",
+      "title": "Annualised volatility",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_summary{stat=\"volatility\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "7d",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "market-var",
+      "title": "Value at risk, one day",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_summary{stat=\"var\"}",
+      "unit": "K USD",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "7d",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "market-liquidity",
+      "title": "Liquid within a week",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_summary{stat=\"liquidity\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Illiquid"
+        },
+        {
+         "value": 70,
+         "status": "warning",
+         "label": "Thin"
+        },
+        {
+         "value": 85,
+         "status": "ok",
+         "label": "Liquid"
+        }
+       ]
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "market-holdings",
+      "title": "Holdings by sector",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_market_holdings\"}",
+      "unit": "K USD",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 6,
+       "h": 7
+      },
+      "description": "Area is the value held. Colour is the share of the position's limit in use.",
+      "pluginId": "record-treemap",
+      "dataKind": "records",
+      "config": {
+       "label": "holding",
+       "group": "sector",
+       "value": "value",
+       "colorField": "limit",
+       "colorMin": 20,
+       "colorMax": 100
+      }
+     },
+     {
+      "id": "market-returns",
+      "title": "Portfolio against its benchmark",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_returns",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showLegend": true,
+       "showGrid": true,
+       "seriesColorMode": "index",
+       "referenceLines": [
+        {
+         "value": 100,
+         "label": "Start of the year"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 2,
+       "w": 6,
+       "h": 4
+      },
+      "description": "Both indexed to 100 at the start of the year."
+     },
+     {
+      "id": "market-drawdown",
+      "title": "Drawdown",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_drawdown",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "max": 0,
+       "display": "area",
+       "showGrid": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 6,
+       "w": 6,
+       "h": 3
+      }
+     },
+     {
+      "id": "market-contribution",
+      "title": "Contribution to return by sector",
+      "type": "heatmap",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_contribution",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showLegend": false,
+       "thresholds": [
+        {
+         "value": -100,
+         "status": "critical",
+         "label": "Took away"
+        },
+        {
+         "value": 0,
+         "status": "ok",
+         "label": "Added"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 9,
+       "w": 3,
+       "h": 5
+      }
+     },
+     {
+      "id": "market-correlation",
+      "title": "Correlation between assets",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_market_correlation\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2
+      },
+      "layout": {
+       "x": 3,
+       "y": 9,
+       "w": 5,
+       "h": 5
+      },
+      "pluginId": "record-matrix",
+      "dataKind": "records",
+      "config": {
+       "x": "asset",
+       "y": "other",
+       "value": "correlation",
+       "min": -1,
+       "max": 1
+      }
+     },
+     {
+      "id": "market-liquidity-ladder",
+      "title": "Liquidity ladder",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_market_liquidity\"}",
+      "unit": "M USD",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1
+      },
+      "layout": {
+       "x": 8,
+       "y": 9,
+       "w": 4,
+       "h": 5
+      },
+      "pluginId": "records-bar",
+      "dataKind": "records",
+      "config": {
+       "x": "bucket",
+       "y": [
+        "value"
+       ],
+       "group": "kind"
+      }
+     },
+     {
+      "id": "market-positions",
+      "title": "Positions",
+      "type": "plugin",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_studies_market_positions\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 14,
+       "w": 12,
+       "h": 6
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+       "columns": [
+        "name",
+        "sector",
+        "weight",
+        "value",
+        "change",
+        "pnl",
+        "trend",
+        "limit"
+       ],
+       "pageSize": 10,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "weight",
+         "display": "bar",
+         "min": 0,
+         "max": 14,
+         "unit": "%"
+        },
+        {
+         "column": "change",
+         "display": "color-text",
+         "thresholds": [
+          {
+           "value": -100,
+           "status": "critical",
+           "label": "Down"
+          },
+          {
+           "value": 0,
+           "status": "ok",
+           "label": "Up"
+          }
+         ]
+        },
+        {
+         "column": "pnl",
+         "display": "color-text",
+         "thresholds": [
+          {
+           "value": -100,
+           "status": "critical",
+           "label": "Down"
+          },
+          {
+           "value": 0,
+           "status": "ok",
+           "label": "Up"
+          }
+         ]
+        },
+        {
+         "column": "trend",
+         "display": "sparkline"
+        },
+        {
+         "column": "limit",
+         "display": "bar-segments",
+         "min": 0,
+         "max": 100,
+         "segments": 8,
+         "barColorMode": "value",
+         "unit": "%",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok",
+           "label": "Within limit"
+          },
+          {
+           "value": 70,
+           "status": "warning",
+           "label": "Close"
+          },
+          {
+           "value": 90,
+           "status": "critical",
+           "label": "At limit"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "market-volume",
+      "title": "Traded volume by sector",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_studies_market_volume",
+      "unit": "K USD",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 20,
+       "w": 12,
+       "h": 4
+      },
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "config": {
+       "display": "bar",
+       "maxSeries": 6,
+       "maxPoints": 60,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      }
+     }
+    ]
+   }
+  },
+  {
    "name": "gallery/local-gallery-service-pulse",
    "valid": true,
    "plugins": [

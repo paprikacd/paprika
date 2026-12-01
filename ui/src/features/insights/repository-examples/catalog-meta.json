@@ -1,5 +1,5 @@
 {
-  "count": 17,
+  "count": 19,
   "ids": [
     "shorted-operations",
     "shorted-stealth-scraping",
@@ -17,6 +17,8 @@
     "uptime-slo",
     "uptime-reliability",
     "paprika-signal-features",
-    "paprika-kubernetes-explorer"
+    "paprika-kubernetes-explorer",
+    "paprika-storefront",
+    "paprika-studies"
   ]
 }

@@ -14,6 +14,16 @@
 .dashboard-demo-groups a[aria-current=true]{color:var(--white);border-bottom-color:#9ac1dc}
 .dashboard-demo-groups a[aria-current=true] span::before{content:'';display:inline-block;width:6px;height:6px;margin-right:9px;border-radius:50%;background:#b5d9fd;vertical-align:middle}
 @media(max-width:920px){.dashboard-demo-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Three closing notes here, where the chart chapter has two. They stack one above another once a column is too narrow to read. */
+@media(min-width:1061px){
+ .dashboard-demo .chart-showcase-context{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,3vw,46px)}
+ .dashboard-demo .chart-showcase-context > div+div{padding-left:clamp(22px,3vw,46px)}
+ .dashboard-demo .chart-showcase-context h3{font-size:clamp(26px,2.5vw,36px)}
+}
+@media(max-width:1060px){
+ .dashboard-demo .chart-showcase-context{grid-template-columns:1fr;gap:24px}
+ .dashboard-demo .chart-showcase-context > div+div{border-left:0;border-top:1px solid var(--line-on-dark);padding:25px 0 0}
+}
 @media(max-width:600px){.dashboard-demo{padding-bottom:70px}.dashboard-demo-index{margin-top:45px}.dashboard-demo-groups{grid-template-columns:1fr}}
 /* Until the script loads the console the frame has no document: show the plain link in its place. */
 .dashboard-demo .chart-showcase-screen iframe:not([src]){display:none}

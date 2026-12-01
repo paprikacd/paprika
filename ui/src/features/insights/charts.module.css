@@ -297,9 +297,10 @@
   letter-spacing: 0;
   font-weight: 450;
 }
-/* Reading row: the value and its status chips stay one group, and a change beside them is its own flex item. The value and
-   unit never shrink; the chips give way first, a long label ellipsizes and then collapses to its glyph. The status word
-   stays in the accessible name when its text is clipped. */
+/* Reading row: the value and its status chips stay one group, and the change is its own flex item: under the group in a
+   card with room for two lines, beside it in a one-row card. The value and unit never shrink; the chips give way first,
+   a long label ellipsizes and then collapses to its glyph. The status word stays in the accessible name when its text is
+   clipped. */
 .statFigure {
   display: flex;
   flex-wrap: nowrap;
@@ -307,11 +308,23 @@
   column-gap: 8px;
   min-width: 0;
 }
-/* A figure with a change lets the change wrap to its own line when it does not fit beside the group, so it never runs over
-   a sparkline. The group itself never wraps, so a status chip keeps its place beside the reading. */
+/* Where the change is beside the group (a one-row card, or a card with no height to query), it wraps to its own line
+   when it does not fit, so it never runs over a sparkline. The group itself never wraps, so a status chip keeps its
+   place beside the reading. */
 .statFigure:has([data-stat-delta]:not([data-stat-delta-fit="hidden"])) {
   flex-wrap: wrap;
   row-gap: 2px;
+}
+/* A card with room for two lines puts the change on its own line under the reading. The reading's lane is then only as
+   wide as the reading, and a trend beside it takes the rest of the card. A one-row card has no second line, so its
+   change stays beside the reading (see the 40px rule below). */
+@container insight-widget (min-height: 60px) {
+  .statFigure:has([data-stat-delta]) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    row-gap: 1px;
+  }
 }
 .statFigureReading {
   display: flex;
@@ -338,7 +351,7 @@
 .statNoticeChip { color: var(--widget-text, var(--gamma-muted, #52636f)); }
 .statBandDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--gamma-muted, #52636f); }
 .statBandText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
-/* The change beside the reading: neutral ink, a glyph and its earlier window. The window's label collapses first in a narrow card. */
+/* The change: neutral ink, a glyph and its earlier window. The window's label collapses first in a narrow card. */
 /* The change never clips its value: the value does not shrink, and the chip keeps its minimum width (no overflow hidden),
    so the label collapses and the status chips give way before the number does. Below the narrowest card width the whole
    chip is hidden rather than cut. */
@@ -678,6 +691,8 @@
   overflow-wrap: anywhere;
 }
 .intrinsicStat .stat[data-stat-sparkline-enabled="true"] { padding: 0; }
+/* A phone's stat has no fixed height to query, and always has room for a second line: the change goes under the reading. */
+.intrinsicStat .statFigure:has([data-stat-delta]) { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; row-gap: 1px; }
 .intrinsicStat .stat .statValue { font-size: 28px; white-space: normal; }
 
 /* A short card (a two-row stat) keeps the heading, the reason and Retry inside it: the reason is clamped and its full

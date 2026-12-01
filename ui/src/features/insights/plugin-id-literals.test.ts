@@ -12,6 +12,14 @@ const pluginIds: string[] = JSON.parse(
 
 // Each entry names the ids the file may spell and why. A file on the list cannot name any other plugin id.
 const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
+  "chart-browser/chart-icons.ts": {
+    ids: ["connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
+    reason: "The chart selector gives each chart type an icon of its own, keyed by chart type. chart-icons.test.ts checks that every listed type has one and that no two share it.",
+  },
+  "chart-browser/chart-types.ts": {
+    ids: ["connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
+    reason: "The chart browser's notes and example widgets are keyed by chart type. They load with the browser, so the registry stays light; chart-types.test.ts checks that every listed type has an entry.",
+  },
   "explorer.tsx": {
     ids: ["record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line"],
     reason: "The explorer's records view switcher offers these plugins by id and maps each to its column fields.",

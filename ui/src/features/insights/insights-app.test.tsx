@@ -1311,6 +1311,9 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
   it("imports and reloads a portable dashboard and its saved query entirely inside the example workspace", async () => {
     localStorage.clear()
     writeExampleWorkspace(localStorage, [first], first.id)
+    // This workspace has already been offered every example the library gained since it was stored.
+    // (EXAMPLE_LIBRARY_KEY in repository-workspace.ts, which this file does not import: it loads the whole library.)
+    localStorage.setItem("paprika-insights-example-library-v1", "999")
     const query: SavedQuery = {
       schemaVersion: 1, id: "portable-query", name: "Portable signal", providerId: "source-prom", kind: "metrics",
       query: "up{service={{service}}}", parameters: [{ name: "service", type: "string", defaultValue: 'checkout"blue\\west\n{{text}}' }],

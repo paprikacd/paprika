@@ -53,7 +53,7 @@ describe("lazy example workspace", () => {
     await screen.findByRole("heading", { name: "Dashboard A" })
     fireEvent.click(screen.getByRole("button", { name: /^Examples \d+$/ }))
     const region = await screen.findByRole("region", { name: "Repository examples" }, { timeout: 10000 })
-    expect(within(region).getByText(/17 examples/)).toBeInTheDocument()
+    expect(within(region).getByText(/19 examples/)).toBeInTheDocument()
     expect(localStorage.getItem(EXAMPLE_STORAGE_KEY)).toBeNull()
     expect(screen.queryByText("Sample data")).not.toBeInTheDocument()
   }, 15000)
