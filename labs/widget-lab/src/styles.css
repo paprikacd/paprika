@@ -3,6 +3,17 @@
 @font-face{font-family:Barlow;src:url('./fonts/Barlow-SemiBold.ttf') format('truetype');font-style:normal;font-weight:600;font-display:swap}
 :root{--font-sans:Barlow; font-family:Barlow,system-ui,sans-serif; font-synthesis:none; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased}
 body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}a{color:inherit}svg{flex-shrink:0}h1,h2,p{margin:0}strong{font-weight:600}*{box-sizing:border-box}
+.gallery-intro {
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: clamp(2rem, 7vw, 5rem) 1.5rem;
+  line-height: 1.55;
+}
+.gallery-intro h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.gallery-intro p, .gallery-intro ul { margin: 1rem 0 0; }
+.gallery-intro ul { list-style: disc; padding-inline-start: 1.25rem; }
+.gallery-intro li + li { margin-top: .5rem; }
+.gallery-intro a { text-decoration: underline; text-underline-offset: .15em; }
 .lab-app{min-height:100dvh;background:var(--gamma-page);color:var(--gamma-ink);font-size:14px;line-height:1.45;scrollbar-width:thin;scrollbar-color:var(--gamma-muted) var(--gamma-page)}
 .lab-app *{scrollbar-width:thin;scrollbar-color:var(--gamma-muted) transparent}
 .lab-app ::-webkit-scrollbar{width:9px;height:9px}.lab-app ::-webkit-scrollbar-thumb{background:var(--gamma-muted);border:2px solid var(--gamma-bg);border-radius:var(--gamma-radius-small)}

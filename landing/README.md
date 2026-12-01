@@ -153,7 +153,9 @@ mobile layout, gallery activation, no-JS fallback and asset decoding.
 The sitemap uses canonical URLs under the project path, and content pages ship
 readable HTML without requiring JavaScript. Structured data describes the
 visible article or guide. Publication dates come from content metadata; build
-times are not used as modification dates.
+times are not used as modification dates. The standalone chart gallery links
+to the dashboard examples and Prometheus query guide before its interactive
+charts load.
 
 After production publishing, submit
 `https://paprikacd.github.io/paprika/sitemap.xml` in the verified Search Console
