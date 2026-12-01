@@ -71,7 +71,7 @@ func TestConvertEndpointRefusesBadRequests(t *testing.T) {
 	cases := map[string][]byte{
 		"unreadable source": convertBody(t, "id: [", "yaml", "json"),
 		"unknown from":      convertBody(t, convertRowsYAML, "xml", "json"),
-		"unknown to":        convertBody(t, convertRowsYAML, "yaml", "typescript"),
+		"unknown to":        convertBody(t, convertRowsYAML, "yaml", "toml"),
 	}
 	for name, body := range cases {
 		w := request(t, h, "POST", "/api/dashboards/convert", body, nil)
@@ -79,6 +79,21 @@ func TestConvertEndpointRefusesBadRequests(t *testing.T) {
 	}
 	w := request(t, h, "POST", "/api/dashboards/convert", convertBody(t, convertRowsYAML, "xml", "json"), nil)
 	require.Contains(t, w.Body.String(), "json or yaml")
+
+	w = request(t, h, "POST", "/api/dashboards/convert", convertBody(t, convertRowsYAML, "yaml", "toml"), nil)
+	require.Contains(t, w.Body.String(), "json, yaml or typescript")
+}
+
+// TypeScript is a form the endpoint writes, as a program; the endpoint never runs one.
+func TestConvertEndpointWritesTypeScript(t *testing.T) {
+	s, _ := testService(t)
+	w := request(t, s.Handler(), "POST", "/api/dashboards/convert", convertBody(t, convertRowsYAML, "yaml", "typescript"), nil)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	var got convertResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
+	require.True(t, strings.HasPrefix(got.Output, `import { Dashboard, stat } from "@paprika/insights"`), got.Output)
+	require.Contains(t, got.Output, "export default new Dashboard(")
+	require.NotContains(t, got.Output, `"rows"`)
 }
 
 // A body past the dry run's limit is refused before it is decoded.

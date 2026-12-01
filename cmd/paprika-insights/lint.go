@@ -177,6 +177,9 @@ func collectLintInputs(path string) ([]lintInput, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	if !info.IsDir() {
+		if err = ascode.TypeScriptSourceError(path); err != nil {
+			return nil, fmt.Errorf("input: %w", err)
+		}
 		return readLintFile(path)
 	}
 	entries, err := os.ReadDir(path)

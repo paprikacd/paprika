@@ -103,6 +103,9 @@ func sourceParts(origin string, data []byte, format Format) ([]sourcePart, error
 		}
 		return []sourcePart{{name: origin, value: json.RawMessage(bytes.TrimSpace(data))}}, nil
 	}
+	if format == FormatTypeScript {
+		return nil, fmt.Errorf("%s: %s", origin, tsSourceAdvice)
+	}
 	if format != FormatYAML {
 		return nil, fmt.Errorf("%s: unknown format %q", origin, format)
 	}
@@ -402,6 +405,9 @@ func mergeSet(total *Set, found Set) error {
 
 // readFile reads one source file, bounded in size, and parses it by its extension.
 func readFile(path string) (Set, error) {
+	if err := TypeScriptSourceError(path); err != nil {
+		return Set{}, err
+	}
 	format, ok := FormatForPath(path)
 	if !ok {
 		return Set{}, fmt.Errorf("%s: unsupported file type; use .json, .yaml or .yml", path)

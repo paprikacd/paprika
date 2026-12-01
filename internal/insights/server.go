@@ -910,7 +910,7 @@ func (s *Server) convertDashboard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, fromErr.Error())
 		return
 	}
-	to, toErr := convertForm("to", request.To)
+	to, toErr := convertTarget(request.To)
 	if toErr != nil {
 		writeError(w, http.StatusBadRequest, toErr.Error())
 		return
@@ -937,6 +937,19 @@ func convertForm(field, name string) (ascode.Format, error) {
 		return ascode.FormatYAML, nil
 	}
 	return "", fmt.Errorf("unknown %s format %q: use json or yaml", field, name)
+}
+
+// convertTarget reads the form a convert writes: a data form, or a TypeScript program. A program is never read here.
+func convertTarget(name string) (ascode.Format, error) {
+	switch name {
+	case "json":
+		return ascode.FormatJSON, nil
+	case "yaml":
+		return ascode.FormatYAML, nil
+	case "typescript":
+		return ascode.FormatTypeScript, nil
+	}
+	return "", fmt.Errorf("unknown to format %q: use json, yaml or typescript", name)
 }
 
 // convertOutput writes one dashboard as itself and anything else as the bundle envelope.
