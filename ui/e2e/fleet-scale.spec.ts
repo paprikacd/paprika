@@ -10,7 +10,8 @@ import {
   type TestInfo,
 } from "@playwright/test"
 
-const baseURL = "http://127.0.0.1:3100"
+// The same port playwright.config.ts gives the fixture.
+const baseURL = `http://127.0.0.1:${process.env.PAPRIKA_FLEET_UI_PORT ?? "3100"}`
 const desktopViewport = { width: 1920, height: 1080 }
 const APPLICATION_COUNT = 10_000
 const INITIAL_SAMPLE_COUNT = 20
