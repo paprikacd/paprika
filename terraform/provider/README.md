@@ -49,9 +49,38 @@ reserves `source` inside a provider block.
       adopt    = false
     }
 
+## A dashboard as typed blocks
+
+    resource "paprika_insights_dashboard" "checkout" {
+      dashboard_id     = "checkout-health"
+      title            = "Checkout health"
+      time_range       = "6h"
+      refresh_interval = 30
+
+      widget {
+        id       = "requests"
+        title    = "Request rate"
+        type     = "stat"
+        provider = "prom-main"
+        query    = "sum(rate(http_requests_total[5m]))"
+        unit     = "req/s"
+        options  = jsonencode({ decimals = 1, showSparkline = true })
+        layout   = { x = 0, y = 0, w = 6, h = 2 }
+      }
+    }
+
+Set either `document` or the typed form, not both. The typed form needs `dashboard_id`. Values that have no typed
+attribute (`options`, `config`, `query_ref`, `drilldowns`, `selection_bindings`, and the `extra` objects at either
+level) are JSON written with `jsonencode()`. A formatting-only change inside them plans nothing. An `extra` key that
+a typed attribute already writes is refused at plan time.
+
 `id`, `document_json`, `etag` and `managed_at` are computed. `document_json` is the saved document in canonical
-form, so a change that only reformats the document plans nothing. Set `adopt = true` to take over a dashboard that
-exists and is not managed, or one that another source manages. Import an existing dashboard by its id:
+form. Set `adopt = true` to take over a dashboard that exists and is not managed, or one that another source
+manages.
+
+Import always fills `document` with the saved document as JSON, whichever form wrote it. A user who wants the typed
+form writes the blocks, and either sets `adopt = true` or prints them with the Terraform printer (added in a later
+slice). Import by id:
 
     terraform import paprika_insights_dashboard.checkout checkout-health
 

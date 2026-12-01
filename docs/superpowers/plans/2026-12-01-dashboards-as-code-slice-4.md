@@ -80,18 +80,19 @@ resource "paprika_insights_dashboard" "checkout" {
     provider = "prom-main"
     query    = "sum(rate(http_requests_total[5m]))"
     unit     = "req/s"
-    options  = { decimals = 1, showSparkline = true }
+    options  = jsonencode({ decimals = 1, showSparkline = true })
     layout   = { x = 0, y = 0, w = 6, h = 2 }
   }
 }
 ```
 
-- Exactly one of `document` and the typed form. Typed top-level attributes: `dashboard_id`, `title`, `description`, `folder`, `time_range`, `refresh_interval`, `time_zone`, and dynamically typed `custom_time_range`, `variables`, `annotation_source`, `covers`, `extra`.
-- `widget` blocks in order. Typed: `id`, `title`, `type`, `provider` (the document's `providerId`), `query`, `unit`, `description`, `plugin_id`, `data_kind`, `layout` (an object of four numbers). Dynamically typed and passed through as written, keys included: `query_ref`, `options`, `config`, `drilldowns`, `selection_bindings`, `extra`.
-- `extra` at either level is an object merged into the document last; a key that a typed attribute already wrote is an error.
+- Exactly one of `document` and the typed form. Typed top-level attributes: `dashboard_id`, `title`, `description`, `folder`, `time_range`, `refresh_interval`, `time_zone`, and free-form JSON values written with `jsonencode()`: `custom_time_range`, `variables`, `annotation_source`, `covers`, `extra`.
+- `widget` blocks in order. Typed: `id`, `title`, `type`, `provider` (the document's `providerId`), `query`, `unit`, `description`, `plugin_id`, `data_kind`, `layout` (an object of four numbers). Free-form JSON values written with `jsonencode()` and passed through as written, keys included: `query_ref`, `options`, `config`, `drilldowns`, `selection_bindings`, `extra`. They are JSON strings, not dynamic attributes, because terraform-plugin-framework 1.19 refuses a dynamic type inside a repeated block.
+- `extra` at either level is a JSON object merged into the document last; a key that a typed attribute or another free-form attribute already writes is an error, raised at plan time.
+- A free-form value that is not valid JSON is an error at plan time, naming the attribute and the widget. A formatting-only change inside a JSON value (spacing, key order, `30.0` for `30`) plans nothing.
 - The mapping is exact in both directions: a document built from blocks, read back from the server, plans no difference.
 
-- [ ] Tests: the example above applies to the expected document; every typed attribute maps to its JSON key; `extra` survives; a clash between `extra` and a typed attribute is refused at plan time; `document` together with a block is refused.
+- [ ] Tests: the example above applies to the expected document, and a second plan is empty; every typed attribute maps to its JSON key; `extra` survives; a clash between `extra` and a typed attribute is refused at plan time; `document` together with a block is refused.
 - [ ] Commit.
 
 ### Task 3: The Terraform printer and the shared fixture
@@ -99,7 +100,7 @@ resource "paprika_insights_dashboard" "checkout" {
 **Files:** Main module: create `internal/insights/ascode/print_terraform.go` and its test; create `docs/design/insights/conformance/terraform-printed.json`; modify `print.go` (`FormatTerraform`, accepted names `terraform`, `tf`, `hcl`), `cmd/paprika-insights/convert.go`, `cmd/paprika/insights.go` (files end `.tf`), the convert endpoint and the MCP `convert_dashboard` tool. Provider module: `printed_fixture_test.go`.
 
 - A dashboard prints as one `resource "paprika_insights_dashboard" "<name>"` in the typed form. `<name>` is the id with every character outside `[a-z0-9_]` replaced by `_`, prefixed with `d_` when it starts with a digit. A saved query prints as `resource "paprika_insights_saved_query"` with `document = jsonencode({...})`. A bundle prints its resources one after another, saved queries first.
-- Values print as HCL: strings double-quoted with the quote, the backslash, newline and tab escaped, and each template opener (dollar-brace, percent-brace) doubled so it stays literal; numbers as written; objects with `=`; keys quoted unless they are HCL identifiers.
+- Values print as HCL: strings double-quoted with the quote, the backslash, newline and tab escaped, and each template opener (dollar-brace, percent-brace) doubled so it stays literal; numbers as written; objects with `=`; keys quoted unless they are HCL identifiers. A free-form key (`options`, `extra` and the others of Task 2) prints as `jsonencode({...})` with HCL object syntax inside, so `options = jsonencode({ decimals = 1, showSparkline = true })`.
 - `PrintWidget` for Terraform prints one `widget { ... }` block.
 - The fixture holds the documents of `typescript-printed.json` with their HCL. Main module: the printer's output equals it (the update switch rewrites it). Provider module: each `terraform` text is applied against the test server and the document written equals `json`.
 - [ ] One whole-corpus check by hand, recorded in the commit message: every starter and catalogue document printed, applied and compared.

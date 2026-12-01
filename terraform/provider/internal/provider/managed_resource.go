@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -18,6 +19,7 @@ type documentSpec struct {
 	collection  string // the route segment under /api/insights
 	label       string // the noun for messages
 	description string
+	typed       bool // the resource also takes the typed form (dashboard_id, typed attributes and widget blocks)
 }
 
 // managedResource is the lifecycle of one managed document kind. Each write carries the ownership headers.
@@ -26,14 +28,48 @@ type managedResource struct {
 	client *client
 }
 
-// documentModel is the state and the plan of a managed document.
-type documentModel struct {
-	ID           types.String `tfsdk:"id"`
-	Document     types.String `tfsdk:"document"`
-	DocumentJSON types.String `tfsdk:"document_json"`
-	ETag         types.String `tfsdk:"etag"`
-	ManagedAt    types.String `tfsdk:"managed_at"`
-	Adopt        types.Bool   `tfsdk:"adopt"`
+// documentFields are the attributes every managed document has. They are read and written one attribute at a time,
+// so a resource with more attributes (the typed form) keeps its own through every request.
+type documentFields struct {
+	ID           types.String
+	Document     types.String
+	DocumentJSON types.String
+	ETag         types.String
+	ManagedAt    types.String
+	Adopt        types.Bool
+}
+
+// attrReader is a configuration, plan or state that can be read one attribute at a time.
+type attrReader interface {
+	GetAttribute(context.Context, path.Path, any) diag.Diagnostics
+}
+
+// attrWriter is a plan or state that can be written one attribute at a time.
+type attrWriter interface {
+	SetAttribute(context.Context, path.Path, any) diag.Diagnostics
+}
+
+func readFields(ctx context.Context, src attrReader) (documentFields, diag.Diagnostics) {
+	var f documentFields
+	var diags diag.Diagnostics
+	diags.Append(src.GetAttribute(ctx, path.Root("id"), &f.ID)...)
+	diags.Append(src.GetAttribute(ctx, path.Root("document"), &f.Document)...)
+	diags.Append(src.GetAttribute(ctx, path.Root("document_json"), &f.DocumentJSON)...)
+	diags.Append(src.GetAttribute(ctx, path.Root("etag"), &f.ETag)...)
+	diags.Append(src.GetAttribute(ctx, path.Root("managed_at"), &f.ManagedAt)...)
+	diags.Append(src.GetAttribute(ctx, path.Root("adopt"), &f.Adopt)...)
+	return f, diags
+}
+
+func writeFields(ctx context.Context, dst attrWriter, f *documentFields) diag.Diagnostics {
+	var diags diag.Diagnostics
+	diags.Append(dst.SetAttribute(ctx, path.Root("id"), f.ID)...)
+	diags.Append(dst.SetAttribute(ctx, path.Root("document"), f.Document)...)
+	diags.Append(dst.SetAttribute(ctx, path.Root("document_json"), f.DocumentJSON)...)
+	diags.Append(dst.SetAttribute(ctx, path.Root("etag"), f.ETag)...)
+	diags.Append(dst.SetAttribute(ctx, path.Root("managed_at"), f.ManagedAt)...)
+	diags.Append(dst.SetAttribute(ctx, path.Root("adopt"), f.Adopt)...)
+	return diags
 }
 
 func (r *managedResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -41,38 +77,43 @@ func (r *managedResource) Metadata(_ context.Context, req resource.MetadataReque
 }
 
 func (r *managedResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{
-		Description: r.spec.description,
-		Attributes: map[string]schema.Attribute{
-			"id": schema.StringAttribute{
-				Computed:    true,
-				Description: "The id the document names.",
-			},
-			"document": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "The document as JSON or YAML. Rows are compiled into layouts.",
-			},
-			"document_json": schema.StringAttribute{
-				Computed:    true,
-				Description: "The saved document as canonical JSON: keys sorted, numbers in their plain form.",
-			},
-			"etag": schema.StringAttribute{
-				Computed:    true,
-				Description: "The version of the saved document the next write must name.",
-			},
-			"managed_at": schema.StringAttribute{
-				Computed:    true,
-				Description: "When the server last applied the managed document, or null when it is not managed.",
-			},
-			"adopt": schema.BoolAttribute{
-				Optional:    true,
-				Computed:    true,
-				Default:     booldefault.StaticBool(false),
-				Description: "Take over a document that exists and is not managed, or is managed from another source.",
-			},
+	attrs := map[string]schema.Attribute{
+		"id": schema.StringAttribute{
+			Computed:    true,
+			Description: "The id the document names.",
+		},
+		"document": schema.StringAttribute{
+			Optional:    true,
+			Computed:    true,
+			Description: "The document as JSON or YAML. Rows are compiled into layouts. Set this or the typed form, not both.",
+		},
+		"document_json": schema.StringAttribute{
+			Computed:    true,
+			Description: "The saved document as canonical JSON: keys sorted, numbers in their plain form.",
+		},
+		"etag": schema.StringAttribute{
+			Computed:    true,
+			Description: "The version of the saved document the next write must name.",
+		},
+		"managed_at": schema.StringAttribute{
+			Computed:    true,
+			Description: "When the server last applied the managed document, or null when it is not managed.",
+		},
+		"adopt": schema.BoolAttribute{
+			Optional:    true,
+			Computed:    true,
+			Default:     booldefault.StaticBool(false),
+			Description: "Take over a document that exists and is not managed, or is managed from another source.",
 		},
 	}
+	s := schema.Schema{Description: r.spec.description, Attributes: attrs}
+	if r.spec.typed {
+		for name, a := range typedSchemaAttributes() {
+			attrs[name] = a
+		}
+		s.Blocks = typedSchemaBlocks()
+	}
+	resp.Schema = s
 }
 
 func (r *managedResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
@@ -90,11 +131,26 @@ func (r *managedResource) Configure(_ context.Context, req resource.ConfigureReq
 func (r *managedResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var doc types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("document"), &doc)...)
-	if resp.Diagnostics.HasError() || doc.IsUnknown() {
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if r.spec.typed {
+		typed, diags := typedFormUsed(ctx, &req.Config)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if typed {
+			r.validateTyped(ctx, &req.Config, doc, resp)
+			return
+		}
+	}
+	if doc.IsUnknown() {
 		return
 	}
 	if doc.IsNull() {
-		resp.Diagnostics.AddAttributeError(path.Root("document"), "Missing document", "Set document to the JSON or YAML text of the "+r.spec.label+".")
+		resp.Diagnostics.AddAttributeError(path.Root("document"), "Missing document",
+			"Set document to the JSON or YAML text of the "+r.spec.label+".")
 		return
 	}
 	if _, _, err := canonicalText(doc.ValueString()); err != nil {
@@ -102,15 +158,41 @@ func (r *managedResource) ValidateConfig(ctx context.Context, req resource.Valid
 	}
 }
 
+// validateTyped checks the typed form: dashboard_id is required, document is not also set, and the typed values
+// make a document (so a clash between extra and a typed attribute is refused at plan time).
+func (r *managedResource) validateTyped(ctx context.Context, src attrReader, doc types.String, resp *resource.ValidateConfigResponse) {
+	if !doc.IsNull() {
+		resp.Diagnostics.AddError("Both document and the typed form are set",
+			"Set either document, or dashboard_id with the typed attributes and widget blocks, not both.")
+		return
+	}
+	var id types.String
+	resp.Diagnostics.Append(src.GetAttribute(ctx, path.Root("dashboard_id"), &id)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if id.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("dashboard_id"), "Missing dashboard_id",
+			"The typed form needs dashboard_id, the id of the dashboard.")
+		return
+	}
+	if _, err := buildTypedDocument(ctx, src); err != nil && !errors.Is(err, errUnknownValue) {
+		resp.Diagnostics.AddError("Invalid typed form", err.Error())
+	}
+}
+
 // ModifyPlan compares the configured document with the saved one as JSON values. When they are equal, the plan keeps
 // the prior document text, its ETag and its managed time, so a formatting-only change plans nothing. A changed id
-// forces replacement.
+// forces replacement. In the typed form the free-form values are planned first, then the document is built from them.
 func (r *managedResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) { //nolint:gocritic // the framework interface fixes this signature
 	if req.Plan.Raw.IsNull() {
 		return
 	}
-	var plan documentModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if r.spec.typed && !r.planForm(ctx, &req, resp) {
+		return
+	}
+	plan, diags := readFields(ctx, &resp.Plan)
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() || plan.Document.IsUnknown() || plan.Document.IsNull() {
 		return
 	}
@@ -122,18 +204,48 @@ func (r *managedResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	plan.ID = types.StringValue(id)
 	plan.DocumentJSON = types.StringValue(canonical)
 	if !req.State.Raw.IsNull() {
-		var state documentModel
-		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+		state, diags := readFields(ctx, &req.State)
+		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
 		planAgainstState(&plan, &state, id, canonical, resp)
 	}
-	resp.Diagnostics.Append(resp.Plan.Set(ctx, &plan)...)
+	resp.Diagnostics.Append(writeFields(ctx, &resp.Plan, &plan)...)
+}
+
+// planForm plans the free-form attributes and, for the typed form, the document built from them. It reports false
+// when the plan must stop here: an error, or a value not known until apply.
+func (r *managedResource) planForm(ctx context.Context, req *resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) bool {
+	// The configuration decides the form: a computed attribute with a null configured value is unknown in the plan.
+	typed, diags := typedFormUsed(ctx, &req.Config)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return false
+	}
+	// Every form plans its free-form attributes, so an unset one plans null and never stays unknown.
+	var prior attrReader
+	if !req.State.Raw.IsNull() {
+		prior = &req.State
+	}
+	resp.Diagnostics.Append(planTypedFields(ctx, &req.Config, prior, &resp.Plan)...)
+	if resp.Diagnostics.HasError() || !typed {
+		return !resp.Diagnostics.HasError()
+	}
+	text, err := buildTypedDocument(ctx, &resp.Plan)
+	if errors.Is(err, errUnknownValue) {
+		return false
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid typed form", err.Error())
+		return false
+	}
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("document"), types.StringValue(text))...)
+	return !resp.Diagnostics.HasError()
 }
 
 // planAgainstState applies the rules that compare a plan with the prior state.
-func planAgainstState(plan, state *documentModel, id, canonical string, resp *resource.ModifyPlanResponse) {
+func planAgainstState(plan, state *documentFields, id, canonical string, resp *resource.ModifyPlanResponse) {
 	if !state.ID.IsNull() && state.ID.ValueString() != id {
 		resp.RequiresReplace = append(resp.RequiresReplace, path.Root("id"))
 	}
@@ -145,7 +257,7 @@ func planAgainstState(plan, state *documentModel, id, canonical string, resp *re
 }
 
 // sameAsSaved says whether the prior state holds the canonical document, with the text it was configured from.
-func sameAsSaved(state *documentModel, canonical string) bool {
+func sameAsSaved(state *documentFields, canonical string) bool {
 	return !state.DocumentJSON.IsNull() && state.DocumentJSON.ValueString() == canonical && !state.Document.IsNull()
 }
 
@@ -154,8 +266,8 @@ func (r *managedResource) ImportState(ctx context.Context, req resource.ImportSt
 }
 
 func (r *managedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) { //nolint:gocritic // the framework interface fixes this signature
-	var plan documentModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	plan, diags := readFields(ctx, &req.Plan)
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -183,7 +295,8 @@ func (r *managedResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	applyWrite(&plan, out, body, id)
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	resp.State.Raw = req.Plan.Raw.Copy()
+	resp.Diagnostics.Append(writeFields(ctx, &resp.State, &plan)...)
 }
 
 // adoptExisting reads the stored document and writes over it, naming its ETag. It is the create path of adopt = true.
@@ -199,8 +312,8 @@ func (r *managedResource) adoptExisting(ctx context.Context, id string, body []b
 }
 
 func (r *managedResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) { //nolint:gocritic // the framework interface fixes this signature
-	var state documentModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	state, diags := readFields(ctx, &req.State)
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -223,22 +336,44 @@ func (r *managedResource) Read(ctx context.Context, req resource.ReadRequest, re
 		resp.Diagnostics.AddError("Read failed", err.Error())
 		return
 	}
+	resp.State.Raw = req.State.Raw.Copy()
 	refreshFromServer(&state, out, canonical)
 	if !savedTextMatches(state.Document, string(canonical)) {
 		// A document changed outside Terraform, or imported: the configuration takes the saved text, so the next
-		// plan shows the difference.
-		text, err := indentedDocument(out.body)
-		if err != nil {
-			resp.Diagnostics.AddError("Read failed", err.Error())
+		// plan shows the difference. A resource in the typed form also takes the typed values the server holds.
+		if !r.takeSavedDocument(ctx, &req, &state, resp, out) {
 			return
 		}
-		state.Document = types.StringValue(text)
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+	resp.Diagnostics.Append(writeFields(ctx, &resp.State, &state)...)
+}
+
+// takeSavedDocument sets the state's document text from the server and, in the typed form, the typed values. It
+// reports false after writing an error.
+func (r *managedResource) takeSavedDocument(ctx context.Context, req *resource.ReadRequest, state *documentFields, resp *resource.ReadResponse, out *apiResponse) bool {
+	text, err := indentedDocument(out.body)
+	if err != nil {
+		resp.Diagnostics.AddError("Read failed", err.Error())
+		return false
+	}
+	state.Document = types.StringValue(text)
+	if !r.spec.typed {
+		return true
+	}
+	typed, diags := typedFormUsed(ctx, &req.State)
+	resp.Diagnostics.Append(diags...)
+	if !typed {
+		return !resp.Diagnostics.HasError()
+	}
+	if err := setTypedFromDocument(ctx, &resp.State, out.body); err != nil {
+		resp.Diagnostics.AddError("Read failed", err.Error())
+		return false
+	}
+	return true
 }
 
 // refreshFromServer copies what the server holds into the state.
-func refreshFromServer(state *documentModel, out *apiResponse, canonical []byte) {
+func refreshFromServer(state *documentFields, out *apiResponse, canonical []byte) {
 	state.DocumentJSON = types.StringValue(string(canonical))
 	state.ETag = types.StringValue(out.header.Get("ETag"))
 	state.ManagedAt = managedAtValue(out.header)
@@ -255,9 +390,10 @@ func savedTextMatches(doc types.String, canonical string) bool {
 }
 
 func (r *managedResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) { //nolint:gocritic // the framework interface fixes this signature
-	var plan, state documentModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	plan, diags := readFields(ctx, &req.Plan)
+	resp.Diagnostics.Append(diags...)
+	state, stateDiags := readFields(ctx, &req.State)
+	resp.Diagnostics.Append(stateDiags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -276,12 +412,13 @@ func (r *managedResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 	applyWrite(&plan, out, body, id)
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	resp.State.Raw = req.Plan.Raw.Copy()
+	resp.Diagnostics.Append(writeFields(ctx, &resp.State, &plan)...)
 }
 
 func (r *managedResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) { //nolint:gocritic // the framework interface fixes this signature
-	var state documentModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	state, diags := readFields(ctx, &req.State)
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -299,13 +436,18 @@ func (r *managedResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 }
 
-// documentBody turns the configured text into the canonical JSON a write sends, and the id it is written under.
+// documentBody turns the configured text into the JSON a write sends, with its rows compiled and its key order kept,
+// and the id it is written under.
 func documentBody(doc types.String) (body []byte, id string, err error) {
-	canonical, id, err := canonicalText(doc.ValueString())
+	_, id, err = canonicalText(doc.ValueString())
 	if err != nil {
 		return nil, "", err
 	}
-	return []byte(canonical), id, nil
+	raw, err := ParseDocument(doc.ValueString())
+	if err != nil {
+		return nil, "", err
+	}
+	return raw, id, nil
 }
 
 // refusal turns a write's response into an error, or nil for a success. A 409 carries the server's own text. A 412
@@ -326,7 +468,7 @@ func (r *managedResource) refusal(out *apiResponse, id, action string) error {
 }
 
 // applyWrite sets the computed attributes from the server's answer to a write.
-func applyWrite(m *documentModel, out *apiResponse, sent []byte, id string) {
+func applyWrite(f *documentFields, out *apiResponse, sent []byte, id string) {
 	saved := sent
 	if len(out.body) > 0 {
 		saved = out.body
@@ -335,10 +477,10 @@ func applyWrite(m *documentModel, out *apiResponse, sent []byte, id string) {
 	if err != nil {
 		canonical = sent
 	}
-	m.ID = types.StringValue(id)
-	m.DocumentJSON = types.StringValue(string(canonical))
-	m.ETag = types.StringValue(out.header.Get("ETag"))
-	m.ManagedAt = managedAtValue(out.header)
+	f.ID = types.StringValue(id)
+	f.DocumentJSON = types.StringValue(string(canonical))
+	f.ETag = types.StringValue(out.header.Get("ETag"))
+	f.ManagedAt = managedAtValue(out.header)
 }
 
 func managedAtValue(h interface{ Get(string) string }) types.String {
