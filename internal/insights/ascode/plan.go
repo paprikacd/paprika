@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"sort"
 )
 
@@ -252,7 +253,7 @@ func sortedKeysOf(fields map[string]json.RawMessage) []string {
 }
 
 // jsonEqual reports whether two documents are equal as JSON values: key order is
-// ignored, array order is not. Numbers compare by their text.
+// ignored, array order is not, and numbers compare by value, so 1.0 equals 1.
 func jsonEqual(a, b json.RawMessage) bool {
 	va, okA := planDecodeValue(a)
 	vb, okB := planDecodeValue(b)
@@ -278,7 +279,25 @@ func planValuesEqual(a, b any) bool {
 		y, ok := b.([]any)
 		return ok && planArraysEqual(x, y)
 	}
+	if x, ok := a.(json.Number); ok {
+		y, isNumber := b.(json.Number)
+		return isNumber && planNumbersEqual(x, y)
+	}
 	return a == b
+}
+
+// planNumbersEqual compares two JSON numbers by value. The same text is the same number; otherwise both are read
+// exactly, so 1.0 equals 1 and 1e2 equals 100, and a number too long to read exactly is equal only to its own text.
+func planNumbersEqual(x, y json.Number) bool {
+	if x == y {
+		return true
+	}
+	if len(x) > 64 || len(y) > 64 {
+		return false
+	}
+	a, okA := new(big.Rat).SetString(string(x))
+	b, okB := new(big.Rat).SetString(string(y))
+	return okA && okB && a.Cmp(b) == 0
 }
 
 func planObjectsEqual(x, y map[string]any) bool {

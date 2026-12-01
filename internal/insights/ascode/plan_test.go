@@ -132,3 +132,16 @@ func TestPlanCapsDifferences(t *testing.T) {
 	require.Equal(t, `widget "w00" added`, diffs[0])
 	require.Equal(t, "and 5 more", diffs[maxDifferences])
 }
+
+func TestPlanComparesNumbersByValue(t *testing.T) {
+	local := Set{Dashboards: []Item{{ID: "d", Document: json.RawMessage(`{"id":"d","refreshInterval":30.0,"scale":1e2,"widgets":[]}`)}}}
+	remote := Remote{Dashboards: map[string]RemoteItem{"d": {Document: json.RawMessage(`{"id":"d","refreshInterval":30,"scale":100,"widgets":[]}`), ETag: `"1"`}}}
+	changes := Plan(local, remote, nil)
+	if len(changes) != 1 || changes[0].Action != ActionUnchanged {
+		t.Fatalf("equal numbers written differently: %+v", changes)
+	}
+	remote.Dashboards["d"] = RemoteItem{Document: json.RawMessage(`{"id":"d","refreshInterval":31,"scale":100,"widgets":[]}`), ETag: `"1"`}
+	if changes := Plan(local, remote, nil); len(changes) != 1 || changes[0].Action != ActionUpdate {
+		t.Fatalf("different numbers: %+v", changes)
+	}
+}

@@ -143,7 +143,12 @@ func sortedIDs[T any](items map[string]T) []string {
 
 // writeExportFiles writes one file per document: dashboards into dir, saved queries into dir/saved-queries.
 func writeExportFiles(dir string, format ascode.Format, set ascode.Set) error {
-	if err := os.MkdirAll(filepath.Join(dir, savedQueriesDir), 0o750); err != nil {
+	// The saved-queries directory is made only when there is one to write, so an export of dashboards alone leaves none.
+	target := dir
+	if len(set.SavedQueries) > 0 {
+		target = filepath.Join(dir, savedQueriesDir)
+	}
+	if err := os.MkdirAll(target, 0o750); err != nil {
 		return fmt.Errorf("create export directory: %w", err)
 	}
 	ext := "." + string(format)
