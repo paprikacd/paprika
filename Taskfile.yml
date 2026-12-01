@@ -1548,11 +1548,6 @@ tasks:
     cmds:
       - bash hack/ci/status.sh
 
-  ci:fleet-anchor:
-    desc: Record a verified fleet-scale base (task ci:fleet-anchor -- <sha> <reason>) for the UI-half waiver.
-    cmds:
-      - bash hack/ci/fleet-anchor.sh add {{.CLI_ARGS}}
-
   ci:tools:
     desc: Install and verify the pinned local CI tools (Helm, kind, Terraform, Task, GoReleaser, Go, Node 22).
     cmds:
