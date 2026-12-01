@@ -73,6 +73,7 @@ import (
 	policyv1alpha1 "github.com/benebsworth/paprika/api/policy/v1alpha1"
 	providersv1alpha1 "github.com/benebsworth/paprika/api/providers/v1alpha1"
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
+	sandboxesv1alpha1 "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
 	agentserver "github.com/benebsworth/paprika/internal/agent/server"
 	apiserver "github.com/benebsworth/paprika/internal/api"
 	"github.com/benebsworth/paprika/internal/api/auth"
@@ -138,6 +139,7 @@ func newScheme() *runtime.Scheme {
 	utilruntime.Must(providersv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(rolloutsv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(observabilityv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(sandboxesv1alpha1.AddToScheme(scheme))
 	// +kubebuilder:scaffold:scheme
 	return scheme
 }

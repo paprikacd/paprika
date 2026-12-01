@@ -53,3 +53,5 @@ resources:
 - pipeline_editor_role.yaml
 - pipeline_viewer_role.yaml
 
+- sandbox_editor_role.yaml
+- sandbox_viewer_role.yaml

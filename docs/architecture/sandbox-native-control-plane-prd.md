@@ -137,6 +137,8 @@ sequenceDiagram
 
 ## 5. Proposed API contracts
 
+The [v1alpha1 API decisions and compatibility matrix](sandbox-api-adr.md) describe the implemented admission contract and distinguish it from the planned controller behavior.
+
 `Sandbox` is the durable desired-state instance. `SandboxRun` is an immutable execution request referencing a sandbox. The following YAML is **illustrative**, not a generated or installed CRD.
 
 ```yaml
