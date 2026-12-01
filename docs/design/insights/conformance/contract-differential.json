@@ -8236,7 +8236,7 @@
       "layout": {
        "x": 0,
        "y": 6,
-       "w": 7,
+       "w": 8,
        "h": 5
       },
       "pluginId": "status-history",
@@ -8273,9 +8273,9 @@
        ]
       },
       "layout": {
-       "x": 7,
+       "x": 8,
        "y": 6,
-       "w": 5,
+       "w": 4,
        "h": 5
       },
       "description": "One cell for each day. A day that held part of a long incident is mixed.",
@@ -8349,7 +8349,7 @@
        "x": 0,
        "y": 16,
        "w": 3,
-       "h": 10
+       "h": 8
       },
       "pluginId": "incident-calendar",
       "dataKind": "records",
@@ -8390,7 +8390,7 @@
        "x": 3,
        "y": 16,
        "w": 9,
-       "h": 7
+       "h": 5
       },
       "pluginId": "uptime-timeline",
       "dataKind": "metrics",
@@ -8430,7 +8430,7 @@
       },
       "layout": {
        "x": 3,
-       "y": 23,
+       "y": 21,
        "w": 9,
        "h": 3
       },
@@ -8454,7 +8454,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 26,
+       "y": 24,
        "w": 12,
        "h": 4
       },
@@ -8816,7 +8816,7 @@
         "risk",
         "status"
        ],
-       "pageSize": 8,
+       "pageSize": 9,
        "density": "compact",
        "cellStyles": [
         {
@@ -9020,7 +9020,7 @@
        "x": 0,
        "y": 25,
        "w": 7,
-       "h": 6
+       "h": 8
       },
       "pluginId": "pipeline-topology",
       "dataKind": "records",
@@ -9046,7 +9046,7 @@
        "x": 7,
        "y": 25,
        "w": 5,
-       "h": 3
+       "h": 4
       },
       "pluginId": "record-treemap",
       "dataKind": "records",
@@ -9086,9 +9086,9 @@
       },
       "layout": {
        "x": 7,
-       "y": 28,
+       "y": 29,
        "w": 5,
-       "h": 3
+       "h": 4
       },
       "pluginId": "threshold-gauge",
       "dataKind": "metrics",
@@ -9096,7 +9096,7 @@
        "display": "segmented",
        "seriesMode": "all",
        "columns": 1,
-       "maxSeries": 3,
+       "maxSeries": 8,
        "segments": 32,
        "showThresholds": true,
        "showStatus": true
@@ -9133,7 +9133,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 31,
+       "y": 33,
        "w": 12,
        "h": 3
       }
@@ -9474,7 +9474,7 @@
         "flow",
         "status"
        ],
-       "pageSize": 8,
+       "pageSize": 10,
        "density": "compact",
        "cellStyles": [
         {
@@ -9637,7 +9637,7 @@
         "value",
         "status"
        ],
-       "pageSize": 6,
+       "pageSize": 7,
        "density": "compact",
        "cellStyles": [
         {
@@ -10094,7 +10094,7 @@
        "x": 0,
        "y": 21,
        "w": 8,
-       "h": 10
+       "h": 9
       },
       "pluginId": "pipeline-topology",
       "dataKind": "records",
@@ -10147,7 +10147,7 @@
        "display": "segmented",
        "seriesMode": "all",
        "columns": 1,
-       "maxSeries": 3,
+       "maxSeries": 5,
        "segments": 32,
        "showThresholds": true,
        "showStatus": true
@@ -10188,7 +10188,7 @@
        "x": 8,
        "y": 26,
        "w": 4,
-       "h": 5
+       "h": 4
       },
       "pluginId": "pie",
       "dataKind": "metrics",
@@ -10207,7 +10207,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 31,
+       "y": 30,
        "w": 12,
        "h": 4
       },

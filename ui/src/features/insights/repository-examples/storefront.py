@@ -17,11 +17,11 @@ BOARD = {name: 'example-' + ID + '-' + name for name in ['service', 'reliability
 # A month of rushes, releases and incidents adds about a third to the failing share: payments spends most of its 0.1% budget.
 SERVICES = {'checkout': (920, 86, .045), 'payments': (410, 142, .065), 'catalog': (1840, 38, .02), 'search': (760, 64, .03), 'cart': (580, 52, .04)}
 ENDPOINTS = {
- 'checkout': ['POST /orders', 'GET /orders/:id', 'POST /orders/:id/confirm', 'GET /shipping-rates', 'POST /coupons/apply'],
- 'payments': ['POST /charges', 'POST /refunds', 'GET /charges/:id', 'POST /payment-methods', 'POST /webhooks/psp'],
- 'catalog': ['GET /products', 'GET /products/:id', 'GET /categories', 'GET /products/:id/reviews', 'GET /recommendations'],
- 'search': ['GET /search', 'GET /suggest', 'GET /search/facets', 'POST /search/click', 'GET /trending'],
- 'cart': ['GET /cart', 'POST /cart/items', 'DELETE /cart/items/:id', 'PATCH /cart/items/:id', 'POST /cart/merge'],
+ 'checkout': ['POST /orders', 'GET /orders/:id', 'POST /orders/:id/confirm', 'GET /shipping-rates', 'POST /coupons/apply', 'GET /cart/summary'],
+ 'payments': ['POST /charges', 'POST /refunds', 'GET /charges/:id', 'POST /payment-methods', 'POST /webhooks/psp', 'GET /refunds/:id'],
+ 'catalog': ['GET /products', 'GET /products/:id', 'GET /categories', 'GET /products/:id/reviews', 'GET /recommendations', 'GET /products/:id/stock'],
+ 'search': ['GET /search', 'GET /suggest', 'GET /search/facets', 'POST /search/click', 'GET /trending', 'GET /search/history'],
+ 'cart': ['GET /cart', 'POST /cart/items', 'DELETE /cart/items/:id', 'PATCH /cart/items/:id', 'POST /cart/merge', 'GET /cart/shipping'],
 }
 DEPENDENCIES = {
  'checkout': ['orders-db', 'session-cache', 'order-events', 'payment-gateway'],
@@ -78,8 +78,9 @@ def build():
         replicas.append(series(service, {'service': service}, max(4, round(peak / 70)), profile='replicas', min=3, **shop))
         queue.append(series(service, {'service': service}, 24 + 9 * position, profile='queue', **shop))
         for index, endpoint in enumerate(ENDPOINTS[service]):
-            endpoints.append(series(endpoint, {'service': service, 'endpoint': endpoint}, peak * [.44, .27, .15, .09, .05][index], profile='traffic', group='storefront/requests/' + service, **shop))
-            endpoint_latency.append(series(endpoint, {'service': service, 'endpoint': endpoint}, median * [1.9, .7, 1.4, 1, 2.3][index], profile='quantile', q=.95, spread=.45, group=group + '/' + endpoint, **shop))
+            # The rate bars show five endpoints: a sixth would overflow the bar legend. The latency table lists all six.
+            if index < 5: endpoints.append(series(endpoint, {'service': service, 'endpoint': endpoint}, peak * [.44, .27, .15, .09, .05][index], profile='traffic', group='storefront/requests/' + service, **shop))
+            endpoint_latency.append(series(endpoint, {'service': service, 'endpoint': endpoint}, median * [1.9, .7, 1.4, 1, 2.3, 1.6][index], profile='quantile', q=.95, spread=.45, group=group + '/' + endpoint, **shop))
         for index, (region, behind) in enumerate(REGIONS.items()):
             regions.append(series(region, {'service': service, 'region': region}, peak * [.41, .12, .2, .27][index], profile='traffic', group='storefront/requests/' + service, **shop))
         for index, dependency in enumerate(DEPENDENCIES[service]):
@@ -137,9 +138,11 @@ def build():
         # One release in five is rolled back (see releasesOf in ../example-shapes.ts).
         series('Change failure rate', {'service': service, 'stat': 'change-failure'}, 19 + failing * 30, profile='walk', amount=.12)]])
     weeks = ['6 Oct', '13 Oct', '20 Oct', '27 Oct', '3 Nov', '10 Nov', '17 Nov', '24 Nov']
+    # Releases a week for each service, in SERVICES order: 20 Oct is the quiet week and 27 Oct the busy one.
+    RELEASE_COUNTS = [[7, 9, 4, 13, 8, 6, 9, 11], [5, 4, 3, 10, 6, 4, 7, 5], [9, 12, 6, 14, 10, 8, 11, 13], [6, 7, 3, 12, 5, 9, 8, 4], [8, 11, 5, 13, 7, 6, 10, 9]]
     RELEASES = fixture('releases', records=records([('week', 'Week starting', 'string'), ('service', 'Service', 'string'), ('releases', 'Releases', 'number'), ('rolled_back', 'Rolled back', 'number')],
-        # Two releases on a weekday and the odd weekend fix: about ten a week for each service, two of them rolled back.
-        [[week, service, 9 + (index * 7 + position * 5 + len(service)) % 4, 1 + (index + position * 2) % 3] for position, week in enumerate(weeks) for index, service in enumerate(SERVICES)]))
+        # About one release in five is rolled back, and never more than half of a week's releases.
+        [[week, service, RELEASE_COUNTS[index][position], min(RELEASE_COUNTS[index][position] // 2, 1 + (index + position * 2) % 3)] for position, week in enumerate(weeks) for index, service in enumerate(SERVICES)]))
 
     # --- Edge ------------------------------------------------------------------------------------------------
     EDGE = fixture('edge_traffic', series=[
@@ -160,7 +163,7 @@ def build():
         ['search.storefront.example', 98.14, 4.2], ['checkout.storefront.example', 84.37, 3.6], ['psp.payments.example', 73.21, 3.1], ['feeds.partners.example', 62.48, 2.7], ['hooks.partners.example', 58.33, 2.5]]))
     RISK = fixture('risk_by_source', records=records([('source', 'Source', 'string'), ('requests', 'Requests', 'string'), ('risk', 'Risk', 'number'), ('status', 'Status', 'string')], [
         ['AS64496', history(1, 420, .5), 82, 'Blocking'], ['AS64511', history(6, 150, .7), 74, 'Blocking'], ['AS65010', history(2, 310, .6), 64, 'Challenging'], ['AS65021', history(7, 240, .5), 58, 'Challenging'],
-        ['AS64500', history(3, 180, .4), 51, 'Monitoring'], ['AS65536', history(8, 130, .3), 37, 'Monitoring'], ['AS65550', history(4, 260, .2), 18, 'Allowed'], ['AS64512', history(5, 90, .3), 12, 'Allowed']]))
+        ['AS64500', history(3, 180, .4), 51, 'Monitoring'], ['AS65536', history(8, 130, .3), 37, 'Monitoring'], ['AS65550', history(4, 260, .2), 18, 'Allowed'], ['AS64512', history(5, 90, .3), 12, 'Allowed'], ['AS65540', history(9, 95, .4), 27, 'Monitoring']]))
     BLOCKED = fixture('blocked_requests', records=records([('seen', 'Seen', 'string'), ('source', 'Source', 'string'), ('destination', 'Destination', 'string'), ('rule', 'Rule', 'string'), ('count', 'Count', 'number'), ('status', 'Status', 'string')], [
         ['1 min ago', '203.0.113.77 (AS64496)', '10.42.0.15:443', 'geo-block: country', 124, 'Blocked'], ['3 min ago', '198.51.100.23 (AS65010)', '172.16.5.10:80', 'rule: sql-injection', 37, 'Blocked'],
         ['4 min ago', '203.0.113.140 (AS65021)', '10.42.1.8:8080', 'rule: scanner-detect', 221, 'Blocked'], ['7 min ago', '192.0.2.61 (AS65536)', '10.42.0.22:22', 'geo-block: tor-exit', 18, 'Blocked'],
@@ -176,7 +179,7 @@ def build():
     REGION_LATENCY = fixture('region_latency', series=[series(region, {'region': region}, 46 + index * 13, profile='quantile', q=.95, spread=.4, incident=.8, scenario='edge/' + region, group='edge/latency/' + region, site=SITE, phase=behind)
         for index, (region, behind) in enumerate(list(REGIONS.items()) + [('us-east-1', 14), ('sa-east-1', 13)])])
     POP_HEALTH = fixture('pop_health', series=[series(name, {'pop': name}, {'Serving': 99.99 - index * .003, 'Degraded': 97.42, 'Draining': 99.2}[status]) for index, (name, _, _, _, status) in enumerate(POPS)])
-    POP_LOAD = fixture('pop_load', series=[series(name, {'pop': name}, 22 + 30 * share, profile='saturation', scenario='edge', site=SITE, max=100) for name, _, _, share, _ in POPS[:3]])
+    POP_LOAD = fixture('pop_load', series=[series(name, {'pop': name}, 22 + 30 * share, profile='saturation', scenario='edge', site=SITE, max=100) for name, _, _, share, _ in POPS[:8]])
     PATH = fixture('request_path', records=records([('source', 'From', 'string'), ('target', 'To', 'string'), ('value', 'Requests', 'number', 'req/s'), ('status', 'State', 'string')], [
         ['Gateway', 'catalog', 1840, 'Healthy'], ['Gateway', 'search', 760, 'Healthy'], ['Gateway', 'cart', 580, 'Healthy'], ['Gateway', 'checkout', 920, 'Healthy'],
         ['catalog', 'product database', 1500, 'Healthy'], ['search', 'search index', 760, 'Healthy'], ['cart', 'session cache', 560, 'Healthy'], ['checkout', 'payments', 410, 'Degraded'], ['checkout', 'session cache', 380, 'Healthy']]))
@@ -231,18 +234,18 @@ def build():
             'thresholds': [{'value': 0, 'status': 'ok', 'label': 'Within budget'}, {'value': 2, 'status': 'warning', 'label': '2× threshold'}, {'value': 6, 'status': 'critical', 'label': 'Fast burn'}]},
             description='How fast the error budget is being spent: at 1× it lasts exactly the month. The bands are this service\'s major incidents.'),
         widget('reliability', 'objectives', 'Objectives by service', objective_query(objectives), (7, 2, 5, 4), unit='%', options={'decimals': 2}, plugin='slo-summary', config=objectives),
-        widget('reliability', 'state', 'State by service', STATE, (0, 6, 7, 5), options={'decimals': 0, 'thresholds': [{'value': 0, 'status': 'critical', 'label': 'Long incident'}, {'value': 1, 'status': 'warning', 'label': 'Recovering'}, {'value': 2, 'status': 'ok', 'label': 'Healthy'}]},
+        widget('reliability', 'state', 'State by service', STATE, (0, 6, 8, 5), options={'decimals': 0, 'thresholds': [{'value': 0, 'status': 'critical', 'label': 'Long incident'}, {'value': 1, 'status': 'warning', 'label': 'Recovering'}, {'value': 2, 'status': 'ok', 'label': 'Healthy'}]},
             plugin='status-history', config=history_rows('service', 5, 120)),
-        widget('reliability', 'calendar', 'Days with a long incident', filtered(UP), (7, 6, 5, 5), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-calendar', config={'maxDays': 30, 'maxSeries': 1},
+        widget('reliability', 'calendar', 'Days with a long incident', filtered(UP), (8, 6, 4, 5), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-calendar', config={'maxDays': 30, 'maxSeries': 1},
             description='One cell for each day. A day that held part of a long incident is mixed.'),
         widget('reliability', 'incidents', 'Recent incidents', table(MONTH, kind='incident'), (0, 11, 12, 5), plugin='record-table', kind='records', options={'decimals': 0},
             config={'columns': ['when', 'service', 'title', 'duration', 'detail', 'state'], 'pageSize': 8, 'density': 'compact', 'cellStyles': [badge('state', Resolved='ok', Ongoing='warning')]}),
-        widget('reliability', 'incident-days', 'Incident minutes by day', table(HISTORY, service='@@service@@', kind='incident'), (0, 16, 3, 10), unit='min', options={'decimals': 0}, plugin='incident-calendar', kind='records',
+        widget('reliability', 'incident-days', 'Incident minutes by day', table(HISTORY, service='@@service@@', kind='incident'), (0, 16, 3, 8), unit='min', options={'decimals': 0}, plugin='incident-calendar', kind='records',
             config={'date': 'started', 'value': 'duration', 'label': 'title', 'status': 'severity', 'aggregation': 'sum', 'months': 2}),
-        widget('reliability', 'timeline', 'Long incidents by service', UP, (3, 16, 9, 7), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-timeline', config={'maxDays': 30, 'maxSeries': 5}),
-        widget('reliability', 'monitors', 'Synthetic checks', MONITOR, (3, 23, 9, 3), options={'decimals': 0, 'showLegend': True, 'thresholds': HEALTH}, plugin='status-grid', config={'maxSeries': 360},
+        widget('reliability', 'timeline', 'Long incidents by service', UP, (3, 16, 9, 5), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-timeline', config={'maxDays': 30, 'maxSeries': 5}),
+        widget('reliability', 'monitors', 'Synthetic checks', MONITOR, (3, 21, 9, 3), options={'decimals': 0, 'showLegend': True, 'thresholds': HEALTH}, plugin='status-grid', config={'maxSeries': 360},
             description='Twelve journeys through each service, from six places. Each cell is the latest result.'),
-        widget('reliability', 'releases', 'Releases by week', table(RELEASES), (0, 26, 12, 4), options={'decimals': 0}, plugin='records-bar', kind='records', config={'x': 'week', 'y': ['releases'], 'group': 'service'}),
+        widget('reliability', 'releases', 'Releases by week', table(RELEASES), (0, 24, 12, 4), options={'decimals': 0}, plugin='records-bar', kind='records', config={'x': 'week', 'y': ['releases'], 'group': 'service'}),
     ]
     edge_board = [
         # The two traffic stats read the series the chart beside them draws.
@@ -260,7 +263,7 @@ def build():
         widget('edge', 'outcomes', 'Request outcomes', OUTCOMES, (4, 7, 4, 5), unit='req/min', options={'decimals': 0, 'showLegend': True, 'showGrid': True}, plugin='stacked-timeseries',
             config={'display': 'bar', 'maxSeries': 3, 'maxPoints': 36, 'legendDisplay': 'compact', 'legendPosition': 'bottom'}),
         widget('edge', 'risk', 'Risk by source', table(RISK), (8, 7, 4, 5), plugin='record-table', kind='records', options={'decimals': 0},
-            config={'columns': ['source', 'requests', 'risk', 'status'], 'pageSize': 8, 'density': 'compact', 'cellStyles': [trend('requests'),
+            config={'columns': ['source', 'requests', 'risk', 'status'], 'pageSize': 9, 'density': 'compact', 'cellStyles': [trend('requests'),
                 segments('risk', 0, 100, 5, thresholds=[{'value': 0, 'status': 'ok', 'label': 'Low'}, {'value': 40, 'status': 'warning', 'label': 'Raised'}, {'value': 70, 'status': 'critical', 'label': 'High'}]),
                 badge('status', Blocking='critical', Challenging='warning', Monitoring='info', Allowed='ok')]}),
         widget('edge', 'blocked-requests', 'Recent blocked requests', table(BLOCKED), (0, 12, 12, 4), plugin='record-table', kind='records', options={'decimals': 0},
@@ -270,11 +273,11 @@ def build():
         widget('edge', 'cache', 'Cache results', CACHE, (6, 16, 6, 5), unit='req/s', options={'decimals': 0, 'showLegend': True, 'showGrid': True}, plugin='stacked-timeseries',
             config={'display': 'area', 'maxSeries': 4, 'maxPoints': 240, 'legendDisplay': 'compact', 'legendPosition': 'bottom'}),
         widget('edge', 'region-latency', 'p95 latency by region', REGION_LATENCY, (0, 21, 12, 4), unit='ms', options={'decimals': 0}, plugin='small-multiples', config={'maxSeries': 6, 'columns': 6, 'maxPoints': 120}),
-        widget('edge', 'request-path', 'Request path', table(PATH), (0, 25, 7, 6), unit='req/s', options={'decimals': 0}, plugin='pipeline-topology', kind='records', config={'source': 'source', 'target': 'target', 'value': 'value', 'status': 'status'}),
-        widget('edge', 'transfer', 'Transfer by content', table(TRANSFER), (7, 25, 5, 3), unit='GB', options={'decimals': 0}, plugin='record-treemap', kind='records', config={'label': 'content', 'group': 'kind', 'value': 'transfer'}),
-        widget('edge', 'pop-load', 'Load by location', POP_LOAD, (7, 28, 5, 3), unit='%', options={'decimals': 0, 'thresholds': BUSY},
-            plugin='threshold-gauge', config={'display': 'segmented', 'seriesMode': 'all', 'columns': 1, 'maxSeries': 3, 'segments': 32, 'showThresholds': True, 'showStatus': True}),
-        widget('edge', 'pop-health', 'Availability by edge location', POP_HEALTH, (0, 31, 12, 3), type='heatmap', unit='%', options={'decimals': 2, 'showLegend': False,
+        widget('edge', 'request-path', 'Request path', table(PATH), (0, 25, 7, 8), unit='req/s', options={'decimals': 0}, plugin='pipeline-topology', kind='records', config={'source': 'source', 'target': 'target', 'value': 'value', 'status': 'status'}),
+        widget('edge', 'transfer', 'Transfer by content', table(TRANSFER), (7, 25, 5, 4), unit='GB', options={'decimals': 0}, plugin='record-treemap', kind='records', config={'label': 'content', 'group': 'kind', 'value': 'transfer'}),
+        widget('edge', 'pop-load', 'Load by location', POP_LOAD, (7, 29, 5, 4), unit='%', options={'decimals': 0, 'thresholds': BUSY},
+            plugin='threshold-gauge', config={'display': 'segmented', 'seriesMode': 'all', 'columns': 1, 'maxSeries': 8, 'segments': 32, 'showThresholds': True, 'showStatus': True}),
+        widget('edge', 'pop-health', 'Availability by edge location', POP_HEALTH, (0, 33, 12, 3), type='heatmap', unit='%', options={'decimals': 2, 'showLegend': False,
             'thresholds': [{'value': 0, 'status': 'critical', 'label': 'Down'}, {'value': 95, 'status': 'warning', 'label': 'Degraded'}, {'value': 99.5, 'status': 'ok', 'label': 'Healthy'}]}),
     ]
 

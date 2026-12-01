@@ -19772,6 +19772,22 @@
         }
       },
       {
+        "name": "GET /cart/summary",
+        "labels": {
+          "service": "checkout",
+          "endpoint": "GET /cart/summary"
+        },
+        "base": 137.6,
+        "shape": {
+          "profile": "quantile",
+          "q": 0.95,
+          "spread": 0.45,
+          "group": "storefront/latency/checkout/GET /cart/summary",
+          "scenario": "checkout",
+          "site": "storefront"
+        }
+      },
+      {
         "name": "POST /charges",
         "labels": {
           "service": "payments",
@@ -19847,6 +19863,22 @@
           "q": 0.95,
           "spread": 0.45,
           "group": "storefront/latency/payments/POST /webhooks/psp",
+          "scenario": "payments",
+          "site": "storefront"
+        }
+      },
+      {
+        "name": "GET /refunds/:id",
+        "labels": {
+          "service": "payments",
+          "endpoint": "GET /refunds/:id"
+        },
+        "base": 227.2,
+        "shape": {
+          "profile": "quantile",
+          "q": 0.95,
+          "spread": 0.45,
+          "group": "storefront/latency/payments/GET /refunds/:id",
           "scenario": "payments",
           "site": "storefront"
         }
@@ -19932,6 +19964,22 @@
         }
       },
       {
+        "name": "GET /products/:id/stock",
+        "labels": {
+          "service": "catalog",
+          "endpoint": "GET /products/:id/stock"
+        },
+        "base": 60.8,
+        "shape": {
+          "profile": "quantile",
+          "q": 0.95,
+          "spread": 0.45,
+          "group": "storefront/latency/catalog/GET /products/:id/stock",
+          "scenario": "catalog",
+          "site": "storefront"
+        }
+      },
+      {
         "name": "GET /search",
         "labels": {
           "service": "search",
@@ -20012,6 +20060,22 @@
         }
       },
       {
+        "name": "GET /search/history",
+        "labels": {
+          "service": "search",
+          "endpoint": "GET /search/history"
+        },
+        "base": 102.4,
+        "shape": {
+          "profile": "quantile",
+          "q": 0.95,
+          "spread": 0.45,
+          "group": "storefront/latency/search/GET /search/history",
+          "scenario": "search",
+          "site": "storefront"
+        }
+      },
+      {
         "name": "GET /cart",
         "labels": {
           "service": "cart",
@@ -20087,6 +20151,22 @@
           "q": 0.95,
           "spread": 0.45,
           "group": "storefront/latency/cart/POST /cart/merge",
+          "scenario": "cart",
+          "site": "storefront"
+        }
+      },
+      {
+        "name": "GET /cart/shipping",
+        "labels": {
+          "service": "cart",
+          "endpoint": "GET /cart/shipping"
+        },
+        "base": 83.2,
+        "shape": {
+          "profile": "quantile",
+          "q": 0.95,
+          "spread": 0.45,
+          "group": "storefront/latency/cart/GET /cart/shipping",
           "scenario": "cart",
           "site": "storefront"
         }
@@ -24423,133 +24503,133 @@
         [
           "6 Oct",
           "checkout",
-          9,
+          7,
           1
         ],
         [
           "6 Oct",
           "payments",
-          12,
+          5,
           2
         ],
         [
           "6 Oct",
           "catalog",
-          10,
+          9,
           3
         ],
         [
           "6 Oct",
           "search",
-          12,
+          6,
           1
         ],
         [
           "6 Oct",
           "cart",
-          9,
+          8,
           2
         ],
         [
           "13 Oct",
           "checkout",
-          10,
-          3
-        ],
-        [
-          "13 Oct",
-          "payments",
-          9,
-          1
-        ],
-        [
-          "13 Oct",
-          "catalog",
-          11,
-          2
-        ],
-        [
-          "13 Oct",
-          "search",
           9,
           3
         ],
         [
           "13 Oct",
+          "payments",
+          4,
+          1
+        ],
+        [
+          "13 Oct",
+          "catalog",
+          12,
+          2
+        ],
+        [
+          "13 Oct",
+          "search",
+          7,
+          3
+        ],
+        [
+          "13 Oct",
           "cart",
-          10,
+          11,
           1
         ],
         [
           "20 Oct",
           "checkout",
-          11,
+          4,
           2
         ],
         [
           "20 Oct",
           "payments",
-          10,
-          3
-        ],
-        [
-          "20 Oct",
-          "catalog",
-          12,
+          3,
           1
         ],
         [
           "20 Oct",
+          "catalog",
+          6,
+          1
+        ],
+        [
+          "20 Oct",
           "search",
-          10,
-          2
+          3,
+          1
         ],
         [
           "20 Oct",
           "cart",
-          11,
-          3
+          5,
+          2
         ],
         [
           "27 Oct",
           "checkout",
-          12,
+          13,
           1
         ],
         [
           "27 Oct",
           "payments",
-          11,
+          10,
           2
         ],
         [
           "27 Oct",
           "catalog",
-          9,
+          14,
           3
         ],
         [
           "27 Oct",
           "search",
-          11,
+          12,
           1
         ],
         [
           "27 Oct",
           "cart",
-          12,
+          13,
           2
         ],
         [
           "3 Nov",
           "checkout",
-          9,
+          8,
           3
         ],
         [
           "3 Nov",
           "payments",
-          12,
+          6,
           1
         ],
         [
@@ -24561,31 +24641,31 @@
         [
           "3 Nov",
           "search",
-          12,
-          3
+          5,
+          2
         ],
         [
           "3 Nov",
           "cart",
-          9,
+          7,
           1
         ],
         [
           "10 Nov",
           "checkout",
-          10,
+          6,
           2
         ],
         [
           "10 Nov",
           "payments",
-          9,
-          3
+          4,
+          2
         ],
         [
           "10 Nov",
           "catalog",
-          11,
+          8,
           1
         ],
         [
@@ -24597,67 +24677,67 @@
         [
           "10 Nov",
           "cart",
-          10,
+          6,
           3
         ],
         [
           "17 Nov",
           "checkout",
-          11,
-          1
-        ],
-        [
-          "17 Nov",
-          "payments",
-          10,
-          2
-        ],
-        [
-          "17 Nov",
-          "catalog",
-          12,
-          3
-        ],
-        [
-          "17 Nov",
-          "search",
-          10,
-          1
-        ],
-        [
-          "17 Nov",
-          "cart",
-          11,
-          2
-        ],
-        [
-          "24 Nov",
-          "checkout",
-          12,
-          3
-        ],
-        [
-          "24 Nov",
-          "payments",
-          11,
-          1
-        ],
-        [
-          "24 Nov",
-          "catalog",
           9,
+          1
+        ],
+        [
+          "17 Nov",
+          "payments",
+          7,
+          2
+        ],
+        [
+          "17 Nov",
+          "catalog",
+          11,
+          3
+        ],
+        [
+          "17 Nov",
+          "search",
+          8,
+          1
+        ],
+        [
+          "17 Nov",
+          "cart",
+          10,
           2
         ],
         [
           "24 Nov",
-          "search",
+          "checkout",
           11,
           3
         ],
         [
           "24 Nov",
+          "payments",
+          5,
+          1
+        ],
+        [
+          "24 Nov",
+          "catalog",
+          13,
+          2
+        ],
+        [
+          "24 Nov",
+          "search",
+          4,
+          2
+        ],
+        [
+          "24 Nov",
           "cart",
-          12,
+          9,
           1
         ]
       ]
@@ -24954,6 +25034,12 @@
           "[{\"timestamp\":\"2026-11-01T00:00:00Z\",\"value\":84.72},{\"timestamp\":\"2026-11-01T01:00:00Z\",\"value\":90.56},{\"timestamp\":\"2026-11-01T02:00:00Z\",\"value\":91.64},{\"timestamp\":\"2026-11-01T03:00:00Z\",\"value\":78.65},{\"timestamp\":\"2026-11-01T04:00:00Z\",\"value\":72.21},{\"timestamp\":\"2026-11-01T05:00:00Z\",\"value\":75.0},{\"timestamp\":\"2026-11-01T06:00:00Z\",\"value\":85.04},{\"timestamp\":\"2026-11-01T07:00:00Z\",\"value\":86.28},{\"timestamp\":\"2026-11-01T08:00:00Z\",\"value\":81.51},{\"timestamp\":\"2026-11-01T09:00:00Z\",\"value\":74.02},{\"timestamp\":\"2026-11-01T10:00:00Z\",\"value\":71.48},{\"timestamp\":\"2026-11-01T11:00:00Z\",\"value\":82.9},{\"timestamp\":\"2026-11-01T12:00:00Z\",\"value\":77.29},{\"timestamp\":\"2026-11-01T13:00:00Z\",\"value\":87.55},{\"timestamp\":\"2026-11-01T14:00:00Z\",\"value\":74.23},{\"timestamp\":\"2026-11-01T15:00:00Z\",\"value\":73.49},{\"timestamp\":\"2026-11-01T16:00:00Z\",\"value\":63.66},{\"timestamp\":\"2026-11-01T17:00:00Z\",\"value\":53.55},{\"timestamp\":\"2026-11-01T18:00:00Z\",\"value\":48.69},{\"timestamp\":\"2026-11-01T19:00:00Z\",\"value\":51.73},{\"timestamp\":\"2026-11-01T20:00:00Z\",\"value\":46.25},{\"timestamp\":\"2026-11-01T21:00:00Z\",\"value\":58.53},{\"timestamp\":\"2026-11-01T22:00:00Z\",\"value\":68.2},{\"timestamp\":\"2026-11-01T23:00:00Z\",\"value\":75.12}]",
           12,
           "Allowed"
+        ],
+        [
+          "AS65540",
+          "[{\"timestamp\":\"2026-11-01T00:00:00Z\",\"value\":112.03},{\"timestamp\":\"2026-11-01T01:00:00Z\",\"value\":129.71},{\"timestamp\":\"2026-11-01T02:00:00Z\",\"value\":138.37},{\"timestamp\":\"2026-11-01T03:00:00Z\",\"value\":138.14},{\"timestamp\":\"2026-11-01T04:00:00Z\",\"value\":148.98},{\"timestamp\":\"2026-11-01T05:00:00Z\",\"value\":140.35},{\"timestamp\":\"2026-11-01T06:00:00Z\",\"value\":135.69},{\"timestamp\":\"2026-11-01T07:00:00Z\",\"value\":143.33},{\"timestamp\":\"2026-11-01T08:00:00Z\",\"value\":135.18},{\"timestamp\":\"2026-11-01T09:00:00Z\",\"value\":154.01},{\"timestamp\":\"2026-11-01T10:00:00Z\",\"value\":151.4},{\"timestamp\":\"2026-11-01T11:00:00Z\",\"value\":155.25},{\"timestamp\":\"2026-11-01T12:00:00Z\",\"value\":158.58},{\"timestamp\":\"2026-11-01T13:00:00Z\",\"value\":145.12},{\"timestamp\":\"2026-11-01T14:00:00Z\",\"value\":137.41},{\"timestamp\":\"2026-11-01T15:00:00Z\",\"value\":149.53},{\"timestamp\":\"2026-11-01T16:00:00Z\",\"value\":155.4},{\"timestamp\":\"2026-11-01T17:00:00Z\",\"value\":158.65},{\"timestamp\":\"2026-11-01T18:00:00Z\",\"value\":139.83},{\"timestamp\":\"2026-11-01T19:00:00Z\",\"value\":153.94},{\"timestamp\":\"2026-11-01T20:00:00Z\",\"value\":143.84},{\"timestamp\":\"2026-11-01T21:00:00Z\",\"value\":129.35},{\"timestamp\":\"2026-11-01T22:00:00Z\",\"value\":132.44},{\"timestamp\":\"2026-11-01T23:00:00Z\",\"value\":143.4}]",
+          27,
+          "Monitoring"
         ]
       ]
     }
@@ -26822,6 +26908,71 @@
           "site": "storefront",
           "max": 100
         }
+      },
+      {
+        "name": "Tokyo",
+        "labels": {
+          "pop": "Tokyo"
+        },
+        "base": 38.5,
+        "shape": {
+          "profile": "saturation",
+          "scenario": "edge",
+          "site": "storefront",
+          "max": 100
+        }
+      },
+      {
+        "name": "Mumbai",
+        "labels": {
+          "pop": "Mumbai"
+        },
+        "base": 33.4,
+        "shape": {
+          "profile": "saturation",
+          "scenario": "edge",
+          "site": "storefront",
+          "max": 100
+        }
+      },
+      {
+        "name": "Frankfurt",
+        "labels": {
+          "pop": "Frankfurt"
+        },
+        "base": 43.0,
+        "shape": {
+          "profile": "saturation",
+          "scenario": "edge",
+          "site": "storefront",
+          "max": 100
+        }
+      },
+      {
+        "name": "London",
+        "labels": {
+          "pop": "London"
+        },
+        "base": 41.8,
+        "shape": {
+          "profile": "saturation",
+          "scenario": "edge",
+          "site": "storefront",
+          "max": 100
+        }
+      },
+      {
+        "name": "Ashburn",
+        "labels": {
+          "pop": "Ashburn"
+        },
+        "base": 44.2,
+        "shape": {
+          "profile": "saturation",
+          "scenario": "edge",
+          "site": "storefront",
+          "max": 100
+        }
       }
     ]
   },
@@ -27594,6 +27745,20 @@
           58,
           180,
           "Normal"
+        ],
+        [
+          "Kellerton to Tarn Head",
+          37,
+          96,
+          260,
+          "Normal"
+        ],
+        [
+          "Sallow to Valley hub",
+          37,
+          74,
+          200,
+          "Normal"
         ]
       ]
     }
@@ -27670,6 +27835,13 @@
           "Dunmore solar farm",
           "Ramp rate",
           "38 MW a minute",
+          "Cleared"
+        ],
+        [
+          "3 h ago",
+          "Ashby terminal",
+          "Ramp rate",
+          "22 MW a minute",
           "Cleared"
         ]
       ]
@@ -29753,6 +29925,36 @@
           "zone": "C"
         },
         "base": 57,
+        "shape": {
+          "profile": "saturation",
+          "max": 95,
+          "amount": 0.05,
+          "surge": 0.35,
+          "scenario": "inference/fleet",
+          "site": "inference"
+        }
+      },
+      {
+        "name": "Cold aisle",
+        "labels": {
+          "zone": "Cold aisle"
+        },
+        "base": 34,
+        "shape": {
+          "profile": "saturation",
+          "max": 95,
+          "amount": 0.05,
+          "surge": 0.35,
+          "scenario": "inference/fleet",
+          "site": "inference"
+        }
+      },
+      {
+        "name": "Hot aisle",
+        "labels": {
+          "zone": "Hot aisle"
+        },
+        "base": 79,
         "shape": {
           "profile": "saturation",
           "max": 95,

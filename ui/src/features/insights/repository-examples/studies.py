@@ -29,7 +29,7 @@ SUBSTATIONS = [  # name, area, load in MW, share of its rating in use in %. The 
 ]
 LINES_LOADED = [  # line, flow in MW, thermal limit in MW, state
     ('Eastfield to Harrow Point', 846, 900, 'Near limit'), ('Corran Vale to Harrow Point', 702, 860, 'Normal'), ('Harrow Point to Ashby Quay', 388, 600, 'Normal'), ('Redmere to Wexley', 214, 220, 'Near limit'),
-    ('Marrin to Stonebeck', 176, 320, 'Normal'), ('Port Aldous to Tarn Head', 412, 500, 'Normal'), ('Stonebeck to Tolland', 141, 300, 'Normal'), ('Orrin to Redmere', 58, 180, 'Normal'),
+    ('Marrin to Stonebeck', 176, 320, 'Normal'), ('Port Aldous to Tarn Head', 412, 500, 'Normal'), ('Stonebeck to Tolland', 141, 300, 'Normal'), ('Orrin to Redmere', 58, 180, 'Normal'), ('Kellerton to Tarn Head', 96, 260, 'Normal'), ('Sallow to Valley hub', 74, 200, 'Normal'),
 ]
 
 def grid(kit):
@@ -66,7 +66,7 @@ def grid(kit):
     CONSTRAINTS = fixture('grid_constraints', records=records([('seen', 'Seen', 'string'), ('asset', 'Asset or corridor', 'string'), ('kind', 'Kind', 'string'), ('value', 'Value', 'string'), ('status', 'State', 'string')], [
         ['4 min ago', 'Eastfield to Harrow Point', 'Thermal', '846 of 900 MW', 'Binding'], ['12 min ago', 'Redmere to Wexley', 'Thermal', '214 of 220 MW', 'Binding'],
         ['31 min ago', 'Corran battery', 'State of charge', 'Below 25% by 21:10', 'Forecast'], ['48 min ago', 'Valley hub', 'Voltage', '218 of 220 kV', 'Cleared'],
-        ['1 h ago', 'Redmere link', 'Outage', 'Derated to 60%', 'Active'], ['2 h ago', 'Dunmore solar farm', 'Ramp rate', '38 MW a minute', 'Cleared']]))
+        ['1 h ago', 'Redmere link', 'Outage', 'Derated to 60%', 'Active'], ['2 h ago', 'Dunmore solar farm', 'Ramp rate', '38 MW a minute', 'Cleared'], ['3 h ago', 'Ashby terminal', 'Ramp rate', '22 MW a minute', 'Cleared']]))
     states = [{'value': 0, 'status': 'critical', 'label': 'Outage'}, {'value': 1, 'status': 'warning', 'label': 'Derated'}, {'value': 2, 'status': 'ok', 'label': 'Normal'}]
     state = badge('status', Normal='ok', Near_limit='warning', Constrained='warning', Derated='warning', Binding='critical', Active='critical', Forecast='info', Cleared='ok')
     widgets = [
@@ -85,14 +85,14 @@ def grid(kit):
             config={'label': 'substation', 'group': 'area', 'value': 'load', 'colorField': 'rating', 'colorMin': 30, 'colorMax': 100}, description='Area is the load. Colour is how much of the substation\'s rating is in use.'),
         widget('grid', 'assets', 'Asset state', STATE, (0, 12, 7, 5), options={'decimals': 0, 'thresholds': states}, plugin='status-history', config=history_rows('asset', 10, 120)),
         widget('grid', 'loading', 'Line loading', table(LOADING), (7, 12, 5, 5), plugin='record-table', kind='records', options={'decimals': 0},
-            config={'columns': ['line', 'loading', 'flow', 'status'], 'pageSize': 8, 'density': 'compact', 'cellStyles': [
+            config={'columns': ['line', 'loading', 'flow', 'status'], 'pageSize': 10, 'density': 'compact', 'cellStyles': [
                 segments('loading', 0, 100, 10, unit='%', thresholds=[{'value': 0, 'status': 'ok', 'label': 'Normal'}, {'value': 80, 'status': 'warning', 'label': 'High'}, {'value': 93, 'status': 'critical', 'label': 'Near limit'}]), state]}),
         widget('grid', 'price', 'Wholesale price by region', PRICE, (0, 17, 5, 4), options={**LINES, 'decimals': 0, 'min': 0, 'yAxisLabel': '$/MWh'}, description='Dollars a megawatt hour. A spike is a region running short.'),
         widget('grid', 'charge', 'Battery state of charge', SUMMARY + '{stat="charge"}', (5, 17, 2, 4), unit='%', options={'decimals': 0, 'min': 0, 'max': 100,
             'thresholds': [{'value': 0, 'status': 'critical', 'label': 'Empty'}, {'value': 25, 'status': 'warning', 'label': 'Low'}, {'value': 45, 'status': 'ok', 'label': 'Ready'}]},
             plugin='threshold-gauge', config={'display': 'radial', 'label': 'Charged'}),
         widget('grid', 'constraints', 'Recent constraints', table(CONSTRAINTS), (7, 17, 5, 4), plugin='record-table', kind='records', options={'decimals': 0},
-            config={'columns': ['seen', 'asset', 'value', 'status'], 'pageSize': 6, 'density': 'compact', 'cellStyles': [state]}),
+            config={'columns': ['seen', 'asset', 'value', 'status'], 'pageSize': 7, 'density': 'compact', 'cellStyles': [state]}),
     ]
     return ('grid', BOARD['grid'], 'Grid operations', 'Illustrative data for an invented electricity network. A day of demand against forecast, the generation mix, the battery, the state of each asset and the lines near their limits.', '24h', None, None, widgets)
 
@@ -149,7 +149,8 @@ def inference(kit):
     QUEUE = fixture('inference_queue', series=queue)
     TTFT = fixture('inference_ttft', series=ttft)
     BUCKET = fixture('inference_ttft_bucket', series=buckets)
-    TEMPERATURE = fixture('inference_temperature', series=[series('Zone ' + zone, {'zone': zone}, base, profile='saturation', max=95, amount=.05, surge=.35, **fleet) for zone, base in [('A', 61), ('B', 66), ('C', 57)]])
+    TEMPERATURE = fixture('inference_temperature', series=[series('Zone ' + zone, {'zone': zone}, base, profile='saturation', max=95, amount=.05, surge=.35, **fleet) for zone, base in [('A', 61), ('B', 66), ('C', 57)]]
+        + [series(name, {'zone': name}, base, profile='saturation', max=95, amount=.05, surge=.35, **fleet) for name, base in [('Cold aisle', 34), ('Hot aisle', 79)]])
     regions = [('us-east', 22600), ('us-west', 17100), ('eu-central', 11800), ('ap-south', 6700)]
     assert sum(volume for _, volume in regions) == TOTAL
     REGIONS = fixture('inference_regions', series=[series(region, {'region': region}, volume, **requests) for region, volume in regions])
@@ -183,13 +184,13 @@ def inference(kit):
         widget('inference', 'queue', 'Queue depth, busiest models', QUEUE + '{model=~"atlas-70b|ember-22b|pico-3b"}', (7, 12, 5, 5), unit='requests', options={**LINES, 'decimals': 0, 'min': 0},
             description='Requests wait when a rush outruns the fleet, and drain once it catches up.'),
         widget('inference', 'ttft-by-model', 'p95 time to first token by model', TTFT, (0, 17, 12, 4), unit='ms', options={'decimals': 0}, plugin='small-multiples', config={'maxSeries': 6, 'columns': 6, 'maxPoints': 120}),
-        widget('inference', 'routing', 'Request routing', table(ROUTING), (0, 21, 8, 10), unit='req/s', options={'decimals': 0}, plugin='pipeline-topology', kind='records', config={'source': 'source', 'target': 'target', 'value': 'value', 'status': 'status'}),
+        widget('inference', 'routing', 'Request routing', table(ROUTING), (0, 21, 8, 9), unit='req/s', options={'decimals': 0}, plugin='pipeline-topology', kind='records', config={'source': 'source', 'target': 'target', 'value': 'value', 'status': 'status'}),
         widget('inference', 'temperature', 'GPU temperature by zone', TEMPERATURE, (7, 7, 5, 3), unit='°C', options={'decimals': 0, 'min': 30, 'max': 95,
             'thresholds': [{'value': 30, 'status': 'ok', 'label': 'Cool'}, {'value': 78, 'status': 'warning', 'label': 'Warm'}, {'value': 88, 'status': 'critical', 'label': 'Throttling'}]},
-            plugin='threshold-gauge', config={'display': 'segmented', 'seriesMode': 'all', 'columns': 1, 'maxSeries': 3, 'segments': 32, 'showThresholds': True, 'showStatus': True}),
+            plugin='threshold-gauge', config={'display': 'segmented', 'seriesMode': 'all', 'columns': 1, 'maxSeries': 5, 'segments': 32, 'showThresholds': True, 'showStatus': True}),
         widget('inference', 'regions', 'Requests by region', REGIONS, (8, 21, 4, 5), type='bar', unit='req/s', options={'decimals': 0, 'showValues': True}),
-        widget('inference', 'models', 'Requests by model', MODEL_REQUESTS, (8, 26, 4, 5), unit='req/s', options={'decimals': 0, 'showLegend': True}, plugin='pie', config={}),
-        widget('inference', 'workloads', 'Model workloads', table(WORKLOADS), (0, 31, 12, 4), plugin='record-table', kind='records', options={'decimals': 0},
+        widget('inference', 'models', 'Requests by model', MODEL_REQUESTS, (8, 26, 4, 4), unit='req/s', options={'decimals': 0, 'showLegend': True}, plugin='pie', config={}),
+        widget('inference', 'workloads', 'Model workloads', table(WORKLOADS), (0, 30, 12, 4), plugin='record-table', kind='records', options={'decimals': 0},
             config={'columns': ['model', 'pool', 'gpus', 'allotted', 'queue', 'ttft', 'trend', 'tokens', 'cost', 'status'], 'pageSize': 6, 'density': 'compact', 'cellStyles': [
                 bar('allotted', 0, 100, unit='%'), trend('trend'), badge('status', Healthy='ok', Busy='warning', Degraded='critical')]}),
     ]
