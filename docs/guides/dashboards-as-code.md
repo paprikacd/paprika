@@ -204,8 +204,8 @@ provider_installation {
 With an override in place Terraform needs no `terraform init` for this provider,
 and it prints a warning that an override is in use.
 
-The provider block names the server and the source that the server records
-beside everything this configuration writes:
+The provider block names the source that the server records beside everything
+this configuration writes:
 
 ```hcl
 terraform {
@@ -215,15 +215,24 @@ terraform {
 }
 
 provider "paprika" {
-  endpoint       = "https://paprika.example"    # or PAPRIKA_SERVER
-  token          = var.paprika_token            # or PAPRIKA_TOKEN
   managed_source = "github.com/acme/dashboards" # 1 to 200 printable ASCII characters
 }
 ```
 
-The token is the one `paprika login` gives. It is marked sensitive and is never
-written to the state, a plan or an error. The argument is `managed_source`
-because Terraform keeps the name `source` for itself in a provider block.
+That is the whole block for a person who has run `paprika login`: the provider
+reads the server and the sign-in from the CLI's own file,
+`~/.paprika/config.yaml`, so Terraform is handed no credential. The argument is
+`managed_source` because Terraform keeps the name `source` for itself in a
+provider block.
+
+The server is the first of these that is set: the `endpoint` argument, the
+`PAPRIKA_SERVER` environment variable, the `server` in the CLI's file. The
+sign-in is the first of: the `token` argument, `PAPRIKA_TOKEN`, the token in the
+CLI's file, the user name and password in the CLI's file. The file's sign-in is
+sent only to the server the file names (the same scheme, host and port). Point
+the provider at any other server and it sends nothing from the file. An expired
+sign-in in the file stops the run with a message to run `paprika login` again.
+No token or password is written to the state, a plan or an error.
 
 A dashboard takes one of two forms. The first is a whole document, from a JSON
 or YAML file, with rows allowed:
@@ -299,8 +308,10 @@ Everything the provider writes is a managed dashboard (see below), with
   `adopt = true` on the resource to take over one that is not managed, or one
   that another manager or another source owns.
 - After `paprika insights release` or a release from the console, the dashboard
-  is no longer Terraform's, and the next apply is refused until the resource has
-  `adopt = true`.
+  is no longer Terraform's. The next plan says so, as an update to `managed_at`
+  even when the document has not changed, and the apply is refused until the
+  resource has `adopt = true`. The same happens when another manager or another
+  source takes the dashboard over.
 - `terraform destroy` deletes the dashboard from the server.
 
 To bring existing dashboards under Terraform, print them. `convert` and
