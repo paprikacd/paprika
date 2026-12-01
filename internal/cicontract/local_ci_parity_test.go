@@ -253,7 +253,7 @@ func checkLocalCIJob(t localCIReporter, job string, spec map[string]any, script 
 var localCIStandaloneExports = map[string]bool{
 	"GOTOOLCHAIN": true, "GOBIN": true, "PATH": true, "TMPDIR": true, "RUNNER_TEMP": true, "DOCKER_CONTEXT": true,
 	"IMG": true, "PAPRIKA_POSTGRES_TEST_DSN": true, "PAPRIKA_POSTGRES_CONTAINER": true, "PAPRIKA_POSTGRES_PORT": true,
-	"PAPRIKA_FLEET_SCALE_PARTS": true, "PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64": true, "PAPRIKA_FLEET_UI_PORT": true,
+	"PAPRIKA_FLEET_UI_PORT":  true,
 	"INSIGHTS_POLISH_OUTPUT": true, "INSIGHTS_PRESENTATION_OUTPUT": true, "INSIGHTS_QUERY_INSPECTOR_OUTPUT": true,
 	"INSIGHTS_BUILDER_KEYBOARD_ONLY": true,
 }
@@ -290,8 +290,7 @@ func checkLocalCIStandaloneExports(t localCIReporter, job string, spec map[strin
 // localCISourcedLibraries are the only files a job script may source: the shared local CI helpers.
 var localCISourcedLibraries = map[string]bool{
 	// The script text reaches this check with its quotes removed.
-	`$(dirname ${BASH_SOURCE[0]})/../lib.sh`:         true,
-	`$(dirname ${BASH_SOURCE[0]})/../fleet-lapse.sh`: true,
+	`$(dirname ${BASH_SOURCE[0]})/../lib.sh`: true,
 }
 
 // standaloneCommandPrefixes are the words that may come before a command without changing what it does.

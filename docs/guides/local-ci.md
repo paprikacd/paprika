@@ -13,9 +13,8 @@ because the local job definitions mirror them and the contract tests in `interna
 | `task ci FRESH=1` | As `task ci`, and `go-test` runs without cached test results (`-count=1`). The job worktrees are also rebuilt without their kept caches (see below). |
 | `task ci -- --jobs ui,go-lint` | Runs selected jobs and merges their results into the stamp. |
 | `task ci:job JOB=chart` | Runs one job. |
-| `task ci -- --rerun-failed` | Runs only jobs that are not passing in the stamp for this tree. A waived `fleet-scale` is not passing for this purpose, so it runs again and its waiver is recomputed against the current `origin/master`. |
+| `task ci -- --rerun-failed` | Runs only jobs that are not passing in the stamp for this tree. |
 | `task ci:status` | Shows the stamp for `HEAD`. Exits nonzero unless every job passed. |
-| `task ci:fleet-anchor -- <sha> <reason>` | Records a commit as a verified base for the fleet-scale UI waiver (see below). |
 | `task ci:quick` | Fast checks on what `HEAD` changed against `origin/master` (used by the pre-push hook). |
 | `task ci:tools` | Installs and verifies the pinned tools (Helm, kind, Terraform; checks Go, Node, Task, GoReleaser). |
 | `task hooks:install` | Sets `core.hooksPath` to `.githooks` and checks that the hooks are executable. |
@@ -87,8 +86,7 @@ A squash commit and its merge commit with the same tree share one result. A stam
 
 - its `ciYmlSha256` matches the `ci.yml` in that commit,
 - its tool versions match the pins in `hack/ci/lib.sh`, and
-- every job in `ci.yml` has the result `pass`, or `pass-waived` for `fleet-scale` with a well-formed `ui` waiver
-  (see the fleet-scale section below).
+- every job in `ci.yml` has the result `pass`.
 
 A change to `ci.yml` changes the tree, so a stamp never carries a pass across a workflow edit. The pins in
 `hack/ci/lib.sh` are checked against `ci.yml` on every run, so they cannot drift silently.
@@ -118,8 +116,7 @@ accepted by the parity test only when ci.yml sets that name to that value for th
 The `fleet-ui-smoke` job asks the system for a free port for the fleet console fixture and exports it as
 `PAPRIKA_FLEET_UI_PORT`. `ui/playwright.config.ts` and the fleet specs read it and fall back to 3100, which ci.yml
 uses on a runner of its own. A developer machine may have 3100 taken by something else, and the job would otherwise
-fail before a test ran. `ui/playwright.config.ts` is a fleet UI build input, so a change to it lapses the fleet-scale
-waiver like any other (see below).
+fail before a test ran.
 
 The runner starts each job with only the allowlisted names (`env -i`), so a `BASH_ENV` file or an exported function in
 the developer's shell never reaches a job. `bash hack/test-local-ci.sh` plants these names, an exported function and a
@@ -140,87 +137,42 @@ lock only after all jobs have exited (the lock is released when the last of thei
 
 Interrupted and timed-out jobs skip the cluster diagnostics and go straight to cleanup.
 
-### fleet-scale on an arm64 Docker server
+### fleet-scale runs natively
 
-ci.yml runs `fleet-scale` on `ubuntu-latest`, a linux/amd64 Docker server. On an Apple silicon Docker Desktop the
-gate's two halves do not both run natively, so the job splits them (owner decision, 2026-11-21):
+ci.yml runs `fleet-scale` on `ubuntu-latest`, a linux/amd64 Docker server. A developer machine with Apple silicon has a
+linux/arm64 Docker server. `hack/test-fleet-scale.sh` runs both halves of the gate natively on either: it reads the
+server's platform, pulls that platform's image of the pinned Go and Playwright tags (one digest for each platform is
+committed in the script), and refuses a server of any other platform. The budgets, the memory requirement and the
+container limits are the same on both.
 
-- **API half, always run.** On an arm64 server the job runs `hack/test-fleet-scale.sh` with
-  `PAPRIKA_FLEET_SCALE_PARTS=api` and `PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64=1`. The API container still runs with
-  `--platform linux/amd64` under emulation, and it checks inside the container that `uname -m` is `x86_64`; the host
-  checks that the Go test reports `FLEET_GOARCH=amd64`. The budgets, image digests and memory requirement are the
-  gate's own. `environment.txt` records `EMULATED_AMD64=1` and the Docker server platform.
-- **UI half, waived per tree.** The UI half needs a native linux/amd64 server. Measured on this host (Docker Desktop
-  with Rosetta, unchanged `origin/master`): the API p95 was 117.4 ms (budget below 300 ms); the UI initial p95 was
-  3977.7 ms (budget below 2000 ms) and the switch p95 371.2 ms (budget below 250 ms), because Chromium runs under x86
-  emulation, not because of the code. The waiver is recorded only when no changed path lapses it.
+The gate never runs translated code. Each container checks that `uname -m` is the server's machine (`x86_64` or
+`aarch64`), and the host checks that the Go test reports the matching `FLEET_GOARCH`. `environment.txt` records
+`GATE_PLATFORM` and the two image references that ran.
 
-On a native linux/amd64 server the job runs the whole gate, as ci.yml does, and records `pass`.
+Why not amd64 everywhere: an emulator is slower than the machine by a factor that depends on the emulator, so a time
+budget measured through one measures the emulator. Measured on this host (Docker Desktop on 2026-11-21, micropod on
+2026-12-01 and 2026-12-02):
 
-**The lapse rule.** The waiver lapses when the change can alter what the UI half measures. The owner's rule is "the fleet
-UI or the gate itself", so the lapse set is the traced closure, not whole trees (`hack/ci/fleet-lapse.sh`):
+| Run | API p95 (budget 300 ms) | UI first load p95 (budget 2000 ms) | UI switch p95 (budget 250 ms) |
+| --- | --- | --- | --- |
+| amd64 emulated, Docker Desktop with Rosetta | 117 ms | 3978 ms | 371 ms |
+| amd64 emulated, micropod | 462 ms and 638 ms | not run | not run |
+| arm64 native, micropod | 75 ms | 563 ms | 119 ms |
 
-- *UI closure*: the files the fleet UI imports. `hack/ci/fleet-ui-closure.mjs` follows the imports of the app shell
-  (`ui/src/app/layout.tsx`, `ui/src/app/dashboard/layout.tsx`) and of every route that `ui/e2e/fleet-scale.spec.ts`
-  visits, through relative imports, the `@/` alias, index files and CSS. It also includes the Next.js convention files
-  (`layout`, `template`, `error`, `loading`, `not-found`, `default`, `global-error`) of every route segment on the way to
-  those pages, because Next.js bundles them into the page; empty slots are listed too, so adding one lapses the waiver.
-  Every `goto` in the spec must name its route as a double-quoted literal, or the job fails. The closure is traced at both
-  ends of the diff, so a rename out of it lapses too. Measured on 2026-11-21: 55 files under `ui/src/lib`,
-  `components/{fleet,ui,layout,auth,overview}`, `gen/paprika/v1` and `app`; none under `ui/src/features/insights`. The
-  tracer uses the TypeScript package in the developer checkout's `ui/node_modules` (run `npm ci` in `ui/`), not a
-  version pinned by the tree.
-- *UI build input*: `ui/package.json`, `ui/package-lock.json`, `ui/.npmrc`, `ui/patches/*` (applied by `npm ci`),
-  `ui/next.config.*`, `ui/tsconfig*.json`, `ui/postcss.config.*`, `ui/tailwind.config.*`, `ui/playwright*.config.*`,
-  `ui/src/app/globals.css`, `ui/public/*`, the app icons and the spec.
-- *Fixture Go package*: every non-test file directly in a repository package that the fixture server is built from
-  (`go list -deps ./test/fleetconsole ./internal/fleet`, about 50 packages, including `internal/api`, `api/*`, and
-  `internal/insights/revisionsource`, but not `internal/insights`), plus `go.mod` and `go.sum`.
-- *Gate*: `hack/test-fleet-scale.sh`, `hack/ci/jobs/fleet-scale.sh`, `hack/ci/fleet-lapse.sh` and
-  `hack/ci/fleet-ui-closure.mjs`; and the fleet-scale job block of `.github/workflows/ci.yml`, only when that block's text
-  changes.
+Until 2026-12-02 an arm64 host ran the API half under amd64 emulation and waived the UI half for trees that did not
+change the fleet UI. That waiver, its lapse rule, the anchors file and `task ci:fleet-anchor` are gone: the whole gate
+passes natively, so there is nothing to waive. A stamp written before then may record `fleet-scale` as `pass-waived`;
+that result no longer counts, and the tree needs a fresh `task ci:job JOB=fleet-scale`.
 
-Insights-only changes, docs and tooling outside the gate keep the waiver. The job decides the lapse before it runs the
-API half, so a lapsing tree fails at once and lists each path with its group.
+The UI container has its own 2 GiB `/dev/shm` (`--shm-size 2g`) instead of the host's IPC namespace, which a shared
+Docker engine does not grant. Chromium needs the space; it does not need the host's.
 
-**The base.** The waiver is measured from a verified base. The search starts at `git merge-base HEAD origin/master`
-(at `HEAD^1` when HEAD is already on master) and walks first parents to the nearest commit that is verified, which means
-either of these:
+`PAPRIKA_CI_FLEET_SCALE_DOCKER_CONTEXT=<context>` selects another Docker context for this job alone. Only the
+`fleet-scale` job exports it, as `DOCKER_CONTEXT`. The gate bind-mounts the job's worktree, its `bin/` directory and the
+artifacts directory, so a remote daemon must resolve those paths on its own host.
 
-- its tree has a stamp in which `fleet-scale` passed in full (`stamp-pass`) or was waived (`stamp-waived`), or
-- it is listed in the anchors file `<git common dir>/paprika-ci/fleet-scale-anchors`, one `<full sha> <reason>` line per
-  anchor (`anchor`).
-
-The walk checks at most 500 commits. Malformed anchor lines are ignored with a warning. An unverified commit never counts,
-so two commits pushed to master together (a fleet UI change, then a docs change) lapse: the UI change is checked, and the
-search does not stop at the tip. Record an anchor only for a commit whose full fleet-scale run passed, natively or as a
-waiver:
-
-```
-task ci:fleet-anchor -- <full sha> "<reason>"
-```
-
-The tool refuses a revision that is not a commit and an empty reason, and prints the line it records. Self-tests write
-anchors to the self-test directory (`paprika-ci-selftest`), never to the real file.
-
-**The waiver.** A passing tree records `fleet-scale` as `pass-waived` with a `waiver` object: `part` (`ui`), `reason`,
-`base` (the full SHA), `baseKind` (`stamp-pass`, `stamp-waived` or `anchor`), `anchorReason` (only for an anchor),
-`checkedPaths` (the number of changed paths from the base) and `apiP95Ms`. `task ci:status`, the pre-push master gate and
-`task deploy` print it on every call:
-
-```
-WAIVED fleet-scale ui half: UI scale half needs a native linux/amd64 Docker server; ... (base <sha12> anchor: <reason>, N paths checked, API p95 <x> ms)
-```
-
-`status.sh` accepts `pass-waived` only for `fleet-scale`, only with a well-formed `ui` waiver (its `baseKind` must be one
-of the three kinds, `anchorReason` must be present exactly for an anchor, and the counts must be whole numbers), and only as a
-passing result; any other job with `pass-waived`, or a malformed waiver, fails. `vke.sh` adds the waiver object to the
-deploy report (`artifacts/deploy/<commit12>.json`, key `waiver`, `null` when fleet-scale passed in full).
-
-**How to get a full run.** A full run needs a linux/amd64 Docker server that sees the same paths as this machine:
-set `PAPRIKA_CI_FLEET_SCALE_DOCKER_CONTEXT=<context>` for the run. Only the `fleet-scale` job exports it, as
-`DOCKER_CONTEXT`. The gate bind-mounts the job's worktree, its `bin/` directory and the artifacts directory, so a
-remote daemon must resolve those paths on its own host. A tree whose changes touch a lapse path can only pass in full.
+The images that `task deploy` publishes are still linux/amd64, because the cluster's nodes are. Their Go binaries are
+cross-compiled on the build platform, so nothing timed runs under emulation there either.
 
 ## Hooks
 

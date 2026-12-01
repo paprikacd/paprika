@@ -6,10 +6,12 @@ IFS=$'\n\t'
 readonly GO_IMAGE_TAG="golang:1.26.0-bookworm"
 readonly GO_IMAGE_DIGEST="sha256:4f7e5f23bfacf4c2934ba70c132532742b6a53f01a4209e2c2eb7bd06c16f0bc"
 readonly GO_IMAGE_REF="${GO_IMAGE_TAG}@${GO_IMAGE_DIGEST}"
+# The linux/arm64 image of the same tag, from the same image index as the digest above.
+readonly GO_IMAGE_DIGEST_ARM64="sha256:1ee99c345f8179002a0de40728e0eaa8865b81257b3924ef150ee65b3f1d3fc7"
 readonly PLAYWRIGHT_IMAGE_TAG="mcr.microsoft.com/playwright:v1.61.1-noble"
 readonly PLAYWRIGHT_IMAGE_DIGEST="sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6"
 readonly PLAYWRIGHT_IMAGE_REF="${PLAYWRIGHT_IMAGE_TAG}@${PLAYWRIGHT_IMAGE_DIGEST}"
-readonly REQUIRED_DOCKER_PLATFORM="linux/amd64"
+readonly PLAYWRIGHT_IMAGE_DIGEST_ARM64="sha256:824f1a789072e648c62541c2cfa4479c4061a290d5c27766d67dc1dcbc19b321"
 readonly REQUIRED_MEMORY_BYTES=$((8 * 1024 * 1024 * 1024))
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -35,22 +37,6 @@ fail() {
   printf 'fleet scale gate: %s\n' "$*" >&2
   exit 1
 }
-
-# PAPRIKA_FLEET_SCALE_PARTS selects the halves that run: "api,ui" (the default, ci.yml's gate) or "api" alone.
-# The UI half needs a native linux/amd64 Docker server; hack/ci/jobs/fleet-scale.sh runs the API half only
-# on other hosts and records the UI half as waived, with its reason, when no changed path touches it.
-parts="${PAPRIKA_FLEET_SCALE_PARTS:-api,ui}"
-case "${parts}" in
-  api,ui | api) ;;
-  *) fail "PAPRIKA_FLEET_SCALE_PARTS must be api,ui or api; got ${parts}" ;;
-esac
-# PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64=1 accepts a linux/arm64 Docker server, but only because the API
-# container still runs with --platform linux/amd64 (the check below verifies it inside the container).
-allow_emulated_amd64="${PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64:-0}"
-case "${allow_emulated_amd64}" in
-  0 | 1) ;;
-  *) fail "PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64 must be 0 or 1; got ${allow_emulated_amd64}" ;;
-esac
 
 command -v docker >/dev/null 2>&1 || fail "Docker is required"
 docker info >/dev/null 2>&1 || fail "Docker server is unavailable"
@@ -79,27 +65,43 @@ docker_memory_bytes="$(docker info --format '{{.MemTotal}}')"
   printf 'PLAYWRIGHT_IMAGE_REF=%s\n' "${PLAYWRIGHT_IMAGE_REF}"
 } >>"${environment_file}"
 
-emulated_amd64=0
-if [[ "${docker_platform}" == "${REQUIRED_DOCKER_PLATFORM}" ]]; then
-  :
-elif [[ "${docker_platform}" == "linux/arm64" && "${allow_emulated_amd64}" == 1 ]]; then
-  emulated_amd64=1
-else
-  fail "Docker server must report ${REQUIRED_DOCKER_PLATFORM}; got ${docker_platform}"
-fi
-printf 'EMULATED_AMD64=%s\nFLEET_SCALE_PARTS=%s\n' "${emulated_amd64}" "${parts}" >>"${environment_file}"
+# Both halves run natively on the Docker server's own platform, from that platform's image of the pinned tag.
+# The gate never runs translated code: an emulator can be several times slower than native, and a time budget
+# measured through one measures the emulator, not the change. The checks below hold the containers to it.
+case "${docker_platform}" in
+  linux/amd64)
+    go_image_digest="${GO_IMAGE_DIGEST}"
+    playwright_image_digest="${PLAYWRIGHT_IMAGE_DIGEST}"
+    gate_machine=x86_64
+    gate_goarch=amd64
+    ;;
+  linux/arm64)
+    go_image_digest="${GO_IMAGE_DIGEST_ARM64}"
+    playwright_image_digest="${PLAYWRIGHT_IMAGE_DIGEST_ARM64}"
+    gate_machine=aarch64
+    gate_goarch=arm64
+    ;;
+  *) fail "Docker server must report linux/amd64 or linux/arm64; got ${docker_platform}" ;;
+esac
+go_image_ref="${GO_IMAGE_TAG}@${go_image_digest}"
+playwright_image_ref="${PLAYWRIGHT_IMAGE_TAG}@${playwright_image_digest}"
+{
+  printf 'GATE_PLATFORM=%s\n' "${docker_platform}"
+  printf 'GATE_GO_IMAGE_REF=%s\n' "${go_image_ref}"
+  printf 'GATE_PLAYWRIGHT_IMAGE_REF=%s\n' "${playwright_image_ref}"
+} >>"${environment_file}"
 ((docker_memory_bytes >= REQUIRED_MEMORY_BYTES)) ||
   fail "Docker must report at least ${REQUIRED_MEMORY_BYTES} bytes (8 GiB); got ${docker_memory_bytes}"
 
 {
-  docker pull --platform "${REQUIRED_DOCKER_PLATFORM}" "${GO_IMAGE_REF}"
-  docker pull --platform "${REQUIRED_DOCKER_PLATFORM}" "${PLAYWRIGHT_IMAGE_REF}"
+  docker pull --platform "${docker_platform}" "${go_image_ref}"
+  docker pull --platform "${docker_platform}" "${playwright_image_ref}"
 } 2>&1 | tee "${artifact_dir}/docker-pull.log"
 
-go_image_digests="$(docker image inspect --format '{{json .RepoDigests}}' "${GO_IMAGE_REF}")"
-playwright_image_digests="$(docker image inspect --format '{{json .RepoDigests}}' "${PLAYWRIGHT_IMAGE_REF}")"
-[[ "${go_image_digests}" == *"${GO_IMAGE_DIGEST}"* ]] || fail "Go image digest verification failed"
-[[ "${playwright_image_digests}" == *"${PLAYWRIGHT_IMAGE_DIGEST}"* ]] ||
+go_image_digests="$(docker image inspect --format '{{json .RepoDigests}}' "${go_image_ref}")"
+playwright_image_digests="$(docker image inspect --format '{{json .RepoDigests}}' "${playwright_image_ref}")"
+[[ "${go_image_digests}" == *"${go_image_digest}"* ]] || fail "Go image digest verification failed"
+[[ "${playwright_image_digests}" == *"${playwright_image_digest}"* ]] ||
   fail "Playwright image digest verification failed"
 {
   printf 'GO_IMAGE_REPO_DIGESTS=%s\n' "${go_image_digests}"
@@ -111,7 +113,7 @@ host_gid="$(id -g)"
 
 docker run \
   --name "${api_container}" \
-  --platform "${REQUIRED_DOCKER_PLATFORM}" \
+  --platform "${docker_platform}" \
   --cpus 4 \
   --memory 8g \
   --mount "type=bind,source=${repo_root},target=/source,readonly" \
@@ -127,8 +129,8 @@ docker run \
   --env ENVIRONMENT_FILE=/workspace/artifacts/fleet-scale/environment.txt \
   --env HOST_UID="${host_uid}" \
   --env HOST_GID="${host_gid}" \
-  --env FLEET_VERIFY_X86_64="${emulated_amd64}" \
-  "${GO_IMAGE_REF}" \
+  --env FLEET_VERIFY_MACHINE="${gate_machine}" \
+  "${go_image_ref}" \
   bash -Eeuo pipefail -c '
     read_cgroup_value() {
       local candidate
@@ -162,9 +164,9 @@ docker run \
     }
     trap finish_api_container EXIT
 
-    # Under emulation the container must really be x86_64. The host also checks the GOARCH the Go test reports.
-    if [[ "${FLEET_VERIFY_X86_64:-0}" == 1 && "$(uname -m)" != x86_64 ]]; then
-      printf "emulated API container is not x86_64: %s\n" "$(uname -m)" >&2
+    # The container must be the machine the Docker server reported. The host also checks the GOARCH the Go test reports.
+    if [[ "$(uname -m)" != "${FLEET_VERIFY_MACHINE}" ]]; then
+      printf "API container is %s, not %s\n" "$(uname -m)" "${FLEET_VERIFY_MACHINE}" >&2
       exit 1
     fi
     mkdir -p "${ARTIFACT_DIR}" /workspace/bin
@@ -185,24 +187,16 @@ grep -q 'FLEET_API_P95_MS=' "${artifact_dir}/api-scale.log" ||
   fail "API scale test did not emit FLEET_API_P95_MS"
 grep -q 'FLEET_HEAP_BYTES=' "${artifact_dir}/api-scale.log" ||
   fail "API scale test did not emit FLEET_HEAP_BYTES"
-if [[ "${emulated_amd64}" == 1 ]]; then
-  grep -qx 'FLEET_GOARCH=amd64' "${artifact_dir}/api-scale.log" ||
-    fail "emulated API scale test did not report FLEET_GOARCH=amd64"
-fi
+grep -qx "FLEET_GOARCH=${gate_goarch}" "${artifact_dir}/api-scale.log" ||
+  fail "API scale test did not report FLEET_GOARCH=${gate_goarch}"
 [[ -x "${repo_root}/bin/fleet-console-fixture" ]] || fail "fixture binary was not built"
-
-if [[ "${parts}" == api ]]; then
-  printf 'FLEET_API_P95_MS<300 verified (API half only; UI half not run)\n'
-  printf 'Fleet scale artifacts: %s\n' "${artifact_dir}"
-  exit 0
-fi
 
 docker run \
   --name "${ui_container}" \
-  --platform "${REQUIRED_DOCKER_PLATFORM}" \
+  --platform "${docker_platform}" \
   --cpus 4 \
   --memory 8g \
-  --ipc host \
+  --shm-size 2g \
   --mount "type=bind,source=${repo_root},target=/source,readonly" \
   --mount "type=bind,source=${artifact_dir},target=/workspace/artifacts/fleet-scale" \
   --workdir /workspace \
@@ -213,7 +207,8 @@ docker run \
   --env PLAYWRIGHT_NO_WEBSERVER=1 \
   --env PAPRIKA_FLEET_SCALE_CONTROLLED=1 \
   --env CI=true \
-  "${PLAYWRIGHT_IMAGE_REF}" \
+  --env FLEET_VERIFY_MACHINE="${gate_machine}" \
+  "${playwright_image_ref}" \
   bash -Eeuo pipefail -c '
     fixture_pid=""
 
@@ -261,6 +256,11 @@ docker run \
     }
     trap finish_ui_container EXIT
 
+    # The browser and the fixture must run on the machine the server reported, never through an emulator.
+    if [[ "$(uname -m)" != "${FLEET_VERIFY_MACHINE}" ]]; then
+      printf "UI container is %s, not %s\n" "$(uname -m)" "${FLEET_VERIFY_MACHINE}" >&2
+      exit 1
+    fi
     mkdir -p /workspace/ui /workspace/bin "${ARTIFACT_DIR}"
     tar \
       --directory /source/ui \

@@ -172,12 +172,5 @@ esac
 
 report="$CI_REPO_ROOT/artifacts/deploy/${commit:0:12}.json"
 [ -f "$report" ] || deploy_die "the cluster phase wrote no report at ${report#"$CI_REPO_ROOT"/}"
-# The fleet-scale waiver (null when fleet-scale passed in full) is part of the record of what was verified.
-stamp_waiver=$(jq -c '.jobs["fleet-scale"].waiver // null' "$common_dir/$(ci_stamp_subdir)/$tree.json") ||
-  deploy_die "the local CI stamp for this tree cannot be read"
-if ! jq --argjson waiver "$stamp_waiver" '. + {waiver: $waiver}' "$report" >"$report.tmp.$$"; then
-  deploy_die "could not add the waiver to the deploy report"
-fi
-mv -- "$report.tmp.$$" "$report"
 revision=$(jq -r '.helm.revision' "$report")
 deploy_log "deployed $paprika_ref to $VKE_NAMESPACE (revision $revision); report: ${report#"$CI_REPO_ROOT"/}"

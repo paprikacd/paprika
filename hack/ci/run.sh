@@ -302,12 +302,12 @@ if [ "$persist" = 1 ]; then
   fi
 fi
 
-record_result() { # job result seconds finishedAt [waiver-json]
+record_result() { # job result seconds finishedAt
   [ "$persist" = 1 ] || return 0
-  local tmp="$stamp.tmp.$$" waiver=${5:-null}
+  local tmp="$stamp.tmp.$$"
   jq --arg job "$1" --arg result "$2" --argjson seconds "$3" --arg at "$4" \
-    --arg commit "$commit" --arg log "artifacts/ci/$tree12/$1.log" --argjson waiver "$waiver" \
-    '.commit = $commit | .jobs[$job] = ({result: $result, seconds: $seconds, log: $log, finishedAt: $at} + (if $waiver == null then {} else {waiver: $waiver} end))' \
+    --arg commit "$commit" --arg log "artifacts/ci/$tree12/$1.log" \
+    '.commit = $commit | .jobs[$job] = {result: $result, seconds: $seconds, log: $log, finishedAt: $at}' \
     "$stamp" >"$tmp"
   mv -- "$tmp" "$stamp"
 }
@@ -331,12 +331,8 @@ run_one() { # job
     ci_log "$job: test override, stopping after $secs s"
   fi
   start=$(date +%s)
-  # A job may record a waiver for part of its gate (only fleet-scale does; see status.sh). The file is written by the
-  # job itself, so a job that passes without one is a plain pass.
-  waiver_file="$work/waiver-$job.json"
   (
     cd "$dir"
-    export PAPRIKA_CI_WAIVER_FILE="$waiver_file"
     export PAPRIKA_CI_SNAPSHOT="$dir"
     export PAPRIKA_CI_TREE="$tree" PAPRIKA_CI_TREE12="$tree12" PAPRIKA_CI_COMMIT="$commit"
     # The jobs use the directory that tools.sh verified above, which PAPRIKA_CI_TOOL_BIN may override.
@@ -353,18 +349,7 @@ run_one() { # job
   ) >"$artifact_dir/$job.log" 2>&1 || rc=$?
   seconds=$(($(date +%s) - start))
   case "$rc" in
-    0)
-      result=pass
-      if [ -e "$waiver_file" ]; then
-        if [ "$job" = fleet-scale ] && jq -e 'type == "object"' "$waiver_file" >/dev/null 2>&1; then
-          result=pass-waived
-          cp -- "$waiver_file" "$results_dir/$job.waiver"
-        else
-          ci_log "$job: a waiver is only accepted for fleet-scale, as a JSON object; this job fails"
-          result=fail
-        fi
-      fi
-      ;;
+    0) result=pass ;;
     124) result=timeout ;;
     *) result=fail ;;
   esac
@@ -373,14 +358,13 @@ run_one() { # job
 }
 
 merge_result() { # job
-  local job=$1 result seconds finished waiver=null
+  local job=$1 result seconds finished
   if [ ! -f "$results_dir/$job" ]; then
     record_result "$job" fail 0 "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     return 0
   fi
   read -r result seconds finished <"$results_dir/$job"
-  if [ -f "$results_dir/$job.waiver" ]; then waiver=$(cat "$results_dir/$job.waiver"); fi
-  record_result "$job" "$result" "$seconds" "$finished" "$waiver"
+  record_result "$job" "$result" "$seconds" "$finished"
 }
 
 parallel_list=""
@@ -490,7 +474,7 @@ for job in $selected; do
   read -r result seconds _ <"$results_dir/$job"
   printf '%-24s %-8s %8s  %s\n' "$job" "$result" "$seconds" "artifacts/ci/$tree12/$job.log"
   case "$result" in
-    pass | pass-waived) ;;
+    pass) ;;
     *) failed=$((failed + 1)) ;;
   esac
 done
