@@ -129,6 +129,15 @@ func (s *Server) releaseDashboardOwnership(w http.ResponseWriter, r *http.Reques
 	}, storeError).replay(w)
 }
 
+// releaseSavedQueryOwnership makes a managed saved query ordinary again.
+func (s *Server) releaseSavedQueryOwnership(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	s.releaseOwnership(ownershipSavedQueries, id, func() error {
+		_, _, err := s.savedQueries.get(id)
+		return err
+	}, savedQueryStoreError).replay(w)
+}
+
 // collectionBody is the response of a collection: its items under key, and the records of the listed items when any
 // of them has one.
 func collectionBody(key string, documents []json.RawMessage, records map[string]Ownership) map[string]any {

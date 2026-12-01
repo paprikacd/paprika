@@ -245,6 +245,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/saved-queries/{id}", s.getSavedQuery)
 	api.HandleFunc("PUT /api/saved-queries/{id}", s.putSavedQuery)
 	api.HandleFunc("DELETE /api/saved-queries/{id}", s.deleteSavedQuery)
+	api.HandleFunc("DELETE /api/saved-queries/{id}/ownership", s.releaseSavedQueryOwnership)
 	api.HandleFunc("GET /api/starters", s.listStarters)
 	api.HandleFunc("GET /api/starters/{id}", s.getStarter)
 	api.HandleFunc("GET /api/dashboards", s.listDashboards)
