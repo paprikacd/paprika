@@ -83,7 +83,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.7",
-    "happy-dom": "^20.10.6",
+    "happy-dom": "20.12.0",
     "jsdom": "^27.0.1",
     "patch-package": "8.0.1",
     "playwright": "^1.61.1",
