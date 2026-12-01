@@ -72,6 +72,22 @@ func validateSavedQuery(id string, raw json.RawMessage) (SavedQuery, error) {
 	return query, nil
 }
 
+// CheckSavedQuery reports the error a save would give a saved query document. The
+// document's own id is the one a save validates it under, so a document that is
+// missing an id, or holds a non-string one, is refused before any other check.
+func CheckSavedQuery(document json.RawMessage) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(document, &fields); err != nil || fields == nil {
+		return errors.New("a saved query is a JSON object")
+	}
+	var id string
+	if err := json.Unmarshal(fields["id"], &id); err != nil {
+		return errors.New("saved query id must be a string")
+	}
+	_, err := validateSavedQuery(id, document)
+	return err
+}
+
 func validSavedQueryImageURL(value string) bool {
 	if value == "" || stringUnits(value) > 2048 {
 		return false
