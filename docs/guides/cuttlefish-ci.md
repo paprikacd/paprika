@@ -16,7 +16,7 @@ value:
 | Job | Runs on |
 |-----|---------|
 | Go race tests, Go lint, UI, MCP console and plugin, Generated code drift, Helm chart, CLI release contract, Distribution entrypoint contracts, Fleet console browser smoke | `CUTTLEFISH_RUNS_ON` |
-| Controlled fleet scale gate | `ubuntu-latest`: needs a `linux/amd64` Docker server |
+| Controlled fleet scale gate | `ubuntu-latest`: kept on a hosted runner. The gate itself runs natively on a `linux/amd64` or `linux/arm64` Docker server (see `docs/guides/local-ci.md`) |
 | Kind and Helm integration | `ubuntu-latest`: installs `kind-linux-amd64` with `sudo` and builds the full image |
 | Publish image | `ubuntu-latest`: pushes a `linux/amd64` image with `packages: write` |
 | Deploy published image to VKE | `ubuntu-latest`: holds the VKE credentials |
