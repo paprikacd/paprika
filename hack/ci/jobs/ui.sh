@@ -30,6 +30,9 @@ node hack/verify-landing-charts.mjs --gallery labs/widget-lab/dist
 # ci.yml: Browser-render worker and visual probe tests
 (cd ui && node --test render-worker.test.mjs dashboard-probe.test.mjs e2e/fixtures/visual-matrix-diff.test.mjs)
 
+# ci.yml: Test the TypeScript package
+(cd sdk/typescript && node --test)
+
 # ci.yml: Lint
 (cd ui && npm run lint)
 
