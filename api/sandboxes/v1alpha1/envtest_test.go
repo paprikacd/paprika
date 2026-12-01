@@ -88,6 +88,8 @@ func testPersistedSandbox(t *testing.T, admin, editor client.Client, key client.
 	box.Spec.Lifecycle.MaxLifetimeSeconds = 1800
 	box.Status.Phase = SandboxReady
 	require.NoError(t, editor.Update(ctx, &box))
+	// Decode into a fresh object so an absent status cannot retain submitted fields.
+	box = Sandbox{}
 	require.NoError(t, editor.Get(ctx, key, &box))
 	require.EqualValues(t, 1800, box.Spec.Lifecycle.MaxLifetimeSeconds)
 	require.Empty(t, box.Status.Phase, "ordinary updates cannot publish controller observations")
@@ -95,6 +97,10 @@ func testPersistedSandbox(t *testing.T, admin, editor client.Client, key client.
 	require.True(t, apierrors.IsForbidden(editor.Status().Update(ctx, &box)))
 	gen := box.Generation
 	require.NoError(t, admin.Status().Update(ctx, &box))
+	box = Sandbox{}
+	require.NoError(t, editor.Get(ctx, key, &box))
+	require.NotNil(t, box.Status.ProviderRef)
+	require.Equal(t, "instance-a", box.Status.ProviderRef.ID)
 	require.Equal(t, gen, box.Generation)
 	box.Status.ProviderRef.ID = "instance-b"
 	require.True(t, apierrors.IsInvalid(admin.Status().Update(ctx, &box)), "a bound instance cannot be replaced")
@@ -127,6 +133,7 @@ func testPersistedRun(t *testing.T, admin, editor client.Client, key client.Obje
 	run.Status.Phase = RunSucceeded
 	run.Status.ExitCode = ptr.To(int32(0))
 	require.NoError(t, admin.Status().Update(ctx, &run))
+	run = SandboxRun{}
 	require.NoError(t, editor.Get(ctx, key, &run))
 	require.Equal(t, ptr.To(int32(0)), run.Status.ExitCode)
 	require.NoError(t, editor.Delete(ctx, &run))
