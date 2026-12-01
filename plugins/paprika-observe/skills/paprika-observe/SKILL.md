@@ -106,6 +106,11 @@ IDs here are placeholders; run the steps in order.
    a conflict, reread, compare and reapply only the intended edit; never silently overwrite
    or retry blindly.
 
+   Dashboards kept as code (YAML or JSON files in a repository) use the same server: `convert_dashboard`
+   prints a source in the other form, `plan_dashboards` compares sources with the server, and
+   `apply_dashboards` writes the plan with the ETags it returned. With `source`, the written documents are
+   marked managed and the console shows them read only; `release_dashboard` clears that mark.
+
 7. **Query.** `query_dashboard` with `id` runs the saved dashboard over its saved range. A stat with
    `options.compare` also returns its change against an earlier window (`comparison`, labelled by
    `window`): report the change with its state, never as no change when the state is `not_run`.

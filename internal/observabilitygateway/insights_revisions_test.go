@@ -55,7 +55,7 @@ func TestInsightsRevisionToolsAreScopedAndRegistered(t *testing.T) {
 		require.False(t, tool.Destructive, name)
 		require.True(t, json.Valid(tool.InputSchema), name)
 	}
-	require.Len(t, h.registry.All(), 17)
+	require.Len(t, h.registry.All(), 21)
 	restore, found := h.registry.Lookup("restore_dashboard_revision")
 	require.True(t, found)
 	require.Contains(t, string(restore.InputSchema), "At most 200 UTF-16 units", "the schema states the units the server counts")

@@ -19,7 +19,7 @@ const dashboardDocumentSchema = `{"type":"object","description":"Canonical UI da
 // RegisterInsightsTools adds document authoring only when the authenticated
 // Insights proxy is configured. Telemetry tools retain their read-only scope.
 func RegisterInsightsTools(registry *mcp.Registry, c *InsightsAuthoringClient, usage *UsageTracker) error {
-	tools := make([]mcp.Tool, 0, 17)
+	tools := make([]mcp.Tool, 0, 21)
 	tools = append(tools, insightsListTool(c, "list_insights_providers", "providers"), insightsListTool(c, "list_saved_queries", "saved-queries"), insightsListTool(c, "list_dashboards", "dashboards"), insightsQueryDashboardTool(c), insightsSchemaTool(c), insightsValidateTool(c))
 	if c.renderer != nil {
 		tools = append(tools, insightsRenderDashboardTool(c))
@@ -28,6 +28,7 @@ func RegisterInsightsTools(registry *mcp.Registry, c *InsightsAuthoringClient, u
 		tools = append(tools, insightsGetTool(c, document.singular, document.collection), insightsPutTool(c, document.singular, document.collection, document.schema, true), insightsPutTool(c, document.singular, document.collection, document.schema, false), insightsPatchTool(c, document.singular, document.collection))
 	}
 	tools = append(tools, insightsRevisionTools(c)...)
+	tools = append(tools, insightsAsCodeTools(c)...)
 	for i := range tools {
 		tools[i].Invoke = unavailableAsToolError(tools[i].Invoke)
 		if usage != nil {

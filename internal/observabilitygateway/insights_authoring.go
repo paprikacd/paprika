@@ -180,6 +180,10 @@ func readInsightsResponseLimit(resp *http.Response, limit int64) (payload json.R
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, nil, insightsStatusError(resp.StatusCode, body, resp.Header)
 	}
+	// A release answers 204 with no body, which is not JSON and has nothing to pass on.
+	if resp.StatusCode == http.StatusNoContent && len(body) == 0 {
+		return nil, resp.Header, nil
+	}
 	if !json.Valid(body) {
 		return nil, nil, connect.NewError(connect.CodeInternal, errors.New("insights returned invalid JSON"))
 	}
@@ -229,13 +233,16 @@ func insightsStatusError(status int, body []byte, header http.Header) *connect.E
 	}
 	var report *insightsv1.CheckReport
 	if status == http.StatusBadRequest {
-		var response struct {
-			Error string `json:"error"`
-		}
-		if json.Unmarshal(body, &response) == nil && len(response.Error) <= 512 && response.Error != "" {
-			failure.message = response.Error
+		if message := insightsServiceMessage(body); message != "" {
+			failure.message = message
 		}
 		report = insightsCheckReport(body)
+	}
+	if status == http.StatusConflict {
+		// An ownership refusal names its manager and source, which the agent must act on.
+		if message := insightsServiceMessage(body); message != "" {
+			failure.message = message
+		}
 	}
 	err := connect.NewError(failure.code, errors.New(failure.message))
 	if report != nil {
@@ -249,6 +256,18 @@ func insightsStatusError(status int, body []byte, header http.Header) *connect.E
 		}
 	}
 	return err
+}
+
+// insightsServiceMessage is the service's own short error text, or empty when the
+// body has none or it is too long to pass on.
+func insightsServiceMessage(body []byte) string {
+	var response struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(body, &response) != nil || response.Error == "" || len(response.Error) > 512 {
+		return ""
+	}
+	return response.Error
 }
 
 // insightsValidationBody is the 400 body of a rejected save: Error keeps the
@@ -379,6 +398,17 @@ func splitInsightsChecks(body json.RawMessage) (json.RawMessage, *insightsv1.Che
 	return document, report, nil
 }
 
+// insightsWriteIdentity reads the id a write names in its own document, which must be a valid document ID.
+func insightsWriteIdentity(document json.RawMessage) (string, error) {
+	var identity struct {
+		ID string `json:"id"`
+	}
+	if json.Unmarshal(document, &identity) != nil || !insightsDocumentID.MatchString(identity.ID) {
+		return "", connect.NewError(connect.CodeInvalidArgument, errors.New("document must contain a valid id"))
+	}
+	return identity.ID, nil
+}
+
 // validateInsightsWriteMessage refuses a revision message on any collection but dashboards, which are the only ones with
 // revisions.
 func validateInsightsWriteMessage(collection, message string) error {
@@ -406,13 +436,17 @@ func insightsWriteHeaders(args *insightsWriteArgs, create bool) (http.Header, er
 }
 
 func (c *InsightsAuthoringClient) put(ctx context.Context, collection string, args *insightsWriteArgs, create bool) (result *insightsDocumentResult, err error) {
-	var identity struct {
-		ID string `json:"id"`
+	return c.putWith(ctx, collection, args, create, nil)
+}
+
+// putWith is put with extra request headers, the ownership headers an apply sends. The headers are added to the
+// preconditions and are never checked here: the server decides what they allow.
+func (c *InsightsAuthoringClient) putWith(ctx context.Context, collection string, args *insightsWriteArgs, create bool, extra http.Header) (result *insightsDocumentResult, err error) {
+	id, err := insightsWriteIdentity(args.Document)
+	if err != nil {
+		return nil, err
 	}
-	if json.Unmarshal(args.Document, &identity) != nil || !insightsDocumentID.MatchString(identity.ID) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("document must contain a valid id"))
-	}
-	defer func() { c.auditMutation(ctx, collection, identity.ID, create, err) }()
+	defer func() { c.auditMutation(ctx, collection, id, create, err) }()
 	if err = validateInsightsWriteMessage(collection, args.Message); err != nil {
 		return nil, err
 	}
@@ -420,9 +454,12 @@ func (c *InsightsAuthoringClient) put(ctx context.Context, collection string, ar
 	if err != nil {
 		return nil, err
 	}
+	for name, values := range extra {
+		headers[name] = values
+	}
 	// Dashboard saves ask for their warnings beside the saved document. The
 	// document itself is returned without them. Saved queries have no checks.
-	path := collection + "/" + identity.ID
+	path := collection + "/" + id
 	if collection == "dashboards" {
 		path += "?checks=true"
 	}
@@ -436,7 +473,7 @@ func (c *InsightsAuthoringClient) put(ctx context.Context, collection string, ar
 			return nil, err
 		}
 	}
-	result, err = c.documentResult(collection, identity.ID, body, etag)
+	result, err = c.documentResult(collection, id, body, etag)
 	if err != nil {
 		return nil, err
 	}
