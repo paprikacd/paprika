@@ -8,12 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/benebsworth/paprika/internal/insights/ascode"
 )
+
+// corpusPackageDir is the checkout's TypeScript package, which the corpus programs import through --package.
+const corpusPackageDir = "../../sdk/typescript"
 
 // corpusDocument is one starter, catalogue dashboard or catalogue saved query, as JSON.
 type corpusDocument struct {
@@ -30,15 +31,11 @@ func TestSynthRoundTripsTheCorpus(t *testing.T) {
 		t.Skip("set ASCODE_FULL_ROUNDTRIP=1 to run every starter and catalogue document through synth")
 	}
 	requireSynthNode(t)
-	indexPath, err := filepath.Abs("../../sdk/typescript/src/index.ts")
-	if err != nil {
-		t.Fatal(err)
-	}
 	docs := corpusDocuments(t)
 	dir := t.TempDir()
 	passed, failed := 0, 0
 	for i, doc := range docs {
-		if err := roundTripOne(dir, i, indexPath, doc); err != nil {
+		if err := roundTripOne(dir, i, doc); err != nil {
 			failed++
 			t.Errorf("%s: %v", doc.name, err)
 			continue
@@ -51,18 +48,17 @@ func TestSynthRoundTripsTheCorpus(t *testing.T) {
 	}
 }
 
-// roundTripOne prints one document, writes its program with the package's absolute path, synthesises it, and compares.
-func roundTripOne(dir string, index int, indexPath string, doc corpusDocument) error {
+// roundTripOne prints one document as a program, synthesises it with the package found through --package, and compares.
+func roundTripOne(dir string, index int, doc corpusDocument) error {
 	printed, err := ascode.Print(doc.doc, ascode.FormatTypeScript)
 	if err != nil {
 		return fmt.Errorf("print: %w", err)
 	}
-	program := strings.Replace(string(printed), `"@paprika/insights"`, strconv.Quote(indexPath), 1)
 	file := filepath.Join(dir, fmt.Sprintf("doc-%03d.ts", index))
-	if err = os.WriteFile(file, []byte(program), 0o600); err != nil {
+	if err = os.WriteFile(file, printed, 0o600); err != nil {
 		return err
 	}
-	set, err := synthesise(context.Background(), file)
+	set, err := synthesise(context.Background(), file, corpusPackageDir)
 	if err != nil {
 		return fmt.Errorf("synth: %w", err)
 	}

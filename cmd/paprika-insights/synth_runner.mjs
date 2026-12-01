@@ -1,5 +1,7 @@
 // synth_runner.mjs runs one Paprika Insights TypeScript source and writes what it exports as JSON.
-// It is embedded in paprika-insights and started as: node synth_runner.mjs SOURCE RESULT.
+// It is embedded in paprika-insights and started as: node synth_runner.mjs SOURCE RESULT [PACKAGE_ENTRY].
+// PACKAGE_ENTRY, when given, is the entry file that the bare specifier "@paprika/insights" resolves to;
+// without it the specifier resolves as Node resolves it, from an installed copy of the package.
 //
 // The result is a file, not standard output, so anything the source prints stays on the
 // standard output and standard error that the command passes through. The result is one of:
@@ -7,11 +9,30 @@
 //   {"error": message, "kind": "export"}          the default export is not a document
 //   {"error": message, "kind": "throw", "at": line} the source threw; at names its stack line
 import { writeFileSync } from "node:fs"
+import { registerHooks } from "node:module"
 import { pathToFileURL } from "node:url"
 
-const [, , sourcePath, resultPath] = process.argv
+const [, , sourcePath, resultPath, packageEntry] = process.argv
 const sourceURL = pathToFileURL(sourcePath).href
 const advice = "export a Dashboard, a document, a saved query or a bundle"
+const packageName = "@paprika/insights"
+
+// The package's bare name is resolved here, for the source and for everything it imports. Every other
+// specifier goes to Node. registerHooks is available from Node 22.15, and synth requires 22.18.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier !== packageName) return nextResolve(specifier, context)
+    if (packageEntry) return { url: pathToFileURL(packageEntry).href, shortCircuit: true }
+    try {
+      return nextResolve(specifier, context)
+    } catch {
+      throw new Error(
+        `the package ${packageName} could not be found: install it with npm install /path/to/paprika/sdk/typescript, ` +
+          "or name its directory with --package DIR or PAPRIKA_INSIGHTS_PACKAGE",
+      )
+    }
+  },
+})
 
 // exportError is a default export that is not a document. It is reported as such, not as a throw.
 class ExportError extends Error {}

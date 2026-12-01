@@ -255,3 +255,54 @@ func TestCombineSynthItemsWrapsASavedQuery(t *testing.T) {
 		t.Fatal("no documents is an error")
 	}
 }
+
+func TestSynthFindsThePackageThroughThePackageFlag(t *testing.T) {
+	requireSynthNode(t)
+	t.Setenv(synthPackageEnv, "")
+	code, stdout, stderr := synthRun(t, "--package", "../../sdk/typescript", "testdata/synth/bare-import.ts")
+	if code != exitClean {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	if !strings.Contains(stdout, `"id": "synth-bare"`) && !strings.Contains(stdout, `"id":"synth-bare"`) {
+		t.Fatalf("stdout = %s", stdout)
+	}
+}
+
+func TestSynthReadsThePackageFromTheEnvironment(t *testing.T) {
+	requireSynthNode(t)
+	t.Setenv(synthPackageEnv, "../../sdk/typescript")
+	code, stdout, stderr := synthRun(t, "testdata/synth/bare-import.ts")
+	if code != exitClean {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	if !strings.Contains(stdout, "synth-bare") {
+		t.Fatalf("stdout = %s", stdout)
+	}
+}
+
+func TestSynthNamesBothWaysToFindAMissingPackage(t *testing.T) {
+	requireSynthNode(t)
+	t.Setenv(synthPackageEnv, "")
+	code, stdout, stderr := synthRun(t, "testdata/synth/bare-import.ts")
+	if code != exitUsage || stdout != "" {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	for _, want := range []string{"@paprika/insights", "could not be found", "npm install", "--package DIR", "PAPRIKA_INSIGHTS_PACKAGE"} {
+		if !strings.Contains(stderr, want) {
+			t.Fatalf("stderr lacks %q: %q", want, stderr)
+		}
+	}
+}
+
+func TestSynthRefusesABadPackage(t *testing.T) {
+	t.Setenv(synthPackageEnv, "")
+	for _, dir := range []string{"testdata/synth", "testdata/synth/dashboard.ts"} {
+		code, stdout, stderr := synthRun(t, "--package", dir, "testdata/synth/bare-import.ts")
+		if code != exitUsage || stdout != "" {
+			t.Fatalf("%s: exit %d, stdout %q, stderr %q", dir, code, stdout, stderr)
+		}
+		if !strings.Contains(stderr, dir) {
+			t.Fatalf("%s: stderr does not name the path: %q", dir, stderr)
+		}
+	}
+}

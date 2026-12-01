@@ -35,6 +35,10 @@ const (
 	synthNodeEnv = "PAPRIKA_NODE"
 	// synthVersionTimeout bounds the one call that reads a Node binary's version.
 	synthVersionTimeout = 10 * time.Second
+	// synthPackageName is the package a TypeScript source imports its builders from.
+	synthPackageName = "@paprika/insights"
+	// synthPackageEnv names the directory holding the package, when the flag is not given.
+	synthPackageEnv = "PAPRIKA_INSIGHTS_PACKAGE"
 )
 
 // synthTimeout is the time a source may take. It is a variable so a test can shorten it.
@@ -51,13 +55,14 @@ func runSynth(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	to := flags.String("to", "json", "output form: json, yaml or typescript")
 	out := flags.String("out", "", "write the output to this file instead of standard output")
+	pkg := flags.String("package", os.Getenv(synthPackageEnv), "directory holding the "+synthPackageName+" package, for a checkout that has not installed it")
 	paths, err := parseFlagsAnywhere(flags, args)
 	if err != nil {
 		return exitUsage
 	}
 	errOut := &lineWriter{w: stderr}
 	if len(paths) != 1 {
-		errOut.linef("usage: paprika-insights synth [--to json|yaml|typescript] [--out FILE] FILE.ts")
+		errOut.linef("usage: paprika-insights synth [--to json|yaml|typescript] [--out FILE] [--package DIR] FILE.ts")
 		return exitUsage
 	}
 	target, err := ascode.ParseFormat(*to)
@@ -66,7 +71,7 @@ func runSynth(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	path := paths[0]
-	set, err := synthesise(context.Background(), path)
+	set, err := synthesise(context.Background(), path, *pkg)
 	if err != nil {
 		errOut.linef("paprika-insights synth: %v", err)
 		return exitUsage
@@ -84,16 +89,23 @@ func runSynth(args []string, stdout, stderr io.Writer) int {
 	return emitConvert(set, target, convertDestination{input: path, out: *out}, stdout, errOut)
 }
 
-// synthesise runs one TypeScript source with Node and reads the documents it exports. The source's
-// standard output and standard error go to synthStderr. A source that does not finish within synthTimeout
-// is stopped.
-func synthesise(ctx context.Context, path string) (ascode.Set, error) {
+// synthesise runs one TypeScript source with Node and reads the documents it exports. A non-empty pkg names
+// the directory holding @paprika/insights; without it the package is found as an installed copy is. The
+// source's standard output and standard error go to synthStderr. A source that does not finish within
+// synthTimeout is stopped.
+func synthesise(ctx context.Context, path, pkg string) (ascode.Set, error) {
 	source, err := filepath.Abs(path)
 	if err != nil {
 		return ascode.Set{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if _, err = os.Stat(source); err != nil {
 		return ascode.Set{}, fmt.Errorf("read %s: %w", path, err)
+	}
+	entry := ""
+	if pkg != "" {
+		if entry, err = synthPackageEntry(pkg); err != nil {
+			return ascode.Set{}, err
+		}
 	}
 	node, err := synthNode(ctx)
 	if err != nil {
@@ -109,10 +121,72 @@ func synthesise(ctx context.Context, path string) (ascode.Set, error) {
 		return ascode.Set{}, fmt.Errorf("synth: %w", err)
 	}
 	result := filepath.Join(dir, "result.json")
-	if err = runSynthNode(ctx, node, runner, source, result); err != nil {
+	if err = runSynthNode(ctx, node, runner, source, result, entry); err != nil {
 		return ascode.Set{}, err
 	}
 	return readSynthResult(source, result)
+}
+
+// synthPackageEntry finds the entry file of @paprika/insights in dir, a checkout's sdk/typescript for
+// example. It refuses a directory that does not hold that package, and names the path it was given.
+func synthPackageEntry(dir string) (string, error) {
+	root, err := filepath.Abs(dir)
+	if err != nil {
+		return "", fmt.Errorf("--package %s: %w", dir, err)
+	}
+	notPackage := fmt.Errorf("--package %s is not a directory holding %s", dir, synthPackageName)
+	if info, statErr := os.Stat(root); statErr != nil || !info.IsDir() { //nolint:gosec // The operator names the package directory.
+		return "", notPackage
+	}
+	manifest, err := readSynthManifest(root)
+	if err != nil {
+		return "", fmt.Errorf("--package %s holds no readable package.json: %w", dir, err)
+	}
+	if manifest.Name != synthPackageName {
+		return "", notPackage
+	}
+	entry := manifestEntry(manifest)
+	file := filepath.Join(root, entry)
+	if info, statErr := os.Stat(file); statErr != nil || info.IsDir() { //nolint:gosec // The file is inside the package the operator named.
+		return "", fmt.Errorf("--package %s: the package names no entry file %s", dir, entry)
+	}
+	return file, nil
+}
+
+// synthManifest is the part of a package.json that names the package and its entry file.
+type synthManifest struct {
+	Name    string          `json:"name"`
+	Main    string          `json:"main"`
+	Exports json.RawMessage `json:"exports"`
+}
+
+// readSynthManifest reads the package.json in dir.
+func readSynthManifest(dir string) (synthManifest, error) {
+	var manifest synthManifest
+	data, err := os.ReadFile(filepath.Join(dir, "package.json")) //nolint:gosec // The operator names the package directory.
+	if err != nil {
+		return manifest, fmt.Errorf("read: %w", err)
+	}
+	if err = json.Unmarshal(data, &manifest); err != nil {
+		return manifest, fmt.Errorf("parse: %w", err)
+	}
+	return manifest, nil
+}
+
+// manifestEntry is the file the package's "." export names: a string exports field, else the "." key of an
+// exports map, else main, else index.js.
+func manifestEntry(manifest synthManifest) string {
+	var single string
+	var conditional map[string]string
+	switch {
+	case json.Unmarshal(manifest.Exports, &single) == nil && single != "":
+		return single
+	case json.Unmarshal(manifest.Exports, &conditional) == nil && conditional["."] != "":
+		return conditional["."]
+	case manifest.Main != "":
+		return manifest.Main
+	}
+	return "index.js"
 }
 
 // removeSynthDir deletes the run's scratch directory, and reports a failure without stopping the command.
@@ -122,11 +196,12 @@ func removeSynthDir(dir string) {
 	}
 }
 
-// runSynthNode starts the runner on the source. Its result is written to the result path.
-func runSynthNode(ctx context.Context, node, runner, source, result string) error {
+// runSynthNode starts the runner on the source. Its result is written to the result path. A non-empty entry
+// is the package's entry file, which the runner resolves the package name to.
+func runSynthNode(ctx context.Context, node, runner, source, result, entry string) error {
 	ctx, cancel := context.WithTimeout(ctx, synthTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, node, runner, source, result) //nolint:gosec // The operator names the source; node is the operator's own binary.
+	cmd := exec.CommandContext(ctx, node, runner, source, result, entry) //nolint:gosec // The operator names the source; node is the operator's own binary.
 	cmd.Stdout = synthStderr
 	cmd.Stderr = synthStderr
 	err := cmd.Run()
