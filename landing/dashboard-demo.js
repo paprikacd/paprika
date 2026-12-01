@@ -2,7 +2,7 @@
   'use strict';
 
   const iframe = document.querySelector('#dashboard-demo-frame');
-  const links = Array.from(document.querySelectorAll('[data-demo-dashboard]'));
+  const links = Array.from(document.querySelectorAll('[data-demo-dashboard], [data-demo-view]'));
   const openLinks = document.querySelectorAll('[data-demo-open], [data-demo-open-mobile]');
   const caption = document.querySelector('[data-demo-caption]');
   const fallback = document.querySelector('[data-demo-fallback]');
@@ -29,16 +29,21 @@
   // The landing owns navigation; the demo console owns rendering and its sample data.
   // Every link is also a plain deep link, so it works with JavaScript off or in a new tab.
   function activate(link) {
+    // A link opens one dashboard, or the chart browser: every chart type, in place of the workspace.
     const id = link.dataset.demoDashboard;
-    if (!id || !/^[a-z][a-z0-9-]*$/.test(id)) return;
+    const view = link.dataset.demoView;
+    if (view ? view !== 'charts' : !id || !/^[a-z][a-z0-9-]*$/.test(id)) return;
     const url = new URL('./demo/dashboard/insights/', document.baseURI);
-    url.searchParams.set('example', '1');
-    url.searchParams.set('dashboard', id);
+    if (view) url.searchParams.set('view', view);
+    else {
+      url.searchParams.set('example', '1');
+      url.searchParams.set('dashboard', id);
+    }
     load(url.href);
     const name = (link.querySelector('span') || link).textContent.trim();
     iframe.title = 'Paprika Insights demo console: ' + name + ' (sample data)';
     for (const item of links) {
-      if (item.dataset.demoDashboard === id) item.setAttribute('aria-current', 'true');
+      if (view ? item.dataset.demoView === view : item.dataset.demoDashboard === id) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
     }
     for (const item of openLinks) item.setAttribute('href', url.href);

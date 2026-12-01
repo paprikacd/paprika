@@ -64,11 +64,11 @@ writeFileSync(join(demo, 'index.html'), `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Paprika Insights demo</title>
-<meta http-equiv="refresh" content="0; url=./dashboard/insights/?example=1">
-<link rel="canonical" href="./dashboard/insights/?example=1">
+<meta http-equiv="refresh" content="0; url=./dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">
+<link rel="canonical" href="./dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">
 </head>
 <body>
-<p><a href="./dashboard/insights/?example=1">Open the Paprika Insights demo</a>. It runs in your browser on sample data.</p>
+<p><a href="./dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Open the Paprika Insights demo</a>. It runs in your browser on sample data.</p>
 </body>
 </html>
 `);

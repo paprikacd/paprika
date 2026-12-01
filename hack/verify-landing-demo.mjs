@@ -79,6 +79,11 @@ for (const link of links) {
 const listed = new Set(links.map(link => link.id));
 for (const id of library) assert.ok(listed.has(id), `Landing page does not list the example dashboard ${id}`);
 assert.equal(decode(frame[1]), links[0].href, 'The demo frame must open the first listed dashboard');
+// The chapter also opens the chart browser, and states how many chart types it shows.
+assert.match(landing, /<a href="\.\/demo\/dashboard\/insights\/\?view=charts" data-demo-view="charts" data-demo-description="[^"]{20,}"/, 'Landing page needs a tab that opens the chart browser');
+const chartTypes = (readFileSync(join(project, 'ui/src/features/insights/chart-browser/chart-types.ts'), 'utf8').match(/^    group: "/gm) ?? []).length;
+const statedCharts = landing.match(/<strong data-demo-charts>(\d+)<\/strong>/);
+assert.ok(chartTypes > 0 && statedCharts && Number(statedCharts[1]) === chartTypes, `Landing page states ${statedCharts?.[1]} chart types; the chart browser has ${chartTypes}`);
 const stated = landing.match(/<strong data-demo-count>(\d+)<\/strong>/);
 assert.ok(stated && Number(stated[1]) === library.size, `Landing page states ${stated?.[1]} example dashboards; the demo has ${library.size}`);
 for (const asset of ['dashboard-demo.js', 'dashboard-demo.css']) assert.ok(existsSync(join(built, asset)), `Landing asset is missing: ${asset}`);
