@@ -25,6 +25,7 @@ import (
 
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
 	"github.com/benebsworth/paprika/internal/capacityhint"
+	"github.com/benebsworth/paprika/internal/insights/ascode"
 	"github.com/benebsworth/paprika/internal/insights/checkwire"
 	"github.com/benebsworth/paprika/internal/insights/variablevalue"
 	"github.com/benebsworth/paprika/internal/metrics"
@@ -252,6 +253,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/application-dashboards", s.listApplicationDashboards)
 	api.HandleFunc("GET /api/dashboards/{id}", s.getDashboard)
 	api.HandleFunc("POST /api/dashboards/validate", s.checkDashboard)
+	api.HandleFunc("POST /api/dashboards/convert", s.convertDashboard)
 	api.HandleFunc("PUT /api/dashboards/{id}", s.putDashboard)
 	api.HandleFunc("DELETE /api/dashboards/{id}", s.deleteDashboard)
 	api.HandleFunc("DELETE /api/dashboards/{id}/ownership", s.releaseDashboardOwnership)
@@ -864,6 +866,93 @@ func (s *Server) decodeCheck(w http.ResponseWriter, r *http.Request) (*checkRequ
 		return nil, nil, false
 	}
 	return &request, s.checkReport(r, request.Document), true
+}
+
+// convertRequest asks for one source, read in one data form, written in another.
+type convertRequest struct {
+	Source string `json:"source"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+}
+
+// convertResponse is the source in the requested form, with what it held. A source
+// of one dashboard and nothing else is written as that dashboard; anything else is
+// written as the bundle envelope.
+type convertResponse struct {
+	Output       string `json:"output"`
+	Dashboards   int    `json:"dashboards"`
+	SavedQueries int    `json:"savedQueries"`
+}
+
+// convertDashboard converts a source between JSON and YAML. It reads the body the
+// dry run reads, runs no query and stores nothing.
+func (s *Server) convertDashboard(w http.ResponseWriter, r *http.Request) {
+	body := s.budgetBody(r)
+	defer body.release()
+	raw, err := readBody(w, r, maxCheckRequestBytes)
+	body.release()
+	if err != nil {
+		s.writeBodyError(w, body, uploadRouteDryRun, "invalid dashboard convert request")
+		return
+	}
+	releaseCheck, ok := s.admitCheck(w, nil)
+	if !ok {
+		return
+	}
+	defer releaseCheck()
+	var request convertRequest
+	if err = decodeJSON(bytes.NewReader(raw), &request); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid dashboard convert request")
+		return
+	}
+	from, fromErr := convertForm("from", request.From)
+	if fromErr != nil {
+		writeError(w, http.StatusBadRequest, fromErr.Error())
+		return
+	}
+	to, toErr := convertForm("to", request.To)
+	if toErr != nil {
+		writeError(w, http.StatusBadRequest, toErr.Error())
+		return
+	}
+	set, err := ascode.ParseSource("source", []byte(request.Source), from)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	output, err := convertOutput(set, to)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "dashboard conversion failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, convertResponse{Output: string(output), Dashboards: len(set.Dashboards), SavedQueries: len(set.SavedQueries)})
+}
+
+// convertForm reads a data form name from a convert request. Only json and yaml are accepted.
+func convertForm(field, name string) (ascode.Format, error) {
+	switch name {
+	case "json":
+		return ascode.FormatJSON, nil
+	case "yaml":
+		return ascode.FormatYAML, nil
+	}
+	return "", fmt.Errorf("unknown %s format %q: use json or yaml", field, name)
+}
+
+// convertOutput writes one dashboard as itself and anything else as the bundle envelope.
+func convertOutput(set ascode.Set, to ascode.Format) ([]byte, error) {
+	if len(set.Dashboards) == 1 && len(set.SavedQueries) == 0 {
+		out, err := ascode.Print(set.Dashboards[0].Document, to)
+		if err != nil {
+			return nil, fmt.Errorf("print dashboard: %w", err)
+		}
+		return out, nil
+	}
+	out, err := ascode.Print(set.Envelope(), to)
+	if err != nil {
+		return nil, fmt.Errorf("print bundle: %w", err)
+	}
+	return out, nil
 }
 
 // validationErrorBody is the 400 response to a rejected save. Error keeps the
