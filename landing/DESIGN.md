@@ -89,7 +89,7 @@ The chapter reuses the chart showcase's stage: a row of representative dashboard
 - **Say what each example is.** Sample data is labelled; a caption names the widgets or the source that was reproduced, not an outcome the sample data cannot support.
 - **The chart browser is one more tab.** The **Chart types** tab opens the console's chart browser (`?view=charts`) in the same frame. The verifier checks that the chapter's stated number of chart types is the number the browser lists.
 
-The chapter leads with the Storefront dashboards, because their sample data is the most telling: it follows the day and the week, and one incident shows on every chart of its service (owner request, 2026-12-01: the earlier demo dashboards were "really boring").
+The chapter leads with the Storefront dashboards and the three domain studies, because their sample data is the most telling: it follows the day and the week, and a rush, a release or an incident shows on every chart it touches (owner request, 2026-12-01: the earlier demo dashboards were "really boring", and so was a first pass that only gave them smoother lines). Their layouts follow the widget lab's reference studies.
 
 ## Documentation and engineering articles
 

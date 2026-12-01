@@ -698,7 +698,7 @@ async function run() {
   // The demo console behind the landing's dashboards chapter: the chapter switches its frame, and the console opens
   // every listed dashboard on its sample data without a failed request.
   const demoDashboards = [...new Set([...(await readFile(resolve(root, 'index.html'), 'utf8')).matchAll(/data-demo-dashboard="([^"]+)"/g)].map((match) => match[1]))];
-  assert(demoDashboards.length >= 23, 'Landing must list every demo dashboard');
+  assert(demoDashboards.length >= 26, 'Landing must list every demo dashboard');
   const statedChartTypes = Number((await readFile(resolve(root, 'index.html'), 'utf8')).match(/<strong data-demo-charts>(\d+)<\/strong>/)?.[1]);
   assert(statedChartTypes > 0, 'Landing must state how many chart types the demo shows');
   const chapter = await newPage({ viewport: { width: 1440, height: 1000 } });
@@ -746,15 +746,21 @@ async function run() {
     await examples.getByText('Identical saved version').first().waitFor();
     assert.doesNotMatch(await examples.innerText(), /Could not check/, 'The demo import review must not wait on a server');
     assertions += 1;
-    // The chart browser: every chart type as a card with a live preview, and a page for each.
+    // The chart browser: a selector with every chart type, and the chosen one drawn below it with live examples.
     await demo.page.goto(url('demo/dashboard/insights/?view=charts'), { waitUntil: 'load' });
     await demo.page.locator('[data-chart-browser]').waitFor({ state: 'visible', timeout: 20000 });
-    await demo.page.locator('[data-chart-type] [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
-    assert.equal(await demo.page.locator('[data-chart-type]').count(), statedChartTypes, 'The chart browser shows the number of chart types the landing page states');
-    await demo.page.locator('[data-chart-type="distribution-heatmap"] button').first().click();
-    await demo.page.getByRole('heading', { level: 1, name: 'Distribution heatmap' }).waitFor();
+    await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
+    assert.equal(await demo.page.getByRole('tablist', { name: 'Chart types' }).getByRole('tab').count(), statedChartTypes, 'The chart browser shows the number of chart types the landing page states');
+    await demo.page.getByRole('tab', { name: /^Distribution heatmap/ }).click();
+    await demo.page.getByRole('tabpanel', { name: 'Distribution heatmap' }).waitFor();
     assert.equal(new URL(demo.page.url()).searchParams.get('chart'), 'distribution-heatmap', 'A chart type has its own address');
     await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
+    // An example keeps to the space kept for it: it never runs into its caption or the text that follows.
+    const spill = await demo.page.locator('figure').evaluateAll(figures => Math.max(...figures.map(figure => {
+      const tile = figure.querySelector('[data-widget-id]'), caption = figure.querySelector('figcaption');
+      return tile && caption ? tile.getBoundingClientRect().bottom - caption.getBoundingClientRect().top : 0;
+    })));
+    assert(spill <= 1, `A chart example runs ${spill}px into its caption`);
     assert.match(await demo.page.getByRole('link', { name: 'Dashboards' }).getAttribute('href'), /\?example=1$/, 'The chart browser returns to the sample workspace');
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-chart-browser.png'), fullPage: false, animations: 'disabled' });
     assertions += 1;
