@@ -243,10 +243,11 @@ One pull request each, stacked.
 
 ## Open with the owner
 
-Nothing here blocks slice 1.
+1. **The provider's name on a registry**, when it is published.
 
-1. **The credential a pipeline or Terraform uses (slices 2 and 4).** The `paprika` CLI holds an interactive sign-in token that expires, and the repository has no long-lived Paprika API token. The GitHub Actions exchange mints Kubernetes service-account tokens, not Paprika ones. Running apply from a pipeline, or the provider unattended, needs a token that does not exist yet. Building one (for example extending the exchange to mint a token with Insights write) is a piece of work of its own. Until the owner decides, slices 2 and 4 accept the sign-in token, which is enough for a person and for an agent at a terminal.
-2. **The provider's name on a registry**, when it is published.
+## Decided by the owner after the first draft
+
+- **Credentials (2026-12-01).** Plan and apply run from a person's or an agent's own machine with the sign-in the `paprika` CLI already holds: "we shouldn't need credentials if we do it locally". No long-lived token for pipelines is built. The Terraform provider takes the same sign-in token from its configuration or `PAPRIKA_TOKEN`.
 
 ## Settled after the builder's read (2026-12-01)
 

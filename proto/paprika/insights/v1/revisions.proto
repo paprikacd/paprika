@@ -21,6 +21,10 @@ enum RevisionSource {
   // whose history was repaired after a crash. Its author and message are
   // unknown.
   REVISION_SOURCE_BASELINE = 4;
+  // A save from the paprika CLI that applied the dashboard from code.
+  REVISION_SOURCE_CLI = 5;
+  // A save from Terraform that applied the dashboard from code.
+  REVISION_SOURCE_TERRAFORM = 6;
 }
 
 // RevisionAuthor identifies the principal who saved a revision. Email is never

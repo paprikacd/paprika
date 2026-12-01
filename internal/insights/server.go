@@ -25,6 +25,7 @@ import (
 
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
 	"github.com/benebsworth/paprika/internal/capacityhint"
+	"github.com/benebsworth/paprika/internal/insights/ascode"
 	"github.com/benebsworth/paprika/internal/insights/checkwire"
 	"github.com/benebsworth/paprika/internal/insights/variablevalue"
 	"github.com/benebsworth/paprika/internal/metrics"
@@ -51,7 +52,9 @@ type Server struct {
 	store        *Store
 	providers    *providerRegistry
 	savedQueries *savedQueryStore
-	observe      *observeGateway
+	// ownership holds the record of each dashboard and saved query applied from code. It is written under mutations.
+	ownership *ownershipStore
+	observe   *observeGateway
 	// Serialize persistent mutations across stores so reference checks and the
 	// corresponding deletion/type change observe a consistent snapshot.
 	mutations        sync.Mutex
@@ -153,7 +156,11 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
+	ownership, err := newOwnershipStore(store.dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
 	s.bootTag = rand.Text()
 	if err := s.createInstruments(); err != nil {
 		return nil, err
@@ -239,14 +246,17 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/saved-queries/{id}", s.getSavedQuery)
 	api.HandleFunc("PUT /api/saved-queries/{id}", s.putSavedQuery)
 	api.HandleFunc("DELETE /api/saved-queries/{id}", s.deleteSavedQuery)
+	api.HandleFunc("DELETE /api/saved-queries/{id}/ownership", s.releaseSavedQueryOwnership)
 	api.HandleFunc("GET /api/starters", s.listStarters)
 	api.HandleFunc("GET /api/starters/{id}", s.getStarter)
 	api.HandleFunc("GET /api/dashboards", s.listDashboards)
 	api.HandleFunc("GET /api/application-dashboards", s.listApplicationDashboards)
 	api.HandleFunc("GET /api/dashboards/{id}", s.getDashboard)
 	api.HandleFunc("POST /api/dashboards/validate", s.checkDashboard)
+	api.HandleFunc("POST /api/dashboards/convert", s.convertDashboard)
 	api.HandleFunc("PUT /api/dashboards/{id}", s.putDashboard)
 	api.HandleFunc("DELETE /api/dashboards/{id}", s.deleteDashboard)
+	api.HandleFunc("DELETE /api/dashboards/{id}/ownership", s.releaseDashboardOwnership)
 	api.HandleFunc("POST /api/dashboards/{id}/variable-options", s.dashboardVariableOptions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
@@ -602,12 +612,14 @@ func (s *Server) executeProviderQuery(ctx context.Context, p *providerClient, q 
 }
 
 func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
-	doc, tag, err := s.store.Get(r.PathValue("id"))
+	id := r.PathValue("id")
+	doc, tag, err := s.store.Get(id)
 	if err != nil {
 		storeError(w, err)
 		return
 	}
 	setDocumentETag(w, tag)
+	s.setManagedHeadersFor(w, ownershipDashboards, id)
 	if matchesReadETag(r.Header.Get("If-None-Match"), tag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
@@ -617,6 +629,11 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) putDashboard(w http.ResponseWriter, r *http.Request) {
 	meta, err := s.revisionMetaFromHeaders(r.Header)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	managed, err := managedRequestFromHeaders(r.Header)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -643,7 +660,7 @@ func (s *Server) putDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		releaseCheck = releaseSlot
 	}
-	req := saveRequest{ifMatch: r.Header.Get("If-Match"), ifNoneMatch: r.Header.Get("If-None-Match"), meta: meta}
+	req := saveRequest{ifMatch: r.Header.Get("If-Match"), ifNoneMatch: r.Header.Get("If-None-Match"), meta: meta, managed: managed}
 	s.saveDashboard(r, doc, checks, &req, func() {
 		body.release()
 		releaseCheck()
@@ -682,7 +699,12 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 		writeSchemaFindings(out, findings)
 		return out
 	}
+	record, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, current != nil, req.managed)
+	if !ok {
+		return out
+	}
 	meta := req.meta
+	meta.Source = revisionSourceFor(req.managed, meta.Source)
 	meta.SavedQueries = s.savedQueryPins(doc)
 	if req.restored != nil {
 		meta.RestoredFrom = req.restored.GetNumber()
@@ -693,6 +715,9 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 		storeError(out, err)
 		return out
 	}
+	if !s.commitOwnership(out, ownershipDashboards, id, record) {
+		return out
+	}
 	// A restore of the current document adds no revision, so it names no restored-from revision either.
 	restoredFrom := meta.RestoredFrom
 	if current != nil && etag(current) == tag {
@@ -700,6 +725,9 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 	}
 	setDocumentETag(out, tag)
 	setRevisionHeaders(out, head, restoredFrom)
+	if record != nil {
+		setManagedHeaders(out, *record)
+	}
 	if checks {
 		writeSavedDocument(out, 200, doc, findings)
 		return out
@@ -840,6 +868,93 @@ func (s *Server) decodeCheck(w http.ResponseWriter, r *http.Request) (*checkRequ
 	return &request, s.checkReport(r, request.Document), true
 }
 
+// convertRequest asks for one source, read in one data form, written in another.
+type convertRequest struct {
+	Source string `json:"source"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+}
+
+// convertResponse is the source in the requested form, with what it held. A source
+// of one dashboard and nothing else is written as that dashboard; anything else is
+// written as the bundle envelope.
+type convertResponse struct {
+	Output       string `json:"output"`
+	Dashboards   int    `json:"dashboards"`
+	SavedQueries int    `json:"savedQueries"`
+}
+
+// convertDashboard converts a source between JSON and YAML. It reads the body the
+// dry run reads, runs no query and stores nothing.
+func (s *Server) convertDashboard(w http.ResponseWriter, r *http.Request) {
+	body := s.budgetBody(r)
+	defer body.release()
+	raw, err := readBody(w, r, maxCheckRequestBytes)
+	body.release()
+	if err != nil {
+		s.writeBodyError(w, body, uploadRouteDryRun, "invalid dashboard convert request")
+		return
+	}
+	releaseCheck, ok := s.admitCheck(w, nil)
+	if !ok {
+		return
+	}
+	defer releaseCheck()
+	var request convertRequest
+	if err = decodeJSON(bytes.NewReader(raw), &request); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid dashboard convert request")
+		return
+	}
+	from, fromErr := convertForm("from", request.From)
+	if fromErr != nil {
+		writeError(w, http.StatusBadRequest, fromErr.Error())
+		return
+	}
+	to, toErr := convertForm("to", request.To)
+	if toErr != nil {
+		writeError(w, http.StatusBadRequest, toErr.Error())
+		return
+	}
+	set, err := ascode.ParseSource("source", []byte(request.Source), from)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	output, err := convertOutput(set, to)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "dashboard conversion failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, convertResponse{Output: string(output), Dashboards: len(set.Dashboards), SavedQueries: len(set.SavedQueries)})
+}
+
+// convertForm reads a data form name from a convert request. Only json and yaml are accepted.
+func convertForm(field, name string) (ascode.Format, error) {
+	switch name {
+	case "json":
+		return ascode.FormatJSON, nil
+	case "yaml":
+		return ascode.FormatYAML, nil
+	}
+	return "", fmt.Errorf("unknown %s format %q: use json or yaml", field, name)
+}
+
+// convertOutput writes one dashboard as itself and anything else as the bundle envelope.
+func convertOutput(set ascode.Set, to ascode.Format) ([]byte, error) {
+	if len(set.Dashboards) == 1 && len(set.SavedQueries) == 0 {
+		out, err := ascode.Print(set.Dashboards[0].Document, to)
+		if err != nil {
+			return nil, fmt.Errorf("print dashboard: %w", err)
+		}
+		return out, nil
+	}
+	out, err := ascode.Print(set.Envelope(), to)
+	if err != nil {
+		return nil, fmt.Errorf("print bundle: %w", err)
+	}
+	return out, nil
+}
+
 // validationErrorBody is the 400 response to a rejected save. Error keeps the
 // single message clients have always read: the first finding in validation
 // order. The rest is the CheckReport list shape the dry run uses, whose issues
@@ -883,19 +998,29 @@ func writeCheckReport(w http.ResponseWriter, status int, report *insightsv1.Chec
 }
 
 func (s *Server) deleteDashboard(w http.ResponseWriter, r *http.Request) {
-	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match")).replay(w)
+	managed, err := managedRequestFromHeaders(r.Header)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed).replay(w)
 }
 
 // deleteDashboardLocked deletes under the mutation lock and returns the response
-// unwritten, so the write happens after the lock is released.
-func (s *Server) deleteDashboardLocked(id, ifMatch string) *bufferedResponse {
+// unwritten, so the write happens after the lock is released. The ownership guard
+// runs first, and a delete that succeeds clears the record.
+func (s *Server) deleteDashboardLocked(id, ifMatch string, managed managedRequest) *bufferedResponse {
 	out := &bufferedResponse{}
 	s.mutations.Lock()
 	defer s.mutations.Unlock()
+	if _, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, s.storedDashboard(id) != nil, managed); !ok {
+		return out
+	}
 	if err := s.store.Delete(id, ifMatch); err != nil {
 		storeError(out, err)
 		return out
 	}
+	s.forgetOwnership(ownershipDashboards, id)
 	out.WriteHeader(http.StatusNoContent)
 	return out
 }

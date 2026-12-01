@@ -32,11 +32,13 @@ func (s *Server) listSavedQueries(w http.ResponseWriter, r *http.Request) {
 	terms := strings.Fields(strings.ToLower(q))
 	summary := r.URL.Query().Get("summary") == "true"
 	variant := savedQueryListVariant(providerID, terms, summary)
-	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again.
-	if tag := collectionTag(s.bootTag, s.savedQueries.Generation(), variant); matchesReadETag(r.Header.Get("If-None-Match"), tag) {
+	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again. The
+	// ownership generation is added, so a record that is set or released moves the tag too.
+	if tag := collectionTag(s.bootTag, s.savedQueries.Generation()+s.ownership.generation(), variant); matchesReadETag(r.Header.Get("If-None-Match"), tag) {
 		writeNotModified(w, tag)
 		return
 	}
+	ownershipGeneration := s.ownership.generation()
 	documents, generation := s.savedQueries.listVersioned(providerID)
 	if len(terms) > 0 {
 		matched := documents[:0]
@@ -50,7 +52,8 @@ func (s *Server) listSavedQueries(w http.ResponseWriter, r *http.Request) {
 	if summary {
 		documents = summarizeSavedQueries(documents)
 	}
-	writeTaggedCollection(w, collectionTag(s.bootTag, generation, variant), map[string]any{"queries": documents})
+	body := collectionBody("queries", documents, s.ownership.all(ownershipSavedQueries))
+	writeTaggedCollection(w, collectionTag(s.bootTag, generation+ownershipGeneration, variant), body)
 }
 
 // savedQueryListVariant names one listing of the saved-query collection: the provider filter, the shape and
@@ -139,12 +142,14 @@ func summarizeSavedQueries(documents []json.RawMessage) []json.RawMessage {
 }
 
 func (s *Server) getSavedQuery(w http.ResponseWriter, r *http.Request) {
-	document, tag, err := s.savedQueries.get(r.PathValue("id"))
+	id := r.PathValue("id")
+	document, tag, err := s.savedQueries.get(id)
 	if err != nil {
 		savedQueryStoreError(w, err)
 		return
 	}
 	setDocumentETag(w, tag)
+	s.setManagedHeadersFor(w, ownershipSavedQueries, id)
 	if matchesReadETag(r.Header.Get("If-None-Match"), tag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
@@ -153,8 +158,13 @@ func (s *Server) getSavedQuery(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) putSavedQuery(w http.ResponseWriter, r *http.Request) {
+	managed, err := managedRequestFromHeaders(r.Header)
+	if err != nil {
+		writeError(w, 400, err.Error())
+		return
+	}
 	var document json.RawMessage
-	if err := decodeBody(w, r, &document, maxSavedQueryBytes); err != nil {
+	if err = decodeBody(w, r, &document, maxSavedQueryBytes); err != nil {
 		writeError(w, 400, "invalid saved query document")
 		return
 	}
@@ -163,12 +173,12 @@ func (s *Server) putSavedQuery(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, err.Error())
 		return
 	}
-	s.writeSavedQuery(r, &query, document, s.isSharedProviderID(query.ProviderID)).replay(w)
+	s.writeSavedQuery(r, &query, document, s.isSharedProviderID(query.ProviderID), managed).replay(w)
 }
 
 // writeSavedQuery validates and stores a saved query and returns its response
 // unwritten. Its locks are released when it returns, before the caller writes.
-func (s *Server) writeSavedQuery(r *http.Request, query *SavedQuery, document json.RawMessage, shared bool) *bufferedResponse {
+func (s *Server) writeSavedQuery(r *http.Request, query *SavedQuery, document json.RawMessage, shared bool, managed managedRequest) *bufferedResponse {
 	out := &bufferedResponse{}
 	// Local provider validation must remain atomic with deletion/type changes.
 	// Shared providers live in the gateway, so authorize them before taking
@@ -195,8 +205,8 @@ func (s *Server) writeSavedQuery(r *http.Request, query *SavedQuery, document js
 		s.mutations.Lock()
 		defer s.mutations.Unlock()
 	}
-	if updateErr := s.validateSavedQueryUpdate(query, r.Header.Get("If-Match"), r.Header.Get("If-None-Match")); updateErr != nil {
-		savedQueryStoreError(out, updateErr)
+	record, ok := s.guardSavedQueryWrite(out, query, managed, r)
+	if !ok {
 		return out
 	}
 	tag, err := s.savedQueries.put(query.ID, document, r.Header.Get("If-Match"), r.Header.Get("If-None-Match"))
@@ -204,28 +214,59 @@ func (s *Server) writeSavedQuery(r *http.Request, query *SavedQuery, document js
 		savedQueryStoreError(out, err)
 		return out
 	}
+	if !s.commitOwnership(out, ownershipSavedQueries, query.ID, record) {
+		return out
+	}
 	setDocumentETag(out, tag)
+	if record != nil {
+		setManagedHeaders(out, *record)
+	}
 	writeJSON(out, 200, document)
 	return out
 }
 
+// guardSavedQueryWrite runs the ownership decision and the update checks of a save, under the mutation lock. A refusal
+// is written to out. The ownership refusal comes first, so the identity and precondition answers never reveal a
+// managed saved query to a write that would have been refused anyway.
+func (s *Server) guardSavedQueryWrite(out http.ResponseWriter, query *SavedQuery, managed managedRequest, r *http.Request) (*Ownership, bool) {
+	_, _, getErr := s.savedQueries.get(query.ID)
+	record, ok := s.checkOwnership(out, ownershipSavedQueries, "saved query", query.ID, getErr == nil, managed)
+	if !ok {
+		return nil, false
+	}
+	if updateErr := s.validateSavedQueryUpdate(query, r.Header.Get("If-Match"), r.Header.Get("If-None-Match")); updateErr != nil {
+		savedQueryStoreError(out, updateErr)
+		return nil, false
+	}
+	return record, true
+}
+
 func (s *Server) deleteSavedQuery(w http.ResponseWriter, r *http.Request) {
+	managed, err := managedRequestFromHeaders(r.Header)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	if r.Header.Get("If-Match") == "" {
 		writeError(w, http.StatusPreconditionRequired, "If-Match is required to delete a saved query")
 		return
 	}
-	s.deleteSavedQueryLocked(r.PathValue("id"), r.Header.Get("If-Match")).replay(w)
+	s.deleteSavedQueryLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed).replay(w)
 }
 
 // deleteSavedQueryLocked deletes under the mutation lock and returns the response
-// unwritten, so the write happens after the lock is released.
-func (s *Server) deleteSavedQueryLocked(id, ifMatch string) *bufferedResponse {
+// unwritten, so the write happens after the lock is released. The ownership guard
+// runs before the preconditions and the in-use check, and a delete clears the record.
+func (s *Server) deleteSavedQueryLocked(id, ifMatch string, managed managedRequest) *bufferedResponse {
 	out := &bufferedResponse{}
 	s.mutations.Lock()
 	defer s.mutations.Unlock()
 	previous, _, err := s.savedQueries.get(id)
 	if err != nil {
 		savedQueryStoreError(out, err)
+		return out
+	}
+	if _, ok := s.checkOwnership(out, ownershipSavedQueries, "saved query", id, true, managed); !ok {
 		return out
 	}
 	if err := preconditions(previous, true, ifMatch, ""); err != nil {
@@ -240,6 +281,7 @@ func (s *Server) deleteSavedQueryLocked(id, ifMatch string) *bufferedResponse {
 		savedQueryStoreError(out, err)
 		return out
 	}
+	s.forgetOwnership(ownershipSavedQueries, id)
 	out.WriteHeader(http.StatusNoContent)
 	return out
 }

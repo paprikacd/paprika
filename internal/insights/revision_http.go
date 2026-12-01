@@ -44,6 +44,8 @@ type saveRequest struct {
 	ifNoneMatch string
 	meta        RevisionMeta
 	restored    *insightsv1.DashboardRevision
+	// managed is who applies the save from code. A save without it, such as a restore, is an ordinary one.
+	managed managedRequest
 }
 
 // revisionMetaFromHeaders reads the revision metadata a save carries. Without a service token nothing vouches for the

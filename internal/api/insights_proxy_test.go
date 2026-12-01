@@ -442,3 +442,80 @@ func TestInsightsValidateDryRunTakesReadPermissionOnly(t *testing.T) {
 		t.Fatalf("upstream saw %v, want only the validate dry run", upstreamPaths)
 	}
 }
+
+func TestInsightsProxyForwardsOwnershipHeadersAndNoOthers(t *testing.T) {
+	const serviceToken = "service-token-with-at-least-32-characters"
+	var forwarded http.Header
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		forwarded = r.Header.Clone()
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer upstream.Close()
+	cfg := insightsAuthConfig("write")
+	h, err := NewInsightsProxy(context.Background(), cfg, upstream.URL, serviceToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "reader", Email: "reader@example.test", Name: "Reader", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequestWithContext(context.Background(), "PUT", "/api/insights/dashboards/demo", strings.NewReader(`{}`))
+	r.Header.Set("Authorization", "Bearer "+token)
+	r.Header.Set("Paprika-Managed-By", "cli")
+	r.Header.Set("Paprika-Managed-Source", "repo/dashboards/demo.json")
+	r.Header.Set("Paprika-Managed-Adopt", "true")
+	r.Header.Set("X-Injected", "private-data")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("managed save returned %d: %s", w.Code, w.Body)
+	}
+	if forwarded == nil {
+		t.Fatal("the save did not reach the service")
+	}
+	if forwarded.Get("Paprika-Managed-By") != "cli" || forwarded.Get("Paprika-Managed-Source") != "repo/dashboards/demo.json" || forwarded.Get("Paprika-Managed-Adopt") != "true" {
+		t.Errorf("ownership headers not forwarded: %v", forwarded)
+	}
+	if forwarded.Get("X-Injected") != "" {
+		t.Errorf("an unlisted header reached the service: %v", forwarded)
+	}
+}
+
+func TestInsightsConvertTakesReadPermissionOnly(t *testing.T) {
+	const serviceToken = "service-token-with-at-least-32-characters"
+	var upstreamPaths []string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upstreamPaths = append(upstreamPaths, r.Method+" "+r.URL.Path)
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer upstream.Close()
+	cfg := insightsAuthConfig("read")
+	h, err := NewInsightsProxy(context.Background(), cfg, upstream.URL, serviceToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "reader", Email: "reader@example.test", Name: "Reader", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience})
+	if err != nil {
+		t.Fatal(err)
+	}
+	convert := httptest.NewRequestWithContext(context.Background(), "POST", "/api/insights/dashboards/convert", nil)
+	if action, _ := insightsRequestPermission(convert); action != auth.ActionRead {
+		t.Fatalf("convert takes %v, want read", action)
+	}
+	for _, tc := range []struct {
+		token  string
+		status int
+	}{{"", 401}, {token, 200}} {
+		r := httptest.NewRequestWithContext(context.Background(), "POST", "/api/insights/dashboards/convert", strings.NewReader(`{}`))
+		r.Header.Set("Authorization", "Bearer "+tc.token)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != tc.status {
+			t.Errorf("convert with token %q returned %d: %s", tc.token, w.Code, w.Body)
+		}
+	}
+	if len(upstreamPaths) != 1 || upstreamPaths[0] != "POST /api/dashboards/convert" {
+		t.Fatalf("upstream saw %v, want only the convert call", upstreamPaths)
+	}
+}

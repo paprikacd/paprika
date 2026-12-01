@@ -19,6 +19,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -43,6 +44,10 @@ var (
 
 func main() {
 	if err := run(context.Background(), os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr); err != nil {
+		var exit exitCodeError
+		if errors.As(err, &exit) {
+			os.Exit(exit.code)
+		}
 		printErrorf("%v", err)
 		os.Exit(1)
 	}
@@ -112,6 +117,13 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 	root.AddCommand(newGatesCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newRenderCmd(ctx, clientFn, &globalOutput))
 	root.AddCommand(newResolveCmd(ctx, clientFn, &globalOutput))
+	root.AddCommand(newInsightsCmd(ctx, func() (*insightsREST, error) {
+		cfg, err := loadMergedConfig()
+		if err != nil {
+			return nil, fmt.Errorf("load config: %w", err)
+		}
+		return newInsightsREST(cfg)
+	}))
 
 	return root
 }
