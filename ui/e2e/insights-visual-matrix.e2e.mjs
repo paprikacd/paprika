@@ -1,6 +1,6 @@
 // Structural visual baseline for Insights dashboards.
 //
-// Renders the 22 repository example dashboards (sample mode) and the 4 reference dashboards (imported
+// Renders the 25 repository example dashboards (sample mode) and the 4 reference dashboards (imported
 // through the real UI into the Go fixture workspace) in light and dark at 1512, 768 and 390 px,
 // plus an edit-mode pass on two reference dashboards at 1512 and 768 px. Each render is judged by
 // the DOM probe (ui/dashboard-probe.mjs) and summarised as probe findings, page scroll overflow,
@@ -194,7 +194,7 @@ try {
   const references = await importReferenceDashboards(environment, browser)
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
   const examples = catalog.flatMap(entry => entry.sample.dashboards.map(board => ({ id: board.id })))
-  assert.equal(examples.length, 22, "the repository examples catalog must hold 22 dashboards")
+  assert.equal(examples.length, 25, "the repository examples catalog must hold 25 dashboards")
   assert.equal(references.length, 4, "the reference set must hold 4 dashboards")
 
   for (const theme of themes) for (const width of widths) {

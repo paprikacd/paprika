@@ -3,8 +3,9 @@
 Open **Insights → Examples** to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
 Overview, SLO and Reliability dashboards, a Shorted widget collection, a
-Paprika signal-interaction example, a Kubernetes explorer and a Storefront:
-18 entries, 22 sample dashboards and 224 sample widgets in total.
+Paprika signal-interaction example, a Kubernetes explorer, a Storefront and
+three domain studies: 19 entries, 25 sample dashboards and 273 sample widgets
+in total.
 
 The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
 cluster, one namespace and one workload. Choose a namespace or a deployment on
@@ -16,17 +17,36 @@ The Storefront is three dashboards for a synthetic online shop: one service
 over a day, reliability over thirty days and the edge network. They use the
 chart types no source dashboard uses, such as the distribution heatmap, the
 availability objective, the uptime calendar, the maps and the request path.
-An incident of a service shows on all of its charts at the same moment: an
-error burst, a latency spike, an outage block, a marker on the charts and a
-row in the incident table. It has no live bundle.
+A rush, a release or an incident shows on every chart it touches at the same
+moment: traffic jumps, the pods saturate, replicas follow, errors burst, and
+the event is a marker on the charts and a row in the events table. It has no
+live bundle.
+
+The domain studies are three dashboards outside web operations: an
+electricity grid over a day, a fleet of GPUs serving language models, and the
+risk of an investment portfolio over a month. They show the same widgets
+reading other subjects. Every figure in them is invented, and so are the
+places, assets, models and companies. They have no live bundle.
+
+A number that one of these dashboards shows twice is the same number: a stat
+reads the series its chart draws, and the parts of a total add up to it.
 
 ## Sample data
 
 Sample series follow the clock. A request rate rises through the day and
 falls at night and at the weekend, latency has short stalls, a heap climbs and
-drops back, and a queue wanders. A wider range shows more of the same line, a
-narrower one shows it in more detail, and a refresh adds new points at the
-right edge. The day is read in your browser's time zone.
+drops back, and a queue builds and drains. A wider range shows more of the
+same line, a narrower one shows it in more detail, and a refresh adds new
+points at the right edge. The day is read in your browser's time zone.
+
+Four kinds of event move the series of a dashboard together:
+
+| Event | How often | What it does |
+|---|---|---|
+| Rush | At lunchtime and in the evening, with a larger sale one weekday a week | Traffic jumps, CPU saturates, replicas follow a few minutes late, queues build |
+| Release | Twice on a weekday | Latency settles at a new level; one release in five raises errors and is rolled back |
+| Short incident | About two a day for each service, 5 to 40 minutes | Errors burst, latency spikes, a dependency goes down |
+| Long incident | About three a month for each service, 2 to 8 hours | Errors and latency stay raised for hours, less sharply than in a short incident; the burn rate rises and the service's state shows the incident |
 
 If you opened the example workspace before, your browser kept its copy. New
 example dashboards are added to that copy once; one you remove stays removed.
@@ -37,9 +57,13 @@ The values are generated, not recorded. Each chart is labelled as sample data.
 
 Open **Chart types** in the Insights sidebar, or
 `/dashboard/insights/?view=charts`, to browse every chart type the widget
-library offers. Each is drawn from a widget of the example dashboards, with
-what it is good for, the data it needs, its settings and the widget's JSON to
-copy. The browser always uses sample data, in a live workspace too.
+library offers. A row that scrolls sideways lists them, each with its own
+icon. Search it, or narrow it by group or by the kind of data a chart reads.
+Choose a chart type to see it drawn from widgets of the example dashboards,
+each at the size it has on its dashboard, with what it is good for, the data
+it needs, its settings and the widget's JSON to copy. Each chart type has its
+own address, such as `?view=charts&chart=distribution-heatmap`. The browser
+always uses sample data, in a live workspace too.
 
 The gallery records source paths, revisions, query mappings and adaptation
 limits. The [coverage inventory](../design/insights/repository-examples/implementation-notes.md)

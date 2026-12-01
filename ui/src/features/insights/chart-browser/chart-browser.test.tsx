@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { registerDefaultWidgetPlugins } from "../plugins/threshold-gauge"
+import { rowsToPixels } from "../grid-geometry"
 import type { RepositoryWorkspace } from "../shell/lazy-panels"
 import { ChartBrowser } from "./chart-browser"
 import { CHART_GROUPS, CHART_TYPE_NOTES } from "./chart-types"
@@ -22,44 +23,95 @@ function open(search = "?view=charts&example=1") {
   return render(<ChartBrowser dashboardsHref="/dashboard/insights/?example=1" exampleHref={exampleHref} loadWorkspace={loadWorkspace} />)
 }
 const total = Object.keys(CHART_TYPE_NOTES).length
+const tabs = () => within(screen.getByRole("tablist", { name: "Chart types" })).getAllByRole("tab")
+const listed = () => screen.queryByRole("tablist", { name: "Chart types" }) ? tabs().map(tab => tab.getAttribute("data-chart-type")) : []
+const chosen = () => tabs().filter(tab => tab.getAttribute("aria-selected") === "true").map(tab => tab.getAttribute("data-chart-type"))
+function pick(name: string, option: string) {
+  fireEvent.click(screen.getByRole("combobox", { name }))
+  fireEvent.click(screen.getByRole("option", { name: option }))
+}
 
 beforeEach(() => { window.scrollTo = vi.fn() as unknown as typeof window.scrollTo })
 afterEach(() => { cleanup(); window.history.replaceState(null, "", "/") })
 
 describe("chart browser", () => {
-  it("lists every chart type in its group, each with a preview from the example library", async () => {
-    const { container } = open()
+  it("offers every chart type in one selector, each with an icon, and shows the first", async () => {
+    open()
     expect(screen.getByRole("heading", { level: 1, name: "Chart types" })).toBeInTheDocument()
-    expect(container.querySelectorAll("[data-chart-type]")).toHaveLength(total)
-    for (const group of CHART_GROUPS) expect(screen.getByRole("heading", { level: 2, name: group.label })).toBeInTheDocument()
-    expect(await screen.findAllByTestId("specimen")).toHaveLength(total)
-    const stacked = container.querySelector('[data-chart-type="stacked-timeseries"]') as HTMLElement
-    expect(within(stacked).getByText("Requests by status class")).toBeInTheDocument()
+    expect(tabs()).toHaveLength(total)
+    // Each tab names its chart type and its group, and carries a picture that is not read out.
+    for (const tab of tabs()) expect(tab.querySelector('svg[aria-hidden="true"]'), tab.textContent ?? "").not.toBeNull()
+    expect(new Set(tabs().map(tab => tab.querySelector("svg")!.getAttribute("class"))).size).toBe(total)
+    expect(tabs()[0]).toHaveAccessibleName(`Time series ${CHART_GROUPS[0].label}`)
+    // Without a chart type in the address the first is chosen, and the address is left as it was.
+    expect(chosen()).toEqual(["timeseries"])
+    expect(new URLSearchParams(window.location.search).get("chart")).toBeNull()
+    const panel = screen.getByRole("tabpanel", { name: "Time series" })
+    expect(within(panel).getByRole("heading", { level: 2, name: "Time series" })).toBeInTheDocument()
+    expect(await within(panel).findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
     expect(screen.getByRole("link", { name: "Dashboards" })).toHaveAttribute("href", "/dashboard/insights/?example=1")
   })
 
-  it("narrows the list by group and by search, and says when nothing matches", () => {
-    const { container } = open()
-    const count = () => container.querySelectorAll("[data-chart-type]").length
-    fireEvent.click(screen.getByRole("button", { name: /^Maps and flows/ }))
-    expect(count()).toBe(Object.values(CHART_TYPE_NOTES).filter(note => note.group === "place").length)
-    expect(screen.queryByRole("heading", { level: 2, name: "Over time" })).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: /^All/ }))
+  it("draws each example at the footprint its widget has on its dashboard", async () => {
+    const { container } = open("?view=charts&chart=stat")
+    await screen.findAllByTestId("specimen")
+    const figures = [...container.querySelectorAll<HTMLElement>("figure")]
+    expect(figures).toHaveLength(CHART_TYPE_NOTES.stat.specimens.length)
+    // A stat is three of twelve columns and two rows on its dashboard.
+    expect(figures[0].style.getPropertyValue("--tile-share")).toBe("0.25")
+    expect(figures[0].style.getPropertyValue("--tile-height")).toBe(`${rowsToPixels(2)}px`)
+  })
+
+  it("narrows the selector by group, data kind and search, and says when nothing matches", () => {
+    open()
+    pick("Chart group", "Maps and flows")
+    expect(listed().sort()).toEqual(Object.entries(CHART_TYPE_NOTES).filter(([, note]) => note.group === "place").map(([id]) => id).sort())
+    expect(screen.getByText(`3 of ${total} chart types`)).toBeInTheDocument()
+    // The chosen chart type stays on the page while the selector shows others.
+    expect(screen.getByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
+    pick("Chart group", "All groups")
+    pick("Data kind", "Traces")
+    expect(listed()).toEqual(["traces"])
+    pick("Data kind", "All data")
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chart types" }), { target: { value: "histogram" } })
-    expect([...container.querySelectorAll("[data-chart-type]")].map(card => card.getAttribute("data-chart-type"))).toEqual(["distribution-heatmap"])
+    expect(listed()).toEqual(["distribution-heatmap"])
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chart types" }), { target: { value: "no such chart" } })
-    expect(count()).toBe(0)
-    expect(screen.getByRole("status")).toHaveTextContent("No chart matches")
+    expect(listed()).toEqual([])
+    expect(screen.getByText(/^No chart matches/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+    expect(tabs()).toHaveLength(total)
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull()
+  })
+
+  it("moves along the selector with the arrow keys, and chooses on a click", () => {
+    open()
+    const [first, second] = tabs()
+    // One tab stop: the chosen chart type.
+    expect(tabs().filter(tab => tab.tabIndex === 0)).toEqual([first])
+    first.focus()
+    fireEvent.keyDown(first, { key: "ArrowRight" })
+    expect(second).toHaveFocus()
+    expect(chosen()).toEqual(["timeseries"])
+    fireEvent.keyDown(second, { key: "End" })
+    expect(tabs().at(-1)).toHaveFocus()
+    fireEvent.keyDown(tabs().at(-1)!, { key: "ArrowRight" })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first, { key: "ArrowLeft" })
+    expect(tabs().at(-1)).toHaveFocus()
+    fireEvent.keyDown(tabs().at(-1)!, { key: "Home" })
+    fireEvent.click(second)
+    expect(chosen()).toEqual([second.getAttribute("data-chart-type")])
+    expect(tabs().filter(tab => tab.tabIndex === 0)).toEqual([second])
   })
 
   it("opens a chart type at its own address, with its guidance, examples and settings", async () => {
     const { container } = open()
-    fireEvent.click(within(container.querySelector('[data-chart-type="distribution-heatmap"]') as HTMLElement).getByRole("button"))
+    fireEvent.click(screen.getByRole("tab", { name: /^Distribution heatmap/ }))
     expect(new URLSearchParams(window.location.search).get("chart")).toBe("distribution-heatmap")
-    // Focus follows the view: the chart type's heading now, and the card that opened it on the way back.
-    expect(screen.getByRole("heading", { level: 1, name: "Distribution heatmap" })).toHaveFocus()
-    expect(screen.getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeInTheDocument()
-    expect(screen.getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeInTheDocument()
+    expect(chosen()).toEqual(["distribution-heatmap"])
+    const panel = screen.getByRole("tabpanel", { name: "Distribution heatmap" })
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeInTheDocument()
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeInTheDocument()
     expect(await screen.findByRole("link", { name: "Service health · Sample" })).toHaveAttribute("href", exampleHref("example-paprika-storefront-service"))
     // The plugin's own settings, with the help the editor shows.
     const settings = screen.getByRole("table")
@@ -67,21 +119,24 @@ describe("chart browser", () => {
     expect(within(settings).getByText("Linear, Logarithmic")).toBeInTheDocument()
     // The widget's JSON is on the page to copy.
     expect(container.querySelector("pre")?.textContent).toContain('"pluginId": "distribution-heatmap"')
-    // Back in the browser's history returns to the list.
+    // Back in the browser's history returns to the chart type shown before.
     window.history.replaceState(null, "", "/dashboard/insights/?view=charts&example=1")
     fireEvent.popState(window)
-    expect(await screen.findByRole("heading", { level: 1, name: "Chart types" })).toBeInTheDocument()
-    expect(within(container.querySelector('[data-chart-type="distribution-heatmap"]') as HTMLElement).getByRole("button")).toHaveFocus()
+    expect(await screen.findByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
+    expect(chosen()).toEqual(["timeseries"])
   })
 
-  it("opens straight on a chart type from its link, and moves to the next one in page order", async () => {
+  it("opens straight on a chart type from its link, and moves to the next one in selector order", async () => {
     open("?view=charts&chart=timeseries")
-    expect(screen.getByRole("heading", { level: 1, name: "Time series" })).toBeInTheDocument()
+    expect(screen.getByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
     expect(await screen.findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
     const pager = screen.getByRole("navigation", { name: "Other chart types" })
     fireEvent.click(within(pager).getByRole("button"))
-    expect(new URLSearchParams(window.location.search).get("chart")).not.toBe("timeseries")
-    expect(CHART_TYPE_NOTES[new URLSearchParams(window.location.search).get("chart")!].group).toBe("time")
+    const next = new URLSearchParams(window.location.search).get("chart")!
+    expect(next).toBe(tabs()[1].getAttribute("data-chart-type"))
+    expect(CHART_TYPE_NOTES[next].group).toBe("time")
+    // The page returns to its top, where the chosen chart type starts.
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
   })
 
   it("says so when the example library cannot be loaded", async () => {

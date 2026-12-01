@@ -1,7 +1,7 @@
 import type { InsightsClient, ProviderMetadata } from "./client"
 import type { QueryRequest, QueryResult, RecordFrame } from "./schema"
 import { parseRecordFrame } from "./record-data"
-import { incidentsBetween, scenarioSeed, shapeSeeds, shapeValue, validateShape, type FixtureShape, type ShapeSeeds } from "./example-shapes"
+import { incidentsBetween, releasesBetween, scenarioSeed, shapeSeeds, shapeValue, siteSeed, surgesBetween, validateShape, type FixtureShape, type ShapeSeeds } from "./example-shapes"
 
 export type { FixtureShape } from "./example-shapes"
 
@@ -35,14 +35,22 @@ export interface FixtureTrace {
 }
 
 /**
- * Incident records drawn from the schedule that shaped series react to, so a table, a calendar and the markers on a
- * chart agree with the lines. Columns: started, ended, service, title, severity, duration and state.
+ * Event records drawn from the schedules that shaped series react to, so a table, a calendar and the markers on a
+ * chart agree with the lines. Columns: started, ended, service, title, severity, duration, state, kind, detail and
+ * when (the start as short local text, for a narrow table). The kind is "incident", "release" or "surge"; a query
+ * filters on it to list one kind.
  */
 export interface FixtureIncidents {
   /** One entry for each scenario to list, with the service its rows name. */
   readonly sources: readonly { readonly scenario: string; readonly service: string }[]
   /** Days of history to list before the end of the range. Defaults to the requested range. */
   readonly days?: number
+  /** Also list each scenario's releases. */
+  readonly releases?: boolean
+  /** Also list the surges of this site, once for each service, so a query for one service still finds them. */
+  readonly site?: string
+  /** List only the major and the long incidents, as a month of history would. */
+  readonly major?: boolean
 }
 
 /** Explicit synthetic fixtures or attributed static source records. Supply exactly one result kind. */
@@ -234,9 +242,14 @@ function snapshot(fixtures: readonly FixtureDefinition[]) {
       throw new Error("Sample fixtures require unique IDs and paprika_example_ metric names.")
     if ([fixture.series, fixture.traces, fixture.records, fixture.incidents].filter(value => value !== undefined).length !== 1)
       throw new Error("A sample fixture must define exactly one of metric series, traces, records or incidents.")
-    const incidents = fixture.incidents && { sources: fixture.incidents.sources.map(source => ({ ...source })), ...(fixture.incidents.days === undefined ? {} : { days: fixture.incidents.days }) }
+    const incidents = fixture.incidents && {
+      sources: fixture.incidents.sources.map(source => ({ ...source })), ...(fixture.incidents.days === undefined ? {} : { days: fixture.incidents.days }),
+      ...(fixture.incidents.releases ? { releases: true } : {}), ...(fixture.incidents.site === undefined ? {} : { site: fixture.incidents.site }),
+      ...(fixture.incidents.major ? { major: true } : {}),
+    }
     if (incidents && (incidents.sources.length < 1 || incidents.sources.length > 50 || incidents.sources.some(source => !source.scenario || !source.service || typeof source.scenario !== "string" || typeof source.service !== "string")
-      || (incidents.days !== undefined && (!Number.isInteger(incidents.days) || incidents.days < 1 || incidents.days > 366))))
+      || (incidents.days !== undefined && (!Number.isInteger(incidents.days) || incidents.days < 1 || incidents.days > 366))
+      || (incidents.site !== undefined && (typeof incidents.site !== "string" || !incidents.site))))
       throw new Error("Sample incidents need 1 to 50 named scenarios and, when set, 1 to 366 days of history.")
     ids.add(fixture.id)
     const series = fixture.series?.map(item => {
@@ -312,7 +325,7 @@ export function createExampleCatalogQuery(
         const { fixture: metric, filters, parameters } = parseRecords(request.query)
         const fixture = fixtureFor(metric, "records")
         if (fixture.incidents && Object.keys(parameters).length) throw new Error("Sample incident records take no parameters.")
-        const frame = fixture.incidents ? incidentFrame(fixture.incidents, request.start, request.end) : applyPortfolioParameters(fixture, parameters)
+        const frame = fixture.incidents ? incidentFrame(fixture.incidents, request.start, request.end, zone, filters) : applyPortfolioParameters(fixture, parameters)
         const columns = new Map(frame.columns.map((column, index) => [column.key, index]))
         for (const key of Object.keys(filters)) if (!columns.has(key)) throw new Error("Sample record filter column is unknown.")
         frame.rows = frame.rows.filter(row => Object.entries(filters).every(([key, value]) => (Object.hasOwn(fixture.allFilterValues ?? {}, key) && fixture.allFilterValues![key] === value) || row[columns.get(key)!] === value))
@@ -458,38 +471,80 @@ function parseObjectiveQuery(query: string) {
   return parts
 }
 
-const INCIDENT_TITLES = {
-  major: ["Elevated error rate", "Requests timing out upstream", "Connection pool exhausted", "Bad release rolled back", "Database failover"],
-  minor: ["Latency above objective", "Retry storm", "Slow dependency", "Queue backlog", "Cache node replaced"],
-}
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const
 
-/** The incidents of each listed scenario as records, newest first. */
-function incidentFrame(incidents: FixtureIncidents, start: number, end: number): RecordFrame {
+/** What an incident was, and what it did. Chosen by the incident's start, so one incident always reads the same. */
+const INCIDENT_STORIES = {
+  long: [
+    ["Database failover did not complete", "The primary failed and its replica lagged; writes were refused until the replica was promoted by hand."],
+    ["Regional network partition", "One region lost its link to the others; its requests failed over slowly and some were dropped."],
+    ["Bad configuration push", "A routing change sent traffic to instances that were still starting; it was reverted and the fleet restarted."],
+    ["Upstream provider outage", "A third-party provider was down; calls to it failed until traffic moved to the fallback."],
+    ["Capacity exhausted", "The fleet reached its scaling limit under sustained load; requests were shed until the limit was raised."],
+    ["Certificate expired", "An internal certificate expired; calls between services failed until it was renewed and rolled out."],
+  ],
+  major: [
+    ["Elevated error rate", "A dependency timed out; requests that needed it failed until it recovered."],
+    ["Requests timing out upstream", "A third-party provider answered slowly; requests queued and timed out."],
+    ["Connection pool exhausted", "Database connections ran out under load; requests waited for a free one."],
+    ["Cache cluster failover", "A cache node failed; reads fell through to the database until a replica took over."],
+    ["Database failover", "The primary failed over; writes were refused for a few minutes."],
+  ],
+  minor: [
+    ["Latency above objective", "p95 latency rose above its objective."],
+    ["Retry storm", "Clients retried failed calls together and doubled the load."],
+    ["Slow dependency", "A downstream service answered slowly."],
+    ["Queue backlog", "Jobs arrived faster than the workers drained them."],
+    ["Cache node replaced", "A cache node restarted cold and missed for a few minutes."],
+  ],
+} as const
+
+const EVENT_COLUMNS = [
+  { key: "started", label: "Started", type: "timestamp" }, { key: "ended", label: "Ended", type: "timestamp" },
+  { key: "service", label: "Service", type: "string" }, { key: "title", label: "Event", type: "string" },
+  { key: "severity", label: "Severity", type: "string" }, { key: "duration", label: "Duration", type: "number", unit: "min" },
+  { key: "state", label: "State", type: "string" }, { key: "kind", label: "Kind", type: "string" }, { key: "detail", label: "What happened", type: "string" },
+  { key: "when", label: "Started", type: "string" },
+] as const
+
+/**
+ * The incidents, and where asked the releases and surges, of each listed scenario as records, newest first. The
+ * filters apply before the row limit, so a query for one service or one kind lists the whole of its range.
+ */
+function incidentFrame(incidents: FixtureIncidents, start: number, end: number, zone: number, filters: Record<string, string | number | boolean | null> = {}): RecordFrame {
+  const position = new Map<string, number>(EVENT_COLUMNS.map((column, index) => [column.key, index]))
+  for (const key of Object.keys(filters)) if (!position.has(key)) throw new Error("Sample record filter column is unknown.")
   // A year at most, however long the requested range is.
   const from = Math.max(incidents.days === undefined ? start : end - incidents.days * 86400, end - 366 * 86400)
+  const iso = (seconds: number) => new Date(Math.round(seconds) * 1000).toISOString()
+  // The start on the viewer's clock, such as "1 Dec 12:34".
+  const local = (seconds: number) => {
+    const date = new Date(Math.round(seconds + zone) * 1000)
+    return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`
+  }
+  const row = (service: string, begin: number, seconds: number, title: string, severity: string, kind: string, detail: string) => ({
+    start: begin,
+    cells: [iso(begin), iso(begin + seconds), service, title, severity, Math.max(1, Math.round(seconds / 60)), begin + seconds > end ? "Ongoing" : "Resolved", kind, detail, local(begin)],
+  })
+  const site = incidents.site === undefined ? undefined : siteSeed(incidents.site)
   const rows = incidents.sources.flatMap(source => {
     const seed = scenarioSeed(source.scenario)
-    return incidentsBetween(seed, from, end).map(incident => {
-      const finish = incident.start + incident.duration
-      const titles = incident.major ? INCIDENT_TITLES.major : INCIDENT_TITLES.minor
-      return {
-        start: incident.start,
-        cells: [
-          new Date(Math.round(incident.start) * 1000).toISOString(), new Date(Math.round(finish) * 1000).toISOString(), source.service,
-          titles[Math.abs(Math.round(incident.start) ^ seed) % titles.length], incident.major ? "critical" : "warning",
-          Math.max(1, Math.round(incident.duration / 60)), finish > end ? "Ongoing" : "Resolved",
-        ],
-      }
-    })
-  }).sort((a, b) => b.start - a.start)
+    return [
+      ...incidentsBetween(seed, from, end).filter(incident => incident.major || !incidents.major).map(incident => {
+        const stories = incident.long ? INCIDENT_STORIES.long : incident.major ? INCIDENT_STORIES.major : INCIDENT_STORIES.minor
+        const [title, detail] = stories[Math.abs(Math.round(incident.start) ^ seed) % stories.length]
+        return row(source.service, incident.start, incident.duration, title, incident.major ? "critical" : "warning", "incident", detail)
+      }),
+      ...(incidents.releases ? releasesBetween(seed, from, end, zone).map(release => release.bad
+        ? row(source.service, release.start, release.badFor, `Release r${release.id} rolled back`, "warning", "release", "Errors rose on the new version; the rollout stopped at 25% and went back.")
+        : row(source.service, release.start, release.rollout, `Release r${release.id}`, "info", "release", "Rolled out in four steps: 5%, 25%, 50% and all traffic.")) : []),
+      ...(site === undefined ? [] : surgesBetween(site, from, end, zone).map(surge =>
+        row(source.service, surge.start, surge.duration, surge.name, "info", "surge", `Traffic reached ${(1 + surge.size).toFixed(1)} times its usual level.`))),
+    ]
+  }).filter(item => Object.entries(filters).every(([key, value]) => item.cells[position.get(key)!] === value)).sort((a, b) => b.start - a.start)
   return parseRecordFrame({
-    columns: [
-      { key: "started", label: "Started", type: "timestamp" }, { key: "ended", label: "Ended", type: "timestamp" },
-      { key: "service", label: "Service", type: "string" }, { key: "title", label: "Incident", type: "string" },
-      { key: "severity", label: "Severity", type: "string" }, { key: "duration", label: "Duration", type: "number", unit: "min" },
-      { key: "state", label: "State", type: "string" },
-    ],
-    rows: rows.slice(0, 1000).map(row => row.cells),
+    columns: EVENT_COLUMNS.map(column => ({ ...column })),
+    rows: rows.slice(0, 1000).map(item => item.cells),
     ...(rows.length > 1000 ? { truncated: true } : {}),
   })
 }

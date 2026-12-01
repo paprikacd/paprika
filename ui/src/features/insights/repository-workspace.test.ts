@@ -60,7 +60,7 @@ describe("a stored sample workspace and a library that has grown", () => {
     const workspace = readRepositoryExampleWorkspace(storage)
     expect(workspace.activeId).toBe(overview.id)
     expect(workspace.dashboards[0].title).toBe("My preserved example")
-    expect((JSON.parse(storage.values.get(EXAMPLE_SAVED_QUERIES_KEY)!) as { id: string }[]).map((query) => query.id)).toEqual(["ex-paprika-storefront-incidents"])
+    expect((JSON.parse(storage.values.get(EXAMPLE_SAVED_QUERIES_KEY)!) as { id: string }[]).map((query) => query.id)).toEqual(["ex-paprika-storefront-events", "ex-paprika-storefront-incidents", "ex-paprika-studies-inference-events"])
     // A dashboard the visitor then removes stays removed.
     storage.setItem(EXAMPLE_STORAGE_KEY, stored(workspace.dashboards.filter((dashboard) => dashboard.id !== "example-paprika-storefront-edge"), overview.id))
     syncRepositoryExampleLibrary(storage)

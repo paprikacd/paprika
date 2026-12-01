@@ -32,7 +32,6 @@
   color: var(--gamma-ink);
 }
 .back:focus-visible,
-.card a:focus-visible,
 .specimen a:focus-visible {
   outline: 2px solid var(--gamma-accent);
   outline-offset: 2px;
@@ -41,41 +40,10 @@
   flex: 1;
   min-width: 0;
 }
-/* The headings take focus when the view changes, to place a keyboard user; they are not controls, so they show no ring. */
-.heading h1:focus,
-.detailHead h1:focus {
-  outline: none;
-}
 .heading h1 {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-}
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--gamma-muted);
-}
-.crumbs button {
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--gamma-muted);
-}
-.crumbs button:hover {
-  background: var(--gamma-surface-2);
-  color: var(--gamma-ink);
-}
-.crumbs [aria-current] {
-  overflow: hidden;
-  color: var(--gamma-ink);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .sample {
   padding: 3px 8px;
@@ -97,19 +65,29 @@
   font-size: 14px;
   line-height: 1.55;
 }
+/* The chooser: a search, two filters and a row of chart types that scrolls sideways. */
+.chooser {
+  margin-bottom: 26px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  margin-bottom: 4px;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--gamma-border);
 }
 .search {
   display: flex;
+  flex: 1 1 220px;
   align-items: center;
   gap: 8px;
-  min-width: min(100%, 230px);
-  padding: 7px 10px;
+  max-width: 320px;
+  min-width: 0;
+  padding: 6px 10px;
   border: 1px solid var(--gamma-border);
   border-radius: 6px;
   background: var(--gamma-surface);
@@ -128,116 +106,150 @@
   color: var(--gamma-ink);
   font-size: 13px;
 }
-.groups {
+.count {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-.groups button {
-  padding: 5px 11px;
-  border: 1px solid var(--gamma-border);
-  border-radius: 999px;
-  background: var(--gamma-surface);
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 0 auto;
   color: var(--gamma-muted);
   font-size: 12px;
-  white-space: nowrap;
-}
-.groups button:hover {
-  color: var(--gamma-ink);
-}
-.groups button[aria-pressed="true"] {
-  border-color: var(--gamma-ink);
-  background: var(--gamma-ink);
-  color: var(--gamma-surface);
-}
-.groups button span {
-  margin-left: 3px;
-  opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
-.section h2 {
-  margin: 28px 0 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-/* Short rows: each card spans as many as its preview needs (see ChartCard), so cards of different heights pack tightly. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  grid-auto-rows: 8px;
-  column-gap: 16px;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin-bottom: 16px;
-  border: 1px solid var(--gamma-border);
-  border-radius: var(--gamma-radius-panel, 8px);
-  background: var(--gamma-surface);
-  overflow: hidden;
-}
-/* A wide card takes two columns only where the grid has two to give. */
-@media (min-width: 860px) {
-  .card[data-wide] {
-    grid-column-end: span 2;
-  }
-}
-.cardHead.cardHead {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 6px;
-  height: 84px;
-  padding: 14px 16px 0;
+.count button {
+  padding: 3px 6px;
   border: 0;
+  border-radius: 4px;
   background: none;
   color: var(--gamma-ink);
-  text-align: left;
-}
-.cardHead:hover strong {
+  font-size: 12px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.cardTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.count button:hover {
+  background: var(--gamma-surface-2);
+}
+.empty {
+  margin: 0;
+  padding: 26px 16px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.railFrame {
+  position: relative;
   min-width: 0;
+}
+.rail {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 44px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+/* More to see at an end: the row fades out there, under the button that scrolls it. */
+.railFrame[data-more-back]:not([data-more-forward]) .rail {
+  mask-image: linear-gradient(to right, transparent, #000 56px);
+}
+.railFrame[data-more-forward]:not([data-more-back]) .rail {
+  mask-image: linear-gradient(to left, transparent, #000 56px);
+}
+.railFrame[data-more-back][data-more-forward] .rail {
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+.railItem {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 7px 14px 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--gamma-muted);
+  text-align: left;
+  scroll-snap-align: start;
+}
+.railItem:hover {
+  background: var(--gamma-surface-2);
   color: var(--gamma-ink);
 }
-.cardTitle strong {
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
+.railItem:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: -2px;
+}
+.railItem[aria-selected="true"] {
+  border-color: var(--gamma-accent);
+  background: var(--gamma-accent-soft);
+  color: var(--gamma-ink);
+}
+.railIcon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 7px;
+  background: var(--gamma-surface);
+  place-items: center;
+}
+.railItem[aria-selected="true"] .railIcon {
+  border-color: var(--gamma-accent);
+  color: var(--gamma-accent);
+}
+.railText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   white-space: nowrap;
 }
-.kind {
-  flex: none;
-  margin-left: auto;
-  padding: 2px 7px;
+.railText strong {
+  color: var(--gamma-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.railText small {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.railStep {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border: 1px solid var(--gamma-border);
   border-radius: 999px;
+  background: var(--gamma-surface);
+  color: var(--gamma-ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 18%);
+  place-items: center;
+}
+.railStep:first-child {
+  left: 8px;
+}
+.railStep:last-child {
+  right: 8px;
+}
+.railStep:hover {
   background: var(--gamma-surface-2);
-  color: var(--gamma-muted);
-  font-size: 10.5px;
 }
-.cardText {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--gamma-muted);
-  font-size: 12.5px;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
+/* A preview keeps the footprint its widget has on a dashboard: --tile-share of the width and --tile-height. */
 .preview {
   display: flex;
   flex: none;
   flex-direction: column;
+  box-sizing: content-box;
+  height: var(--tile-height);
   min-height: 0;
-  padding: 0 8px 8px;
+  padding: 8px;
 }
 .preview :global([data-testid="dashboard-canvas"]) {
   height: 100%;
@@ -268,7 +280,7 @@
   color: var(--gamma-accent);
   place-items: center;
 }
-.detailHead h1 {
+.detailHead h2 {
   margin: 0 0 4px;
   font-size: 22px;
   font-weight: 600;
@@ -323,19 +335,20 @@
   font-weight: 600;
 }
 .specimens {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 16px;
 }
+/* As wide as the widget's columns are on a dashboard of this width, and never narrower than a small tile. */
 .specimen {
+  flex: none;
+  width: max(min(100%, 320px), calc(var(--tile-share) * (100% + 16px) - 16px));
   min-width: 0;
   margin: 0;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
   background: var(--gamma-surface);
-}
-.specimen .preview {
-  padding: 8px;
 }
 .specimen figcaption {
   display: flex;
@@ -455,7 +468,16 @@
   .sample {
     display: none;
   }
-  .detailHead h1 {
+  .detailHead h2 {
     font-size: 19px;
+  }
+  .count {
+    margin-left: 0;
+  }
+}
+/* A dashboard stacks its tiles in one column on a narrow screen, and so do the examples. */
+@media (max-width: 900px) {
+  .specimen {
+    width: 100%;
   }
 }

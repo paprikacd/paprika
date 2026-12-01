@@ -1,23 +1,24 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Activity, ArrowLeft, ArrowRight, BarChart3, Check, Copy, Grid2X2, LineChart, ListTree, Puzzle, Search, Table2 } from "lucide-react"
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Search } from "lucide-react"
 import gammaTheme from "../gamma/gamma-theme.module.css"
+import { GammaSelect } from "../gamma/select"
+import { GRID_COLUMNS, rowsToPixels } from "../grid-geometry"
 import styles from "../insights.module.css"
 import { useInsightsTheme } from "../insights-theme"
 import { loadRepositoryWorkspace, type RepositoryWorkspace } from "../shell/lazy-panels"
 import { useWidgetDefinitions, type WidgetDefinition } from "../widget-registry"
+import { chartIcon } from "./chart-icons"
 import { CHART_GROUPS, CHART_TYPE_NOTES, type ChartGroupId, type ChartTypeNote } from "./chart-types"
 import { findSpecimen, MountWhenNear, SpecimenTile, type FoundSpecimen } from "./specimen"
 import css from "./chart-browser.module.css"
 
-const builtinIcons = { timeseries: LineChart, bar: BarChart3, stat: Activity, table: Table2, traces: ListTree, heatmap: Grid2X2, plugin: Puzzle }
 const kindLabels = { metrics: "Metrics", traces: "Traces", records: "Records" } as const
-/** The room a card's heading takes, so the grid can give a card the rows its preview needs. */
-const CARD_HEAD = 84
-const CARD_PREVIEW = 280
-const GRID_ROW = 8
-const GRID_GAP = 16
+type DataKind = keyof typeof kindLabels
+const PANEL_ID = "chart-type-panel"
+/** The height a preview keeps while its example loads, or when the example is gone: a tile of five rows. */
+const PLACEHOLDER_ROWS = 5
 
 interface ChartType {
   readonly definition: WidgetDefinition
@@ -44,17 +45,18 @@ function useChartRoute() {
   }, [])
   const open = useCallback((next: string) => {
     const url = new URL(window.location.href)
-    if (next) url.searchParams.set("chart", next)
-    else url.searchParams.delete("chart")
+    if (url.searchParams.get("chart") === next) return
+    url.searchParams.set("chart", next)
     window.history.pushState(null, "", url)
     setChart(next)
-    window.scrollTo(0, 0)
   }, [])
   return [chart, open] as const
 }
 
 /**
- * Every chart type the widget library offers, each drawn from a widget of the example dashboards with sample data.
+ * Every chart type the widget library offers. A selector that scrolls sideways lists them, each with an icon of its
+ * own; a search and two filters narrow it. The chosen chart type is drawn below from widgets of the example
+ * dashboards, each at the size it has on its dashboard, with what it is good for, what data it needs and its settings.
  * It opens in place of the workspace, so it loads none of a workspace's dashboards or providers.
  */
 export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = loadRepositoryWorkspace }: ChartBrowserProps) {
@@ -64,6 +66,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState("")
   const [group, setGroup] = useState<ChartGroupId | "all">("all")
+  const [kind, setKind] = useState<DataKind | "all">("all")
   const [chart, open] = useChartRoute()
   // One end for every preview, so the charts of one visit agree on what "now" is.
   const [end] = useState(() => Math.floor(Date.now() / 1000))
@@ -74,7 +77,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
     return () => { current = false }
   }, [loadWorkspace])
 
-  // In the order of the page: by group, then as the widget library lists them. Previous and Next follow it.
+  // In the order of the selector: by group, then as the widget library lists them. Previous and Next follow it.
   const types = useMemo<ChartType[]>(() => {
     const order = CHART_GROUPS.map(item => item.id as string)
     return definitions.flatMap(definition => {
@@ -82,120 +85,154 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
       return note ? [{ definition, note }] : []
     }).sort((a, b) => order.indexOf(a.note.group) - order.indexOf(b.note.group))
   }, [definitions])
-  const selected = types.find(type => type.definition.id === chart)
+  // An address without a chart type, or with one that is gone, shows the first.
+  const selected = types.find(type => type.definition.id === chart) ?? types[0]
   const term = search.trim().toLowerCase()
-  const matches = (type: ChartType) =>
+  const visible = types.filter(type =>
     (group === "all" || type.note.group === group) &&
-    (!term || `${type.definition.label} ${type.definition.description} ${type.note.goodFor}`.toLowerCase().includes(term))
-  const visible = types.filter(matches)
+    (kind === "all" || type.definition.dataKind === kind) &&
+    (!term || `${type.definition.label} ${type.definition.description} ${type.note.goodFor}`.toLowerCase().includes(term)))
+  const filtered = group !== "all" || kind !== "all" || term !== ""
+  const clear = () => { setSearch(""); setGroup("all"); setKind("all") }
 
   useEffect(() => {
     document.title = selected ? `${selected.definition.label} · Chart types` : "Chart types"
   }, [selected])
 
-  // Moving between the list and a chart type replaces what had focus. Focus goes to the new view's heading, or back to
-  // the card that was opened, so a keyboard or screen reader user continues from where the view changed.
-  const page = useRef<HTMLDivElement>(null)
-  const opened = useRef("")
-  const routed = useRef(false)
-  useEffect(() => {
-    if (!routed.current) { routed.current = true; opened.current = chart; return }
-    const root = page.current
-    const card = chart ? undefined : [...(root?.querySelectorAll<HTMLElement>("[data-chart-type]") ?? [])].find(item => item.dataset.chartType === opened.current)
-    ;(card?.querySelector<HTMLElement>("button") ?? root?.querySelector<HTMLElement>("h1"))?.focus()
-    if (chart) opened.current = chart
-  }, [chart])
+  const choose = (id: string, top = false) => {
+    open(id)
+    if (top) window.scrollTo(0, 0)
+  }
 
   return (
-    <div ref={page} className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
+    <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
       <header className={css.header}>
         <a className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</a>
-        <div className={css.heading}>
-          {selected ? (
-            <nav aria-label="Breadcrumb" className={css.crumbs}>
-              <button type="button" onClick={() => open("")}>Chart types</button>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{selected.definition.label}</span>
-            </nav>
-          ) : (
-            <h1 tabIndex={-1}>Chart types</h1>
-          )}
-        </div>
+        <div className={css.heading}><h1>Chart types</h1></div>
         <span className={css.sample}>Sample data</span>
       </header>
       {failed ? (
         <p role="alert" className={css.notice}>The example library could not be loaded. Reload the page to try again.</p>
-      ) : selected ? (
-        <ChartDetail key={selected.definition.id} type={selected} types={types} workspace={workspace} end={end} exampleHref={exampleHref} onOpen={open} />
       ) : (
         <main className={css.main}>
           <p className={css.lede}>
-            {types.length} ways to show a signal. Each preview is a widget from the example dashboards, drawn with sample data. Choose one to see what it is good for, what data it needs and its settings.
+            {types.length} ways to show a signal. Choose one to see it drawn from the example dashboards with sample data, what it is good for, what data it needs and its settings.
           </p>
-          <div className={css.filters}>
-            <label className={css.search}>
-              <Search size={14} aria-hidden="true" />
-              <input type="search" aria-label="Search chart types" placeholder="Find a chart" value={search} onChange={event => setSearch(event.target.value)} />
-            </label>
-            <div className={css.groups} role="group" aria-label="Chart groups">
-              <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>All <span>{types.length}</span></button>
-              {CHART_GROUPS.map(item => (
-                <button type="button" key={item.id} aria-pressed={group === item.id} onClick={() => setGroup(item.id)}>
-                  {item.label} <span>{types.filter(type => type.note.group === item.id).length}</span>
-                </button>
-              ))}
+          <section className={css.chooser} aria-label="Choose a chart type">
+            <div className={css.filters}>
+              <label className={css.search}>
+                <Search size={14} aria-hidden="true" />
+                <input type="search" aria-label="Search chart types" placeholder="Find a chart" value={search} onChange={event => setSearch(event.target.value)} />
+              </label>
+              <GammaSelect size="sm" aria-label="Chart group" value={group} onValueChange={value => setGroup(value as ChartGroupId | "all")}
+                options={[{ value: "all", label: "All groups" }, ...CHART_GROUPS.map(item => ({ value: item.id, label: item.label }))]} />
+              <GammaSelect size="sm" aria-label="Data kind" value={kind} onValueChange={value => setKind(value as DataKind | "all")}
+                options={[{ value: "all", label: "All data" }, ...(Object.keys(kindLabels) as DataKind[]).map(value => ({ value, label: kindLabels[value] }))]} />
+              <p className={css.count} role="status">
+                {visible.length === types.length ? `${types.length} chart types` : `${visible.length} of ${types.length} chart types`}
+                {filtered && <button type="button" onClick={clear}>Clear filters</button>}
+              </p>
             </div>
-          </div>
-          {!visible.length && <p className={css.notice} role="status">No chart matches. Try another word or group.</p>}
-          {CHART_GROUPS.filter(item => visible.some(type => type.note.group === item.id)).map(item => (
-            <section key={item.id} aria-labelledby={`chart-group-${item.id}`} className={css.section}>
-              <h2 id={`chart-group-${item.id}`}>{item.label}</h2>
-              <div className={css.grid}>
-                {visible.filter(type => type.note.group === item.id).map(type => (
-                  <ChartCard key={type.definition.id} type={type} workspace={workspace} end={end} onOpen={open} />
-                ))}
-              </div>
-            </section>
-          ))}
+            <ChartRail types={visible} selected={selected} onChoose={choose} />
+          </section>
+          {selected && <ChartDetail key={selected.definition.id} type={selected} types={types} workspace={workspace} end={end} exampleHref={exampleHref} onOpen={id => choose(id, true)} />}
         </main>
       )}
     </div>
   )
 }
 
-function TypeIcon({ definition, size }: { definition: WidgetDefinition; size: number }) {
-  const Icon = definition.icon ?? builtinIcons[definition.type]
-  return <Icon size={size} strokeWidth={1.6} aria-hidden="true" />
+function TypeIcon({ id, size }: { id: string; size: number }) {
+  return createElement(chartIcon(id), { size, strokeWidth: 1.6, "aria-hidden": true })
 }
 
-function Preview({ workspace, found, end, height }: { workspace: RepositoryWorkspace | undefined; found: FoundSpecimen | undefined; end: number; height: number }) {
-  return (
-    <MountWhenNear className={css.preview} style={{ height }}>
-      {!workspace ? <p className={css.loading} role="status">Loading the example…</p>
-        : !found ? <p className={css.loading}>This example is no longer in the library.</p>
-        : <SpecimenTile workspace={workspace} found={found} end={end} />}
-    </MountWhenNear>
-  )
-}
+/**
+ * The chart selector: one tab for each chart type on a row that scrolls sideways. The arrow keys move along it, and
+ * Enter or a click chooses. Buttons at its ends scroll it a page at a time when there is more to see.
+ */
+function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[]; selected: ChartType | undefined; onChoose: (id: string) => void }) {
+  const rail = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ back: false, forward: false })
+  const ids = types.map(type => type.definition.id).join(" ")
+  const selectedId = selected?.definition.id
+  // The tab stop: the chosen chart type when the filters still show it, else the first one listed.
+  const stop = types.some(type => type.definition.id === selectedId) ? selectedId : types[0]?.definition.id
 
-function ChartCard({ type, workspace, end, onOpen }: { type: ChartType; workspace: RepositoryWorkspace | undefined; end: number; onOpen: (id: string) => void }) {
-  const { definition, note } = type
-  const found = useMemo(() => workspace && findSpecimen(workspace.repositoryExamples, note.specimens[0]), [workspace, note])
-  const height = note.height ?? CARD_PREVIEW
-  // The grid has short rows; a card spans as many as its heading and preview need, so cards of any height pack tightly.
-  const rows = Math.ceil((CARD_HEAD + height + GRID_GAP) / GRID_ROW)
+  const measure = useCallback(() => {
+    const element = rail.current
+    if (!element) return
+    const next = { back: element.scrollLeft > 2, forward: element.scrollLeft + element.clientWidth < element.scrollWidth - 2 }
+    setEdges(current => (current.back === next.back && current.forward === next.forward ? current : next))
+  }, [])
+
+  // Bring the chosen chart type into view within the row, at once. The page itself does not move.
+  const centre = useCallback(() => {
+    const element = rail.current
+    const tab = element?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (element && tab) {
+      const left = Math.max(0, tab.offsetLeft - (element.clientWidth - tab.offsetWidth) / 2)
+      if (typeof element.scrollTo === "function") element.scrollTo({ left, behavior: "instant" })
+      else element.scrollLeft = left
+    }
+    measure()
+  }, [measure])
+
+  useEffect(centre, [ids, selectedId, centre])
+
+  // The row's width changes with the window, and its tabs' widths when the fonts arrive.
+  useEffect(() => {
+    let current = true
+    window.addEventListener("resize", centre)
+    document.fonts?.ready.then(() => { if (current) centre() }, () => {})
+    return () => { current = false; window.removeEventListener("resize", centre) }
+  }, [centre])
+
+  const page = (direction: 1 | -1) => {
+    const element = rail.current
+    if (!element) return
+    const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const left = element.scrollLeft + direction * Math.max(160, element.clientWidth * .8)
+    if (typeof element.scrollTo === "function") element.scrollTo({ left, behavior: calm ? "auto" : "smooth" })
+    else element.scrollLeft = left
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const tabs = [...(rail.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])]
+    const at = tabs.indexOf(document.activeElement as HTMLElement)
+    if (at < 0 || !tabs.length) return
+    const next = event.key === "ArrowRight" ? (at + 1) % tabs.length : event.key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length
+      : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1
+    if (next < 0) return
+    event.preventDefault()
+    tabs[next].focus()
+  }
+
+  if (!types.length) return <p className={css.empty}>No chart matches. Try another word, group or data kind.</p>
   return (
-    <article className={css.card} style={{ gridRowEnd: `span ${rows}` }} data-chart-type={definition.id} data-wide={note.wide || undefined}>
-      <button type="button" className={css.cardHead} onClick={() => onOpen(definition.id)}>
-        <span className={css.cardTitle}>
-          <TypeIcon definition={definition} size={17} />
-          <strong>{definition.label}</strong>
-          <span className={css.kind}>{kindLabels[definition.dataKind]}</span>
-        </span>
-        <span className={css.cardText}>{definition.description}</span>
+    <div className={css.railFrame} data-more-back={edges.back || undefined} data-more-forward={edges.forward || undefined}>
+      <button type="button" className={css.railStep} aria-label="Scroll the chart types back" tabIndex={-1} hidden={!edges.back} onClick={() => page(-1)}>
+        <ChevronLeft size={16} aria-hidden="true" />
       </button>
-      <Preview workspace={workspace} found={found} end={end} height={height} />
-    </article>
+      <div ref={rail} className={css.rail} role="tablist" aria-label="Chart types" aria-orientation="horizontal" onKeyDown={onKeyDown} onScroll={measure}>
+        {types.map(type => {
+          const { definition, note } = type
+          const chosen = definition.id === selectedId
+          return (
+            <button type="button" role="tab" key={definition.id} id={`chart-tab-${definition.id}`} className={css.railItem} data-chart-type={definition.id}
+              aria-selected={chosen} aria-controls={PANEL_ID} tabIndex={definition.id === stop ? 0 : -1} onClick={() => onChoose(definition.id)}>
+              <span className={css.railIcon}><TypeIcon id={definition.id} size={19} /></span>
+              <span className={css.railText}>
+                <strong>{definition.label}</strong>
+                <small>{CHART_GROUPS.find(item => item.id === note.group)?.label}</small>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" className={css.railStep} aria-label="Scroll the chart types forward" tabIndex={-1} hidden={!edges.forward} onClick={() => page(1)}>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
+    </div>
   )
 }
 
@@ -209,11 +246,11 @@ function ChartDetail({ type, types, workspace, end, exampleHref, onOpen }: {
   const group = CHART_GROUPS.find(item => item.id === note.group)
   const fields = definition.configFields ?? []
   return (
-    <main className={css.main}>
+    <section id={PANEL_ID} role="tabpanel" aria-label={definition.label} className={css.detail} data-chart-detail={definition.id}>
       <div className={css.detailHead}>
-        <span className={css.detailIcon}><TypeIcon definition={definition} size={24} /></span>
+        <span className={css.detailIcon}><TypeIcon id={definition.id} size={24} /></span>
         <div>
-          <h1 tabIndex={-1}>{definition.label}</h1>
+          <h2>{definition.label}</h2>
           <p>{definition.description}</p>
           <p className={css.chips}>
             <span>{group?.label}</span>
@@ -226,16 +263,15 @@ function ChartDetail({ type, types, workspace, end, exampleHref, onOpen }: {
         <div><dt>Good for</dt><dd>{note.goodFor}</dd></div>
         <div><dt>What it needs</dt><dd>{note.needs}</dd></div>
       </dl>
-      <h2 className={css.detailLabel}>{note.specimens.length === 1 ? "Example" : "Examples"}</h2>
+      <h3 className={css.detailLabel}>{note.specimens.length === 1 ? "Example" : "Examples"}</h3>
       <div className={css.specimens}>
         {note.specimens.map(specimen => (
-          <Specimen key={`${specimen.dashboard}/${specimen.widget}`} found={workspace && findSpecimen(workspace.repositoryExamples, specimen)} workspace={workspace} end={end}
-            height={Math.max(note.height ?? 0, 380)} exampleHref={exampleHref} />
+          <Specimen key={`${specimen.dashboard}/${specimen.widget}`} found={workspace && findSpecimen(workspace.repositoryExamples, specimen)} workspace={workspace} end={end} exampleHref={exampleHref} />
         ))}
       </div>
       {fields.length > 0 && (
         <section aria-labelledby="chart-settings">
-          <h2 id="chart-settings" className={css.detailLabel}>Settings</h2>
+          <h3 id="chart-settings" className={css.detailLabel}>Settings</h3>
           <div className={css.tableScroll}>
             <table className={css.settings}>
               <thead><tr><th scope="col">Setting</th><th scope="col">Kind</th><th scope="col">Notes</th></tr></thead>
@@ -257,12 +293,17 @@ function ChartDetail({ type, types, workspace, end, exampleHref, onOpen }: {
         {previous ? <button type="button" onClick={() => onOpen(previous.definition.id)}><ArrowLeft size={14} aria-hidden="true" /> {previous.definition.label}</button> : <span />}
         {next ? <button type="button" onClick={() => onOpen(next.definition.id)}>{next.definition.label} <ArrowRight size={14} aria-hidden="true" /></button> : <span />}
       </nav>
-    </main>
+    </section>
   )
 }
 
-function Specimen({ found, workspace, end, height, exampleHref }: {
-  found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; height: number; exampleHref: (dashboardId: string) => string
+/**
+ * One example widget with its source. The preview keeps the footprint the widget has on its dashboard: the same share
+ * of the width and the same height. A widget was laid out to fit that footprint, so its chart, legend and footer fit
+ * here too, and nothing runs into what follows it.
+ */
+function Specimen({ found, workspace, end, exampleHref }: {
+  found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
 }) {
   const [copied, setCopied] = useState<"" | "done" | "failed">("")
   const source = useMemo(() => (found ? JSON.stringify(found.widget, null, 2) : ""), [found])
@@ -272,9 +313,15 @@ function Specimen({ found, workspace, end, height, exampleHref }: {
     if (!navigator.clipboard) { settle("failed"); return }
     navigator.clipboard.writeText(source).then(() => settle("done"), () => settle("failed"))
   }
+  const layout = found?.widget.layout
+  const footprint = { "--tile-share": (layout?.w ?? GRID_COLUMNS) / GRID_COLUMNS, "--tile-height": `${rowsToPixels(layout?.h ?? PLACEHOLDER_ROWS)}px` } as CSSProperties
   return (
-    <figure className={css.specimen}>
-      <Preview workspace={workspace} found={found} end={end} height={height} />
+    <figure className={css.specimen} style={footprint}>
+      <MountWhenNear className={css.preview}>
+        {!workspace ? <p className={css.loading} role="status">Loading the example…</p>
+          : !found ? <p className={css.loading}>This example is no longer in the library.</p>
+          : <SpecimenTile workspace={workspace} found={found} end={end} />}
+      </MountWhenNear>
       {found && (
         <figcaption>
           <span>From <a href={exampleHref(found.dashboard.id)}>{found.dashboard.title}</a></span>

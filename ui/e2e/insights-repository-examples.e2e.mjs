@@ -120,10 +120,10 @@ try{
     await page.getByRole("heading",{name:"Service health · Sample",exact:true}).waitFor()
     const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika-insights-example-v1")))
     assert.equal(stored.dashboards[0].title,"My preserved example")
-    assert.deepEqual(stored.dashboards.slice(1).map(item=>item.id),["example-paprika-kubernetes-cluster","example-paprika-kubernetes-namespace","example-paprika-kubernetes-workload","example-paprika-storefront-service","example-paprika-storefront-reliability","example-paprika-storefront-edge"])
-    // The service dashboard's incident markers read a saved query, which arrives with the dashboard.
+    assert.deepEqual(stored.dashboards.slice(1).map(item=>item.id),["example-paprika-kubernetes-cluster","example-paprika-kubernetes-namespace","example-paprika-kubernetes-workload","example-paprika-storefront-service","example-paprika-storefront-reliability","example-paprika-storefront-edge","example-paprika-studies-grid","example-paprika-studies-inference","example-paprika-studies-market"])
+    // The dashboards' event markers read saved queries, which arrive with the dashboards.
     const queries=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika.insights.example-queries.v1")))
-    assert.ok(queries.some(query=>query.id==="ex-paprika-storefront-incidents"),"The added dashboard's saved query must be added with it")
+    for(const id of ["ex-paprika-storefront-events","ex-paprika-storefront-incidents","ex-paprika-studies-inference-events"]) assert.ok(queries.some(query=>query.id===id),`The added dashboards' saved query ${id} must be added with them`)
     const tile=page.locator('[data-widget-id="service-latency-quantiles"]')
     await tile.scrollIntoViewIfNeeded()
     await page.waitForFunction(()=>{const element=document.querySelector('[data-widget-id="service-latency-quantiles"]');return element && !element.querySelector('[aria-busy="true"]')})

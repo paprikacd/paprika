@@ -42,7 +42,10 @@ export const EXAMPLE_LIBRARY_KEY = "paprika-insights-example-library-v1"
  */
 export const LIBRARY_ADDITIONS: readonly (readonly string[])[] = [
   ["example-paprika-kubernetes-cluster", "example-paprika-kubernetes-namespace", "example-paprika-kubernetes-workload"],
-  ["example-paprika-storefront-service", "example-paprika-storefront-reliability", "example-paprika-storefront-edge"],
+  [
+    "example-paprika-storefront-service", "example-paprika-storefront-reliability", "example-paprika-storefront-edge",
+    "example-paprika-studies-grid", "example-paprika-studies-inference", "example-paprika-studies-market",
+  ],
 ]
 
 /**

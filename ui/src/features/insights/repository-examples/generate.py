@@ -128,7 +128,9 @@ def sample_series(scope,key,title,typ,unit,expression,legend,fallback,variables=
  shape=sample_shape(title,unit,expression)
  base=sample_base(title,unit,expression,shape,typ,fallback)
  # A single value with status thresholds keeps the level its thresholds were written for.
- if typ=='stat' and thresholded:return [{'name':title,'labels':{},'base':fallback,**({'shape':{'profile':'level','amount':.01}} if fallback else {})}]
+ if typ=='stat' and thresholded:return [{'name':title,'labels':{},'base':fallback,**({'shape':{'profile':'walk','amount':.07}} if fallback else {})}]
+ # Every shaped series of one dashboard shares its site, so a rush shows on all of its charts at once.
+ shape={**shape,'site':scope}
  # A label the query pins to a dashboard variable has one value at a time, so it does not make a family.
  labels=[label for label in re.findall(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}',legend or '') if label not in variables and label in SAMPLE_LABELS and not re.search(label+r'\s*=~?\s*["\']\$',expression or '')]
  if typ=='stat' or not labels:
@@ -693,9 +695,12 @@ sys.path.insert(0,str(OUT))
 import storefront
 e,storefront_fixtures=storefront.build()
 CATALOG.append(e);FIXTURES.extend(storefront_fixtures)
+import studies
+e,studies_fixtures=studies.build()
+CATALOG.append(e);FIXTURES.extend(studies_fixtures)
 
 # Strong generator invariants; runtime schemas and query execution are also covered in TypeScript tests.
-assert len(CATALOG)==18
+assert len(CATALOG)==19
 assert len({e['id'] for e in CATALOG})==len(CATALOG)
 assert len({f['metric'] for f in FIXTURES})==len(FIXTURES)
 assert sum(1 for e in CATALOG[:7] for c in e['coverage'] if c.get('language'))==96
@@ -711,6 +716,6 @@ for e in CATALOG:
   marks={source['queryRef']['id'] for source in [d.get('annotationSource') for d in b['dashboards']]+[w.get('annotationSource') for w in widgets] if source}
   assert len(used)==len(set(used)) and {q['id'] for q in b.get('savedQueries',[])}==set(used)|marks
   assert all(len(q['query'])<=8192 for q in b.get('savedQueries',[]))
-for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':4,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
+for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':5,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
  path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print(f'Generated {len(CATALOG)} entries, {len(FIXTURES)} fixtures and all 96 Grafana targets.')

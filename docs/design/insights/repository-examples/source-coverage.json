@@ -1,7 +1,7 @@
 {
   "version": 1,
   "canonicalDashboardCount": 14,
-  "supplementalCollections": 4,
+  "supplementalCollections": 5,
   "sourceGrafanaTargets": 96,
   "entries": [
     {
@@ -3508,11 +3508,11 @@
           ]
         },
         {
-          "sourceId": "service-cpu",
-          "sourceTitle": "CPU saturation",
+          "sourceId": "service-replicas",
+          "sourceTitle": "Replicas",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "service-cpu"
+            "service-replicas"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3565,6 +3565,45 @@
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "service-objective"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-cpu",
+          "sourceTitle": "CPU saturation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-cpu"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-replica-count",
+          "sourceTitle": "Replicas",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-replica-count"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-queue",
+          "sourceTitle": "Work queue",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-queue"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3626,7 +3665,7 @@
         },
         {
           "sourceId": "service-incidents",
-          "sourceTitle": "Incidents",
+          "sourceTitle": "Rushes, releases and incidents",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "service-incidents"
@@ -3652,7 +3691,7 @@
         },
         {
           "sourceId": "reliability-availability",
-          "sourceTitle": "Availability",
+          "sourceTitle": "Achieved availability",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "reliability-availability"
@@ -3703,8 +3742,21 @@
           ]
         },
         {
+          "sourceId": "reliability-burn",
+          "sourceTitle": "Availability burn rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-burn"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
           "sourceId": "reliability-objectives",
-          "sourceTitle": "Availability objective by service",
+          "sourceTitle": "Objectives by service",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "reliability-objectives"
@@ -3716,8 +3768,21 @@
           ]
         },
         {
+          "sourceId": "reliability-state",
+          "sourceTitle": "State by service",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-state"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
           "sourceId": "reliability-calendar",
-          "sourceTitle": "Daily availability",
+          "sourceTitle": "Days with a long incident",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "reliability-calendar"
@@ -3729,11 +3794,11 @@
           ]
         },
         {
-          "sourceId": "reliability-timeline",
-          "sourceTitle": "Availability by service",
+          "sourceId": "reliability-incidents",
+          "sourceTitle": "Recent incidents",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "reliability-timeline"
+            "reliability-incidents"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3747,6 +3812,19 @@
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "reliability-incident-days"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-timeline",
+          "sourceTitle": "Long incidents by service",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-timeline"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3781,21 +3859,8 @@
           ]
         },
         {
-          "sourceId": "reliability-incidents",
-          "sourceTitle": "Incidents in the last 30 days",
-          "sourceType": "paprika-feature",
-          "sampleWidgetIds": [
-            "reliability-incidents"
-          ],
-          "liveWidgetIds": [],
-          "status": "unsupported-live",
-          "notes": [
-            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
-          ]
-        },
-        {
           "sourceId": "edge-inbound",
-          "sourceTitle": "Inbound",
+          "sourceTitle": "Ingress traffic",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "edge-inbound"
@@ -3808,7 +3873,7 @@
         },
         {
           "sourceId": "edge-outbound",
-          "sourceTitle": "Outbound",
+          "sourceTitle": "Egress traffic",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "edge-outbound"
@@ -3820,11 +3885,11 @@
           ]
         },
         {
-          "sourceId": "edge-cache-hit",
-          "sourceTitle": "Cache hit ratio",
+          "sourceId": "edge-blocked",
+          "sourceTitle": "Blocked traffic",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "edge-cache-hit"
+            "edge-blocked"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3834,7 +3899,7 @@
         },
         {
           "sourceId": "edge-connections",
-          "sourceTitle": "Open connections",
+          "sourceTitle": "Active connections",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "edge-connections"
@@ -3847,7 +3912,7 @@
         },
         {
           "sourceId": "edge-traffic",
-          "sourceTitle": "Traffic by edge location",
+          "sourceTitle": "Network traffic",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
             "edge-traffic"
@@ -3859,11 +3924,63 @@
           ]
         },
         {
-          "sourceId": "edge-locations",
-          "sourceTitle": "Edge locations",
+          "sourceId": "edge-destinations",
+          "sourceTitle": "Top destinations",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "edge-locations"
+            "edge-destinations"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-geography",
+          "sourceTitle": "Connection geography",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-geography"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-outcomes",
+          "sourceTitle": "Request outcomes",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-outcomes"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-risk",
+          "sourceTitle": "Risk by source",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-risk"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-blocked-requests",
+          "sourceTitle": "Recent blocked requests",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-blocked-requests"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3885,11 +4002,11 @@
           ]
         },
         {
-          "sourceId": "edge-request-path",
-          "sourceTitle": "Request path",
+          "sourceId": "edge-cache",
+          "sourceTitle": "Cache results",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "edge-request-path"
+            "edge-cache"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3911,11 +4028,11 @@
           ]
         },
         {
-          "sourceId": "edge-cache",
-          "sourceTitle": "Cache results",
+          "sourceId": "edge-request-path",
+          "sourceTitle": "Request path",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "edge-cache"
+            "edge-request-path"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3924,11 +4041,11 @@
           ]
         },
         {
-          "sourceId": "edge-pop-health",
-          "sourceTitle": "Edge location health",
+          "sourceId": "edge-transfer",
+          "sourceTitle": "Transfer by content",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "edge-pop-health"
+            "edge-transfer"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3950,11 +4067,11 @@
           ]
         },
         {
-          "sourceId": "edge-transfer",
-          "sourceTitle": "Transfer by content",
+          "sourceId": "edge-pop-health",
+          "sourceTitle": "Availability by edge location",
           "sourceType": "paprika-feature",
           "sampleWidgetIds": [
-            "edge-transfer"
+            "edge-pop-health"
           ],
           "liveWidgetIds": [],
           "status": "unsupported-live",
@@ -3964,7 +4081,544 @@
         }
       ],
       "limitations": [
-        "Supplementary synthetic coverage: sample series that follow the absolute time, incidents shared between series, event markers, an availability objective and the chart types no source dashboard uses. The queries are sample fixture selectors written on the widgets; there is no live provider equivalent."
+        "Supplementary synthetic coverage: sample series that follow the absolute time, events shared between series, event markers, an availability objective and the chart types no source dashboard uses. The queries are sample fixture selectors written on the widgets; there is no live provider equivalent."
+      ]
+    },
+    {
+      "id": "paprika-studies",
+      "title": "Domain studies",
+      "project": "paprika",
+      "source": {
+        "revision": "working-tree",
+        "paths": [
+          "ui/src/features/insights/repository-examples/studies.py"
+        ]
+      },
+      "liveStatus": "unavailable",
+      "coverage": [
+        {
+          "sourceId": "grid-demand",
+          "sourceTitle": "Demand",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-demand"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-solar",
+          "sourceTitle": "Solar output",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-solar"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-reserve",
+          "sourceTitle": "Reserve",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-reserve"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-frequency",
+          "sourceTitle": "Frequency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-frequency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-mix",
+          "sourceTitle": "Generation mix",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-mix"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-battery",
+          "sourceTitle": "Battery charge and discharge",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-battery"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-demand-forecast",
+          "sourceTitle": "Demand: observed and forecast",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-demand-forecast"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-network",
+          "sourceTitle": "Load by substation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-network"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-assets",
+          "sourceTitle": "Asset state",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-assets"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-loading",
+          "sourceTitle": "Line loading",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-loading"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-price",
+          "sourceTitle": "Wholesale price by region",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-price"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-charge",
+          "sourceTitle": "Battery state of charge",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-charge"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "grid-constraints",
+          "sourceTitle": "Recent constraints",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "grid-constraints"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Grid operations: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-requests",
+          "sourceTitle": "Requests",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-requests"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-tokens",
+          "sourceTitle": "Output tokens",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-tokens"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-ttft",
+          "sourceTitle": "p95 time to first token",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-ttft"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-busy",
+          "sourceTitle": "GPUs busy",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-busy"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-racks",
+          "sourceTitle": "GPU utilisation by rack",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-racks"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-ttft-distribution",
+          "sourceTitle": "Time to first token",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-ttft-distribution"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-gpus",
+          "sourceTitle": "GPUs now",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-gpus"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-tokens-by-model",
+          "sourceTitle": "Output tokens by model",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-tokens-by-model"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-queue",
+          "sourceTitle": "Queue depth, busiest models",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-queue"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-ttft-by-model",
+          "sourceTitle": "p95 time to first token by model",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-ttft-by-model"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-routing",
+          "sourceTitle": "Request routing",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-routing"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-temperature",
+          "sourceTitle": "GPU temperature by zone",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-temperature"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-regions",
+          "sourceTitle": "Requests by region",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-regions"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-models",
+          "sourceTitle": "Requests by model",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-models"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "inference-workloads",
+          "sourceTitle": "Model workloads",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "inference-workloads"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Inference fleet: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-nav",
+          "sourceTitle": "Net asset value",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-nav"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-volatility",
+          "sourceTitle": "Annualised volatility",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-volatility"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-var",
+          "sourceTitle": "Value at risk, one day",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-var"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-liquidity",
+          "sourceTitle": "Liquid within a week",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-liquidity"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-holdings",
+          "sourceTitle": "Holdings by sector",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-holdings"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-returns",
+          "sourceTitle": "Portfolio against its benchmark",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-returns"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-drawdown",
+          "sourceTitle": "Drawdown",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-drawdown"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-contribution",
+          "sourceTitle": "Contribution to return by sector",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-contribution"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-correlation",
+          "sourceTitle": "Correlation between assets",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-correlation"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-liquidity-ladder",
+          "sourceTitle": "Liquidity ladder",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-liquidity-ladder"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-positions",
+          "sourceTitle": "Positions",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-positions"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "market-volume",
+          "sourceTitle": "Traded volume by sector",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "market-volume"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Market risk: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        }
+      ],
+      "limitations": [
+        "Supplementary synthetic coverage of other domains, after the widget lab's concept references. Every figure is invented, and so are the places, assets, models and companies; any resemblance to a real one is unintended. The queries are sample fixture selectors written on the widgets; there is no live provider equivalent."
       ]
     }
   ]
