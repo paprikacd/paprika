@@ -180,6 +180,19 @@
       "timeoutSeconds": 600
     },
     {
+      "file": "e2e/insights-chart-browser.e2e.mjs",
+      "tags": [
+        "smoke",
+        "full"
+      ],
+      "needs": [
+        "go",
+        "ui"
+      ],
+      "server": "dev",
+      "timeoutSeconds": 600
+    },
+    {
       "file": "e2e/insights-record-charts.e2e.mjs",
       "tags": [
         "smoke",

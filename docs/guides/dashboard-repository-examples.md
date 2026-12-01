@@ -3,14 +3,43 @@
 Open **Insights → Examples** to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
 Overview, SLO and Reliability dashboards, a Shorted widget collection, a
-Paprika signal-interaction example and a Kubernetes explorer: 17 entries, 19
-sample dashboards and 186 sample widgets in total.
+Paprika signal-interaction example, a Kubernetes explorer and a Storefront:
+18 entries, 22 sample dashboards and 224 sample widgets in total.
 
 The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
 cluster, one namespace and one workload. Choose a namespace or a deployment on
 a chart to open it, and choose a pod on the namespace dashboard to filter its
 charts. It has no live bundle; [Kubernetes widgets](../design/insights/kubernetes-widgets.md)
 has the PromQL for a real cluster.
+
+The Storefront is three dashboards for a synthetic online shop: one service
+over a day, reliability over thirty days and the edge network. They use the
+chart types no source dashboard uses, such as the distribution heatmap, the
+availability objective, the uptime calendar, the maps and the request path.
+An incident of a service shows on all of its charts at the same moment: an
+error burst, a latency spike, an outage block, a marker on the charts and a
+row in the incident table. It has no live bundle.
+
+## Sample data
+
+Sample series follow the clock. A request rate rises through the day and
+falls at night and at the weekend, latency has short stalls, a heap climbs and
+drops back, and a queue wanders. A wider range shows more of the same line, a
+narrower one shows it in more detail, and a refresh adds new points at the
+right edge. The day is read in your browser's time zone.
+
+If you opened the example workspace before, your browser kept its copy. New
+example dashboards are added to that copy once; one you remove stays removed.
+
+The values are generated, not recorded. Each chart is labelled as sample data.
+
+## Chart types
+
+Open **Chart types** in the Insights sidebar, or
+`/dashboard/insights/?view=charts`, to browse every chart type the widget
+library offers. Each is drawn from a widget of the example dashboards, with
+what it is good for, the data it needs, its settings and the widget's JSON to
+copy. The browser always uses sample data, in a live workspace too.
 
 The gallery records source paths, revisions, query mappings and adaptation
 limits. The [coverage inventory](../design/insights/repository-examples/implementation-notes.md)

@@ -1,6 +1,8 @@
-import { Activity, ArrowLeft, Braces, Database, FilePlus2, LayoutDashboard, Plus, Search, X } from "lucide-react"
+import { Activity, ArrowLeft, Braces, ChartColumn, Database, FilePlus2, LayoutDashboard, Plus, Search, X } from "lucide-react"
 import catalogMeta from "../repository-examples/catalog-meta.json"
+import { chartBrowserHref } from "../chart-browser/links"
 import { DashboardTree } from "../dashboard-library"
+import { getWidgetPlugins, widgetDefinitions } from "../widget-registry"
 import styles from "../insights.module.css"
 import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
@@ -115,6 +117,20 @@ export function renderInsightsSidebar(
           <Database size={16} /> Data sources <span>{providers.length}</span>
         </GammaButton>
         <GammaButton data-panel-opener="examples" size="sm" variant="quiet" className={styles.sideLink} title={compactShell ? "Examples" : undefined} disabled={importingBundle} onMouseEnter={preloadExamples} onFocus={preloadExamples} onClick={() => openBuilderPanel("examples")}><FilePlus2 size={16} /> Examples <span>{catalogMeta.count}</span></GammaButton>
+        <GammaButton size="sm" variant="quiet"
+          className={styles.sideLink}
+          title={compactShell ? "Chart types" : undefined}
+          disabled={importingBundle}
+          onClick={async () => {
+            if (bundleImportActive.current) return
+            // The chart browser is a page of its own, so leaving for it drops unsaved work like any other way out.
+            if (
+              (!dirty && !widgetDraftDirty && !explorerDirty) ||
+              await confirmation.ask({ title: "Discard unsaved changes?", description: "Your unsaved dashboard and explorer query changes will be lost when you open the chart types.", action: "Discard changes" })
+            )
+              window.location.assign(chartBrowserHref(backend.example, dashboard.id))
+          }}
+        ><ChartColumn size={16} /> Chart types <span>{widgetDefinitions.length + getWidgetPlugins().length}</span></GammaButton>
         <div className={styles.sideSection}>
           <span className={styles.sideLabel}>YOUR DASHBOARDS</span>
           <GammaButton iconOnly size="sm" variant="quiet"

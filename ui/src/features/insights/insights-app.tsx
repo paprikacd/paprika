@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense } from "react"
+import { lazy, Suspense } from "react"
 import "./gamma/action-menu"
 import type { InsightsClient } from "./client"
 import "./layout-compaction"
@@ -26,6 +26,7 @@ import "./shortcuts"
 import "./use-workspace-refresh"
 import "./canvas"
 import { EmbedView } from "./embed-view"
+import { dashboardsHref, exampleDashboardHref } from "./chart-browser/links"
 import type { EmbedRequest } from "./embed-request"
 import "./refresh-stagger"
 
@@ -95,14 +96,26 @@ export interface InsightsAppProps {
   onOpenApplication?: (ref: { namespace: string; name: string }) => void
   /** Embed mode: one widget of the linked dashboard, read-only, with none of the workspace around it. */
   embed?: EmbedRequest | null
+  /** "charts" opens the chart browser in place of the workspace: every chart type, drawn with sample data. */
+  view?: "charts"
   /** Client-side caching. Both default to true. The URL parameter insightsCache=off turns both off. */
   cache?: InsightsCacheOptions
 }
 
 
-export default function InsightsApp({ embed, ...props }: InsightsAppProps) {
-  // Embed mode is decided before the workspace mounts, so a frame runs none of the workspace's loads or effects.
-  return embed ? <EmbedView client={props.client} embed={embed} /> : <InsightsWorkspace {...props} />
+// The chart browser opens only from its own address, so its code and the example library stay out of the first view.
+const ChartBrowser = lazy(() => import("./chart-browser/chart-browser"))
+
+export default function InsightsApp({ embed, view, ...props }: InsightsAppProps) {
+  // Embed mode and the chart browser are decided before the workspace mounts, so neither runs the workspace's loads or effects.
+  if (embed) return <EmbedView client={props.client} embed={embed} />
+  if (view === "charts")
+    return (
+      <Suspense fallback={<p role="status" className="p-10 text-sm text-muted-foreground">Opening chart types…</p>}>
+        <ChartBrowser dashboardsHref={dashboardsHref(props.initialExample === true)} exampleHref={exampleDashboardHref} />
+      </Suspense>
+    )
+  return <InsightsWorkspace {...props} />
 }
 
 function InsightsWorkspace({
@@ -113,7 +126,7 @@ function InsightsWorkspace({
   onBack,
   onOpenApplication,
   cache,
-}: Omit<InsightsAppProps, "embed">) {
+}: Omit<InsightsAppProps, "embed" | "view">) {
   const [
     activeExample,
     canRedo,
