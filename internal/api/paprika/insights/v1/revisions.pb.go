@@ -36,6 +36,10 @@ const (
 	// whose history was repaired after a crash. Its author and message are
 	// unknown.
 	RevisionSource_REVISION_SOURCE_BASELINE RevisionSource = 4
+	// A save from the paprika CLI that applied the dashboard from code.
+	RevisionSource_REVISION_SOURCE_CLI RevisionSource = 5
+	// A save from Terraform that applied the dashboard from code.
+	RevisionSource_REVISION_SOURCE_TERRAFORM RevisionSource = 6
 )
 
 // Enum value maps for RevisionSource.
@@ -46,6 +50,8 @@ var (
 		2: "REVISION_SOURCE_MCP",
 		3: "REVISION_SOURCE_RESTORE",
 		4: "REVISION_SOURCE_BASELINE",
+		5: "REVISION_SOURCE_CLI",
+		6: "REVISION_SOURCE_TERRAFORM",
 	}
 	RevisionSource_value = map[string]int32{
 		"REVISION_SOURCE_UNSPECIFIED": 0,
@@ -53,6 +59,8 @@ var (
 		"REVISION_SOURCE_MCP":         2,
 		"REVISION_SOURCE_RESTORE":     3,
 		"REVISION_SOURCE_BASELINE":    4,
+		"REVISION_SOURCE_CLI":         5,
+		"REVISION_SOURCE_TERRAFORM":   6,
 	}
 )
 
@@ -512,13 +520,15 @@ const file_paprika_insights_v1_revisions_proto_rawDesc = "" +
 	"\fdashboard_id\x18\x02 \x01(\tR\vdashboardId\x12\x1f\n" +
 	"\vnext_number\x18\x03 \x01(\rR\n" +
 	"nextNumber\x12D\n" +
-	"\trevisions\x18\x04 \x03(\v2&.paprika.insights.v1.DashboardRevisionR\trevisions*\x9d\x01\n" +
+	"\trevisions\x18\x04 \x03(\v2&.paprika.insights.v1.DashboardRevisionR\trevisions*\xd5\x01\n" +
 	"\x0eRevisionSource\x12\x1f\n" +
 	"\x1bREVISION_SOURCE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12REVISION_SOURCE_UI\x10\x01\x12\x17\n" +
 	"\x13REVISION_SOURCE_MCP\x10\x02\x12\x1b\n" +
 	"\x17REVISION_SOURCE_RESTORE\x10\x03\x12\x1c\n" +
-	"\x18REVISION_SOURCE_BASELINE\x10\x04BLZJgithub.com/benebsworth/paprika/internal/api/paprika/insights/v1;insightsv1b\x06proto3"
+	"\x18REVISION_SOURCE_BASELINE\x10\x04\x12\x17\n" +
+	"\x13REVISION_SOURCE_CLI\x10\x05\x12\x1d\n" +
+	"\x19REVISION_SOURCE_TERRAFORM\x10\x06BLZJgithub.com/benebsworth/paprika/internal/api/paprika/insights/v1;insightsv1b\x06proto3"
 
 var (
 	file_paprika_insights_v1_revisions_proto_rawDescOnce sync.Once

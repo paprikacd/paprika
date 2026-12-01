@@ -55,6 +55,8 @@ const sourceLabel = (revision: DashboardRevision) => {
   switch (revision.source) {
     case RevisionSource.UI: return "Saved in Insights"
     case RevisionSource.MCP: return "Saved through MCP"
+    case RevisionSource.CLI: return "CLI"
+    case RevisionSource.TERRAFORM: return "Terraform"
     case RevisionSource.RESTORE: return `Restored from revision ${revision.restoredFrom}`
     case RevisionSource.BASELINE: return "Earliest saved version"
     default: return "Saved"

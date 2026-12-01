@@ -58,6 +58,18 @@ describe("DashboardHistory", () => {
     expect(container.querySelector("ol")?.textContent).not.toContain("undefined")
   })
 
+  it("names a revision saved from the CLI or from Terraform by its source", async () => {
+    const applied = [
+      { number: 2, etag: '"cli"', source: "REVISION_SOURCE_CLI", createdAtUnixMs: "1700000000000", widgetCount: 1, title: "Dashboard A", restoredFrom: 0, savedQueries: [], driftedSavedQueries: [], sizeBytes: 200 },
+      { number: 1, etag: '"terraform"', source: "REVISION_SOURCE_TERRAFORM", createdAtUnixMs: "1699999999000", widgetCount: 1, title: "Dashboard A", restoredFrom: 0, savedQueries: [], driftedSavedQueries: [], sizeBytes: 120 },
+    ]
+    renderPanel({ client: client({ listRevisions: vi.fn(async () => revisionList(applied)) }) })
+    const list = await screen.findByRole("list", { name: "Revisions, newest first" })
+    const items = within(list).getAllByRole("button")
+    expect(items[0]).toHaveTextContent("CLI")
+    expect(items[1]).toHaveTextContent("Terraform")
+  })
+
   it("shows the empty state when the dashboard has no revisions", async () => {
     renderPanel({ client: client({ listRevisions: vi.fn(async () => revisionList([])) }) })
     expect(await screen.findByText(/No revisions yet/)).toBeInTheDocument()

@@ -12,16 +12,21 @@ func (s *Server) listDashboards(w http.ResponseWriter, r *http.Request) {
 	if summary {
 		variant = "dashboards:summary"
 	}
-	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again.
-	if tag := collectionTag(s.bootTag, s.store.Generation(), variant); matchesReadETag(r.Header.Get("If-None-Match"), tag) {
+	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again. The
+	// ownership generation is added, so a record that is set or released moves the tag too.
+	if tag := collectionTag(s.bootTag, s.store.Generation()+s.ownership.generation(), variant); matchesReadETag(r.Header.Get("If-None-Match"), tag) {
 		writeNotModified(w, tag)
 		return
 	}
+	// The ownership generation is read before the list, so a record that changes during the listing moves the tag past
+	// the one this response carries and the next read sends the whole list again.
+	ownershipGeneration := s.ownership.generation()
 	documents, generation := s.store.ListVersioned()
 	if summary {
 		documents = summarizeDocuments(documents, []string{"id", "title", "description", "folder"}, true)
 	}
-	writeTaggedCollection(w, collectionTag(s.bootTag, generation, variant), map[string]any{"dashboards": documents})
+	body := collectionBody("dashboards", documents, s.ownership.all(ownershipDashboards))
+	writeTaggedCollection(w, collectionTag(s.bootTag, generation+ownershipGeneration, variant), body)
 }
 
 // collectionTag names one state of a collection: the process that serves it, the generation of the store it was

@@ -51,7 +51,9 @@ type Server struct {
 	store        *Store
 	providers    *providerRegistry
 	savedQueries *savedQueryStore
-	observe      *observeGateway
+	// ownership holds the record of each dashboard and saved query applied from code. It is written under mutations.
+	ownership *ownershipStore
+	observe   *observeGateway
 	// Serialize persistent mutations across stores so reference checks and the
 	// corresponding deletion/type change observe a consistent snapshot.
 	mutations        sync.Mutex
@@ -153,7 +155,11 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
+	ownership, err := newOwnershipStore(store.dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
 	s.bootTag = rand.Text()
 	if err := s.createInstruments(); err != nil {
 		return nil, err
@@ -247,6 +253,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/dashboards/validate", s.checkDashboard)
 	api.HandleFunc("PUT /api/dashboards/{id}", s.putDashboard)
 	api.HandleFunc("DELETE /api/dashboards/{id}", s.deleteDashboard)
+	api.HandleFunc("DELETE /api/dashboards/{id}/ownership", s.releaseDashboardOwnership)
 	api.HandleFunc("POST /api/dashboards/{id}/variable-options", s.dashboardVariableOptions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
@@ -602,12 +609,14 @@ func (s *Server) executeProviderQuery(ctx context.Context, p *providerClient, q 
 }
 
 func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
-	doc, tag, err := s.store.Get(r.PathValue("id"))
+	id := r.PathValue("id")
+	doc, tag, err := s.store.Get(id)
 	if err != nil {
 		storeError(w, err)
 		return
 	}
 	setDocumentETag(w, tag)
+	s.setManagedHeadersFor(w, ownershipDashboards, id)
 	if matchesReadETag(r.Header.Get("If-None-Match"), tag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
@@ -617,6 +626,11 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) putDashboard(w http.ResponseWriter, r *http.Request) {
 	meta, err := s.revisionMetaFromHeaders(r.Header)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	managed, err := managedRequestFromHeaders(r.Header)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -643,7 +657,7 @@ func (s *Server) putDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		releaseCheck = releaseSlot
 	}
-	req := saveRequest{ifMatch: r.Header.Get("If-Match"), ifNoneMatch: r.Header.Get("If-None-Match"), meta: meta}
+	req := saveRequest{ifMatch: r.Header.Get("If-Match"), ifNoneMatch: r.Header.Get("If-None-Match"), meta: meta, managed: managed}
 	s.saveDashboard(r, doc, checks, &req, func() {
 		body.release()
 		releaseCheck()
@@ -682,7 +696,12 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 		writeSchemaFindings(out, findings)
 		return out
 	}
+	record, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, current != nil, req.managed)
+	if !ok {
+		return out
+	}
 	meta := req.meta
+	meta.Source = revisionSourceFor(req.managed, meta.Source)
 	meta.SavedQueries = s.savedQueryPins(doc)
 	if req.restored != nil {
 		meta.RestoredFrom = req.restored.GetNumber()
@@ -693,6 +712,9 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 		storeError(out, err)
 		return out
 	}
+	if !s.commitOwnership(out, ownershipDashboards, id, record) {
+		return out
+	}
 	// A restore of the current document adds no revision, so it names no restored-from revision either.
 	restoredFrom := meta.RestoredFrom
 	if current != nil && etag(current) == tag {
@@ -700,6 +722,9 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 	}
 	setDocumentETag(out, tag)
 	setRevisionHeaders(out, head, restoredFrom)
+	if record != nil {
+		setManagedHeaders(out, *record)
+	}
 	if checks {
 		writeSavedDocument(out, 200, doc, findings)
 		return out
@@ -883,19 +908,29 @@ func writeCheckReport(w http.ResponseWriter, status int, report *insightsv1.Chec
 }
 
 func (s *Server) deleteDashboard(w http.ResponseWriter, r *http.Request) {
-	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match")).replay(w)
+	managed, err := managedRequestFromHeaders(r.Header)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed).replay(w)
 }
 
 // deleteDashboardLocked deletes under the mutation lock and returns the response
-// unwritten, so the write happens after the lock is released.
-func (s *Server) deleteDashboardLocked(id, ifMatch string) *bufferedResponse {
+// unwritten, so the write happens after the lock is released. The ownership guard
+// runs first, and a delete that succeeds clears the record.
+func (s *Server) deleteDashboardLocked(id, ifMatch string, managed managedRequest) *bufferedResponse {
 	out := &bufferedResponse{}
 	s.mutations.Lock()
 	defer s.mutations.Unlock()
+	if _, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, s.storedDashboard(id) != nil, managed); !ok {
+		return out
+	}
 	if err := s.store.Delete(id, ifMatch); err != nil {
 		storeError(out, err)
 		return out
 	}
+	s.forgetOwnership(ownershipDashboards, id)
 	out.WriteHeader(http.StatusNoContent)
 	return out
 }

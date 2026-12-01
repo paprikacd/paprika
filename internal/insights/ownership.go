@@ -115,7 +115,7 @@ func (o *ownershipStore) clear(kind, id string) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	path := filepath.Join(o.dir, kind, id+".json")
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) { //nolint:gosec // The kind and id were checked by checkOwnershipKey above.
 		return fmt.Errorf("remove ownership record: %w", err)
 	}
 	if err := syncDirectory(filepath.Join(o.dir, kind)); err != nil {

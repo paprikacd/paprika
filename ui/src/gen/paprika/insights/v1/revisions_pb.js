@@ -18,6 +18,8 @@ export const RevisionSource = /*@__PURE__*/ proto3.makeEnum(
     {no: 2, name: "REVISION_SOURCE_MCP", localName: "MCP"},
     {no: 3, name: "REVISION_SOURCE_RESTORE", localName: "RESTORE"},
     {no: 4, name: "REVISION_SOURCE_BASELINE", localName: "BASELINE"},
+    {no: 5, name: "REVISION_SOURCE_CLI", localName: "CLI"},
+    {no: 6, name: "REVISION_SOURCE_TERRAFORM", localName: "TERRAFORM"},
   ],
 );
 

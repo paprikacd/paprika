@@ -46,6 +46,20 @@ export declare enum RevisionSource {
    * @generated from enum value: REVISION_SOURCE_BASELINE = 4;
    */
   BASELINE = 4,
+
+  /**
+   * A save from the paprika CLI that applied the dashboard from code.
+   *
+   * @generated from enum value: REVISION_SOURCE_CLI = 5;
+   */
+  CLI = 5,
+
+  /**
+   * A save from Terraform that applied the dashboard from code.
+   *
+   * @generated from enum value: REVISION_SOURCE_TERRAFORM = 6;
+   */
+  TERRAFORM = 6,
 }
 
 /**
