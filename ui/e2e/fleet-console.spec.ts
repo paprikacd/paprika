@@ -7,7 +7,8 @@ import {
   type TestInfo,
 } from "@playwright/test"
 
-const baseURL = "http://127.0.0.1:3100"
+// The same port playwright.config.ts gives the fixture.
+const baseURL = `http://127.0.0.1:${process.env.PAPRIKA_FLEET_UI_PORT ?? "3100"}`
 const keyboardProject = "chromium-keyboard-only"
 const projectKey = "team-00/payments"
 const fuzzyApplication = "team-00/checkout-service"
