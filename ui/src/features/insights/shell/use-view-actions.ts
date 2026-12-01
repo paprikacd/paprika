@@ -10,6 +10,16 @@ import type { ExplorerSeed } from "../saved-query-context"
 import { type TimeRangeChoice } from "../time-range"
 import { resolveDashboardVariables, type DashboardNavigation } from "../drilldown"
 import type { AfterDocumentActions } from "./types"
+import { managerName } from "../client"
+
+/** A new, unsaved copy of a dashboard under a fresh id, titled as a copy. */
+export function copyOfDashboard(source: Dashboard): Dashboard {
+  return writableDashboard({
+    ...source,
+    id: `dashboard-${crypto.randomUUID()}`,
+    title: `${source.title.slice(0, 113)} (copy)`,
+  })
+}
 
 export function useViewActions(
   advanceEnd: AfterDocumentActions["advanceEnd"],
@@ -35,10 +45,12 @@ export function useViewActions(
   latestDocument: AfterDocumentActions["latestDocument"],
   libraryClient: AfterDocumentActions["libraryClient"],
   libraryMutation: AfterDocumentActions["libraryMutation"],
+  managed: AfterDocumentActions["managed"],
   openRequest: AfterDocumentActions["openRequest"],
   panel: AfterDocumentActions["panel"],
   panelOpener: AfterDocumentActions["panelOpener"],
   providers: AfterDocumentActions["providers"],
+  reloadManaged: AfterDocumentActions["reloadManaged"],
   reset: AfterDocumentActions["reset"],
   saveButton: AfterDocumentActions["saveButton"],
   setBusy: AfterDocumentActions["setBusy"],
@@ -170,11 +182,7 @@ export function useViewActions(
   function duplicateDashboard() {
     if (bundleImportActive.current) return
     ++openRequest.current
-    const copy = writableDashboard({
-      ...dashboard,
-      id: `dashboard-${crypto.randomUUID()}`,
-      title: `${dashboard.title.slice(0, 113)} (copy)`,
-    })
+    const copy = copyOfDashboard(dashboard)
     resetView(copy)
     reset(copy)
     setSaved("")
@@ -214,6 +222,29 @@ export function useViewActions(
       setError(
         error instanceof Error ? error.message : "Could not delete dashboard.",
       )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Releases a managed dashboard: its record is removed, and the dashboard becomes an ordinary one that can be edited.
+  async function releaseDashboard() {
+    const record = managed[dashboard.id]
+    if (busy || !record || !client.release) return
+    if (!await confirmation.ask({
+      title: "Release dashboard?",
+      description: `Release this dashboard from ${managerName(record.manager)}? The next apply from ${record.source} will need adopt.`,
+      action: "Release",
+    })) return
+    const id = dashboard.id
+    setBusy(true)
+    setError("")
+    try {
+      await client.release(id)
+      await reloadManaged()
+      setMessage("Dashboard released. You can edit it now.")
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not release dashboard.")
     } finally {
       setBusy(false)
     }
@@ -347,6 +378,7 @@ export function useViewActions(
     moveDashboard,
     openQueryExplorer,
     refreshSavedQueries,
+    releaseDashboard,
     reloadRemoteDashboard,
     resetViewRange,
     reviewBundle,

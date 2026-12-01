@@ -10,13 +10,18 @@ import type { AfterSavedQueryLibrary } from "./types"
 export function useDashboardSession(
   backend: AfterSavedQueryLibrary["backend"],
   dashboard: AfterSavedQueryLibrary["dashboard"],
+  managed: AfterSavedQueryLibrary["managed"],
 ) {
   const { current: currentRoute, apply: applyView, reflect: reflectView, show: showView } = useDashboardView(dashboard.id, backend.example)
   const [returnTo, setReturnTo] = useState<{ state: DashboardNavigation; title: string } | null>(null)
   const [saved, setSaved] = useState(documentFingerprint(exampleDashboard))
   const [editing, setEditing] = useState(false)
   // Edit mode has one way in and one way out, so every caller states which transition it makes.
-  const enterEdit = useCallback(() => setEditing(true), [])
+  // A managed dashboard is read only until it is released, so no control can enter edit mode on it.
+  const managedDocument = !!managed[dashboard.id]
+  const enterEdit = useCallback(() => { if (!managedDocument) setEditing(true) }, [managedDocument])
+  // Edit a copy opens the copy, which is not managed. Its closure still holds the managed dashboard, so it cannot use enterEdit.
+  const enterCopyEdit = useCallback(() => setEditing(true), [])
   const exitEdit = useCallback(() => setEditing(false), [])
   const [widgetDraftValid, setWidgetDraftValid] = useState(true)
   const [widgetPreview, setWidgetPreview] = useState<Widget>()
@@ -57,6 +62,7 @@ export function useDashboardSession(
     busy,
     currentRoute,
     editing,
+    enterCopyEdit,
     enterEdit,
     error,
     exitEdit,

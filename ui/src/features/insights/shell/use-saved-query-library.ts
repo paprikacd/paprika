@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { InsightsClient } from "../client"
+import type { InsightsClient, ManagedRecord } from "../client"
 import { type Dashboard, type SavedQueryEntry } from "../schema"
 import { dashboardUsesSavedQuery } from "../saved-queries"
 import type { ExplorerSeed } from "../saved-query-context"
@@ -21,6 +21,12 @@ export function useSavedQueryLibrary(
   const [queriesLoaded, setQueriesLoaded] = useState(false)
   const [queriesError, setQueriesError] = useState("")
   const [libraryRevision, setLibraryRevision] = useState(0)
+  // Ownership records of managed dashboards, beside the list. Live hosts that predate them leave it empty.
+  const [managed, setManaged] = useState<Record<string, ManagedRecord>>({})
+  const reloadManaged = useCallback(async () => {
+    if (backend.kind !== "live" || !backend.client.managed) return setManaged({})
+    setManaged(await backend.client.managed())
+  }, [backend])
   const libraryMutation = useRef(0)
   const updateSavedQueries = useCallback((entries: SavedQueryEntry[]) => {
     libraryMutation.current++
@@ -57,9 +63,11 @@ export function useSavedQueryLibrary(
     inspectingQueries,
     libraryClient,
     libraryMutation,
+    managed,
     queriesError,
     queriesLoaded,
     queriesLoading,
+    reloadManaged,
     savedQueries,
     setDashboards,
     setExplorerDirty,
@@ -68,6 +76,7 @@ export function useSavedQueryLibrary(
     setExploring,
     setInspectingQueries,
     setLibraryRevision,
+    setManaged,
     setQueriesError,
     setQueriesLoaded,
     updateSavedQueries,

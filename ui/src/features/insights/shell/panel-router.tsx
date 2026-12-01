@@ -5,6 +5,7 @@ import { WidgetLibrary } from "../widget-library"
 import styles from "../insights.module.css"
 import { DashboardHistory, DocumentEditor, ProviderManager, DashboardManager, AIBuilder, RepositoryGallery, StarterPicker } from "./lazy-panels"
 import type { Shell } from "./types"
+import type { ManagedRecord } from "../client"
 
 export function renderPanelRouter(
   acceptCatalog: Shell["acceptCatalog"],
@@ -26,6 +27,7 @@ export function renderPanelRouter(
   exploreProvider: Shell["exploreProvider"],
   importBundle: Shell["importBundle"],
   importingBundle: Shell["importingBundle"],
+  managedRecord: ManagedRecord | undefined,
   markGalleryMounted: Shell["markGalleryMounted"],
   markManageMounted: Shell["markManageMounted"],
   markProvidersMounted: Shell["markProvidersMounted"],
@@ -98,6 +100,7 @@ export function renderPanelRouter(
               onFocusWidget={selectWidget}
               onApply={applyDocument}
               onClose={close}
+              readOnly={!!managedRecord}
             />
             <MountSignal onMount={markSourceMounted} />
           </Suspense>

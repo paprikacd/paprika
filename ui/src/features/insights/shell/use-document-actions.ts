@@ -4,10 +4,11 @@ import { dashboardAsSent } from "../layout-compaction"
 import { customTimeRangeSchema, newWidget, MAX_WIDGETS, type Dashboard, type Widget, isApplicationLink, type WidgetLink, type SavedQuery, type DashboardVariable, dashboardSchema, MAX_DASHBOARD_VARIABLES } from "../schema"
 import { documentFingerprint } from "../fingerprint"
 import type { WidgetDefinition } from "../widget-registry"
-import { checksFromError } from "../client"
+import { checksFromError, InsightsManagedError } from "../client"
 import { describeIgnoredLink, resolveDashboardVariables, resolveApplicationLink, resolveDrilldown, resolveLinkView, resolveSelectionBindings, type DashboardNavigation, type DrilldownContext } from "../drilldown"
 import { readDashboardLink, serialiseDashboardView } from "../dashboard-view"
 import { UNAPPLIED_CHART_NOTICE } from "./constants"
+import { copyOfDashboard } from "./use-view-actions"
 import type { AfterPanels } from "./types"
 
 export function useDocumentActions(
@@ -22,17 +23,20 @@ export function useDocumentActions(
   dashboard: AfterPanels["dashboard"],
   dashboards: AfterPanels["dashboards"],
   dirty: AfterPanels["dirty"],
+  enterCopyEdit: AfterPanels["enterCopyEdit"],
   enterEdit: AfterPanels["enterEdit"],
   etags: AfterPanels["etags"],
   exitEdit: AfterPanels["exitEdit"],
   focusAfterSave: AfterPanels["focusAfterSave"],
   latestDocument: AfterPanels["latestDocument"],
+  managed: AfterPanels["managed"],
   navigateFromChart: AfterPanels["navigateFromChart"],
   onOpenApplication: AfterPanels["onOpenApplication"],
   openRequest: AfterPanels["openRequest"],
   providers: AfterPanels["providers"],
   range: AfterPanels["range"],
   reflectView: AfterPanels["reflectView"],
+  reloadManaged: AfterPanels["reloadManaged"],
   reset: AfterPanels["reset"],
   saved: AfterPanels["saved"],
   selectWidget: AfterPanels["selectWidget"],
@@ -159,6 +163,7 @@ export function useDocumentActions(
     })
   }
   async function save() {
+    if (managed[dashboard.id]) return
     await saveDocument(dashboard)
   }
   // The notice's Save now runs the latest save. It works from view mode too, where the header save button is gone.
@@ -170,10 +175,12 @@ export function useDocumentActions(
    * Writes a dashboard document. Apply and save passes the document it has just applied, since this render still
    * holds the one from before the apply, and chartApplied, since this render still holds the chart's dirty flag.
    */
-  async function saveDocument(doc: Dashboard, options: { chartApplied?: boolean; focusWidget?: string } = {}) {
+  async function saveDocument(doc: Dashboard, options: { chartApplied?: boolean; focusWidget?: string } = {}): Promise<boolean> {
+    // A managed dashboard is changed where it is managed; no save reaches it from the console.
+    if (managed[doc.id]) return false
     if (!options.chartApplied && !widgetDraftValid) {
       setError("Fix the invalid widget settings before saving, or close its editor to keep the last valid preview.")
-      return
+      return false
     }
     const request = openRequest.current
     setError("")
@@ -193,7 +200,7 @@ export function useDocumentActions(
         ...items.filter((item) => item.id !== parsed.id),
         parsed,
       ])
-      if (request !== openRequest.current) return
+      if (request !== openRequest.current) return false
       setSaved(documentFingerprint(parsed))
       // An unapplied chart draft is not part of the saved dashboard. Saving keeps the chart editor and its draft open.
       if (!options.chartApplied && widgetDraftDirty) {
@@ -201,7 +208,7 @@ export function useDocumentActions(
         setMessage(text)
         // The name starts with the visible label, so voice control can say "Apply and save" and reach it.
         setMessageAction({ text, label: "Apply and save", name: "Apply and save chart", run: () => chartCommands.current?.applyAndSave(), chartEditor: true })
-        return
+        return false
       }
       setMessage(backend.copy.saved)
       // Apply and save moves focus to the chart's tile. A plain save moves it to Edit, or to the actions trigger on the phone.
@@ -209,6 +216,7 @@ export function useDocumentActions(
       setSaveRevision((value) => value + 1)
       exitEdit()
       close()
+      return true
     } catch (error) {
       if (request === openRequest.current) {
         const message = error instanceof Error ? error.message : "Could not save dashboard"
@@ -216,9 +224,25 @@ export function useDocumentActions(
         setError(message)
         setSaveFindings(report ? { message, report } : undefined)
       }
+      // A save refused by an ownership record means the record changed under the console: reread it.
+      if (error instanceof InsightsManagedError) void reloadManaged().catch(() => {})
+      return false
     } finally {
       setBusy(false)
     }
+  }
+  // Edit a copy: the managed dashboard is saved under a new id as an ordinary dashboard, which then opens for editing.
+  async function editManagedCopy() {
+    if (busy || !managed[dashboard.id]) return
+    const copy = copyOfDashboard(dashboard)
+    if (!await saveDocument(copy)) return
+    reset(copy)
+    setSaved(documentFingerprint(copy))
+    applyView({ dashboardId: copy.id }, "reset")
+    setReturnTo(null)
+    setLinkNotice("")
+    enterCopyEdit()
+    setMessage("Saved a copy to edit. The original stays managed.")
   }
   function confirmDiscard() {
     return confirmation.ask({ title: "Discard unsaved changes?", description: `Your unsaved changes to “${dashboard.title}” will be lost.`, action: "Discard changes" })
@@ -364,6 +388,7 @@ export function useDocumentActions(
     confirmDiscard,
     declareVariable,
     drilldown,
+    editManagedCopy,
     layoutUpdate,
     openDashboard,
     save,

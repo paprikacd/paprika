@@ -273,6 +273,11 @@
   margin: 4px 0 0;
   line-height: 1.4;
 }
+/* A managed notice names its source, which can be a long unbroken string: it wraps rather than widening the page. */
+.managedNotice {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
 .compactDescription { color: var(--gamma-muted); font-size: 12px; }
 .compactDescription summary { cursor: pointer; width: fit-content; }
 .compactDescription summary:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: 3px; }

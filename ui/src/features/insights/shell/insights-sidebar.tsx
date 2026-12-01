@@ -26,6 +26,7 @@ export function renderInsightsSidebar(
   focusedWidget: Shell["focusedWidget"],
   importingBundle: Shell["importingBundle"],
   isMobile: Shell["isMobile"],
+  managed: Shell["managed"],
   mobileSidebar: Shell["mobileSidebar"],
   moveDashboard: Shell["moveDashboard"],
   navigation: Shell["navigation"],
@@ -158,6 +159,7 @@ export function renderInsightsSidebar(
             )}
             activeId={dashboard.id}
             search={search}
+            managed={managed}
             onOpen={async (item) => {
               if (await openDashboard(item)) {
                 setExploring(false)
