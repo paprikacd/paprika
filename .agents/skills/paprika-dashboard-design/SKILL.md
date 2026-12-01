@@ -63,6 +63,11 @@ Ask only when an unknown fact changes the outcome and the repository or data can
   [Number display](../../../docs/design/insights/UX-CONTRACT.md#number-display) has the full rules.
 - **Status and colour:** use the vocabulary in DESIGN.md (Status and series vocabulary). Status words never
   decorate; status colours come from the status tokens and series colours from the palette and roles.
+- **Density:** size each tile to what it draws. An empty band inside a tile is a defect, as a scrollbar
+  is: reduce the tile or give it more to show. A stat is h2 with a side sparkline, where the reading takes
+  the width it needs, its change sits on a line beneath it and the trend fills the rest of the card. A
+  table, list or grid of cells is as tall as the rows it shows. A row of tiles has one height. The sizing
+  rule is in `internal/insights/guidance`, and the Observe skill's Compose step has measured sizes.
 - **Phone:** at 600 px and below each full-width stat costs about 110 px. Keep leading KPIs to what an
   on-call reader needs and put the first chart early when the chart is the reading.
 - **Investigation:** share time by timestamp, never array index. Build hover and pin previews on
@@ -100,7 +105,8 @@ Follow the [review protocol](references/validation.md). Record each gate as **pa
 6. Measured performance and bounded resource use.
 
 Check every changed surface at 1512, 1024, 768 and 390 px, light and dark, and in narrow tiles, with
-screenshots you have opened. Never average a failed gate into a good score. Never claim runtime verification
+screenshots you have opened. In each, look for dead space as well as for clipping: an empty band inside a
+tile, a sparkline or chart in a corner of its card, a table with room for rows it does not show. Never average a failed gate into a good score. Never claim runtime verification
 from a manifest, a source scan, a screenshot alone or an unexecuted command.
 
 ## Finish with evidence
