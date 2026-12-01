@@ -87,7 +87,7 @@ A directory is read recursively for `*.json`, `*.yaml` and `*.yml`, in name orde
 
 The Go YAML reader must accept and refuse exactly what the console's reader does: YAML 1.2 scalars, unique keys, no anchors or aliases, no merge keys, 256 KiB for each dashboard. A fixture set under `docs/design/insights/conformance/yaml/` holds inputs with the expected JSON or the expected refusal. A Go test and a console test both read it, so the two readers cannot drift.
 
-The YAML printer keeps the document's key order, writes strings plainly where YAML allows and quotes them where a plain scalar would be read as another type (`"1d"` is safe, `"on"`, `"1e3"` and `"0x1F"` are not), and never wraps lines.
+The YAML printer keeps the document's key order, writes strings plainly where YAML 1.2 allows and quotes them where a plain scalar would be read as another type (`1d` and `on` are safe, `1e3`, `0x1F` and `true` are not), and never wraps lines. This is what the console's own writer does. A YAML 1.1 tool reads some of these plain strings differently (`on` and `yes` as booleans, `2026-12-01` as a date, and the layout key `y` as `true`); the files are YAML 1.2 and the guide says so.
 
 ### 4. Rows
 
