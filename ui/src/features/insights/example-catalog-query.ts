@@ -1,6 +1,9 @@
 import type { InsightsClient, ProviderMetadata } from "./client"
 import type { QueryRequest, QueryResult, RecordFrame } from "./schema"
 import { parseRecordFrame } from "./record-data"
+import { incidentsBetween, scenarioSeed, shapeSeeds, shapeValue, validateShape, type FixtureShape, type ShapeSeeds } from "./example-shapes"
+
+export type { FixtureShape } from "./example-shapes"
 
 export interface FixtureSeries {
   readonly name: string
@@ -14,6 +17,11 @@ export interface FixtureSeries {
   readonly ripple?: number
   /** Inclusive fractions of the requested range; { from: 1, to: 1 } omits the latest sample. */
   readonly gaps?: readonly { readonly from: number; readonly to: number }[]
+  /**
+   * A realistic signal around `base`, drawn from the absolute time. It replaces variation, trend and ripple, which
+   * stretch one wave over whatever range is asked for.
+   */
+  readonly shape?: FixtureShape
 }
 
 export interface FixtureTrace {
@@ -26,6 +34,17 @@ export interface FixtureTrace {
   readonly labels?: Readonly<Record<string, string>>
 }
 
+/**
+ * Incident records drawn from the schedule that shaped series react to, so a table, a calendar and the markers on a
+ * chart agree with the lines. Columns: started, ended, service, title, severity, duration and state.
+ */
+export interface FixtureIncidents {
+  /** One entry for each scenario to list, with the service its rows name. */
+  readonly sources: readonly { readonly scenario: string; readonly service: string }[]
+  /** Days of history to list before the end of the range. Defaults to the requested range. */
+  readonly days?: number
+}
+
 /** Explicit synthetic fixtures or attributed static source records. Supply exactly one result kind. */
 export interface FixtureDefinition {
   readonly id: string
@@ -33,6 +52,7 @@ export interface FixtureDefinition {
   readonly series?: readonly FixtureSeries[]
   readonly traces?: readonly FixtureTrace[]
   readonly records?: RecordFrame
+  readonly incidents?: FixtureIncidents
   /** Fixed sample holdings: stock code -> named numeric quantity parameter. */
   readonly portfolioParameters?: Readonly<Record<string, string>>
   /** Explicit source control sentinel; all other filters remain exact equality. */
@@ -45,6 +65,8 @@ export interface ExampleCatalogQueryOptions {
   readonly recordsProviderId?: string
   /** Milliseconds since the Unix epoch; used only for metadata's sample window. */
   readonly now?: () => number
+  /** Minutes to add to UTC for the day a shaped series follows. Defaults to the browser's own time zone. */
+  readonly utcOffsetMinutes?: number
 }
 
 const MAX_POINTS = 1001
@@ -79,6 +101,11 @@ function listMatch(source: string): LabelMatch {
   items.push(item)
   if (items.length > 100 || items.some(value => value === "")) throw invalidQuery()
   return { oneOf: new Set(items) }
+}
+
+/** A label's own value. A name such as "constructor" is a label no series has, not a property every object has. */
+function labelOf(labels: Readonly<Record<string, string>>, key: string): string | undefined {
+  return Object.hasOwn(labels, key) ? labels[key] : undefined
 }
 
 function labelMatches(match: LabelMatch, value: string | undefined): boolean {
@@ -201,11 +228,16 @@ function validateLabels(labels: Readonly<Record<string, string>>, trace = false)
 function snapshot(fixtures: readonly FixtureDefinition[]) {
   const ids = new Set<string>()
   const result = new Map<string, FixtureDefinition>()
+  const seeds = new Map<FixtureSeries, ShapeSeeds>()
   for (const fixture of fixtures) {
     if (!fixture.id || ids.has(fixture.id) || !metricPattern.test(fixture.metric) || result.has(fixture.metric))
       throw new Error("Sample fixtures require unique IDs and paprika_example_ metric names.")
-    if ([fixture.series, fixture.traces, fixture.records].filter(value => value !== undefined).length !== 1)
-      throw new Error("A sample fixture must define exactly one of metric series, traces or records.")
+    if ([fixture.series, fixture.traces, fixture.records, fixture.incidents].filter(value => value !== undefined).length !== 1)
+      throw new Error("A sample fixture must define exactly one of metric series, traces, records or incidents.")
+    const incidents = fixture.incidents && { sources: fixture.incidents.sources.map(source => ({ ...source })), ...(fixture.incidents.days === undefined ? {} : { days: fixture.incidents.days }) }
+    if (incidents && (incidents.sources.length < 1 || incidents.sources.length > 50 || incidents.sources.some(source => !source.scenario || !source.service || typeof source.scenario !== "string" || typeof source.service !== "string")
+      || (incidents.days !== undefined && (!Number.isInteger(incidents.days) || incidents.days < 1 || incidents.days > 366))))
+      throw new Error("Sample incidents need 1 to 50 named scenarios and, when set, 1 to 366 days of history.")
     ids.add(fixture.id)
     const series = fixture.series?.map(item => {
       validateLabels(item.labels)
@@ -216,7 +248,14 @@ function snapshot(fixtures: readonly FixtureDefinition[]) {
           throw new Error("Sample gaps must be ordered fractions between zero and one.")
         return { ...gap }
       })
-      return { ...item, labels: { ...item.labels }, gaps }
+      const copy: FixtureSeries = { ...item, labels: { ...item.labels }, gaps, ...(item.shape ? { shape: { ...item.shape } } : {}) }
+      if (item.shape) {
+        validateShape(item.shape)
+        if (item.variation || item.trend || item.ripple) throw new Error("A shaped sample series takes its movement from the shape, not from variation, trend or ripple.")
+        const identity = `${fixture.metric}|${item.name}|${Object.entries(item.labels).sort(([a], [b]) => a < b ? -1 : 1).map(pair => pair.join("=")).join(",")}`
+        seeds.set(copy, shapeSeeds(item.shape, identity))
+      }
+      return copy
     })
     const traceIds = new Set<string>()
     const traces = fixture.traces?.map(item => {
@@ -232,9 +271,9 @@ function snapshot(fixtures: readonly FixtureDefinition[]) {
       if (!records || Object.keys(portfolioParameters).length > 50 || Object.values(portfolioParameters).some(value => !labelPattern.test(value))) throw new Error("Sample portfolio parameters require bounded named record quantities.")
       for (const key of ["stock_code", "quantity", "close", "change", "market_value", "day_change"]) if (!records.columns.some(column => column.key === key)) throw new Error("Sample portfolio records are missing a calculation column.")
     }
-    result.set(fixture.metric, { id: fixture.id, metric: fixture.metric, ...(series ? { series } : traces ? { traces } : { records }), ...(portfolioParameters ? { portfolioParameters } : {}), ...(fixture.allFilterValues ? { allFilterValues: { ...fixture.allFilterValues } } : {}) })
+    result.set(fixture.metric, { id: fixture.id, metric: fixture.metric, ...(series ? { series } : traces ? { traces } : incidents ? { incidents } : { records }), ...(portfolioParameters ? { portfolioParameters } : {}), ...(fixture.allFilterValues ? { allFilterValues: { ...fixture.allFilterValues } } : {}) })
   }
-  return result
+  return { catalog: result, seeds }
 }
 
 /** A bounded fixture selector, deliberately not a PromQL or TraceQL evaluator. */
@@ -242,7 +281,9 @@ export function createExampleCatalogQuery(
   fixtures: readonly FixtureDefinition[],
   options: ExampleCatalogQueryOptions = {},
 ): Pick<InsightsClient, "query" | "metadata"> {
-  const catalog = snapshot(fixtures)
+  const { catalog, seeds } = snapshot(fixtures)
+  // Read once: two ranges then agree on the day whatever daylight saving does between their ends.
+  const zone = (options.utcOffsetMinutes ?? -new Date().getTimezoneOffset()) * 60
   const metricsProvider = options.metricsProviderId ?? "example-prometheus"
   const tracesProvider = options.tracesProviderId ?? "example-tempo"
   const recordsProvider = options.recordsProviderId ?? "example-records"
@@ -257,7 +298,7 @@ export function createExampleCatalogQuery(
   function fixtureFor(metric: string, kind: QueryRequest["kind"]) {
     const fixture = catalog.get(metric)
     if (!fixture) throw new Error("Sample query is not in this fixture catalog.")
-    if ((kind === "metrics" && !fixture.series) || (kind === "traces" && !fixture.traces) || (kind === "records" && !fixture.records))
+    if ((kind === "metrics" && !fixture.series) || (kind === "traces" && !fixture.traces) || (kind === "records" && !fixture.records && !fixture.incidents))
       throw new Error("Sample fixture does not support this signal kind.")
     return fixture
   }
@@ -270,7 +311,8 @@ export function createExampleCatalogQuery(
       if (request.kind === "records") {
         const { fixture: metric, filters, parameters } = parseRecords(request.query)
         const fixture = fixtureFor(metric, "records")
-        const frame = applyPortfolioParameters(fixture, parameters)
+        if (fixture.incidents && Object.keys(parameters).length) throw new Error("Sample incident records take no parameters.")
+        const frame = fixture.incidents ? incidentFrame(fixture.incidents, request.start, request.end) : applyPortfolioParameters(fixture, parameters)
         const columns = new Map(frame.columns.map((column, index) => [column.key, index]))
         for (const key of Object.keys(filters)) if (!columns.has(key)) throw new Error("Sample record filter column is unknown.")
         frame.rows = frame.rows.filter(row => Object.entries(filters).every(([key, value]) => (Object.hasOwn(fixture.allFilterValues ?? {}, key) && fixture.allFilterValues![key] === value) || row[columns.get(key)!] === value))
@@ -288,18 +330,53 @@ export function createExampleCatalogQuery(
           return { ...trace, startTime: (request.end - offsetSeconds) * 1000 }
         }).sort((a, b) => b.startTime - a.startTime) }
       }
+      const objective = parseObjectiveQuery(request.query)
+      if (objective) return { series: objective.flatMap(part => {
+        abort(signal)
+        // An increase over a window is the mean rate of the matching series times the window, read at the range's end.
+        const increase = (source: ReturnType<typeof parseMetric>) => {
+          const totals = new Map<string, number>()
+          for (const item of fixtureFor(source.metric, "metrics").series!) {
+            const labels: Record<string, string> = { ...item.labels, __name__: source.metric }
+            if (item.base === null || ![...source.labels].every(([key, match]) => labelMatches(match, labelOf(labels, key)))) continue
+            // A series without the label joins the group that has none, as a sum by that label would put it.
+            const group = part.groupBy ? labelOf(labels, part.groupBy) ?? "" : ""
+            const shaped = item.shape && seeds.get(item)
+            const samples = Math.min(2000, Math.max(2, Math.ceil(part.seconds / 60)))
+            const step = part.seconds / (samples - 1)
+            let sum = 0
+            for (let index = 0; index < samples; index++)
+              sum += shaped ? shapeValue(item.shape!, item.base, shaped, request.end - part.seconds + index * step, { step, offset: zone }) : item.base
+            totals.set(group, (totals.get(group) ?? 0) + sum / samples * part.seconds)
+          }
+          return totals
+        }
+        const total = increase(part.total), other = part.other ? increase(part.other) : undefined
+        return [...total].map(([group, value]) => {
+          const reading = part.part === "total" ? value : part.fromGood ? Math.max(0, value - (other?.get(group) ?? 0)) : other?.get(group) ?? 0
+          if (!Number.isFinite(reading)) throw new Error("Sample scaling produced a non-finite value.")
+          return { name: `${part.part} ${part.window}`, labels: { slo_part: part.part, slo_window: part.window, ...(part.groupBy && group ? { [part.groupBy]: group } : {}) }, points: [{ timestamp: request.end * 1000, value: reading }] }
+        })
+      }) }
       const parsed = parseMetric(request.query)
       const fixture = fixtureFor(parsed.metric, "metrics")
       const wanted = Math.ceil((request.end - request.start) / request.step) + 1
       const count = Math.min(wanted, MAX_POINTS)
+      const context = {
+        step: count === 1 ? request.step : (request.end - request.start) / (count - 1),
+        offset: zone,
+      }
       const series = fixture.series!.flatMap((source, index) => {
         const labels: Record<string, string> = { ...source.labels, __name__: fixture.metric }
-        if (![...parsed.labels].every(([key, match]) => labelMatches(match, labels[key]))) return []
+        if (![...parsed.labels].every(([key, match]) => labelMatches(match, labelOf(labels, key)))) return []
+        const shaped = source.shape && seeds.get(source)
         const points = Array.from({ length: count }, (_, i) => {
           const fraction = count === 1 ? 1 : i / (count - 1)
           const missing = source.base === null || source.gaps?.some(gap => fraction >= gap.from && fraction <= gap.to)
           const ripple = source.ripple ? source.ripple * rippleAt(fraction, i, index) : 0
-          const value = missing ? null : (source.base! + (source.variation ?? 0) * Math.sin(fraction * 2 * Math.PI + index) + ripple + (source.trend ?? 0) * fraction) * parsed.factor
+          const value = missing ? null
+            : shaped ? shapeValue(source.shape!, source.base!, shaped, request.start + (request.end - request.start) * fraction, context) * parsed.factor
+            : (source.base! + (source.variation ?? 0) * Math.sin(fraction * 2 * Math.PI + index) + ripple + (source.trend ?? 0) * fraction) * parsed.factor
           if (value !== null && !Number.isFinite(value)) throw new Error("Sample scaling produced a non-finite value.")
           return { timestamp: (request.start + (request.end - request.start) * fraction) * 1000, value }
         })
@@ -320,7 +397,7 @@ export function createExampleCatalogQuery(
       const rows = fixtures.flatMap<Record<string, string>>(fixture => fixture.series
         ? fixture.series.map(series => ({ ...series.labels, __name__: fixture.metric }))
         : fixture.traces!.map(trace => ({ ...trace.labels, "service.name": trace.service, "paprika.fixture": fixture.metric })))
-        .filter(labels => !parsed || [...parsed.labels].every(([key, match]) => labelMatches(match, labels[key])))
+        .filter(labels => !parsed || [...parsed.labels].every(([key, match]) => labelMatches(match, labelOf(labels, key))))
       const values = (entries: Iterable<string>) => [...new Set(entries)].sort()
       const bounded = (entries: string[]): ProviderMetadata => ({ values: entries.slice(0, MAX_METADATA_VALUES), ...(entries.length > MAX_METADATA_VALUES ? { truncated: true } : {}) })
       if (request.kind === "metrics") return bounded(fixtures.map(fixture => fixture.metric).sort())
@@ -340,6 +417,81 @@ export function createExampleCatalogQuery(
       } }
     },
   }
+}
+
+const WINDOW_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 }
+const MAX_OBJECTIVE_PARTS = 32
+const MAX_OBJECTIVE_WINDOW = 366 * 86400
+
+/**
+ * Reads the one query an SLO objective widget compiles: total and bad increases over each burn window, each relabelled
+ * with slo_part and slo_window and joined with "or". The whole text must be exactly that: the parts are rebuilt from
+ * what was read and compared with the query, so an expression that only resembles one fails and is never answered
+ * with something else. Any other expression is not an objective query and returns undefined.
+ */
+function parseObjectiveQuery(query: string) {
+  if (!query.startsWith("label_replace(label_replace(")) return undefined
+  if (query.length > 8192) throw invalidQuery()
+  const relabel = (inner: string, part: string, window: string) => `label_replace(label_replace(${inner}, "slo_part", "${part}", "", ""), "slo_window", "${window}", "", "")`
+  const parts = [...query.matchAll(/label_replace\(label_replace\((.*?), "slo_part", "(total|bad)", "", ""\), "slo_window", "(\d{1,6})([smhdw])", "", ""\)/g)].map(([, inner, part, count, unit]) => {
+    const window = count + unit, seconds = Number(count) * WINDOW_SECONDS[unit]
+    const selectors = [...inner.matchAll(/increase\(([^[]+)\[(\d+[smhdw])\]\)/g)]
+    if (!selectors.length || selectors.some(selector => selector[2] !== window) || seconds < 1 || seconds > MAX_OBJECTIVE_WINDOW) throw invalidQuery()
+    const groupBy = /^(?:clamp_min\()?\(?sum by \(([a-zA-Z_][a-zA-Z0-9_]*)\)\(/.exec(inner)?.[1]
+    const sum = (selector: string) => `${groupBy ? `sum by (${groupBy})` : "sum"}(increase(${selector}[${window}]))`
+    const fromGood = part === "bad" && inner.startsWith("clamp_min(")
+    // A total reads its own selector. A bad part reads the bad selector, or the total and the good one to subtract.
+    const total = part === "total" || fromGood ? selectors[0][1] : selectors[1]?.[1] ?? ""
+    const other = part === "total" ? undefined : fromGood ? selectors[1]?.[1] ?? "" : selectors[0][1]
+    const expected = other === undefined ? sum(total)
+      : fromGood ? `clamp_min(${sum(total)} - (${sum(other)} or (0 * ${sum(total)})), 0)`
+      : `(${sum(other)} or (0 * ${sum(total)}))`
+    if (inner !== expected) throw invalidQuery()
+    const read = (selector: string) => {
+      const parsed = parseMetric(selector)
+      if (parsed.factor !== 1) throw invalidQuery()
+      return parsed
+    }
+    return { text: relabel(inner, part, window), part: part as "total" | "bad", window, seconds, groupBy, total: read(total), other: other === undefined ? undefined : read(other), fromGood }
+  })
+  if (!parts.length || parts.length > MAX_OBJECTIVE_PARTS || parts.map(part => part.text).join(" or ") !== query) throw invalidQuery()
+  return parts
+}
+
+const INCIDENT_TITLES = {
+  major: ["Elevated error rate", "Requests timing out upstream", "Connection pool exhausted", "Bad release rolled back", "Database failover"],
+  minor: ["Latency above objective", "Retry storm", "Slow dependency", "Queue backlog", "Cache node replaced"],
+}
+
+/** The incidents of each listed scenario as records, newest first. */
+function incidentFrame(incidents: FixtureIncidents, start: number, end: number): RecordFrame {
+  // A year at most, however long the requested range is.
+  const from = Math.max(incidents.days === undefined ? start : end - incidents.days * 86400, end - 366 * 86400)
+  const rows = incidents.sources.flatMap(source => {
+    const seed = scenarioSeed(source.scenario)
+    return incidentsBetween(seed, from, end).map(incident => {
+      const finish = incident.start + incident.duration
+      const titles = incident.major ? INCIDENT_TITLES.major : INCIDENT_TITLES.minor
+      return {
+        start: incident.start,
+        cells: [
+          new Date(Math.round(incident.start) * 1000).toISOString(), new Date(Math.round(finish) * 1000).toISOString(), source.service,
+          titles[Math.abs(Math.round(incident.start) ^ seed) % titles.length], incident.major ? "critical" : "warning",
+          Math.max(1, Math.round(incident.duration / 60)), finish > end ? "Ongoing" : "Resolved",
+        ],
+      }
+    })
+  }).sort((a, b) => b.start - a.start)
+  return parseRecordFrame({
+    columns: [
+      { key: "started", label: "Started", type: "timestamp" }, { key: "ended", label: "Ended", type: "timestamp" },
+      { key: "service", label: "Service", type: "string" }, { key: "title", label: "Incident", type: "string" },
+      { key: "severity", label: "Severity", type: "string" }, { key: "duration", label: "Duration", type: "number", unit: "min" },
+      { key: "state", label: "State", type: "string" },
+    ],
+    rows: rows.slice(0, 1000).map(row => row.cells),
+    ...(rows.length > 1000 ? { truncated: true } : {}),
+  })
 }
 
 /** Exact fixture IDs and scalar equality only; this is not SQL or a general JSON query engine. */
