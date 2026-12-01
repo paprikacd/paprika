@@ -33,8 +33,8 @@ Then point Terraform at that file with `TF_CLI_CONFIG_FILE`. With a development 
 ## Provider block
 
     provider "paprika" {
-      endpoint         = "https://paprika.example"   # or PAPRIKA_SERVER
-      token            = var.paprika_token            # or PAPRIKA_TOKEN; sensitive, optional for a development server
+      endpoint       = "https://paprika.example"    # or PAPRIKA_SERVER
+      token          = var.paprika_token            # or PAPRIKA_TOKEN; sensitive, optional for a development server
       managed_source = "github.com/acme/dashboards" # required: what the ownership record names
     }
 
@@ -64,7 +64,7 @@ reserves `source` inside a provider block.
         provider = "prom-main"
         query    = "sum(rate(http_requests_total[5m]))"
         unit     = "req/s"
-        color    = "blue"
+        color    = "#2f9e44"
         options  = jsonencode({ decimals = 1, showSparkline = true })
         layout   = { x = 0, y = 0, w = 6, h = 2 }
       }
@@ -82,8 +82,8 @@ form. Set `adopt = true` to take over a dashboard that exists and is not managed
 manages.
 
 Import always fills `document` with the saved document as JSON, whichever form wrote it. A user who wants the typed
-form writes the blocks, and either sets `adopt = true` or prints them with the Terraform printer (added in a later
-slice). Import by id:
+form writes the blocks, or prints them with `paprika-insights convert --to terraform`, and sets `adopt = true`.
+Import by id:
 
     terraform import paprika_insights_dashboard.checkout checkout-health
 
