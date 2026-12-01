@@ -59,7 +59,7 @@ To run the browser acceptance check, set `PAPRIKA_WORKLOADS_URL` to the URL prin
 
 Console RBAC rules grant `read` or `write` on the `workloads` resource in the permitted namespace and AppProject. A reader can inspect runs and conditions. A writer can submit and terminate instances in that project.
 
-Adapters publish the current binding, capabilities and conditions on `Sandbox.status`. An adapter with metering can publish `status.usage.observedAt` with one or more of `cpuMillicores`, `memoryBytes` and `accruedCharge`. The charge is cumulative for the Sandbox UID, expressed in millionths of the three-letter currency in the same object. Omitted fields display as **Not reported**. A reported zero remains visible. The local emulator models execution and lifecycle and ordinarily leaves usage unreported.
+An adapter reconciler reads the requested image, CPU, memory, lifecycle and provider selector from `Sandbox.spec`. At binding it sets `status.providerRef` to its adapter name and opaque instance ID, plus a region when available. The binding is immutable for that Sandbox UID. It publishes supported capabilities and lifecycle conditions on `Sandbox.status`. The console discovers adapter names and capabilities from those observations, so adding an adapter requires no frontend registration. An adapter with metering can publish `status.usage.observedAt` with one or more of `cpuMillicores`, `memoryBytes` and `accruedCharge`. The charge is cumulative for the Sandbox UID, expressed in millionths of the three-letter currency in the same object. Omitted fields display as **Not reported**. A reported zero remains visible. The local emulator models execution and lifecycle and ordinarily leaves usage unreported.
 
 ## Use a Kind cluster
 

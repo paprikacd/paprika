@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,6 +19,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	sandbox "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
+	apiserver "github.com/benebsworth/paprika/internal/api"
 	pb "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
@@ -42,6 +44,7 @@ func TestLocalWorkloadConsole(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, c.stop()) })
 	lab, err := newSmoke(c)
 	require.NoError(t, err)
+	checkIndependentProviderReports(t, lab)
 	addr := make(consoleAddress, 1)
 	done := make(chan error, 1)
 	go func() { done <- lab.serveConsole(ctx, filepath.Join(root, "ui", "out"), addr) }()
@@ -152,4 +155,59 @@ func checkExportedWorkloadsPage(ctx context.Context, t *testing.T, root, url str
 	require.Len(t, chunk, 2)
 	require.NotEmpty(t, get(chunk[1]))
 	t.Log("served Workloads HTML and its JavaScript from the same address as the live API")
+}
+
+// Exercise adapter-authored /status on admitted Kubernetes objects before the
+// local compute reconciler starts. These fixtures represent independent meters.
+func checkIndependentProviderReports(t *testing.T, lab *smoke) {
+	t.Helper()
+	api := apiserver.NewPaprikaServer(client.NewNamespacedClient(lab.editor, namespace), nil)
+	_, handler := v1connect.NewPaprikaServiceHandler(api, connect.WithInterceptors(apiserver.K8sErrorInterceptor()))
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	console := v1connect.NewPaprikaServiceClient(server.Client(), server.URL)
+	cpu, memory := int64(125), int64(64<<20)
+	type binding struct {
+		adapter, region, capability, currency string
+		cpu, memory                           *int64
+	}
+	bindings := []binding{
+		{"compute-a", "local-a", "snapshot", "AUD", &cpu, nil},
+		{"pool-b", "local-b", "guest-agent", "USD", nil, &memory},
+	}
+	ctx := t.Context()
+	for _, b := range bindings {
+		created, err := console.CreateWorkload(ctx, connect.NewRequest(&pb.CreateWorkloadRequest{
+			Namespace: namespace, Project: project, Name: b.adapter, Image: "fixture:test", Cpu: "1", Memory: "256Mi", MaxLifetimeSeconds: 600,
+			ProviderLabels: map[string]string{"compute.example/pool": b.adapter},
+		}))
+		require.NoError(t, err)
+		var box sandbox.Sandbox
+		require.NoError(t, lab.emulator.api.Get(ctx, client.ObjectKey{Namespace: namespace, Name: b.adapter}, &box))
+		require.Equal(t, created.Msg.Workload.Uid, string(box.UID))
+		box.Status.Phase = sandbox.SandboxReady
+		box.Status.ProviderRef = &sandbox.ProviderReference{Adapter: b.adapter, ID: "instance-" + b.adapter, Region: b.region}
+		box.Status.Capabilities = []string{b.capability}
+		box.Status.Usage = &sandbox.SandboxUsage{ObservedAt: metav1.Now(), CPUMillicores: b.cpu, MemoryBytes: b.memory,
+			AccruedCharge: &sandbox.SandboxCharge{AmountMicros: 1250, Currency: b.currency}}
+		require.NoError(t, lab.emulator.api.Status().Update(ctx, &box))
+	}
+	result, err := console.ListWorkloads(ctx, connect.NewRequest(&pb.ListWorkloadsRequest{Namespace: namespace}))
+	require.NoError(t, err)
+	require.Len(t, result.Msg.Workloads, len(bindings))
+	for i, item := range result.Msg.Workloads {
+		b := bindings[i] // inventory is sorted by namespace and workload name
+		assert.Equal(t, b.adapter, item.Adapter)
+		assert.Equal(t, b.region, item.Region)
+		assert.Equal(t, []string{b.capability}, item.Capabilities)
+		assert.Equal(t, "compute.example/pool="+b.adapter, item.PlacementSelector)
+		require.NotNil(t, item.Usage)
+		assert.Equal(t, b.cpu, item.Usage.CpuMillicores)
+		assert.Equal(t, b.memory, item.Usage.MemoryBytes)
+		require.NotNil(t, item.Usage.AccruedCharge)
+		assert.Equal(t, b.currency, item.Usage.AccruedCharge.Currency)
+		_, deleteErr := console.TerminateWorkload(ctx, connect.NewRequest(&pb.TerminateWorkloadRequest{Namespace: namespace, Name: item.Name, Uid: item.Uid}))
+		require.NoError(t, deleteErr)
+	}
+	t.Log("two adapter status fixtures preserved distinct bindings, capabilities, partial measurements and currencies")
 }
