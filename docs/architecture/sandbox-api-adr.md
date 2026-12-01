@@ -14,7 +14,7 @@ kubectl get sandboxes,sandboxruns -n my-team
 kubectl get sandbox build-session -n my-team -o yaml
 ```
 
-At this milestone the API server persists requests and applies defaults. Status starts empty. Provisioning, lifetime enforcement and execution require the controllers in #281 and #283.
+At this milestone the API server persists requests and applies defaults. Status starts empty. Production provisioning, lifetime enforcement and execution require the controllers in #281 and #283. The [local sandbox guide](../guides/local-sandbox.md) exercises these contracts with a development compute emulator.
 
 ## Identity, ownership and recovery
 

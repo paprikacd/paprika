@@ -33,6 +33,10 @@ func TestSandboxKubernetesAPI(t *testing.T) {
 			readCRD(t, "sandboxes"), readCRD(t, "sandboxruns"),
 		},
 	}
+	// This node-free API listens on loopback and has no in-cluster Service endpoint.
+	args := env.ControlPlane.GetAPIServer().Configure()
+	args.Set("advertise-address", "127.0.0.1")
+	args.Set("endpoint-reconciler-type", "none")
 	cfg, err := env.Start()
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, env.Stop()) })
@@ -129,7 +133,10 @@ func testPersistedRun(t *testing.T, admin, editor client.Client, key client.Obje
 	run = SandboxRun{}
 	require.NoError(t, admin.Get(ctx, key, &run))
 	extraNamespace := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"sandboxRef":{"namespace":"other"}}}`))
-	require.True(t, apierrors.IsBadRequest(editor.Patch(ctx, &run, extraNamespace, &client.PatchOptions{FieldValidation: metav1.FieldValidationStrict})))
+	err = editor.Patch(ctx, &run, extraNamespace, &client.PatchOptions{FieldValidation: metav1.FieldValidationStrict})
+	require.Error(t, err, "strict field validation must reject an explicit namespace")
+	require.True(t, apierrors.IsBadRequest(err) || apierrors.IsInvalid(err), "%v", err)
+	require.ErrorContains(t, err, "spec.sandboxRef.namespace")
 	run.Status.Phase = RunSucceeded
 	run.Status.ExitCode = ptr.To(int32(0))
 	require.NoError(t, admin.Status().Update(ctx, &run))

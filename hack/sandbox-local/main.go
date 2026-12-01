@@ -1,0 +1,99 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"k8s.io/client-go/discovery"
+)
+
+func main() {
+	var o options
+	flag.BoolVar(&o.kind, "kind", false, "create a new disposable kind cluster")
+	flag.BoolVar(&o.serve, "serve", false, "keep the private cluster and emulator running until interrupted")
+	flag.StringVar(&o.root, "repo", ".", "Paprika checkout containing config and hack/sandbox-local")
+	flag.StringVar(&o.assets, "assets", os.Getenv("KUBEBUILDER_ASSETS"), "directory containing kube-apiserver, etcd and kubectl")
+	flag.Parse()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := runLab(ctx, o, os.Stdout, os.Stderr)
+	stop()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func runLab(ctx context.Context, o options, out, info io.Writer) (result error) {
+	root, err := filepath.Abs(o.root)
+	if err != nil {
+		return fmt.Errorf("resolve repository: %w", err)
+	}
+	o.root = root
+	dir, err := os.MkdirTemp("", "paprika-sandbox-local-")
+	if err != nil {
+		return fmt.Errorf("create private working directory: %w", err)
+	}
+	defer func() { result = errors.Join(result, os.RemoveAll(dir)) }()
+	c, err := newCluster(ctx, o, dir)
+	if err != nil {
+		return err
+	}
+	defer func() { result = errors.Join(result, c.stop()) }()
+	return c.run(ctx, o, out, info)
+}
+
+func (c *cluster) run(ctx context.Context, o options, out, info io.Writer) error {
+	d, err := discovery.NewDiscoveryClientForConfig(c.cfg)
+	if err != nil {
+		return fmt.Errorf("create discovery client: %w", err)
+	}
+	version, err := d.ServerVersion()
+	if err != nil {
+		return fmt.Errorf("read Kubernetes version: %w", err)
+	}
+	lab, err := newSmoke(c)
+	if err != nil {
+		return err
+	}
+	r, err := lab.exercise(ctx, c, o)
+	if err != nil {
+		return err
+	}
+	r.Kubernetes = version.GitVersion
+	encoder := json.NewEncoder(out)
+	encoder.SetIndent("", "  ")
+	if err = encoder.Encode(r); err != nil {
+		return fmt.Errorf("write smoke receipt: %w", err)
+	}
+	if !o.serve {
+		return nil
+	}
+	if _, err = fmt.Fprintf(info, "Local admin access while this process runs: kubectl --kubeconfig %q -n %s get sandboxes,sandboxruns,configmaps\n", c.kubeconfig, namespace); err != nil {
+		return fmt.Errorf("print local kubectl command: %w", err)
+	}
+	return lab.serve(ctx)
+}
+
+func (s *smoke) serve(ctx context.Context) error {
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+			if err := s.emulator.step(ctx); err != nil && ctx.Err() == nil {
+				return err
+			}
+		}
+	}
+}
