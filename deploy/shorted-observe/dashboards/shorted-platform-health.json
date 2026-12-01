@@ -1,5 +1,5 @@
 {
-  "description": "Cloud Run and Kubernetes jobs, housing crawlers and the company enrichment queue. Endpoint checks cover the public API, both Cloud Run origins, the web origin and the job reporter. The schedule filter applies to Kubernetes concurrency.",
+  "description": "Cloud Run and Kubernetes jobs, housing crawlers and the company enrichment queue. Endpoint checks cover the public API, both Cloud Run origins, the web origin and the job reporter. The schedule filter applies to Kubernetes concurrency, CPU and memory.",
   "folder": "Shorted",
   "id": "shorted-platform-health",
   "refreshInterval": 60,
@@ -430,6 +430,48 @@
         "y": 11,
         "w": 6,
         "h": 3
+      }
+    },
+    {
+      "id": "job-working-set",
+      "title": "Job memory working set",
+      "description": "Highest sampled working set per schedule over five minutes. Jobs that finish between scrapes can be absent.",
+      "type": "timeseries",
+      "query": "max by (cronjob) (label_replace(max_over_time(container_memory_working_set_bytes{cluster=\"omega\",namespace=\"shorted-jobs\",container=\"job\",pod=~\".+-[0-9]{8,}-([0-9]+-)?[a-z0-9]+\"}[5m]) / 1048576, \"cronjob\", \"$1\", \"pod\", \"^(.+)-[0-9]{8,}-([0-9]+-)?[a-z0-9]+$\")) and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}})",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "MiB",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 1
+      },
+      "layout": {
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "job-cpu-use",
+      "title": "Job CPU usage",
+      "description": "Highest average CPU usage per schedule over five minutes. A rate requires two samples from the same container.",
+      "type": "timeseries",
+      "query": "max by (cronjob) (label_replace(rate(container_cpu_usage_seconds_total{cluster=\"omega\",namespace=\"shorted-jobs\",container=\"job\",pod=~\".+-[0-9]{8,}-([0-9]+-)?[a-z0-9]+\"}[5m]), \"cronjob\", \"$1\", \"pod\", \"^(.+)-[0-9]{8,}-([0-9]+-)?[a-z0-9]+$\")) and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}})",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "cores",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 2
+      },
+      "layout": {
+        "x": 6,
+        "y": 20,
+        "w": 6,
+        "h": 4
       }
     }
   ]
