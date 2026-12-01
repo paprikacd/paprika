@@ -34,6 +34,8 @@ const shim = page.match(/<script data-paprika-demo-shim>(.*?)<\/script>/s)?.[1] 
 assert.ok(shim.includes('"/auth/config"') && shim.includes('503') && shim.includes(`site=${JSON.stringify(`${base}/`)}`), 'The demo page must answer every console API request itself');
 assert.ok(page.indexOf('data-paprika-demo-shim') < page.indexOf('<script src='), 'The demo shim must run before the console scripts');
 assert.ok(page.includes('<meta name="robots" content="noindex"/>'), 'The demo page must be noindex');
+// The demo opens dark; the page paints that ground before the console's scripts have loaded.
+assert.ok(page.indexOf('data-paprika-demo-ground') > 0 && page.indexOf('data-paprika-demo-ground') < page.indexOf('<script src='), 'The demo page must paint its dark ground before the console scripts');
 const references = [...page.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => decode(match[1])).filter(value => value.startsWith('/'));
 assert.ok(references.length > 0, 'The demo page references no assets');
 for (const reference of references) {

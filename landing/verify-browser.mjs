@@ -737,6 +737,14 @@ async function run() {
       assertions += 1;
     }
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-console.png'), fullPage: false, animations: 'disabled' });
+    // The demo opens dark whatever the visitor's system prefers (this browser reports light), and one click switches it.
+    const appearance = () => demo.page.locator('[data-insights-theme]').first().getAttribute('data-insights-theme');
+    assert.equal(await appearance(), 'dark', 'The demo opens dark for a visitor who has chosen nothing');
+    await demo.page.getByRole('button', { name: 'Switch to light appearance' }).click();
+    assert.equal(await appearance(), 'light', 'One click switches the demo to light');
+    await demo.page.getByRole('button', { name: 'Switch to dark appearance' }).click();
+    assert.equal(await appearance(), 'dark', 'A second click switches the demo back to dark');
+    assertions += 1;
     // The Examples gallery reviews an import in the browser. With no server there is no dry run to fail.
     await demo.page.getByRole('button', { name: /^Examples \d+$/ }).click();
     const examples = demo.page.getByRole('region', { name: 'Repository examples' });
@@ -764,6 +772,7 @@ async function run() {
     })));
     assert(spill <= 1, `A chart example runs ${spill}px out of its frame`);
     assert.match(await demo.page.getByRole('link', { name: 'Dashboards' }).getAttribute('href'), /\?example=1$/, 'The chart browser returns to the sample workspace');
+    await demo.page.getByRole('button', { name: 'Switch to light appearance' }).waitFor({ state: 'visible' });
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-chart-browser.png'), fullPage: false, animations: 'disabled' });
     assertions += 1;
     console.log(`PASS demo console: ${demoDashboards.length} dashboards and ${statedChartTypes} chart types open on sample data in Chromium, and the examples gallery reviews an import without a server`);

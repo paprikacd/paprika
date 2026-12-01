@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { INSIGHTS_THEME_KEY, InsightsThemeControl, useInsightsTheme } from "./insights-theme";
+import { INSIGHTS_THEME_KEY, InsightsThemeControl, InsightsThemeToggle, useInsightsTheme } from "./insights-theme";
 import { inheritGammaTheme } from "./gamma/inherit-theme";
 import { readFileSync } from "node:fs";
 import { contrastRatio } from "./appearance";
@@ -100,7 +100,7 @@ function tintOf(hex: string, share: number): string {
 }
 
 
-afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("dashboard appearance", () => {
   it("follows system changes, persists explicit choices and follows system again when requested", () => {
@@ -223,6 +223,44 @@ describe("dashboard appearance", () => {
     // Empty may sit close to the page (an observed zero reads as nothing drawn), but never on it.
     for (const tokens of Object.values(themeTokenSets()))
       expect(tokens["--gamma-chart-empty"]).not.toBe(tokens["--gamma-bg"]);
+  });
+});
+
+describe("the public demo's appearance", () => {
+  function Demo() {
+    const { theme, resolvedTheme } = useInsightsTheme();
+    return <div data-testid="scope" data-insights-theme={resolvedTheme} data-choice={theme}><InsightsThemeToggle /></div>;
+  }
+  const lightSystem = () => vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+
+  it("opens dark on a light system when the visitor has chosen nothing, and one click switches it", () => {
+    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/");
+    lightSystem();
+    render(<Demo />);
+    const scope = screen.getByTestId("scope");
+    expect(scope).toHaveAttribute("data-insights-theme", "dark");
+    expect(localStorage.getItem(INSIGHTS_THEME_KEY)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Switch to light appearance" }));
+    expect(scope).toHaveAttribute("data-insights-theme", "light");
+    expect(localStorage.getItem(INSIGHTS_THEME_KEY)).toBe("light");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to dark appearance" }));
+    expect(scope).toHaveAttribute("data-insights-theme", "dark");
+  });
+
+  it("keeps a visitor's stored choice, a choice of the system's own setting included", () => {
+    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/");
+    lightSystem();
+    localStorage.setItem(INSIGHTS_THEME_KEY, "system");
+    render(<Demo />);
+    expect(screen.getByTestId("scope")).toHaveAttribute("data-choice", "system");
+    expect(screen.getByTestId("scope")).toHaveAttribute("data-insights-theme", "light");
+  });
+
+  it("leaves the product following the system when nothing is stored", () => {
+    lightSystem();
+    render(<Demo />);
+    expect(screen.getByTestId("scope")).toHaveAttribute("data-choice", "system");
+    expect(screen.getByTestId("scope")).toHaveAttribute("data-insights-theme", "light");
   });
 });
 

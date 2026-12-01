@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import { ChevronRight, CircleHelp, Link2, PanelLeftClose } from "lucide-react"
 import styles from "../insights.module.css"
 import { GammaButton } from "../gamma/button"
-import { InsightsThemeControl } from "../insights-theme"
+import { InsightsThemeControl, InsightsThemeToggle, isPublicDemo } from "../insights-theme"
 import { serialiseDashboardView } from "../dashboard-view"
 import { Explorer } from "./lazy-panels"
 import type { Shell } from "./types"
@@ -74,7 +74,10 @@ export function renderDashboardTopbar(
           <strong>{exploring ? "Explore" : "Dashboards"}</strong>
         </div>
         <div className={styles.topbarRight}>
-          <InsightsThemeControl value={theme} onChange={setTheme} className={styles.themeControl} />
+          {/* The public demo opens dark, and one click switches it; the product keeps the three-way choice. */}
+          {isPublicDemo()
+            ? <InsightsThemeToggle />
+            : <InsightsThemeControl value={theme} onChange={setTheme} className={styles.themeControl} />}
           <GammaButton iconOnly size="sm" variant="quiet" aria-label="Copy dashboard link" onClick={async () => {
             try {
               const state = { ...currentRoute, dashboardId: dashboard.id, variables: variableValues }

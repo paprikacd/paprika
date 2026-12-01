@@ -7,7 +7,7 @@ import { GammaSelect } from "../gamma/select"
 import { GammaTabs } from "../gamma/tabs"
 import { columnWidth, GRID_COLUMNS, rowsToPixels, STANDARD_GRID } from "../grid-geometry"
 import styles from "../insights.module.css"
-import { useInsightsTheme } from "../insights-theme"
+import { InsightsThemeToggle, useInsightsTheme } from "../insights-theme"
 import { loadRepositoryWorkspace, type RepositoryWorkspace } from "../shell/lazy-panels"
 import { useWidgetDefinitions, type WidgetDefinition } from "../widget-registry"
 import { chartIcon } from "./chart-icons"
@@ -115,6 +115,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
           <p>{types.length} ways to show a signal, drawn from the example dashboards with sample data.</p>
         </div>
         <span className={css.sample}>Sample data</span>
+        <InsightsThemeToggle />
       </header>
       {failed ? (
         <p role="alert" className={css.notice}>The example library could not be loaded. Reload the page to try again.</p>
