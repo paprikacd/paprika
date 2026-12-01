@@ -18,7 +18,8 @@ import (
 
 const testToken = "test-token-value"
 
-// TestMain points the acceptance tests at the Terraform binary the repository pins, when it is there.
+// TestMain points the acceptance tests at the Terraform binary the repository pins, when it is there. It also gives the
+// run an empty home directory, so the CLI sign-in of a developer's own machine can never reach a test.
 func TestMain(m *testing.M) {
 	if os.Getenv("TF_ACC_TERRAFORM_PATH") == "" {
 		bundled := filepath.Join("..", "..", "..", "..", "bin", "ci-tools", "terraform")
@@ -28,7 +29,15 @@ func TestMain(m *testing.M) {
 			}
 		}
 	}
-	os.Exit(m.Run())
+	home, err := os.MkdirTemp("", "paprika-provider-home-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "create the test home directory:", err)
+		os.Exit(1)
+	}
+	_ = os.Setenv("HOME", home)
+	code := m.Run()
+	_ = os.RemoveAll(home)
+	os.Exit(code)
 }
 
 var testProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){

@@ -25,18 +25,18 @@ const (
 	apiInsightsPath = "/api/insights/"
 )
 
-// client talks to the Insights routes of the API server. It never puts the token in an error or a log line.
+// client talks to the Insights routes of the API server. It never puts a credential in an error or a log line.
 type client struct {
 	endpoint string
-	token    string
+	creds    credentials
 	source   string
 	http     *http.Client
 }
 
-func newClient(endpoint, token, source string) *client {
+func newClient(endpoint string, creds credentials, source string) *client {
 	return &client{
 		endpoint: strings.TrimRight(endpoint, "/"),
-		token:    token,
+		creds:    creds,
 		source:   source,
 		http:     &http.Client{Timeout: clientTimeout},
 	}
@@ -70,9 +70,7 @@ func (c *client) do(ctx context.Context, method, path string, header map[string]
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
-	}
+	c.authorize(req)
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
@@ -92,6 +90,16 @@ func (c *client) do(ctx context.Context, method, path string, header map[string]
 		return nil, fmt.Errorf("%s %s: the response is larger than 16 MiB", method, path)
 	}
 	return &apiResponse{status: resp.StatusCode, header: resp.Header, body: data}, nil
+}
+
+// authorize sets the sign-in on a request: the bearer token, else the basic credentials, else nothing.
+func (c *client) authorize(req *http.Request) {
+	switch {
+	case c.creds.token != "":
+		req.Header.Set("Authorization", "Bearer "+c.creds.token)
+	case c.creds.username != "" && c.creds.password != "":
+		req.SetBasicAuth(c.creds.username, c.creds.password)
+	}
 }
 
 // documentPath is the route of one dashboard or saved query.

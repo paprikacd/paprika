@@ -42,6 +42,20 @@ Then point Terraform at that file with `TF_CLI_CONFIG_FILE`. With a development 
 It takes 1 to 200 printable ASCII characters. It is named `managed_source` rather than `source` because Terraform
 reserves `source` inside a provider block.
 
+## Signing in
+
+The provider takes the server and the sign-in from the first place that names them. For the endpoint, that is the
+`endpoint` attribute, then `PAPRIKA_SERVER`, then `server` in the CLI configuration file. For the credential, it is
+the `token` attribute, then `PAPRIKA_TOKEN`, then `token` in that file (sent as a bearer token), then `username` and
+`password` in that file (sent as basic credentials). A person who has run `paprika login` can therefore run
+`terraform apply` with no token in the configuration.
+
+The CLI configuration file is `~/.paprika/config.yaml`. The provider reads only its `server`, `username`, `password`,
+`token` and `tokenExpiresAt` keys. The file's credentials are sent only to the server the file names: when the
+endpoint in use is another server, or the file names none, they are not sent. When the file's token has expired,
+configuring the provider stops with a message to run `paprika login` again. A credential is never written to state,
+a plan, a log or an error.
+
 ## A dashboard as a document
 
     resource "paprika_insights_dashboard" "checkout" {

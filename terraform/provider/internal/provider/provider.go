@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"os"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -52,12 +52,12 @@ func (p *paprikaProvider) Schema(_ context.Context, _ provider.SchemaRequest, re
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				Optional:    true,
-				Description: "The base URL of the Paprika API server. Defaults to the PAPRIKA_SERVER environment variable.",
+				Description: "The base URL of the Paprika API server. Defaults to the PAPRIKA_SERVER environment variable, then to the server in the Paprika CLI configuration file.",
 			},
 			"token": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
-				Description: "The sign-in token. Defaults to the PAPRIKA_TOKEN environment variable. A development server needs none.",
+				Description: "The sign-in token. Defaults to the PAPRIKA_TOKEN environment variable, then to the sign-in in the Paprika CLI configuration file. A development server needs none.",
 			},
 			"managed_source": schema.StringAttribute{
 				Required:    true,
@@ -73,16 +73,30 @@ func (p *paprikaProvider) Configure(ctx context.Context, req provider.ConfigureR
 	if resp.Diagnostics.HasError() || cfg.Endpoint.IsUnknown() || cfg.Token.IsUnknown() || cfg.Source.IsUnknown() {
 		return
 	}
-	endpoint := valueOrEnv(cfg.Endpoint, envServer)
-	if err := checkEndpoint(endpoint); err != nil {
+	signInPath := cliConfigPath()
+	file, err := readCLIConfig(signInPath)
+	if err != nil {
+		resp.Diagnostics.AddError("Paprika CLI configuration", err.Error())
+		return
+	}
+	endpoint, err := resolveEndpoint(cfg.Endpoint.ValueString(), signInPath, &file)
+	if err == nil {
+		err = checkEndpoint(endpoint)
+	}
+	if err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("endpoint"), "Invalid endpoint", err.Error())
 		return
 	}
-	if err := checkSource(cfg.Source.ValueString()); err != nil {
+	if err = checkSource(cfg.Source.ValueString()); err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("managed_source"), "Invalid managed_source", err.Error())
 		return
 	}
-	c := newClient(endpoint, valueOrEnv(cfg.Token, envToken), cfg.Source.ValueString())
+	creds, err := resolveCredentials(time.Now(), endpoint, cfg.Token.ValueString(), signInPath, &file)
+	if err != nil {
+		resp.Diagnostics.AddError("Sign-in expired", err.Error())
+		return
+	}
+	c := newClient(endpoint, creds, cfg.Source.ValueString())
 	resp.DataSourceData = c
 	resp.ResourceData = c
 }
@@ -106,14 +120,6 @@ func checkEndpoint(endpoint string) error {
 		return errors.New("endpoint must be an http or https URL with a host")
 	}
 	return nil
-}
-
-// valueOrEnv returns the attribute when it is set, and the environment variable otherwise.
-func valueOrEnv(v types.String, env string) string {
-	if !v.IsNull() {
-		return v.ValueString()
-	}
-	return os.Getenv(env)
 }
 
 // checkSource accepts 1 to 200 printable ASCII characters, the rule the server applies to the source header.
