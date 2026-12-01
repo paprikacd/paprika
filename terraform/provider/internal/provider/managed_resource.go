@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -298,6 +299,13 @@ func planAgainstState(plan, state *documentFields, id, canonical string, resp *r
 		plan.Document = state.Document
 		plan.ETag = state.ETag
 		plan.ManagedAt = state.ManagedAt
+		// The prior state holds no managed time from this configuration, so the document was released or taken over.
+		// The write that takes ownership back is planned even though the document is equal; its ETag and managed time
+		// come from that write.
+		if state.ManagedAt.IsNull() {
+			plan.ETag = types.StringUnknown()
+			plan.ManagedAt = types.StringUnknown()
+		}
 	}
 }
 
@@ -360,7 +368,7 @@ func (r *managedResource) Create(ctx context.Context, req resource.CreateRequest
 		resp.Diagnostics.AddError("Create failed", err.Error())
 		return
 	}
-	applyWrite(&plan, out, body, id)
+	applyWrite(&plan, out, body, id, r.client.source)
 	resp.State.Raw = req.Plan.Raw.Copy()
 	resp.Diagnostics.Append(writeFields(ctx, &resp.State, &plan)...)
 }
@@ -404,7 +412,7 @@ func (r *managedResource) Read(ctx context.Context, req resource.ReadRequest, re
 	}
 	resp.State.Raw = req.State.Raw.Copy()
 	previous := state.DocumentJSON
-	refreshFromServer(&state, out, canonical)
+	refreshFromServer(&state, out, canonical, r.client.source)
 	r.readFromServer(ctx, &req.State, &resp.State, &state, previous, out, canonical, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
@@ -457,10 +465,10 @@ func takeSavedText(state *documentFields, body, canonical []byte) error {
 }
 
 // refreshFromServer copies what the server holds into the state.
-func refreshFromServer(state *documentFields, out *apiResponse, canonical []byte) {
+func refreshFromServer(state *documentFields, out *apiResponse, canonical []byte, source string) {
 	state.DocumentJSON = types.StringValue(string(canonical))
 	state.ETag = types.StringValue(out.header.Get("ETag"))
-	state.ManagedAt = managedAtValue(out.header)
+	state.ManagedAt = managedAtValue(out.header, source)
 	state.Adopt = adoptOrFalse(state.Adopt)
 }
 
@@ -495,7 +503,7 @@ func (r *managedResource) Update(ctx context.Context, req resource.UpdateRequest
 		resp.Diagnostics.AddError("Update failed", err.Error())
 		return
 	}
-	applyWrite(&plan, out, body, id)
+	applyWrite(&plan, out, body, id, r.client.source)
 	resp.State.Raw = req.Plan.Raw.Copy()
 	resp.Diagnostics.Append(writeFields(ctx, &resp.State, &plan)...)
 }
@@ -561,7 +569,7 @@ func withAdoptHint(message string) string {
 }
 
 // applyWrite sets the computed attributes from the server's answer to a write.
-func applyWrite(f *documentFields, out *apiResponse, sent []byte, id string) {
+func applyWrite(f *documentFields, out *apiResponse, sent []byte, id, source string) {
 	saved := sent
 	if len(out.body) > 0 {
 		saved = out.body
@@ -573,10 +581,16 @@ func applyWrite(f *documentFields, out *apiResponse, sent []byte, id string) {
 	f.ID = types.StringValue(id)
 	f.DocumentJSON = types.StringValue(string(canonical))
 	f.ETag = types.StringValue(out.header.Get("ETag"))
-	f.ManagedAt = managedAtValue(out.header)
+	f.ManagedAt = managedAtValue(out.header, source)
 }
 
-func managedAtValue(h interface{ Get(string) string }) types.String {
+// managedAtValue is the managed time of a document this configuration manages: the response must name terraform as
+// the manager and this configuration's source. A document released or taken over by anyone else has no managed time
+// here, so the plan writes it again.
+func managedAtValue(h http.Header, source string) types.String {
+	if h.Get(headerManagedBy) != managerTerraform || h.Get(headerManagedSource) != source {
+		return types.StringNull()
+	}
 	if at := h.Get(headerManagedAt); at != "" {
 		return types.StringValue(at)
 	}

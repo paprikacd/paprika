@@ -116,6 +116,13 @@ func (f *fakeServer) removeDocument(kind, id string) {
 	delete(f.stores[kind].owners, id)
 }
 
+// releaseOwner drops the ownership record directly, as a release outside Terraform would. The document stays.
+func (f *fakeServer) releaseOwner(kind, id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.stores[kind].owners, id)
+}
+
 // setOwner records an ownership record directly.
 func (f *fakeServer) setOwner(kind, id string, owner fakeOwnership) {
 	f.mu.Lock()

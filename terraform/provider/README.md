@@ -79,11 +79,15 @@ a typed attribute already writes is refused at plan time.
 
 `id`, `document_json`, `etag` and `managed_at` are computed. `document_json` is the saved document in canonical
 form. Set `adopt = true` to take over a dashboard that exists and is not managed, or one that another source
-manages.
+manages. `managed_at` is set only while the server names `terraform` as the manager and this configuration's
+`managed_source` as the source. A dashboard that was released, or taken over by someone else, shows null there, and
+the next plan writes it again even when its document is unchanged.
 
 Import always fills `document` with the saved document as JSON, whichever form wrote it. A user who wants the typed
 form writes the blocks, or prints them with `paprika-insights convert --to terraform`, and sets `adopt = true`.
-Import by id:
+An imported dashboard that this configuration does not manage therefore plans an update: its managed time is not
+this configuration's, so the first plan writes it again. An apply with `adopt = false` is refused while nobody
+manages it or another source does, and `adopt = true` takes it over. Import by id:
 
     terraform import paprika_insights_dashboard.checkout checkout-health
 
