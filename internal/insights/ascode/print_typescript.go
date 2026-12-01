@@ -71,11 +71,14 @@ func newNumberDecoder(data []byte) *json.Decoder {
 }
 
 // PrintWidget writes one widget in a form. JSON and YAML write the widget as a document. TypeScript writes the
-// builder that makes it, and a widget no builder covers is written as an object literal.
+// builder that makes it, and a widget no builder covers is written as an object literal. Terraform writes one widget
+// block.
 func PrintWidget(widget json.RawMessage, format Format) ([]byte, error) {
 	switch format {
 	case FormatJSON, FormatYAML:
 		return Print(widget, format)
+	case FormatTerraform:
+		return printTerraformWidget(widget)
 	case FormatTypeScript:
 		root, err := readJSONNode(newNumberDecoder(widget))
 		if err != nil {

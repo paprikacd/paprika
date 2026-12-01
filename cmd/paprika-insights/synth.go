@@ -53,7 +53,7 @@ var synthStderr io.Writer = os.Stderr
 func runSynth(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("synth", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	to := flags.String("to", "json", "output form: json, yaml or typescript")
+	to := flags.String("to", "json", "output form: json, yaml, typescript or terraform")
 	out := flags.String("out", "", "write the output to this file instead of standard output")
 	pkg := flags.String("package", os.Getenv(synthPackageEnv), "directory holding the "+synthPackageName+" package, for a checkout that has not installed it")
 	paths, err := parseFlagsAnywhere(flags, args)
@@ -62,7 +62,7 @@ func runSynth(args []string, stdout, stderr io.Writer) int {
 	}
 	errOut := &lineWriter{w: stderr}
 	if len(paths) != 1 {
-		errOut.linef("usage: paprika-insights synth [--to json|yaml|typescript] [--out FILE] [--package DIR] FILE.ts")
+		errOut.linef("usage: paprika-insights synth [--to json|yaml|typescript|terraform] [--out FILE] [--package DIR] FILE.ts")
 		return exitUsage
 	}
 	target, err := ascode.ParseFormat(*to)

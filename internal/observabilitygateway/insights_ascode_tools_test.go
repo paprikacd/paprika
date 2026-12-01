@@ -160,6 +160,12 @@ func TestConvertDashboardTool(t *testing.T) {
 	decodeCall(t, out, &converted)
 	require.Contains(t, converted.Output, "id: mcp-demo")
 	require.Equal(t, 1, converted.Dashboards)
+	out, err = h.call(t, p, "convert_dashboard", map[string]any{"id": "mcp-demo", "to": "terraform"})
+	require.NoError(t, err)
+	decodeCall(t, out, &converted)
+	require.Contains(t, converted.Output, `resource "paprika_insights_dashboard" "mcp_demo" {`)
+	_, err = h.call(t, p, "convert_dashboard", map[string]any{"source": converted.Output, "from": "terraform", "to": "json"})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), "a Terraform source is never read")
 
 	_, err = h.call(t, p, "convert_dashboard", map[string]any{"source": asCodeRowsYAML, "from": "yaml", "id": "mcp-demo", "to": "json"})
 	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
