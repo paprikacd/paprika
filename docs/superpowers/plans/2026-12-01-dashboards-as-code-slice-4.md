@@ -36,11 +36,13 @@
 
 **Interfaces (produces):**
 
+The provider's source argument is `managed_source`, not `source`: Terraform 1.14.6 reserves `source` inside a provider block and refuses it.
+
 ```hcl
 provider "paprika" {
   endpoint = "https://paprika.example"    # or PAPRIKA_SERVER
   token    = var.paprika_token            # or PAPRIKA_TOKEN; sensitive
-  source   = "github.com/acme/dashboards" # required: what the ownership record names
+  managed_source = "github.com/acme/dashboards" # required: what the ownership record names
 }
 
 resource "paprika_insights_dashboard" "checkout" {
