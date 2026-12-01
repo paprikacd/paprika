@@ -10,8 +10,6 @@ set -Eeuo pipefail
 export PAPRIKA_CI_SELFTEST=1
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
-# shellcheck disable=SC1091
-source "$repo_root/hack/ci/fleet-lapse.sh"
 # One self-test run at a time: the health check binds a fixed local port, and the deploy tests look for processes by path.
 lock_dir=${TMPDIR:-/tmp}/paprika-test-local-ci.lock
 work=""
@@ -87,8 +85,7 @@ file_mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }
 # ---------------------------------------------------------------------------------------------
 cd "$repo_root"
 command -v shellcheck >/dev/null 2>&1 || die "shellcheck is required"
-run_cmd ok "shellcheck" shellcheck hack/ci/lib.sh hack/ci/tools.sh hack/ci/run.sh hack/ci/status.sh hack/ci/fleet-lapse.sh \
-  hack/ci/fleet-anchor.sh \
+run_cmd ok "shellcheck" shellcheck hack/ci/lib.sh hack/ci/tools.sh hack/ci/run.sh hack/ci/status.sh \
   hack/ci/quick.sh hack/ci/jobs/*.sh hack/deploy/vke.sh hack/deploy/vke-cluster.sh hack/test-local-ci.sh \
   .githooks/pre-commit .githooks/pre-push
 say "shellcheck: every new script is clean"
@@ -378,39 +375,6 @@ write_passing_stamp() {
        | from_entries)}' >"$stamp"
 }
 
-# make_fleet_clone <name>: make_clone plus what the fleet-scale lapse reads: the UI closure and the spec, the Go packages
-# the fixture is built from, and a link to the developer checkout's node_modules (the TypeScript compiler). Committed and
-# pushed to the bare origin. The lists come from the real tree, so the clone's closure and package set match the repo.
-make_fleet_clone() {
-  local name=$1 dir rel ts
-  dir=$work/$name
-  if [ ! -s "$work/fleet-closure-real.txt" ]; then
-    fleet_closure "$repo_root" >"$work/fleet-closure-real.txt" || die "the real UI closure cannot be traced"
-    fleet_go_dirs "$repo_root" >"$work/fleet-godirs-real.txt" || die "the real fixture packages cannot be listed"
-  fi
-  make_clone "$name"
-  while IFS= read -r rel; do
-    # The closure also lists empty Next.js convention-file slots; only existing files are copied.
-    [ -f "$repo_root/$rel" ] || continue
-    mkdir -p "$dir/$(dirname "$rel")"
-    cp "$repo_root/$rel" "$dir/$rel"
-  done <"$work/fleet-closure-real.txt"
-  mkdir -p "$dir/ui/e2e"
-  cp "$repo_root/ui/e2e/fleet-scale.spec.ts" "$dir/ui/e2e/"
-  cp "$repo_root/go.mod" "$repo_root/go.sum" "$dir/"
-  while IFS= read -r rel; do
-    mkdir -p "$dir/$rel"
-    cp -R "$repo_root/$rel/." "$dir/$rel/"
-  done <"$work/fleet-godirs-real.txt"
-  ts=$(bash -c "source '$repo_root/hack/ci/fleet-lapse.sh' && fleet_typescript_path") ||
-    die "the developer checkout has no TypeScript compiler (ui/node_modules)"
-  ln -s "${ts%/typescript/lib/typescript.js}" "$dir/ui/node_modules"
-  git -C "$dir" add -A
-  git -C "$dir" -c core.hooksPath=/dev/null commit --quiet -m "fleet-scale sources"
-  git -C "$dir" -c core.hooksPath=/dev/null push --quiet origin master
-  git -C "$dir" fetch --quiet origin
-}
-
 # ---------------------------------------------------------------------------------------------
 # Runner clone: stub job scripts so the runner logic runs without the heavy jobs.
 # ---------------------------------------------------------------------------------------------
@@ -460,9 +424,6 @@ if [ -n "${PAPRIKA_CI_SELFTEST_PIDS:-}" ]; then
   # Waited for in the background so that a TERM runs the job's trap at once, as a real job's would.
   sleep 120 &
   wait "$!"
-fi
-if [ -n "${PAPRIKA_CI_SELFTEST_WAIVE:-}" ]; then
-  printf '{"part":"ui","reason":"test waiver","base":"%s","checkedPaths":0,"apiP95Ms":1}\n' "$(git rev-parse HEAD)" >"$PAPRIKA_CI_WAIVER_FILE"
 fi
 ci_log "stub $CI_JOB passed"
 STUB
@@ -1141,7 +1102,6 @@ report=$deploy/artifacts/deploy/$(git -C "$deploy" rev-parse HEAD | cut -c1-12).
 [ "$(jq -r '.images.renderWorker' "$report")" = "ghcr.io/paprikacd/paprika-render-worker@sha256:$RD" ] ||
   die "report has the wrong renderer image"
 if grep -Eq 'PLANT-|FAKE-GH|live-hash|live-cid' "$report"; then die "the deploy report contains a secret value"; fi
-[ "$(jq -c '.waiver' "$report")" = null ] || die "a deploy of a full fleet-scale pass records a waiver"
 grep -q "^kubectl|$fake_kc|" "$log" || die "kubectl did not receive the deploy kubeconfig"
 grep -q "^helm|$fake_kc|" "$log" || die "helm did not receive the deploy kubeconfig"
 # Every kubectl and helm call names the deploy kubeconfig on its own argv (the log field after the environment one).
@@ -1331,21 +1291,6 @@ run_deploy_ok "$log" VKE_OIDC_CLIENT_SECRET=warned-secret FAKE_APPLY_WARNING=1 \
 expect_output "Secret paprika-oidc: configured"
 say "a kubectl warning on stderr does not fail a Secret apply"
 
-# D25: a deploy whose stamp waives the fleet-scale UI half prints the waiver and records it in the deploy report.
-log=$work/d25.log
-deploy_stamp=$(stamp_path "$deploy" "$(git -C "$deploy" rev-parse 'HEAD^{tree}')")
-cp "$deploy_stamp" "$work/deploy-stamp-full.json"
-jq --arg base "$(git -C "$deploy" rev-parse origin/master)" '.jobs["fleet-scale"] = {result: "pass-waived", seconds: 1,
-  log: "x", finishedAt: "2026-01-01T00:00:00Z",
-  waiver: {part: "ui", reason: "test waiver", base: $base, baseKind: "stamp-pass", checkedPaths: 1, apiP95Ms: 117.448}}' \
-  "$work/deploy-stamp-full.json" >"$deploy_stamp"
-run_deploy_ok "$log" VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
-cp "$work/deploy-stamp-full.json" "$deploy_stamp"
-expect_output "WAIVED fleet-scale ui half: test waiver"
-waived_report=$deploy/artifacts/deploy/$(git -C "$deploy" rev-parse HEAD | cut -c1-12).json
-[ "$(jq -r '.waiver.part' "$waived_report")" = ui ] || die "the deploy report does not carry the fleet-scale waiver"
-say "a deploy prints the fleet-scale waiver and records it in the deploy report"
-
 # D21: Ctrl-C during the cluster phase stops the cluster phase before the deploy releases its lock and work
 # directory. The signal goes to the deploy's whole process group, as a terminal's Ctrl-C does. The cluster phase
 # runs under its own process group (gtimeout), so only the deploy's trap can reach it.
@@ -1437,359 +1382,54 @@ expect_output "skipped task ci:quick (PAPRIKA_SKIP_PREPUSH=1)"
 say "pre-push peels an annotated tag to its commit"
 
 # ---------------------------------------------------------------------------------------------
-# Fleet-scale split on an arm64 Docker server: the API half under emulation, the UI half waived per tree.
-# The gate script itself is replaced in a throwaway clone by a stub that checks the environment the job
-# passes and writes the API log, so the job's own logic (base, changed paths, waiver) runs for real.
+# Fleet-scale: the gate runs natively on the Docker server's own platform, and pass is the only passing result.
 # ---------------------------------------------------------------------------------------------
+# F1: the real gate script refuses a Docker server that is neither linux/amd64 nor linux/arm64. It never falls back
+# to an emulated platform: a time budget measured through an emulator measures the emulator.
 fake_platform_file=$work/tmp/fake-docker-platform
-printf 'linux/arm64\n' >"$fake_platform_file"
-make_fleet_clone fleet
-fleet=$work/fleet
-cat >"$fleet/hack/test-fleet-scale.sh" <<'STUB'
-#!/usr/bin/env bash
-# Test stub: the gate is replaced in this throwaway clone only.
-set -Eeuo pipefail
-[ "${PAPRIKA_FLEET_SCALE_PARTS:-}" = api ] || { echo "stub: PAPRIKA_FLEET_SCALE_PARTS is not api" >&2; exit 1; }
-[ "${PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64:-}" = 1 ] || { echo "stub: emulation is not allowed" >&2; exit 1; }
-mkdir -p artifacts/fleet-scale
-printf 'FLEET_GOARCH=amd64\nFLEET_HEAP_BYTES=0\nFLEET_API_P95_MS=117.448\n' >artifacts/fleet-scale/api-scale.log
-STUB
-# The stub also records that the API half ran, so a lapse can be shown to stop the job before it.
-fleet_api_marker=$work/tmp/fleet-api-ran
-printf ': >>%q\n' "$fleet_api_marker" >>"$fleet/hack/test-fleet-scale.sh"
-git -C "$fleet" add -A
-git -C "$fleet" -c core.hooksPath=/dev/null commit --quiet -m "test stub for the fleet gate"
-git -C "$fleet" -c core.hooksPath=/dev/null push --quiet origin master
-git -C "$fleet" fetch --quiet origin
-echo "note" >"$fleet/docs-note.md"
-git -C "$fleet" add -A
-git -C "$fleet" -c core.hooksPath=/dev/null commit --quiet -m "docs note"
-fleet_base=$(git -C "$fleet" rev-parse origin/master)
-# The base search needs a verified commit. The self-test anchors file lives in the self-test stamp directory.
-bash "$fleet/hack/ci/fleet-anchor.sh" add "$fleet_base" "self-test base" >/dev/null
+printf 'linux/riscv64\n' >"$fake_platform_file"
+mkdir -p "$work/fsreal/hack"
+cp "$repo_root/hack/test-fleet-scale.sh" "$work/fsreal/hack/test-fleet-scale.sh"
+run_cmd fail "fleet gate on a riscv64 Docker server" env PATH="$fakebin:$PATH" bash -c "cd '$work/fsreal' && bash hack/test-fleet-scale.sh"
+expect_output "Docker server must report linux/amd64 or linux/arm64; got linux/riscv64"
+rm -f -- "$fake_platform_file"
+say "the fleet gate refuses a Docker server that is neither linux/amd64 nor linux/arm64"
 
-# full_stamp <clone>: every ci.yml job passes in the HEAD tree's stamp, and fleet-scale keeps its own entry.
-full_stamp() {
-  local dir=$1 stamp jobs
-  stamp=$(stamp_path "$dir" "$(git -C "$dir" rev-parse 'HEAD^{tree}')")
-  jobs=$(bash -c "source '$dir/hack/ci/lib.sh' && printf '%s\n' \$CI_JOBS")
-  jq --arg jobs "$jobs" '. as $s | .jobs = ($jobs | split("\n") | map(select(length > 0))
-    | map({key: ., value: ($s.jobs[.] // {result: "pass", seconds: 1, log: "artifacts/ci/x.log", finishedAt: "2026-01-01T00:00:00Z"})})
-    | from_entries)' "$stamp" >"$stamp.full.tmp" && mv -- "$stamp.full.tmp" "$stamp"
-}
-
-# F0: the lapse groups (hack/ci/fleet-lapse.sh), checked against the real tree: the traced closure, the UI build inputs,
-# the fixture's Go packages and the gate. Nothing under features/insights is in the closure, so an Insights-only change
-# keeps the waiver. The closure and package lists are the ones the fleet clones were built from.
-closure_real=$work/fleet-closure-real.txt
-godirs_real=$work/fleet-godirs-real.txt
-group_of() { fleet_lapse_group "$1" "$closure_real" "$godirs_real"; }
-for p in ui/src/components/fleet/fleet-view.tsx ui/src/lib/transport.ts ui/src/components/layout/app-shell.tsx \
-  ui/src/gen/paprika/v1/api_pb.js ui/src/app/dashboard/error.tsx ui/src/app/dashboard/loading.tsx \
-  ui/src/app/dashboard/applications/template.tsx ui/src/app/not-found.tsx; do
-  [ "$(group_of "$p")" = "UI closure" ] || die "$p is not in the traced UI closure"
-done
-[ ! -e "$repo_root/ui/src/app/dashboard/loading.tsx" ] || die "the empty-slot sample ui/src/app/dashboard/loading.tsx exists; pick another"
-for p in ui/patches/next+16.0.0.patch ui/public/logo.svg ui/src/app/icon.png ui/src/app/favicon.ico; do
-  [ "$(group_of "$p")" = "UI build input" ] || die "$p is not a UI build input"
-done
-[ -z "$(group_of ui/src/app/dashboard/insights/page.tsx)" ] || die "the Insights route lapses the waiver"
-if grep -Fxq ui/src/features/insights/canvas.tsx "$closure_real"; then die "the traced closure includes features/insights/canvas.tsx"; fi
-[ "$(group_of ui/src/features/insights/canvas.tsx)" = "" ] || die "an Insights-only path lapses the waiver"
-[ "$(group_of ui/package-lock.json)" = "UI build input" ] || die "ui/package-lock.json is not a UI build input"
-[ "$(group_of ui/playwright.config.ts)" = "UI build input" ] || die "ui/playwright.config.ts is not a UI build input"
-[ "$(group_of internal/api/fleet_handler.go)" = "fleet fixture Go package" ] || die "internal/api is not a fixture package"
-[ "$(group_of test/fleetconsole/console.go)" = "fleet fixture Go package" ] || die "test/fleetconsole is not a fixture package"
-[ "$(group_of internal/insights/revisionsource/x.go)" = "fleet fixture Go package" ] || die "revisionsource is not a fixture package"
-[ "$(group_of internal/insights/x.go)" = "" ] || die "internal/insights lapses the waiver but is not in the fixture"
-[ "$(group_of internal/fleet/gate_test.go)" = "" ] || die "a Go test file lapses the waiver"
-[ "$(group_of go.mod)" = "Go module file" ] || die "go.mod does not lapse the waiver"
-[ "$(group_of hack/ci/jobs/fleet-scale.sh)" = "fleet-scale gate" ] || die "the fleet-scale job does not lapse the waiver"
-[ "$(group_of hack/ci/fleet-ui-closure.mjs)" = "fleet-scale gate" ] || die "the closure tracer does not lapse the waiver"
-for p in docs/guides/local-ci.md README.md cmd/paprika/main.go hack/deploy/vke.sh .githooks/pre-push; do
-  [ -z "$(group_of "$p")" ] || die "$p lapses the fleet-scale UI waiver"
-done
-say "the lapse groups cover the traced closure, the UI build inputs, the fixture's Go packages and the gate, and not Insights"
-
-# F1: a tree that changes no fleet UI path records pass-waived with the waiver, and status prints the WAIVED line.
-rm -f -- "$fleet_api_marker"
-run_cmd ok "fleet-scale on an arm64 server, unchanged UI paths" bash -c "cd '$fleet' && bash hack/ci/run.sh --jobs fleet-scale"
-[ -e "$fleet_api_marker" ] || die "the API half did not run for a tree whose waiver holds"
-fleet_tree=$(git -C "$fleet" rev-parse 'HEAD^{tree}')
-fleet_stamp=$(stamp_path "$fleet" "$fleet_tree")
-[ "$(jq -r '.jobs["fleet-scale"].result' "$fleet_stamp")" = pass-waived ] || die "fleet-scale was not recorded as pass-waived"
-jq -e --arg base "$fleet_base" '.jobs["fleet-scale"].waiver |
-  .part == "ui" and .base == $base and .baseKind == "anchor" and .anchorReason == "self-test base" and
-  .checkedPaths == 1 and .apiP95Ms == 117.448' \
-  "$fleet_stamp" >/dev/null || die "the fleet-scale waiver object is wrong: $(jq -c '.jobs["fleet-scale"]' "$fleet_stamp")"
-say "an arm64 run with no fleet UI change records pass-waived with its anchored base"
-
-run_cmd fail "fleet status, partial stamp" bash -c "cd '$fleet' && bash hack/ci/status.sh HEAD"
-expect_output "WAIVED fleet-scale ui half: UI scale half needs a native linux/amd64 Docker server"
-expect_output "(base ${fleet_base:0:12} anchor: self-test base, 1 paths checked, API p95 117.448 ms)"
+# F2: status.sh passes a full stamp, and says which stamps it read.
+make_clone fleetstamp
+fleetstamp=$work/fleetstamp
+write_passing_stamp "$fleetstamp"
+run_cmd ok "status, full stamp" bash -c "cd '$fleetstamp' && bash hack/ci/status.sh HEAD"
 expect_output "PAPRIKA_CI_SELFTEST=1 is set"
-say "status.sh prints the WAIVED line on every call, with the reason, base, base kind, paths checked and API p95, and notes the self-test gate"
-run_cmd fail "fleet status outside the self-test gate" bash -c "cd '$fleet' && env -u PAPRIKA_CI_SELFTEST bash hack/ci/status.sh HEAD"
+say "status.sh passes a full stamp and notes the self-test gate"
+run_cmd fail "status outside the self-test gate" bash -c "cd '$fleetstamp' && env -u PAPRIKA_CI_SELFTEST bash hack/ci/status.sh HEAD"
 expect_no_output "PAPRIKA_CI_SELFTEST=1 is set"
 say "status.sh outside the self-test gate does not print the self-test note"
 
-cp "$fleet_stamp" "$work/fleet-waived-good.json"
-full_stamp "$fleet"
-run_cmd ok "fleet status, full stamp with the waiver" bash -c "cd '$fleet' && bash hack/ci/status.sh HEAD"
-expect_output "(1 waived, see the WAIVED line)"
-say "status.sh passes a full stamp whose only waiver is the fleet-scale UI half"
-
-# The pre-push master gate prints the WAIVED line for the same stamp.
-run_cmd ok "pre-push master gate with a waived stamp" bash -c \
-  "cd '$fleet' && printf 'refs/heads/master %s refs/heads/master %s\n' '$(git -C "$fleet" rev-parse HEAD)' '$ZD' | bash .githooks/pre-push"
-expect_output "WAIVED fleet-scale ui half:"
-say "the pre-push master gate prints the WAIVED line for a valid pass-waived stamp"
-
-# F2: pass-waived on any other job fails the status, even with a well-formed waiver.
-jq '.jobs["go-lint"] = {result: "pass-waived", seconds: 1, log: "x", finishedAt: "2026-01-01T00:00:00Z", waiver: .jobs["fleet-scale"].waiver}' \
-  "$fleet_stamp" >"$fleet_stamp.tmp" && mv -- "$fleet_stamp.tmp" "$fleet_stamp"
-run_cmd fail "pass-waived on go-lint" bash -c "cd '$fleet' && bash hack/ci/status.sh HEAD"
-say "status.sh fails a pass-waived result on any job other than fleet-scale"
-
-# F3: malformed fleet-scale waivers fail the status, and print no WAIVED line.
-for variant in 'del(.waiver.base)' '.waiver.part = "api"' '.waiver.apiP95Ms = "fast"' \
-  '.waiver.base |= .[0:12]' '.waiver.checkedPaths = -1' '.waiver.checkedPaths = 1.5' '.waiver.checkedPaths = "2"' \
-  '.waiver.reason = ""' 'del(.waiver.reason)' '.waiver.baseKind = "bogus"' 'del(.waiver.anchorReason)' \
-  '.waiver.baseKind = "stamp-pass"' '.waiver.baseKind = "bogus" | del(.waiver.anchorReason)' \
-  '.waiver.baseKind = "unverified" | del(.waiver.anchorReason)'; do
-  jq ".jobs[\"fleet-scale\"] |= (. as \$f | \$f | $variant)" "$work/fleet-waived-good.json" >"$fleet_stamp"
-  run_cmd fail "malformed fleet-scale waiver: $variant" bash -c "cd '$fleet' && bash hack/ci/status.sh HEAD"
-  grep -Eq 'not passing: .*fleet-scale' <<<"$last_out" || die "malformed waiver ($variant) is not listed as not passing"
-  expect_no_output "WAIVED fleet-scale"
-done
-say "status.sh fails a malformed fleet-scale waiver (base, part, API p95, checked paths, reason, base kind, anchor reason) and prints no WAIVED line"
-
-# F4: a change to a fleet UI path lapses the waiver before the API half runs: the job fails and its log lists the path.
-echo "// touched" >>"$fleet/ui/src/components/fleet/fleet-view.tsx"
-git -C "$fleet" add -A
-git -C "$fleet" -c core.hooksPath=/dev/null commit --quiet -m "fleet UI change"
-rm -f -- "$fleet_api_marker"
-run_cmd fail "fleet-scale with a fleet UI change" bash -c "cd '$fleet' && bash hack/ci/run.sh --jobs fleet-scale"
-[ ! -e "$fleet_api_marker" ] || die "the API half ran although the waiver had lapsed"
-lapse_tree=$(git -C "$fleet" rev-parse 'HEAD^{tree}')
-lapse_log=$fleet/artifacts/ci/${lapse_tree:0:12}/fleet-scale.log
-grep -Fq "ui/src/components/fleet/fleet-view.tsx" "$lapse_log" || die "the lapse log does not list the fleet UI path"
-grep -Fq "its waiver lapses" "$lapse_log" || die "the lapse log does not say the waiver lapses"
-[ "$(jq -r '.jobs["fleet-scale"].result' "$(stamp_path "$fleet" "$lapse_tree")")" = fail ] ||
-  die "a lapsed fleet-scale was not recorded as fail"
-say "a change to a fleet UI path lapses the waiver: fleet-scale fails and its log lists the path"
-run_cmd fail "fleet status after the lapse" bash -c "cd '$fleet' && bash hack/ci/status.sh HEAD"
-say "status.sh does not pass a tree whose fleet-scale waiver lapsed"
-
-# F5b: when the lapse set cannot be computed (here a goto whose route is not a double-quoted literal), the job fails
-# closed: no pass-waived is recorded and the API half does not run.
-# shellcheck disable=SC2016 # the backticks are the literal text written into the spec
-sed -i.bak 's|goto("/dashboard/applications"|goto(`/dashboard/applications`|' "$fleet/ui/e2e/fleet-scale.spec.ts"
-rm -f -- "$fleet/ui/e2e/fleet-scale.spec.ts.bak"
-# shellcheck disable=SC2016 # as above
-grep -Fq 'goto(`/dashboard/applications`' "$fleet/ui/e2e/fleet-scale.spec.ts" || die "the F5b spec edit did not apply"
-git -C "$fleet" add -A
-git -C "$fleet" -c core.hooksPath=/dev/null commit --quiet -m "spec goto with a template literal"
-rm -f -- "$fleet_api_marker"
-run_cmd fail "fleet-scale when the lapse set cannot be computed" bash -c "cd '$fleet' && bash hack/ci/run.sh --jobs fleet-scale"
-untraced_tree=$(git -C "$fleet" rev-parse 'HEAD^{tree}')
-grep -Fq "could not compute the fleet-scale lapse set" "$fleet/artifacts/ci/${untraced_tree:0:12}/fleet-scale.log" ||
-  die "the job did not say the lapse set could not be computed"
-grep -Fq "does not name a double-quoted route" "$fleet/artifacts/ci/${untraced_tree:0:12}/fleet-scale.log" ||
-  die "the tracer did not explain the untraceable goto"
-[ "$(jq -r '.jobs["fleet-scale"].result' "$(stamp_path "$fleet" "$untraced_tree")")" = fail ] ||
-  die "an untraceable tree was not recorded as fail"
-[ ! -e "$fleet_api_marker" ] || die "the API half ran although the lapse set could not be computed"
-say "fleet-scale fails closed when the lapse set cannot be computed"
-
-# Base search on a clone whose origin master holds a fleet UI file, with the base anchored.
-make_fleet_clone fleetbase
-fleetbase=$work/fleetbase
-cp "$fleet/hack/test-fleet-scale.sh" "$fleetbase/hack/test-fleet-scale.sh"
-git -C "$fleetbase" add -A
-git -C "$fleetbase" -c core.hooksPath=/dev/null commit --quiet -m "fleet base snapshot"
-git -C "$fleetbase" -c core.hooksPath=/dev/null push --quiet origin master
-git -C "$fleetbase" fetch --quiet origin
-fb_base=$(git -C "$fleetbase" rev-parse origin/master)
-bash "$fleetbase/hack/ci/fleet-anchor.sh" add "$fb_base" "self-test base" >/dev/null
-
-# fb_commit <message> <path>...: writes each path (its content is the message) and commits it on the fleetbase clone.
-fb_commit() {
-  local msg=$1 p
-  shift
-  for p in "$@"; do
-    mkdir -p "$fleetbase/$(dirname "$p")"
-    printf '%s\n' "$msg" >"$fleetbase/$p"
-  done
-  git -C "$fleetbase" add -A
-  git -C "$fleetbase" -c core.hooksPath=/dev/null commit --quiet -m "$msg"
-}
-# fb_expect_waiver <base> <checkedPaths> <baseKind>: HEAD's fleet-scale entry is pass-waived with that base, count and kind.
-fb_expect_waiver() {
-  local stamp
-  stamp=$(stamp_path "$fleetbase" "$(git -C "$fleetbase" rev-parse 'HEAD^{tree}')")
-  jq -e --arg base "$1" --argjson n "$2" --arg kind "$3" \
-    '.jobs["fleet-scale"] | .result == "pass-waived" and .waiver.base == $base and .waiver.checkedPaths == $n and .waiver.baseKind == $kind' \
-    "$stamp" >/dev/null || die "fleet-scale is not pass-waived with base $1, $2 paths, kind $3: $(jq -c '.jobs["fleet-scale"]' "$stamp")"
-}
-fb_run() { bash -c "cd '$fleetbase' && bash hack/ci/run.sh --jobs fleet-scale"; }
-
-# B1: docs-only commits above the anchored base: the base is the merge base, and both paths are checked.
-fb_commit "docs one" docs/b1-one.md
-fb_commit "docs two" docs/b1-two.md
-run_cmd ok "fleet-scale on docs-only commits off the anchored base" fb_run
-fb_expect_waiver "$fb_base" 2 anchor
-say "the waiver base is the anchored merge base with origin/master for a branch two commits above it"
-
-# B2: a rename out of the traced closure lapses the waiver: the old path is listed as well as the new one.
-git -C "$fleetbase" mv ui/src/lib/utils.ts docs/utils.ts
-git -C "$fleetbase" -c core.hooksPath=/dev/null commit --quiet -m "move a traced helper out"
-run_cmd fail "fleet-scale after a rename out of the closure" fb_run
-rename_tree=$(git -C "$fleetbase" rev-parse 'HEAD^{tree}')
-grep -Fq "ui/src/lib/utils.ts" "$fleetbase/artifacts/ci/${rename_tree:0:12}/fleet-scale.log" ||
-  die "the rename's old closure path is not listed in the lapse log"
-say "a rename out of the traced closure lapses the waiver and lists the old path"
-
-# B3: a fleet UI change two commits below HEAD lapses: the diff runs from the anchored base, not from HEAD^1.
-fb_commit "fleet UI change" ui/src/components/fleet/fleet-view.tsx
-fb_commit "docs three" docs/b3.md
-rm -f -- "$fleet_api_marker"
-run_cmd fail "fleet UI change two commits below HEAD" fb_run
-[ ! -e "$fleet_api_marker" ] || die "the API half ran although a commit below HEAD lapsed the waiver"
-say "a fleet UI change two commits below HEAD lapses the waiver"
-
-# B4: HEAD on origin/master with a fleet UI change in HEAD itself lapses.
-fb_commit "fleet UI change on master" ui/src/components/fleet/fleet-view.tsx
-git -C "$fleetbase" -c core.hooksPath=/dev/null push --quiet origin HEAD:master
-git -C "$fleetbase" fetch --quiet origin
-run_cmd fail "fleet UI change in HEAD on origin/master" fb_run
-say "a fleet UI change in HEAD on origin/master lapses the waiver"
-
-# B5: a docs-only commit on origin/master above an unanchored fleet UI change: the base search skips past the first
-# parent to the anchored base, so the UI change is checked and lapses the waiver. The first parent is not trusted.
-fb_commit "docs five" docs/b5.md
-git -C "$fleetbase" -c core.hooksPath=/dev/null push --quiet origin HEAD:master
-git -C "$fleetbase" fetch --quiet origin
-run_cmd fail "fleet-scale on a docs-only master commit above an unverified UI change" fb_run
-say "on origin/master an unverified fleet UI change below the tip lapses the waiver"
-
-# B6: the same tree once the UI commit is anchored: the base is the first parent and one path is checked.
-bash "$fleetbase/hack/ci/fleet-anchor.sh" add "$(git -C "$fleetbase" rev-parse 'HEAD^1')" "reviewed fleet UI change" >/dev/null
-run_cmd ok "fleet-scale on a docs-only commit above an anchored UI change" fb_run
-fb_expect_waiver "$(git -C "$fleetbase" rev-parse 'HEAD^1')" 1 anchor
-say "an anchor on the first parent makes it the waiver base"
-
-# Anchors tool: a bad revision or an empty reason is refused; a good one is appended as "<full sha> <reason>".
-run_cmd fail "fleet-anchor refuses a revision that is not a commit" bash -c "cd '$fleetbase' && bash hack/ci/fleet-anchor.sh add deadbeefdeadbeef 'a reason'"
-run_cmd fail "fleet-anchor refuses an empty reason" bash -c "cd '$fleetbase' && bash hack/ci/fleet-anchor.sh add HEAD ' '"
-anchors_file=$(git -C "$fleetbase" rev-parse --path-format=absolute --git-common-dir)/paprika-ci-selftest/fleet-scale-anchors
-grep -Eq "^[0-9a-f]{40} reason with spaces$" <(bash "$fleetbase/hack/ci/fleet-anchor.sh" add HEAD reason with spaces >/dev/null 2>&1; cat "$anchors_file") ||
-  die "fleet-anchor did not append a '<full sha> <reason>' line"
-say "fleet-anchor refuses a non-commit and an empty reason, and appends full-sha lines"
-
-# T1: two commits pushed to master together, a fleet UI change and then a docs change. The first parent is not verified,
-# so the base is the stub below both, and the UI change lapses the waiver.
-make_fleet_clone twin
-twin=$work/twin
-cp "$fleet/hack/test-fleet-scale.sh" "$twin/hack/test-fleet-scale.sh"
-git -C "$twin" add -A
-git -C "$twin" -c core.hooksPath=/dev/null commit --quiet -m "twin stub"
-git -C "$twin" -c core.hooksPath=/dev/null push --quiet origin master
-git -C "$twin" fetch --quiet origin
-twin_base=$(git -C "$twin" rev-parse origin/master)
-bash "$twin/hack/ci/fleet-anchor.sh" add "$twin_base" "self-test base" >/dev/null
-echo "// fleet change" >"$twin/ui/src/components/fleet/fleet-view.tsx"
-git -C "$twin" add -A
-git -C "$twin" -c core.hooksPath=/dev/null commit --quiet -m "twin fleet UI change"
-echo "docs" >"$twin/docs-twin.md"
-git -C "$twin" add -A
-git -C "$twin" -c core.hooksPath=/dev/null commit --quiet -m "twin docs"
-git -C "$twin" -c core.hooksPath=/dev/null push --quiet origin HEAD:master
-git -C "$twin" fetch --quiet origin
-run_cmd fail "two commits pushed to master together, the UI change below the tip" bash -c "cd '$twin' && bash hack/ci/run.sh --jobs fleet-scale"
-twin_tree=$(git -C "$twin" rev-parse 'HEAD^{tree}')
-grep -Fq "ui/src/components/fleet/fleet-view.tsx" "$twin/artifacts/ci/${twin_tree:0:12}/fleet-scale.log" ||
-  die "the UI change below the master tip is not listed as lapsing"
-say "two commits landing on master together lapse when the UI change is below the tip"
-
-# T2: without an anchors file and without a stamp there is no verified base: the job fails and says so.
-twin_anchors=$(git -C "$twin" rev-parse --path-format=absolute --git-common-dir)/paprika-ci-selftest/fleet-scale-anchors
-mv "$twin_anchors" "$twin_anchors.hidden"
-run_cmd fail "no anchors file and no stamp" bash -c "cd '$twin' && bash hack/ci/run.sh --jobs fleet-scale"
-grep -Fq "no verified fleet-scale base" "$twin/artifacts/ci/${twin_tree:0:12}/fleet-scale.log" ||
-  die "a missing anchors file is not reported as no verified base"
-say "without an anchor or a stamp, the base search fails"
-
-# T3: a stamp showing fleet-scale passing is a verified base in its own right (kind stamp-pass). The base is the stubbed
-# commit, and the docs-only commit above it passes waived with that base.
-git -C "$twin" checkout --quiet --detach "$twin_base"
-write_passing_stamp "$twin"
-git -C "$twin" checkout --quiet --detach "$twin_base"
-echo "docs above a stamped base" >"$twin/docs-stamped.md"
-git -C "$twin" add -A
-git -C "$twin" -c core.hooksPath=/dev/null commit --quiet -m "docs above a stamped base"
-run_cmd ok "fleet-scale on a docs commit above a stamped base" bash -c "cd '$twin' && bash hack/ci/run.sh --jobs fleet-scale"
-stamped_stamp=$(stamp_path "$twin" "$(git -C "$twin" rev-parse 'HEAD^{tree}')")
-jq -e --arg base "$twin_base" '.jobs["fleet-scale"] | .result == "pass-waived" and .waiver.base == $base and .waiver.baseKind == "stamp-pass" and (.waiver | has("anchorReason") | not)' \
-  "$stamped_stamp" >/dev/null || die "the stamped base is not recorded as stamp-pass: $(jq -c '.jobs["fleet-scale"]' "$stamped_stamp")"
-say "a stamp that shows fleet-scale passing is a verified base, recorded as stamp-pass"
-
-# T4: a malformed anchor line is ignored with a warning, and the valid anchor after it still counts.
-printf 'not-a-full-sha some reason\nbadline\n%s self-test base\n' "$twin_base" >"$twin_anchors"
-rm -f -- "$stamped_stamp"
-run_cmd ok "malformed anchor lines are ignored" bash -c "cd '$twin' && bash hack/ci/run.sh --jobs fleet-scale"
-grep -Fq "ignored a malformed fleet-scale anchor" "$twin/artifacts/ci/$(git -C "$twin" rev-parse 'HEAD^{tree}' | cut -c1-12)/fleet-scale.log" ||
-  die "a malformed anchor line is not reported"
-say "a malformed anchor line is ignored with a warning, and the valid anchor after it still counts"
-
-# CI1: the ci.yml lapse follows the fleet-scale job block only, not the rest of ci.yml.
-make_fleet_clone cib
-cib=$work/cib
-cib_base=$(git -C "$cib" rev-parse origin/master)
-awk '/^  go-lint:$/ { print; print "    # probe"; next } { print }' "$cib/.github/workflows/ci.yml" >"$cib/ci.tmp" && mv -- "$cib/ci.tmp" "$cib/.github/workflows/ci.yml"
-git -C "$cib" add -A
-git -C "$cib" -c core.hooksPath=/dev/null commit --quiet -m "probe in another job"
-git -C "$cib" -c core.hooksPath=/dev/null push --quiet origin master
-git -C "$cib" fetch --quiet origin
-cib_other=$(bash -c "source '$repo_root/hack/ci/fleet-lapse.sh' && fleet_lapse_list '$cib_base' '$cib'") || die "the lapse set for a go-lint ci.yml change cannot be computed"
-[ -z "$cib_other" ] || die "a ci.yml change outside the fleet-scale block lapses the waiver: $cib_other"
-awk '/^  fleet-scale:$/ { print; print "    # probe"; next } { print }' "$cib/.github/workflows/ci.yml" >"$cib/ci.tmp" && mv -- "$cib/ci.tmp" "$cib/.github/workflows/ci.yml"
-git -C "$cib" add -A
-git -C "$cib" -c core.hooksPath=/dev/null commit --quiet -m "probe in the fleet-scale job"
-cib_fleet=$(bash -c "source '$repo_root/hack/ci/fleet-lapse.sh' && fleet_lapse_list '$(git -C "$cib" rev-parse HEAD^1)' '$cib'") || die "the lapse set for a fleet-scale ci.yml change cannot be computed"
-printf '%s\n' "$cib_fleet" | grep -Fq "ci.yml fleet-scale job" || die "a change to the fleet-scale job block does not lapse the waiver"
-say "a ci.yml change lapses the waiver only inside the fleet-scale job block"
-
-# F6: an arm64 server with the default gate environment still fails (ci.yml behaviour is unchanged).
-mkdir -p "$work/fsreal/hack"
-cp "$repo_root/hack/test-fleet-scale.sh" "$work/fsreal/hack/test-fleet-scale.sh"
-run_cmd fail "default fleet gate on arm64" env -u PAPRIKA_FLEET_SCALE_PARTS -u PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64 \
-  PATH="$fakebin:$PATH" bash -c "cd '$work/fsreal' && bash hack/test-fleet-scale.sh"
-expect_output "Docker server must report linux/amd64; got linux/arm64"
-say "the default fleet gate still refuses an arm64 Docker server"
+# F3: a stamp written while the UI half was waived on arm64 hosts records fleet-scale as pass-waived. That result no
+# longer counts, so such a tree needs a fresh fleet-scale run before it can be pushed to master or deployed.
+old_stamp=$(stamp_path "$fleetstamp" "$(git -C "$fleetstamp" rev-parse 'HEAD^{tree}')")
+jq '.jobs["fleet-scale"] += {result: "pass-waived", waiver: {part: "ui", reason: "recorded by an older runner"}}' \
+  "$old_stamp" >"$old_stamp.tmp" && mv -- "$old_stamp.tmp" "$old_stamp"
+run_cmd fail "status, fleet-scale recorded as pass-waived" bash -c "cd '$fleetstamp' && bash hack/ci/status.sh HEAD"
+expect_output "not passing: fleet-scale"
+say "status.sh does not count a pass-waived result from an older stamp"
 
 # G2: a time-limit knob is read only under the self-test gate. Outside it the job gets its ci.yml limit and the stamp goes
-# to paprika-ci. Then a job other than fleet-scale that writes a waiver file fails, even under the gate.
-make_clone waiver
-waiver=$work/waiver
-cp "$runner/hack/ci/jobs/go-lint.sh" "$waiver/hack/ci/jobs/go-lint.sh"
-git -C "$waiver" add -A
-git -C "$waiver" -c core.hooksPath=/dev/null commit --quiet -m "waiver stub"
-waiver_tree=$(git -C "$waiver" rev-parse 'HEAD^{tree}')
+# to paprika-ci.
+make_clone knob
+knob=$work/knob
+cp "$runner/hack/ci/jobs/go-lint.sh" "$knob/hack/ci/jobs/go-lint.sh"
+git -C "$knob" add -A
+git -C "$knob" -c core.hooksPath=/dev/null commit --quiet -m "job stub"
+knob_tree=$(git -C "$knob" rev-parse 'HEAD^{tree}')
 run_cmd ok "go-lint with a time-limit knob outside the self-test gate" bash -c \
-  "cd '$waiver' && env -u PAPRIKA_CI_SELFTEST PAPRIKA_CI_SELFTEST_TIMEOUT_SECS=3 bash hack/ci/run.sh --jobs go-lint"
+  "cd '$knob' && env -u PAPRIKA_CI_SELFTEST PAPRIKA_CI_SELFTEST_TIMEOUT_SECS=3 bash hack/ci/run.sh --jobs go-lint"
 expect_output "time limit"
 expect_no_output "test override"
-[ -f "$(git -C "$waiver" rev-parse --path-format=absolute --git-common-dir)/paprika-ci/$waiver_tree.json" ] ||
+[ -f "$(git -C "$knob" rev-parse --path-format=absolute --git-common-dir)/paprika-ci/$knob_tree.json" ] ||
   die "a run outside the self-test gate did not write its stamp to paprika-ci"
 say "a time-limit knob outside the self-test gate is ignored, and the stamp goes to paprika-ci"
-
-run_cmd fail "a non-fleet job that writes a waiver file" bash -c \
-  "cd '$waiver' && env PAPRIKA_CI_SELFTEST_WAIVE=1 bash hack/ci/run.sh --jobs go-lint"
-expect_output "a waiver is only accepted for fleet-scale"
-[ "$(jq -r '.jobs["go-lint"].result' "$(stamp_path "$waiver" "$waiver_tree")")" = fail ] ||
-  die "a non-fleet job with a waiver file was not recorded as fail"
-say "a waiver file written by a job other than fleet-scale fails that job"
 
 # G2b: the time-limit knobs are read only under the self-test gate (static: the behaviour is G2 for run.sh).
 # shellcheck disable=SC2016 # literal shell text, matched against the script

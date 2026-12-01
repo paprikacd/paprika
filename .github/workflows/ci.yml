@@ -644,7 +644,7 @@ jobs:
 
   fleet-scale:
     name: Controlled fleet scale gate
-    # Hosted: the gate requires a linux/amd64 Docker server.
+    # Hosted: the gate runs natively on the runner's Docker server (linux/amd64 here; linux/arm64 also passes).
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -653,7 +653,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run controlled linux amd64 scale gate
+      - name: Run controlled scale gate
         run: bash hack/test-fleet-scale.sh
 
       - name: Upload fleet scale evidence
