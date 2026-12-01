@@ -22,6 +22,7 @@ func main() {
 	flag.BoolVar(&o.serve, "serve", false, "keep the private cluster and emulator running until interrupted")
 	flag.StringVar(&o.root, "repo", ".", "Paprika checkout containing config and hack/sandbox-local")
 	flag.StringVar(&o.assets, "assets", os.Getenv("KUBEBUILDER_ASSETS"), "directory containing kube-apiserver, etcd and kubectl")
+	flag.StringVar(&o.consoleDir, "console-dir", "", "with -serve, host the exported console from this directory on loopback")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := runLab(ctx, o, os.Stdout, os.Stderr)
@@ -38,6 +39,17 @@ func runLab(ctx context.Context, o options, out, info io.Writer) (result error) 
 		return fmt.Errorf("resolve repository: %w", err)
 	}
 	o.root = root
+	if o.consoleDir != "" {
+		if !o.serve {
+			return errors.New("-console-dir requires -serve")
+		}
+		if !filepath.IsAbs(o.consoleDir) {
+			o.consoleDir = filepath.Join(root, o.consoleDir)
+		}
+		if _, statErr := os.Stat(filepath.Join(o.consoleDir, "dashboard", "workloads", "index.html")); statErr != nil {
+			return fmt.Errorf("read exported Workloads page (build ui first): %w", statErr)
+		}
+	}
 	dir, err := os.MkdirTemp("", "paprika-sandbox-local-")
 	if err != nil {
 		return fmt.Errorf("create private working directory: %w", err)
@@ -79,6 +91,9 @@ func (c *cluster) run(ctx context.Context, o options, out, info io.Writer) error
 	}
 	if _, err = fmt.Fprintf(info, "Local admin access while this process runs: kubectl --kubeconfig %q -n %s get sandboxes,sandboxruns,configmaps\n", c.kubeconfig, namespace); err != nil {
 		return fmt.Errorf("print local kubectl command: %w", err)
+	}
+	if o.consoleDir != "" {
+		return lab.serveConsole(ctx, o.consoleDir, info)
 	}
 	return lab.serve(ctx)
 }

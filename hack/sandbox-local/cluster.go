@@ -23,8 +23,8 @@ import (
 )
 
 type options struct {
-	root, assets string
-	kind, serve  bool
+	root, assets, consoleDir string
+	kind, serve              bool
 }
 
 type cluster struct {

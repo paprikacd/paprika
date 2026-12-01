@@ -40,6 +40,27 @@ labctl get configmap -l sandboxes.paprika.io/local-instance=local-emulator -o ya
 
 The run reports `Succeeded exit=0`. The provider record contains the stdout under the key matching `status.executionID`. The last command uses the lab administrator's access to inspect that record. Submit a new run name to request another execution.
 
+## Open the Workloads console
+
+From the repository root, build the console and start a private cluster with the compute emulator.
+
+```sh
+(cd ui && npm ci && npm run build -- --webpack)
+task sandbox:local -- -serve -console-dir ui/out
+```
+
+Open the printed loopback URL. Choose **Fleet → Workloads** and select `build-session`. **Overview** shows resource requests, the latest provider sample, lifecycle times and conditions. **Runs** includes attempts, exit codes and published artifact names. **Placement** shows the adapter, opaque instance ID, selector and reported capabilities.
+
+To create another local instance, enter namespace `paprika-sandbox-local`, project `research-team`, image `busybox:1.37`, and choose **Deny** for network egress. The emulator accepts up to 2 CPU and 1 GiB memory. Leave provider labels empty or use `provider=local-emulator`. Once Ready, submit `/bin/echo` with one argument per line. **Terminate** requests cleanup of the selected instance. The lab exposes only the five workload RPCs with the namespace's editor identity. Interrupt the lab to remove its private control plane.
+
+To run the browser acceptance check, set `PAPRIKA_WORKLOADS_URL` to the URL printed by the lab and run `node ui/e2e/workloads-console.e2e.mjs` with Playwright Chromium installed. The check creates its own workload, submits an echo run and requests cleanup. Set `PAPRIKA_SCREENSHOTS` to a directory to capture the 1440 px and 390 px layouts.
+
+### Provider observations
+
+Console RBAC rules grant `read` or `write` on the `workloads` resource in the permitted namespace and AppProject. A reader can inspect runs and conditions. A writer can submit and terminate instances in that project.
+
+Adapters publish the current binding, capabilities and conditions on `Sandbox.status`. An adapter with metering can publish `status.usage.observedAt` with one or more of `cpuMillicores`, `memoryBytes` and `accruedCharge`. The charge is cumulative for the Sandbox UID, expressed in millionths of the three-letter currency in the same object. Omitted fields display as **Not reported**. A reported zero remains visible. The local emulator models execution and lifecycle and ordinarily leaves usage unreported.
+
 ## Use a Kind cluster
 
 With Kind, kubectl and a running container engine available, use `task sandbox:kind`. Add `-- -serve` for interactive use. Each invocation creates a uniquely named cluster and a private kubeconfig, installs the same objects, runs the same checks, then deletes that cluster on exit. Your active kubeconfig is independent of the lab.

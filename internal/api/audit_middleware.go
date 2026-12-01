@@ -16,20 +16,21 @@ import (
 // RPCs whose method name does not begin with one of these verbs are treated as
 // read-only (List/Get/Resolve/Render) and are not audited.
 var auditVerbs = map[string]string{
-	"Sync":     "update",
-	"Apply":    "apply",
-	"Approve":  "approve",
-	"Reject":   "reject",
-	"Rollback": "update",
-	"Promote":  "promote",
-	"Abort":    "update",
-	"Cancel":   "cancel",
-	"Hold":     "hold",
-	"Ignore":   "ignore",
-	"Resume":   "resume",
-	"Retry":    "retry",
-	"Skip":     "skip",
-	"Create":   "create",
+	"Sync":      "update",
+	"Apply":     "apply",
+	"Approve":   "approve",
+	"Reject":    "reject",
+	"Rollback":  "update",
+	"Promote":   "promote",
+	"Abort":     "update",
+	"Cancel":    "cancel",
+	"Hold":      "hold",
+	"Ignore":    "ignore",
+	"Resume":    "resume",
+	"Retry":     "retry",
+	"Skip":      "skip",
+	"Create":    "create",
+	"Terminate": "delete",
 }
 
 // NewAuditInterceptor returns a connect unary interceptor that records an audit

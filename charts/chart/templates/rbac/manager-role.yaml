@@ -10,6 +10,25 @@ metadata:
 {{- end }}
   name: {{ include "paprika.resourceName" (dict "suffix" "manager-role" "context" $) }}
 rules:
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxes
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - watch
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxruns
+  verbs:
+  - create
+  - get
+  - list
+  - watch
 # Allow managed telemetry collectors to receive these exact read permissions.
 # Kubernetes forbids applying a ClusterRole that the release controller cannot delegate.
 - apiGroups:

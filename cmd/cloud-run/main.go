@@ -43,6 +43,7 @@ import (
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	policyv1alpha1 "github.com/benebsworth/paprika/api/policy/v1alpha1"
+	sandboxesv1alpha1 "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
 	apiserver "github.com/benebsworth/paprika/internal/api"
 	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
@@ -73,6 +74,7 @@ func newScheme() *runtime.Scheme {
 	utilruntime.Must(corev1alpha1.AddToScheme(scheme))
 	utilruntime.Must(clustersv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(policyv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(sandboxesv1alpha1.AddToScheme(scheme))
 	return scheme
 }
 

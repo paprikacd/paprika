@@ -6,6 +6,7 @@ import {
   Activity,
   Boxes,
   ChartNoAxesCombined,
+  Cpu,
   GitBranch,
   GitCompareArrows,
   LayoutGrid,
@@ -43,6 +44,7 @@ const navigationSections: NavigationSection[] = [
     items: [
       { label: "Overview", href: "/dashboard/", icon: LayoutGrid },
       { label: "Applications", href: "/dashboard/applications/", icon: Boxes },
+      { label: "Workloads", href: "/dashboard/workloads/", icon: Cpu },
       { label: "Fleet map", href: "/dashboard/map/", icon: Map },
       { label: "Insights", href: "/dashboard/insights/", icon: ChartNoAxesCombined },
     ],

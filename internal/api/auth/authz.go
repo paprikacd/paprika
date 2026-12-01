@@ -23,6 +23,7 @@ const (
 type Resource string
 
 const (
+	ResourceWorkloads    Resource = "workloads"
 	ResourceApplications Resource = "applications"
 	ResourcePipelines    Resource = "pipelines"
 	ResourceReleases     Resource = "releases"

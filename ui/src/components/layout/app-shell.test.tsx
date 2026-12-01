@@ -52,6 +52,7 @@ describe("AppShell navigation", () => {
     const destinations = new Map([
       ["Overview", "/dashboard/"],
       ["Applications", "/dashboard/applications/"],
+      ["Workloads", "/dashboard/workloads/"],
       ["Fleet map", "/dashboard/map/"],
       ["Insights", "/dashboard/insights/"],
       ["Pipelines", "/dashboard/pipelines/"],
@@ -252,6 +253,7 @@ describe("AppShell navigation", () => {
   it.each([
     { label: "Overview", pathname: "/dashboard/" },
     { label: "Pipelines", pathname: "/dashboard/pipelines/" },
+    { label: "Workloads", pathname: "/dashboard/workloads/" },
     { label: "Rollouts", pathname: "/dashboard/rollouts/" },
     { label: "Sync & diff", pathname: "/dashboard/diff/" },
     { label: "Fleet map", pathname: "/dashboard/map/" },
