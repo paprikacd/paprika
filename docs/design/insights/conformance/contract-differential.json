@@ -8349,7 +8349,7 @@
        "x": 0,
        "y": 16,
        "w": 3,
-       "h": 8
+       "h": 9
       },
       "pluginId": "incident-calendar",
       "dataKind": "records",
@@ -8390,7 +8390,7 @@
        "x": 3,
        "y": 16,
        "w": 9,
-       "h": 5
+       "h": 6
       },
       "pluginId": "uptime-timeline",
       "dataKind": "metrics",
@@ -8430,7 +8430,7 @@
       },
       "layout": {
        "x": 3,
-       "y": 21,
+       "y": 22,
        "w": 9,
        "h": 3
       },
@@ -8454,7 +8454,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 24,
+       "y": 25,
        "w": 12,
        "h": 4
       },

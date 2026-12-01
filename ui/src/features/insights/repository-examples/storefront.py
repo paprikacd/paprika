@@ -240,12 +240,12 @@ def build():
             description='One cell for each day. A day that held part of a long incident is mixed.'),
         widget('reliability', 'incidents', 'Recent incidents', table(MONTH, kind='incident'), (0, 11, 12, 5), plugin='record-table', kind='records', options={'decimals': 0},
             config={'columns': ['when', 'service', 'title', 'duration', 'detail', 'state'], 'pageSize': 8, 'density': 'compact', 'cellStyles': [badge('state', Resolved='ok', Ongoing='warning')]}),
-        widget('reliability', 'incident-days', 'Incident minutes by day', table(HISTORY, service='@@service@@', kind='incident'), (0, 16, 3, 8), unit='min', options={'decimals': 0}, plugin='incident-calendar', kind='records',
+        widget('reliability', 'incident-days', 'Incident minutes by day', table(HISTORY, service='@@service@@', kind='incident'), (0, 16, 3, 9), unit='min', options={'decimals': 0}, plugin='incident-calendar', kind='records',
             config={'date': 'started', 'value': 'duration', 'label': 'title', 'status': 'severity', 'aggregation': 'sum', 'months': 2}),
-        widget('reliability', 'timeline', 'Long incidents by service', UP, (3, 16, 9, 5), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-timeline', config={'maxDays': 30, 'maxSeries': 5}),
-        widget('reliability', 'monitors', 'Synthetic checks', MONITOR, (3, 21, 9, 3), options={'decimals': 0, 'showLegend': True, 'thresholds': HEALTH}, plugin='status-grid', config={'maxSeries': 360},
+        widget('reliability', 'timeline', 'Long incidents by service', UP, (3, 16, 9, 6), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-timeline', config={'maxDays': 30, 'maxSeries': 5}),
+        widget('reliability', 'monitors', 'Synthetic checks', MONITOR, (3, 22, 9, 3), options={'decimals': 0, 'showLegend': True, 'thresholds': HEALTH}, plugin='status-grid', config={'maxSeries': 360},
             description='Twelve journeys through each service, from six places. Each cell is the latest result.'),
-        widget('reliability', 'releases', 'Releases by week', table(RELEASES), (0, 24, 12, 4), options={'decimals': 0}, plugin='records-bar', kind='records', config={'x': 'week', 'y': ['releases'], 'group': 'service'}),
+        widget('reliability', 'releases', 'Releases by week', table(RELEASES), (0, 25, 12, 4), options={'decimals': 0}, plugin='records-bar', kind='records', config={'x': 'week', 'y': ['releases'], 'group': 'service'}),
     ]
     edge_board = [
         # The two traffic stats read the series the chart beside them draws.
