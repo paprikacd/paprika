@@ -7674,7 +7674,7 @@
        "x": 0,
        "y": 7,
        "w": 7,
-       "h": 5
+       "h": 4
       }
      },
      {
@@ -7692,7 +7692,7 @@
        "x": 7,
        "y": 7,
        "w": 5,
-       "h": 5
+       "h": 4
       },
       "pluginId": "slo-summary",
       "dataKind": "metrics",
@@ -7731,7 +7731,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 12,
+       "y": 11,
        "w": 4,
        "h": 4
       },
@@ -7753,7 +7753,7 @@
       },
       "layout": {
        "x": 4,
-       "y": 12,
+       "y": 11,
        "w": 4,
        "h": 4
       },
@@ -7775,7 +7775,7 @@
       },
       "layout": {
        "x": 8,
-       "y": 12,
+       "y": 11,
        "w": 4,
        "h": 4
       },
@@ -7795,7 +7795,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 16,
+       "y": 15,
        "w": 4,
        "h": 5
       }
@@ -7814,7 +7814,7 @@
       },
       "layout": {
        "x": 4,
-       "y": 16,
+       "y": 15,
        "w": 3,
        "h": 5
       },
@@ -7847,7 +7847,7 @@
       },
       "layout": {
        "x": 7,
-       "y": 16,
+       "y": 15,
        "w": 5,
        "h": 5
       },
@@ -7872,7 +7872,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 21,
+       "y": 20,
        "w": 7,
        "h": 4
       }
@@ -7890,7 +7890,7 @@
       },
       "layout": {
        "x": 7,
-       "y": 21,
+       "y": 20,
        "w": 5,
        "h": 4
       },
@@ -7940,7 +7940,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 25,
+       "y": 24,
        "w": 12,
        "h": 5
       }
@@ -8172,7 +8172,7 @@
        "x": 0,
        "y": 2,
        "w": 7,
-       "h": 5
+       "h": 4
       },
       "description": "How fast the error budget is being spent: at 1× it lasts exactly the month. The bands are this service's major incidents."
      },
@@ -8191,7 +8191,7 @@
        "x": 7,
        "y": 2,
        "w": 5,
-       "h": 5
+       "h": 4
       },
       "pluginId": "slo-summary",
       "dataKind": "metrics",
@@ -8235,7 +8235,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 7,
+       "y": 6,
        "w": 7,
        "h": 5
       },
@@ -8274,7 +8274,7 @@
       },
       "layout": {
        "x": 7,
-       "y": 7,
+       "y": 6,
        "w": 5,
        "h": 5
       },
@@ -8299,7 +8299,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 12,
+       "y": 11,
        "w": 12,
        "h": 5
       },
@@ -8347,7 +8347,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 17,
+       "y": 16,
        "w": 3,
        "h": 10
       },
@@ -8388,7 +8388,7 @@
       },
       "layout": {
        "x": 3,
-       "y": 17,
+       "y": 16,
        "w": 9,
        "h": 7
       },
@@ -8430,15 +8430,15 @@
       },
       "layout": {
        "x": 3,
-       "y": 24,
+       "y": 23,
        "w": 9,
        "h": 3
       },
-      "description": "Eight journeys through each service, from six places. Each cell is the latest result.",
+      "description": "Twelve journeys through each service, from six places. Each cell is the latest result.",
       "pluginId": "status-grid",
       "dataKind": "metrics",
       "config": {
-       "maxSeries": 240
+       "maxSeries": 360
       }
      },
      {
@@ -8454,7 +8454,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 27,
+       "y": 26,
        "w": 12,
        "h": 4
       },
@@ -8901,7 +8901,7 @@
         "count",
         "status"
        ],
-       "pageSize": 8,
+       "pageSize": 7,
        "density": "compact",
        "cellStyles": [
         {
@@ -9020,7 +9020,7 @@
        "x": 0,
        "y": 25,
        "w": 7,
-       "h": 7
+       "h": 6
       },
       "pluginId": "pipeline-topology",
       "dataKind": "records",
@@ -9046,7 +9046,7 @@
        "x": 7,
        "y": 25,
        "w": 5,
-       "h": 4
+       "h": 3
       },
       "pluginId": "record-treemap",
       "dataKind": "records",
@@ -9086,7 +9086,7 @@
       },
       "layout": {
        "x": 7,
-       "y": 29,
+       "y": 28,
        "w": 5,
        "h": 3
       },
@@ -9133,7 +9133,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 32,
+       "y": 31,
        "w": 12,
        "h": 3
       }
@@ -9564,7 +9564,7 @@
        "x": 0,
        "y": 17,
        "w": 5,
-       "h": 5
+       "h": 4
       },
       "description": "Dollars a megawatt hour. A spike is a region running short."
      },
@@ -9602,7 +9602,7 @@
        "x": 5,
        "y": 17,
        "w": 2,
-       "h": 5
+       "h": 4
       },
       "pluginId": "threshold-gauge",
       "dataKind": "metrics",
@@ -9626,7 +9626,7 @@
        "x": 7,
        "y": 17,
        "w": 5,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -10018,7 +10018,7 @@
        "x": 0,
        "y": 12,
        "w": 7,
-       "h": 6
+       "h": 5
       },
       "description": "Thousands of tokens a second.",
       "pluginId": "stacked-timeseries",
@@ -10050,7 +10050,7 @@
        "x": 7,
        "y": 12,
        "w": 5,
-       "h": 6
+       "h": 5
       },
       "description": "Requests wait when a rush outruns the fleet, and drain once it catches up."
      },
@@ -10067,7 +10067,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 18,
+       "y": 17,
        "w": 12,
        "h": 4
       },
@@ -10092,7 +10092,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 22,
+       "y": 21,
        "w": 8,
        "h": 10
       },
@@ -10167,7 +10167,7 @@
       },
       "layout": {
        "x": 8,
-       "y": 22,
+       "y": 21,
        "w": 4,
        "h": 5
       }
@@ -10186,7 +10186,7 @@
       },
       "layout": {
        "x": 8,
-       "y": 27,
+       "y": 26,
        "w": 4,
        "h": 5
       },
@@ -10207,7 +10207,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 32,
+       "y": 31,
        "w": 12,
        "h": 4
       },
@@ -10517,7 +10517,7 @@
        "x": 0,
        "y": 9,
        "w": 3,
-       "h": 6
+       "h": 5
       }
      },
      {
@@ -10535,7 +10535,7 @@
        "x": 3,
        "y": 9,
        "w": 5,
-       "h": 6
+       "h": 5
       },
       "pluginId": "record-matrix",
       "dataKind": "records",
@@ -10562,7 +10562,7 @@
        "x": 8,
        "y": 9,
        "w": 4,
-       "h": 6
+       "h": 5
       },
       "pluginId": "records-bar",
       "dataKind": "records",
@@ -10586,7 +10586,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 15,
+       "y": 14,
        "w": 12,
        "h": 6
       },
@@ -10693,7 +10693,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 21,
+       "y": 20,
        "w": 12,
        "h": 4
       },
