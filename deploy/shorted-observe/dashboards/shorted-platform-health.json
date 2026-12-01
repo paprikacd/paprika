@@ -503,7 +503,34 @@
       "layout": {
         "x": 0,
         "y": 24,
-        "w": 12,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "ownership-notice-progress",
+      "title": "Ownership notices · last 24h",
+      "description": "Latest outcome per notice. Other results include unreadable filings.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "SELECT result, notices, to_char(latest_attempt AT TIME ZONE 'UTC', 'DD Mon HH24:MI') AS \"latest UTC\" FROM paprika_shorted_ops.ownership_notice_progress ORDER BY notices DESC, result",
+      "unit": "",
+      "config": {
+        "columns": [
+          "result",
+          "notices",
+          "latest UTC"
+        ],
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false
+      },
+      "layout": {
+        "x": 6,
+        "y": 24,
+        "w": 6,
         "h": 4
       }
     }
