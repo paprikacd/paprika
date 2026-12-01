@@ -74,7 +74,7 @@ async function jobPodPhaseFixture() {
   const schedule = name => ({ series: `k8s_cronjob_active_jobs{cluster="omega",namespace="shorted-jobs",cronjob="${name}"}`, values: "1" })
   const scope = (name, exp_samples) => ({ expr: query.replaceAll("{{schedule}}", JSON.stringify(name)), eval_time: "0m", exp_samples })
   const counts = (waiting, starting, running) => [
-    sample(waiting, '{phase="Waiting for worker"}'), sample(starting, '{phase="Starting on worker"}'), sample(running, '{phase="Running"}'),
+    sample(waiting, '{phase="Queued"}'), sample(starting, '{phase="Starting"}'), sample(running, '{phase="Running"}'),
   ]
   return {
     name: "Scheduled pods distinguish worker assignment, startup and execution",
