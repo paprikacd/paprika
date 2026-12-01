@@ -473,6 +473,39 @@
         "w": 6,
         "h": 4
       }
+    },
+    {
+      "id": "retained-job-pod-outcomes",
+      "title": "Retained Kubernetes pod outcomes",
+      "description": "Succeeded and failed pods in scheduled Jobs that Kubernetes still retains. Counts fall when old Jobs expire.",
+      "type": "timeseries",
+      "query": "sum by (outcome) (label_replace(max by (k8s_job, outcome) (label_replace(k8s_job_successful_pods{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",k8s_job=~\".+-[0-9]{8,}\"}, \"outcome\", \"Succeeded\", \"\", \"\") or label_replace(k8s_job_failed_pods{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",k8s_job=~\".+-[0-9]{8,}\"}, \"outcome\", \"Failed\", \"\", \"\")), \"cronjob\", \"$1\", \"k8s_job\", \"^(.+)-[0-9]{8,}$\") and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}}))",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "pods",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 0,
+        "seriesColors": [
+          {
+            "label": "outcome",
+            "value": "Succeeded",
+            "role": "success"
+          },
+          {
+            "label": "outcome",
+            "value": "Failed",
+            "role": "server-error"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 4
+      }
     }
   ]
 }
