@@ -1,6 +1,6 @@
-// The chart browser in a real browser: a selector that scrolls sideways lists every chart type, the chosen one draws
-// its examples from the example library in the space kept for them, each type has an address of its own, and the
-// sidebar link goes there and comes back to the dashboard it left.
+// The chart browser in a real browser: a list beside the chart names every chart type (a row above it on a narrow
+// screen), the chosen one draws its examples from the example library in the space kept for them, each type has an
+// address of its own, and the sidebar link goes there and comes back to the dashboard it left.
 import assert from "node:assert/strict"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
@@ -77,26 +77,61 @@ try {
     await page.screenshot({ path: join(output, "overview.png") })
   })
 
-  await check("the selector scrolls sideways, by its buttons and by the keys", async () => {
+  await check("the selector stands beside the chart, scrolls on its own and stays in view", async () => {
     const rail = page.getByRole("tablist", { name: "Chart types" })
-    const metrics = () => rail.evaluate(element => ({ left: element.scrollLeft, width: element.clientWidth, full: element.scrollWidth }))
+    assert.equal(await rail.getAttribute("aria-orientation"), "vertical")
+    const place = await page.evaluate(() => {
+      const list = document.querySelector('[role="tablist"]').getBoundingClientRect(), chart = document.querySelector('[role="tabpanel"]').getBoundingClientRect()
+      return { listRight: list.right, listWidth: list.width, listTop: list.top, chartLeft: chart.left, chartTop: chart.top }
+    })
+    assert.ok(place.listRight <= place.chartLeft, "The chart selector is not beside the chart area")
+    assert.ok(place.listWidth < 320, `The chart selector is ${place.listWidth}px wide: it should be a narrow list`)
+    assert.ok(Math.abs(place.listTop - place.chartTop) < 200, "The chart selector and the chart area do not start together")
+    const metrics = () => rail.evaluate(element => ({ top: element.scrollTop, height: element.clientHeight, full: element.scrollHeight, wide: element.scrollWidth - element.clientWidth }))
     const before = await metrics()
-    assert.ok(before.full > before.width + 100, "The selector does not scroll: every chart type fits, or it wrapped")
-    assert.ok(await rail.evaluate(element => element.getBoundingClientRect().height) < 110, "The selector wrapped onto more than one row")
+    assert.ok(before.full > before.height + 100, "The chart selector does not scroll: every chart type fits, or it grew with its list")
+    assert.ok(before.wide <= 1, "The chart selector scrolls sideways beside the chart")
+    // It scrolls on its own, without moving the page.
+    await rail.evaluate(element => element.scrollTo({ top: 400, behavior: "instant" }))
+    assert.ok((await metrics()).top > 300 && await page.evaluate(() => scrollY) === 0, "Scrolling the chart selector moved the page")
+    // The page scrolls under it: the selector keeps its place while the chart area moves.
+    await page.evaluate(() => scrollTo(0, 600))
+    const held = await page.evaluate(() => ({ list: document.querySelector('[role="tablist"]').getBoundingClientRect().top, chart: document.querySelector('[role="tabpanel"]').getBoundingClientRect().top }))
+    assert.ok(held.list > 0 && held.list < 260, `The chart selector left the view when the page scrolled (top ${held.list}px)`)
+    assert.ok(held.chart < 0, "The chart area did not scroll")
+    await page.evaluate(() => scrollTo(0, 0))
+    // The arrow keys move along the list without choosing; End reaches the last chart type and brings it into view.
+    await page.locator('[role="tab"][aria-selected="true"]').focus()
+    await page.keyboard.press("ArrowDown")
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-chart-type")), (await listed())[1])
+    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').getAttribute("data-chart-type"), "timeseries")
+    await page.keyboard.press("End")
+    await page.waitForFunction(() => { const tab = document.activeElement.getBoundingClientRect(), list = document.querySelector('[role="tablist"]').getBoundingClientRect(); return tab.bottom <= list.bottom + 1 && tab.top >= list.top - 1 })
+    await page.keyboard.press("Enter")
+    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').getAttribute("data-chart-type"), (await listed()).at(-1))
+    assert.equal(await overflows(), false, "The chart selector widened the viewport")
+  })
+
+  await check("on a narrow screen the selector lies above the chart and scrolls sideways", async () => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${base}/dashboard/insights/?view=charts&example=1`)
+    const rail = page.getByRole("tablist", { name: "Chart types" })
+    await rail.waitFor()
+    assert.equal(await rail.getAttribute("aria-orientation"), "horizontal")
+    const place = await page.evaluate(() => ({ list: document.querySelector('[role="tablist"]').getBoundingClientRect().bottom, chart: document.querySelector('[role="tabpanel"]').getBoundingClientRect().top }))
+    assert.ok(place.list <= place.chart, "The chart selector is not above the chart area")
+    const metrics = () => rail.evaluate(element => ({ left: element.scrollLeft, width: element.clientWidth, full: element.scrollWidth, height: element.getBoundingClientRect().height }))
+    const before = await metrics()
+    assert.ok(before.full > before.width + 100, "The row of chart types does not scroll")
+    assert.ok(before.height < 110, "The row of chart types wrapped onto more than one line")
     await page.getByRole("button", { name: "Scroll the chart types forward" }).click()
     await page.waitForFunction(left => document.querySelector('[role="tablist"]').scrollLeft > left + 100, before.left)
     await page.getByRole("button", { name: "Scroll the chart types back" }).click()
     await page.waitForFunction(() => document.querySelector('[role="tablist"]').scrollLeft < 4)
-    // The arrow keys move along the row without choosing; End reaches the last chart type and brings it into view.
-    await page.locator('[role="tab"][aria-selected="true"]').focus()
-    await page.keyboard.press("ArrowRight")
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-chart-type")), (await listed())[1])
-    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').getAttribute("data-chart-type"), "timeseries")
-    await page.keyboard.press("End")
-    await page.waitForFunction(() => { const tab = document.activeElement.getBoundingClientRect(), row = document.querySelector('[role="tablist"]').getBoundingClientRect(); return tab.right <= row.right + 1 && tab.left >= row.left - 1 })
-    await page.keyboard.press("Enter")
-    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').getAttribute("data-chart-type"), (await listed()).at(-1))
-    assert.equal(await overflows(), false, "Scrolling the selector widened the viewport")
+    assert.equal(await overflows(), false, "The row of chart types widened a phone viewport")
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto(`${base}/dashboard/insights/?view=charts&example=1`)
+    await page.getByRole("tabpanel", { name: "Time series" }).waitFor()
   })
 
   await check("a group, a data kind and a search narrow the selector", async () => {
@@ -145,7 +180,7 @@ try {
         assert.ok(over <= 1, `${id} at ${width}px: an example runs ${over}px out of the space kept for it`)
         assert.equal(await overflows(), false, `${id} widened a ${width}px viewport`)
         // The chosen chart type is in view in the selector.
-        assert.ok(await page.locator('[role="tab"][aria-selected="true"]').evaluate(tab => { const box = tab.getBoundingClientRect(), row = tab.parentElement.getBoundingClientRect(); return box.left >= row.left - 1 && box.right <= row.right + 1 }), `${id} at ${width}px: the chosen chart type is scrolled out of the selector`)
+        assert.ok(await page.locator('[role="tab"][aria-selected="true"]').evaluate(tab => { const box = tab.getBoundingClientRect(), list = tab.parentElement.getBoundingClientRect(); return box.left >= list.left - 1 && box.right <= list.right + 1 && box.top >= list.top - 1 && box.bottom <= list.bottom + 1 }), `${id} at ${width}px: the chosen chart type is scrolled out of the selector`)
       }
     }
     await page.setViewportSize({ width: 1440, height: 1000 })

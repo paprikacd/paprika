@@ -1,10 +1,10 @@
 "use client"
 
-import { createElement, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react"
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Search } from "lucide-react"
 import gammaTheme from "../gamma/gamma-theme.module.css"
 import { GammaSelect } from "../gamma/select"
-import { GRID_COLUMNS, rowsToPixels } from "../grid-geometry"
+import { columnWidth, GRID_COLUMNS, rowsToPixels, STANDARD_GRID } from "../grid-geometry"
 import styles from "../insights.module.css"
 import { useInsightsTheme } from "../insights-theme"
 import { loadRepositoryWorkspace, type RepositoryWorkspace } from "../shell/lazy-panels"
@@ -17,8 +17,12 @@ import css from "./chart-browser.module.css"
 const kindLabels = { metrics: "Metrics", traces: "Traces", records: "Records" } as const
 type DataKind = keyof typeof kindLabels
 const PANEL_ID = "chart-type-panel"
+/** From this width the chart selector stands beside the chart; below it, it lies above. The stylesheet uses the same width. */
+const SIDE_BY_SIDE = "(min-width: 900px)"
 /** The height a preview keeps while its example loads, or when the example is gone: a tile of five rows. */
 const PLACEHOLDER_ROWS = 5
+/** The width of a dashboard's canvas on a wide screen, in pixels: the width the example widgets were laid out for. */
+const REFERENCE_CANVAS = 1272
 
 interface ChartType {
   readonly definition: WidgetDefinition
@@ -54,9 +58,10 @@ function useChartRoute() {
 }
 
 /**
- * Every chart type the widget library offers. A selector that scrolls sideways lists them, each with an icon of its
- * own; a search and two filters narrow it. The chosen chart type is drawn below from widgets of the example
- * dashboards, each at the size it has on its dashboard, with what it is good for, what data it needs and its settings.
+ * Every chart type the widget library offers. A list beside the chart names them, each with an icon of its own; it
+ * scrolls on its own and stays in view, and a search and two filters narrow it. The chosen chart type is drawn next to
+ * it from widgets of the example dashboards, each at the size it has on its dashboard, with what it is good for, what
+ * data it needs and its settings. On a narrow screen the list lies above the chart as a row that scrolls sideways.
  * It opens in place of the workspace, so it loads none of a workspace's dashboards or providers.
  */
 export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = loadRepositoryWorkspace }: ChartBrowserProps) {
@@ -118,6 +123,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
           <p className={css.lede}>
             {types.length} ways to show a signal. Choose one to see it drawn from the example dashboards with sample data, what it is good for, what data it needs and its settings.
           </p>
+          <div className={css.layout}>
           <section className={css.chooser} aria-label="Choose a chart type">
             <div className={css.filters}>
               <label className={css.search}>
@@ -136,6 +142,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
             <ChartRail types={visible} selected={selected} onChoose={choose} />
           </section>
           {selected && <ChartDetail key={selected.definition.id} type={selected} types={types} workspace={workspace} end={end} exampleHref={exampleHref} onOpen={id => choose(id, true)} />}
+          </div>
         </main>
       )}
     </div>
@@ -146,40 +153,55 @@ function TypeIcon({ id, size }: { id: string; size: number }) {
   return createElement(chartIcon(id), { size, strokeWidth: 1.6, "aria-hidden": true })
 }
 
+function subscribeToLayout(notify: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {}
+  const query = window.matchMedia(SIDE_BY_SIDE)
+  query.addEventListener("change", notify)
+  return () => query.removeEventListener("change", notify)
+}
+const besideChart = () => typeof window.matchMedia === "function" && window.matchMedia(SIDE_BY_SIDE).matches
+const aboveChart = () => false
+
 /**
- * The chart selector: one tab for each chart type on a row that scrolls sideways. The arrow keys move along it, and
- * Enter or a click chooses. Buttons at its ends scroll it a page at a time when there is more to see.
+ * The chart selector: one tab for each chart type. Beside the chart it is a list that scrolls up and down; above the
+ * chart, on a narrow screen, it is a row that scrolls sideways, with a button at each end to move it a page at a time.
+ * The arrow keys move along it, and Enter or a click chooses.
  */
 function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[]; selected: ChartType | undefined; onChoose: (id: string) => void }) {
   const rail = useRef<HTMLDivElement>(null)
+  const vertical = useSyncExternalStore(subscribeToLayout, besideChart, aboveChart)
   const [edges, setEdges] = useState({ back: false, forward: false })
   const ids = types.map(type => type.definition.id).join(" ")
   const selectedId = selected?.definition.id
   // The tab stop: the chosen chart type when the filters still show it, else the first one listed.
   const stop = types.some(type => type.definition.id === selectedId) ? selectedId : types[0]?.definition.id
 
+  // Whether there is more of the list before and after what shows, along the way it scrolls.
   const measure = useCallback(() => {
     const element = rail.current
     if (!element) return
-    const next = { back: element.scrollLeft > 2, forward: element.scrollLeft + element.clientWidth < element.scrollWidth - 2 }
+    const next = vertical
+      ? { back: element.scrollTop > 2, forward: element.scrollTop + element.clientHeight < element.scrollHeight - 2 }
+      : { back: element.scrollLeft > 2, forward: element.scrollLeft + element.clientWidth < element.scrollWidth - 2 }
     setEdges(current => (current.back === next.back && current.forward === next.forward ? current : next))
-  }, [])
+  }, [vertical])
 
-  // Bring the chosen chart type into view within the row, at once. The page itself does not move.
+  // Bring the chosen chart type into view within the list, at once. The page itself does not move.
   const centre = useCallback(() => {
     const element = rail.current
     const tab = element?.querySelector<HTMLElement>('[aria-selected="true"]')
     if (element && tab) {
       const left = Math.max(0, tab.offsetLeft - (element.clientWidth - tab.offsetWidth) / 2)
-      if (typeof element.scrollTo === "function") element.scrollTo({ left, behavior: "instant" })
-      else element.scrollLeft = left
+      const top = Math.max(0, tab.offsetTop - (element.clientHeight - tab.offsetHeight) / 2)
+      if (typeof element.scrollTo === "function") element.scrollTo({ left, top, behavior: "instant" })
+      else { element.scrollLeft = left; element.scrollTop = top }
     }
     measure()
   }, [measure])
 
   useEffect(centre, [ids, selectedId, centre])
 
-  // The row's width changes with the window, and its tabs' widths when the fonts arrive.
+  // The list's size changes with the window, and its tabs' sizes when the fonts arrive.
   useEffect(() => {
     let current = true
     window.addEventListener("resize", centre)
@@ -196,11 +218,13 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
     else element.scrollLeft = left
   }
 
+  // Down and Right go on, Up and Left go back, whichever way the list lies.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tabs = [...(rail.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])]
     const at = tabs.indexOf(document.activeElement as HTMLElement)
     if (at < 0 || !tabs.length) return
-    const next = event.key === "ArrowRight" ? (at + 1) % tabs.length : event.key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length
+    const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (at + 1) % tabs.length
+      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (at - 1 + tabs.length) % tabs.length
       : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1
     if (next < 0) return
     event.preventDefault()
@@ -210,10 +234,12 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
   if (!types.length) return <p className={css.empty}>No chart matches. Try another word, group or data kind.</p>
   return (
     <div className={css.railFrame} data-more-back={edges.back || undefined} data-more-forward={edges.forward || undefined}>
-      <button type="button" className={css.railStep} aria-label="Scroll the chart types back" tabIndex={-1} hidden={!edges.back} onClick={() => page(-1)}>
-        <ChevronLeft size={16} aria-hidden="true" />
-      </button>
-      <div ref={rail} className={css.rail} role="tablist" aria-label="Chart types" aria-orientation="horizontal" onKeyDown={onKeyDown} onScroll={measure}>
+      {!vertical && (
+        <button type="button" className={css.railStep} aria-label="Scroll the chart types back" tabIndex={-1} hidden={!edges.back} onClick={() => page(-1)}>
+          <ChevronLeft size={16} aria-hidden="true" />
+        </button>
+      )}
+      <div ref={rail} className={css.rail} role="tablist" aria-label="Chart types" aria-orientation={vertical ? "vertical" : "horizontal"} onKeyDown={onKeyDown} onScroll={measure}>
         {types.map(type => {
           const { definition, note } = type
           const chosen = definition.id === selectedId
@@ -229,9 +255,11 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
           )
         })}
       </div>
-      <button type="button" className={css.railStep} aria-label="Scroll the chart types forward" tabIndex={-1} hidden={!edges.forward} onClick={() => page(1)}>
-        <ChevronRight size={16} aria-hidden="true" />
-      </button>
+      {!vertical && (
+        <button type="button" className={css.railStep} aria-label="Scroll the chart types forward" tabIndex={-1} hidden={!edges.forward} onClick={() => page(1)}>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
     </div>
   )
 }
@@ -298,9 +326,10 @@ function ChartDetail({ type, types, workspace, end, exampleHref, onOpen }: {
 }
 
 /**
- * One example widget with its source. The preview keeps the footprint the widget has on its dashboard: the same share
- * of the width and the same height. A widget was laid out to fit that footprint, so its chart, legend and footer fit
- * here too, and nothing runs into what follows it.
+ * One example widget with its source. The preview keeps the footprint the widget has on its dashboard: the same
+ * height, and its share of the width or the width it has on a wide dashboard, whichever is larger, as far as the chart
+ * area allows. A widget was laid out to fit that footprint, so its chart, legend and footer fit here too, and nothing
+ * runs into what follows it. More width never makes a tile's content taller, so only less is avoided.
  */
 function Specimen({ found, workspace, end, exampleHref }: {
   found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
@@ -314,7 +343,12 @@ function Specimen({ found, workspace, end, exampleHref }: {
     navigator.clipboard.writeText(source).then(() => settle("done"), () => settle("failed"))
   }
   const layout = found?.widget.layout
-  const footprint = { "--tile-share": (layout?.w ?? GRID_COLUMNS) / GRID_COLUMNS, "--tile-height": `${rowsToPixels(layout?.h ?? PLACEHOLDER_ROWS)}px` } as CSSProperties
+  const columns = layout?.w ?? GRID_COLUMNS
+  const footprint = {
+    "--tile-share": columns / GRID_COLUMNS,
+    "--tile-width": `${Math.round(columns * columnWidth(REFERENCE_CANVAS) + (columns - 1) * STANDARD_GRID.gapX)}px`,
+    "--tile-height": `${rowsToPixels(layout?.h ?? PLACEHOLDER_ROWS)}px`,
+  } as CSSProperties
   return (
     <figure className={css.specimen} style={footprint}>
       <MountWhenNear className={css.preview}>

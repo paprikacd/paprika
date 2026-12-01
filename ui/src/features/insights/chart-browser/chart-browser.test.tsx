@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { registerDefaultWidgetPlugins } from "../plugins/threshold-gauge"
 import { rowsToPixels } from "../grid-geometry"
@@ -60,6 +60,8 @@ describe("chart browser", () => {
     // A stat is three of twelve columns and two rows on its dashboard.
     expect(figures[0].style.getPropertyValue("--tile-share")).toBe("0.25")
     expect(figures[0].style.getPropertyValue("--tile-height")).toBe(`${rowsToPixels(2)}px`)
+    // On a wide dashboard that is 306 px, which the example keeps when its share of the chart area would be less.
+    expect(figures[0].style.getPropertyValue("--tile-width")).toBe("306px")
   })
 
   it("narrows the selector by group, data kind and search, and says when nothing matches", () => {
@@ -99,6 +101,12 @@ describe("chart browser", () => {
     fireEvent.keyDown(first, { key: "ArrowLeft" })
     expect(tabs().at(-1)).toHaveFocus()
     fireEvent.keyDown(tabs().at(-1)!, { key: "Home" })
+    // Beside the chart the list runs downwards, so Down and Up move along it too.
+    first.focus()
+    fireEvent.keyDown(first, { key: "ArrowDown" })
+    expect(second).toHaveFocus()
+    fireEvent.keyDown(second, { key: "ArrowUp" })
+    expect(first).toHaveFocus()
     fireEvent.click(second)
     expect(chosen()).toEqual([second.getAttribute("data-chart-type")])
     expect(tabs().filter(tab => tab.tabIndex === 0)).toEqual([second])
@@ -137,6 +145,32 @@ describe("chart browser", () => {
     expect(CHART_TYPE_NOTES[next].group).toBe("time")
     // The page returns to its top, where the chosen chart type starts.
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
+  it("stands beside the chart as a list on a wide screen, and lies above it as a row on a narrow one", () => {
+    const listeners = new Set<() => void>()
+    let wide = true
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes("min-width") ? wide : false, media: query,
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener), removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    })) as unknown as typeof window.matchMedia
+    try {
+      open()
+      const list = screen.getByRole("tablist", { name: "Chart types" })
+      expect(list).toHaveAttribute("aria-orientation", "vertical")
+      // A hidden button has no accessible name, so these are found by their label.
+      const steps = () => document.querySelectorAll('button[aria-label^="Scroll the chart types"]')
+      // A list that scrolls up and down has no buttons to page it sideways.
+      expect(steps()).toHaveLength(0)
+      wide = false
+      act(() => listeners.forEach(listener => listener()))
+      expect(list).toHaveAttribute("aria-orientation", "horizontal")
+      // The row has a button at each end to page it. They stay hidden until there is more to see that way.
+      expect(steps()).toHaveLength(2)
+    } finally {
+      // @ts-expect-error jsdom has no matchMedia; restore that.
+      delete window.matchMedia
+    }
   })
 
   it("says so when the example library cannot be loaded", async () => {

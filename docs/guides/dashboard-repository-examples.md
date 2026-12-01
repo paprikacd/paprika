@@ -57,9 +57,10 @@ The values are generated, not recorded. Each chart is labelled as sample data.
 
 Open **Chart types** in the Insights sidebar, or
 `/dashboard/insights/?view=charts`, to browse every chart type the widget
-library offers. A row that scrolls sideways lists them, each with its own
-icon. Search it, or narrow it by group or by the kind of data a chart reads.
-Choose a chart type to see it drawn from widgets of the example dashboards,
+library offers. A list beside the chart names them, each with its own icon.
+It scrolls on its own and stays in view; on a narrow screen it is a row above
+the chart. Search it, or narrow it by group or by the kind of data a chart
+reads. Choose a chart type to see it drawn from widgets of the example dashboards,
 each at the size it has on its dashboard, with what it is good for, the data
 it needs, its settings and the widget's JSON to copy. Each chart type has its
 own address, such as `?view=charts&chart=distribution-heatmap`. The browser

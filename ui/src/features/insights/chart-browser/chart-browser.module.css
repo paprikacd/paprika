@@ -65,9 +65,15 @@
   font-size: 14px;
   line-height: 1.55;
 }
-/* The chooser: a search, two filters and a row of chart types that scrolls sideways. */
+/* The chooser and the chart. On a narrow screen the chooser lies above the chart, as a row that scrolls sideways;
+   from 900px it stands beside it (see the end of this file), as a list that scrolls up and down. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
 .chooser {
-  margin-bottom: 26px;
+  min-width: 0;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
   background: var(--gamma-surface);
@@ -238,10 +244,15 @@
 .railStep:last-child {
   right: 8px;
 }
+/* The chart area sets the width its examples share. */
+.detail {
+  min-width: 0;
+  container-type: inline-size;
+}
 .railStep:hover {
   background: var(--gamma-surface-2);
 }
-/* A preview keeps the footprint its widget has on a dashboard: --tile-share of the width and --tile-height. */
+/* A preview keeps the footprint its widget has on a dashboard: --tile-height, and --tile-share or --tile-width. */
 .preview {
   display: flex;
   flex: none;
@@ -340,10 +351,11 @@
   align-items: flex-start;
   gap: 16px;
 }
-/* As wide as the widget's columns are on a dashboard of this width, and never narrower than a small tile. */
+/* As wide as the widget's columns are on a dashboard of this width or on a wide one, whichever is larger, within the
+   chart area; and never narrower than a small tile. */
 .specimen {
   flex: none;
-  width: max(min(100%, 320px), calc(var(--tile-share) * (100% + 16px) - 16px));
+  width: min(100%, max(320px, calc(var(--tile-share) * (100% + 16px) - 16px), var(--tile-width)));
   min-width: 0;
   margin: 0;
   border: 1px solid var(--gamma-border);
@@ -475,9 +487,72 @@
     margin-left: 0;
   }
 }
-/* A dashboard stacks its tiles in one column on a narrow screen, and so do the examples. */
-@media (max-width: 900px) {
+/* A dashboard stacks its tiles in one column when it is narrow, and so do the examples when the chart area is. */
+@container (max-width: 860px) {
   .specimen {
     width: 100%;
+  }
+}
+/* Beside the chart: the chooser keeps its place while the chart area scrolls, and its list scrolls on its own. */
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 272px minmax(0, 1fr);
+    align-items: start;
+  }
+  .chooser {
+    position: sticky;
+    top: 64px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 88px);
+  }
+  .filters {
+    flex: none;
+  }
+  .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .count {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .railFrame {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .rail {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 40px;
+    scroll-snap-type: none;
+  }
+  .railItem {
+    width: 100%;
+    min-height: 48px;
+  }
+  .railText {
+    min-width: 0;
+  }
+  .railText strong,
+  .railText small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* More above or below: the list fades out at that end. */
+  .railFrame[data-more-back]:not([data-more-forward]) .rail {
+    mask-image: linear-gradient(to bottom, transparent, #000 36px);
+  }
+  .railFrame[data-more-forward]:not([data-more-back]) .rail {
+    mask-image: linear-gradient(to top, transparent, #000 36px);
+  }
+  .railFrame[data-more-back][data-more-forward] .rail {
+    mask-image: linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent);
   }
 }
