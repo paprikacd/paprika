@@ -48,3 +48,13 @@ var connectCodeHints = map[connect.Code]string{
 	connect.CodeDeadlineExceeded:   "request timed out",
 	connect.CodeResourceExhausted:  "rate limited",
 }
+
+// exitCodeError ends the process with a code other than 1 once the command has printed its
+// output. main prints nothing for it.
+type exitCodeError struct {
+	code int
+}
+
+func (e exitCodeError) Error() string {
+	return fmt.Sprintf("exit code %d", e.code)
+}

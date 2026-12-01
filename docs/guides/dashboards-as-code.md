@@ -4,9 +4,9 @@ An Insights dashboard is one JSON document. You can keep it in a repository as
 JSON or as YAML, check it without a server, and convert between the two with
 the `paprika-insights` binary.
 
-This guide covers what is built today: YAML and JSON sources, rows, `convert`
-and `lint`. Comparing a set of files with a server and applying them, a
-TypeScript package and a Terraform provider are designed in
+This guide covers what is built today: YAML and JSON sources, rows, `convert`,
+`lint`, and the `paprika insights` commands that compare files with a server
+and apply them. A TypeScript package and a Terraform provider are designed in
 `docs/superpowers/specs/2026-12-01-dashboards-as-code-design.md` and are not
 built yet.
 
@@ -155,6 +155,76 @@ paprika-insights lint dashboards/
 `lint` reads JSON and YAML sources, with or without rows, and reports the same
 findings a save reports. It exits with 0 when no document has an error, 1 when
 one does, and 2 when a path cannot be read.
+
+## Plan, apply and export
+
+The `paprika` command talks to a server with the sign-in and the server URL it
+already uses. Its `insights` commands work on the server's dashboards and saved
+queries.
+
+```sh
+paprika insights export --as yaml --out dashboards/
+paprika insights plan dashboards/
+paprika insights apply --source git@example.com:team/dashboards.git dashboards/
+paprika insights release checkout-health
+```
+
+- `export` writes the server's dashboards and saved queries. Without ids it
+  writes all of them. `--as` is `json` (the default) or `yaml`. With `--out DIR`
+  it writes one file for each document, `DIR/<id>.<ext>`, and saved queries go
+  to `DIR/saved-queries/`. Without `--out` it writes one bundle to standard
+  output.
+- `plan` reads the sources, compares them with the server, and prints one line
+  for each document that would be created, updated or deleted. An update lists
+  what differs: changed top-level fields, and widgets added, removed or changed
+  by id. Unchanged documents are counted, not listed. The exit code is 0 when
+  nothing would change, 2 when something would, and 1 on an error. `--prune`
+  also plans the deletion of managed documents from the source that the sources
+  no longer hold.
+- `apply` does what `plan` shows. First it checks every document as a save would,
+  and if any has an error it stops and sends nothing. Then it writes the creates
+  and updates in plan order, saved queries first. Each write names the version
+  the plan read, so a document changed on the server since then is refused, not
+  overwritten. With `--prune` it deletes after the writes. `--dry-run` stops
+  after the plan.
+- `--source` names where the documents come from, such as a repository and path.
+  It is recorded on each write. Without it, `apply` uses the origin remote of the
+  working directory. If there is no origin remote and no `--source`, it stops
+  with a usage error. A source is 1 to 200 printable ASCII characters.
+- `--adopt` takes over a document that exists and is not managed, or one that is
+  managed from another source. Without it those writes are refused.
+- Writing stops at the first refusal. The output says which documents were
+  written, which one was refused and why, and which were not written, and the
+  command exits with 1. Documents written before the refusal stay written.
+- `release` removes the managed record from a dashboard, or from a saved query
+  with `--saved-query`. The document stays, as an ordinary one.
+
+## Managed dashboards
+
+A dashboard or saved query that `apply` writes is managed. The server keeps a
+small record beside it: who applied it (`cli`, `terraform` or `mcp`), from which
+source, and when. The record is not part of the document, so an export carries
+nothing about it, and the saved JSON stays the same.
+
+While the record is there, a save that does not come from the same manager and
+source is refused with HTTP 409 and a message that says what to do:
+
+- a save from the console, or any save without the ownership headers, is refused
+  with `this dashboard is managed by cli from <source>; change it there, or release
+  it first`;
+- a save from another source, or from another manager, is refused with
+  `this dashboard is managed by <manager> from <source>; adopt it to take it over`;
+- a managed save onto a dashboard that exists and is not managed is refused with
+  `this dashboard exists and is not managed; adopt it to take it over`.
+
+To change a managed dashboard, change it in its source and apply again. To take
+it over from the console, release it first. `--adopt` is for the cases where a
+person has decided that the source should take over. A restore of an old
+revision is a save from the console, so it is refused too.
+
+The record guards against accidents. It is not access control: anyone who can
+write Insights can still apply, adopt or release a dashboard, and the server
+does not check who the applier is.
 
 ## In the chart browser
 
