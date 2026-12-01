@@ -17,7 +17,7 @@ const comparison: StatComparisonState = {
   outcome: { state: "ok", current: { timestamp: 2000, value: 112 }, baseline: { timestamp: 1000, value: 100 }, delta: 12, percent: 12, direction: "up" },
 };
 
-it("shows the tile's change beside the reading, outside an embedded view", () => {
+it("shows the tile's change with the reading, outside an embedded view", () => {
   const { container } = render(
     <StatComparisonContext.Provider value={comparison}>
       <WidgetVisualization widget={widget} result={result} />

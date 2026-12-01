@@ -137,7 +137,7 @@ export function Stat({
         {/* Anatomy, in order: reading and unit, status chip beside it, the latest valid sample's time, then the trend. */}
         <div className={sparklineStyles.value} data-stat-reading="">
           <div className={styles.statFigure} data-stat-figure="">
-            {/* The reading and its status chips stay one group, so a change that wraps leaves them in place beside the reading. */}
+            {/* The reading and its status chips stay one group. The change follows it: on a line beneath in a card with room for two lines, beside it in a one-row card. */}
             <span className={styles.statFigureReading}>
               {/* Plain text: the reading is never a trigger, highlight or details owner. The sparkline inspects recorded samples. */}
               <span
