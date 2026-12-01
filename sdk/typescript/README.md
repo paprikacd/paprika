@@ -35,4 +35,4 @@ A row gives its widgets the twelve columns of the dashboard. A widget takes a `s
 
 `new Dashboard(...)` gives a dashboard. `JSON.stringify(dashboard)` gives the saved document, and `dashboard.toJSON()` gives the same value as an object.
 
-`paprika-insights synth` (coming in the next change) runs a source like this with Node and prints the saved document, so a program can be checked and converted the same way as any other source.
+`paprika-insights synth` runs a source like this with Node and prints the saved document, so a program can be checked and converted the same way as any other source. It finds this package through an install, as above, or through `--package DIR` (or `PAPRIKA_INSIGHTS_PACKAGE`) naming this directory. See `docs/guides/dashboards-as-code.md`.
