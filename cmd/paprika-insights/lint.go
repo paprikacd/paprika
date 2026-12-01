@@ -13,6 +13,7 @@ import (
 
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
 	"github.com/benebsworth/paprika/internal/insights"
+	"github.com/benebsworth/paprika/internal/insights/ascode"
 	"github.com/benebsworth/paprika/internal/insights/checkwire"
 )
 
@@ -32,6 +33,32 @@ const (
 type lintInput struct {
 	name     string
 	document insights.Dashboard
+	// saved is a saved query's document. It is set only for a saved query, which is checked with CheckSavedQuery.
+	saved json.RawMessage
+}
+
+// inputsOfSet lists each dashboard and saved query of a read source, for checking.
+func inputsOfSet(set ascode.Set) []lintInput {
+	inputs := make([]lintInput, 0, len(set.Dashboards)+len(set.SavedQueries))
+	for _, dashboard := range set.Dashboards {
+		inputs = append(inputs, lintInput{name: dashboard.Origin, document: insights.Dashboard(dashboard.Document)})
+	}
+	for _, query := range set.SavedQueries {
+		inputs = append(inputs, lintInput{name: query.Origin, saved: query.Document})
+	}
+	return inputs
+}
+
+// inputFindings is what a save would report for one input. A saved query that fails its save
+// check is one error finding with the rule saved-query.invalid.
+func inputFindings(input lintInput) []*insightsv1.CheckFinding {
+	if input.saved == nil {
+		return insights.CheckDocument(input.document)
+	}
+	if err := insights.CheckSavedQuery(input.saved); err != nil {
+		return []*insightsv1.CheckFinding{{RuleId: "saved-query.invalid", Severity: insightsv1.Severity_SEVERITY_ERROR, Message: err.Error()}}
+	}
+	return nil
 }
 
 // runLint implements `paprika-insights lint`. It checks dashboard documents with
@@ -109,7 +136,7 @@ func reportLint(inputs []lintInput, stdout io.Writer) int {
 	out := &lineWriter{w: stdout}
 	var errorCount, warningCount, infoCount int
 	for _, input := range inputs {
-		for _, finding := range insights.CheckDocument(input.document) {
+		for _, finding := range inputFindings(input) {
 			switch finding.GetSeverity() {
 			case insightsv1.Severity_SEVERITY_ERROR:
 				errorCount++
@@ -158,7 +185,7 @@ func collectLintInputs(path string) ([]lintInput, error) {
 	}
 	var inputs []lintInput
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
+		if _, isData := ascode.FormatForPath(entry.Name()); entry.IsDir() || !isData {
 			continue
 		}
 		found, err := readLintFile(filepath.Join(path, entry.Name()))
@@ -170,12 +197,25 @@ func collectLintInputs(path string) ([]lintInput, error) {
 	return inputs, nil
 }
 
-// readLintFile decodes one JSON file into documents. The JSON is decoded only
-// far enough to tell a document, a document array and a catalog apart.
+// readYAMLLintFile reads a YAML source and lists its dashboards and saved queries.
+func readYAMLLintFile(path string, data []byte) ([]lintInput, error) {
+	set, err := ascode.ParseSource(path, data, ascode.FormatYAML)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	return inputsOfSet(set), nil
+}
+
+// readLintFile reads one file into documents. A YAML file is read as a source, with rows
+// compiled and bundles split. A JSON file is decoded only far enough to tell a document, a
+// document array and a catalog apart.
 func readLintFile(path string) ([]lintInput, error) {
 	data, err := readBoundedFile(path)
 	if err != nil {
 		return nil, err
+	}
+	if format, ok := ascode.FormatForPath(path); ok && format == ascode.FormatYAML {
+		return readYAMLLintFile(path, data)
 	}
 	trimmed := bytes.TrimSpace(data)
 	if !json.Valid(trimmed) {
@@ -189,7 +229,11 @@ func readLintFile(path string) ([]lintInput, error) {
 		}
 		return documentsFromArray(path, elements)
 	case bytes.HasPrefix(trimmed, []byte("{")):
-		return []lintInput{{name: path, document: insights.Dashboard(trimmed)}}, nil
+		compiled, err := ascode.CompileRows(trimmed)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		return []lintInput{{name: path, document: insights.Dashboard(compiled)}}, nil
 	default:
 		return nil, fmt.Errorf("%s: not a JSON document or array", path)
 	}

@@ -532,13 +532,33 @@ save reports:
 paprika-insights lint [--served-schema-examples] PATH...
 ```
 
-Each path is a JSON file or a directory of them. A file holds one document, an
-array of documents, or a repository-examples catalog, whose sample and live
-dashboards are checked. `--served-schema-examples` adds the dashboard and widget
-examples that the schema endpoint serves. The exit code is 0 when no finding is
-an error, 1 when one is, and 2 for unreadable input or usage. Each finding prints
-on one line, followed by a summary. The CI step runs the command over the
-repository catalog, the served examples and the gallery export.
+Each path is a JSON or YAML file, or a directory of them (`.json`, `.yaml` and
+`.yml` files are read, in name order). A JSON file holds one document, an array of
+documents, or a repository-examples catalog, whose sample and live dashboards are
+checked. A YAML file may hold several documents separated by `---`, each a
+dashboard or a bundle; its saved queries are checked too, and a saved query that
+fails its save check is reported as `saved-query.invalid`. A dashboard written with
+`rows` is compiled to layouts before it is checked. `--served-schema-examples` adds
+the dashboard and widget examples that the schema endpoint serves. The exit code is
+0 when no finding is an error, 1 when one is, and 2 for unreadable input or usage.
+Each finding prints on one line, followed by a summary. The CI step runs the
+command over the repository catalog, the served examples and the gallery export.
+
+`paprika-insights convert` reads one source and writes it in the other data form:
+
+```sh
+paprika-insights convert --to yaml|json [--from yaml|json] [--out FILE] [PATH|-]
+```
+
+The source is a file, or `-` for standard input (which needs `--from`). Its form
+is `--from`, or else the file's extension. A source holds one dashboard, a bundle
+(the `PaprikaDashboardLibrary` envelope), a list of either, or in YAML several
+documents. Every dashboard and saved query is checked as a save checks it. Warnings
+and info go to standard error and do not stop the conversion. An error finding
+writes nothing to standard output and exits 1. A usage or read error exits 2. One
+dashboard prints alone; anything else prints the bundle envelope. `--out` writes
+the file with mode 0644 and refuses to overwrite its own input. Keys keep their
+order in both forms, and YAML is never wrapped.
 
 ## Starter dashboards
 
