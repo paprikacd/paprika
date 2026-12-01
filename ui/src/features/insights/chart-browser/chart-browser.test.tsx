@@ -52,7 +52,10 @@ describe("chart browser", () => {
     expect(within(panel).getByRole("heading", { level: 2, name: "Time series" })).toBeInTheDocument()
     expect(await within(panel).findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
     // The chosen chart type is shown in tabs: one for each example, named after its widget, then the rest.
-    expect(views("Time series").map(tab => tab.textContent)).toEqual(["Latency percentiles", "Availability burn rate", "Demand: observed and forecast", "When to use it"])
+    expect(views("Time series").map(tab => tab.textContent)).toEqual(["Latency percentiles", "Availability burn rate", "Demand: observed and forecast"])
+    // When to use it is at the foot of the pane, in view under every tab.
+    expect(within(panel).getByText(CHART_TYPE_NOTES.timeseries.goodFor)).toBeVisible()
+    expect(within(panel).getByText(CHART_TYPE_NOTES.timeseries.needs)).toBeVisible()
     expect(views("Time series")[0]).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("tabpanel", { name: "Latency percentiles" })).toBeVisible()
     expect(screen.getByRole("link", { name: "Dashboards" })).toHaveAttribute("href", "/dashboard/insights/?example=1")
@@ -126,15 +129,13 @@ describe("chart browser", () => {
     const panel = screen.getByRole("tabpanel", { name: "Distribution heatmap" })
     // The first example shows first, with its source.
     expect(await screen.findByRole("link", { name: "Service health · Sample" })).toHaveAttribute("href", exampleHref("example-paprika-storefront-service"))
-    expect(views("Distribution heatmap").map(tab => tab.textContent)).toEqual(["Latency distribution", "Time to first token", "When to use it", "Settings"])
-    // Its other tabs are there and hidden until chosen.
-    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).not.toBeVisible()
-    fireEvent.click(screen.getByRole("tab", { name: "When to use it" }))
+    expect(views("Distribution heatmap").map(tab => tab.textContent)).toEqual(["Latency distribution", "Time to first token", "Settings"])
     expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeVisible()
     expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeVisible()
-    expect(screen.queryByRole("link", { name: "Service health · Sample" })).toBeNull()
-    // The plugin's own settings, with the help the editor shows.
+    // The plugin's own settings are a tab of their own, with the help the editor shows. The example is hidden behind it.
+    expect(screen.queryByRole("table")).toBeNull()
     fireEvent.click(screen.getByRole("tab", { name: "Settings" }))
+    expect(screen.queryByRole("link", { name: "Service health · Sample" })).toBeNull()
     const settings = screen.getByRole("table", { name: "Distribution heatmap settings" })
     expect(within(settings).getByRole("rowheader", { name: /Bucket boundary label/ })).toBeInTheDocument()
     expect(within(settings).getByText("Linear, Logarithmic")).toBeInTheDocument()

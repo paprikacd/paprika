@@ -755,12 +755,14 @@ async function run() {
     await demo.page.getByRole('tabpanel', { name: 'Distribution heatmap' }).waitFor();
     assert.equal(new URL(demo.page.url()).searchParams.get('chart'), 'distribution-heatmap', 'A chart type has its own address');
     await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
-    // An example keeps to the space kept for it: it never runs into its caption or the text that follows.
-    const spill = await demo.page.locator('figure').evaluateAll(figures => Math.max(...figures.map(figure => {
-      const tile = figure.querySelector('[data-widget-id]'), caption = figure.querySelector('figcaption');
-      return tile && caption ? tile.getBoundingClientRect().bottom - caption.getBoundingClientRect().top : 0;
+    // An example keeps to the frame kept for it: it never runs out of it into the text beside or under it.
+    const spill = await demo.page.locator('figure').evaluateAll(figures => Math.max(0, ...figures.map(figure => {
+      const tile = figure.querySelector('[data-widget-id]'), frame = figure.querySelector(':scope > div');
+      if (!tile || !frame) return 0;
+      const inner = tile.getBoundingClientRect(), outer = frame.getBoundingClientRect();
+      return inner.width ? Math.max(inner.bottom - outer.bottom, inner.right - outer.right) : 0;
     })));
-    assert(spill <= 1, `A chart example runs ${spill}px into its caption`);
+    assert(spill <= 1, `A chart example runs ${spill}px out of its frame`);
     assert.match(await demo.page.getByRole('link', { name: 'Dashboards' }).getAttribute('href'), /\?example=1$/, 'The chart browser returns to the sample workspace');
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-chart-browser.png'), fullPage: false, animations: 'disabled' });
     assertions += 1;

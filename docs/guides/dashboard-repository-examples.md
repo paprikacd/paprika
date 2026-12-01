@@ -57,14 +57,15 @@ The values are generated, not recorded. Each chart is labelled as sample data.
 
 Open **Chart types** in the Insights sidebar, or
 `/dashboard/insights/?view=charts`, to browse every chart type the widget
-library offers. A list beside the chart names them, each with its own icon.
-It scrolls on its own and stays in view; on a narrow screen it is a row above
-the chart. Search it, or narrow it by group or by the kind of data a chart
-reads. Choose a chart type to see it drawn from widgets of the example dashboards,
-each at the size it has on its dashboard, with what it is good for, the data
-it needs, its settings and the widget's JSON to copy. Each chart type has its
-own address, such as `?view=charts&chart=distribution-heatmap`. The browser
-always uses sample data, in a live workspace too.
+library offers. It has two panes of one height. The left one lists the chart
+types, each with its own icon: search it, or narrow it by group or by the kind
+of data a chart reads. The right one shows the chosen chart type in tabs: one
+for each example, drawn from a widget of the example dashboards at the size it
+has on its dashboard with its JSON beside it to copy, then its settings. What
+the chart is good for and the data it needs stay at the foot of the pane. On a
+narrow screen the list is a row above the chart. Each chart type has its own
+address, such as `?view=charts&chart=distribution-heatmap`. The browser always
+uses sample data, in a live workspace too.
 
 The gallery records source paths, revisions, query mappings and adaptation
 limits. The [coverage inventory](../design/insights/repository-examples/implementation-notes.md)

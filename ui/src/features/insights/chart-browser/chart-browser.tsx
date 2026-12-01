@@ -62,7 +62,7 @@ function useChartRoute() {
  * Every chart type the widget library offers, as two panes of one height that fill the window. The left one lists the
  * chart types, each with an icon of its own; a search and two filters narrow it, and it scrolls on its own. The right
  * one shows the chosen chart type in tabs: one for each example, drawn from a widget of the example dashboards at the
- * size it has on its dashboard, then when to use it and its settings. Each pane scrolls inside itself, so the two
+ * size it has on its dashboard, then its settings, with when to use it at its foot. Each pane scrolls inside itself, so the two
  * stay aligned. On a narrow screen the list lies above the chart as a row that scrolls sideways, and the page scrolls.
  * It opens in place of the workspace, so it loads none of a workspace's dashboards or providers.
  */
@@ -262,9 +262,9 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
 }
 
 /**
- * The chosen chart type: its name, then tabs. The first tabs are its examples, named after the widgets they draw, so the
- * chart itself is what shows first; the last ones say when to use it and list its settings. A tab's content scrolls
- * inside the pane, which keeps the height of the list beside it.
+ * The chosen chart type: its name, then tabs, then when to use it. The tabs are its examples, named after the widgets
+ * they draw, so the chart itself is what shows first, and then its settings. A tab's content scrolls inside the pane,
+ * between the tab row and the foot, so the pane keeps the height of the list beside it.
  */
 function ChartDetail({ type, workspace, end, exampleHref }: {
   type: ChartType; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
@@ -281,15 +281,6 @@ function ChartDetail({ type, workspace, end, exampleHref }: {
       title: found?.widget.title ?? (examples.length === 1 ? "Example" : `Example ${index + 1}`),
       content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} />,
     })),
-    {
-      id: "about", title: "When to use it",
-      content: (
-        <dl className={css.facts}>
-          <div><dt>Good for</dt><dd>{note.goodFor}</dd></div>
-          <div><dt>What it needs</dt><dd>{note.needs}</dd></div>
-        </dl>
-      ),
-    },
     ...(fields.length > 0 ? [{
       id: "settings", title: "Settings",
       content: (
@@ -328,6 +319,11 @@ function ChartDetail({ type, workspace, end, exampleHref }: {
       <div className={css.views}>
         <GammaTabs variant="underline" label={`${definition.label}: examples and settings`} tabs={tabs} value={view} onChange={setView} />
       </div>
+      {/* When to use it stays in view under every tab, at the foot of the pane. */}
+      <dl className={css.facts}>
+        <div><dt>Good for</dt><dd>{note.goodFor}</dd></div>
+        <div><dt>What it needs</dt><dd>{note.needs}</dd></div>
+      </dl>
     </section>
   )
 }
@@ -335,8 +331,9 @@ function ChartDetail({ type, workspace, end, exampleHref }: {
 /**
  * One example widget with its source. The preview keeps the footprint the widget has on its dashboard: the same
  * height, and its share of the width or the width it has on a wide dashboard, whichever is larger, as far as the chart
- * area allows. A widget was laid out to fit that footprint, so its chart, legend and footer fit here too, and nothing
- * runs into what follows it. More width never makes a tile's content taller, so only less is avoided.
+ * pane allows. A widget was laid out to fit that footprint, so its chart, legend and footer fit here too, and nothing
+ * runs into what follows it. More width never makes a tile's content taller, so only less is avoided. The dashboard it
+ * comes from and its JSON take the room beside the preview, so a narrow example does not leave the pane empty.
  */
 function Specimen({ found, workspace, end, exampleHref }: {
   found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
@@ -364,16 +361,17 @@ function Specimen({ found, workspace, end, exampleHref }: {
           : <SpecimenTile workspace={workspace} found={found} end={end} />}
       </MountWhenNear>
       {found && (
-        <figcaption>
-          <span>From <a href={exampleHref(found.dashboard.id)}>{found.dashboard.title}</a></span>
-          <button type="button" onClick={copy}>
-            {copied === "done" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-            {copied === "done" ? "Copied" : copied === "failed" ? "Copy from the JSON below" : "Copy widget JSON"}
-          </button>
-          <details>
-            <summary>Widget JSON</summary>
-            <pre tabIndex={0}>{source}</pre>
-          </details>
+        // Beside the preview when the pane has room for both, and under it when it does not.
+        <figcaption className={css.source}>
+          <p>From <a href={exampleHref(found.dashboard.id)}>{found.dashboard.title}</a></p>
+          <div className={css.sourceHead}>
+            <strong>Widget JSON</strong>
+            <button type="button" onClick={copy}>
+              {copied === "done" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              {copied === "done" ? "Copied" : copied === "failed" ? "Select it below" : "Copy"}
+            </button>
+          </div>
+          <pre tabIndex={0} aria-label={`${found.widget.title}: widget JSON`}>{source}</pre>
         </figcaption>
       )}
     </figure>

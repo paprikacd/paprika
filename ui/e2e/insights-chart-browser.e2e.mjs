@@ -31,11 +31,11 @@ const overflows = () => page.evaluate(() => document.documentElement.scrollWidth
 
 try {
   const tabs = () => page.getByRole("tablist", { name: "Chart types" }).getByRole("tab")
-  /** The tabs of the chosen chart type: its examples, when to use it and its settings. */
+  /** The tabs of the chosen chart type: its examples and its settings. */
   const views = () => page.locator('[data-chart-detail] [role="tablist"]').getByRole("tab")
   /** Opens each example tab of the chosen chart type in turn and waits for its tile. Returns how many there were. */
   async function eachExample(label, visit = async () => {}) {
-    const names = (await views().allInnerTexts()).filter(name => name !== "When to use it" && name !== "Settings")
+    const names = (await views().allInnerTexts()).filter(name => name !== "Settings")
     for (const [index, name] of names.entries()) {
       await views().nth(index).click()
       const tile = page.locator("figure:visible [data-widget-id]")
@@ -46,12 +46,18 @@ try {
     return names.length
   }
   const listed = () => tabs().evaluateAll(items => items.map(item => item.getAttribute("data-chart-type")))
-  /** How far any example reaches past the space kept for it: into its caption, or out of its figure. */
+  /** How far any example reaches past the space kept for it: out of its frame, or the frame into the source beside or under it. */
   const spill = () => page.locator("figure:visible").evaluateAll(figures => Math.max(0, ...figures.map(figure => {
-    const tile = figure.querySelector("[data-widget-id]"), caption = figure.querySelector("figcaption"), box = figure.getBoundingClientRect()
-    if (!tile) return 0
-    const edge = tile.getBoundingClientRect()
-    return Math.max(caption ? edge.bottom - caption.getBoundingClientRect().top : 0, edge.right - box.right, box.left - edge.left)
+    const tile = figure.querySelector("[data-widget-id]"), frame = figure.querySelector(":scope > div"), source = figure.querySelector("figcaption")
+    if (!tile || !frame) return 0
+    const inner = tile.getBoundingClientRect(), outer = frame.getBoundingClientRect()
+    let over = Math.max(inner.bottom - outer.bottom, inner.right - outer.right, outer.left - inner.left, outer.top - inner.top)
+    if (source) {
+      const beside = source.getBoundingClientRect()
+      const width = Math.min(outer.right, beside.right) - Math.max(outer.left, beside.left), height = Math.min(outer.bottom, beside.bottom) - Math.max(outer.top, beside.top)
+      if (width > 1 && height > 1) over = Math.max(over, Math.min(width, height))
+    }
+    return over
   })))
   async function pick(name, option) {
     await page.getByRole("combobox", { name }).click()
@@ -170,18 +176,22 @@ try {
     await page.getByRole("tab", { name: /^Stacked time series/ }).click()
     await page.getByRole("tabpanel", { name: "Stacked time series", exact: true }).waitFor()
     assert.equal(new URL(page.url()).searchParams.get("chart"), "stacked-timeseries")
-    // Its tabs: one for each example, then when to use it and its settings.
-    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Generation mix", "Request outcomes", "When to use it", "Settings"])
+    // Its tabs: one for each example, then its settings. When to use it is at the foot of the pane under every tab.
+    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Generation mix", "Request outcomes", "Settings"])
     assert.equal(await eachExample("stacked-timeseries"), 3)
     await views().first().click()
     const example = page.locator("figure:visible")
     assert.equal(await example.count(), 1, "One example shows at a time")
     assert.match(await example.getByRole("link").getAttribute("href"), /\?example=1&dashboard=example-paprika-storefront-service$/)
-    await example.getByText("Widget JSON", { exact: true }).click()
+    // The widget's JSON is beside the preview, to read or copy.
     assert.match(await example.locator("pre").innerText(), /"pluginId": "stacked-timeseries"/)
+    const beside = await example.evaluate(figure => { const frame = figure.querySelector(":scope > div").getBoundingClientRect(), source = figure.querySelector("figcaption").getBoundingClientRect(); return source.left >= frame.right && Math.abs(source.top - frame.top) < 4 })
+    assert.ok(beside, "On a wide screen an example's source should stand beside its preview, not leave the pane empty")
     await views().filter({ hasText: "Settings" }).click()
     assert.ok(await page.getByRole("rowheader", { name: /Stack display/ }).isVisible(), "The settings tab lists the plugin's fields")
     assert.equal(await page.locator("figure:visible").count(), 0, "The settings tab still shows an example")
+    const foot = await page.evaluate(() => { const facts = document.querySelector("[data-chart-detail] dl").getBoundingClientRect(), pane = document.querySelector("[data-chart-detail]").getBoundingClientRect(); return { visible: facts.height > 20, atFoot: Math.abs(facts.bottom - pane.bottom) < 4 } })
+    assert.ok(foot.visible && foot.atFoot, "When to use it should stay at the foot of the chart pane under the Settings tab too")
     await views().first().click()
     await page.screenshot({ path: join(output, "detail.png") })
     await page.goBack()

@@ -37,7 +37,7 @@
   color: var(--gamma-ink);
 }
 .back:focus-visible,
-.specimen a:focus-visible {
+.source a:focus-visible {
   outline: 2px solid var(--gamma-accent);
   outline-offset: 2px;
 }
@@ -341,19 +341,6 @@
   outline-offset: -2px;
 }
 
-/* A preview keeps the footprint its widget has on a dashboard: --tile-height, and --tile-share or --tile-width. */
-.preview {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  box-sizing: content-box;
-  height: var(--tile-height);
-  min-height: 0;
-  padding: 8px;
-}
-.preview :global([data-testid="dashboard-canvas"]) {
-  height: 100%;
-}
 .loading {
   margin: auto;
   color: var(--gamma-muted);
@@ -364,88 +351,120 @@
   color: var(--gamma-muted);
   font-size: 13px;
 }
+/* When to use the chart type: the foot of the pane, in view under every tab. */
 .facts {
   display: grid;
+  flex: none;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 12px;
+  gap: 10px 28px;
   margin: 0;
-}
-.facts > div {
-  padding: 14px 16px;
-  border: 1px solid var(--gamma-border);
-  border-radius: var(--gamma-radius-panel, 8px);
-  background: var(--gamma-bg);
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--gamma-border);
 }
 .facts dt {
-  margin-bottom: 6px;
+  margin-bottom: 3px;
   color: var(--gamma-muted);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .facts dd {
   max-width: 68ch;
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
 }
-/* As wide as the widget's columns are on a dashboard of this width or on a wide one, whichever is larger, within the
-   chart pane; and never narrower than a small tile. */
+/* An example: its preview, and beside it the dashboard it comes from and its JSON. The two wrap: the source goes under
+   the preview when less than 300px is left beside it. */
 .specimen {
-  width: min(100%, max(320px, calc(var(--tile-share) * (100% + 16px) - 16px), var(--tile-width)));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
   min-width: 0;
   margin: 0;
+}
+/* The preview keeps the footprint its widget has on a dashboard: as wide as its columns are on a dashboard of this
+   width or on a wide one, whichever is larger, within the chart pane; never narrower than a small tile; and
+   --tile-height tall. */
+.preview {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* 18px for the frame's own padding and border, so the tile inside has the footprint itself. */
+  width: min(100%, calc(max(320px, calc(var(--tile-share) * (100% + 16px) - 16px), var(--tile-width)) + 18px));
+  height: calc(var(--tile-height) + 18px);
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
   background: var(--gamma-bg);
 }
-.specimen figcaption {
+.preview :global([data-testid="dashboard-canvas"]) {
+  height: 100%;
+}
+.source {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 16px 12px;
-  border-top: 1px solid var(--gamma-border);
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  /* Beside a short preview the JSON still has a readable height; beside a tall one it is as tall as the preview. */
+  min-height: 220px;
+  max-height: max(calc(var(--tile-height) + 18px), 320px);
   color: var(--gamma-muted);
   font-size: 12px;
 }
-.specimen figcaption a {
+.source p {
+  margin: 0;
+}
+.source a {
   color: var(--gamma-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.specimen figcaption > button {
+.sourceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sourceHead strong {
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+.sourceHead button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
-  padding: 5px 9px;
+  padding: 4px 9px;
   border: 1px solid var(--gamma-border);
   border-radius: 6px;
   background: var(--gamma-surface);
   color: var(--gamma-ink);
   font-size: 12px;
 }
-.specimen figcaption > button:hover {
+.sourceHead button:hover {
   background: var(--gamma-surface-2);
 }
-.specimen details {
-  flex-basis: 100%;
-  min-width: 0;
-}
-.specimen summary {
-  width: fit-content;
-  cursor: pointer;
-}
-.specimen pre {
-  max-height: 320px;
-  margin: 8px 0 0;
+.source pre {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
   padding: 12px;
   overflow: auto;
+  border: 1px solid var(--gamma-border);
   border-radius: 6px;
-  background: var(--gamma-surface-2);
+  background: var(--gamma-bg);
   color: var(--gamma-ink);
   font-family: var(--gamma-font-code, ui-monospace, monospace);
   font-size: 11.5px;
   line-height: 1.5;
+  scrollbar-width: thin;
+}
+.source pre:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: -2px;
 }
 .tableScroll {
   overflow-x: auto;
@@ -502,7 +521,7 @@
 }
 /* A dashboard stacks its tiles in one column when it is narrow, and so does an example when the chart pane is. */
 @container (max-width: 860px) {
-  .specimen {
+  .preview {
     width: 100%;
   }
 }
