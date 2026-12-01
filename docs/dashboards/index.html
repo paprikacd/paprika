@@ -41,20 +41,89 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Use dashboard examples with real data</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/" aria-current="page">Use dashboard examples with real data</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#explore-locally">Explore locally</a></li><li class="toc-level-2"><a href="#connect-live-data">Connect live data</a></li><li class="toc-level-2"><a href="#saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#sample-data">Sample data</a></li><li class="toc-level-2"><a href="#chart-types">Chart types</a></li><li class="toc-level-2"><a href="#explore-locally">Explore locally</a></li><li class="toc-level-2"><a href="#connect-live-data">Connect live data</a></li><li class="toc-level-2"><a href="#saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="shorted-and-uptime-dashboard-examples">Use dashboard examples with real data</h1><p class="article-description">Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/dashboard-repository-examples.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
 <div class="prose"><p>Open <strong>Insights → Examples</strong> to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
 Overview, SLO and Reliability dashboards, a Shorted widget collection, a
-Paprika signal-interaction example and a Kubernetes explorer: 17 entries, 19
-sample dashboards and 186 sample widgets in total.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+Paprika signal-interaction example, a Kubernetes explorer, a Storefront and
+three domain studies: 19 entries, 25 sample dashboards and 273 sample widgets
+in total.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
 <p>The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
 cluster, one namespace and one workload. Choose a namespace or a deployment on
 a chart to open it, and choose a pod on the namespace dashboard to filter its
 charts. It has no live bundle; <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/kubernetes-widgets.md">Kubernetes widgets</a>
 has the PromQL for a real cluster.</p>
+<p>The Storefront is three dashboards for a synthetic online shop: one service
+over a day, reliability over thirty days and the edge network. They use the
+chart types no source dashboard uses, such as the distribution heatmap, the
+availability objective, the uptime calendar, the maps and the request path.
+A rush, a release or an incident shows on every chart it touches at the same
+moment: traffic jumps, the pods saturate, replicas follow, errors burst, and
+the event is a marker on the charts and a row in the events table. It has no
+live bundle.</p>
+<p>The domain studies are three dashboards outside web operations: an
+electricity grid over a day, a fleet of GPUs serving language models, and the
+risk of an investment portfolio over a month. They show the same widgets
+reading other subjects. Every figure in them is invented, and so are the
+places, assets, models and companies. They have no live bundle.</p>
+<p>A number that one of these dashboards shows twice is the same number: a stat
+reads the series its chart draws, and the parts of a total add up to it.</p>
+<h2 id="sample-data">Sample data</h2>
+<p>Sample series follow the clock. A request rate rises through the day and
+falls at night and at the weekend, latency has short stalls, a heap climbs and
+drops back, and a queue builds and drains. A wider range shows more of the
+same line, a narrower one shows it in more detail, and a refresh adds new
+points at the right edge. The day is read in your browser's time zone.</p>
+<p>Four kinds of event move the series of a dashboard together:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>How often</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rush</td>
+<td>At lunchtime and in the evening, with a larger sale one weekday a week</td>
+<td>Traffic jumps, CPU saturates, replicas follow a few minutes late, queues build</td>
+</tr>
+<tr>
+<td>Release</td>
+<td>Twice on a weekday</td>
+<td>Latency settles at a new level; one release in five raises errors and is rolled back</td>
+</tr>
+<tr>
+<td>Short incident</td>
+<td>About two a day for each service, 5 to 40 minutes</td>
+<td>Errors burst, latency spikes, a dependency goes down</td>
+</tr>
+<tr>
+<td>Long incident</td>
+<td>About three a month for each service, 2 to 8 hours</td>
+<td>Errors and latency stay raised for hours, less sharply than in a short incident; the burn rate rises and the service's state shows the incident</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you opened the example workspace before, your browser kept its copy. New
+example dashboards are added to that copy once; one you remove stays removed.</p>
+<p>The values are generated, not recorded. Each chart is labelled as sample data.</p>
+<h2 id="chart-types">Chart types</h2>
+<p>Open <strong>Chart types</strong> in the Insights sidebar, or
+<code>/dashboard/insights/?view=charts</code>, to browse every chart type the widget
+library offers. It has two panes of one height. The left one lists the chart
+types, each with its own icon: search it, or narrow it by group or by the kind
+of data a chart reads. The right one shows the chosen chart type in tabs: one
+for each example, drawn from a widget of the example dashboards at the size it
+has on its dashboard with its JSON beside it to copy, then its settings. What
+the chart is good for and the data it needs stay at the foot of the pane. On a
+narrow screen the list is a row above the chart. Each chart type has its own
+address, such as <code>?view=charts&amp;chart=distribution-heatmap</code>. The browser always
+uses sample data, in a live workspace too.</p>
 <p>The gallery records source paths, revisions, query mappings and adaptation
 limits. The <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/repository-examples/implementation-notes.md">coverage inventory</a>
 accounts for every source Grafana target and the application dashboard regions.
@@ -82,7 +151,7 @@ normal Keep/Copy/Replace choices and ETag checks.</li>
 and partial results remain visible; no live query falls back to sample data.</li>
 </ol>
 <p>Application and database sources use these adapters:</p>
-<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
 <thead>
 <tr>
 <th>Source</th>
