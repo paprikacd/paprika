@@ -2,19 +2,27 @@
 
 import { useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { GammaButton } from "./gamma/button";
 import { GammaSelect } from "./gamma/select";
 
 export type InsightsTheme = "system" | "light" | "dark";
 export const INSIGHTS_THEME_KEY = "paprika-insights-theme";
 const themeEvent = "paprika-insights-theme-change";
-let unavailableStoragePreference: InsightsTheme = "system";
+/** A public demo build is the landing site's copy of the console: it names the page a visitor goes back to. */
+export const isPublicDemo = () => (process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME ?? "") !== "";
+/**
+ * What a browser with no stored choice gets. The product follows the system. The public demo opens dark, as the
+ * site around it is; a visitor's own choice, "system" included, is stored and wins from then on.
+ */
+const defaultTheme = (): InsightsTheme => (isPublicDemo() ? "dark" : "system");
+let unavailableStoragePreference: InsightsTheme | undefined;
 
 function storedTheme(): InsightsTheme {
   try {
     const value = window.localStorage.getItem(INSIGHTS_THEME_KEY);
-    return value === "light" || value === "dark" ? value : "system";
+    return value === "light" || value === "dark" || value === "system" ? value : defaultTheme();
   } catch {
-    return unavailableStoragePreference;
+    return unavailableStoragePreference ?? defaultTheme();
   }
 }
 function subscribeTheme(listener: () => void) {
@@ -36,7 +44,7 @@ function subscribeSystem(listener: () => void) {
   return () => media?.removeEventListener("change", listener);
 }
 const systemDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-const serverTheme = (): InsightsTheme => "system";
+const serverTheme = (): InsightsTheme => defaultTheme();
 const serverDark = () => false;
 
 /** Appearance is a browser preference, never part of a saved dashboard. */
@@ -53,4 +61,12 @@ export function InsightsThemeControl({ value, onChange, className }: { value: In
       { value: "dark", label: "Dark", icon: <Moon size={14} aria-hidden="true" /> },
       { value: "system", label: "System", icon: <Monitor size={14} aria-hidden="true" /> },
     ]} />;
+}
+
+/** One click between light and dark, for a place where the three-way choice is more than a visitor needs. */
+export function InsightsThemeToggle({ className }: { className?: string }) {
+  const { resolvedTheme, setTheme } = useInsightsTheme();
+  const next = resolvedTheme === "dark" ? "light" : "dark";
+  return <GammaButton iconOnly size="sm" variant="quiet" className={className} data-theme-toggle="" aria-label={`Switch to ${next} appearance`} title={`Switch to ${next} appearance`}
+    onClick={() => setTheme(next)}>{resolvedTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}</GammaButton>;
 }

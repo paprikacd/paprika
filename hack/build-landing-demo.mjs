@@ -53,9 +53,13 @@ for (const file of ['favicon.ico', 'icon.png']) if (existsSync(join(exported, fi
 // needs no API; this is the guard for a control that would otherwise send a visitor's dashboard to a path that is not ours.
 const siteRoot = `${base}/`;
 const DEMO_API_SHIM = `<script data-paprika-demo-shim>(()=>{const f=window.fetch,site=${JSON.stringify(siteRoot)};window.fetch=function(i){try{const u=new URL(typeof i==="string"?i:i instanceof URL?i.href:i.url,location.href);if(u.origin===location.origin&&!u.pathname.startsWith(site)){const j=(b,s)=>Promise.resolve(new Response(JSON.stringify(b),{status:s,headers:{"Content-Type":"application/json"}}));return u.pathname==="/auth/config"?j({oidc:{enabled:false},basic:{enabled:false},session:{refreshEnabled:false}},200):j({error:"This demo runs on sample data and has no server."},503)}}catch(e){}return f.apply(this,arguments)}})()</script>`;
+// The demo opens dark unless the visitor has chosen otherwise (ui/src/features/insights/insights-theme.tsx). The
+// console draws only once its scripts have loaded, so until then the page would show the application's light ground.
+// This paints the dark page colour for that moment, and stops applying as soon as the console is on the page.
+const DEMO_GROUND = `<script data-paprika-demo-ground>(()=>{let t=null;try{t=localStorage.getItem("paprika-insights-theme")}catch{}if(t==="dark"||(t!=="light"&&(t!=="system"||matchMedia("(prefers-color-scheme: dark)").matches))){const s=document.createElement("style");s.textContent="html:not(:has([data-insights-theme])),html:not(:has([data-insights-theme])) body{background:#10171b}";document.head.appendChild(s)}})()</script>`;
 assert.equal(source.split('<head>').length, 2, 'The Insights page must have exactly one <head>');
 // noindex: the demo is an application on sample data, not a page to rank beside the guides.
-writeFileSync(join(demo, 'dashboard', 'insights', 'index.html'), source.replace('<head>', `<head><meta name="robots" content="noindex"/>${DEMO_API_SHIM}`));
+writeFileSync(join(demo, 'dashboard', 'insights', 'index.html'), source.replace('<head>', `<head><meta name="robots" content="noindex"/>${DEMO_API_SHIM}${DEMO_GROUND}`));
 
 writeFileSync(join(demo, 'index.html'), `<!doctype html>
 <html lang="en">
