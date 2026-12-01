@@ -1,7 +1,7 @@
 {
   "version": 1,
   "canonicalDashboardCount": 14,
-  "supplementalCollections": 3,
+  "supplementalCollections": 4,
   "sourceGrafanaTargets": 96,
   "entries": [
     {
@@ -3454,6 +3454,517 @@
       ],
       "limitations": [
         "Supplementary synthetic coverage: drilldowns between dashboards, click-to-filter, label-value variables, a multi-value variable and the Kubernetes widgets. The queries are sample fixture selectors written on the widgets; there are no saved queries and no live provider equivalent. docs/design/insights/kubernetes-widgets.md has the PromQL for a real cluster."
+      ]
+    },
+    {
+      "id": "paprika-storefront",
+      "title": "Storefront",
+      "project": "paprika",
+      "source": {
+        "revision": "working-tree",
+        "paths": [
+          "ui/src/features/insights/repository-examples/storefront.py"
+        ]
+      },
+      "liveStatus": "unavailable",
+      "coverage": [
+        {
+          "sourceId": "service-request-rate",
+          "sourceTitle": "Request rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-request-rate"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-error-ratio",
+          "sourceTitle": "Error ratio",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-error-ratio"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-latency-p95",
+          "sourceTitle": "p95 latency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-latency-p95"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-cpu",
+          "sourceTitle": "CPU saturation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-cpu"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-requests-by-class",
+          "sourceTitle": "Requests by status class",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-requests-by-class"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-latency-distribution",
+          "sourceTitle": "Latency distribution",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-latency-distribution"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-latency-quantiles",
+          "sourceTitle": "Latency percentiles",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-latency-quantiles"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-objective",
+          "sourceTitle": "Availability objective",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-objective"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-endpoints",
+          "sourceTitle": "Requests by endpoint",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-endpoints"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-regions",
+          "sourceTitle": "Requests by region",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-regions"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-dependencies",
+          "sourceTitle": "Dependencies",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-dependencies"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-endpoint-latency",
+          "sourceTitle": "p95 latency by endpoint",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-endpoint-latency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-incidents",
+          "sourceTitle": "Incidents",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-incidents"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "service-traces",
+          "sourceTitle": "Recent traces",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "service-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Service health: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-availability",
+          "sourceTitle": "Availability",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-availability"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-error-ratio",
+          "sourceTitle": "Error ratio",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-error-ratio"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-recovery",
+          "sourceTitle": "Time to recover",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-recovery"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-change-failure",
+          "sourceTitle": "Change failure rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-change-failure"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-objectives",
+          "sourceTitle": "Availability objective by service",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-objectives"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-calendar",
+          "sourceTitle": "Daily availability",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-calendar"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-timeline",
+          "sourceTitle": "Availability by service",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-timeline"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-incident-days",
+          "sourceTitle": "Incident minutes by day",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-incident-days"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-monitors",
+          "sourceTitle": "Synthetic checks",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-monitors"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-releases",
+          "sourceTitle": "Releases by week",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-releases"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "reliability-incidents",
+          "sourceTitle": "Incidents in the last 30 days",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "reliability-incidents"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Reliability: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-inbound",
+          "sourceTitle": "Inbound",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-inbound"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-outbound",
+          "sourceTitle": "Outbound",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-outbound"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-cache-hit",
+          "sourceTitle": "Cache hit ratio",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-cache-hit"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-connections",
+          "sourceTitle": "Open connections",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-connections"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-traffic",
+          "sourceTitle": "Traffic by edge location",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-traffic"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-locations",
+          "sourceTitle": "Edge locations",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-locations"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-origins",
+          "sourceTitle": "Where requests come from",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-origins"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-request-path",
+          "sourceTitle": "Request path",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-request-path"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-region-latency",
+          "sourceTitle": "p95 latency by region",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-region-latency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-cache",
+          "sourceTitle": "Cache results",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-cache"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-pop-health",
+          "sourceTitle": "Edge location health",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-pop-health"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-pop-load",
+          "sourceTitle": "Load by location",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-pop-load"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        },
+        {
+          "sourceId": "edge-transfer",
+          "sourceTitle": "Transfer by content",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "edge-transfer"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Edge and traffic: supplemental synthetic capability example, not a cloned source dashboard."
+          ]
+        }
+      ],
+      "limitations": [
+        "Supplementary synthetic coverage: sample series that follow the absolute time, incidents shared between series, event markers, an availability objective and the chart types no source dashboard uses. The queries are sample fixture selectors written on the widgets; there is no live provider equivalent."
       ]
     }
   ]

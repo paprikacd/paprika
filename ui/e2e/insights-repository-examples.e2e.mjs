@@ -112,6 +112,28 @@ try{
     const queriesAfter=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika.insights.example-queries.v1")))
     assert.deepEqual(queriesAfter,queriesBefore,"Removing dashboards must preserve orphaned saved queries and their versions")
   })
+  await check("A workspace stored on an earlier visit gains the dashboards added since, and a link to one opens",async()=>{
+    // An earlier visit stored the library as it was then, and nothing recorded which later additions it has been offered.
+    const dashboard=catalog[0].sample.dashboards[0]
+    await page.evaluate(value=>{localStorage.setItem("paprika-insights-example-v1",JSON.stringify({dashboards:[{...value,title:"My preserved example"}],activeId:value.id}));localStorage.removeItem("paprika-insights-example-library-v1")},dashboard)
+    await page.goto(`${base}/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service`)
+    await page.getByRole("heading",{name:"Service health · Sample",exact:true}).waitFor()
+    const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika-insights-example-v1")))
+    assert.equal(stored.dashboards[0].title,"My preserved example")
+    assert.deepEqual(stored.dashboards.slice(1).map(item=>item.id),["example-paprika-kubernetes-cluster","example-paprika-kubernetes-namespace","example-paprika-kubernetes-workload","example-paprika-storefront-service","example-paprika-storefront-reliability","example-paprika-storefront-edge"])
+    // The service dashboard's incident markers read a saved query, which arrives with the dashboard.
+    const queries=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika.insights.example-queries.v1")))
+    assert.ok(queries.some(query=>query.id==="ex-paprika-storefront-incidents"),"The added dashboard's saved query must be added with it")
+    const tile=page.locator('[data-widget-id="service-latency-quantiles"]')
+    await tile.scrollIntoViewIfNeeded()
+    await page.waitForFunction(()=>{const element=document.querySelector('[data-widget-id="service-latency-quantiles"]');return element && !element.querySelector('[aria-busy="true"]')})
+    assert.deepEqual(await tile.getByRole("alert").allTextContents(),[])
+    // A dashboard removed after that stays removed on the next visit.
+    await page.evaluate(()=>{const workspace=JSON.parse(localStorage.getItem("paprika-insights-example-v1"));workspace.dashboards=workspace.dashboards.filter(item=>item.id!=="example-paprika-storefront-edge");localStorage.setItem("paprika-insights-example-v1",JSON.stringify(workspace))})
+    await page.reload()
+    await page.getByRole("heading",{name:"Service health · Sample",exact:true}).waitFor()
+    assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika-insights-example-v1")))).dashboards.some(item=>item.id==="example-paprika-storefront-edge"),false)
+  })
   await check("Sample mode makes no live provider requests and has no runtime errors",async()=>{assert.deepEqual(liveRequests,[]);assert.deepEqual(errors,[])})
 }catch(error){
   await page.screenshot({path:join(output,"failure.png"),fullPage:true}).catch(()=>{})

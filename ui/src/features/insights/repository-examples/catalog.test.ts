@@ -3,12 +3,14 @@ import { createExampleCatalogQuery } from "../example-catalog-query"
 import { parseDashboardBundle, serializeDashboardBundle, requiredBundleProviders, remapBundleProviders } from "../workspace-transfer"
 import { resolveSavedQueryReference } from "../saved-queries"
 import { interpolateQuery } from "../drilldown"
-import { widgetKind, type Dashboard, type SavedQuery, type Widget } from "../schema"
+import { effectiveWidgetRequest } from "../query"
+import { timeRanges, widgetKind, type Dashboard, type SavedQuery, type Widget } from "../schema"
 import { singleValueText } from "../variable-values"
 import { repositoryExamples, repositoryExampleFixtures, repositoryExampleProviders } from "."
 import source from "../../../../../docs/design/insights/repository-examples/shorted-sources.json"
 
-const engine = createExampleCatalogQuery(repositoryExampleFixtures)
+// The day a shaped series follows is read in UTC here, so the tests give the same values in every time zone.
+const engine = createExampleCatalogQuery(repositoryExampleFixtures, { utcOffsetMinutes: 0 })
 const range = { start: 1_792_500_000, end: 1_792_503_600, step: 30 }
 
 /**
@@ -26,16 +28,16 @@ function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQu
 }
 
 describe("source-derived repository example library", () => {
-  it("keeps all fourteen canonical dashboards and three explicit supplemental collections", () => {
-    expect(repositoryExamples).toHaveLength(17)
-    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(17)
+  it("keeps all fourteen canonical dashboards and four explicit supplemental collections", () => {
+    expect(repositoryExamples).toHaveLength(18)
+    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(18)
     expect(repositoryExamples.filter(entry => entry.project === "shorted")).toHaveLength(12)
     expect(repositoryExamples.filter(entry => entry.project === "uptime")).toHaveLength(3)
-    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer"])
+    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront"])
     // Dashboard ids are unique across the library: the sample workspace opens them all together.
     const dashboards = repositoryExamples.flatMap(entry => entry.sample.dashboards.map(dashboard => dashboard.id))
     expect(new Set(dashboards).size).toBe(dashboards.length)
-    expect(dashboards).toHaveLength(19)
+    expect(dashboards).toHaveLength(22)
   })
 
   it("requires independent mappings for Shorted production telemetry and each local analysis workload", () => {
@@ -90,8 +92,8 @@ describe("source-derived repository example library", () => {
       for (const id of requiredBundleProviders(bundle).keys()) expect(providers.some(provider => provider.id === id)).toBe(true)
       for (const dashboard of bundle.dashboards) {
         for (const widget of dashboard.widgets) {
-          // Only the Kubernetes explorer writes its queries on the widgets; every other example reads saved queries.
-          if (entry.id !== "paprika-kubernetes-explorer") expect(widget.queryRef, widget.id).toBeDefined()
+          // The Kubernetes explorer and the Storefront write their queries on the widgets; every other example reads saved queries.
+          if (!["paprika-kubernetes-explorer", "paprika-storefront"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
           const query = widgetQuery(dashboard, widget, bundle.savedQueries)
           expect(query.query).not.toContain("{{")
           if (mode === "live") {
@@ -109,7 +111,9 @@ describe("source-derived repository example library", () => {
     for (const dashboard of entry.sample.dashboards) {
       for (const widget of dashboard.widgets) {
         const resolved = widgetQuery(dashboard, widget, entry.sample.savedQueries)
-        const result = await engine.query({ ...resolved, ...range }, new AbortController().signal)
+        // Over the dashboard's own range, as its tiles ask: a list of incidents can be empty in a single hour.
+        const span = { start: range.end - timeRanges[dashboard.timeRange], end: range.end, step: Math.max(30, timeRanges[dashboard.timeRange] / 120) }
+        const result = await engine.query({ ...resolved, ...span }, new AbortController().signal)
         expect(result.series ?? result.records?.rows ?? result.traces, `${entry.id}/${widget.id}`).toBeDefined()
         expect((result.series ?? result.records?.rows ?? result.traces)!.length, `${entry.id}/${widget.id}`).toBeGreaterThan(0)
       }
@@ -276,6 +280,64 @@ describe("source-derived repository example library", () => {
     // No node has room for the waiting pod's one-core request.
     for (const node of ["node-a", "node-b", "node-c"])
       expect(3 - await value(`paprika_example_kubernetes_node_resources{signal="cpu-request",node="${node}"}`), node).toBeLessThan(1)
+  })
+
+  it("keeps a family of quantiles in order, as one distribution", async () => {
+    // The source panel charts a summary's quantiles with one legend entry each: their sample lines share their movement.
+    const result = await engine.query({ providerId: "example-prometheus", kind: "metrics", query: "paprika_example_shorted_prometheus_stats_p11_t0", start: range.end - 7 * 86400, end: range.end, step: 600 }, new AbortController().signal)
+    const byQuantile = new Map(result.series!.map(series => [series.labels.quantile, series.points]))
+    expect([...byQuantile.keys()].sort()).toEqual(["0.5", "0.9", "0.99"])
+    byQuantile.get("0.5")!.forEach((point, index) => {
+      expect(point.value!).toBeLessThan(byQuantile.get("0.9")![index].value!)
+      expect(byQuantile.get("0.9")![index].value!).toBeLessThan(byQuantile.get("0.99")![index].value!)
+    })
+  })
+
+  it("shows one Storefront incident on every signal of its service at the same moment", async () => {
+    const storefront = repositoryExamples.find(entry => entry.id === "paprika-storefront")!
+    expect(storefront.sample.dashboards.map(dashboard => dashboard.id)).toEqual(["example-paprika-storefront-service", "example-paprika-storefront-reliability", "example-paprika-storefront-edge"])
+    const signal = new AbortController().signal
+    const month = { start: range.end - 30 * 86400, end: range.end, step: 600 }
+    // The markers on the service dashboard read the saved incident query, bound to the chosen service.
+    const marks = storefront.sample.dashboards[0].annotationSource!
+    const incidents = (await engine.query({ ...resolveSavedQueryReference(marks.queryRef, storefront.sample.savedQueries!, { service: "payments" }, "records"), ...month }, signal)).records!
+    expect([marks.timestampColumn, marks.endColumn, marks.labelColumn, marks.severityColumn].every(key => incidents.columns.some(column => column.key === key))).toBe(true)
+    expect(new Set(incidents.rows.map(row => row[2]))).toEqual(new Set(["payments"]))
+    const critical = incidents.rows.find(row => row[4] === "critical")!
+    expect(critical).toBeDefined()
+    const middle = Math.round((Date.parse(critical[0] as string) + Date.parse(critical[1] as string)) / 2000)
+    const at = async (query: string, time = middle) => (await engine.query({ providerId: "example-prometheus", kind: "metrics", query, start: time, end: time, step: 60 }, signal)).series![0].points[0].value!
+    const calm = middle - 3 * 3600
+    expect(await at('paprika_example_storefront_up{service="payments"}')).toBe(0)
+    expect(await at('paprika_example_storefront_up{service="catalog"}')).toBe(1)
+    expect(await at('paprika_example_storefront_error_ratio{service="payments"}')).toBeGreaterThan(5 * await at('paprika_example_storefront_error_ratio{service="payments"}', calm))
+    expect(await at('paprika_example_storefront_latency{service="payments",quantile="p95"}')).toBeGreaterThan(2 * await at('paprika_example_storefront_latency{service="payments",quantile="p95"}', calm))
+    expect(await at('paprika_example_storefront_requests{service="payments",class="5xx"}')).toBeGreaterThan(5 * await at('paprika_example_storefront_requests{service="payments",class="5xx"}', calm))
+    // The last dependency of a service fails with it.
+    expect(await at('paprika_example_storefront_dependency_up{service="payments",dependency="payment-events"}')).toBe(0)
+  })
+
+  it("answers both Storefront objectives from the requests their charts draw", async () => {
+    const storefront = repositoryExamples.find(entry => entry.id === "paprika-storefront")!
+    const signal = new AbortController().signal
+    for (const [dashboardId, widgetId, groups] of [["example-paprika-storefront-service", "service-objective", 1], ["example-paprika-storefront-reliability", "reliability-objectives", 5]] as const) {
+      const dashboard = storefront.sample.dashboards.find(item => item.id === dashboardId)!
+      const widget = dashboard.widgets.find(item => item.id === widgetId)!
+      const end = range.end, start = end - timeRanges[dashboard.timeRange]
+      const request = effectiveWidgetRequest(widget, { start, end, step: 60 })
+      // The saved query text is the one the widget compiles, so the document shows what runs.
+      expect(widget.query, widgetId).toBe(request.query)
+      const result = await engine.query({ ...request, query: interpolateQuery(request.query, { service: "checkout" }) }, signal)
+      const period = result.series!.filter(series => series.labels.slo_window === "30d")
+      expect(period, widgetId).toHaveLength(groups * 2)
+      for (const total of period.filter(series => series.labels.slo_part === "total")) {
+        const bad = period.find(series => series.labels.slo_part === "bad" && series.labels.service === total.labels.service)!
+        const failed = bad.points[0].value! / total.points[0].value!
+        // Every service fails a small share of its requests: near its 99.9% objective, never far from it.
+        expect(failed, `${widgetId} ${total.labels.service ?? ""}`).toBeGreaterThan(.0002)
+        expect(failed, `${widgetId} ${total.labels.service ?? ""}`).toBeLessThan(.002)
+      }
+    }
   })
 
   it("binds sample trace service and admin all-environment filters", async () => {

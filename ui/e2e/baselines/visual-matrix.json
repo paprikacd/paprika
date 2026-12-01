@@ -600,6 +600,342 @@
         "traces": {"box":[0,962,728,354],"state":"loaded"}
       }
     },
+    "example/example-paprika-storefront-edge/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "edge-cache": {"box":[644,518,628,354],"state":"loaded"},
+        "edge-cache-hit": {"box":[644,0,306,132],"state":"loaded"},
+        "edge-connections": {"box":[966,0,306,132],"state":"loaded"},
+        "edge-inbound": {"box":[0,0,306,132],"state":"loaded"},
+        "edge-locations": {"box":[751,148,521,354],"state":"loaded"},
+        "edge-origins": {"box":[0,518,628,354],"state":"loaded"},
+        "edge-outbound": {"box":[322,0,306,132],"state":"loaded"},
+        "edge-pop-health": {"box":[0,1702,1272,206],"state":"loaded"},
+        "edge-pop-load": {"box":[751,1184,521,206],"state":"loaded"},
+        "edge-region-latency": {"box":[0,1406,1272,280],"state":"loaded"},
+        "edge-request-path": {"box":[0,888,735,502],"state":"loaded"},
+        "edge-traffic": {"box":[0,148,735,354],"state":"loaded"},
+        "edge-transfer": {"box":[751,888,521,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-edge/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "edge-cache": {"box":[0,1550,358,354],"state":"loaded"},
+        "edge-cache-hit": {"box":[0,220,358,94],"state":"loaded"},
+        "edge-connections": {"box":[0,330,358,94],"state":"loaded"},
+        "edge-inbound": {"box":[0,0,358,94],"state":"loaded"},
+        "edge-locations": {"box":[0,810,358,354],"state":"loaded"},
+        "edge-origins": {"box":[0,1180,358,354],"state":"loaded"},
+        "edge-outbound": {"box":[0,110,358,94],"state":"loaded"},
+        "edge-pop-health": {"box":[0,3326,358,428],"state":"loaded"},
+        "edge-pop-load": {"box":[0,2734,358,280],"state":"loaded"},
+        "edge-region-latency": {"box":[0,3030,358,280],"state":"loaded"},
+        "edge-request-path": {"box":[0,1920,358,502],"state":"loaded"},
+        "edge-traffic": {"box":[0,440,358,354],"state":"loaded"},
+        "edge-transfer": {"box":[0,2438,358,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-edge/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "edge-cache": {"box":[0,1406,728,354],"state":"loaded"},
+        "edge-cache-hit": {"box":[0,148,356,132],"state":"loaded"},
+        "edge-connections": {"box":[372,148,356,132],"state":"loaded"},
+        "edge-inbound": {"box":[0,0,356,132],"state":"loaded"},
+        "edge-locations": {"box":[0,666,728,354],"state":"loaded"},
+        "edge-origins": {"box":[0,1036,728,354],"state":"loaded"},
+        "edge-outbound": {"box":[372,0,356,132],"state":"loaded"},
+        "edge-pop-health": {"box":[0,3182,728,354],"state":"loaded"},
+        "edge-pop-load": {"box":[0,2590,728,280],"state":"loaded"},
+        "edge-region-latency": {"box":[0,2886,728,280],"state":"loaded"},
+        "edge-request-path": {"box":[0,1776,728,502],"state":"loaded"},
+        "edge-traffic": {"box":[0,296,728,354],"state":"loaded"},
+        "edge-transfer": {"box":[0,2294,728,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-edge/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "edge-cache": {"box":[644,518,628,354],"state":"loaded"},
+        "edge-cache-hit": {"box":[644,0,306,132],"state":"loaded"},
+        "edge-connections": {"box":[966,0,306,132],"state":"loaded"},
+        "edge-inbound": {"box":[0,0,306,132],"state":"loaded"},
+        "edge-locations": {"box":[751,148,521,354],"state":"loaded"},
+        "edge-origins": {"box":[0,518,628,354],"state":"loaded"},
+        "edge-outbound": {"box":[322,0,306,132],"state":"loaded"},
+        "edge-pop-health": {"box":[0,1702,1272,206],"state":"loaded"},
+        "edge-pop-load": {"box":[751,1184,521,206],"state":"loaded"},
+        "edge-region-latency": {"box":[0,1406,1272,280],"state":"loaded"},
+        "edge-request-path": {"box":[0,888,735,502],"state":"loaded"},
+        "edge-traffic": {"box":[0,148,735,354],"state":"loaded"},
+        "edge-transfer": {"box":[751,888,521,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-edge/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "edge-cache": {"box":[0,1550,358,354],"state":"loaded"},
+        "edge-cache-hit": {"box":[0,220,358,94],"state":"loaded"},
+        "edge-connections": {"box":[0,330,358,94],"state":"loaded"},
+        "edge-inbound": {"box":[0,0,358,94],"state":"loaded"},
+        "edge-locations": {"box":[0,810,358,354],"state":"loaded"},
+        "edge-origins": {"box":[0,1180,358,354],"state":"loaded"},
+        "edge-outbound": {"box":[0,110,358,94],"state":"loaded"},
+        "edge-pop-health": {"box":[0,3326,358,428],"state":"loaded"},
+        "edge-pop-load": {"box":[0,2734,358,280],"state":"loaded"},
+        "edge-region-latency": {"box":[0,3030,358,280],"state":"loaded"},
+        "edge-request-path": {"box":[0,1920,358,502],"state":"loaded"},
+        "edge-traffic": {"box":[0,440,358,354],"state":"loaded"},
+        "edge-transfer": {"box":[0,2438,358,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-edge/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "edge-cache": {"box":[0,1406,728,354],"state":"loaded"},
+        "edge-cache-hit": {"box":[0,148,356,132],"state":"loaded"},
+        "edge-connections": {"box":[372,148,356,132],"state":"loaded"},
+        "edge-inbound": {"box":[0,0,356,132],"state":"loaded"},
+        "edge-locations": {"box":[0,666,728,354],"state":"loaded"},
+        "edge-origins": {"box":[0,1036,728,354],"state":"loaded"},
+        "edge-outbound": {"box":[372,0,356,132],"state":"loaded"},
+        "edge-pop-health": {"box":[0,3182,728,354],"state":"loaded"},
+        "edge-pop-load": {"box":[0,2590,728,280],"state":"loaded"},
+        "edge-region-latency": {"box":[0,2886,728,280],"state":"loaded"},
+        "edge-request-path": {"box":[0,1776,728,502],"state":"loaded"},
+        "edge-traffic": {"box":[0,296,728,354],"state":"loaded"},
+        "edge-transfer": {"box":[0,2294,728,280],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-reliability/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "reliability-availability": {"box":[0,0,306,132],"state":"loaded"},
+        "reliability-calendar": {"box":[751,148,521,354],"state":"loaded"},
+        "reliability-change-failure": {"box":[966,0,306,132],"state":"loaded"},
+        "reliability-error-ratio": {"box":[322,0,306,132],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,1036,306,650],"state":"loaded"},
+        "reliability-incidents": {"box":[751,518,521,502],"state":"loaded"},
+        "reliability-monitors": {"box":[322,1480,950,206],"state":"loaded"},
+        "reliability-objectives": {"box":[0,148,735,354],"state":"loaded"},
+        "reliability-recovery": {"box":[644,0,306,132],"state":"loaded"},
+        "reliability-releases": {"box":[322,1036,950,428],"state":"loaded"},
+        "reliability-timeline": {"box":[0,518,735,502],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-reliability/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "reliability-availability": {"box":[0,0,358,94],"state":"loaded"},
+        "reliability-calendar": {"box":[0,958,358,354],"state":"loaded"},
+        "reliability-change-failure": {"box":[0,330,358,94],"state":"loaded"},
+        "reliability-error-ratio": {"box":[0,110,358,94],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2364,358,650],"state":"loaded"},
+        "reliability-incidents": {"box":[0,1846,358,502],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3474,358,280],"state":"loaded"},
+        "reliability-objectives": {"box":[0,440,358,502],"state":"loaded"},
+        "reliability-recovery": {"box":[0,220,358,94],"state":"loaded"},
+        "reliability-releases": {"box":[0,3030,358,428],"state":"loaded"},
+        "reliability-timeline": {"box":[0,1328,358,502],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-reliability/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "reliability-availability": {"box":[0,0,356,132],"state":"loaded"},
+        "reliability-calendar": {"box":[0,814,728,354],"state":"loaded"},
+        "reliability-change-failure": {"box":[372,148,356,132],"state":"loaded"},
+        "reliability-error-ratio": {"box":[372,0,356,132],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2220,728,650],"state":"loaded"},
+        "reliability-incidents": {"box":[0,1702,728,502],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3330,728,280],"state":"loaded"},
+        "reliability-objectives": {"box":[0,296,728,502],"state":"loaded"},
+        "reliability-recovery": {"box":[0,148,356,132],"state":"loaded"},
+        "reliability-releases": {"box":[0,2886,728,428],"state":"loaded"},
+        "reliability-timeline": {"box":[0,1184,728,502],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-reliability/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "reliability-availability": {"box":[0,0,306,132],"state":"loaded"},
+        "reliability-calendar": {"box":[751,148,521,354],"state":"loaded"},
+        "reliability-change-failure": {"box":[966,0,306,132],"state":"loaded"},
+        "reliability-error-ratio": {"box":[322,0,306,132],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,1036,306,650],"state":"loaded"},
+        "reliability-incidents": {"box":[751,518,521,502],"state":"loaded"},
+        "reliability-monitors": {"box":[322,1480,950,206],"state":"loaded"},
+        "reliability-objectives": {"box":[0,148,735,354],"state":"loaded"},
+        "reliability-recovery": {"box":[644,0,306,132],"state":"loaded"},
+        "reliability-releases": {"box":[322,1036,950,428],"state":"loaded"},
+        "reliability-timeline": {"box":[0,518,735,502],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-reliability/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "reliability-availability": {"box":[0,0,358,94],"state":"loaded"},
+        "reliability-calendar": {"box":[0,958,358,354],"state":"loaded"},
+        "reliability-change-failure": {"box":[0,330,358,94],"state":"loaded"},
+        "reliability-error-ratio": {"box":[0,110,358,94],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2364,358,650],"state":"loaded"},
+        "reliability-incidents": {"box":[0,1846,358,502],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3474,358,280],"state":"loaded"},
+        "reliability-objectives": {"box":[0,440,358,502],"state":"loaded"},
+        "reliability-recovery": {"box":[0,220,358,94],"state":"loaded"},
+        "reliability-releases": {"box":[0,3030,358,428],"state":"loaded"},
+        "reliability-timeline": {"box":[0,1328,358,502],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-reliability/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "reliability-availability": {"box":[0,0,356,132],"state":"loaded"},
+        "reliability-calendar": {"box":[0,814,728,354],"state":"loaded"},
+        "reliability-change-failure": {"box":[372,148,356,132],"state":"loaded"},
+        "reliability-error-ratio": {"box":[372,0,356,132],"state":"loaded"},
+        "reliability-incident-days": {"box":[0,2220,728,650],"state":"loaded"},
+        "reliability-incidents": {"box":[0,1702,728,502],"state":"loaded"},
+        "reliability-monitors": {"box":[0,3330,728,280],"state":"loaded"},
+        "reliability-objectives": {"box":[0,296,728,502],"state":"loaded"},
+        "reliability-recovery": {"box":[0,148,356,132],"state":"loaded"},
+        "reliability-releases": {"box":[0,2886,728,428],"state":"loaded"},
+        "reliability-timeline": {"box":[0,1184,728,502],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-service/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "service-cpu": {"box":[966,0,306,132],"state":"loaded"},
+        "service-dependencies": {"box":[751,888,521,354],"state":"loaded"},
+        "service-endpoint-latency": {"box":[0,1258,735,280],"state":"loaded"},
+        "service-endpoints": {"box":[0,888,413,354],"state":"loaded"},
+        "service-error-ratio": {"box":[322,0,306,132],"state":"loaded"},
+        "service-incidents": {"box":[751,1258,521,280],"state":"loaded"},
+        "service-latency-distribution": {"box":[751,148,521,354],"state":"loaded"},
+        "service-latency-p95": {"box":[644,0,306,132],"state":"loaded"},
+        "service-latency-quantiles": {"box":[0,518,735,354],"state":"loaded"},
+        "service-objective": {"box":[751,518,521,354],"state":"loaded"},
+        "service-regions": {"box":[429,888,306,354],"state":"loaded"},
+        "service-request-rate": {"box":[0,0,306,132],"state":"loaded"},
+        "service-requests-by-class": {"box":[0,148,735,354],"state":"loaded"},
+        "service-traces": {"box":[0,1554,1272,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-service/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "service-cpu": {"box":[0,330,358,94],"state":"loaded"},
+        "service-dependencies": {"box":[0,2734,358,354],"state":"loaded"},
+        "service-endpoint-latency": {"box":[0,3104,358,280],"state":"loaded"},
+        "service-endpoints": {"box":[0,1994,358,354],"state":"loaded"},
+        "service-error-ratio": {"box":[0,110,358,94],"state":"loaded"},
+        "service-incidents": {"box":[0,3400,358,280],"state":"loaded"},
+        "service-latency-distribution": {"box":[0,810,358,354],"state":"loaded"},
+        "service-latency-p95": {"box":[0,220,358,94],"state":"loaded"},
+        "service-latency-quantiles": {"box":[0,1180,358,354],"state":"loaded"},
+        "service-objective": {"box":[0,1550,358,428],"state":"loaded"},
+        "service-regions": {"box":[0,2364,358,354],"state":"loaded"},
+        "service-request-rate": {"box":[0,0,358,94],"state":"loaded"},
+        "service-requests-by-class": {"box":[0,440,358,354],"state":"loaded"},
+        "service-traces": {"box":[0,3696,358,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-service/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "service-cpu": {"box":[372,148,356,132],"state":"loaded"},
+        "service-dependencies": {"box":[0,2590,728,354],"state":"loaded"},
+        "service-endpoint-latency": {"box":[0,2960,728,280],"state":"loaded"},
+        "service-endpoints": {"box":[0,1850,728,354],"state":"loaded"},
+        "service-error-ratio": {"box":[372,0,356,132],"state":"loaded"},
+        "service-incidents": {"box":[0,3256,728,280],"state":"loaded"},
+        "service-latency-distribution": {"box":[0,666,728,354],"state":"loaded"},
+        "service-latency-p95": {"box":[0,148,356,132],"state":"loaded"},
+        "service-latency-quantiles": {"box":[0,1036,728,354],"state":"loaded"},
+        "service-objective": {"box":[0,1406,728,428],"state":"loaded"},
+        "service-regions": {"box":[0,2220,728,354],"state":"loaded"},
+        "service-request-rate": {"box":[0,0,356,132],"state":"loaded"},
+        "service-requests-by-class": {"box":[0,296,728,354],"state":"loaded"},
+        "service-traces": {"box":[0,3552,728,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-service/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "service-cpu": {"box":[966,0,306,132],"state":"loaded"},
+        "service-dependencies": {"box":[751,888,521,354],"state":"loaded"},
+        "service-endpoint-latency": {"box":[0,1258,735,280],"state":"loaded"},
+        "service-endpoints": {"box":[0,888,413,354],"state":"loaded"},
+        "service-error-ratio": {"box":[322,0,306,132],"state":"loaded"},
+        "service-incidents": {"box":[751,1258,521,280],"state":"loaded"},
+        "service-latency-distribution": {"box":[751,148,521,354],"state":"loaded"},
+        "service-latency-p95": {"box":[644,0,306,132],"state":"loaded"},
+        "service-latency-quantiles": {"box":[0,518,735,354],"state":"loaded"},
+        "service-objective": {"box":[751,518,521,354],"state":"loaded"},
+        "service-regions": {"box":[429,888,306,354],"state":"loaded"},
+        "service-request-rate": {"box":[0,0,306,132],"state":"loaded"},
+        "service-requests-by-class": {"box":[0,148,735,354],"state":"loaded"},
+        "service-traces": {"box":[0,1554,1272,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-service/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "service-cpu": {"box":[0,330,358,94],"state":"loaded"},
+        "service-dependencies": {"box":[0,2734,358,354],"state":"loaded"},
+        "service-endpoint-latency": {"box":[0,3104,358,280],"state":"loaded"},
+        "service-endpoints": {"box":[0,1994,358,354],"state":"loaded"},
+        "service-error-ratio": {"box":[0,110,358,94],"state":"loaded"},
+        "service-incidents": {"box":[0,3400,358,280],"state":"loaded"},
+        "service-latency-distribution": {"box":[0,810,358,354],"state":"loaded"},
+        "service-latency-p95": {"box":[0,220,358,94],"state":"loaded"},
+        "service-latency-quantiles": {"box":[0,1180,358,354],"state":"loaded"},
+        "service-objective": {"box":[0,1550,358,428],"state":"loaded"},
+        "service-regions": {"box":[0,2364,358,354],"state":"loaded"},
+        "service-request-rate": {"box":[0,0,358,94],"state":"loaded"},
+        "service-requests-by-class": {"box":[0,440,358,354],"state":"loaded"},
+        "service-traces": {"box":[0,3696,358,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-storefront-service/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "service-cpu": {"box":[372,148,356,132],"state":"loaded"},
+        "service-dependencies": {"box":[0,2590,728,354],"state":"loaded"},
+        "service-endpoint-latency": {"box":[0,2960,728,280],"state":"loaded"},
+        "service-endpoints": {"box":[0,1850,728,354],"state":"loaded"},
+        "service-error-ratio": {"box":[372,0,356,132],"state":"loaded"},
+        "service-incidents": {"box":[0,3256,728,280],"state":"loaded"},
+        "service-latency-distribution": {"box":[0,666,728,354],"state":"loaded"},
+        "service-latency-p95": {"box":[0,148,356,132],"state":"loaded"},
+        "service-latency-quantiles": {"box":[0,1036,728,354],"state":"loaded"},
+        "service-objective": {"box":[0,1406,728,428],"state":"loaded"},
+        "service-regions": {"box":[0,2220,728,354],"state":"loaded"},
+        "service-request-rate": {"box":[0,0,356,132],"state":"loaded"},
+        "service-requests-by-class": {"box":[0,296,728,354],"state":"loaded"},
+        "service-traces": {"box":[0,3552,728,354],"state":"loaded"}
+      }
+    },
     "example/example-shorted-admin-dashboard/dark/1512": {
       "findings": [],
       "page": {"overflowPx":0},

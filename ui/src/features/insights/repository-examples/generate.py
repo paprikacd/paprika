@@ -7,6 +7,7 @@ import itertools
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -68,6 +69,87 @@ def frame(columns, rows):
  return {'columns':[{'key':k,'type':t,**({'unit':u[0]} if u else {})} for k,t,*u in columns], 'rows':rows}
 def metric_fixture(key, title, base=20, labels=None, variation=0, trend=0):
  return {'id':key,'metric':'paprika_example_'+key.replace('-','_'),'series':[{'name':title,'labels':labels or {},'base':base,'variation':variation,'trend':trend}]}
+# Sample series follow the absolute time (see example-shapes.ts): `shape` names the kind of signal a panel shows.
+SAMPLE_LABELS={
+ 'rpc_method':['GetTopShorts','GetStock','GetStockData','SearchStocks','GetIndustryTreeMap'],
+ 'rpc_connect_status_code':['unavailable','deadline_exceeded','not_found','internal'],
+ 'tier':['anonymous','free','pro'],'reason':['datacenter-ip','headless-browser','bad-user-agent','burst-pattern'],
+ 'method':['anonymous','session','api-key','oauth'],'http_route':['/','/shorts','/shorts/[code]','/api/search','/dashboards'],
+ 'sync_job':['asic-shorts','stock-prices','company-metadata','market-data'],'status':['success','failure'],
+ 'http_host':['asx.com.au','marketindex.com.au','finance.yahoo.com','google.com'],'stealth_engine':['chromium','curl-impersonate','utls'],
+ 'logo_source':['og-image','favicon','svg-inline','clearbit'],'logo_format':['svg','png','webp','ico'],
+ 'status_code':['200','302','404','500'],'state':['normal','pending','alerting'],'handler':['/api/ds/query','/api/dashboards/uid/:uid','/api/search','/api/live/ws','/login','/api/annotations','/api/user','/api/health'],
+ 'slice':['inner_eval','prepare_time','queue_time','result_sort'],'quantile':['0.5','0.9','0.99'],'version':['11.3.0'],'job':['prometheus','node','cadvisor','grafana','postgres'],
+}
+# How much of the first series each later one carries, so a chart reads as a ranked family and not as parallel copies.
+SAMPLE_SHARES=[1,.58,.37,.24,.16,.11,.08,.06]
+def sample_shape(title,unit,expression):
+ text=(title+' '+(expression or '')).lower()
+ # A SQL panel here charts a stock's short position, which wanders from day to day.
+ if re.search(r'\bselect\b',text):return {'profile':'walk','amount':.14}
+ # A number of alerts, or a counter read without a rate, is a count: whatever else its name contains.
+ if 'alert' in text:return {'profile':'walk','amount':.3,'integer':True,'min':0}
+ if re.search(r'_(count|total)\b',text) and not re.search(r'\b(i?rate|increase)\(',text) and 'histogram_quantile' not in text:return {'profile':'walk','amount':.03,'integer':True}
+ quantile=re.search(r'histogram_quantile\(\s*(0?\.\d+)',expression or '') or re.search(r'quantile="(0?\.\d+)"',expression or '')
+ if quantile:return {'profile':'quantile','q':min(.999,float(quantile.group(1))),'spread':.55}
+ if re.search(r'time\(\)\s*-',text):return {'profile':'sawtooth','period':5400,'amount':4}
+ # A sum divided by a count is an average duration, however many rates it is written with.
+ if re.search(r'_sum\b.*/.*_count\b',text):return {'profile':'latency','amount':.2}
+ if re.search(r'error|fail|blocked|deadlock|conflict|missed|corrupt|!="ok"',text):return {'profile':'errors','amount':.6}
+ # Batch jobs and crawlers do not follow the working day the way people do.
+ if re.search(r'\b(i?rate|increase)\(',text):return {'profile':'traffic','night':.8 if re.search(r'sync|stealth|logo|scrape|tsdb|rule_group|bgwriter|tup_',text) else .34,**({'integer':True} if 'increase(' in text else {})}
+ if re.search(r'resident_memory|heap',text):return {'profile':'sawtooth','amount':.28,'period':3300}
+ # "ratio" as a word of its own: "duration" is not a ratio.
+ if re.search(r'(?<![a-z])ratio(?![a-z])|percent',text) or unit in ['ratio','%']:return {'profile':'level','amount':.012}
+ if re.search(r'goroutines|numbackends|open_fds|appenders|chunks|blocks|alerts|connections',text):return {'profile':'walk','amount':.14,'integer':True}
+ if re.search(r'duration|latency|seconds',text) or unit in ['s','ms']:return {'profile':'latency'}
+ return {'profile':'walk','amount':.14}
+def sample_base(title,unit,expression,shape,typ,fallback):
+ text=(title+' '+(expression or '')).lower();profile=shape['profile']
+ if re.search(r'\bselect\b',text):return round(fallback/6,2) if 'percent' in text else fallback
+ if 'alert' in text:return max(2,round(fallback/10))
+ if profile=='walk' and shape.get('amount')==.03:return fallback*1200
+ # Batch jobs run a few times a day: their counts keep the scale the panel had.
+ if re.search(r'sync_|sync job',text) and 'increase(' in text:return fallback
+ if profile=='quantile':return {'ms':42,'s':.34}.get(unit,.012)
+ if profile=='sawtooth' and 'time()' in text:return .08
+ if unit=='ratio':return .02 if profile=='errors' else .95
+ if 'virtual_memory' in text:return 1.42e9
+ if 'resident_memory' in text:return 3.1e8
+ if unit in ['B','bytes'] or 'bytes' in text:return 2.4e9 if 'increase(' in text else 6.2e5
+ if profile=='errors':return (38 if '24h' in text else 6) if 'increase(' in text else .35
+ if profile=='traffic':return (1.86e6 if '24h' in text else 4200) if 'increase(' in text else 240
+ if profile=='latency':return {'ms':85,'s':.42}.get(unit,.9)
+ # A share that reads as healthy near 100 keeps that level; any other percentage, such as a short position, is small.
+ if profile=='level':return (96.4 if re.search(r'hit|success|availab|uptime',text) else round(fallback/6,2)) if unit=='%' else fallback
+ return fallback
+def sample_series(scope,key,title,typ,unit,expression,legend,fallback,variables=(),thresholded=False):
+ """One named series for each sample value of the panel's first legend label, with a shape that fits its query."""
+ shape=sample_shape(title,unit,expression)
+ base=sample_base(title,unit,expression,shape,typ,fallback)
+ # A single value with status thresholds keeps the level its thresholds were written for.
+ if typ=='stat' and thresholded:return [{'name':title,'labels':{},'base':fallback,**({'shape':{'profile':'level','amount':.01}} if fallback else {})}]
+ # A label the query pins to a dashboard variable has one value at a time, so it does not make a family.
+ labels=[label for label in re.findall(r'\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}',legend or '') if label not in variables and label in SAMPLE_LABELS and not re.search(label+r'\s*=~?\s*["\']\$',expression or '')]
+ if typ=='stat' or not labels:
+  if typ=='stat' and base==fallback and shape['profile']=='walk':return [{'name':title,'labels':{},'base':base}]
+  # A fixed legend such as "p95" names the line; a chart of one unnamed target keeps the panel's title.
+  fixed=re.sub(r'\{\{[^}]*\}\}','',legend or '').replace('/',' ').strip()
+  return [{'name':fixed if fixed and typ!='stat' else title,'labels':{},'base':base,'shape':{**shape,'scenario':scope,**({'group':scope+'/'+key.rsplit('-t',1)[0]} if shape['profile']=='quantile' else {})}}]
+ label=labels[0];values=SAMPLE_LABELS[label][:4 if typ=='piechart' else 8 if typ=='table-old' else 5]
+ static=re.sub(r'\{\{\s*[a-zA-Z_][a-zA-Z0-9_]*\s*\}\}','',legend).replace('/',' ').strip()
+ series=[]
+ for index,value in enumerate(values):
+  item={**shape,'scenario':scope+'/'+value,**({'group':scope+'/'+key.rsplit('-t',1)[0]+'/'+value} if shape['profile']=='quantile' else {})}
+  # A slow host or source is slower by a fixed factor; a family of rates is ranked.
+  share=(1+.35*index) if shape['profile'] in ['quantile','latency'] else SAMPLE_SHARES[index]
+  # A family of quantiles is one distribution: its lines share their movement and never cross.
+  if label=='quantile':item={'profile':'quantile','q':min(.999,float(value)),'spread':.55,'scenario':scope,'group':scope+'/'+key.rsplit('-t',1)[0]};share=1
+  failing=label=='status' and value=='failure' or label=='status_code' and value in ['404','500'] or label=='state' and value!='normal'
+  if failing:item={'profile':'errors','amount':.6,'scenario':scope+'/'+value};share=[.03,.012,.02][index%3]
+  series.append({'name':(static+' '+value).strip(),'labels':{label:value},'base':base*share,'shape':item})
+ return series
+
 def record_fixture(key, data): return {'id':key,'metric':'paprika_example_'+key.replace('-','_'),'records':data}
 def make_entry(source,project='shorted',suffix=''):
  id=source.get('id',source.get('proposedExampleId'))+suffix
@@ -102,6 +184,7 @@ def add(e,key,title,kind='metrics',visual='timeseries',unit='',fixture=None,live
     item=copy.deepcopy(series);item['labels'].update(dict(zip([p['name'] for p in sampleparams],combo)))
     item['name']=series['name']+' · '+' / '.join(combo)
     if item['base'] is not None: item['base']*=1+n*.12
+    if 'shape' in item:item['shape']={**item['shape'],**{field:item['shape'][field]+'/'+'/'.join(combo) for field in ['scenario','group'] if field in item['shape']}}
     fixture['series'].append(item)
  FIXTURES.append(fixture)
  if kind=='records':
@@ -239,7 +322,7 @@ for src in SHORT['examples'][:7]:
    config={} if visual in ['threshold-gauge','pie'] else None
    base=0 if any(t in title.lower() for t in ['corrupt','failed','error','blocked']) else 95 if 'ratio' in title.lower() else 25+ordinal*3+ti
    if unit=='ratio':base=.02 if 'error' in title.lower() else .95
-   fixture=metric_fixture(key,title,base,variation=0 if typ=='stat' else max(abs(base)*.12,.01))
+   fixture={'id':key,'metric':'x','series':sample_series(e['id'],key,title,typ,unit,expression,legend,base,[v['name'] for v in vars],bool(thresholds))}
    params=[];live=expression;provider=None;notes=[];live_description=None
    if expression:
     used=[v for v in vars if re.search(r'\$(?:\{)?'+re.escape(v['name'])+r'\b',expression)]
@@ -461,18 +544,18 @@ for namespace,deployment,cpu_request,cpu_use,cpu_limit,memory_request,memory_use
 K8S_RUNNING=[pod for pod in K8S_PODS if pod['node']]
 K8S_SIGNALS=['cpu-usage','cpu-request','cpu-limit','memory-usage','memory-request','memory-limit']
 def k8s_number(value): return round(value,4) if abs(value)<1000 else round(value)
-def k8s_series(name,labels,base,variation=0,trend=0,ripple=0): return {'name':name,'labels':labels,'base':k8s_number(base),**({'variation':k8s_number(variation)} if variation else {}),**({'trend':k8s_number(trend)} if trend else {}),**({'ripple':k8s_number(ripple)} if ripple else {})}
+def k8s_series(name,labels,base,variation=0,trend=0,ripple=0,shape=None): return {'name':name,'labels':labels,'base':k8s_number(base),**({'variation':k8s_number(variation)} if variation else {}),**({'trend':k8s_number(trend)} if trend else {}),**({'ripple':k8s_number(ripple)} if ripple else {}),**({'shape':shape} if shape and base else {})}
 def k8s_fixture(key,series):
  metric='paprika_example_kubernetes_'+key
  FIXTURES.append({'id':'paprika-kubernetes-explorer-'+key.replace('_','-'),'metric':metric,'series':series});return metric
 def k8s_total(pods,signal): return sum(pod[signal] for pod in pods)
 def k8s_pod_labels(pod): return {'namespace':pod['namespace'],'deployment':pod['deployment'],'pod':pod['pod'],**({'node':pod['node']} if pod['node'] else {})}
-# Usage moves over the range; requests and limits are settings, so they stay flat.
+# Usage moves over the range; requests and limits are settings, so they stay flat. CPU follows the working day and
+# memory climbs and falls back; neither passes the limit of its pods.
 def k8s_resources(name,labels,pods,signals=K8S_SIGNALS):
- return [k8s_series(name,{**labels,'signal':signal},k8s_total(pods,signal),
-  variation=k8s_total(pods,signal)*(.1 if signal=='cpu-usage' else .02 if signal=='memory-usage' else 0),
-  trend=k8s_total(pods,signal)*.03 if signal=='memory-usage' else 0,
-  ripple=k8s_total(pods,signal)*(.07 if signal=='cpu-usage' else .006 if signal=='memory-usage' else 0)) for signal in signals]
+ shapes={'cpu-usage':{'profile':'saturation','amount':.16,'incident':0,'max':k8s_number(k8s_total(pods,'cpu-limit'))},
+  'memory-usage':{'profile':'sawtooth','amount':.07,'period':4200,'max':k8s_number(k8s_total(pods,'memory-limit'))}}
+ return [k8s_series(name,{**labels,'signal':signal},k8s_total(pods,signal),shape=shapes.get(signal)) for signal in signals]
 def k8s_groups(key): return list(dict.fromkeys(tuple(pod[field] for field in key) for pod in K8S_PODS))
 def k8s_in(pods,**match): return [pod for pod in pods if all(pod[field]==value for field,value in match.items())]
 
@@ -489,7 +572,7 @@ NODE_RESOURCES=k8s_fixture('node_resources',[item for node in K8S_NODES for item
 NODE_READY=k8s_fixture('node_ready',[k8s_series(node,{'node':node},1.45 if node=='node-c' else 1,variation=(.6 if math.sin(index)>=0 else -.6) if node=='node-c' else 0) for index,node in enumerate(K8S_NODES)])
 NAMESPACE_RESOURCES=k8s_fixture('namespace_resources',[item for namespace in k8s_namespaces for item in
  k8s_resources(namespace,{'namespace':namespace},k8s_in(K8S_RUNNING,namespace=namespace),['cpu-usage','cpu-request','memory-usage','memory-request'])
- +[k8s_series(namespace,{'namespace':namespace,'signal':signal},rate*len(k8s_in(K8S_RUNNING,namespace=namespace)),variation=rate*.6,ripple=rate*.5) for signal,rate in [('network-rx',184000),('network-tx',96000)]]])
+ +[k8s_series(namespace,{'namespace':namespace,'signal':signal},rate*len(k8s_in(K8S_RUNNING,namespace=namespace)),shape={'profile':'traffic','amount':.3,'incident':0}) for signal,rate in [('network-rx',184000),('network-tx',96000)]]])
 NAMESPACE_SUMMARY=k8s_fixture('namespace_summary',[item for namespace in k8s_namespaces for item in [
  k8s_series('Pods running',{'namespace':namespace,'stat':'pods-running'},len(k8s_in(K8S_RUNNING,namespace=namespace))),
  k8s_series('Deployments below desired',{'namespace':namespace,'stat':'deployments-short'},len({pod['deployment'] for pod in k8s_in(K8S_PODS,namespace=namespace) if not pod['node']}))]])
@@ -507,7 +590,7 @@ PLACEMENT=k8s_fixture('placement',placement)
 # 3,000 CFS periods is five minutes of 100 ms periods.
 THROTTLE=k8s_fixture('cpu_throttling',[item for pod in K8S_RUNNING for item in [
  k8s_series(pod['pod'],{**k8s_pod_labels(pod),'signal':'periods'},3000),
- k8s_series(pod['pod'],{**k8s_pod_labels(pod),'signal':'throttled'},3000*K8S_THROTTLED.get(pod['deployment'],.004),variation=3000*K8S_THROTTLED.get(pod['deployment'],.004)*.25,ripple=3000*K8S_THROTTLED.get(pod['deployment'],.004)*.2)]])
+ k8s_series(pod['pod'],{**k8s_pod_labels(pod),'signal':'throttled'},3000*K8S_THROTTLED.get(pod['deployment'],.004),shape={'profile':'saturation','amount':.3,'incident':0,'max':3000})]])
 # Readiness: 1 ready, 0 not ready. A pod waiting for a node is never ready. The pod with 14 restarts is not ready for
 # part of the range; the sign of its swing keeps its latest sample ready, as the deployment's availability says.
 def k8s_swing(index,amplitude): return amplitude if math.sin(index)>=0 else -amplitude
@@ -515,7 +598,7 @@ POD_READY=k8s_fixture('pod_ready',[k8s_series(pod['pod'],k8s_pod_labels(pod),0 i
 POD_RESTARTS=k8s_fixture('pod_restarts',[k8s_series(pod['pod'],k8s_pod_labels(pod),pod['restarts']) for pod in K8S_RUNNING])
 # The cluster table lists pods that have restarted, most restarts first.
 TOP_RESTARTS=k8s_fixture('top_pod_restarts',[k8s_series(pod['pod'],k8s_pod_labels(pod),pod['restarts']) for pod in sorted(K8S_RUNNING,key=lambda pod:-pod['restarts']) if pod['restarts']][:6])
-POD_MEMORY_SHARE=k8s_fixture('pod_memory_limit_share',[k8s_series(pod['pod'],k8s_pod_labels(pod),100*pod['memory-usage']/pod['memory-limit'],variation=2*pod['memory-usage']/pod['memory-limit'],ripple=.6*pod['memory-usage']/pod['memory-limit']) for pod in K8S_RUNNING])
+POD_MEMORY_SHARE=k8s_fixture('pod_memory_limit_share',[k8s_series(pod['pod'],k8s_pod_labels(pod),100*pod['memory-usage']/pod['memory-limit'],shape={'profile':'sawtooth','amount':.07,'period':4200,'max':100}) for pod in K8S_RUNNING])
 def k8s_replicas(namespace,deployment):
  pods=k8s_in(K8S_PODS,namespace=namespace,deployment=deployment);return len(pods),len([pod for pod in pods if pod['node']])
 AVAILABILITY=k8s_fixture('deployment_availability',[k8s_series(deployment,{'namespace':namespace,'deployment':deployment},100*k8s_replicas(namespace,deployment)[1]/k8s_replicas(namespace,deployment)[0]) for namespace,deployment in k8s_deployments])
@@ -605,8 +688,14 @@ for name,title,_,_,widgets in k8s_dashboards:
   c=coverage(e,widget['id'],widget['title'],'paprika-feature',notes=[title+': supplemental synthetic capability example, not a cloned source dashboard.']);c['sampleWidgetIds'].append(widget['id']);c['status']='unsupported-live'
 CATALOG.append(e)
 
+# The Storefront: realistic sample series, shared incidents and the chart types no source dashboard uses.
+sys.path.insert(0,str(OUT))
+import storefront
+e,storefront_fixtures=storefront.build()
+CATALOG.append(e);FIXTURES.extend(storefront_fixtures)
+
 # Strong generator invariants; runtime schemas and query execution are also covered in TypeScript tests.
-assert len(CATALOG)==17
+assert len(CATALOG)==18
 assert len({e['id'] for e in CATALOG})==len(CATALOG)
 assert len({f['metric'] for f in FIXTURES})==len(FIXTURES)
 assert sum(1 for e in CATALOG[:7] for c in e['coverage'] if c.get('language'))==96
@@ -616,9 +705,12 @@ for e in CATALOG:
   b=e[mode];widgets=[w for d in b['dashboards'] for w in d['widgets']]
   assert all(len(d['widgets'])<=48 for d in b['dashboards'])
   assert len({w['id'] for w in widgets})==len(widgets)
-  # A widget reads a saved query or carries its own; the Kubernetes explorer's are written on the widgets.
-  assert len(b.get('savedQueries',[]))==sum(1 for w in widgets if 'queryRef' in w)
+  # A widget reads a saved query or carries its own; the Kubernetes explorer's and the Storefront's are written on the
+  # widgets. Every saved query is used, by a widget or as a source of event markers.
+  used=[w['queryRef']['id'] for w in widgets if 'queryRef' in w]
+  marks={source['queryRef']['id'] for source in [d.get('annotationSource') for d in b['dashboards']]+[w.get('annotationSource') for w in widgets] if source}
+  assert len(used)==len(set(used)) and {q['id'] for q in b.get('savedQueries',[])}==set(used)|marks
   assert all(len(q['query'])<=8192 for q in b.get('savedQueries',[]))
-for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':3,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
+for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':4,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
  path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print(f'Generated {len(CATALOG)} entries, {len(FIXTURES)} fixtures and all 96 Grafana targets.')
