@@ -28,6 +28,17 @@ describe("metric distributions",()=>{
     expect(statusHistoryTicks(Date.UTC(2026,9,27),Date.UTC(2026,9,27,1),"UTC")[0].label).toBe("00:00")
   })
 
+  it("never repeats a time-axis label, whatever the range", () => {
+    const hour = 3600_000, start = Date.UTC(2026,10,30,5,17)
+    for (const hours of [1, 6, 24, 36, 48, 72, 96, 7 * 24, 30 * 24]) {
+      const labels = statusHistoryTicks(start, start + hours * hour, "UTC").map(tick => tick.label)
+      expect(new Set(labels).size, `${hours} h: ${labels.join(" | ")}`).toBe(5)
+    }
+    // A day's range used to read "Nov 30, Nov 30, Dec 1, Dec 1, Dec 1".
+    expect(statusHistoryTicks(start, start + 24 * hour, "UTC")[1].label).toMatch(/30.*11:17/)
+    expect(statusHistoryTicks(start, start + 30 * 24 * hour, "UTC")[0].label).not.toMatch(/:/)
+  })
+
   it("keeps a pinned history sample on its own row when labels repeat, and on its own timestamp when two share one", () => {
     const rows: QueryResult["series"] = [
       { name:"a", labels:{ component:"db" }, points:[{ timestamp:Date.UTC(2026,9,27,0,0), value:1 }, { timestamp:Date.UTC(2026,9,27,0,1), value:1 }] },

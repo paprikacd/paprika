@@ -33,10 +33,12 @@ const historyConfig = z.strictObject({ maxSeries: z.number().int().min(1).max(24
 export function statusHistoryTicks(start: number, end: number, timeZone = "UTC") {
   const span = end - start
   if (!(span > 0)) return []
-  const format: Intl.DateTimeFormatOptions = span >= 86400_000
+  // Five ticks over less than four days fall more than once on the same date, so a date alone would repeat.
+  const format: Intl.DateTimeFormatOptions = span >= 4 * 86400_000
     ? { timeZone, month: "short", day: "numeric" }
-    : span < 120_000 ? { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }
-      : { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+    : span >= 86400_000 ? { timeZone, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+      : span < 120_000 ? { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }
+        : { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
   const formatter = new Intl.DateTimeFormat(undefined, format)
   return Array.from({ length: 5 }, (_, index) => {
     const timestamp = start + span * index / 4
