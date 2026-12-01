@@ -64,14 +64,17 @@ reserves `source` inside a provider block.
         provider = "prom-main"
         query    = "sum(rate(http_requests_total[5m]))"
         unit     = "req/s"
+        color    = "blue"
         options  = jsonencode({ decimals = 1, showSparkline = true })
         layout   = { x = 0, y = 0, w = 6, h = 2 }
       }
     }
 
 Set either `document` or the typed form, not both. The typed form needs `dashboard_id`. Values that have no typed
-attribute (`options`, `config`, `query_ref`, `drilldowns`, `selection_bindings`, and the `extra` objects at either
-level) are JSON written with `jsonencode()`. A formatting-only change inside them plans nothing. An `extra` key that
+attribute (`annotation_source` on a widget, `options`, `config`, `query_ref`, `drilldowns`, `selection_bindings`, and
+the `extra` objects at either level) are JSON written with `jsonencode()`. The typed form writes its keys in the order
+of the published schema, then the keys of `extra` in the order written. In the typed form `document` stays null: the
+typed attributes are the configuration, and `document_json` is the one whole-document view of the saved dashboard. A formatting-only change inside them plans nothing. An `extra` key that
 a typed attribute already writes is refused at plan time.
 
 `id`, `document_json`, `etag` and `managed_at` are computed. `document_json` is the saved document in canonical

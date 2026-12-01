@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -29,7 +30,8 @@ type managedResource struct {
 }
 
 // documentFields are the attributes every managed document has. They are read and written one attribute at a time,
-// so a resource with more attributes (the typed form) keeps its own through every request.
+// so a resource with more attributes (the typed form) keeps its own through every request. In the typed form document
+// is null: the typed attributes are the configuration, and document_json is the one whole-document view.
 type documentFields struct {
 	ID           types.String
 	Document     types.String
@@ -128,6 +130,7 @@ func (r *managedResource) Configure(_ context.Context, req resource.ConfigureReq
 	r.client = c
 }
 
+// ValidateConfig checks each free-form value on its own, whatever else is unknown, and then the form as a whole.
 func (r *managedResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var doc types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("document"), &doc)...)
@@ -135,6 +138,10 @@ func (r *managedResource) ValidateConfig(ctx context.Context, req resource.Valid
 		return
 	}
 	if r.spec.typed {
+		resp.Diagnostics.Append(checkFreeFormConfig(ctx, &req.Config)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 		typed, diags := typedFormUsed(ctx, &req.Config)
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
@@ -158,8 +165,8 @@ func (r *managedResource) ValidateConfig(ctx context.Context, req resource.Valid
 	}
 }
 
-// validateTyped checks the typed form: dashboard_id is required, document is not also set, and the typed values
-// make a document (so a clash between extra and a typed attribute is refused at plan time).
+// validateTyped checks the typed form: dashboard_id is required, document is not also set, and the typed values make
+// a document. The free-form values were checked already.
 func (r *managedResource) validateTyped(ctx context.Context, src attrReader, doc types.String, resp *resource.ValidateConfigResponse) {
 	if !doc.IsNull() {
 		resp.Diagnostics.AddError("Both document and the typed form are set",
@@ -183,20 +190,28 @@ func (r *managedResource) validateTyped(ctx context.Context, src attrReader, doc
 
 // ModifyPlan compares the configured document with the saved one as JSON values. When they are equal, the plan keeps
 // the prior document text, its ETag and its managed time, so a formatting-only change plans nothing. A changed id
-// forces replacement. In the typed form the free-form values are planned first, then the document is built from them.
+// forces replacement. In the typed form the document is built from the typed values and is not planned as text.
 func (r *managedResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) { //nolint:gocritic // the framework interface fixes this signature
 	if req.Plan.Raw.IsNull() {
 		return
 	}
-	if r.spec.typed && !r.planForm(ctx, &req, resp) {
+	text, typed, ok := r.planForm(ctx, &req, resp)
+	if !ok {
 		return
 	}
 	plan, diags := readFields(ctx, &resp.Plan)
 	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() || plan.Document.IsUnknown() || plan.Document.IsNull() {
+	if resp.Diagnostics.HasError() {
 		return
 	}
-	canonical, id, err := canonicalText(plan.Document.ValueString())
+	doc := plan.Document
+	if typed {
+		doc = types.StringValue(text)
+	}
+	if doc.IsUnknown() || doc.IsNull() {
+		return
+	}
+	canonical, id, err := canonicalText(doc.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("document"), "Invalid document", err.Error())
 		return
@@ -214,14 +229,17 @@ func (r *managedResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	resp.Diagnostics.Append(writeFields(ctx, &resp.Plan, &plan)...)
 }
 
-// planForm plans the free-form attributes and, for the typed form, the document built from them. It reports false
-// when the plan must stop here: an error, or a value not known until apply.
-func (r *managedResource) planForm(ctx context.Context, req *resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) bool {
+// planForm plans the free-form attributes, and in the typed form the id and a null document. It returns the typed
+// document text when every value is known, and ok false when the plan must stop here.
+func (r *managedResource) planForm(ctx context.Context, req *resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) (text string, typed, ok bool) {
+	if !r.spec.typed {
+		return "", false, true
+	}
 	// The configuration decides the form: a computed attribute with a null configured value is unknown in the plan.
 	typed, diags := typedFormUsed(ctx, &req.Config)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
-		return false
+		return "", false, false
 	}
 	// Every form plans its free-form attributes, so an unset one plans null and never stays unknown.
 	var prior attrReader
@@ -230,18 +248,45 @@ func (r *managedResource) planForm(ctx context.Context, req *resource.ModifyPlan
 	}
 	resp.Diagnostics.Append(planTypedFields(ctx, &req.Config, prior, &resp.Plan)...)
 	if resp.Diagnostics.HasError() || !typed {
-		return !resp.Diagnostics.HasError()
+		return "", false, !resp.Diagnostics.HasError()
+	}
+	resp.Diagnostics.Append(planTypedID(ctx, req, resp)...)
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("document"), types.StringNull())...)
+	if resp.Diagnostics.HasError() {
+		return "", true, false
 	}
 	text, err := buildTypedDocument(ctx, &resp.Plan)
 	if errors.Is(err, errUnknownValue) {
-		return false
+		return "", true, false
 	}
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid typed form", err.Error())
-		return false
+		return "", true, false
 	}
-	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("document"), types.StringValue(text))...)
-	return !resp.Diagnostics.HasError()
+	return text, true, true
+}
+
+// planTypedID plans id as dashboard_id as soon as dashboard_id is known, even when the rest of the document waits for
+// apply. A change of that id replaces the dashboard.
+func planTypedID(ctx context.Context, req *resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var dashboardID types.String
+	diags.Append(req.Config.GetAttribute(ctx, path.Root("dashboard_id"), &dashboardID)...)
+	if diags.HasError() || dashboardID.IsNull() || dashboardID.IsUnknown() {
+		return diags
+	}
+	if !req.State.Raw.IsNull() {
+		var stateID types.String
+		diags.Append(req.State.GetAttribute(ctx, path.Root("id"), &stateID)...)
+		if diags.HasError() {
+			return diags
+		}
+		if !stateID.IsNull() && stateID.ValueString() != dashboardID.ValueString() {
+			resp.RequiresReplace = append(resp.RequiresReplace, path.Root("id"))
+		}
+	}
+	diags.Append(resp.Plan.SetAttribute(ctx, path.Root("id"), dashboardID)...)
+	return diags
 }
 
 // planAgainstState applies the rules that compare a plan with the prior state.
@@ -256,13 +301,34 @@ func planAgainstState(plan, state *documentFields, id, canonical string, resp *r
 	}
 }
 
-// sameAsSaved says whether the prior state holds the canonical document, with the text it was configured from.
+// sameAsSaved says whether the prior state holds the canonical document.
 func sameAsSaved(state *documentFields, canonical string) bool {
-	return !state.DocumentJSON.IsNull() && state.DocumentJSON.ValueString() == canonical && !state.Document.IsNull()
+	return !state.DocumentJSON.IsNull() && state.DocumentJSON.ValueString() == canonical
 }
 
 func (r *managedResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// requestBody is the JSON a write sends and the id it is written under: the typed values in the typed form, else the
+// document text.
+func (r *managedResource) requestBody(ctx context.Context, src attrReader, f *documentFields) (body []byte, id string, err error) {
+	text := f.Document.ValueString()
+	if !r.spec.typed {
+		return documentBody(f.Document)
+	}
+	typed, diags := typedFormUsed(ctx, src)
+	if diags.HasError() {
+		return nil, "", fmt.Errorf("read the configuration: %s", diags[0].Detail())
+	}
+	if typed {
+		built, err := buildTypedDocument(ctx, src)
+		if err != nil {
+			return nil, "", err
+		}
+		text = built
+	}
+	return documentBody(types.StringValue(text))
 }
 
 func (r *managedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) { //nolint:gocritic // the framework interface fixes this signature
@@ -271,9 +337,9 @@ func (r *managedResource) Create(ctx context.Context, req resource.CreateRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body, id, err := documentBody(plan.Document)
+	body, id, err := r.requestBody(ctx, &req.Plan, &plan)
 	if err != nil {
-		resp.Diagnostics.AddAttributeError(path.Root("document"), "Invalid document", err.Error())
+		resp.Diagnostics.AddError("Invalid document", err.Error())
 		return
 	}
 	adopt := plan.Adopt.ValueBool()
@@ -337,39 +403,57 @@ func (r *managedResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 	resp.State.Raw = req.State.Raw.Copy()
+	previous := state.DocumentJSON
 	refreshFromServer(&state, out, canonical)
-	if !savedTextMatches(state.Document, string(canonical)) {
-		// A document changed outside Terraform, or imported: the configuration takes the saved text, so the next
-		// plan shows the difference. A resource in the typed form also takes the typed values the server holds.
-		if !r.takeSavedDocument(ctx, &req, &state, resp, out) {
-			return
-		}
+	r.readFromServer(ctx, &req.State, &resp.State, &state, previous, out, canonical, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 	resp.Diagnostics.Append(writeFields(ctx, &resp.State, &state)...)
 }
 
-// takeSavedDocument sets the state's document text from the server and, in the typed form, the typed values. It
-// reports false after writing an error.
-func (r *managedResource) takeSavedDocument(ctx context.Context, req *resource.ReadRequest, state *documentFields, resp *resource.ReadResponse, out *apiResponse) bool {
-	text, err := indentedDocument(out.body)
+// readFromServer updates the state from the server's document. A changed dashboard in the typed form takes the typed
+// values the server holds; otherwise the document text is taken, when it no longer holds the saved document.
+func (r *managedResource) readFromServer(ctx context.Context, prior attrReader, next attrWriter, state *documentFields, previous types.String, out *apiResponse, canonical []byte, diags *diag.Diagnostics) {
+	typed, typedDiags := r.isTyped(ctx, prior)
+	diags.Append(typedDiags...)
+	if diags.HasError() {
+		return
+	}
+	if !typed {
+		if err := takeSavedText(state, out.body, canonical); err != nil {
+			diags.AddError("Read failed", err.Error())
+		}
+		return
+	}
+	// The document stays null in this form; the typed values are the configuration.
+	if previous.IsNull() || previous.ValueString() != string(canonical) {
+		if err := setTypedFromDocument(ctx, next, out.body); err != nil {
+			diags.AddError("Read failed", err.Error())
+		}
+	}
+}
+
+// isTyped says whether this resource is the typed form in the given state.
+func (r *managedResource) isTyped(ctx context.Context, src attrReader) (bool, diag.Diagnostics) {
+	if !r.spec.typed {
+		return false, nil
+	}
+	return typedFormUsed(ctx, src)
+}
+
+// takeSavedText sets the document text from the server when the configured text no longer holds the saved document.
+// A document changed outside Terraform, or imported, is taken as the saved text, so the next plan shows the difference.
+func takeSavedText(state *documentFields, body, canonical []byte) error {
+	if savedTextMatches(state.Document, string(canonical)) {
+		return nil
+	}
+	text, err := indentedDocument(body)
 	if err != nil {
-		resp.Diagnostics.AddError("Read failed", err.Error())
-		return false
+		return err
 	}
 	state.Document = types.StringValue(text)
-	if !r.spec.typed {
-		return true
-	}
-	typed, diags := typedFormUsed(ctx, &req.State)
-	resp.Diagnostics.Append(diags...)
-	if !typed {
-		return !resp.Diagnostics.HasError()
-	}
-	if err := setTypedFromDocument(ctx, &resp.State, out.body); err != nil {
-		resp.Diagnostics.AddError("Read failed", err.Error())
-		return false
-	}
-	return true
+	return nil
 }
 
 // refreshFromServer copies what the server holds into the state.
@@ -397,9 +481,9 @@ func (r *managedResource) Update(ctx context.Context, req resource.UpdateRequest
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body, id, err := documentBody(plan.Document)
+	body, id, err := r.requestBody(ctx, &req.Plan, &plan)
 	if err != nil {
-		resp.Diagnostics.AddAttributeError(path.Root("document"), "Invalid document", err.Error())
+		resp.Diagnostics.AddError("Invalid document", err.Error())
 		return
 	}
 	out, err := r.client.put(ctx, r.spec.collection, id, body, writeOptions{ifMatch: state.ETag.ValueString(), adopt: plan.Adopt.ValueBool()})
@@ -457,7 +541,7 @@ func (r *managedResource) refusal(out *apiResponse, id, action string) error {
 	case out.status >= 200 && out.status < 300:
 		return nil
 	case out.status == 409:
-		return errors.New(serverError(out))
+		return errors.New(withAdoptHint(serverError(out)))
 	case out.status == 412 && action == "create":
 		return fmt.Errorf("%s %q already exists: set adopt = true to take it over, or import it with terraform import", r.spec.label, id)
 	case out.status == 412:
@@ -465,6 +549,15 @@ func (r *managedResource) refusal(out *apiResponse, id, action string) error {
 	default:
 		return fmt.Errorf("%s %q: %s", r.spec.label, id, serverError(out))
 	}
+}
+
+// withAdoptHint adds a second sentence to a refusal that ends by asking for adopt, so the way out is named on the
+// resource that was refused.
+func withAdoptHint(message string) string {
+	if strings.HasSuffix(message, "adopt it to take it over") {
+		return message + ". Set adopt = true on this resource to take it over."
+	}
+	return message
 }
 
 // applyWrite sets the computed attributes from the server's answer to a write.

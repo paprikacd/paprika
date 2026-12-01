@@ -8,8 +8,10 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 const typedAddress = "paprika_insights_dashboard.checkout"
@@ -152,7 +154,7 @@ func TestTypedInvalidJSONIsRefusedAtPlan(t *testing.T) {
 		ProtoV6ProviderFactories: testProviderFactories,
 		Steps: []resource.TestStep{{
 			Config:      typedConfig(srv.URL(), bad),
-			ExpectError: regexp.MustCompile(`widget "requests": options: options is not valid JSON`),
+			ExpectError: regexp.MustCompile(`widget "requests": options is not valid JSON`),
 		}},
 	})
 }
@@ -314,6 +316,96 @@ resource "paprika_insights_dashboard" "checkout" {
 			Check: func(*terraform.State) error {
 				return storedMatches(srv, want)
 			},
+		}},
+	})
+}
+
+// TestTypedExtraClashIsCaughtWhileAnotherValueIsUnknown: the clash is refused at plan time even when another value of
+// the resource, here the title, is not known until apply.
+func TestTypedExtraClashIsCaughtWhileAnotherValueIsUnknown(t *testing.T) {
+	requireAcceptance(t)
+	srv := newFakeServer(t)
+	config := typedConfig(srv.URL(), `
+resource "terraform_data" "source" {
+  input = "Checkout health"
+}
+
+resource "paprika_insights_dashboard" "checkout" {
+  dashboard_id = "checkout-health"
+  title        = terraform_data.source.output
+
+  widget {
+    id       = "requests"
+    type     = "stat"
+    provider = "prom-main"
+    query    = "sum(rate(http_requests_total[5m]))"
+    layout   = { x = 0, y = 0, w = 6, h = 2 }
+    extra    = jsonencode({ description = "x" })
+  }
+}
+`)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testProviderFactories,
+		Steps: []resource.TestStep{{
+			Config:      config,
+			ExpectError: regexp.MustCompile(`sets "description"`),
+		}},
+	})
+}
+
+// TestTypedIDIsPlannedWhileTheRestIsUnknown: id is planned as dashboard_id even when the title waits for apply.
+func TestTypedIDIsPlannedWhileTheRestIsUnknown(t *testing.T) {
+	requireAcceptance(t)
+	srv := newFakeServer(t)
+	config := typedConfig(srv.URL(), `
+resource "terraform_data" "source" {
+  input = "Checkout health"
+}
+
+resource "paprika_insights_dashboard" "checkout" {
+  dashboard_id = "checkout-health"
+  title        = terraform_data.source.output
+}
+`)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: config,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectKnownValue(typedAddress, tfjsonpath.New("id"), knownvalue.StringExact("checkout-health")),
+				},
+			},
+		}},
+	})
+}
+
+// TestTypedFormKeepsDocumentNull: the typed form writes no document attribute; document_json is the whole view.
+func TestTypedFormKeepsDocumentNull(t *testing.T) {
+	requireAcceptance(t)
+	srv := newFakeServer(t)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: typedConfig(srv.URL(), typedExample),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckNoResourceAttr(typedAddress, "document"),
+				resource.TestCheckResourceAttrSet(typedAddress, "document_json"),
+			),
+		}},
+	})
+}
+
+// TestDashboardRefusalSuggestsAdopt: a refusal that asks for adopt also says how to adopt on this resource.
+func TestDashboardRefusalSuggestsAdopt(t *testing.T) {
+	requireAcceptance(t)
+	srv := newFakeServer(t)
+	srv.setDocument(dashboardKind, "checkout-health", checkoutJSON)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testProviderFactories,
+		Steps: []resource.TestStep{{
+			Config:      dashboardConfig(srv.URL(), ownSource, checkoutRenamed, false),
+			ExpectError: regexp.MustCompile(`Set adopt`),
 		}},
 	})
 }

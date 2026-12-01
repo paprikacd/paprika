@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -33,6 +32,20 @@ const (
 	layoutAttr     = "layout"
 )
 
+// documentTopKeys and documentWidgetKeys are the order in which the saved document writes its keys, as the published
+// schema lists them. The typed form writes its keys in this order, then the keys of extra in the order written. A
+// test reads the schema and fails when a key of it is missing here, or when a key here is not in the schema.
+var (
+	documentTopKeys = []string{
+		"schemaVersion", "id", "title", "description", "folder", "customTimeRange", "timeZone", "covers",
+		"annotationSource", "variables", "timeRange", "refreshInterval", "widgets",
+	}
+	documentWidgetKeys = []string{
+		"id", "title", "type", "providerId", "query", "unit", "queryRef", "annotationSource", "description", "color",
+		"options", "pluginId", "dataKind", "config", "drilldowns", "selectionBindings", "layout",
+	}
+)
+
 var (
 	topStringAttrs = map[string]string{
 		"dashboard_id": "id",
@@ -57,11 +70,13 @@ var (
 		"query":       "query",
 		"unit":        "unit",
 		"description": "description",
+		"color":       "color",
 		"plugin_id":   "pluginId",
 		"data_kind":   "dataKind",
 	}
 	widgetJSONAttrs = map[string]string{
 		"query_ref":          "queryRef",
+		"annotation_source":  "annotationSource",
 		"options":            "options",
 		"config":             "config",
 		"drilldowns":         "drilldowns",
@@ -69,29 +84,6 @@ var (
 	}
 	layoutNames = []string{"x", "y", "w", "h"}
 )
-
-// topTypedKeys are the document keys the top-level attributes write. An extra key with one of these names is refused,
-// so no key is written twice.
-func topTypedKeys() map[string]bool {
-	keys := map[string]bool{schemaVersion: true, widgetsKey: true}
-	for _, m := range []map[string]string{topStringAttrs, topIntAttrs, topJSONAttrs} {
-		for _, k := range m {
-			keys[k] = true
-		}
-	}
-	return keys
-}
-
-// widgetTypedKeys are the keys a widget's attributes write.
-func widgetTypedKeys() map[string]bool {
-	keys := map[string]bool{layoutAttr: true}
-	for _, m := range []map[string]string{widgetStringAttrs, widgetJSONAttrs} {
-		for _, k := range m {
-			keys[k] = true
-		}
-	}
-	return keys
-}
 
 var (
 	layoutAttrTypes = map[string]attr.Type{
@@ -125,7 +117,7 @@ func typedSchemaAttributes() map[string]schema.Attribute {
 		"variables":         jsonAttribute("The dashboard variables, a JSON value written with jsonencode()."),
 		"annotation_source": jsonAttribute("The annotation source, a JSON value written with jsonencode()."),
 		"covers":            jsonAttribute("The covers, a JSON value written with jsonencode()."),
-		extraAttribute:      jsonAttribute("A JSON object merged into the document last, written with jsonencode(). A key a typed attribute writes is refused."),
+		extraAttribute:      jsonAttribute("A JSON object merged into the document last, written with jsonencode(). A key the typed form writes is refused."),
 	}
 }
 
@@ -136,14 +128,46 @@ func jsonAttribute(description string) schema.StringAttribute {
 	return schema.StringAttribute{Optional: true, Computed: true, CustomType: JSONType{}, Description: description}
 }
 
+// typedSchemaBlocks are the widget blocks, in order.
+func typedSchemaBlocks() map[string]schema.Block {
+	attrs := map[string]schema.Attribute{
+		layoutAttr: schema.SingleNestedAttribute{
+			Optional:    true,
+			Description: "The grid position: x, y, w and h as whole numbers.",
+			Attributes: map[string]schema.Attribute{
+				"x": schema.Int64Attribute{Required: true},
+				"y": schema.Int64Attribute{Required: true},
+				"w": schema.Int64Attribute{Required: true},
+				"h": schema.Int64Attribute{Required: true},
+			},
+		},
+		extraAttribute: jsonAttribute("A JSON object merged into the widget last, written with jsonencode(). A key the widget writes is refused."),
+	}
+	descriptions := map[string]string{
+		"id": "The widget's id.", "title": "The widget's title.", "type": "The widget type, such as stat or timeseries.",
+		"provider": "The provider id the query runs against (providerId).", "query": "The query text.",
+		"unit": "The unit shown with the value.", "description": "The widget's description.",
+		"color": "The widget's colour.", "plugin_id": "The plugin id for a plugin widget.", "data_kind": "The data kind (dataKind).",
+	}
+	for name := range widgetStringAttrs {
+		attrs[name] = schema.StringAttribute{Optional: true, Description: descriptions[name]}
+	}
+	for name := range widgetJSONAttrs {
+		attrs[name] = jsonAttribute("A JSON value written with jsonencode(), passed through as written.")
+	}
+	return map[string]schema.Block{
+		widgetBlock: schema.ListNestedBlock{NestedObject: schema.NestedBlockObject{Attributes: attrs}},
+	}
+}
+
 // reconcileJSON is the planned value of a free-form attribute. An unset value plans null. A value equal to the prior
 // one plans the prior text, so formatting never plans a change. Otherwise the configured text is planned.
 func reconcileJSON(ctx context.Context, cfg, prior JSONValue) JSONValue {
-	if cfg.IsUnknown() || cfg.IsNull() {
-		if cfg.IsNull() {
-			return NewJSONNull()
-		}
+	if cfg.IsUnknown() {
 		return cfg
+	}
+	if cfg.IsNull() {
+		return NewJSONNull()
 	}
 	if prior.IsNull() || prior.IsUnknown() {
 		return cfg
@@ -166,8 +190,7 @@ func planTypedFields(ctx context.Context, config, prior attrReader, plan attrWri
 		diags.Append(prior.GetAttribute(ctx, path.Root(name), &v)...)
 		return v
 	}
-	names := append([]string{extraAttribute}, topJSONNames()...)
-	for _, name := range names {
+	for _, name := range append([]string{extraAttribute}, topJSONNames()...) {
 		var cfg JSONValue
 		diags.Append(config.GetAttribute(ctx, path.Root(name), &cfg)...)
 		diags.Append(plan.SetAttribute(ctx, path.Root(name), reconcileJSON(ctx, cfg, priorJSON(name)))...)
@@ -243,36 +266,13 @@ func jsonOf(v attr.Value) JSONValue {
 	return NewJSONNull()
 }
 
-// typedSchemaBlocks are the widget blocks, in order.
-func typedSchemaBlocks() map[string]schema.Block {
-	attrs := map[string]schema.Attribute{
-		layoutAttr: schema.SingleNestedAttribute{
-			Optional:    true,
-			Description: "The grid position: x, y, w and h as whole numbers.",
-			Attributes: map[string]schema.Attribute{
-				"x": schema.Int64Attribute{Required: true},
-				"y": schema.Int64Attribute{Required: true},
-				"w": schema.Int64Attribute{Required: true},
-				"h": schema.Int64Attribute{Required: true},
-			},
-		},
-		extraAttribute: jsonAttribute("A JSON object merged into the widget last, written with jsonencode(). A key a widget attribute writes is refused."),
+// topJSONNames lists the top-level free-form attributes, other than extra.
+func topJSONNames() []string {
+	names := make([]string, 0, len(topJSONAttrs))
+	for name := range topJSONAttrs {
+		names = append(names, name)
 	}
-	descriptions := map[string]string{
-		"id": "The widget's id.", "title": "The widget's title.", "type": "The widget type, such as stat or timeseries.",
-		"provider": "The provider id the query runs against (providerId).", "query": "The query text.",
-		"unit": "The unit shown with the value.", "description": "The widget's description.",
-		"plugin_id": "The plugin id for a plugin widget.", "data_kind": "The data kind (dataKind).",
-	}
-	for name := range widgetStringAttrs {
-		attrs[name] = schema.StringAttribute{Optional: true, Description: descriptions[name]}
-	}
-	for name := range widgetJSONAttrs {
-		attrs[name] = jsonAttribute("A JSON value written with jsonencode(), passed through as written.")
-	}
-	return map[string]schema.Block{
-		widgetBlock: schema.ListNestedBlock{NestedObject: schema.NestedBlockObject{Attributes: attrs}},
-	}
+	return names
 }
 
 // typedFormUsed says whether a configuration, plan or state uses the typed form: any typed attribute, extra, or a
@@ -317,19 +317,123 @@ func typedValuesSet(ctx context.Context, src attrReader) (bool, diag.Diagnostics
 	return false, diags
 }
 
-// topJSONNames lists the top-level free-form attributes, other than extra.
-func topJSONNames() []string {
-	names := make([]string, 0, len(topJSONAttrs))
-	for name := range topJSONAttrs {
-		names = append(names, name)
+// keySet returns the keys of a table as a set.
+func keySet(keys []string) map[string]bool {
+	set := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		set[k] = true
 	}
-	return names
+	return set
 }
 
-// buildTypedDocument writes the typed values as a document. schemaVersion comes first, the rest in sorted key order.
+// members collects the keys of one JSON object. The keys of the table are written in the table's order, then the keys
+// of extra in the order they were written.
+type members struct {
+	values     map[string]any
+	extraOrder []string
+}
+
+func newMembers() *members {
+	return &members{values: map[string]any{}}
+}
+
+// jsonMember is one member of a JSON object, with its value's text kept as written.
+type jsonMember struct {
+	key   string
+	value json.RawMessage
+}
+
+// jsonMembers reads a JSON object's members in the order written. A repeated key is an error.
+func jsonMembers(raw json.RawMessage) ([]jsonMember, error) {
+	if !isObject(raw) {
+		return nil, errors.New("must be a JSON object")
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if _, err := dec.Token(); err != nil {
+		return nil, fmt.Errorf("read the object: %w", err)
+	}
+	var out []jsonMember
+	seen := map[string]bool{}
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, fmt.Errorf("read a key: %w", err)
+		}
+		key, ok := tok.(string)
+		if !ok {
+			return nil, errors.New("a key must be a string")
+		}
+		if seen[key] {
+			return nil, fmt.Errorf("the key %q is repeated", key)
+		}
+		seen[key] = true
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, fmt.Errorf("read the value of %q: %w", key, err)
+		}
+		out = append(out, jsonMember{key: key, value: value})
+	}
+	return out, nil
+}
+
+// merge adds the members of an extra object. A key the table covers is refused, whatever its value.
+func (m *members) merge(extra []jsonMember, table []string, where string) error {
+	covered := keySet(table)
+	for _, e := range extra {
+		if covered[e.key] {
+			return fmt.Errorf("extra sets %q, which %s already writes", e.key, where)
+		}
+		m.values[e.key] = e.value
+		m.extraOrder = append(m.extraOrder, e.key)
+	}
+	return nil
+}
+
+// encode writes the object: the keys of table that are set, in table order, then the extra keys in the order written.
+func (m *members) encode(table []string) (json.RawMessage, error) {
+	var buf bytes.Buffer
+	buf.WriteByte('{')
+	first := true
+	write := func(key string) error {
+		value, ok := m.values[key]
+		if !ok {
+			return nil
+		}
+		name, err := json.Marshal(key)
+		if err != nil {
+			return fmt.Errorf("encode key %q: %w", key, err)
+		}
+		v, err := json.Marshal(value)
+		if err != nil {
+			return fmt.Errorf("encode %q: %w", key, err)
+		}
+		if !first {
+			buf.WriteByte(',')
+		}
+		first = false
+		buf.Write(name)
+		buf.WriteByte(':')
+		buf.Write(v)
+		return nil
+	}
+	for _, key := range table {
+		if err := write(key); err != nil {
+			return nil, err
+		}
+	}
+	for _, key := range m.extraOrder {
+		if err := write(key); err != nil {
+			return nil, err
+		}
+	}
+	buf.WriteByte('}')
+	return json.RawMessage(buf.Bytes()), nil
+}
+
+// buildTypedDocument writes the typed values as a document, in the order of the published schema.
 func buildTypedDocument(ctx context.Context, src attrReader) (string, error) {
-	top := map[string]any{}
-	if err := buildTopScalars(ctx, src, top); err != nil {
+	top := newMembers()
+	if err := buildTopScalars(ctx, src, top.values); err != nil {
 		return "", err
 	}
 	for name, key := range topJSONAttrs {
@@ -338,18 +442,23 @@ func buildTypedDocument(ctx context.Context, src attrReader) (string, error) {
 			return "", err
 		}
 		if present {
-			top[key] = raw
+			top.values[key] = raw
 		}
 	}
 	widgets, err := buildWidgets(ctx, src)
 	if err != nil {
 		return "", err
 	}
-	top[widgetsKey] = widgets
-	if err := mergeTopExtra(ctx, src, top); err != nil {
+	top.values[widgetsKey] = widgets
+	top.values[schemaVersion] = json.RawMessage("1")
+	if mergeErr := mergeTopExtra(ctx, src, top); mergeErr != nil {
+		return "", mergeErr
+	}
+	doc, err := top.encode(documentTopKeys)
+	if err != nil {
 		return "", err
 	}
-	return encodeDocument(top)
+	return string(doc), nil
 }
 
 // buildTopScalars writes the set string and whole-number attributes into the top-level document.
@@ -378,17 +487,17 @@ func buildTopScalars(ctx context.Context, src attrReader, top map[string]any) er
 	return nil
 }
 
-// mergeTopExtra merges the extra object of the top level into the document, refusing a key a typed attribute writes.
-func mergeTopExtra(ctx context.Context, src attrReader, top map[string]any) error {
+// mergeTopExtra merges the extra object of the top level into the document, refusing a key the typed form writes.
+func mergeTopExtra(ctx context.Context, src attrReader, top *members) error {
 	raw, present, err := readJSON(ctx, src, extraAttribute)
 	if err != nil || !present {
 		return err
 	}
-	object, err := jsonObject(raw)
+	extra, err := jsonMembers(raw)
 	if err != nil {
 		return fmt.Errorf("%s: %w", extraAttribute, err)
 	}
-	return mergeExtra(top, object, topTypedKeys(), "a typed attribute")
+	return top.merge(extra, documentTopKeys, "a typed attribute")
 }
 
 // readString reads a string attribute, refusing an unknown value.
@@ -427,57 +536,8 @@ func jsonText(v JSONValue, name string) (raw json.RawMessage, present bool, err 
 	return json.RawMessage(trimmed), true, nil
 }
 
-// jsonObject reads a JSON value that must be an object, keeping each member's text.
-func jsonObject(raw json.RawMessage) (map[string]json.RawMessage, error) {
-	if !isObject(raw) {
-		return nil, errors.New("must be a JSON object")
-	}
-	var object map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &object); err != nil {
-		return nil, fmt.Errorf("read the object: %w", err)
-	}
-	return object, nil
-}
-
-// encodeDocument writes the top-level object with schemaVersion first and the other keys in sorted order.
-func encodeDocument(top map[string]any) (string, error) {
-	keys := make([]string, 0, len(top))
-	for k := range top {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	var buf bytes.Buffer
-	buf.WriteString(`{"` + schemaVersion + `":1`)
-	for _, k := range keys {
-		name, err := json.Marshal(k)
-		if err != nil {
-			return "", fmt.Errorf("encode key %q: %w", k, err)
-		}
-		value, err := json.Marshal(top[k])
-		if err != nil {
-			return "", fmt.Errorf("encode %q: %w", k, err)
-		}
-		buf.WriteByte(',')
-		buf.Write(name)
-		buf.WriteByte(':')
-		buf.Write(value)
-	}
-	buf.WriteByte('}')
-	return buf.String(), nil
-}
-
-// mergeExtra copies the members of an extra object into the document. A key a typed attribute writes is refused.
-func mergeExtra(into map[string]any, extra map[string]json.RawMessage, typed map[string]bool, where string) error {
-	for k, v := range extra {
-		if typed[k] {
-			return fmt.Errorf("extra sets %q, which %s already writes", k, where)
-		}
-		into[k] = v
-	}
-	return nil
-}
-
-func buildWidgets(ctx context.Context, src attrReader) ([]any, error) {
+// buildWidgets writes each widget block, in order.
+func buildWidgets(ctx context.Context, src attrReader) ([]json.RawMessage, error) {
 	var list types.List
 	if err := getAttr(ctx, src, widgetBlock, &list); err != nil {
 		return nil, err
@@ -485,7 +545,7 @@ func buildWidgets(ctx context.Context, src attrReader) ([]any, error) {
 	if list.IsUnknown() {
 		return nil, errUnknownValue
 	}
-	out := []any{}
+	out := []json.RawMessage{}
 	if list.IsNull() {
 		return out, nil
 	}
@@ -506,26 +566,72 @@ func buildWidgets(ctx context.Context, src attrReader) ([]any, error) {
 	return out, nil
 }
 
-// widgetToJSON writes one widget block. Errors name the widget by its id.
-func widgetToJSON(attrs map[string]attr.Value) (map[string]any, error) {
-	id := ""
-	if s, ok := attrs["id"].(basetypes.StringValue); ok && !s.IsNull() && !s.IsUnknown() {
-		id = s.ValueString()
+// widgetLabel names a widget in an error message, by its id when it is known.
+func widgetLabel(id string) string {
+	if id == "" {
+		return ""
 	}
-	widget := map[string]any{}
-	if err := widgetScalars(attrs, widget); err != nil {
-		return nil, fmt.Errorf("widget %q: %w", id, err)
-	}
-	if err := widgetFreeForm(attrs, widget); err != nil {
-		return nil, fmt.Errorf("widget %q: %w", id, err)
-	}
-	if err := widgetExtra(attrs, widget); err != nil {
-		return nil, fmt.Errorf("widget %q: %w", id, err)
-	}
-	return widget, nil
+	return fmt.Sprintf("widget %q: ", id)
 }
 
-// widgetScalars writes the set string attributes and the layout of one widget.
+// widgetID returns the id of a widget block, or empty when it is null or unknown.
+func widgetID(attrs map[string]attr.Value) string {
+	if s, ok := attrs["id"].(basetypes.StringValue); ok && !s.IsNull() && !s.IsUnknown() {
+		return s.ValueString()
+	}
+	return ""
+}
+
+// widgetToJSON writes one widget block in the order of the published schema.
+func widgetToJSON(attrs map[string]attr.Value) (json.RawMessage, error) {
+	id := widgetID(attrs)
+	w := newMembers()
+	if err := widgetScalars(attrs, w.values); err != nil {
+		return nil, fmt.Errorf("%s%w", widgetLabel(id), err)
+	}
+	for name, key := range widgetJSONAttrs {
+		v, ok := attrs[name].(JSONValue)
+		if !ok {
+			continue
+		}
+		raw, present, err := jsonText(v, name)
+		if err != nil {
+			return nil, fmt.Errorf("%s%w", widgetLabel(id), err)
+		}
+		if present {
+			w.values[key] = raw
+		}
+	}
+	if err := widgetExtra(attrs, w, id); err != nil {
+		return nil, err
+	}
+	return w.encode(documentWidgetKeys)
+}
+
+// widgetExtra merges the extra object of one widget, refusing a key the widget writes.
+func widgetExtra(attrs map[string]attr.Value, w *members, id string) error {
+	v, ok := attrs[extraAttribute].(JSONValue)
+	if !ok {
+		return nil
+	}
+	raw, present, err := jsonText(v, extraAttribute)
+	if err != nil {
+		return fmt.Errorf("%s%w", widgetLabel(id), err)
+	}
+	if !present {
+		return nil
+	}
+	extra, err := jsonMembers(raw)
+	if err != nil {
+		return fmt.Errorf("%s%s: %w", widgetLabel(id), extraAttribute, err)
+	}
+	if err := w.merge(extra, documentWidgetKeys, "a widget attribute"); err != nil {
+		return fmt.Errorf("%s%w", widgetLabel(id), err)
+	}
+	return nil
+}
+
+// widgetScalars writes the set string attributes and the layout of one widget. The layout keeps x, y, w, h in order.
 func widgetScalars(attrs map[string]attr.Value, widget map[string]any) error {
 	for name, key := range widgetStringAttrs {
 		value, present, err := valueToJSON(attrs[name])
@@ -536,52 +642,112 @@ func widgetScalars(attrs map[string]attr.Value, widget map[string]any) error {
 			widget[key] = value
 		}
 	}
-	layout, present, err := valueToJSON(attrs[layoutAttr])
-	if err != nil {
-		return fmt.Errorf("%s: %w", layoutAttr, err)
+	layout, ok := attrs[layoutAttr].(basetypes.ObjectValue)
+	if !ok || layout.IsNull() {
+		return nil
 	}
-	if present {
-		widget[layoutAttr] = layout
+	if layout.IsUnknown() {
+		return errUnknownValue
 	}
+	parts := make([]string, 0, len(layoutNames))
+	for _, name := range layoutNames {
+		n, ok := layout.Attributes()[name].(basetypes.Int64Value)
+		if !ok || n.IsUnknown() {
+			return errUnknownValue
+		}
+		parts = append(parts, fmt.Sprintf("%q:%d", name, n.ValueInt64()))
+	}
+	widget[layoutAttr] = json.RawMessage("{" + joinComma(parts) + "}")
 	return nil
 }
 
-// widgetFreeForm writes the set free-form attributes of one widget.
-func widgetFreeForm(attrs map[string]attr.Value, widget map[string]any) error {
-	for name, key := range widgetJSONAttrs {
-		v, ok := attrs[name].(JSONValue)
-		if !ok {
+func joinComma(parts []string) string {
+	var buf bytes.Buffer
+	for i, p := range parts {
+		if i > 0 {
+			buf.WriteByte(',')
+		}
+		buf.WriteString(p)
+	}
+	return buf.String()
+}
+
+// checkFreeFormConfig checks each free-form value whose own configured value is known, without waiting for the rest of
+// the configuration: it parses as one JSON value, extra is an object, and no key of extra is one the typed form writes.
+func checkFreeFormConfig(ctx context.Context, src attrReader) diag.Diagnostics {
+	var diags diag.Diagnostics
+	for _, name := range append([]string{extraAttribute}, topJSONNames()...) {
+		var v JSONValue
+		diags.Append(src.GetAttribute(ctx, path.Root(name), &v)...)
+		if diags.HasError() {
+			return diags
+		}
+		var table []string
+		if name == extraAttribute {
+			table = documentTopKeys
+		}
+		checkFreeFormValue(v, path.Root(name), "", name, table, &diags)
+	}
+	checkWidgetsConfig(ctx, src, &diags)
+	return diags
+}
+
+// checkWidgetsConfig runs checkFreeFormConfig over each widget block whose attributes are known.
+func checkWidgetsConfig(ctx context.Context, src attrReader, diags *diag.Diagnostics) {
+	var list types.List
+	diags.Append(src.GetAttribute(ctx, path.Root(widgetBlock), &list)...)
+	if list.IsNull() || list.IsUnknown() {
+		return
+	}
+	for i, element := range list.Elements() {
+		object, ok := element.(basetypes.ObjectValue)
+		if !ok || object.IsUnknown() {
 			continue
 		}
-		raw, present, err := jsonText(v, name)
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
+		attrs := object.Attributes()
+		id := widgetID(attrs)
+		block := path.Root(widgetBlock).AtListIndex(i)
+		for name := range widgetJSONAttrs {
+			checkFreeFormValue(jsonOf(attrs[name]), block.AtName(name), id, name, nil, diags)
 		}
-		if present {
-			widget[key] = raw
-		}
+		checkFreeFormValue(jsonOf(attrs[extraAttribute]), block.AtName(extraAttribute), id, extraAttribute, documentWidgetKeys, diags)
 	}
-	return nil
 }
 
-// widgetExtra merges the extra object of one widget, refusing a key a widget attribute writes.
-func widgetExtra(attrs map[string]attr.Value, widget map[string]any) error {
-	v, ok := attrs[extraAttribute].(JSONValue)
-	if !ok {
-		return nil
+// checkFreeFormValue reports a value that does not parse, or an extra whose keys the typed form writes. table is the
+// keys the enclosing object writes; nil means the value is not extra, so only its JSON is checked.
+func checkFreeFormValue(v JSONValue, at path.Path, id, name string, table []string, diags *diag.Diagnostics) {
+	if v.IsUnknown() || v.IsNull() {
+		return
 	}
-	raw, present, err := jsonText(v, extraAttribute)
+	raw, _, err := jsonText(v, name)
 	if err != nil {
-		return fmt.Errorf("%s: %w", extraAttribute, err)
+		diags.AddAttributeError(at, "Invalid JSON value", widgetLabel(id)+err.Error())
+		return
 	}
-	if !present {
-		return nil
+	if table == nil {
+		return
 	}
-	object, err := jsonObject(raw)
+	extra, err := jsonMembers(raw)
 	if err != nil {
-		return fmt.Errorf("%s: %w", extraAttribute, err)
+		diags.AddAttributeError(at, "Invalid extra", widgetLabel(id)+name+": "+err.Error())
+		return
 	}
-	return mergeExtra(widget, object, widgetTypedKeys(), "a widget attribute")
+	if clash, found := firstCovered(extra, table); found {
+		diags.AddAttributeError(at, "Clashing extra key",
+			fmt.Sprintf("%sextra sets %q, which the typed form already writes", widgetLabel(id), clash))
+	}
+}
+
+// firstCovered returns the first key of extra that the table covers.
+func firstCovered(extra []jsonMember, table []string) (string, bool) {
+	covered := keySet(table)
+	for _, e := range extra {
+		if covered[e.key] {
+			return e.key, true
+		}
+	}
+	return "", false
 }
 
 // valueToJSON writes a typed framework value as its JSON value. present is false for null.
@@ -597,18 +763,6 @@ func valueToJSON(v attr.Value) (value any, present bool, err error) {
 		return t.ValueString(), true, nil
 	case basetypes.Int64Value:
 		return t.ValueInt64(), true, nil
-	case basetypes.ObjectValue:
-		out := map[string]any{}
-		for k, a := range t.Attributes() {
-			item, ok, err := valueToJSON(a)
-			if err != nil {
-				return nil, false, err
-			}
-			if ok {
-				out[k] = item
-			}
-		}
-		return out, true, nil
 	}
 	return nil, false, fmt.Errorf("unsupported value of type %T", v)
 }
