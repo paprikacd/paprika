@@ -19,13 +19,16 @@ const (
 
 var update = flag.Bool("update", false, "rewrite the generated chart browser sources")
 
-// chartSource is one widget's source in the forms the chart browser shows.
+// chartSource is one widget's source in the forms the chart browser shows. Terraform is empty, and left out of the file,
+// for a widget the Terraform printer cannot write as a block.
 type chartSource struct {
 	TypeScript string `json:"typescript"`
+	Terraform  string `json:"terraform,omitempty"`
 }
 
 // TestChartSourcesAreFresh holds the generated chart browser sources to the example library: every widget of every
-// sample dashboard has its TypeScript program in the file, and nothing else is there. Run with -update to rewrite it.
+// sample dashboard has its TypeScript program and, where the Terraform printer can write it, its Terraform block in the
+// file, and nothing else is there. Run with -update to rewrite it.
 func TestChartSourcesAreFresh(t *testing.T) {
 	want := chartSourcesContent(t)
 	if *update {
@@ -83,7 +86,14 @@ func chartSourcesContent(t *testing.T) []byte {
 				if _, dup := sources[key]; dup {
 					t.Fatalf("%s is in the example library twice", key)
 				}
-				sources[key] = chartSource{TypeScript: string(program)}
+				source := chartSource{TypeScript: string(program)}
+				// A widget whose layout is not four whole numbers has no Terraform block. The browser says so for it.
+				if block, tfErr := ascode.PrintWidget(raw, ascode.FormatTerraform); tfErr == nil {
+					source.Terraform = string(block)
+				} else {
+					t.Logf("%s/%s has no Terraform block: %v", dashboard.ID, widget.ID, tfErr)
+				}
+				sources[key] = source
 			}
 		}
 	}

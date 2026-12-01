@@ -455,5 +455,8 @@ does not check who the applier is.
 ## In the chart browser
 
 **Insights → Chart types** shows every chart type with live examples. Beside
-each example is its widget as JSON, as YAML or as a TypeScript program, with a
-Copy button, ready to paste into a source file.
+each example is its widget in four forms, chosen with a switch: JSON, YAML, TS
+(a TypeScript program) and TF (a Terraform `widget { ... }` block for the
+`paprika_insights` provider). A Copy button copies the form on screen, ready to
+paste into a source file. A form that has no text for an example says so in
+place of the source; TF needs a layout of four whole numbers.

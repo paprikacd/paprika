@@ -7,6 +7,8 @@ import { useEffect, useState } from "react"
  */
 export interface ChartSource {
   readonly typescript: string
+  /** The widget block the Terraform form shows. Absent for a widget the Terraform printer cannot write as a block. */
+  readonly terraform?: string
 }
 export type ChartSources = Readonly<Record<string, ChartSource>>
 

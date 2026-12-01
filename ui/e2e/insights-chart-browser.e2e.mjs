@@ -228,6 +228,35 @@ try {
     await page.getByRole("heading", { name: "Edge and traffic · Sample", exact: true }).waitFor()
   })
 
+  await check("a widget's source offers Terraform as the fourth form, and Copy copies the block", async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=stat`)
+    await page.locator('[data-chart-detail="stat"]').waitFor()
+    const source = page.locator("figure:visible figcaption").first()
+    assert.deepEqual(await source.getByRole("radio").allTextContents(), ["JSON", "YAML", "TS", "TF"])
+    await source.getByRole("radio", { name: "Terraform" }).click()
+    assert.equal(await source.getByRole("radio", { name: "Terraform" }).getAttribute("aria-checked"), "true")
+    const pre = source.locator("pre")
+    await pre.evaluate(element => new Promise(done => { const wait = () => element.textContent.startsWith("widget {") ? done() : setTimeout(wait, 50); wait() }))
+    assert.match(await pre.textContent(), /^widget \{/)
+    assert.equal(await source.getByRole("button", { name: "Copy", exact: true }).isEnabled(), true)
+  })
+
+  await check("the source form switch stays inside its source on a phone", async () => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=stat`)
+    await page.locator('[data-chart-detail="stat"]').waitFor()
+    const edges = await page.locator("figure:visible figcaption").first().evaluate(caption => {
+      const formSwitch = caption.querySelector('[role="radiogroup"]').getBoundingClientRect()
+      const box = caption.getBoundingClientRect()
+      return { switchRight: formSwitch.right, captionRight: box.right, switchLeft: formSwitch.left, captionLeft: box.left }
+    })
+    assert.ok(edges.switchRight <= edges.captionRight + 1, `the switch ends ${edges.switchRight - edges.captionRight}px past its source (${JSON.stringify(edges)})`)
+    assert.ok(edges.switchLeft >= edges.captionLeft - 1, "the switch starts left of its source")
+    assert.equal(await overflows(), false, "the source form switch widened a 390px viewport")
+    await page.setViewportSize({ width: 1440, height: 1000 })
+  })
+
   await check("the chart browser makes no live provider requests and has no runtime errors", async () => {
     assert.deepEqual(liveRequests, [])
     assert.deepEqual(errors, [])

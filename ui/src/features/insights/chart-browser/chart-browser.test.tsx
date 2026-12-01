@@ -264,6 +264,34 @@ describe("chart browser", () => {
     await vi.waitFor(() => expect(panel.querySelector("pre")!.textContent).toContain('"reliability-burn"'))
   })
 
+  it("shows the widget as a Terraform block once it has loaded, and offers it as the fourth form", async () => {
+    const { container } = open("?view=charts&chart=timeseries")
+    await screen.findAllByTestId("specimen")
+    const source = () => container.querySelector("figcaption")!
+    const forms = within(source()).getAllByRole("radio").map(radio => radio.textContent)
+    expect(forms).toEqual(["JSON", "YAML", "TS", "TF"])
+    fireEvent.click(within(source()).getByRole("radio", { name: "Terraform" }))
+    expect(within(source()).getByRole("radio", { name: "Terraform" })).toHaveAttribute("aria-checked", "true")
+    expect(within(source()).getByText("Widget Terraform")).toBeInTheDocument()
+    await vi.waitFor(() => expect(container.querySelector("pre")!.textContent).toMatch(/^widget \{/))
+    expect(container.querySelector("pre")).toHaveAttribute("aria-label", expect.stringMatching(/widget Terraform$/))
+    expect(within(source()).getByRole("button", { name: "Copy" })).toBeEnabled()
+    expect(within(source()).queryByText(/not available/)).toBeNull()
+  })
+
+  it("says why the Terraform form is unavailable when a widget has no Terraform block", async () => {
+    sourcesOverride.value = { status: "ready", sources: {} as ChartSources }
+    try {
+      const { container } = open("?view=charts&chart=timeseries")
+      await screen.findAllByTestId("specimen")
+      fireEvent.click(within(container.querySelector("figcaption")!).getByRole("radio", { name: "Terraform" }))
+      expect(within(container.querySelector("figcaption")!).getByText(/^Terraform is not available: /)).toBeInTheDocument()
+      expect(JSON.parse(container.querySelector("pre")!.textContent!).id).toBe("service-latency-quantiles")
+    } finally {
+      sourcesOverride.value = undefined
+    }
+  })
+
   it("shows the JSON, and says so, when a widget has no TypeScript program", async () => {
     sourcesOverride.value = { status: "ready", sources: {} as ChartSources }
     try {
@@ -299,6 +327,7 @@ describe("chart browser", () => {
       for (const specimen of note.specimens) {
         const key = chartSourceKey(specimen.dashboard, specimen.widget)
         expect(sources[key]?.typescript, key).toContain('from "@paprika/insights"')
+        expect(sources[key]?.terraform, key).toMatch(/^widget \{/)
       }
     }
   })
