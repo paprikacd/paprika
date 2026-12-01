@@ -81,19 +81,30 @@ def billing_counts(summary):
 def probe(name, url):
     with client.open(urllib.request.Request(url, headers={"User-Agent": "Paprika-Shorted-Health/1"}), timeout=8) as response:
         if response.status != 200:
-            return 0
+            return {name: 0}
         if name == "Job reporter":
-            return 1
+            payload = response.read(4097)
+            if len(payload) > 4096:
+                return {name: 0}
+            status = json.loads(payload)
+            if status.get("healthy") is not True:
+                return {name: 0}
+            result = {name: 1}
+            pending = status.get("kubernetes_jobs_pending_retry")
+            if type(pending) is int and pending >= 0:
+                result["Job check-ins"] = int(pending == 0)
+            return result
         if name in ("Cloud Run market data", "Vercel web"):
             payload = response.read(4097)
             if len(payload) > 4096:
-                return 0
+                return {name: 0}
             status = json.loads(payload)
             key, expected = (("database", "connected") if name == "Cloud Run market data"
                              else ("service", "shorted-web"))
-            return int(status.get("status") == "healthy" and status.get(key) == expected)
-        return int(response.read(64).strip() == b"OK" and
-                   (name != "Cloudflare API" or response.headers.get("X-Shorted-Edge") == "cloudflare"))
+            return {name: int(status.get("status") == "healthy" and status.get(key) == expected)}
+        ok = (response.read(64).strip() == b"OK" and
+              (name != "Cloudflare API" or response.headers.get("X-Shorted-Edge") == "cloudflare"))
+        return {name: int(ok)}
 
 
 def serve():
@@ -144,7 +155,7 @@ def serve():
     meter.create_observable_gauge("shorted_platform_probe_ok",
         callbacks=[observe(name, 90, "target") for name in PROBES])
     for name, url in PROBES.items():
-        threading.Thread(target=poll, args=(name, 30, lambda n=name, u=url: {n: probe(n, u)}),
+        threading.Thread(target=poll, args=(name, 30, lambda n=name, u=url: probe(n, u)),
                          kwargs={"probe_source": True}, daemon=True).start()
     start_http_server(9464, addr="127.0.0.1")
     threading.Event().wait()

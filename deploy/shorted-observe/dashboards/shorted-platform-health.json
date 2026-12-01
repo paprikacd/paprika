@@ -127,7 +127,7 @@
     {
       "id": "platform-checks",
       "title": "Endpoint checks",
-      "description": "Checks run every 30 seconds. The public API must return the Cloudflare Worker marker. Origin and reporter checks use their own health endpoints.",
+      "description": "Checks run every 30 seconds. The public API must return the Cloudflare Worker marker. Job check-ins show whether any Kubernetes job updates are waiting to retry.",
       "type": "plugin",
       "pluginId": "status-history",
       "dataKind": "metrics",
