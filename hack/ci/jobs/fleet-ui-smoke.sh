@@ -36,6 +36,12 @@ else
   (cd ui && npx playwright install chromium)
 fi
 
+# The fixture's port. ci.yml uses the default, 3100, on a runner of its own. A developer machine may have 3100 taken,
+# so the local job asks the system for a free port and gives it to playwright.config.ts and the spec.
+PAPRIKA_FLEET_UI_PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+export PAPRIKA_FLEET_UI_PORT
+ci_log "fleet console fixture port: ${PAPRIKA_FLEET_UI_PORT}"
+
 # ci.yml: Run real fleet console smoke
 (cd ui && npm run test:e2e -- fleet-console.spec.ts)
 

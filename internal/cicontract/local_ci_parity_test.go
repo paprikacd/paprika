@@ -247,13 +247,13 @@ func checkLocalCIJob(t localCIReporter, job string, spec map[string]any, script 
 }
 
 // localCIStandaloneExports are names a local job script may export on a line of its own. They point the local run at
-// the pinned toolchain, the job's temporary directory, the Docker context, the test databases and the Insights output
-// paths; none of them changes what a ci.yml command tests. Any other name must be one that ci.yml sets for the job, with
+// the pinned toolchain, the job's temporary directory, the Docker context, the test databases, the fleet fixture's port
+// and the Insights output paths; none of them changes what a ci.yml command tests. Any other name must be one that ci.yml sets for the job, with
 // the same value, so that a flag such as GOFLAGS cannot reach every later command unseen.
 var localCIStandaloneExports = map[string]bool{
 	"GOTOOLCHAIN": true, "GOBIN": true, "PATH": true, "TMPDIR": true, "RUNNER_TEMP": true, "DOCKER_CONTEXT": true,
 	"IMG": true, "PAPRIKA_POSTGRES_TEST_DSN": true, "PAPRIKA_POSTGRES_CONTAINER": true, "PAPRIKA_POSTGRES_PORT": true,
-	"PAPRIKA_FLEET_SCALE_PARTS": true, "PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64": true,
+	"PAPRIKA_FLEET_SCALE_PARTS": true, "PAPRIKA_FLEET_SCALE_ALLOW_EMULATED_AMD64": true, "PAPRIKA_FLEET_UI_PORT": true,
 	"INSIGHTS_POLISH_OUTPUT": true, "INSIGHTS_PRESENTATION_OUTPUT": true, "INSIGHTS_QUERY_INSPECTOR_OUTPUT": true,
 	"INSIGHTS_BUILDER_KEYBOARD_ONLY": true,
 }

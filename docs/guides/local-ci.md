@@ -114,6 +114,13 @@ including `GOFLAGS`, `NODE_OPTIONS`, `GOARCH`, `CGO_ENABLED`, `npm_config_*`, `A
 `KUBECONFIG`, `VKE_*`, `GH_TOKEN` and `GITHUB_TOKEN`. Exported shell functions are removed too. The variables that
 ci.yml sets for one job or one step are exported by that job's script. An inline `NAME=value` prefix on a command is
 accepted by the parity test only when ci.yml sets that name to that value for the job or step.
+
+The `fleet-ui-smoke` job asks the system for a free port for the fleet console fixture and exports it as
+`PAPRIKA_FLEET_UI_PORT`. `ui/playwright.config.ts` and the fleet specs read it and fall back to 3100, which ci.yml
+uses on a runner of its own. A developer machine may have 3100 taken by something else, and the job would otherwise
+fail before a test ran. `ui/playwright.config.ts` is a fleet UI build input, so a change to it lapses the fleet-scale
+waiver like any other (see below).
+
 The runner starts each job with only the allowlisted names (`env -i`), so a `BASH_ENV` file or an exported function in
 the developer's shell never reaches a job. `bash hack/test-local-ci.sh` plants these names, an exported function and a
 `BASH_ENV` file (which writes a sentinel if a job's shell sources it), and checks that none of them reaches a job.
