@@ -31,9 +31,23 @@ const overflows = () => page.evaluate(() => document.documentElement.scrollWidth
 
 try {
   const tabs = () => page.getByRole("tablist", { name: "Chart types" }).getByRole("tab")
+  /** The tabs of the chosen chart type: its examples, when to use it and its settings. */
+  const views = () => page.locator('[data-chart-detail] [role="tablist"]').getByRole("tab")
+  /** Opens each example tab of the chosen chart type in turn and waits for its tile. Returns how many there were. */
+  async function eachExample(label, visit = async () => {}) {
+    const names = (await views().allInnerTexts()).filter(name => name !== "When to use it" && name !== "Settings")
+    for (const [index, name] of names.entries()) {
+      await views().nth(index).click()
+      const tile = page.locator("figure:visible [data-widget-id]")
+      await tile.waitFor({ state: "visible", timeout: 20000 })
+      await settled(tile, `${label}: ${name}`)
+      await visit(tile, name)
+    }
+    return names.length
+  }
   const listed = () => tabs().evaluateAll(items => items.map(item => item.getAttribute("data-chart-type")))
   /** How far any example reaches past the space kept for it: into its caption, or out of its figure. */
-  const spill = () => page.locator("figure").evaluateAll(figures => Math.max(0, ...figures.map(figure => {
+  const spill = () => page.locator("figure:visible").evaluateAll(figures => Math.max(0, ...figures.map(figure => {
     const tile = figure.querySelector("[data-widget-id]"), caption = figure.querySelector("figcaption"), box = figure.getBoundingClientRect()
     if (!tile) return 0
     const edge = tile.getBoundingClientRect()
@@ -55,21 +69,16 @@ try {
     for (const id of await listed()) {
       await page.locator(`[role="tab"][data-chart-type="${id}"]`).click()
       await page.locator(`[data-chart-detail="${id}"]`).waitFor()
-      const figures = page.locator("figure")
-      assert.ok(await figures.count() > 0, `${id}: no example`)
-      for (let index = 0; index < await figures.count(); index++) {
-        const tile = figures.nth(index).locator("[data-widget-id]")
-        await tile.scrollIntoViewIfNeeded()
-        await tile.waitFor({ state: "visible", timeout: 20000 })
-        await settled(tile, id)
+      const count = await eachExample(id, async (tile, name) => {
         const title = (await tile.locator("h3, h2").first().innerText().catch(() => "")).trim()
         // A tile whose dashboard reads its variables from the data shows before its first query starts, so give the
         // content a moment to arrive before judging it.
         await tile.evaluate((element, length) => new Promise(done => { const until = Date.now() + 20000; const wait = () => element.innerText.trim().length > length || Date.now() > until ? done() : setTimeout(wait, 100); wait() }), title.length)
-        assert.ok((await tile.innerText()).trim().length > title.length, `${id}: example ${index + 1} has no visible content`)
-      }
-      const over = await spill()
-      assert.ok(over <= 1, `${id}: an example runs ${over}px out of the space kept for it`)
+        assert.ok((await tile.innerText()).trim().length > title.length, `${id}: the example ${name} has no visible content`)
+        const over = await spill()
+        assert.ok(over <= 1, `${id}: the example ${name} runs ${over}px out of the space kept for it`)
+      })
+      assert.ok(count > 0, `${id}: no example`)
     }
     assert.equal(await overflows(), false, "The chart browser widened the viewport")
     await page.evaluate(() => scrollTo(0, 0))
@@ -77,39 +86,45 @@ try {
     await page.screenshot({ path: join(output, "overview.png") })
   })
 
-  await check("the selector stands beside the chart, scrolls on its own and stays in view", async () => {
+  await check("the chart list and the chart pane stand side by side at one height, and each scrolls inside itself", async () => {
     const rail = page.getByRole("tablist", { name: "Chart types" })
     assert.equal(await rail.getAttribute("aria-orientation"), "vertical")
     const place = await page.evaluate(() => {
-      const list = document.querySelector('[role="tablist"]').getBoundingClientRect(), chart = document.querySelector('[role="tabpanel"]').getBoundingClientRect()
-      return { listRight: list.right, listWidth: list.width, listTop: list.top, chartLeft: chart.left, chartTop: chart.top }
+      const box = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width } }
+      return { list: box('[aria-label="Choose a chart type"]'), chart: box("[data-chart-detail]"), header: box("[data-chart-browser] header"), page: { scroll: document.documentElement.scrollHeight, height: innerHeight } }
     })
-    assert.ok(place.listRight <= place.chartLeft, "The chart selector is not beside the chart area")
-    assert.ok(place.listWidth < 320, `The chart selector is ${place.listWidth}px wide: it should be a narrow list`)
-    assert.ok(Math.abs(place.listTop - place.chartTop) < 200, "The chart selector and the chart area do not start together")
+    assert.ok(place.list.right <= place.chart.left, "The chart list is not beside the chart pane")
+    assert.ok(place.list.width < 320, `The chart list is ${place.list.width}px wide: it should be a narrow column`)
+    assert.ok(Math.abs(place.list.top - place.chart.top) <= 1 && Math.abs(place.list.bottom - place.chart.bottom) <= 1,
+      `The chart list (${place.list.top} to ${place.list.bottom}) and the chart pane (${place.chart.top} to ${place.chart.bottom}) are not one height`)
+    assert.ok(place.list.top >= place.header.bottom && place.list.bottom <= place.page.height, "The panes do not fit between the header and the bottom of the window")
+    assert.ok(place.page.height - place.list.bottom < 40, "The panes leave the bottom of the window empty")
+    assert.ok(place.page.scroll <= place.page.height + 1, "The page scrolls: the panes should fill the window and scroll inside themselves")
     const metrics = () => rail.evaluate(element => ({ top: element.scrollTop, height: element.clientHeight, full: element.scrollHeight, wide: element.scrollWidth - element.clientWidth }))
     const before = await metrics()
-    assert.ok(before.full > before.height + 100, "The chart selector does not scroll: every chart type fits, or it grew with its list")
-    assert.ok(before.wide <= 1, "The chart selector scrolls sideways beside the chart")
-    // It scrolls on its own, without moving the page.
+    assert.ok(before.full > before.height + 100, "The chart list does not scroll: every chart type fits, or it grew with its list")
+    assert.ok(before.wide <= 1, "The chart list scrolls sideways beside the chart")
     await rail.evaluate(element => element.scrollTo({ top: 400, behavior: "instant" }))
-    assert.ok((await metrics()).top > 300 && await page.evaluate(() => scrollY) === 0, "Scrolling the chart selector moved the page")
-    // The page scrolls under it: the selector keeps its place while the chart area moves.
-    await page.evaluate(() => scrollTo(0, 600))
-    const held = await page.evaluate(() => ({ list: document.querySelector('[role="tablist"]').getBoundingClientRect().top, chart: document.querySelector('[role="tabpanel"]').getBoundingClientRect().top }))
-    assert.ok(held.list > 0 && held.list < 260, `The chart selector left the view when the page scrolled (top ${held.list}px)`)
-    assert.ok(held.chart < 0, "The chart area did not scroll")
-    await page.evaluate(() => scrollTo(0, 0))
+    assert.ok((await metrics()).top > 300 && await page.evaluate(() => scrollY) === 0, "Scrolling the chart list moved the page")
+    // What a tab shows scrolls inside the chart pane, under the tab row, when it is taller than the pane.
+    await page.locator('[role="tab"][data-chart-type="record-table"]').click()
+    await page.locator('[data-chart-detail="record-table"]').waitFor()
+    await views().filter({ hasText: "Settings" }).click()
+    const pane = page.locator('[data-chart-detail] [role="tabpanel"]:visible')
+    const room = await pane.evaluate(element => { const style = getComputedStyle(element); const row = element.parentElement.querySelector('[role="tablist"]').getBoundingClientRect(), box = element.getBoundingClientRect(); return { scrolls: style.overflowY === "auto", top: box.top, tabs: row.bottom, bottom: box.bottom, frame: element.closest("[data-chart-detail]").getBoundingClientRect().bottom } })
+    assert.ok(room.scrolls, "A tab's content does not scroll inside the chart pane")
+    assert.ok(room.top >= room.tabs - 1 && room.bottom <= room.frame + 1, "A tab's content is not held between the tab row and the bottom of the chart pane")
+    await page.locator('[role="tab"][data-chart-type="timeseries"]').click()
     // The arrow keys move along the list without choosing; End reaches the last chart type and brings it into view.
-    await page.locator('[role="tab"][aria-selected="true"]').focus()
+    await page.locator('[role="tablist"][aria-label="Chart types"] [role="tab"][aria-selected="true"]').focus()
     await page.keyboard.press("ArrowDown")
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-chart-type")), (await listed())[1])
-    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').getAttribute("data-chart-type"), "timeseries")
+    assert.equal(await page.locator('[data-chart-type][aria-selected="true"]').getAttribute("data-chart-type"), "timeseries")
     await page.keyboard.press("End")
-    await page.waitForFunction(() => { const tab = document.activeElement.getBoundingClientRect(), list = document.querySelector('[role="tablist"]').getBoundingClientRect(); return tab.bottom <= list.bottom + 1 && tab.top >= list.top - 1 })
+    await page.waitForFunction(() => { const tab = document.activeElement.getBoundingClientRect(), list = document.querySelector('[role="tablist"][aria-label="Chart types"]').getBoundingClientRect(); return tab.bottom <= list.bottom + 1 && tab.top >= list.top - 1 })
     await page.keyboard.press("Enter")
-    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').getAttribute("data-chart-type"), (await listed()).at(-1))
-    assert.equal(await overflows(), false, "The chart selector widened the viewport")
+    assert.equal(await page.locator('[data-chart-type][aria-selected="true"]').getAttribute("data-chart-type"), (await listed()).at(-1))
+    assert.equal(await overflows(), false, "The chart browser widened the viewport")
   })
 
   await check("on a narrow screen the selector lies above the chart and scrolls sideways", async () => {
@@ -118,20 +133,20 @@ try {
     const rail = page.getByRole("tablist", { name: "Chart types" })
     await rail.waitFor()
     assert.equal(await rail.getAttribute("aria-orientation"), "horizontal")
-    const place = await page.evaluate(() => ({ list: document.querySelector('[role="tablist"]').getBoundingClientRect().bottom, chart: document.querySelector('[role="tabpanel"]').getBoundingClientRect().top }))
+    const place = await page.evaluate(() => ({ list: document.querySelector('[role="tablist"][aria-label="Chart types"]').getBoundingClientRect().bottom, chart: document.querySelector("[data-chart-detail]").getBoundingClientRect().top }))
     assert.ok(place.list <= place.chart, "The chart selector is not above the chart area")
     const metrics = () => rail.evaluate(element => ({ left: element.scrollLeft, width: element.clientWidth, full: element.scrollWidth, height: element.getBoundingClientRect().height }))
     const before = await metrics()
     assert.ok(before.full > before.width + 100, "The row of chart types does not scroll")
     assert.ok(before.height < 110, "The row of chart types wrapped onto more than one line")
     await page.getByRole("button", { name: "Scroll the chart types forward" }).click()
-    await page.waitForFunction(left => document.querySelector('[role="tablist"]').scrollLeft > left + 100, before.left)
+    await page.waitForFunction(left => document.querySelector('[role="tablist"][aria-label="Chart types"]').scrollLeft > left + 100, before.left)
     await page.getByRole("button", { name: "Scroll the chart types back" }).click()
-    await page.waitForFunction(() => document.querySelector('[role="tablist"]').scrollLeft < 4)
+    await page.waitForFunction(() => document.querySelector('[role="tablist"][aria-label="Chart types"]').scrollLeft < 4)
     assert.equal(await overflows(), false, "The row of chart types widened a phone viewport")
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto(`${base}/dashboard/insights/?view=charts&example=1`)
-    await page.getByRole("tabpanel", { name: "Time series" }).waitFor()
+    await page.getByRole("tabpanel", { name: "Time series", exact: true }).waitFor()
   })
 
   await check("a group, a data kind and a search narrow the selector", async () => {
@@ -151,20 +166,26 @@ try {
 
   await check("a chart type has its own address, and Back returns to the one before", async () => {
     await page.goto(`${base}/dashboard/insights/?view=charts&example=1`)
-    await page.getByRole("tabpanel", { name: "Time series" }).waitFor()
+    await page.getByRole("tabpanel", { name: "Time series", exact: true }).waitFor()
     await page.getByRole("tab", { name: /^Stacked time series/ }).click()
-    await page.getByRole("tabpanel", { name: "Stacked time series" }).waitFor()
+    await page.getByRole("tabpanel", { name: "Stacked time series", exact: true }).waitFor()
     assert.equal(new URL(page.url()).searchParams.get("chart"), "stacked-timeseries")
-    const specimens = page.locator("figure")
-    assert.equal(await specimens.count(), 3)
-    for (let index = 0; index < 3; index++) await settled(specimens.nth(index).locator("[data-widget-id]"), `stacked-timeseries example ${index + 1}`)
-    assert.match(await specimens.first().getByRole("link").getAttribute("href"), /\?example=1&dashboard=example-paprika-storefront-service$/)
-    assert.ok(await page.getByRole("rowheader", { name: /Stack display/ }).isVisible(), "The settings table lists the plugin's fields")
-    await specimens.first().getByText("Widget JSON", { exact: true }).click()
-    assert.match(await specimens.first().locator("pre").innerText(), /"pluginId": "stacked-timeseries"/)
+    // Its tabs: one for each example, then when to use it and its settings.
+    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Generation mix", "Request outcomes", "When to use it", "Settings"])
+    assert.equal(await eachExample("stacked-timeseries"), 3)
+    await views().first().click()
+    const example = page.locator("figure:visible")
+    assert.equal(await example.count(), 1, "One example shows at a time")
+    assert.match(await example.getByRole("link").getAttribute("href"), /\?example=1&dashboard=example-paprika-storefront-service$/)
+    await example.getByText("Widget JSON", { exact: true }).click()
+    assert.match(await example.locator("pre").innerText(), /"pluginId": "stacked-timeseries"/)
+    await views().filter({ hasText: "Settings" }).click()
+    assert.ok(await page.getByRole("rowheader", { name: /Stack display/ }).isVisible(), "The settings tab lists the plugin's fields")
+    assert.equal(await page.locator("figure:visible").count(), 0, "The settings tab still shows an example")
+    await views().first().click()
     await page.screenshot({ path: join(output, "detail.png") })
     await page.goBack()
-    await page.getByRole("tabpanel", { name: "Time series" }).waitFor()
+    await page.getByRole("tabpanel", { name: "Time series", exact: true }).waitFor()
     assert.equal(new URL(page.url()).searchParams.get("chart"), null)
   })
 
@@ -174,13 +195,13 @@ try {
       for (const id of ["pipeline-topology", "stacked-timeseries", "slo-summary", "record-table", "stat"]) {
         await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=${id}`)
         await page.locator(`[data-chart-detail="${id}"]`).waitFor()
-        const figures = page.locator("figure")
-        for (let index = 0; index < await figures.count(); index++) await settled(figures.nth(index).locator("[data-widget-id]"), `${id} at ${width}px`)
-        const over = await spill()
-        assert.ok(over <= 1, `${id} at ${width}px: an example runs ${over}px out of the space kept for it`)
+        await eachExample(`${id} at ${width}px`, async (tile, name) => {
+          const over = await spill()
+          assert.ok(over <= 1, `${id} at ${width}px: the example ${name} runs ${over}px out of the space kept for it`)
+        })
         assert.equal(await overflows(), false, `${id} widened a ${width}px viewport`)
         // The chosen chart type is in view in the selector.
-        assert.ok(await page.locator('[role="tab"][aria-selected="true"]').evaluate(tab => { const box = tab.getBoundingClientRect(), list = tab.parentElement.getBoundingClientRect(); return box.left >= list.left - 1 && box.right <= list.right + 1 && box.top >= list.top - 1 && box.bottom <= list.bottom + 1 }), `${id} at ${width}px: the chosen chart type is scrolled out of the selector`)
+        assert.ok(await page.locator('[data-chart-type][aria-selected="true"]').evaluate(tab => { const box = tab.getBoundingClientRect(), list = tab.parentElement.getBoundingClientRect(); return box.left >= list.left - 1 && box.right <= list.right + 1 && box.top >= list.top - 1 && box.bottom <= list.bottom + 1 }), `${id} at ${width}px: the chosen chart type is scrolled out of the selector`)
       }
     }
     await page.setViewportSize({ width: 1440, height: 1000 })

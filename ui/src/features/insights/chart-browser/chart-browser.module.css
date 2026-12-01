@@ -1,5 +1,9 @@
 /* The chart browser: a page of its own inside the Insights theme. Colours come from the gamma tokens, so it follows
-   the light and dark themes with the rest of Insights. */
+   the light and dark themes with the rest of Insights.
+
+   Layout: a header, then two panes. On a narrow screen the chart list is a row above the chart and the page scrolls.
+   From 900px the two stand side by side, fill the window below the header and keep one height; each scrolls inside
+   itself (see the end of this file). */
 .page.page {
   display: block;
   min-height: 100dvh;
@@ -9,6 +13,7 @@
   top: 0;
   z-index: 5;
   display: flex;
+  flex: none;
   align-items: center;
   gap: 14px;
   min-height: 48px;
@@ -37,13 +42,26 @@
   outline-offset: 2px;
 }
 .heading {
+  display: flex;
   flex: 1;
+  align-items: baseline;
+  gap: 14px;
   min-width: 0;
 }
 .heading h1 {
+  flex: none;
   margin: 0;
   font-size: 15px;
   font-weight: 600;
+}
+.heading p {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--gamma-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sample {
   padding: 3px 8px;
@@ -54,24 +72,15 @@
   white-space: nowrap;
 }
 .main {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px));
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
 }
-.lede {
-  max-width: 72ch;
-  margin: 0 0 18px;
-  color: var(--gamma-muted);
-  font-size: 14px;
-  line-height: 1.55;
-}
-/* The chooser and the chart. On a narrow screen the chooser lies above the chart, as a row that scrolls sideways;
-   from 900px it stands beside it (see the end of this file), as a list that scrolls up and down. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 16px;
 }
+
+/* The chooser: a search, two filters and the chart types. */
 .chooser {
   min-width: 0;
   border: 1px solid var(--gamma-border);
@@ -244,14 +253,94 @@
 .railStep:last-child {
   right: 8px;
 }
-/* The chart area sets the width its examples share. */
-.detail {
-  min-width: 0;
-  container-type: inline-size;
-}
 .railStep:hover {
   background: var(--gamma-surface-2);
 }
+
+/* The chart pane: the chosen chart type's name, then its tabs. It sets the width its examples share. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  container-type: inline-size;
+}
+.detailHead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px 10px;
+}
+.detailIcon {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 8px;
+  background: var(--gamma-surface);
+  color: var(--gamma-accent);
+  place-items: center;
+}
+.detailName {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.detailHead h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.detailName p {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--gamma-muted);
+}
+.chips span {
+  padding: 2px 8px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 999px;
+  font-size: 11px;
+}
+/* The tabs: one for each example, then when to use it and the settings. The tab row keeps its place; what a tab
+   shows scrolls beneath it when the pane has a height to fill. */
+.views {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 12px;
+}
+.views > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.views [role="tabpanel"] {
+  padding: 16px 4px 18px;
+}
+.views [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: -2px;
+}
+
 /* A preview keeps the footprint its widget has on a dashboard: --tile-height, and --tile-share or --tile-width. */
 .preview {
   display: flex;
@@ -271,63 +360,21 @@
   font-size: 12px;
 }
 .notice {
-  margin: 32px 0;
+  margin: 32px 16px;
   color: var(--gamma-muted);
   font-size: 13px;
-}
-.detailHead {
-  display: flex;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-.detailIcon {
-  display: grid;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--gamma-border);
-  border-radius: 8px;
-  background: var(--gamma-surface);
-  color: var(--gamma-accent);
-  place-items: center;
-}
-.detailHead h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-.detailHead p {
-  max-width: 72ch;
-  margin: 0;
-  color: var(--gamma-muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.detailHead .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.chips span {
-  padding: 2px 8px;
-  border: 1px solid var(--gamma-border);
-  border-radius: 999px;
-  font-size: 11px;
 }
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 12px;
-  margin: 0 0 8px;
+  margin: 0;
 }
 .facts > div {
   padding: 14px 16px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
-  background: var(--gamma-surface);
+  background: var(--gamma-bg);
 }
 .facts dt {
   margin-bottom: 6px;
@@ -340,27 +387,15 @@
   font-size: 13.5px;
   line-height: 1.55;
 }
-.detailLabel {
-  margin: 28px 0 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.specimens {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px;
-}
 /* As wide as the widget's columns are on a dashboard of this width or on a wide one, whichever is larger, within the
-   chart area; and never narrower than a small tile. */
+   chart pane; and never narrower than a small tile. */
 .specimen {
-  flex: none;
   width: min(100%, max(320px, calc(var(--tile-share) * (100% + 16px) - 16px), var(--tile-width)));
   min-width: 0;
   margin: 0;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
-  background: var(--gamma-surface);
+  background: var(--gamma-bg);
 }
 .specimen figcaption {
   display: flex;
@@ -416,7 +451,7 @@
   overflow-x: auto;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
-  background: var(--gamma-surface);
+  background: var(--gamma-bg);
 }
 .settings {
   width: 100%;
@@ -456,55 +491,49 @@
   max-width: 60ch;
   color: var(--gamma-muted);
 }
-.pager {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 36px;
-}
-.pager button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--gamma-border);
-  border-radius: 6px;
-  background: var(--gamma-surface);
-  color: var(--gamma-ink);
-  font-size: 13px;
-}
-.pager button:hover {
-  background: var(--gamma-surface-2);
-}
-@media (max-width: 520px) {
+@media (max-width: 720px) {
+  .heading p,
   .sample {
     display: none;
-  }
-  .detailHead h2 {
-    font-size: 19px;
   }
   .count {
     margin-left: 0;
   }
 }
-/* A dashboard stacks its tiles in one column when it is narrow, and so do the examples when the chart area is. */
+/* A dashboard stacks its tiles in one column when it is narrow, and so does an example when the chart pane is. */
 @container (max-width: 860px) {
   .specimen {
     width: 100%;
   }
 }
-/* Beside the chart: the chooser keeps its place while the chart area scrolls, and its list scrolls on its own. */
+
+/* Side by side: the two panes fill the window below the header and keep one height. The list scrolls inside its pane,
+   and what a tab shows scrolls inside the chart pane, so the page itself stays put and the panes stay aligned. A
+   window too short for that keeps a workable height and lets the page scroll. */
 @media (min-width: 900px) {
-  .layout {
-    grid-template-columns: 272px minmax(0, 1fr);
-    align-items: start;
-  }
-  .chooser {
-    position: sticky;
-    top: 64px;
+  .page.page {
     display: flex;
     flex-direction: column;
-    max-height: calc(100dvh - 88px);
+    height: max(100dvh, 560px);
+    min-height: 0;
+  }
+  .main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding-block: 16px;
+  }
+  .layout {
+    flex: 1;
+    grid-template-columns: 272px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .chooser {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
   .filters {
     flex: none;
@@ -554,5 +583,16 @@
   }
   .railFrame[data-more-back][data-more-forward] .rail {
     mask-image: linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  }
+  .detail {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .views [role="tabpanel"]:not([hidden]) {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 }

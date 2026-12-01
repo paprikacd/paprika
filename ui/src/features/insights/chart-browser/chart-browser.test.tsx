@@ -24,6 +24,8 @@ function open(search = "?view=charts&example=1") {
 }
 const total = Object.keys(CHART_TYPE_NOTES).length
 const tabs = () => within(screen.getByRole("tablist", { name: "Chart types" })).getAllByRole("tab")
+/** The tabs of the chosen chart type: its examples, when to use it and its settings. */
+const views = (chart: string) => within(screen.getByRole("tablist", { name: `${chart}: examples and settings` })).getAllByRole("tab")
 const listed = () => screen.queryByRole("tablist", { name: "Chart types" }) ? tabs().map(tab => tab.getAttribute("data-chart-type")) : []
 const chosen = () => tabs().filter(tab => tab.getAttribute("aria-selected") === "true").map(tab => tab.getAttribute("data-chart-type"))
 function pick(name: string, option: string) {
@@ -49,6 +51,10 @@ describe("chart browser", () => {
     const panel = screen.getByRole("tabpanel", { name: "Time series" })
     expect(within(panel).getByRole("heading", { level: 2, name: "Time series" })).toBeInTheDocument()
     expect(await within(panel).findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
+    // The chosen chart type is shown in tabs: one for each example, named after its widget, then the rest.
+    expect(views("Time series").map(tab => tab.textContent)).toEqual(["Latency percentiles", "Availability burn rate", "Demand: observed and forecast", "When to use it"])
+    expect(views("Time series")[0]).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tabpanel", { name: "Latency percentiles" })).toBeVisible()
     expect(screen.getByRole("link", { name: "Dashboards" })).toHaveAttribute("href", "/dashboard/insights/?example=1")
   })
 
@@ -118,11 +124,18 @@ describe("chart browser", () => {
     expect(new URLSearchParams(window.location.search).get("chart")).toBe("distribution-heatmap")
     expect(chosen()).toEqual(["distribution-heatmap"])
     const panel = screen.getByRole("tabpanel", { name: "Distribution heatmap" })
-    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeInTheDocument()
-    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeInTheDocument()
+    // The first example shows first, with its source.
     expect(await screen.findByRole("link", { name: "Service health · Sample" })).toHaveAttribute("href", exampleHref("example-paprika-storefront-service"))
+    expect(views("Distribution heatmap").map(tab => tab.textContent)).toEqual(["Latency distribution", "Time to first token", "When to use it", "Settings"])
+    // Its other tabs are there and hidden until chosen.
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).not.toBeVisible()
+    fireEvent.click(screen.getByRole("tab", { name: "When to use it" }))
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeVisible()
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeVisible()
+    expect(screen.queryByRole("link", { name: "Service health · Sample" })).toBeNull()
     // The plugin's own settings, with the help the editor shows.
-    const settings = screen.getByRole("table")
+    fireEvent.click(screen.getByRole("tab", { name: "Settings" }))
+    const settings = screen.getByRole("table", { name: "Distribution heatmap settings" })
     expect(within(settings).getByRole("rowheader", { name: /Bucket boundary label/ })).toBeInTheDocument()
     expect(within(settings).getByText("Linear, Logarithmic")).toBeInTheDocument()
     // The widget's JSON is on the page to copy.
@@ -134,17 +147,22 @@ describe("chart browser", () => {
     expect(chosen()).toEqual(["timeseries"])
   })
 
-  it("opens straight on a chart type from its link, and moves to the next one in selector order", async () => {
-    open("?view=charts&chart=timeseries")
-    expect(screen.getByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
-    expect(await screen.findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
-    const pager = screen.getByRole("navigation", { name: "Other chart types" })
-    fireEvent.click(within(pager).getByRole("button"))
-    const next = new URLSearchParams(window.location.search).get("chart")!
-    expect(next).toBe(tabs()[1].getAttribute("data-chart-type"))
-    expect(CHART_TYPE_NOTES[next].group).toBe("time")
-    // The page returns to its top, where the chosen chart type starts.
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  it("opens straight on a chart type from its link, and shows one example at a time", async () => {
+    open("?view=charts&chart=stacked-timeseries")
+    expect(chosen()).toEqual(["stacked-timeseries"])
+    expect(screen.getByRole("tabpanel", { name: "Stacked time series" })).toBeInTheDocument()
+    await screen.findAllByTestId("specimen")
+    const [first, second] = views("Stacked time series")
+    expect(screen.getByRole("tabpanel", { name: first.textContent! })).toBeVisible()
+    fireEvent.click(second)
+    expect(second).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tabpanel", { name: second.textContent! })).toBeVisible()
+    expect(screen.queryByRole("tabpanel", { name: first.textContent! })).toBeNull()
+    // A built-in chart type with no settings of its own has no Settings tab.
+    fireEvent.click(screen.getByRole("tab", { name: /^Time series/ }))
+    expect(views("Time series").map(tab => tab.textContent)).not.toContain("Settings")
+    // Choosing another chart type starts on its first example again.
+    expect(views("Time series")[0]).toHaveAttribute("aria-selected", "true")
   })
 
   it("stands beside the chart as a list on a wide screen, and lies above it as a row on a narrow one", () => {

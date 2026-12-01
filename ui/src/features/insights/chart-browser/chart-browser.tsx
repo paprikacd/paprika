@@ -1,9 +1,10 @@
 "use client"
 
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react"
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Search } from "lucide-react"
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Search } from "lucide-react"
 import gammaTheme from "../gamma/gamma-theme.module.css"
 import { GammaSelect } from "../gamma/select"
+import { GammaTabs } from "../gamma/tabs"
 import { columnWidth, GRID_COLUMNS, rowsToPixels, STANDARD_GRID } from "../grid-geometry"
 import styles from "../insights.module.css"
 import { useInsightsTheme } from "../insights-theme"
@@ -58,10 +59,11 @@ function useChartRoute() {
 }
 
 /**
- * Every chart type the widget library offers. A list beside the chart names them, each with an icon of its own; it
- * scrolls on its own and stays in view, and a search and two filters narrow it. The chosen chart type is drawn next to
- * it from widgets of the example dashboards, each at the size it has on its dashboard, with what it is good for, what
- * data it needs and its settings. On a narrow screen the list lies above the chart as a row that scrolls sideways.
+ * Every chart type the widget library offers, as two panes of one height that fill the window. The left one lists the
+ * chart types, each with an icon of its own; a search and two filters narrow it, and it scrolls on its own. The right
+ * one shows the chosen chart type in tabs: one for each example, drawn from a widget of the example dashboards at the
+ * size it has on its dashboard, then when to use it and its settings. Each pane scrolls inside itself, so the two
+ * stay aligned. On a narrow screen the list lies above the chart as a row that scrolls sideways, and the page scrolls.
  * It opens in place of the workspace, so it loads none of a workspace's dashboards or providers.
  */
 export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = loadRepositoryWorkspace }: ChartBrowserProps) {
@@ -104,25 +106,20 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
     document.title = selected ? `${selected.definition.label} · Chart types` : "Chart types"
   }, [selected])
 
-  const choose = (id: string, top = false) => {
-    open(id)
-    if (top) window.scrollTo(0, 0)
-  }
-
   return (
     <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
       <header className={css.header}>
         <a className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</a>
-        <div className={css.heading}><h1>Chart types</h1></div>
+        <div className={css.heading}>
+          <h1>Chart types</h1>
+          <p>{types.length} ways to show a signal, drawn from the example dashboards with sample data.</p>
+        </div>
         <span className={css.sample}>Sample data</span>
       </header>
       {failed ? (
         <p role="alert" className={css.notice}>The example library could not be loaded. Reload the page to try again.</p>
       ) : (
         <main className={css.main}>
-          <p className={css.lede}>
-            {types.length} ways to show a signal. Choose one to see it drawn from the example dashboards with sample data, what it is good for, what data it needs and its settings.
-          </p>
           <div className={css.layout}>
           <section className={css.chooser} aria-label="Choose a chart type">
             <div className={css.filters}>
@@ -139,9 +136,9 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
                 {filtered && <button type="button" onClick={clear}>Clear filters</button>}
               </p>
             </div>
-            <ChartRail types={visible} selected={selected} onChoose={choose} />
+            <ChartRail types={visible} selected={selected} onChoose={open} />
           </section>
-          {selected && <ChartDetail key={selected.definition.id} type={selected} types={types} workspace={workspace} end={end} exampleHref={exampleHref} onOpen={id => choose(id, true)} />}
+          {selected && <ChartDetail key={selected.definition.id} type={selected} workspace={workspace} end={end} exampleHref={exampleHref} />}
           </div>
         </main>
       )}
@@ -264,63 +261,73 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
   )
 }
 
-function ChartDetail({ type, types, workspace, end, exampleHref, onOpen }: {
-  type: ChartType; types: ChartType[]; workspace: RepositoryWorkspace | undefined; end: number
-  exampleHref: (dashboardId: string) => string; onOpen: (id: string) => void
+/**
+ * The chosen chart type: its name, then tabs. The first tabs are its examples, named after the widgets they draw, so the
+ * chart itself is what shows first; the last ones say when to use it and list its settings. A tab's content scrolls
+ * inside the pane, which keeps the height of the list beside it.
+ */
+function ChartDetail({ type, workspace, end, exampleHref }: {
+  type: ChartType; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
 }) {
   const { definition, note } = type
-  const index = types.indexOf(type)
-  const previous = types[index - 1], next = types[index + 1]
   const group = CHART_GROUPS.find(item => item.id === note.group)
   const fields = definition.configFields ?? []
+  const examples = useMemo(() => note.specimens.map(specimen => workspace && findSpecimen(workspace.repositoryExamples, specimen)), [workspace, note])
+  const [view, setView] = useState("example-0")
+  const tabs = [
+    ...examples.map((found, index) => ({
+      id: `example-${index}`,
+      // Until the library has loaded, and for an example that is gone, the tab is numbered.
+      title: found?.widget.title ?? (examples.length === 1 ? "Example" : `Example ${index + 1}`),
+      content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} />,
+    })),
+    {
+      id: "about", title: "When to use it",
+      content: (
+        <dl className={css.facts}>
+          <div><dt>Good for</dt><dd>{note.goodFor}</dd></div>
+          <div><dt>What it needs</dt><dd>{note.needs}</dd></div>
+        </dl>
+      ),
+    },
+    ...(fields.length > 0 ? [{
+      id: "settings", title: "Settings",
+      content: (
+        <div className={css.tableScroll}>
+          <table className={css.settings} aria-label={`${definition.label} settings`}>
+            <thead><tr><th scope="col">Setting</th><th scope="col">Kind</th><th scope="col">Notes</th></tr></thead>
+            <tbody>
+              {fields.map(field => (
+                <tr key={field.key}>
+                  <th scope="row">{field.label}<code>{field.key}</code></th>
+                  <td>{field.kind === "select" ? (field.options ?? []).map(option => option.label).join(", ") : field.kind === "boolean" ? "On or off"
+                    : field.kind === "number" ? `Number${field.min !== undefined && field.max !== undefined ? `, ${field.min} to ${field.max}` : ""}` : "Text"}</td>
+                  <td>{field.help ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ),
+    }] : []),
+  ]
   return (
     <section id={PANEL_ID} role="tabpanel" aria-label={definition.label} className={css.detail} data-chart-detail={definition.id}>
       <div className={css.detailHead}>
-        <span className={css.detailIcon}><TypeIcon id={definition.id} size={24} /></span>
-        <div>
+        <span className={css.detailIcon}><TypeIcon id={definition.id} size={22} /></span>
+        <div className={css.detailName}>
           <h2>{definition.label}</h2>
           <p>{definition.description}</p>
-          <p className={css.chips}>
-            <span>{group?.label}</span>
-            <span>{kindLabels[definition.dataKind]}</span>
-            <span>{definition.type === "plugin" ? "Plugin" : "Built in"}</span>
-          </p>
         </div>
+        <p className={css.chips}>
+          <span>{group?.label}</span>
+          <span>{kindLabels[definition.dataKind]}</span>
+          <span>{definition.type === "plugin" ? "Plugin" : "Built in"}</span>
+        </p>
       </div>
-      <dl className={css.facts}>
-        <div><dt>Good for</dt><dd>{note.goodFor}</dd></div>
-        <div><dt>What it needs</dt><dd>{note.needs}</dd></div>
-      </dl>
-      <h3 className={css.detailLabel}>{note.specimens.length === 1 ? "Example" : "Examples"}</h3>
-      <div className={css.specimens}>
-        {note.specimens.map(specimen => (
-          <Specimen key={`${specimen.dashboard}/${specimen.widget}`} found={workspace && findSpecimen(workspace.repositoryExamples, specimen)} workspace={workspace} end={end} exampleHref={exampleHref} />
-        ))}
+      <div className={css.views}>
+        <GammaTabs variant="underline" label={`${definition.label}: examples and settings`} tabs={tabs} value={view} onChange={setView} />
       </div>
-      {fields.length > 0 && (
-        <section aria-labelledby="chart-settings">
-          <h3 id="chart-settings" className={css.detailLabel}>Settings</h3>
-          <div className={css.tableScroll}>
-            <table className={css.settings}>
-              <thead><tr><th scope="col">Setting</th><th scope="col">Kind</th><th scope="col">Notes</th></tr></thead>
-              <tbody>
-                {fields.map(field => (
-                  <tr key={field.key}>
-                    <th scope="row">{field.label}<code>{field.key}</code></th>
-                    <td>{field.kind === "select" ? (field.options ?? []).map(option => option.label).join(", ") : field.kind === "boolean" ? "On or off"
-                      : field.kind === "number" ? `Number${field.min !== undefined && field.max !== undefined ? `, ${field.min} to ${field.max}` : ""}` : "Text"}</td>
-                    <td>{field.help ?? ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-      <nav className={css.pager} aria-label="Other chart types">
-        {previous ? <button type="button" onClick={() => onOpen(previous.definition.id)}><ArrowLeft size={14} aria-hidden="true" /> {previous.definition.label}</button> : <span />}
-        {next ? <button type="button" onClick={() => onOpen(next.definition.id)}>{next.definition.label} <ArrowRight size={14} aria-hidden="true" /></button> : <span />}
-      </nav>
     </section>
   )
 }
