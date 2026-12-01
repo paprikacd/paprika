@@ -64,6 +64,33 @@ const expected = {
 function expressions(values = expected, { evalTime = "24h", service = "shorted-api", ids = expectedIDs } = {}) {
   return ids.map(id => ({ expr: patches[id].query.replaceAll("{{service}}", JSON.stringify(service)), eval_time: evalTime, exp_samples: values[id] }))
 }
+async function jobPodPhaseFixture() {
+  const dashboard = JSON.parse(await readFile(new URL("../../deploy/shorted-observe/dashboards/shorted-platform-health.json", import.meta.url), "utf8"))
+  const { query } = dashboard.widgets.find(widget => widget.id === "kubernetes-executions")
+  const phase = (pod, node, value, instance = "primary") => ({
+    series: `k8s_pod_phase{cluster="omega",namespace="shorted-jobs",service_name="telesis-kubernetes",pod="${pod}",node="${node}",instance="${instance}"}`,
+    values: String(value),
+  })
+  const schedule = name => ({ series: `k8s_cronjob_active_jobs{cluster="omega",namespace="shorted-jobs",cronjob="${name}"}`, values: "1" })
+  const scope = (name, exp_samples) => ({ expr: query.replaceAll("{{schedule}}", JSON.stringify(name)), eval_time: "0m", exp_samples })
+  const counts = (waiting, starting, running) => [
+    sample(waiting, '{phase="Waiting for worker"}'), sample(starting, '{phase="Starting on worker"}'), sample(running, '{phase="Running"}'),
+  ]
+  return {
+    name: "Scheduled pods distinguish worker assignment, startup and execution",
+    input_series: [
+      schedule("shorted-backtest"), schedule("shorted-daily"), schedule("no-pod-observations"),
+      phase("shorted-backtest-29935520-0-aabbc", "", 1), phase("shorted-backtest-29935520-0-aabbc", "", 1, "replica"),
+      phase("shorted-backtest-29935520-1-bbccd", "worker", 1), phase("shorted-backtest-29935520-2-ccdde", "worker", 2),
+      phase("shorted-daily-29935520-ddeef", "worker", 3), phase("unscheduled-helper-abcd", "worker", 2),
+    ],
+    promql_expr_test: [
+      scope("shorted-backtest", counts(1, 1, 1)), scope("shorted-daily", counts(0, 0, 0)),
+      scope(".*", counts(1, 1, 1)), scope("no-pod-observations", []),
+    ],
+  }
+}
+
 test("native Prometheus evaluates confirmed Shorted metrics, units, matching and missing windows", async () => {
   assert.deepEqual(Object.keys(patches).sort(), expectedIDs.sort())
   const directory = await mkdtemp(join(tmpdir(), "paprika-shorted-promql-"))
@@ -72,6 +99,7 @@ test("native Prometheus evaluates confirmed Shorted metrics, units, matching and
     const secondWorkload = { ...resource, job: "other-news-worker" }
     const errorIDs = ["src-shorted-operations-p3-t0", "src-shorted-operations-p6-t0"]
     const document = { evaluation_interval: "1m", tests: [
+      await jobPodPhaseFixture(),
       { name: "Confirmed native metrics and label matching", interval: "1m", input_series: metricInput, promql_expr_test: expressions() },
       { name: "Absent metrics remain empty", interval: "1m", input_series: [], promql_expr_test: expressions(empty) },
       { name: "Insufficient samples do not invent rates or increases", interval: "1m", input_series: metricInput.map(series => ({ ...series, values: "10" })), promql_expr_test: expressions(empty, { evalTime: "0m" }) },

@@ -273,7 +273,7 @@
       "unit": "req/s"
     },
     {
-      "description": "Concurrent executions across the selected Omega CronJob schedules.",
+      "description": "Waiting pods have no assigned worker. Starting pods have a worker and are still pending. Running pods have entered the Kubernetes Running phase.",
       "id": "kubernetes-executions",
       "layout": {
         "x": 6,
@@ -282,16 +282,16 @@
         "h": 4
       },
       "options": {
-        "showLegend": false,
+        "showLegend": true,
         "showGrid": true,
         "showTooltip": true,
         "decimals": 0
       },
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "sum(max by (cronjob) (k8s_cronjob_active_jobs{namespace=\"shorted-jobs\",cluster=\"omega\",cronjob=~{{schedule}}}))",
-      "title": "Running Kubernetes jobs",
+      "query": "sum by (phase) (max by (pod,phase,cronjob) (label_replace(label_replace((k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node=\"\"} == bool 1) or (0 * k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node!=\"\"}), \"phase\", \"Waiting for worker\", \"\", \"\") or label_replace((k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node!=\"\"} == bool 1) or (0 * k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node=\"\"}), \"phase\", \"Starting on worker\", \"\", \"\") or label_replace(k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\"} == bool 2, \"phase\", \"Running\", \"\", \"\"), \"cronjob\", \"$1\", \"pod\", \"^(.+)-[0-9]{8,}-([0-9]+-)?[a-z0-9]+$\")) and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}}))",
+      "title": "Kubernetes job pods",
       "type": "timeseries",
-      "unit": "jobs"
+      "unit": "pods"
     },
     {
       "config": {
