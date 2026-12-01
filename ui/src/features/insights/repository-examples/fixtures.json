@@ -21273,38 +21273,6 @@
         "base": 1
       },
       {
-        "name": "checkout · sydney · product page",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · sydney · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · sydney · add to cart",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · sydney · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · sydney · coupon",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · sydney · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · sydney · shipping",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · sydney · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · sydney · purchase",
         "labels": {
           "service": "checkout",
@@ -21318,26 +21286,10 @@
         }
       },
       {
-        "name": "checkout · sydney · receipt",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · sydney · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · sydney · refund",
         "labels": {
           "service": "checkout",
           "monitor": "checkout · sydney · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · sydney · webhook",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · sydney · webhook"
         },
         "base": 1
       },
@@ -21374,38 +21326,6 @@
         "base": 1
       },
       {
-        "name": "checkout · singapore · product page",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · singapore · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · singapore · add to cart",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · singapore · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · singapore · coupon",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · singapore · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · singapore · shipping",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · singapore · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · singapore · purchase",
         "labels": {
           "service": "checkout",
@@ -21419,26 +21339,10 @@
         }
       },
       {
-        "name": "checkout · singapore · receipt",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · singapore · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · singapore · refund",
         "labels": {
           "service": "checkout",
           "monitor": "checkout · singapore · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · singapore · webhook",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · singapore · webhook"
         },
         "base": 1
       },
@@ -21475,38 +21379,6 @@
         "base": 1
       },
       {
-        "name": "checkout · mumbai · product page",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · mumbai · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · mumbai · add to cart",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · mumbai · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · mumbai · coupon",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · mumbai · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · mumbai · shipping",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · mumbai · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · mumbai · purchase",
         "labels": {
           "service": "checkout",
@@ -21520,26 +21392,10 @@
         }
       },
       {
-        "name": "checkout · mumbai · receipt",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · mumbai · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · mumbai · refund",
         "labels": {
           "service": "checkout",
           "monitor": "checkout · mumbai · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · mumbai · webhook",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · mumbai · webhook"
         },
         "base": 1
       },
@@ -21576,38 +21432,6 @@
         "base": 1
       },
       {
-        "name": "checkout · frankfurt · product page",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · frankfurt · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · frankfurt · add to cart",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · frankfurt · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · frankfurt · coupon",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · frankfurt · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · frankfurt · shipping",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · frankfurt · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · frankfurt · purchase",
         "labels": {
           "service": "checkout",
@@ -21621,26 +21445,10 @@
         }
       },
       {
-        "name": "checkout · frankfurt · receipt",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · frankfurt · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · frankfurt · refund",
         "labels": {
           "service": "checkout",
           "monitor": "checkout · frankfurt · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · frankfurt · webhook",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · frankfurt · webhook"
         },
         "base": 1
       },
@@ -21677,38 +21485,6 @@
         "base": 1
       },
       {
-        "name": "checkout · virginia · product page",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · virginia · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · virginia · add to cart",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · virginia · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · virginia · coupon",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · virginia · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · virginia · shipping",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · virginia · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · virginia · purchase",
         "labels": {
           "service": "checkout",
@@ -21722,26 +21498,10 @@
         }
       },
       {
-        "name": "checkout · virginia · receipt",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · virginia · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · virginia · refund",
         "labels": {
           "service": "checkout",
           "monitor": "checkout · virginia · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · virginia · webhook",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · virginia · webhook"
         },
         "base": 1
       },
@@ -21778,38 +21538,6 @@
         "base": 1
       },
       {
-        "name": "checkout · oregon · product page",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · oregon · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · oregon · add to cart",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · oregon · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · oregon · coupon",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · oregon · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "checkout · oregon · shipping",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · oregon · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · oregon · purchase",
         "labels": {
           "service": "checkout",
@@ -21823,28 +21551,12 @@
         }
       },
       {
-        "name": "checkout · oregon · receipt",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · oregon · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "checkout · oregon · refund",
         "labels": {
           "service": "checkout",
           "monitor": "checkout · oregon · refund"
         },
         "base": 0.5
-      },
-      {
-        "name": "checkout · oregon · webhook",
-        "labels": {
-          "service": "checkout",
-          "monitor": "checkout · oregon · webhook"
-        },
-        "base": 1
       },
       {
         "name": "payments · sydney · health",
@@ -21879,38 +21591,6 @@
         "base": 1
       },
       {
-        "name": "payments · sydney · product page",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · sydney · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · sydney · add to cart",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · sydney · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · sydney · coupon",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · sydney · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · sydney · shipping",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · sydney · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · sydney · purchase",
         "labels": {
           "service": "payments",
@@ -21924,26 +21604,10 @@
         }
       },
       {
-        "name": "payments · sydney · receipt",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · sydney · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · sydney · refund",
         "labels": {
           "service": "payments",
           "monitor": "payments · sydney · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · sydney · webhook",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · sydney · webhook"
         },
         "base": 1
       },
@@ -21980,38 +21644,6 @@
         "base": 1
       },
       {
-        "name": "payments · singapore · product page",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · singapore · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · singapore · add to cart",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · singapore · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · singapore · coupon",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · singapore · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · singapore · shipping",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · singapore · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · singapore · purchase",
         "labels": {
           "service": "payments",
@@ -22025,26 +21657,10 @@
         }
       },
       {
-        "name": "payments · singapore · receipt",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · singapore · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · singapore · refund",
         "labels": {
           "service": "payments",
           "monitor": "payments · singapore · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · singapore · webhook",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · singapore · webhook"
         },
         "base": 1
       },
@@ -22081,38 +21697,6 @@
         "base": 1
       },
       {
-        "name": "payments · mumbai · product page",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · mumbai · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · mumbai · add to cart",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · mumbai · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · mumbai · coupon",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · mumbai · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · mumbai · shipping",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · mumbai · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · mumbai · purchase",
         "labels": {
           "service": "payments",
@@ -22126,26 +21710,10 @@
         }
       },
       {
-        "name": "payments · mumbai · receipt",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · mumbai · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · mumbai · refund",
         "labels": {
           "service": "payments",
           "monitor": "payments · mumbai · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · mumbai · webhook",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · mumbai · webhook"
         },
         "base": 1
       },
@@ -22182,38 +21750,6 @@
         "base": 1
       },
       {
-        "name": "payments · frankfurt · product page",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · frankfurt · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · frankfurt · add to cart",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · frankfurt · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · frankfurt · coupon",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · frankfurt · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · frankfurt · shipping",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · frankfurt · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · frankfurt · purchase",
         "labels": {
           "service": "payments",
@@ -22227,26 +21763,10 @@
         }
       },
       {
-        "name": "payments · frankfurt · receipt",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · frankfurt · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · frankfurt · refund",
         "labels": {
           "service": "payments",
           "monitor": "payments · frankfurt · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · frankfurt · webhook",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · frankfurt · webhook"
         },
         "base": 1
       },
@@ -22283,38 +21803,6 @@
         "base": 1
       },
       {
-        "name": "payments · virginia · product page",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · virginia · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · virginia · add to cart",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · virginia · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · virginia · coupon",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · virginia · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · virginia · shipping",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · virginia · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · virginia · purchase",
         "labels": {
           "service": "payments",
@@ -22328,26 +21816,10 @@
         }
       },
       {
-        "name": "payments · virginia · receipt",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · virginia · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · virginia · refund",
         "labels": {
           "service": "payments",
           "monitor": "payments · virginia · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · virginia · webhook",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · virginia · webhook"
         },
         "base": 1
       },
@@ -22384,38 +21856,6 @@
         "base": 1
       },
       {
-        "name": "payments · oregon · product page",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · oregon · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · oregon · add to cart",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · oregon · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · oregon · coupon",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · oregon · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · oregon · shipping",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · oregon · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · oregon · purchase",
         "labels": {
           "service": "payments",
@@ -22429,26 +21869,10 @@
         }
       },
       {
-        "name": "payments · oregon · receipt",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · oregon · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "payments · oregon · refund",
         "labels": {
           "service": "payments",
           "monitor": "payments · oregon · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "payments · oregon · webhook",
-        "labels": {
-          "service": "payments",
-          "monitor": "payments · oregon · webhook"
         },
         "base": 1
       },
@@ -22485,38 +21909,6 @@
         "base": 1
       },
       {
-        "name": "catalog · sydney · product page",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · sydney · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · sydney · add to cart",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · sydney · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · sydney · coupon",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · sydney · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · sydney · shipping",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · sydney · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · sydney · purchase",
         "labels": {
           "service": "catalog",
@@ -22530,26 +21922,10 @@
         }
       },
       {
-        "name": "catalog · sydney · receipt",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · sydney · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · sydney · refund",
         "labels": {
           "service": "catalog",
           "monitor": "catalog · sydney · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · sydney · webhook",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · sydney · webhook"
         },
         "base": 1
       },
@@ -22586,38 +21962,6 @@
         "base": 1
       },
       {
-        "name": "catalog · singapore · product page",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · singapore · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · singapore · add to cart",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · singapore · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · singapore · coupon",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · singapore · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · singapore · shipping",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · singapore · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · singapore · purchase",
         "labels": {
           "service": "catalog",
@@ -22631,26 +21975,10 @@
         }
       },
       {
-        "name": "catalog · singapore · receipt",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · singapore · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · singapore · refund",
         "labels": {
           "service": "catalog",
           "monitor": "catalog · singapore · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · singapore · webhook",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · singapore · webhook"
         },
         "base": 1
       },
@@ -22687,38 +22015,6 @@
         "base": 0.5
       },
       {
-        "name": "catalog · mumbai · product page",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · mumbai · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · mumbai · add to cart",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · mumbai · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · mumbai · coupon",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · mumbai · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · mumbai · shipping",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · mumbai · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · mumbai · purchase",
         "labels": {
           "service": "catalog",
@@ -22732,26 +22028,10 @@
         }
       },
       {
-        "name": "catalog · mumbai · receipt",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · mumbai · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · mumbai · refund",
         "labels": {
           "service": "catalog",
           "monitor": "catalog · mumbai · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · mumbai · webhook",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · mumbai · webhook"
         },
         "base": 1
       },
@@ -22788,38 +22068,6 @@
         "base": 1
       },
       {
-        "name": "catalog · frankfurt · product page",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · frankfurt · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · frankfurt · add to cart",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · frankfurt · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · frankfurt · coupon",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · frankfurt · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · frankfurt · shipping",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · frankfurt · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · frankfurt · purchase",
         "labels": {
           "service": "catalog",
@@ -22833,26 +22081,10 @@
         }
       },
       {
-        "name": "catalog · frankfurt · receipt",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · frankfurt · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · frankfurt · refund",
         "labels": {
           "service": "catalog",
           "monitor": "catalog · frankfurt · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · frankfurt · webhook",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · frankfurt · webhook"
         },
         "base": 1
       },
@@ -22889,38 +22121,6 @@
         "base": 1
       },
       {
-        "name": "catalog · virginia · product page",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · virginia · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · virginia · add to cart",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · virginia · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · virginia · coupon",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · virginia · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · virginia · shipping",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · virginia · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · virginia · purchase",
         "labels": {
           "service": "catalog",
@@ -22934,26 +22134,10 @@
         }
       },
       {
-        "name": "catalog · virginia · receipt",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · virginia · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · virginia · refund",
         "labels": {
           "service": "catalog",
           "monitor": "catalog · virginia · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · virginia · webhook",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · virginia · webhook"
         },
         "base": 1
       },
@@ -22990,38 +22174,6 @@
         "base": 1
       },
       {
-        "name": "catalog · oregon · product page",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · oregon · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · oregon · add to cart",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · oregon · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · oregon · coupon",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · oregon · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · oregon · shipping",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · oregon · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · oregon · purchase",
         "labels": {
           "service": "catalog",
@@ -23035,26 +22187,10 @@
         }
       },
       {
-        "name": "catalog · oregon · receipt",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · oregon · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "catalog · oregon · refund",
         "labels": {
           "service": "catalog",
           "monitor": "catalog · oregon · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "catalog · oregon · webhook",
-        "labels": {
-          "service": "catalog",
-          "monitor": "catalog · oregon · webhook"
         },
         "base": 1
       },
@@ -23091,38 +22227,6 @@
         "base": 1
       },
       {
-        "name": "search · sydney · product page",
-        "labels": {
-          "service": "search",
-          "monitor": "search · sydney · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · sydney · add to cart",
-        "labels": {
-          "service": "search",
-          "monitor": "search · sydney · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · sydney · coupon",
-        "labels": {
-          "service": "search",
-          "monitor": "search · sydney · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · sydney · shipping",
-        "labels": {
-          "service": "search",
-          "monitor": "search · sydney · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "search · sydney · purchase",
         "labels": {
           "service": "search",
@@ -23136,26 +22240,10 @@
         }
       },
       {
-        "name": "search · sydney · receipt",
-        "labels": {
-          "service": "search",
-          "monitor": "search · sydney · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "search · sydney · refund",
         "labels": {
           "service": "search",
           "monitor": "search · sydney · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · sydney · webhook",
-        "labels": {
-          "service": "search",
-          "monitor": "search · sydney · webhook"
         },
         "base": 1
       },
@@ -23192,38 +22280,6 @@
         "base": 1
       },
       {
-        "name": "search · singapore · product page",
-        "labels": {
-          "service": "search",
-          "monitor": "search · singapore · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · singapore · add to cart",
-        "labels": {
-          "service": "search",
-          "monitor": "search · singapore · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · singapore · coupon",
-        "labels": {
-          "service": "search",
-          "monitor": "search · singapore · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · singapore · shipping",
-        "labels": {
-          "service": "search",
-          "monitor": "search · singapore · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "search · singapore · purchase",
         "labels": {
           "service": "search",
@@ -23237,26 +22293,10 @@
         }
       },
       {
-        "name": "search · singapore · receipt",
-        "labels": {
-          "service": "search",
-          "monitor": "search · singapore · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "search · singapore · refund",
         "labels": {
           "service": "search",
           "monitor": "search · singapore · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · singapore · webhook",
-        "labels": {
-          "service": "search",
-          "monitor": "search · singapore · webhook"
         },
         "base": 1
       },
@@ -23293,38 +22333,6 @@
         "base": 1
       },
       {
-        "name": "search · mumbai · product page",
-        "labels": {
-          "service": "search",
-          "monitor": "search · mumbai · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · mumbai · add to cart",
-        "labels": {
-          "service": "search",
-          "monitor": "search · mumbai · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · mumbai · coupon",
-        "labels": {
-          "service": "search",
-          "monitor": "search · mumbai · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · mumbai · shipping",
-        "labels": {
-          "service": "search",
-          "monitor": "search · mumbai · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "search · mumbai · purchase",
         "labels": {
           "service": "search",
@@ -23338,26 +22346,10 @@
         }
       },
       {
-        "name": "search · mumbai · receipt",
-        "labels": {
-          "service": "search",
-          "monitor": "search · mumbai · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "search · mumbai · refund",
         "labels": {
           "service": "search",
           "monitor": "search · mumbai · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · mumbai · webhook",
-        "labels": {
-          "service": "search",
-          "monitor": "search · mumbai · webhook"
         },
         "base": 1
       },
@@ -23394,38 +22386,6 @@
         "base": 1
       },
       {
-        "name": "search · frankfurt · product page",
-        "labels": {
-          "service": "search",
-          "monitor": "search · frankfurt · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · frankfurt · add to cart",
-        "labels": {
-          "service": "search",
-          "monitor": "search · frankfurt · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · frankfurt · coupon",
-        "labels": {
-          "service": "search",
-          "monitor": "search · frankfurt · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · frankfurt · shipping",
-        "labels": {
-          "service": "search",
-          "monitor": "search · frankfurt · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "search · frankfurt · purchase",
         "labels": {
           "service": "search",
@@ -23439,26 +22399,10 @@
         }
       },
       {
-        "name": "search · frankfurt · receipt",
-        "labels": {
-          "service": "search",
-          "monitor": "search · frankfurt · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "search · frankfurt · refund",
         "labels": {
           "service": "search",
           "monitor": "search · frankfurt · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · frankfurt · webhook",
-        "labels": {
-          "service": "search",
-          "monitor": "search · frankfurt · webhook"
         },
         "base": 1
       },
@@ -23495,38 +22439,6 @@
         "base": 1
       },
       {
-        "name": "search · virginia · product page",
-        "labels": {
-          "service": "search",
-          "monitor": "search · virginia · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · virginia · add to cart",
-        "labels": {
-          "service": "search",
-          "monitor": "search · virginia · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · virginia · coupon",
-        "labels": {
-          "service": "search",
-          "monitor": "search · virginia · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · virginia · shipping",
-        "labels": {
-          "service": "search",
-          "monitor": "search · virginia · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "search · virginia · purchase",
         "labels": {
           "service": "search",
@@ -23540,26 +22452,10 @@
         }
       },
       {
-        "name": "search · virginia · receipt",
-        "labels": {
-          "service": "search",
-          "monitor": "search · virginia · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "search · virginia · refund",
         "labels": {
           "service": "search",
           "monitor": "search · virginia · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · virginia · webhook",
-        "labels": {
-          "service": "search",
-          "monitor": "search · virginia · webhook"
         },
         "base": 1
       },
@@ -23596,38 +22492,6 @@
         "base": 1
       },
       {
-        "name": "search · oregon · product page",
-        "labels": {
-          "service": "search",
-          "monitor": "search · oregon · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · oregon · add to cart",
-        "labels": {
-          "service": "search",
-          "monitor": "search · oregon · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · oregon · coupon",
-        "labels": {
-          "service": "search",
-          "monitor": "search · oregon · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · oregon · shipping",
-        "labels": {
-          "service": "search",
-          "monitor": "search · oregon · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "search · oregon · purchase",
         "labels": {
           "service": "search",
@@ -23641,26 +22505,10 @@
         }
       },
       {
-        "name": "search · oregon · receipt",
-        "labels": {
-          "service": "search",
-          "monitor": "search · oregon · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "search · oregon · refund",
         "labels": {
           "service": "search",
           "monitor": "search · oregon · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "search · oregon · webhook",
-        "labels": {
-          "service": "search",
-          "monitor": "search · oregon · webhook"
         },
         "base": 1
       },
@@ -23697,38 +22545,6 @@
         "base": 1
       },
       {
-        "name": "cart · sydney · product page",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · sydney · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · sydney · add to cart",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · sydney · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · sydney · coupon",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · sydney · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · sydney · shipping",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · sydney · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · sydney · purchase",
         "labels": {
           "service": "cart",
@@ -23742,26 +22558,10 @@
         }
       },
       {
-        "name": "cart · sydney · receipt",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · sydney · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · sydney · refund",
         "labels": {
           "service": "cart",
           "monitor": "cart · sydney · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · sydney · webhook",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · sydney · webhook"
         },
         "base": 1
       },
@@ -23798,38 +22598,6 @@
         "base": 1
       },
       {
-        "name": "cart · singapore · product page",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · singapore · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · singapore · add to cart",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · singapore · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · singapore · coupon",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · singapore · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · singapore · shipping",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · singapore · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · singapore · purchase",
         "labels": {
           "service": "cart",
@@ -23843,26 +22611,10 @@
         }
       },
       {
-        "name": "cart · singapore · receipt",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · singapore · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · singapore · refund",
         "labels": {
           "service": "cart",
           "monitor": "cart · singapore · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · singapore · webhook",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · singapore · webhook"
         },
         "base": 1
       },
@@ -23899,38 +22651,6 @@
         "base": 1
       },
       {
-        "name": "cart · mumbai · product page",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · mumbai · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · mumbai · add to cart",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · mumbai · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · mumbai · coupon",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · mumbai · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · mumbai · shipping",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · mumbai · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · mumbai · purchase",
         "labels": {
           "service": "cart",
@@ -23944,26 +22664,10 @@
         }
       },
       {
-        "name": "cart · mumbai · receipt",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · mumbai · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · mumbai · refund",
         "labels": {
           "service": "cart",
           "monitor": "cart · mumbai · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · mumbai · webhook",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · mumbai · webhook"
         },
         "base": 1
       },
@@ -24000,38 +22704,6 @@
         "base": 1
       },
       {
-        "name": "cart · frankfurt · product page",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · frankfurt · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · frankfurt · add to cart",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · frankfurt · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · frankfurt · coupon",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · frankfurt · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · frankfurt · shipping",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · frankfurt · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · frankfurt · purchase",
         "labels": {
           "service": "cart",
@@ -24045,26 +22717,10 @@
         }
       },
       {
-        "name": "cart · frankfurt · receipt",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · frankfurt · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · frankfurt · refund",
         "labels": {
           "service": "cart",
           "monitor": "cart · frankfurt · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · frankfurt · webhook",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · frankfurt · webhook"
         },
         "base": 1
       },
@@ -24101,38 +22757,6 @@
         "base": 1
       },
       {
-        "name": "cart · virginia · product page",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · virginia · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · virginia · add to cart",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · virginia · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · virginia · coupon",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · virginia · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · virginia · shipping",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · virginia · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · virginia · purchase",
         "labels": {
           "service": "cart",
@@ -24146,26 +22770,10 @@
         }
       },
       {
-        "name": "cart · virginia · receipt",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · virginia · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · virginia · refund",
         "labels": {
           "service": "cart",
           "monitor": "cart · virginia · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · virginia · webhook",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · virginia · webhook"
         },
         "base": 1
       },
@@ -24202,38 +22810,6 @@
         "base": 1
       },
       {
-        "name": "cart · oregon · product page",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · oregon · product page"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · oregon · add to cart",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · oregon · add to cart"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · oregon · coupon",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · oregon · coupon"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · oregon · shipping",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · oregon · shipping"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · oregon · purchase",
         "labels": {
           "service": "cart",
@@ -24247,26 +22823,10 @@
         }
       },
       {
-        "name": "cart · oregon · receipt",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · oregon · receipt"
-        },
-        "base": 1
-      },
-      {
         "name": "cart · oregon · refund",
         "labels": {
           "service": "cart",
           "monitor": "cart · oregon · refund"
-        },
-        "base": 1
-      },
-      {
-        "name": "cart · oregon · webhook",
-        "labels": {
-          "service": "cart",
-          "monitor": "cart · oregon · webhook"
         },
         "base": 1
       }

@@ -21556,7 +21556,7 @@
                 "x": 3,
                 "y": 16,
                 "w": 9,
-                "h": 6
+                "h": 7
               },
               "pluginId": "uptime-timeline",
               "dataKind": "metrics",
@@ -21596,15 +21596,14 @@
               },
               "layout": {
                 "x": 3,
-                "y": 22,
+                "y": 23,
                 "w": 9,
-                "h": 3
+                "h": 2
               },
-              "description": "Twelve journeys through each service, from six places. Each cell is the latest result.",
               "pluginId": "status-grid",
               "dataKind": "metrics",
               "config": {
-                "maxSeries": 360
+                "maxSeries": 180
               }
             },
             {
@@ -22120,7 +22119,7 @@
                 "x": 0,
                 "y": 25,
                 "w": 7,
-                "h": 8
+                "h": 7
               },
               "pluginId": "pipeline-topology",
               "dataKind": "records",
@@ -22146,7 +22145,7 @@
                 "x": 7,
                 "y": 25,
                 "w": 5,
-                "h": 4
+                "h": 3
               },
               "pluginId": "record-treemap",
               "dataKind": "records",
@@ -22186,7 +22185,7 @@
               },
               "layout": {
                 "x": 7,
-                "y": 29,
+                "y": 28,
                 "w": 5,
                 "h": 4
               },
@@ -22233,7 +22232,7 @@
               },
               "layout": {
                 "x": 0,
-                "y": 33,
+                "y": 32,
                 "w": 12,
                 "h": 3
               }

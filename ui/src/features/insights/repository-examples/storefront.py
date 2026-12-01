@@ -123,7 +123,7 @@ def build():
     monitors = []
     for service in SERVICES:
         for place in ['sydney', 'singapore', 'mumbai', 'frankfurt', 'virginia', 'oregon']:
-            for check in ['health', 'login', 'browse', 'search', 'product page', 'add to cart', 'coupon', 'shipping', 'purchase', 'receipt', 'refund', 'webhook']:
+            for check in ['health', 'login', 'browse', 'search', 'purchase', 'refund']:
                 name = service + ' · ' + place + ' · ' + check
                 labels = {'service': service, 'monitor': name}
                 if check == 'purchase': monitors.append(series(name, labels, 1, profile='outage', scenario=service, amount=.2))
@@ -242,9 +242,8 @@ def build():
             config={'columns': ['when', 'service', 'title', 'duration', 'detail', 'state'], 'pageSize': 8, 'density': 'compact', 'cellStyles': [badge('state', Resolved='ok', Ongoing='warning')]}),
         widget('reliability', 'incident-days', 'Incident minutes by day', table(HISTORY, service='@@service@@', kind='incident'), (0, 16, 3, 9), unit='min', options={'decimals': 0}, plugin='incident-calendar', kind='records',
             config={'date': 'started', 'value': 'duration', 'label': 'title', 'status': 'severity', 'aggregation': 'sum', 'months': 2}),
-        widget('reliability', 'timeline', 'Long incidents by service', UP, (3, 16, 9, 6), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-timeline', config={'maxDays': 30, 'maxSeries': 5}),
-        widget('reliability', 'monitors', 'Synthetic checks', MONITOR, (3, 22, 9, 3), options={'decimals': 0, 'showLegend': True, 'thresholds': HEALTH}, plugin='status-grid', config={'maxSeries': 360},
-            description='Twelve journeys through each service, from six places. Each cell is the latest result.'),
+        widget('reliability', 'timeline', 'Long incidents by service', UP, (3, 16, 9, 7), options={'decimals': 0, 'showLegend': True, 'thresholds': LONG}, plugin='uptime-timeline', config={'maxDays': 30, 'maxSeries': 5}),
+        widget('reliability', 'monitors', 'Synthetic checks', MONITOR, (3, 23, 9, 2), options={'decimals': 0, 'showLegend': True, 'thresholds': HEALTH}, plugin='status-grid', config={'maxSeries': 180}),
         widget('reliability', 'releases', 'Releases by week', table(RELEASES), (0, 25, 12, 4), options={'decimals': 0}, plugin='records-bar', kind='records', config={'x': 'week', 'y': ['releases'], 'group': 'service'}),
     ]
     edge_board = [
@@ -273,11 +272,11 @@ def build():
         widget('edge', 'cache', 'Cache results', CACHE, (6, 16, 6, 5), unit='req/s', options={'decimals': 0, 'showLegend': True, 'showGrid': True}, plugin='stacked-timeseries',
             config={'display': 'area', 'maxSeries': 4, 'maxPoints': 240, 'legendDisplay': 'compact', 'legendPosition': 'bottom'}),
         widget('edge', 'region-latency', 'p95 latency by region', REGION_LATENCY, (0, 21, 12, 4), unit='ms', options={'decimals': 0}, plugin='small-multiples', config={'maxSeries': 6, 'columns': 6, 'maxPoints': 120}),
-        widget('edge', 'request-path', 'Request path', table(PATH), (0, 25, 7, 8), unit='req/s', options={'decimals': 0}, plugin='pipeline-topology', kind='records', config={'source': 'source', 'target': 'target', 'value': 'value', 'status': 'status'}),
-        widget('edge', 'transfer', 'Transfer by content', table(TRANSFER), (7, 25, 5, 4), unit='GB', options={'decimals': 0}, plugin='record-treemap', kind='records', config={'label': 'content', 'group': 'kind', 'value': 'transfer'}),
-        widget('edge', 'pop-load', 'Load by location', POP_LOAD, (7, 29, 5, 4), unit='%', options={'decimals': 0, 'thresholds': BUSY},
+        widget('edge', 'request-path', 'Request path', table(PATH), (0, 25, 7, 7), unit='req/s', options={'decimals': 0}, plugin='pipeline-topology', kind='records', config={'source': 'source', 'target': 'target', 'value': 'value', 'status': 'status'}),
+        widget('edge', 'transfer', 'Transfer by content', table(TRANSFER), (7, 25, 5, 3), unit='GB', options={'decimals': 0}, plugin='record-treemap', kind='records', config={'label': 'content', 'group': 'kind', 'value': 'transfer'}),
+        widget('edge', 'pop-load', 'Load by location', POP_LOAD, (7, 28, 5, 4), unit='%', options={'decimals': 0, 'thresholds': BUSY},
             plugin='threshold-gauge', config={'display': 'segmented', 'seriesMode': 'all', 'columns': 1, 'maxSeries': 8, 'segments': 32, 'showThresholds': True, 'showStatus': True}),
-        widget('edge', 'pop-health', 'Availability by edge location', POP_HEALTH, (0, 33, 12, 3), type='heatmap', unit='%', options={'decimals': 2, 'showLegend': False,
+        widget('edge', 'pop-health', 'Availability by edge location', POP_HEALTH, (0, 32, 12, 3), type='heatmap', unit='%', options={'decimals': 2, 'showLegend': False,
             'thresholds': [{'value': 0, 'status': 'critical', 'label': 'Down'}, {'value': 95, 'status': 'warning', 'label': 'Degraded'}, {'value': 99.5, 'status': 'ok', 'label': 'Healthy'}]}),
     ]
 
