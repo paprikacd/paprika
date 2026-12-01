@@ -1,0 +1,414 @@
+{
+  "$comment": "Printed by internal/insights/ascode (goYaml) and by the console's stringify with lineWidth 0 (consoleYaml). Both must read back as json. goYaml is rewritten by the Go test with -update; consoleYaml by the console test with UPDATE_CONFORMANCE=1.",
+  "cases": [
+    {
+      "name": "string: on",
+      "json": {
+        "value": "on"
+      },
+      "goYaml": "value: on\n",
+      "consoleYaml": "value: on\n"
+    },
+    {
+      "name": "string: yes",
+      "json": {
+        "value": "yes"
+      },
+      "goYaml": "value: yes\n",
+      "consoleYaml": "value: yes\n"
+    },
+    {
+      "name": "string: null",
+      "json": {
+        "value": "null"
+      },
+      "goYaml": "value: \"null\"\n",
+      "consoleYaml": "value: \"null\"\n"
+    },
+    {
+      "name": "string: tilde",
+      "json": {
+        "value": "~"
+      },
+      "goYaml": "value: \"~\"\n",
+      "consoleYaml": "value: \"~\"\n"
+    },
+    {
+      "name": "string: true word",
+      "json": {
+        "value": "true"
+      },
+      "goYaml": "value: \"true\"\n",
+      "consoleYaml": "value: \"true\"\n"
+    },
+    {
+      "name": "string: exponent",
+      "json": {
+        "value": "1e3"
+      },
+      "goYaml": "value: \"1e3\"\n",
+      "consoleYaml": "value: \"1e3\"\n"
+    },
+    {
+      "name": "string: hex",
+      "json": {
+        "value": "0x1F"
+      },
+      "goYaml": "value: \"0x1F\"\n",
+      "consoleYaml": "value: \"0x1F\"\n"
+    },
+    {
+      "name": "string: octal 0o",
+      "json": {
+        "value": "0o17"
+      },
+      "goYaml": "value: \"0o17\"\n",
+      "consoleYaml": "value: \"0o17\"\n"
+    },
+    {
+      "name": "string: leading-zero",
+      "json": {
+        "value": "0777"
+      },
+      "goYaml": "value: \"0777\"\n",
+      "consoleYaml": "value: \"0777\"\n"
+    },
+    {
+      "name": "string: plus sign",
+      "json": {
+        "value": "+1"
+      },
+      "goYaml": "value: \"+1\"\n",
+      "consoleYaml": "value: \"+1\"\n"
+    },
+    {
+      "name": "string: leading dot",
+      "json": {
+        "value": ".5"
+      },
+      "goYaml": "value: \".5\"\n",
+      "consoleYaml": "value: \".5\"\n"
+    },
+    {
+      "name": "string: dash alone",
+      "json": {
+        "value": "-"
+      },
+      "goYaml": "value: \"-\"\n",
+      "consoleYaml": "value: \"-\"\n"
+    },
+    {
+      "name": "string: date",
+      "json": {
+        "value": "2026-12-01"
+      },
+      "goYaml": "value: 2026-12-01\n",
+      "consoleYaml": "value: 2026-12-01\n"
+    },
+    {
+      "name": "string: time",
+      "json": {
+        "value": "12:30"
+      },
+      "goYaml": "value: 12:30\n",
+      "consoleYaml": "value: 12:30\n"
+    },
+    {
+      "name": "string: empty string",
+      "json": {
+        "value": ""
+      },
+      "goYaml": "value: \"\"\n",
+      "consoleYaml": "value: \"\"\n"
+    },
+    {
+      "name": "string: leading space",
+      "json": {
+        "value": " lead"
+      },
+      "goYaml": "value: \" lead\"\n",
+      "consoleYaml": "value: \" lead\"\n"
+    },
+    {
+      "name": "string: trailing space",
+      "json": {
+        "value": "trail "
+      },
+      "goYaml": "value: \"trail \"\n",
+      "consoleYaml": "value: \"trail \"\n"
+    },
+    {
+      "name": "string: colon space",
+      "json": {
+        "value": "a: b"
+      },
+      "goYaml": "value: \"a: b\"\n",
+      "consoleYaml": "value: \"a: b\"\n"
+    },
+    {
+      "name": "string: hash",
+      "json": {
+        "value": "# hash"
+      },
+      "goYaml": "value: \"# hash\"\n",
+      "consoleYaml": "value: \"# hash\"\n"
+    },
+    {
+      "name": "string: dash space",
+      "json": {
+        "value": "- dash"
+      },
+      "goYaml": "value: \"- dash\"\n",
+      "consoleYaml": "value: \"- dash\"\n"
+    },
+    {
+      "name": "string: brace",
+      "json": {
+        "value": "{brace"
+      },
+      "goYaml": "value: \"{brace\"\n",
+      "consoleYaml": "value: \"{brace\"\n"
+    },
+    {
+      "name": "string: bracket",
+      "json": {
+        "value": "[bracket"
+      },
+      "goYaml": "value: \"[bracket\"\n",
+      "consoleYaml": "value: \"[bracket\"\n"
+    },
+    {
+      "name": "string: at sign",
+      "json": {
+        "value": "@at"
+      },
+      "goYaml": "value: \"@at\"\n",
+      "consoleYaml": "value: \"@at\"\n"
+    },
+    {
+      "name": "string: backtick",
+      "json": {
+        "value": "`tick"
+      },
+      "goYaml": "value: \"`tick\"\n",
+      "consoleYaml": "value: \"`tick\"\n"
+    },
+    {
+      "name": "string: percent",
+      "json": {
+        "value": "%pct"
+      },
+      "goYaml": "value: \"%pct\"\n",
+      "consoleYaml": "value: \"%pct\"\n"
+    },
+    {
+      "name": "string: bang",
+      "json": {
+        "value": "!bang"
+      },
+      "goYaml": "value: \"!bang\"\n",
+      "consoleYaml": "value: \"!bang\"\n"
+    },
+    {
+      "name": "string: ampersand",
+      "json": {
+        "value": "&amp"
+      },
+      "goYaml": "value: \"&amp\"\n",
+      "consoleYaml": "value: \"&amp\"\n"
+    },
+    {
+      "name": "string: star",
+      "json": {
+        "value": "*star"
+      },
+      "goYaml": "value: \"*star\"\n",
+      "consoleYaml": "value: \"*star\"\n"
+    },
+    {
+      "name": "string: question",
+      "json": {
+        "value": "?q"
+      },
+      "goYaml": "value: \"?q\"\n",
+      "consoleYaml": "value: ?q\n"
+    },
+    {
+      "name": "string: pipe",
+      "json": {
+        "value": "|pipe"
+      },
+      "goYaml": "value: \"|pipe\"\n",
+      "consoleYaml": "value: \"|pipe\"\n"
+    },
+    {
+      "name": "string: greater",
+      "json": {
+        "value": ">gt"
+      },
+      "goYaml": "value: \">gt\"\n",
+      "consoleYaml": "value: \">gt\"\n"
+    },
+    {
+      "name": "string: single quotes",
+      "json": {
+        "value": "'q'"
+      },
+      "goYaml": "value: \"'q'\"\n",
+      "consoleYaml": "value: \"'q'\"\n"
+    },
+    {
+      "name": "string: double quotes",
+      "json": {
+        "value": "\"dq\""
+      },
+      "goYaml": "value: \"\\\"dq\\\"\"\n",
+      "consoleYaml": "value: '\"dq\"'\n"
+    },
+    {
+      "name": "string: accented",
+      "json": {
+        "value": "é"
+      },
+      "goYaml": "value: é\n",
+      "consoleYaml": "value: é\n"
+    },
+    {
+      "name": "string: two lines",
+      "json": {
+        "value": "first\nsecond"
+      },
+      "goYaml": "value: \"first\\nsecond\"\n",
+      "consoleYaml": "value: |-\n  first\n  second\n"
+    },
+    {
+      "name": "string: query with quotes and braces",
+      "json": {
+        "value": "rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])"
+      },
+      "goYaml": "value: rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])\n",
+      "consoleYaml": "value: rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])\n"
+    },
+    {
+      "name": "string: template placeholder",
+      "json": {
+        "value": "paprika_example_x{service={{service}}}"
+      },
+      "goYaml": "value: paprika_example_x{service={{service}}}\n",
+      "consoleYaml": "value: paprika_example_x{service={{service}}}\n"
+    },
+    {
+      "name": "string: a 300-character sentence",
+      "json": {
+        "value": "Checkout error ratio across the last five minutes, grouped by region and status code, so on-call engineers can compare regions side by side and decide whether a rollback is needed now. Checkout error ratio across the last five minutes, grouped by region and status code, so on-call engineers can comp"
+      },
+      "goYaml": "value: Checkout error ratio across the last five minutes, grouped by region and status code, so on-call engineers can compare regions side by side and decide whether a rollback is needed now. Checkout error ratio across the last five minutes, grouped by region and status code, so on-call engineers can comp\n",
+      "consoleYaml": "value: Checkout error ratio across the last five minutes, grouped by region and status code, so on-call engineers can compare regions side by side and decide whether a rollback is needed now. Checkout error ratio across the last five minutes, grouped by region and status code, so on-call engineers can comp\n"
+    },
+    {
+      "name": "number: zero",
+      "json": {
+        "value": 0
+      },
+      "goYaml": "value: 0\n",
+      "consoleYaml": "value: 0\n"
+    },
+    {
+      "name": "number: negative integer",
+      "json": {
+        "value": -1
+      },
+      "goYaml": "value: -1\n",
+      "consoleYaml": "value: -1\n"
+    },
+    {
+      "name": "number: fraction",
+      "json": {
+        "value": 1.5
+      },
+      "goYaml": "value: 1.5\n",
+      "consoleYaml": "value: 1.5\n"
+    },
+    {
+      "name": "number: large exponent",
+      "json": {
+        "value": 1e+21
+      },
+      "goYaml": "value: 1e+21\n",
+      "consoleYaml": "value: 1e+21\n"
+    },
+    {
+      "name": "boolean true",
+      "json": {
+        "value": true
+      },
+      "goYaml": "value: true\n",
+      "consoleYaml": "value: true\n"
+    },
+    {
+      "name": "boolean false",
+      "json": {
+        "value": false
+      },
+      "goYaml": "value: false\n",
+      "consoleYaml": "value: false\n"
+    },
+    {
+      "name": "null",
+      "json": {
+        "value": null
+      },
+      "goYaml": "value: null\n",
+      "consoleYaml": "value: null\n"
+    },
+    {
+      "name": "empty mapping",
+      "json": {
+        "value": {}
+      },
+      "goYaml": "value: {}\n",
+      "consoleYaml": "value: {}\n"
+    },
+    {
+      "name": "empty list",
+      "json": {
+        "value": []
+      },
+      "goYaml": "value: []\n",
+      "consoleYaml": "value: []\n"
+    },
+    {
+      "name": "top-level list of strings",
+      "json": [
+        "yes",
+        "1e3",
+        "a: b"
+      ],
+      "goYaml": "- yes\n- \"1e3\"\n- \"a: b\"\n",
+      "consoleYaml": "- yes\n- \"1e3\"\n- \"a: b\"\n"
+    },
+    {
+      "name": "one whole widget from the service overview starter",
+      "json": {
+        "id": "request-rate",
+        "title": "Request rate",
+        "type": "stat",
+        "providerId": "metrics-provider-id",
+        "query": "sum(rate(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m]))",
+        "unit": "req/s",
+        "options": {
+          "decimals": 2,
+          "showSparkline": true
+        },
+        "layout": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 2
+        }
+      },
+      "goYaml": "id: request-rate\ntitle: Request rate\ntype: stat\nproviderId: metrics-provider-id\nquery: sum(rate(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m]))\nunit: req/s\noptions:\n  decimals: 2\n  showSparkline: true\nlayout:\n  x: 0\n  y: 0\n  w: 6\n  h: 2\n",
+      "consoleYaml": "id: request-rate\ntitle: Request rate\ntype: stat\nproviderId: metrics-provider-id\nquery: sum(rate(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m]))\nunit: req/s\noptions:\n  decimals: 2\n  showSparkline: true\nlayout:\n  x: 0\n  y: 0\n  w: 6\n  h: 2\n"
+    }
+  ]
+}

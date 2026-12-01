@@ -2,6 +2,7 @@
 
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react"
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Search } from "lucide-react"
+import { stringify } from "yaml"
 import gammaTheme from "../gamma/gamma-theme.module.css"
 import { GammaSelect } from "../gamma/select"
 import { GammaTabs } from "../gamma/tabs"
@@ -24,6 +25,12 @@ const SIDE_BY_SIDE = "(min-width: 900px)"
 const PLACEHOLDER_ROWS = 5
 /** The width of a dashboard's canvas on a wide screen, in pixels: the width the example widgets were laid out for. */
 const REFERENCE_CANVAS = 1272
+/** The two forms a widget's source can be shown in. One choice serves the whole browser. */
+type SourceFormId = "json" | "yaml"
+const SOURCE_FORMS: readonly { readonly id: SourceFormId; readonly label: string }[] = [
+  { id: "json", label: "JSON" },
+  { id: "yaml", label: "YAML" },
+]
 
 interface ChartType {
   readonly definition: WidgetDefinition
@@ -72,6 +79,8 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const [workspace, setWorkspace] = useState<RepositoryWorkspace>()
   const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState("")
+  // The source form is one choice for the whole browser: it holds as the visitor moves between examples and chart types.
+  const [sourceForm, setSourceForm] = useState<SourceFormId>("json")
   const [group, setGroup] = useState<ChartGroupId | "all">("all")
   const [kind, setKind] = useState<DataKind | "all">("all")
   const [chart, open] = useChartRoute()
@@ -139,7 +148,8 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
             </div>
             <ChartRail types={visible} selected={selected} onChoose={open} />
           </section>
-          {selected && <ChartDetail key={selected.definition.id} type={selected} workspace={workspace} end={end} exampleHref={exampleHref} />}
+          {selected && <ChartDetail key={selected.definition.id} type={selected} workspace={workspace} end={end} exampleHref={exampleHref}
+            sourceForm={sourceForm} onSourceForm={setSourceForm} />}
           </div>
         </main>
       )}
@@ -267,8 +277,9 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
  * they draw, so the chart itself is what shows first, and then its settings. A tab's content scrolls inside the pane,
  * between the tab row and the foot, so the pane keeps the height of the list beside it.
  */
-function ChartDetail({ type, workspace, end, exampleHref }: {
+function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceForm }: {
   type: ChartType; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
+  sourceForm: SourceFormId; onSourceForm: (form: SourceFormId) => void
 }) {
   const { definition, note } = type
   const group = CHART_GROUPS.find(item => item.id === note.group)
@@ -280,7 +291,7 @@ function ChartDetail({ type, workspace, end, exampleHref }: {
       id: `example-${index}`,
       // Until the library has loaded, and for an example that is gone, the tab is numbered.
       title: found?.widget.title ?? (examples.length === 1 ? "Example" : `Example ${index + 1}`),
-      content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} />,
+      content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} form={sourceForm} onForm={onSourceForm} />,
     })),
     ...(fields.length > 0 ? [{
       id: "settings", title: "Settings",
@@ -336,11 +347,16 @@ function ChartDetail({ type, workspace, end, exampleHref }: {
  * runs into what follows it. More width never makes a tile's content taller, so only less is avoided. The dashboard it
  * comes from and its JSON take the room beside the preview, so a narrow example does not leave the pane empty.
  */
-function Specimen({ found, workspace, end, exampleHref }: {
+function Specimen({ found, workspace, end, exampleHref, form, onForm }: {
   found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
+  form: SourceFormId; onForm: (form: SourceFormId) => void
 }) {
   const [copied, setCopied] = useState<"" | "done" | "failed">("")
-  const source = useMemo(() => (found ? JSON.stringify(found.widget, null, 2) : ""), [found])
+  const source = useMemo(() => {
+    if (!found) return ""
+    return form === "yaml" ? stringify(found.widget, { lineWidth: 0 }) : JSON.stringify(found.widget, null, 2)
+  }, [found, form])
+  const formLabel = SOURCE_FORMS.find(item => item.id === form)?.label ?? "JSON"
   const copy = () => {
     // The clipboard can be refused (a frame, an old browser). The JSON is on the page to select by hand.
     const settle = (state: "done" | "failed") => { setCopied(state); window.setTimeout(() => setCopied(""), 2400) }
@@ -366,16 +382,42 @@ function Specimen({ found, workspace, end, exampleHref }: {
         <figcaption className={css.source}>
           <p>From <a href={exampleHref(found.dashboard.id)}>{found.dashboard.title}</a></p>
           <div className={css.sourceHead}>
-            <strong>Widget JSON</strong>
+            <strong>Widget {formLabel}</strong>
+            <SourceFormSwitch value={form} onChange={onForm} />
             <button type="button" onClick={copy}>
               {copied === "done" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
               {copied === "done" ? "Copied" : copied === "failed" ? "Select it below" : "Copy"}
             </button>
           </div>
-          <pre tabIndex={0} aria-label={`${found.widget.title}: widget JSON`}>{source}</pre>
+          <pre tabIndex={0} aria-label={`${found.widget.title}: widget ${formLabel}`}>{source}</pre>
         </figcaption>
       )}
     </figure>
+  )
+}
+
+/** A radio group of two forms: Left and Right move between them, and the chosen one is the tab stop. */
+function SourceFormSwitch({ value, onChange }: { value: SourceFormId; onChange: (form: SourceFormId) => void }) {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+    event.preventDefault()
+    const at = SOURCE_FORMS.findIndex(item => item.id === value)
+    const next = SOURCE_FORMS[(at + (event.key === "ArrowRight" ? 1 : -1) + SOURCE_FORMS.length) % SOURCE_FORMS.length]
+    onChange(next.id)
+    const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    buttons[SOURCE_FORMS.indexOf(next)]?.focus()
+  }
+  return (
+    <div role="radiogroup" aria-label="Source form" className={css.formSwitch} onKeyDown={onKeyDown}>
+      {SOURCE_FORMS.map(item => {
+        const chosen = item.id === value
+        return (
+          <button key={item.id} type="button" role="radio" aria-checked={chosen} tabIndex={chosen ? 0 : -1} onClick={() => onChange(item.id)}>
+            {item.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

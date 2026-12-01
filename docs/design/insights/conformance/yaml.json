@@ -1,0 +1,125 @@
+{
+  "$comment": "Shared by the Go YAML reader (internal/insights/ascode) and the console's parseYamlValue (ui/src/features/insights/schema.ts). The console's reader is the reference: where an expected value here disagrees with it, the fixture and the Go reader change, never the console. Each case is a YAML stream of one document. A case with refused: true must be rejected by both readers.",
+  "cases": [
+    {
+      "name": "plain scalars in a mapping",
+      "yaml": "a: text\nb: 3\nc: 1.5\nd: true\ne: false\nf: null\n",
+      "json": { "a": "text", "b": 3, "c": 1.5, "d": true, "e": false, "f": null }
+    },
+    {
+      "name": "YAML 1.1 booleans are strings",
+      "yaml": "on: on\nyes: yes\nno: no\noff: off\ny: y\nn: n\n",
+      "json": { "on": "on", "yes": "yes", "no": "no", "off": "off", "y": "y", "n": "n" }
+    },
+    {
+      "name": "YAML 1.1 octal is decimal",
+      "yaml": "a: 0777\n",
+      "json": { "a": 777 }
+    },
+    {
+      "name": "0o and 0x integers",
+      "yaml": "a: 0o17\nb: 0x1F\n",
+      "json": { "a": 15, "b": 31 }
+    },
+    {
+      "name": "exponent and leading-dot floats",
+      "yaml": "a: 1e3\nb: .5\nc: -1.5e-3\n",
+      "json": { "a": 1000, "b": 0.5, "c": -0.0015 }
+    },
+    {
+      "name": "dates and times are strings",
+      "yaml": "a: 2026-12-01\nb: 12:30\n",
+      "json": { "a": "2026-12-01", "b": "12:30" }
+    },
+    {
+      "name": "tilde and empty values are null",
+      "yaml": "a: ~\nb:\nc: null\n",
+      "json": { "a": null, "b": null, "c": null }
+    },
+    {
+      "name": "quoted true and 1 are strings",
+      "yaml": "a: \"true\"\nb: '1'\n",
+      "json": { "a": "true", "b": "1" }
+    },
+    {
+      "name": "block scalars keep or fold lines",
+      "yaml": "a: |\n  line one\n  line two\nb: >\n  folded\n  text\n",
+      "json": { "a": "line one\nline two\n", "b": "folded text\n" }
+    },
+    {
+      "name": "flow collections",
+      "yaml": "a: [1, two, {x: 3}]\nb: {c: [true, null]}\n",
+      "json": { "a": [1, "two", { "x": 3 }], "b": { "c": [true, null] } }
+    },
+    {
+      "name": "comments are ignored",
+      "yaml": "# top comment\na: 1 # trailing\n",
+      "json": { "a": 1 }
+    },
+    {
+      "name": "a merge key is an ordinary key",
+      "yaml": "<<: 5\nb: 1\n",
+      "json": { "<<": 5, "b": 1 }
+    },
+    {
+      "name": "integer keys are string keys",
+      "yaml": "1: one\n2: two\n",
+      "json": { "1": "one", "2": "two" }
+    },
+    {
+      "name": "top-level list",
+      "yaml": "- a\n- 2\n",
+      "json": ["a", 2]
+    },
+    {
+      "name": "top-level scalar",
+      "yaml": "42\n",
+      "json": 42
+    },
+    {
+      "name": "an empty source is null",
+      "yaml": "",
+      "json": null
+    },
+    {
+      "name": "a document end marker is allowed",
+      "yaml": "a: 1\n...\n",
+      "json": { "a": 1 }
+    },
+    {
+      "name": "non-string keys take their JavaScript string form",
+      "yaml": "1e3: a\n0777: b\ntrue: c\n1.0: d\n",
+      "json": { "1000": "a", "777": "b", "true": "c", "1": "d" }
+    },
+    {
+      "name": "explicit core tags",
+      "yaml": "a: !!int 3\nb: !!str 3\n",
+      "json": { "a": 3, "b": "3" }
+    },
+    {
+      "name": "two documents in one source",
+      "yaml": "a: 1\n---\nb: 2\n",
+      "refused": true
+    },
+    {
+      "name": "escapes in a double-quoted string",
+      "yaml": "a: \"tab\\there \\u00e9 \\\"q\\\"\"\n",
+      "json": { "a": "tab\there \u00e9 \"q\"" }
+    },
+    {
+      "name": "duplicate key",
+      "yaml": "a: 1\na: 2\n",
+      "refused": true
+    },
+    {
+      "name": "alias",
+      "yaml": "a: &x 1\nb: *x\n",
+      "refused": true
+    },
+    {
+      "name": "tab indentation",
+      "yaml": "a:\n\tb: 1\n",
+      "refused": true
+    }
+  ]
+}

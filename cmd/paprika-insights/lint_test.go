@@ -139,3 +139,34 @@ func TestLintReportIsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+// YAML sources are read through the same source reader as convert, and rows are compiled before they are checked.
+func TestLintReadsYAMLAndRows(t *testing.T) {
+	dir := t.TempDir()
+	yamlOverlap := "schemaVersion: 1\nid: overlap\ntitle: Overlap\ntimeRange: 1h\nrefreshInterval: 30\nwidgets:\n  - {id: a, title: A, type: timeseries, providerId: prometheus, query: up, unit: req/s, layout: {x: 0, y: 0, w: 6, h: 4}}\n  - {id: b, title: B, type: timeseries, providerId: prometheus, query: up, unit: req/s, layout: {x: 4, y: 0, w: 6, h: 4}}\n"
+	yamlPath := writeLintFile(t, dir, "overlap.yaml", yamlOverlap)
+	if code, stdout, _ := runLintCommand(t, yamlPath); code != 1 || !strings.Contains(stdout, "error layout.overlap") {
+		t.Fatalf("yaml: exit %d, stdout %q", code, stdout)
+	}
+	rowsPath := writeLintFile(t, dir, "rows.yml", "schemaVersion: 1\nid: rows\ntitle: Rows\ntimeRange: 1h\nrefreshInterval: 30\nrows:\n  - h: 4\n    widgets:\n      - {id: a, title: A, type: timeseries, providerId: prometheus, query: up, unit: req/s, span: 6}\n      - {id: b, title: B, type: timeseries, providerId: prometheus, query: up, unit: req/s}\n")
+	if code, stdout, _ := runLintCommand(t, rowsPath); code != 0 {
+		t.Fatalf("rows: exit %d, stdout %q", code, stdout)
+	}
+	// A YAML directory contributes its .yaml and .yml files.
+	if code, _, _ := runLintCommand(t, dir); code != 1 {
+		t.Fatalf("directory: exit %d, want 1 for the overlap", code)
+	}
+}
+
+func TestLintReadsAJSONBundleAndJSONRows(t *testing.T) {
+	dir := t.TempDir()
+	dashboard := `{"schemaVersion":1,"id":"one","title":"One","timeRange":"1h","refreshInterval":30,"widgets":[{"id":"a","title":"A","type":"timeseries","providerId":"prometheus","query":"up","unit":"req/s","layout":{"x":0,"y":0,"w":12,"h":4}}]}`
+	bundle := writeLintFile(t, dir, "bundle.json", `{"kind":"PaprikaDashboardLibrary","schemaVersion":1,"dashboards":[`+dashboard+`],"savedQueries":[]}`)
+	if code, stdout, stderr := runLintCommand(t, bundle); code != 0 || !strings.Contains(stdout, "1 documents, 0 errors") {
+		t.Fatalf("bundle: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	rows := writeLintFile(t, dir, "rows.json", `{"schemaVersion":1,"id":"rows","title":"Rows","timeRange":"1h","refreshInterval":30,"rows":[{"widgets":[{"id":"a","title":"A","type":"timeseries","providerId":"prometheus","query":"up","unit":"req/s"}]}]}`)
+	if code, stdout, stderr := runLintCommand(t, rows); code != 0 {
+		t.Fatalf("rows: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}

@@ -1,0 +1,436 @@
+{
+  "$comment": "Rows compiled to layouts. Each case's source is a dashboard written with rows; a case has either document (the compiled dashboard, keys in order, compared as compact JSON) or refused (text the error message must contain). The 12-column grid, the height rules and the refusals are described in docs/superpowers/plans/2026-12-01-dashboards-as-code-slice-1.md, Task 3.",
+  "cases": [
+    {
+      "name": "two rows: four stats at h 2, then a split row with no h",
+      "source": {
+        "schemaVersion": 1,
+        "id": "checkout-overview",
+        "title": "Checkout overview",
+        "timeRange": "1h",
+        "rows": [
+          {
+            "h": 2,
+            "widgets": [
+              { "id": "requests", "title": "Request rate", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "unit": "req/s", "span": 3 },
+              { "id": "errors", "title": "Error ratio", "type": "stat", "providerId": "metrics-provider-id", "query": "100 * sum(rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "unit": "%", "span": 3 },
+              { "id": "p50", "title": "Latency p50", "type": "stat", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "unit": "s", "span": 3 },
+              { "id": "p99", "title": "Latency p99", "type": "stat", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "unit": "s", "span": 3 }
+            ]
+          },
+          {
+            "widgets": [
+              { "id": "latency", "title": "Latency over time", "type": "timeseries", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "unit": "s", "span": 8 },
+              { "id": "slow", "title": "Slowest endpoints", "type": "table", "providerId": "metrics-provider-id", "query": "topk(10, histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m]))))", "span": 4 }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "checkout-overview",
+        "title": "Checkout overview",
+        "timeRange": "1h",
+        "widgets": [
+          { "id": "requests", "title": "Request rate", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "unit": "req/s", "layout": { "x": 0, "y": 0, "w": 3, "h": 2 } },
+          { "id": "errors", "title": "Error ratio", "type": "stat", "providerId": "metrics-provider-id", "query": "100 * sum(rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "unit": "%", "layout": { "x": 3, "y": 0, "w": 3, "h": 2 } },
+          { "id": "p50", "title": "Latency p50", "type": "stat", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "unit": "s", "layout": { "x": 6, "y": 0, "w": 3, "h": 2 } },
+          { "id": "p99", "title": "Latency p99", "type": "stat", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "unit": "s", "layout": { "x": 9, "y": 0, "w": 3, "h": 2 } },
+          { "id": "latency", "title": "Latency over time", "type": "timeseries", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "unit": "s", "layout": { "x": 0, "y": 2, "w": 8, "h": 4 } },
+          { "id": "slow", "title": "Slowest endpoints", "type": "table", "providerId": "metrics-provider-id", "query": "topk(10, histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m]))))", "layout": { "x": 8, "y": 2, "w": 4, "h": 4 } }
+        ]
+      }
+    },
+    {
+      "name": "five unspanned widgets share one row (3, 3, 2, 2, 2)",
+      "source": {
+        "schemaVersion": 1,
+        "id": "five-up",
+        "title": "Services up",
+        "timeRange": "1h",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "up-checkout", "title": "Checkout", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"checkout\"})" },
+              { "id": "up-payments", "title": "Payments", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"payments\"})" },
+              { "id": "up-cart", "title": "Cart", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"cart\"})" },
+              { "id": "up-search", "title": "Search", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"search\"})" },
+              { "id": "up-email", "title": "Email", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"email\"})" }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "five-up",
+        "title": "Services up",
+        "timeRange": "1h",
+        "widgets": [
+          { "id": "up-checkout", "title": "Checkout", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"checkout\"})", "layout": { "x": 0, "y": 0, "w": 3, "h": 4 } },
+          { "id": "up-payments", "title": "Payments", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"payments\"})", "layout": { "x": 3, "y": 0, "w": 3, "h": 4 } },
+          { "id": "up-cart", "title": "Cart", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"cart\"})", "layout": { "x": 6, "y": 0, "w": 2, "h": 4 } },
+          { "id": "up-search", "title": "Search", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"search\"})", "layout": { "x": 8, "y": 0, "w": 2, "h": 4 } },
+          { "id": "up-email", "title": "Email", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{job=\"email\"})", "layout": { "x": 10, "y": 0, "w": 2, "h": 4 } }
+        ]
+      }
+    },
+    {
+      "name": "a span of 6 with two unspanned widgets (6, 3, 3)",
+      "source": {
+        "schemaVersion": 1,
+        "id": "span-six",
+        "title": "Span six",
+        "timeRange": "6h",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "latency", "title": "Latency", "type": "timeseries", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "span": 6 },
+              { "id": "errors", "title": "Errors", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m]))" },
+              { "id": "requests", "title": "Requests", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))" }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "span-six",
+        "title": "Span six",
+        "timeRange": "6h",
+        "widgets": [
+          { "id": "latency", "title": "Latency", "type": "timeseries", "providerId": "metrics-provider-id", "query": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout\"}[5m])))", "layout": { "x": 0, "y": 0, "w": 6, "h": 4 } },
+          { "id": "errors", "title": "Errors", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m]))", "layout": { "x": 6, "y": 0, "w": 3, "h": 4 } },
+          { "id": "requests", "title": "Requests", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "layout": { "x": 9, "y": 0, "w": 3, "h": 4 } }
+        ]
+      }
+    },
+    {
+      "name": "a widget's own h in a row of h 2: the row is 4 tall, the next row starts 4 lower, the short widget keeps h 2",
+      "source": {
+        "schemaVersion": 1,
+        "id": "own-height",
+        "title": "Own height",
+        "timeRange": "1h",
+        "rows": [
+          {
+            "h": 2,
+            "widgets": [
+              { "id": "rate", "title": "Request rate", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "span": 6 },
+              { "id": "trend", "title": "Request trend", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "span": 6, "h": 4 }
+            ]
+          },
+          {
+            "widgets": [
+              { "id": "logs", "title": "Recent errors", "type": "table", "providerId": "metrics-provider-id", "query": "topk(20, sum by (route) (rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])))", "span": 12 }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "own-height",
+        "title": "Own height",
+        "timeRange": "1h",
+        "widgets": [
+          { "id": "rate", "title": "Request rate", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "layout": { "x": 0, "y": 0, "w": 6, "h": 2 } },
+          { "id": "trend", "title": "Request trend", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))", "layout": { "x": 6, "y": 0, "w": 6, "h": 4 } },
+          { "id": "logs", "title": "Recent errors", "type": "table", "providerId": "metrics-provider-id", "query": "topk(20, sum by (route) (rate(http_requests_total{service=\"checkout\",code=~\"5..\"}[5m])))", "layout": { "x": 0, "y": 4, "w": 12, "h": 4 } }
+        ]
+      }
+    },
+    {
+      "name": "a row with no h and widgets with no h take 4",
+      "source": {
+        "schemaVersion": 1,
+        "id": "default-height",
+        "title": "Default height",
+        "timeRange": "1h",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "queue", "title": "Queue depth", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(queue_depth{queue=\"orders\"})", "span": 4 },
+              { "id": "workers", "title": "Busy workers", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(worker_busy{queue=\"orders\"})", "span": 8 }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "default-height",
+        "title": "Default height",
+        "timeRange": "1h",
+        "widgets": [
+          { "id": "queue", "title": "Queue depth", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(queue_depth{queue=\"orders\"})", "layout": { "x": 0, "y": 0, "w": 4, "h": 4 } },
+          { "id": "workers", "title": "Busy workers", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(worker_busy{queue=\"orders\"})", "layout": { "x": 4, "y": 0, "w": 8, "h": 4 } }
+        ]
+      }
+    },
+    {
+      "name": "twelve unspanned widgets, one column each",
+      "source": {
+        "schemaVersion": 1,
+        "id": "twelve-pods",
+        "title": "Pods",
+        "timeRange": "1h",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "pod-01", "title": "Pod 1", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-01\"})" },
+              { "id": "pod-02", "title": "Pod 2", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-02\"})" },
+              { "id": "pod-03", "title": "Pod 3", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-03\"})" },
+              { "id": "pod-04", "title": "Pod 4", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-04\"})" },
+              { "id": "pod-05", "title": "Pod 5", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-05\"})" },
+              { "id": "pod-06", "title": "Pod 6", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-06\"})" },
+              { "id": "pod-07", "title": "Pod 7", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-07\"})" },
+              { "id": "pod-08", "title": "Pod 8", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-08\"})" },
+              { "id": "pod-09", "title": "Pod 9", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-09\"})" },
+              { "id": "pod-10", "title": "Pod 10", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-10\"})" },
+              { "id": "pod-11", "title": "Pod 11", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-11\"})" },
+              { "id": "pod-12", "title": "Pod 12", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-12\"})" }
+            ]
+          }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "twelve-pods",
+        "title": "Pods",
+        "timeRange": "1h",
+        "widgets": [
+          { "id": "pod-01", "title": "Pod 1", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-01\"})", "layout": { "x": 0, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-02", "title": "Pod 2", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-02\"})", "layout": { "x": 1, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-03", "title": "Pod 3", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-03\"})", "layout": { "x": 2, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-04", "title": "Pod 4", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-04\"})", "layout": { "x": 3, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-05", "title": "Pod 5", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-05\"})", "layout": { "x": 4, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-06", "title": "Pod 6", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-06\"})", "layout": { "x": 5, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-07", "title": "Pod 7", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-07\"})", "layout": { "x": 6, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-08", "title": "Pod 8", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-08\"})", "layout": { "x": 7, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-09", "title": "Pod 9", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-09\"})", "layout": { "x": 8, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-10", "title": "Pod 10", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-10\"})", "layout": { "x": 9, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-11", "title": "Pod 11", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-11\"})", "layout": { "x": 10, "y": 0, "w": 1, "h": 4 } },
+          { "id": "pod-12", "title": "Pod 12", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up{pod=\"checkout-12\"})", "layout": { "x": 11, "y": 0, "w": 1, "h": 4 } }
+        ]
+      }
+    },
+    {
+      "name": "other keys surround rows and keep their order",
+      "source": {
+        "schemaVersion": 1,
+        "id": "surround",
+        "title": "Surrounded",
+        "timeRange": "6h",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "uptime", "title": "Uptime", "type": "stat", "providerId": "metrics-provider-id", "query": "avg(up{job=\"checkout\"})", "unit": "%", "span": 12 }
+            ]
+          }
+        ],
+        "refreshInterval": 60,
+        "variables": [
+          { "name": "job", "label": "Job", "defaultValue": "checkout" }
+        ]
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "surround",
+        "title": "Surrounded",
+        "timeRange": "6h",
+        "widgets": [
+          { "id": "uptime", "title": "Uptime", "type": "stat", "providerId": "metrics-provider-id", "query": "avg(up{job=\"checkout\"})", "unit": "%", "layout": { "x": 0, "y": 0, "w": 12, "h": 4 } }
+        ],
+        "refreshInterval": 60,
+        "variables": [
+          { "name": "job", "label": "Job", "defaultValue": "checkout" }
+        ]
+      }
+    },
+    {
+      "name": "an empty rows list gives an empty widgets list",
+      "source": {
+        "schemaVersion": 1,
+        "id": "empty",
+        "title": "Empty",
+        "rows": []
+      },
+      "document": {
+        "schemaVersion": 1,
+        "id": "empty",
+        "title": "Empty",
+        "widgets": []
+      }
+    },
+    {
+      "name": "refused: both rows and widgets",
+      "source": {
+        "schemaVersion": 1,
+        "id": "both",
+        "title": "Both",
+        "widgets": [
+          { "id": "a", "title": "A", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "layout": { "x": 0, "y": 0, "w": 12, "h": 4 } }
+        ],
+        "rows": [
+          { "widgets": [ { "id": "b", "title": "B", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" } ] }
+        ]
+      },
+      "refused": "not both"
+    },
+    {
+      "name": "refused: a row with no widgets",
+      "source": {
+        "schemaVersion": 1,
+        "id": "no-widgets",
+        "title": "No widgets",
+        "rows": [
+          { "widgets": [ { "id": "a", "title": "A", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" } ] },
+          { "h": 4 }
+        ]
+      },
+      "refused": "row 2 has no widgets"
+    },
+    {
+      "name": "refused: a row widget that carries layout",
+      "source": {
+        "schemaVersion": 1,
+        "id": "layout-in-row",
+        "title": "Layout in row",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "requests", "title": "Request rate", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(rate(http_requests_total[5m]))", "layout": { "x": 0, "y": 0, "w": 6, "h": 2 } }
+            ]
+          }
+        ]
+      },
+      "refused": "widget \"requests\" carries layout"
+    },
+    {
+      "name": "refused: spans totalling 13",
+      "source": {
+        "schemaVersion": 1,
+        "id": "too-wide",
+        "title": "Too wide",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "a", "title": "A", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 6 },
+              { "id": "b", "title": "B", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 4 },
+              { "id": "c", "title": "C", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 3 }
+            ]
+          }
+        ]
+      },
+      "refused": "row 1: spans add up to 13"
+    },
+    {
+      "name": "refused: thirteen unspanned widgets",
+      "source": {
+        "schemaVersion": 1,
+        "id": "thirteen",
+        "title": "Thirteen",
+        "rows": [
+          {
+            "widgets": [
+              { "id": "w01", "title": "W1", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w02", "title": "W2", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w03", "title": "W3", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w04", "title": "W4", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w05", "title": "W5", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w06", "title": "W6", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w07", "title": "W7", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w08", "title": "W8", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w09", "title": "W9", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w10", "title": "W10", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w11", "title": "W11", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w12", "title": "W12", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" },
+              { "id": "w13", "title": "W13", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)" }
+            ]
+          }
+        ]
+      },
+      "refused": "row 1: 13 widgets without span"
+    },
+    {
+      "name": "refused: span 0",
+      "source": {
+        "schemaVersion": 1,
+        "id": "span-zero",
+        "title": "Span zero",
+        "rows": [
+          { "widgets": [ { "id": "wide", "title": "Wide", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 0 } ] }
+        ]
+      },
+      "refused": "widget \"wide\" span must be an integer from 1 to 12"
+    },
+    {
+      "name": "refused: span 13",
+      "source": {
+        "schemaVersion": 1,
+        "id": "span-thirteen",
+        "title": "Span thirteen",
+        "rows": [
+          { "widgets": [ { "id": "wide", "title": "Wide", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 13 } ] }
+        ]
+      },
+      "refused": "widget \"wide\" span must be an integer from 1 to 12"
+    },
+    {
+      "name": "refused: span 1.5",
+      "source": {
+        "schemaVersion": 1,
+        "id": "span-fraction",
+        "title": "Span fraction",
+        "rows": [
+          { "widgets": [ { "id": "half", "title": "Half", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 1.5 } ] }
+        ]
+      },
+      "refused": "widget \"half\" span must be an integer from 1 to 12"
+    },
+    {
+      "name": "refused: h 0",
+      "source": {
+        "schemaVersion": 1,
+        "id": "h-zero",
+        "title": "H zero",
+        "rows": [
+          { "widgets": [ { "id": "tall", "title": "Tall", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 12, "h": 0 } ] }
+        ]
+      },
+      "refused": "widget \"tall\" h must be an integer from 1 to 24"
+    },
+    {
+      "name": "refused: h 25",
+      "source": {
+        "schemaVersion": 1,
+        "id": "h-too-tall",
+        "title": "H too tall",
+        "rows": [
+          { "widgets": [ { "id": "tall", "title": "Tall", "type": "timeseries", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 12, "h": 25 } ] }
+        ]
+      },
+      "refused": "widget \"tall\" h must be an integer from 1 to 24"
+    },
+    {
+      "name": "refused: rows that is not a list",
+      "source": {
+        "schemaVersion": 1,
+        "id": "rows-object",
+        "title": "Rows object",
+        "rows": { "widgets": [] }
+      },
+      "refused": "rows must be a list"
+    },
+    {
+      "name": "refused: a row that is not an object",
+      "source": {
+        "schemaVersion": 1,
+        "id": "row-string",
+        "title": "Row string",
+        "rows": [
+          { "widgets": [ { "id": "a", "title": "A", "type": "stat", "providerId": "metrics-provider-id", "query": "sum(up)", "span": 12 } ] },
+          "not a row"
+        ]
+      },
+      "refused": "row 2 is not an object"
+    }
+  ]
+}

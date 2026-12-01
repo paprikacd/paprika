@@ -1072,16 +1072,17 @@ export interface QueryResult {
 }
 export type DocumentFormat = "json" | "yaml"
 
+/** The YAML step of parseDashboard: YAML 1.2 core, unique keys, no merge keys, no aliases. The Go reader in internal/insights/ascode is held to it by the shared conformance fixture. */
+export function parseYamlValue(source: string): unknown {
+  const document = parseDocument(source, { uniqueKeys: true, merge: false })
+  if (document.errors.length) throw new Error(document.errors[0].message)
+  return document.toJS({ maxAliasCount: 0 })
+}
+
 export function parseDashboard(source: string, format: DocumentFormat): Dashboard {
   if (new TextEncoder().encode(source).byteLength > MAX_DOCUMENT_BYTES)
     throw new Error("Dashboard documents must be smaller than 256 KiB")
-  let value: unknown
-  if (format === "json") value = JSON.parse(source)
-  else {
-    const document = parseDocument(source, { uniqueKeys: true, merge: false })
-    if (document.errors.length) throw new Error(document.errors[0].message)
-    value = document.toJS({ maxAliasCount: 0 })
-  }
+  const value: unknown = format === "json" ? JSON.parse(source) : parseYamlValue(source)
   const result = dashboardSchema.safeParse(value)
   if (!result.success)
     throw new Error(
