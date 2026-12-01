@@ -42,7 +42,6 @@ else
 fi
 
 passing=0
-waived=0
 missing=""
 printf '%-24s %-11s %8s\n' job result seconds
 for job in $CI_JOBS; do
@@ -57,27 +56,6 @@ for job in $CI_JOBS; do
     pass)
       passing=$((passing + 1))
       ;;
-    pass-waived)
-      # Only fleet-scale may pass with a waiver, and only one for its UI half, well formed. Anything else fails.
-      if [ "$job" = fleet-scale ] && jq -e --arg j "$job" '
-          .jobs[$j].waiver | type == "object" and .part == "ui" and
-          (.reason | type == "string" and length > 0) and
-          (.base | type == "string" and test("^[0-9a-f]{40}$")) and
-          (.baseKind | . == "stamp-pass" or . == "stamp-waived" or . == "anchor") and
-          (if .baseKind == "anchor" then (.anchorReason | type == "string" and length > 0)
-           else (has("anchorReason") | not) end) and
-          (.checkedPaths | type == "number" and . >= 0 and . == floor) and
-          (.apiP95Ms | type == "number")' "$stamp" >/dev/null 2>&1; then
-        passing=$((passing + 1))
-        waived=$((waived + 1))
-        waiver_line=$(jq -r --arg j "$job" '.jobs[$j].waiver |
-          "WAIVED fleet-scale ui half: \(.reason) (base \(.base[0:12]) \(.baseKind)\(if .baseKind == "anchor" then ": " + .anchorReason else "" end), \(.checkedPaths) paths checked, API p95 \(.apiP95Ms) ms)"' "$stamp")
-        printf '%s\n' "$waiver_line"
-      else
-        ci_log "$job: pass-waived is valid only for fleet-scale with a well-formed ui waiver; this job does not count"
-        missing="$missing $job"
-      fi
-      ;;
     *)
       missing="$missing $job"
       ;;
@@ -86,12 +64,7 @@ done
 
 total=$(printf '%s\n' "$CI_JOBS" | tr ' ' '\n' | grep -c .)
 if [ -z "$missing" ]; then
-  if [ "$waived" -gt 0 ]; then
-    printf 'ci:status: PASS tree %s (commit %s): all %s jobs passed (%s waived, see the WAIVED line)\n' \
-      "$tree12" "${commit:0:12}" "$total" "$waived"
-  else
-    printf 'ci:status: PASS tree %s (commit %s): all %s jobs passed\n' "$tree12" "${commit:0:12}" "$total"
-  fi
+  printf 'ci:status: PASS tree %s (commit %s): all %s jobs passed\n' "$tree12" "${commit:0:12}" "$total"
   exit 0
 fi
 printf 'ci:status: FAIL tree %s (commit %s): %s of %s jobs passing; not passing: %s\n' \
