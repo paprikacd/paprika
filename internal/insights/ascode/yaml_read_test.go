@@ -172,3 +172,18 @@ func equalMaps(x map[string]any, b any) bool {
 	}
 	return true
 }
+
+func TestYAMLWritesLargeAndSmallFloatsWithAnExponent(t *testing.T) {
+	for source, want := range map[string]string{"1e300": "1e+300", "1.5e-9": "1.5e-09", "1e21": "1e+21", "1e20": "100000000000000000000", "0.000001": "0.000001", "-0.0": "-0", "2.50": "2.5"} {
+		got, err := YAMLDocumentToJSON([]byte(source))
+		if err != nil {
+			t.Fatalf("%s: %v", source, err)
+		}
+		if string(got) != want {
+			t.Errorf("%s: got %s, want %s", source, got, want)
+		}
+		if !json.Valid(got) {
+			t.Errorf("%s: %s is not valid JSON", source, got)
+		}
+	}
+}

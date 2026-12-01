@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"regexp"
 	"strconv"
@@ -223,9 +224,18 @@ func plainValue(line int, text string) (scalar, error) {
 		if err != nil {
 			return scalar{}, fmt.Errorf("yaml: line %d: %q is out of range", line, text)
 		}
-		return scalar{kind: kindFloat, text: strconv.FormatFloat(f, 'f', -1, 64)}, nil
+		return scalar{kind: kindFloat, text: jsonNumber(f)}, nil
 	}
 	return scalar{kind: kindString, text: text}, nil
+}
+
+// jsonNumber writes a float as JSON does in JavaScript: plain digits for ordinary
+// magnitudes, an exponent beyond them, so 1e300 is not three hundred digits long.
+func jsonNumber(f float64) string {
+	if abs := math.Abs(f); abs != 0 && (abs < 1e-6 || abs >= 1e21) {
+		return strconv.FormatFloat(f, 'e', -1, 64)
+	}
+	return strconv.FormatFloat(f, 'f', -1, 64)
 }
 
 // plainWord resolves the null and boolean words of the core schema.
