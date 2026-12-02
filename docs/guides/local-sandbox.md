@@ -110,6 +110,23 @@ The same guest bootstrap works through the signed-in Agent37 Playground's **Exec
 
 The 2 December 2026 hosted acceptance run executed five commands on one container. It verified the UI, direct Connect and authenticated MCP results, including a failing command and duplicate-run rejection. The test VM was absent from Agent37 after teardown. The [independent Kind run](https://github.com/paprikacd/paprika/actions/runs/46796274565) repeats the protocol and non-root image checks.
 
+### Test recovery across an Agent37 VM stop and start
+
+Inside the disposable VM, use a persistent Kind cluster with the agent image loaded, a default storage class that dynamically provisions and deletes volumes, and a kubeconfig saved on the VM's disk. Supply the same checkpoint file to all three phases.
+
+```sh
+state="$PWD/recovery.json"
+context="$(kubectl --kubeconfig "$kubeconfig" config current-context)"
+recovery() {
+  python3 hack/test-agent37-vm-recovery.py "$1" --kubeconfig "$kubeconfig" --context "$context" --state "$state"
+}
+recovery prepare
+```
+
+After `prepare` exits successfully, use Agent37 to stop the VM, confirm its stopped state, start the same instance, and wait for its original Kind node and Kubernetes API. Record those provider transitions alongside the checkpoint. The guest checks alone cannot establish that a provider stop occurred.
+
+From the same directory on the resumed VM, rerun the shell definitions above and run `recovery verify`, then `recovery cleanup`. The checkpoint records both boot IDs, the Pod, PVC and PV identities, the proof file's SHA-256, container IDs and restart counts. Verification replays the workload through a second agent, races two different owners for one Pod, and retries a quota-denied Pod through the peer after capacity becomes available. Cleanup waits for namespace deletion and volume reclamation. Collect the checkpoint before deleting the cluster and test VM.
+
 ## What the emulator smoke test covers
 
 | Check | Evidence |
