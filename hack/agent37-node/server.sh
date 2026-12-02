@@ -6,7 +6,13 @@ mode=${1:-verify}
 case "$mode" in verify|serve) ;; *) echo "Usage: $0 [verify|serve]" >&2; exit 2 ;; esac
 cd "$(dirname "$0")/../.."
 out=${PAPRIKA_NODE_EVIDENCE:?set PAPRIKA_NODE_EVIDENCE to the evidence directory}
-: "${PAPRIKA_AGENT37_INSTANCE:?set the existing worker ID}" "${AGENT37_API_KEY:?set the workspace credential}"
+provider=${PAPRIKA_NODE_PROVIDER:-agent37}
+case "$provider" in
+  agent37) instance=${PAPRIKA_NODE_INSTANCE:-${PAPRIKA_AGENT37_INSTANCE:?set the Agent37 worker ID}}; : "${AGENT37_API_KEY:?set the workspace credential}" ;;
+  sail) instance=${PAPRIKA_NODE_INSTANCE:?set the Sailbox ID}; : "${SAIL_API_KEY:?set the Sail credential}" ;;
+  *) echo "Unknown node provider" >&2; exit 2 ;;
+esac
+node="paprika-$provider"
 mkdir -p "$out"
 if [[ "$mode" == verify ]]; then test ! -e "$out/deployment-receipt.json"; fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/paprika-server.XXXXXXXX")
@@ -19,7 +25,7 @@ drain_worker() {
   kill -TERM "$bridge_pid" 2>/dev/null || true
   if ! wait "$bridge_pid"; then
     bridge_pid=
-    echo "Worker drain unconfirmed for $PAPRIKA_AGENT37_INSTANCE. See $out/worker.log." >&2
+    echo "Worker drain unconfirmed for $instance. See $out/worker.log." >&2
     return 1
   fi
   bridge_pid=
@@ -86,14 +92,14 @@ done
 curl -fsS "http://127.0.0.1:$probe_port/readyz" >/dev/null
 python3 -u hack/agent37-node/controller.py --kubeconfig "$KUBECONFIG" --context "kind-$cluster" \
   --metrics-url-file "$work/metrics-url" --metrics-port "${PAPRIKA_NODE_METRICS_PORT:-0}" \
-  --node paprika-agent37 --namespace paprika-lifecycle --instance "$PAPRIKA_AGENT37_INSTANCE" >"$out/worker.log" 2>&1 &
+  --provider "$provider" --node "$node" --namespace paprika-lifecycle --instance "$instance" >"$out/worker.log" 2>&1 &
 bridge_pid=$!
 for ((i=0; i<45; i++)); do
-  if kubectl get node paprika-agent37 >/dev/null 2>&1; then break; fi
+  if kubectl get node "$node" >/dev/null 2>&1; then break; fi
   if ! kill -0 "$bridge_pid"; then cat "$out/worker.log" >&2; exit 1; fi
   sleep 1
 done
-kubectl wait --for=condition=Ready node/paprika-agent37 --timeout=90s
+kubectl wait --for=condition=Ready "node/$node" --timeout=90s
 metrics_url=$(cat "$work/metrics-url")
 if [[ "$mode" == serve ]]; then
   printf 'Node metrics: %s/stats/summary\nMetrics stream: %s/stats/stream\n' "$metrics_url" "$metrics_url"
@@ -101,7 +107,7 @@ if [[ "$mode" == serve ]]; then
   wait "$server_pid"
   exit
 fi
-if ! python3 hack/agent37-node/lifecycle.py --instance "$PAPRIKA_AGENT37_INSTANCE" --kubeconfig "$KUBECONFIG" --context "kind-$cluster" \
+if ! python3 hack/agent37-node/lifecycle.py --provider "$provider" --node "$node" --instance "$instance" --kubeconfig "$KUBECONFIG" --context "kind-$cluster" \
     --metrics-url "$metrics_url" --port "$api_port" --receipt "$work/run.json"; then
   kubectl -n paprika-lifecycle get applications.pipelines.paprika.io,stages.pipelines.paprika.io,releases.pipelines.paprika.io,deployments,replicasets,pods -o wide >&2 || true
   tail -45 "$out/manager.log" "$out/worker.log" >&2

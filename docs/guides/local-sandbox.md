@@ -216,3 +216,38 @@ The bridge samples independently of reconciliation, with a five-second delay bet
 A stream frame reports `runningPods`, `completePods`, `podSource`, and a timestamp on each measurement. `partial` means the node is reporting and at least one expected CPU or working-set measurement is missing, or the bridge is still discovering its assignments. A Docker-only node continues reporting node usage. If the provider is unreachable or the node observation exceeds 20 seconds, the stream emits `unavailable` with a null summary and the summary endpoint returns HTTP 503. Old Pod samples expire after 20 seconds and are discarded immediately when the bridge observes a removal, replacement or restart. The summary endpoint returns its coverage state in the `X-Paprika-Metrics-State` header.
 
 The [local stream receipt](../../hack/agent37-node/metrics-stream-2026-12-02.json) follows one real Micropod container from idle through HTTP load, restart and drain. It records node and Pod source timestamps and how the HTTP handler was exercised. The hosted lifecycle harness also checks the stream against the scheduled Pod UIDs at create, scale, rollout, rollback and deletion when Micropod is selected.
+
+### Sailbox worker Nodes
+
+A Sailbox supplies one Linux worker. The Paprika operator and Kubernetes scheduler run on the management host. The bridge verifies the Sailbox ID against the guest identity, registers a tainted Node labelled `compute.paprika.io/provider=sail`, and uses Sail's authenticated exec stream to reconcile Pods bound to that Node. The credential belongs on the management host. The guest needs Python 3, a Docker CLI and a running Docker-compatible engine. [Sailbox HTTPS API](https://docs.sailresearch.com/sailboxes-http-api)
+
+From the checkout, check the management host's `SAIL_API_KEY` against Sail's read-only identity endpoint.
+
+```sh
+python3 hack/agent37-node/sail_provider.py
+```
+
+For a disposable hosted test, set `SAIL_APP_ID` to an existing Sail app ID and use a fresh evidence directory. The host needs Docker, Kind, kubectl, Go, curl and Python 3. The command provisions one metered Debian Sailbox with two vCPUs and a 30-minute maximum lifetime, starts Docker, then runs Paprika's create, scale, update, rollback and delete checks.
+
+```sh
+python3 hack/agent37-node/sail_lifecycle.py verify \
+  --app-id "$SAIL_APP_ID" --evidence "$PWD/output/sail-run-1"
+```
+
+`deployment-receipt.json` records the worker ID, scheduled Pods, HTTP responses, metrics and drain. `sailbox.json` records the app, unique run identity, Sailbox ID and observed termination. If the host stops mid-run, the cleanup command uses the journal to identify the original Sailbox and wait for termination.
+
+```sh
+python3 hack/agent37-node/sail_lifecycle.py cleanup --evidence "$PWD/output/sail-run-1"
+```
+
+To run Paprika against an **existing** worker, select its provider and immutable ID. The following starts a disposable management cluster and leaves the supplied Sailbox under its owner's control when the server stops. Use `server.sh verify` for a one-shot Deployment test against the same worker.
+
+```sh
+PAPRIKA_NODE_PROVIDER=sail PAPRIKA_NODE_INSTANCE="$SAILBOX_ID" \
+  PAPRIKA_NODE_EVIDENCE="$PWD/output/sail-attach" \
+  bash hack/agent37-node/server.sh serve
+```
+
+For a shared management cluster, run one `controller.py` process per worker with that cluster's kubeconfig and context. Give each worker its own `--node` and `--instance`, and pass `--provider sail` or `--provider agent37`. Deployment templates use the matching `compute.paprika.io/worker` node selector and toleration. The Sail example uses `paprika-sail`. Set `PAPRIKA_NODE_RUNTIME=micropod` when attaching a guest already running the Micropod engine on its native socket. The Docker fixture collects node metrics. Micropod supplies the per-Pod samples.
+
+This checkout configures the credential-free `sail-docs` HTTP MCP at `https://docs.sailresearch.com/mcp`. Codex loads project configuration when the checkout is trusted. [Sail AI quickstart](https://docs.sailresearch.com/ai-quickstart)

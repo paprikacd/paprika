@@ -190,14 +190,17 @@ class MetricsHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.partition("?")[0]
-        if path not in ("/stats/summary", "/stats/stream"):
-            self.send_error(404)
-            return
-        stream = path == "/stats/stream"
-        if stream and not self.server.subscribers.acquire(blocking=False):
-            self.send_error(503, "stream capacity reached")
-            return
+        subscribed = False
         try:
+            if path not in ("/stats/summary", "/stats/stream"):
+                self.send_error(404)
+                return
+            stream = path == "/stats/stream"
+            if stream:
+                subscribed = self.server.subscribers.acquire(blocking=False)
+                if not subscribed:
+                    self.send_error(503, "stream capacity reached")
+                    return
             frame = self.server.feed.frame()
             if frame is None:
                 self.send_error(503)
@@ -223,7 +226,7 @@ class MetricsHandler(BaseHTTPRequestHandler):
         except OSError:
             pass  # A slow or disconnected subscriber does not block the collector.
         finally:
-            if stream:
+            if subscribed:
                 self.server.subscribers.release()
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Project Pods bound by the central Kubernetes scheduler onto one Agent37 Docker worker."""
+"""Project Pods bound by the central Kubernetes scheduler onto one provider-backed container worker."""
 
 import argparse
 import base64
@@ -7,7 +7,6 @@ import datetime
 import importlib.util
 import json
 import os
-import re
 import signal
 import subprocess
 import threading
@@ -17,6 +16,7 @@ from pathlib import Path
 import node_metrics
 import worker
 from guest_metrics import SOCKET
+from sail_provider import Sail
 
 HERE = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location(
@@ -27,12 +27,25 @@ loader.loader.exec_module(hosted)
 ROLE = "compute.paprika.io/worker"
 
 
-def engine_env():
-    runtime = os.environ.get("PAPRIKA_AGENT37_RUNTIME", "docker")
+def provider_client(provider):
+    if provider == "sail":
+        return Sail(os.environ.get("SAIL_API_KEY"))
+    if provider == "agent37":
+        return hosted.Agent37(os.environ["AGENT37_API_KEY"])
+    raise ValueError("unknown worker provider")
+
+
+def engine_env(provider="agent37"):
+    default = (
+        os.environ.get("PAPRIKA_AGENT37_RUNTIME", "docker")
+        if provider == "agent37"
+        else "docker"
+    )
+    runtime = os.environ.get("PAPRIKA_NODE_RUNTIME", default)
     if runtime == "micropod":
         return f"DOCKER_HOST=unix://{SOCKET} "
     if runtime != "docker":
-        raise ValueError("PAPRIKA_AGENT37_RUNTIME must be docker or micropod")
+        raise ValueError("PAPRIKA_NODE_RUNTIME must be docker or micropod")
     return ""
 
 
@@ -195,7 +208,6 @@ class Controller:
             "--request-timeout=15s",
         ]
         self.uid = None
-        self.metrics = node_metrics.NodeMetrics(self.node, self.instance)
 
     def k(self, *args, data=None):
         return subprocess.check_output(
@@ -205,14 +217,14 @@ class Controller:
         )
 
     def setup(self):
-        info = self.api.request("GET", "/" + self.instance)
-        if info.get("id") != self.instance or info.get("status") != "running":
-            raise RuntimeError("Agent37 worker is unavailable")
+        self.hostname = self.api.node_hostname(self.instance)
+        self.metrics = node_metrics.NodeMetrics(self.node, self.hostname)
         self.ns_uid = json.loads(self.k("get", "ns", self.ns, "-o", "json"))[
             "metadata"
         ]["uid"]
         bindings = {
             "compute.paprika.io/instance": self.instance,
+            "compute.paprika.io/provider": self.api.name,
             "compute.paprika.io/namespace-uid": self.ns_uid,
         }
         raw = self.k("get", "node", self.node, "--ignore-not-found", "-o", "json")
@@ -222,21 +234,25 @@ class Controller:
                 "kind": "Node",
                 "metadata": {
                     "name": self.node,
-                    "labels": {ROLE: self.node},
+                    "labels": {
+                        ROLE: self.node,
+                        "compute.paprika.io/provider": self.api.name,
+                    },
                     "annotations": bindings,
                 },
                 "spec": {
+                    "providerID": f"{self.api.name}://{self.instance}",
                     "taints": [
                         {"key": ROLE, "value": self.node, "effect": "NoSchedule"}
-                    ]
+                    ],
                 },
             }
             raw = self.k("create", "-f", "-", "-o", "json", data=node)
         node = json.loads(raw)
-        if any(
-            node["metadata"].get("annotations", {}).get(k) != v
-            for k, v in bindings.items()
-        ):
+        annotations = dict(node["metadata"].get("annotations", {}))
+        # Nodes registered before multi-provider support were always Agent37 VMs.
+        annotations.setdefault("compute.paprika.io/provider", "agent37")
+        if any(annotations.get(k) != v for k, v in bindings.items()):
             raise RuntimeError(
                 "Node identity conflicts with the configured VM or namespace"
             )
@@ -256,10 +272,11 @@ class Controller:
                 "umask 077 && install -d -m 700 /var/lib/paprika-docker-worker && "
                 f"echo {program} | base64 -d > {dest}.tmp && mv {dest}.tmp {dest}",
             )
-        if engine_env():
+        if engine_env(self.api.name):
             identity = self.api.execute(
                 self.instance,
-                engine_env() + "docker version --format '{{.Server.Platform.Name}}'",
+                engine_env(self.api.name)
+                + "docker version --format '{{.Server.Platform.Name}}'",
             )
             if identity.strip() != "Micropod":
                 raise RuntimeError("configured Micropod engine did not identify itself")
@@ -303,11 +320,11 @@ class Controller:
         result = json.loads(
             self.api.execute(
                 self.instance,
-                f"echo {payload} | base64 -d | {engine_env()}python3 {self.worker}",
+                f"echo {payload} | base64 -d | {engine_env(self.api.name)}python3 {self.worker}",
             )
         )
         if (
-            result.get("hostname") != self.instance
+            result.get("hostname") != self.hostname
             or result.get("sequence") != snapshot["sequence"]
             or result.get("pods", {}).keys() != desired.keys()
         ):
@@ -397,7 +414,7 @@ class Controller:
                         if ready.get("status") == "True"
                         else stamp,
                         "reason": "DockerWorkerObserved",
-                        "message": "Agent37 Docker inventory reconciled",
+                        "message": "Worker container inventory reconciled",
                     }
                 ],
             },
@@ -468,10 +485,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--metrics-url-file", type=Path, help="Write the bound local URL after startup"
     )
+    parser.add_argument("--provider", choices=("agent37", "sail"), default="agent37")
     args = parser.parse_args()
-    if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", args.instance):
-        parser.error("invalid Agent37 instance id")
-    ctl = Controller(args, hosted.Agent37(os.environ["AGENT37_API_KEY"]))
+    ctl = Controller(args, provider_client(args.provider))
     ctl.setup()
 
     def stop(_signum, _frame):

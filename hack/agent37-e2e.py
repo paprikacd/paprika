@@ -33,6 +33,16 @@ class ProviderError(Exception):
 
 
 class Agent37:
+    name = "agent37"
+
+    def node_hostname(self, instance):
+        if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", instance):
+            raise ValueError("invalid Agent37 instance id")
+        info = self.request("GET", "/" + instance)
+        if info.get("id") != instance or info.get("status") != "running":
+            raise RuntimeError("Agent37 worker is unavailable")
+        return instance
+
     def __init__(self, key):
         self.key = key
         self.http = build_opener(NoRedirect())
@@ -141,7 +151,8 @@ def run_guest(api, instance_id, commit, dest):
 
 def run_node(instance_id, commit, dest):
     checkout = Path(__file__).resolve().parent.parent
-    env = dict(os.environ, PAPRIKA_AGENT37_INSTANCE=instance_id, PAPRIKA_NODE_EVIDENCE=str(dest.resolve()))
+    env = dict(os.environ, PAPRIKA_NODE_PROVIDER="agent37", PAPRIKA_NODE_INSTANCE=instance_id,
+               PAPRIKA_AGENT37_INSTANCE=instance_id, PAPRIKA_NODE_EVIDENCE=str(dest.resolve()))
     with subprocess.Popen(["bash", "hack/agent37-node/server.sh", "verify"], env=env, cwd=checkout) as process:
         try:
             if process.wait(timeout=3600):

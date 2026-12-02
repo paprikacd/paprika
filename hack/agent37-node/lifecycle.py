@@ -4,7 +4,6 @@
 import argparse
 import base64
 import json
-import os
 import re
 import subprocess
 import time
@@ -15,7 +14,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import worker
-from controller import ROLE, engine_env, hosted
+from controller import ROLE, engine_env, provider_client
 
 APP = "lifecycle-web"
 IMAGE = worker.SAMPLE_IMAGE
@@ -24,7 +23,7 @@ NS = "paprika-lifecycle"
 GROUP = ".pipelines.paprika.io"
 
 
-def bundle(version, replicas):
+def bundle(version, replicas, node=NODE):
     labels = {"app.kubernetes.io/name": APP}
     container = {
         "name": "web",
@@ -63,12 +62,12 @@ def bundle(version, replicas):
             "template": {
                 "metadata": {"labels": labels},
                 "spec": {
-                    "nodeSelector": {ROLE: NODE},
+                    "nodeSelector": {ROLE: node},
                     "tolerations": [
                         {
                             "key": ROLE,
                             "operator": "Equal",
-                            "value": NODE,
+                            "value": node,
                             "effect": "NoSchedule",
                         }
                     ],
@@ -104,13 +103,13 @@ def controller_uid(resource):
     )
 
 
-def metrics_observation(url, pods):
+def metrics_observation(url, pods, node=NODE, provider="agent37"):
     with urlopen(url + "/stats/stream", timeout=8) as response:
         frame = json.loads(response.readline(65536))
     summary = frame["summary"]
     if (
         not summary
-        or summary["node"]["nodeName"] != NODE
+        or summary["node"]["nodeName"] != node
         or frame["runningPods"] != len(pods)
     ):
         return None
@@ -118,7 +117,7 @@ def metrics_observation(url, pods):
     expected = {p["uid"] for p in pods}
     if not measured <= expected:
         return None
-    if engine_env() and (
+    if engine_env(provider) and (
         frame["status"] != "ok"
         or measured != expected
         or (expected and frame["podSource"] != "micropod")
@@ -127,8 +126,10 @@ def metrics_observation(url, pods):
     return frame
 
 
-def run(config, context, port, instance, metrics_url=None):
-    api = hosted.Agent37(os.environ["AGENT37_API_KEY"])
+def run(
+    config, context, port, instance, metrics_url=None, provider="agent37", node=NODE
+):
+    api = provider_client(provider)
 
     def kubectl(*args, stdin=None):
         return subprocess.check_output(
@@ -174,7 +175,7 @@ def run(config, context, port, instance, metrics_url=None):
 
     def publish(version, replicas):
         manifest = base64.b64encode(
-            json.dumps(bundle(version, replicas)).encode()
+            json.dumps(bundle(version, replicas, node)).encode()
         ).decode()
         response = rpc("ApplyBundle", namespace=NS, name=APP, manifests=manifest)
         if response.get("blocked"):
@@ -238,11 +239,12 @@ def run(config, context, port, instance, metrics_url=None):
             ):
                 return
             cid = containers[0]["containerID"].removeprefix("docker://")
-            if pod["spec"]["nodeName"] != NODE or not re.fullmatch("[a-f0-9]{64}", cid):
-                raise RuntimeError("Pod did not land on the Agent37 Docker node")
+            if pod["spec"]["nodeName"] != node or not re.fullmatch("[a-f0-9]{64}", cid):
+                raise RuntimeError("Pod did not land on the selected provider node")
             body = api.execute(
                 instance,
-                engine_env() + f"docker exec {cid} wget -qO- http://127.0.0.1:8080/",
+                engine_env(provider)
+                + f"docker exec {cid} wget -qO- http://127.0.0.1:8080/",
             ).strip()
             if body != version:
                 return
@@ -300,7 +302,9 @@ def run(config, context, port, instance, metrics_url=None):
         if metrics_url:
             observed["metrics"] = until(
                 "node and assigned Pod metrics",
-                partial(metrics_observation, metrics_url, observed["pods"]),
+                partial(
+                    metrics_observation, metrics_url, observed["pods"], node, provider
+                ),
             )
         observations.append(observed)
     verify_transitions(observations)
@@ -320,10 +324,14 @@ def run(config, context, port, instance, metrics_url=None):
         "application and workload cleanup",
         lambda: all(not items(kind) for kind in kinds),
     )
-    node_uid = get("node", NODE)["metadata"]["uid"]
+    node_uid = get("node", node)["metadata"]["uid"]
     remaining = api.execute(
         instance,
-        engine_env() + "docker ps -aq --filter label=" + worker.LABEL + "=" + node_uid,
+        engine_env(provider)
+        + "docker ps -aq --filter label="
+        + worker.LABEL
+        + "="
+        + node_uid,
     ).strip()
     if remaining:
         raise RuntimeError(
@@ -332,15 +340,18 @@ def run(config, context, port, instance, metrics_url=None):
     cleanup = {"emptyResourceTypes": kinds, "workerContainersAbsent": True}
     if metrics_url:
         cleanup["metrics"] = until(
-            "empty metrics inventory", partial(metrics_observation, metrics_url, [])
+            "empty metrics inventory",
+            partial(metrics_observation, metrics_url, [], node, provider),
         )
     return {
         "worker": {
+            "provider": provider,
+            "node": node,
             "instanceID": instance,
             "hostname": api.execute(instance, "hostname").strip(),
             "docker": api.execute(
                 instance,
-                engine_env() + "docker version --format '{{.Server.Version}}'",
+                engine_env(provider) + "docker version --format '{{.Server.Version}}'",
             ).strip(),
         },
         "commit": subprocess.check_output(
@@ -397,6 +408,8 @@ if __name__ == "__main__":
     parser.add_argument("--context", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--instance", required=True)
+    parser.add_argument("--provider", choices=("agent37", "sail"), default="agent37")
+    parser.add_argument("--node", default=NODE)
     parser.add_argument("--metrics-url")
     parser.add_argument("--receipt", type=Path, required=True)
     args = parser.parse_args()
@@ -408,6 +421,8 @@ if __name__ == "__main__":
                 args.port,
                 args.instance,
                 args.metrics_url,
+                args.provider,
+                args.node,
             ),
             indent=2,
         )

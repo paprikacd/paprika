@@ -56,3 +56,5 @@ The catalogue loads at startup. Restart the controller deployment after a catalo
 An existing Pod keeps its binding across catalogue changes. Cleanup uses the bound Pod's ownership and UID, including when its pool has been removed. A run whose dispatch outcome cannot be established after interruption reports `Unknown`.
 
 This first adapter accepts `busybox:1.37`, pins its image digest, and supports up to 2 CPUs and 1 GiB, deny egress, and a maximum lifetime. It executes a bounded echo, hostname, true or false command, with one attempt. Kubernetes node pools and RuntimeClasses supply compute. Per-workload VM creation through Agent37 is tracked in [#282](https://github.com/paprikacd/paprika/issues/282).
+
+For native Deployments scheduled onto Agent37 or Sailbox worker Nodes, see the [provider-backed worker guide](local-sandbox.md#sailbox-worker-nodes).
