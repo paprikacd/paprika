@@ -94,6 +94,8 @@ The **Agent37 hosted workload acceptance** GitHub Actions workflow runs this com
 
 The same guest bootstrap works through the signed-in Agent37 Playground's **Exec** operation. Clone the pinned revision on a disposable `agent37-ubuntu` VM, run `bash hack/agent37-vm-e2e.sh` there, collect the printed evidence directory, then delete the test VM. Hosting Kind on Agent37 exercises the real Paprika agent and container runtime. Per-workload Agent37 provisioning and placement are tracked in [#282](https://github.com/paprikacd/paprika/issues/282). [Agent37 VM documentation](https://www.agent37.com/docs/agents-api/vm-instances).
 
+The 2 December 2026 hosted acceptance run executed five commands on one container. It verified the UI, direct Connect and authenticated MCP results, including a failing command and duplicate-run rejection. The test VM was absent from Agent37 after teardown. The [independent Kind run](https://github.com/paprikacd/paprika/actions/runs/46796274565) repeats the protocol and non-root image checks.
+
 ## What the emulator smoke test covers
 
 | Check | Evidence |
