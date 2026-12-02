@@ -7,7 +7,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
 	"time"
 
 	"connectrpc.com/connect"
@@ -41,10 +40,8 @@ func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer, st
 			return
 		}
 	})
-	if file := os.Getenv("PAPRIKA_AGENT_MCP_TOKEN_FILE"); file != "" {
-		if err := mountWorkloadMCP(ctx, mux, rpc, "http://"+host, file); err != nil {
-			return err
-		}
+	if err := mountWorkloadMCP(ctx, mux, rpc, "http://"+host); err != nil {
+		return err
 	}
 	if _, err := fmt.Fprintf(info, "Workloads console: http://%s/dashboard/workloads/?namespace=%s\n", host, namespace); err != nil {
 		return fmt.Errorf("print console URL: %w", err)

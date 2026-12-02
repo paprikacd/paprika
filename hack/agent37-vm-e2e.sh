@@ -31,10 +31,10 @@ download "https://go.dev/dl/$go_arch" "$TMPDIR/go.tar.gz"
 check "$go_sha" "$TMPDIR/go.tar.gz"
 tar -xzf "$TMPDIR/go.tar.gz" -C "$run_dir"
 download "https://nodejs.org/dist/v$node_version/SHASUMS256.txt" "$TMPDIR/node-sha256"
-download "https://nodejs.org/dist/v$node_version/$node_arch.tar.xz" "$TMPDIR/node.tar.xz"
-check "$(awk -v file="$node_arch.tar.xz" '$2 == file {print $1}' "$TMPDIR/node-sha256")" "$TMPDIR/node.tar.xz"
+download "https://nodejs.org/dist/v$node_version/$node_arch.tar.gz" "$TMPDIR/node.tar.gz"
+check "$(awk -v file="$node_arch.tar.gz" '$2 == file {print $1}' "$TMPDIR/node-sha256")" "$TMPDIR/node.tar.gz"
 mkdir "$run_dir/node"
-tar -xJf "$TMPDIR/node.tar.xz" --strip-components=1 -C "$run_dir/node"
+tar -xzf "$TMPDIR/node.tar.gz" --strip-components=1 -C "$run_dir/node"
 download "https://kind.sigs.k8s.io/dl/v0.32.0/kind-linux-amd64" "$run_dir/bin/kind"
 check 50030de23cf40a18505f20426f6a8506bedf13c6e509244bd1fa9463721b0f54 "$run_dir/bin/kind"
 kube_url="https://dl.k8s.io/release/v1.36.1/bin/linux/amd64/kubectl"
@@ -47,7 +47,10 @@ echo "Building the Workloads console and preparing Chromium."
 (
   cd ui
   npm ci --no-audit --no-fund
-  npm exec -- playwright install --with-deps chromium
+  npm exec -- playwright install chromium --only-shell
+  if ! node --input-type=module -e 'import { chromium } from "playwright"; await (await chromium.launch()).close()'; then
+    npm exec -- playwright install-deps chromium
+  fi
   npm run build -- --webpack
 )
 echo "Starting the agent, browser, Connect API and fleet MCP acceptance run."

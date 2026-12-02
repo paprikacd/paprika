@@ -19,7 +19,11 @@ import (
 
 // Mount the fleet MCP on the same loopback listener as the UI. Use the same
 // workload RPC handler and namespaced Kubernetes identity as the lab console.
-func mountWorkloadMCP(ctx context.Context, mux *http.ServeMux, rpc http.Handler, origin, tokenFile string) error {
+func mountWorkloadMCP(ctx context.Context, mux *http.ServeMux, rpc http.Handler, origin string) error {
+	tokenFile := os.Getenv("PAPRIKA_AGENT_MCP_TOKEN_FILE")
+	if tokenFile == "" {
+		return nil
+	}
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
 		return fmt.Errorf("generate signing secret: %w", err)
@@ -33,8 +37,8 @@ func mountWorkloadMCP(ctx context.Context, mux *http.ServeMux, rpc http.Handler,
 		return fmt.Errorf("create confirmation store: %w", err)
 	}
 	registry := mcp.NewRegistry()
-	if err := mcp.RegisterWorkloadTools(registry); err != nil {
-		return fmt.Errorf("register workload tools: %w", err)
+	if regErr := mcp.RegisterWorkloadTools(registry); regErr != nil {
+		return fmt.Errorf("register workload tools: %w", regErr)
 	}
 	client := v1connect.NewPaprikaServiceClient(&http.Client{Transport: mcp.NewInProcessTransport(rpc)}, "http://mcp-in-process")
 	server, err := mcp.NewServer(mcp.ServerConfig{
@@ -58,8 +62,8 @@ func mountWorkloadMCP(ctx context.Context, mux *http.ServeMux, rpc http.Handler,
 	if err != nil {
 		return fmt.Errorf("create private MCP credential file: %w", err)
 	}
-	if err := errors.Join(json.NewEncoder(file).Encode(tokens), file.Close()); err != nil {
-		return fmt.Errorf("write lab credentials: %w", err)
+	if writeErr := errors.Join(json.NewEncoder(file).Encode(tokens), file.Close()); writeErr != nil {
+		return fmt.Errorf("write lab credentials: %w", writeErr)
 	}
 	mux.Handle("/mcp", server.Handler())
 	return nil
