@@ -331,7 +331,12 @@ async function verifyVisualChecks(providerId) {
   assert.equal(report.checks.truncated,false)
   assert.equal(found("scroll-stat","visual.clipped-text").length,1,`stat value cut off: ${summarise(report.checks).join("; ")}`)
   assert.equal(found("scroll-stat","visual.clipped-text")[0].severity,"SEVERITY_ERROR")
-  assert.equal(found("scroll-stat","visual.internal-scroll").length,1,"a collapsed stat body is a scroller")
+  // A stat body never scrolls: it clips, and drops the parts that do not fit. The collapsed scroll-stat fixture is therefore a
+  // clipped-text error on its own widget, and no stat in any fixture reports a scroller.
+  assert.equal(found("scroll-stat","visual.clipped-text").length,1,"the collapsed stat is a visual.clipped-text finding");
+  assert.equal(found("scroll-stat","visual.clipped-text")[0].severity,"SEVERITY_ERROR","the collapsed stat's clipped text is an error");
+  for (const widget of ["ok-stat","scroll-stat","clip-stat","missing-provider"]) assert.equal(found(widget,"visual.internal-scroll").length,0,`${widget}: a stat body never scrolls`);
+  assert.equal(report.checks.issues.filter(issue=>issue.ruleId==="visual.internal-scroll").length,0,"no stat or chart body scrolls in the defect fixture");
   assert.equal(found("clip-stat","visual.clipped-text")[0]?.severity,"SEVERITY_ERROR","a unit cut at the tile edge")
   assert.equal(found("missing-provider","visual.widget-error")[0]?.severity,"SEVERITY_ERROR","an unbound provider is a widget error with its id")
   assert.equal(found("plot-range","visual.empty-plot")[0]?.severity,"SEVERITY_WARNING","data scaled outside the plot draws nothing")

@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs";
+import { assertStatPartsInsideBody, measureStatCards } from "./stat-card-parts.mjs";
 
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)));
@@ -32,6 +33,8 @@ try {
   dashboard.widgets.push({ ...widget("band", 0, { showSparkline: true, sparklinePlacement: "side", decimals: 2, thresholds: [{ value: 0, color: "#008866" }, { value: 80, color: "#dd8800" }] }), title: "Upload rate", layout: { x: 0, y: 4, w: 2, h: 1 } });
   // A value bar needs a card taller than one row: a one-row card keeps its reading and drops the bar (the fit's tier rule).
   dashboard.widgets.push({ ...widget("barTall", 2, { showSparkline: false, statIcon: "target", decimals: 2, showStatBar: true, min: 0, max: 100, thresholds: [{ value: 0, color: "#008866" }, { value: 40, color: "#dd8800" }] }), layout: { x: 2, y: 3, w: 4, h: 2 } });
+  // A compact card with four series: one extra row and the note counting the rest, so the extras path is cut-checked too.
+  dashboard.widgets.push({ ...widget("fleet", 6, { showSparkline: true, sparklinePlacement: "background", decimals: 2 }), title: "Fleet throughput", layout: { x: 6, y: 3, w: 3, h: 2 } });
   await environment.api(`dashboards/${dashboard.id}`, "PUT", dashboard, { "If-None-Match": "*" });
   const saved = (await environment.api(`dashboards/${dashboard.id}`)).document;
   assert.equal(saved.widgets[0].options.sparklinePlacement, "side");
@@ -188,11 +191,19 @@ try {
     const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce", ...(viewport.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
     const page = await context.newPage();
     const errors = []; page.on("pageerror", error => errors.push(error.message));
-    await environment.installQueryFixture(page, () => ({ series: [{ name: "api", labels: { service: "api" }, points: [{ timestamp: Date.now() - 60000, value: 14 }, { timestamp: Date.now(), value: 42.34 }] }] }));
+    await environment.installQueryFixture(page, request => request.query === "fleet"
+      ? { series: [5, 4, 3, 2].map(n => ({ name: `region ${n}`, labels: { region: String(n) }, points: [{ timestamp: Date.now() - 60000, value: 10 * n }, { timestamp: Date.now(), value: 10 * n + 1 }] })) }
+      : { series: [{ name: "api", labels: { service: "api" }, points: [{ timestamp: Date.now() - 60000, value: 14 }, { timestamp: Date.now(), value: 42.34 }] }] });
     try {
       await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=${dashboard.id}`, { waitUntil: "networkidle" });
       const side = page.locator('[data-widget-id="side"]');
       await side.locator('[data-metric-value="42.34"]').waitFor();
+      // Every visible stat part and reading lies inside its card body: a part that did not fit is dropped, never cut.
+      assertStatPartsInsideBody(await measureStatCards(page, dashboard.widgets.map(({ id }) => id)), `${theme} ${viewport.width}`);
+      // The fleet card's extra rows are hidden or shown by its tier; either way the card names the series it leaves out.
+      const fleetNote = (await page.locator('[data-widget-id="fleet"] [data-stat-compact-note], [data-widget-id="fleet"] [data-stat-extras]').allTextContents()).join(" ");
+      const fleetRows = await page.locator('[data-widget-id="fleet"] [data-stat-extras] > div').count();
+      assert.ok(fleetRows > 0 || /\d+ more series/.test(fleetNote), `${theme} ${viewport.width}: the fleet card shows an extra series row or names the series it leaves out: ${fleetNote}`);
       // Stat cards taller than the 40px compact band fit their box: the band's own overflow:auto rule covers shorter ones.
       const scrolling = await page.locator("article[data-widget-id]").evaluateAll(tiles => tiles.flatMap(tile => {
         const summary = tile.querySelector("[data-stat-summary]");

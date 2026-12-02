@@ -42,7 +42,7 @@ it("separates compact history without changing the authored background rule at l
 it("never scrolls the card body and sizes the one-row reading target without vertical padding", () => {
   expect(stat).toContain("h-full overflow-hidden");
   expect(stat).not.toMatch(/overflow-auto|overflow:\s*auto/);
-  expect(stat).toContain("min-h-[26px] pl-[var(--stat-reading-inset,0px)] pr-3");
+  expect(stat).toContain("min-h-0 pl-[var(--stat-reading-inset,0px)] pr-3");
   expect(stat).toContain("data-[stat-density=one-row]:pb-0");
 });
 

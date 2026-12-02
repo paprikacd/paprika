@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs";
+import { assertStatPartsInsideBody, measureStatCards } from "./stat-card-parts.mjs";
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const environment = await createReferenceDashboardEnvironment(repository, process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015");
@@ -71,6 +72,8 @@ try {
         for (const card of cards) await settle(page, card.id);
         await page.waitForTimeout(1500);
         measured[document.id] = await measure(page);
+        // Every visible part of every card, plain or comparing, lies inside its body: a part that did not fit is dropped, never cut.
+        assertStatPartsInsideBody(await measureStatCards(page, cards.map(card => card.id)), `${colorScheme} ${viewport.width} ${document.id}`);
       }
       const plainTiles = Object.fromEntries(measured[plain.id].map(tile => [tile.id, tile]));
       for (const tile of measured[dashboard.id]) {

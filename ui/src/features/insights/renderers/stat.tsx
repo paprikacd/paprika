@@ -70,7 +70,10 @@ export function Stat({
   // The card measures its body (the root, which fills its tile) and its reading. Both are read before the early return.
   const readingRef = useRef<HTMLDivElement>(null);
   const body = useBox(statRef);
-  const reading = useBox(readingRef);
+  // The lane beside the reading is sized from the value and unit alone: a flex-none span whose width is its content in every
+  // layout. The chips and the change are flexible, so they give way to the lane rather than the other way round.
+  const valueRef = useRef<HTMLSpanElement>(null);
+  const valueBox = useBox(valueRef);
   const intrinsic = useInsideIntrinsicTile(statRef);
   useStatDeltaFit(statRef);
   if (!first?.point) return <EmptyState partial={attention.partial} />;
@@ -104,14 +107,16 @@ export function Stat({
     bar: showBar,
     delta: delta !== undefined,
     extraSeries,
-    readingWidth: reading?.width ?? 0,
+    valueWidth: valueBox?.width ?? 0,
   };
   const fit: StatFit = measuredBox ? statFit(measuredBox, parts) : REGULAR_STAT_FIT(parts);
   const density = fit.density;
   const compact = density !== "regular";
   const oneRow = density === "one-row";
   const showTrend = fit.sparkline !== "none";
-  const sideTrend = fit.sparkline === "side";
+  // A phone's stat (no measured box) takes its trend as a lane beside the reading, as the old phone layout did, so a background trend
+  // is never drawn through the reading there.
+  const sideTrend = fit.sparkline === "side" || (intrinsic && fit.sparkline === "background");
   const width = measuredBox?.width;
   const narrowLane = width !== undefined && width <= 220;
   const hairline = width !== undefined && width <= 150;
@@ -155,28 +160,32 @@ export function Stat({
     : embedded
       ? "text-[22px] font-[550] leading-[1.2] tracking-[-0.025em]"
       : oneRow
-        ? "text-[clamp(16px,8cqw,21px)] font-semibold leading-[1.1] tracking-[-0.035em]"
+        // A one-row card is 22 to 29 px tall: a one-em line box keeps the figure inside the card body.
+        ? "text-[clamp(16px,8cqw,21px)] font-semibold leading-none tracking-[-0.035em]"
         : sideTrend
           ? "text-[clamp(26px,8cqw,38px)] font-semibold leading-[1.15] tracking-[-0.03em]"
           : compact
             ? hairline || tiny ? "text-[clamp(13px,26cqw,20px)] font-semibold leading-[1.08] tracking-normal" : "text-[clamp(24px,11cqw,32px)] font-semibold leading-[1.08] tracking-[-0.03em]"
             : tiny ? "text-[clamp(13px,26cqw,20px)] font-semibold leading-[1.15] tracking-normal" : "text-[clamp(28px,10cqw,44px)] font-semibold leading-[1.15] tracking-[-0.035em]";
+  // A tiny card's unit takes the tiny tier, so it stays inside the card beside its reading.
   const unitSize = intrinsic
     ? "text-[12px] ml-[7px]"
-    : embedded || compact
-      ? "text-[12px] ml-[5px]"
-      : tiny ? "text-[10px] ml-[2px]" : "text-[14px] ml-[7px]";
-  const metaCaption = !intrinsic && (!fit.caption || sideTrend || showBar || latestMissing);
+    : tiny ? "text-[10px] ml-[2px]"
+      : embedded || compact
+        ? "text-[12px] ml-[5px]"
+        : "text-[14px] ml-[7px]";
+  // A shared or merged caption is hidden in every tier, a phone's included; the rest hide in a card without room for them.
+  const metaCaption = latestMissing || (!intrinsic && (!fit.caption || sideTrend || showBar));
   const metaSize = tiny ? "text-[10px] leading-[1.25]" : compact ? "text-[11px] leading-[1.3] shrink-0" : "text-[11px] leading-[1.5]";
   // The summary's grid, by the trend's lane. One-row cards keep a 12px gap and reserve the inset in the summary.
   const sideGrid = oneRow
-    ? "grid-cols-[minmax(0,auto)_minmax(28px,1fr)] grid-rows-[minmax(0,1fr)] gap-3 min-h-[26px] pl-[var(--stat-reading-inset,0px)] pr-3 [box-sizing:border-box]"
+    ? "grid-cols-[minmax(0,auto)_minmax(28px,1fr)] grid-rows-[minmax(0,1fr)] gap-3 min-h-0 pl-[var(--stat-reading-inset,0px)] pr-3 [box-sizing:border-box]"
     : intrinsic
       // A phone's card sizes to its content, so its row is auto: a 1fr row has no height to share there.
       ? "grid-cols-[minmax(0,auto)_minmax(96px,1fr)] grid-rows-[auto] gap-3.5 pr-4 pl-[var(--stat-reading-inset,0px)]"
     : narrowLane
-      ? "grid-cols-[minmax(0,auto)_minmax(28px,1fr)] grid-rows-[minmax(0,1fr)] gap-1"
-      : "grid-cols-[minmax(0,auto)_minmax(48px,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5";
+      ? "grid-cols-[minmax(0,auto)_minmax(28px,1fr)] grid-rows-[minmax(0,1fr)] gap-1 pr-2"
+      : "grid-cols-[minmax(0,auto)_minmax(48px,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5 pr-2";
   // A phone's card has no fixed height to share out, so its summary keeps its content's height.
   const summaryFlex = intrinsic && showTrend ? "flex-none" : showBar ? "flex-[1_1_0] min-h-0" : sideTrend ? "flex-[1_1_0] min-h-0" : showTrend ? "flex-[1_0_auto]" : "";
   const valuePadding = !showTrend
@@ -203,8 +212,11 @@ export function Stat({
         intrinsic ? "h-auto overflow-visible" : "h-full overflow-hidden",
         rootGap,
         rootPadding,
-        "data-[stat-density=compact]:gap-1 data-[stat-density=compact]:px-1 data-[stat-density=compact]:pt-0 data-[stat-density=compact]:pb-0.5",
-        "data-[stat-density=one-row]:gap-0 data-[stat-density=one-row]:px-1 data-[stat-density=one-row]:pt-0 data-[stat-density=one-row]:pb-0",
+        // A card with a trend keeps its reading inset from the tile alone, so the reading sits where the trend's lane starts.
+        "data-[stat-density=compact]:gap-1 data-[stat-density=compact]:pt-0",
+        showTrend ? "" : "data-[stat-density=compact]:pb-0.5",
+        showTrend ? "" : "data-[stat-density=compact]:px-1",
+        "data-[stat-density=one-row]:gap-0 data-[stat-density=one-row]:px-0 data-[stat-density=one-row]:pt-0 data-[stat-density=one-row]:pb-0",
         "data-[stat-bar-enabled=true]:data-[stat-density=one-row]:grid data-[stat-bar-enabled=true]:data-[stat-density=one-row]:grid-cols-[minmax(0,auto)_minmax(32px,1fr)] data-[stat-bar-enabled=true]:data-[stat-density=one-row]:items-center data-[stat-bar-enabled=true]:data-[stat-density=one-row]:gap-2",
         "data-[stat-bar-enabled=true]:data-[stat-density=compact]:gap-1.5",
         embedded ? "embedded-stat" : "",
@@ -222,6 +234,8 @@ export function Stat({
           showTrend ? "relative isolate grid items-center" : "",
           summaryFlex,
           showTrend && sideTrend ? sideGrid : "",
+          // A phone's background card keeps the side card's reading inset: the tile supplies it, as the reading lane's padding.
+          intrinsic && showTrend && !sideTrend ? "pl-[var(--stat-reading-inset,0px)] pr-4" : "",
           embedded ? "items-start" : "",
         ].join(" ")}
         data-stat-summary=""
@@ -238,6 +252,7 @@ export function Stat({
             <span className="flex min-w-0 max-w-full flex-[0_1_auto] items-center gap-x-2">
               {/* Plain text: the reading is never a trigger, highlight or details owner. The sparkline inspects recorded samples. */}
               <span
+                ref={valueRef}
                 className={[
                   // The reading never shrinks: the status chip beside it gives way first.
                   "flex-none tabular-nums whitespace-normal [overflow-wrap:anywhere] text-[var(--widget-text,var(--gamma-ink,#223139))]",
@@ -260,9 +275,12 @@ export function Stat({
             className={[
               "overflow-hidden text-ellipsis whitespace-nowrap text-[var(--widget-text,var(--gamma-muted,#52636f))]",
               metaSize,
-              intrinsic ? "static h-auto w-auto whitespace-normal overflow-visible [overflow-wrap:anywhere]" : "",
+              // In a phone's lane the caption wraps inside the reading column, so it does not widen the column past its reading.
+              // A phone's visible caption takes flow classes; a hidden one (merged, or shared) keeps the sr-only box, so the flow
+              // classes step aside for it, including the shared sample's variant, which is forced back to the 1 px box.
+              intrinsic && !metaCaption ? `static h-auto whitespace-normal overflow-visible [overflow-wrap:anywhere] ${sideTrend ? "w-0 min-w-full" : ""} in-data-[shared-sample]:!static in-data-[shared-sample]:!h-px in-data-[shared-sample]:!w-px in-data-[shared-sample]:!min-w-0 in-data-[shared-sample]:!overflow-hidden` : "",
               metaCaption ? "sr-only" : "",
-              !intrinsic ? "in-data-[shared-sample]:sr-only" : "",
+              "in-data-[shared-sample]:sr-only",
             ].join(" ")}
             data-stat-caption=""
           >
@@ -300,7 +318,7 @@ export function Stat({
         data-stat-bar="" data-stat-bar-value={first.point.value} data-stat-bar-fraction={fraction}>
         <span className="block h-full rounded-[inherit]" style={{ width: `${fraction * 100}%`, backgroundColor: barColor }} />
       </div>}
-      {extraRows > 0 && (
+      {(extraRows > 0 || fit.note) && (
         // The extra rows, and the note that counts the series they leave out when the card has room for it.
         <div className={["flex min-w-0 flex-col", intrinsic ? "gap-1" : "gap-0.5"].join(" ")} data-stat-extras="">
           {entries.slice(1, extraRows + 1).map((entry) => (
@@ -311,16 +329,17 @@ export function Stat({
               </strong>
             </div>
           ))}
-          {!compact && entries.length > shownSeries && (
-            <span className="text-[11px] text-[var(--widget-text,var(--gamma-muted,#52636f))]" role="status">
+          {!compact && fit.note && (
+            <span className={["self-end text-right text-[11px] text-[var(--widget-text,var(--gamma-muted,#52636f))]", widget.options?.showSparkline ? "px-[var(--stat-reading-inset,0px)]" : ""].join(" ")} role="status">
               +{entries.length - shownSeries} more series. Switch to table to inspect.
             </span>
           )}
         </div>
       )}
       {/* In short cards the rows above are hidden and this one-line note stands in for them. It counts every extra series. */}
+      {/* A note that does not fit is kept for assistive technology only, so it is never drawn cut. */}
       {compact && extraSeries > extraRows && (
-        <span className="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-[1.3] text-[var(--widget-text,var(--gamma-muted,#52636f))]" data-stat-compact-note="">
+        <span className={["block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-[1.3] text-[var(--widget-text,var(--gamma-muted,#52636f))]", fit.note ? "" : "sr-only"].join(" ")} data-stat-compact-note="">
           {extraSeries - extraRows} more series · Switch to table to inspect
         </span>
       )}
@@ -358,14 +377,23 @@ export function StatNoticeChip({ visible, full, dataAttribute }: { visible: stri
   );
 }
 
-/** Whether the stat sits in a tile that sizes itself to its content (a phone's stacked short statistic). */
+/**
+ * Whether the stat sits in a tile that sizes itself to its content (a phone's stacked short statistic). The tile's flag is
+ * read once per mount and then observed, so the stat does not check its ancestor on every render. A flag change (a phone's
+ * stack starting or stopping) reaches the state through the observer, and a same value sets nothing, so it cannot loop.
+ */
 function useInsideIntrinsicTile(ref: RefObject<HTMLElement | null>): boolean {
   const [inside, setInside] = useState(false);
-  // Checked on every render: the tile sets its flag when its layout changes (a phone's stack), which a stat that is already
-  // mounted does not see from a mount-only check. Same value, no update, so it cannot loop.
   useLayoutEffect(() => {
-    const next = ref.current?.closest('[data-intrinsic-stat="true"]') != null;
-    setInside((previous) => (previous === next ? previous : next));
-  });
+    // The flag is absent until the tile's stack sets it, so the tile itself (the widget's article) is observed, not the flag's element.
+    const tile = ref.current?.closest("[data-widget-id]") ?? null;
+    if (!tile) return;
+    const read = () => setInside(tile.getAttribute("data-intrinsic-stat") === "true");
+    read();
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(read);
+    observer.observe(tile, { attributes: true, attributeFilter: ["data-intrinsic-stat"] });
+    return () => observer.disconnect();
+  }, [ref]);
   return inside;
 }

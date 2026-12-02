@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs";
+import { assertStatPartsInsideBody, measureStatCards } from "./stat-card-parts.mjs";
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const environment = await createReferenceDashboardEnvironment(repository, process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015");
@@ -27,9 +28,9 @@ try {
   // A step in the history, so the card draws a trend and not the "Steady" label.
   const now = Date.now();
   const points = Array.from({ length: 24 }, (_, index) => ({ timestamp: now - (23 - index) * 900_000, value: index < 14 ? 120 : 168 }));
-  for (const viewport of [{ width: 1512, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1200 }, { width: 3840, height: 1400 }]) {
+  for (const viewport of [{ width: 1512, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1200 }, { width: 3840, height: 1400 }, { width: 390, height: 844 }]) {
     for (const theme of ["dark", "light"]) {
-      const context = await browser.newContext({ viewport, colorScheme: theme });
+      const context = await browser.newContext({ viewport, colorScheme: theme, ...(viewport.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       const page = await context.newPage();
       await environment.installQueryFixture(page, () => ({ series: [{ name: "accounts", labels: {}, points }] }));
       try {
@@ -44,6 +45,14 @@ try {
             value: box(card.querySelector("[data-metric-value]")), plot: box(card.querySelector("[data-stat-sparkline]")) };
         }), ids);
         const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+        // Every visible part of every card, and its reading, lies inside the card body (the shared check that catches a cut part).
+        assertStatPartsInsideBody(await measureStatCards(page, ids), `${theme} ${viewport.width}`);
+        if (viewport.width === 390) {
+          // On a phone the six readings start at the same inset inside their tiles, so no card sits flush against its edge.
+          for (const card of cards) assert.ok(card.value.left - card.card.left >= 8, `${theme} 390 ${card.id}: the reading must sit at least 8px inside its tile: ${JSON.stringify({ value: card.value, card: card.card })}`);
+          const lefts = cards.map(card => card.value.left);
+          assert.ok(Math.max(...lefts) - Math.min(...lefts) <= 2, `${theme} 390: the six reading left edges must agree within 2px: ${JSON.stringify(lefts)}`);
+        }
         for (const card of cards) {
           const where = `${theme} ${viewport.width} ${card.id} ${JSON.stringify(card)}`;
           assert.ok(card.scrollHeight <= card.clientHeight + 1, `Stat card scrolls vertically: ${where}`);
