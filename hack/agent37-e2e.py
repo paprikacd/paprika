@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Run the Paprika workload acceptance suite on one disposable Agent37 VM."""
+
+import argparse
+import base64
+import json
+import os
+import re
+import signal
+import sys
+import time
+import uuid
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+CONTROL = "https://api.agent37.com/v1/instances"
+DATA = "https://sandbox.agent37.app/v1/instances"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class ProviderError(Exception):
+    def __init__(self, status):
+        super().__init__(f"Agent37 returned HTTP {status}")
+        self.status = status
+
+
+class Agent37:
+    def __init__(self, key):
+        self.key = key
+        self.http = build_opener(NoRedirect())
+
+    def request(self, method, path="", payload=None, *, guest=False):
+        headers = {"Content-Type": "application/json"}
+        if guest:
+            headers["X-Agent37-Key"] = self.key
+        else:
+            headers["Authorization"] = "Bearer " + self.key
+        body = None if payload is None else json.dumps(payload).encode()
+        req = Request((DATA if guest else CONTROL) + path, body, headers, method=method)
+        try:
+            with self.http.open(req, timeout=180) as response:
+                return json.load(response)
+        except HTTPError as error:
+            raise ProviderError(error.code) from None
+
+    def execute(self, instance_id, command):
+        reply = self.request("POST", "/" + instance_id + "/exec", {"user": "root", "command": command}, guest=True)
+        if reply.get("exit_code") != 0 or reply.get("truncated") is not False:
+            raise RuntimeError(f"Guest exec failed or truncated its result (exit={reply.get('exit_code')})")
+        return reply["stdout"]
+
+    def inventory(self):
+        return self.request("GET")["data"]
+
+
+def owned_id(item, name, marker):
+    instance_id = item.get("id", "")
+    if (item.get("name") == name and (item.get("metadata") or {}).get("paprika_test") == marker
+            and re.fullmatch("[a-z0-9][a-z0-9-]{0,63}", instance_id)):
+        return instance_id
+    return None
+
+
+def confirm_deleted(api, instance_id):
+    path = "/" + instance_id
+    deadline = time.monotonic() + 90
+    while True:
+        try:
+            item = api.request("GET", path)
+            absent = item.get("id") == instance_id and item.get("status") == "deleted"
+        except ProviderError as error:
+            if error.status != 404:
+                raise
+            absent = True
+        if absent and not any(i.get("id") == instance_id for i in api.inventory()):
+            return
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Deletion of {instance_id} is unverified")
+        time.sleep(2)
+
+
+def remove_owned(api, instance_id, name, marker):
+    try:
+        instance = api.request("GET", "/" + instance_id)
+    except ProviderError as error:
+        if error.status == 404:
+            confirm_deleted(api, instance_id)
+            return
+        raise
+    if owned_id(instance, name, marker) != instance_id:
+        raise RuntimeError("Instance ownership changed during cleanup")
+    try:
+        ack = api.request("DELETE", "/" + instance_id)
+        if ack.get("id") != instance_id or ack.get("deleted") is not True:
+            raise RuntimeError("Agent37 did not acknowledge deletion of the owned VM")
+    except (URLError, TimeoutError):
+        # DELETE may have succeeded despite a lost response. Observe before taking any further action.
+        pass
+    confirm_deleted(api, instance_id)
+
+
+def run_guest(api, instance_id, commit, dest):
+    # commit is a validated full SHA. The guest has neither the workspace
+    # key nor a GitHub credential. Localhost serves the console and MCP.
+    script = (
+        "set -eu; umask 077; cd \"$HOME\"; mkdir paprika-test; cd paprika-test; "
+        "nohup bash -c 'trap \"echo \\$? > finished\" EXIT; set -e; "
+        f"git init -q src; git -C src fetch -q --depth=1 https://github.com/paprikacd/paprika.git {commit}; "
+        f"git -C src checkout -q --detach FETCH_HEAD; test \"$(git -C src rev-parse HEAD)\" = {commit}; "
+        "export PAPRIKA_SCREENSHOTS=\"$PWD/evidence\"; timeout 70m bash src/hack/agent37-vm-e2e.sh"
+        "' </dev/null > run.log 2>&1 &"
+    )
+    api.execute(instance_id, script)
+    deadline = time.monotonic() + 75 * 60
+    while time.monotonic() < deadline:
+        state = api.execute(instance_id, 'cd "$HOME/paprika-test"; if test -f finished; then cat finished; else echo running; fi').strip()
+        if state == "0":
+            break
+        if state != "running":
+            diagnostic = api.execute(instance_id, 'tail -c 4500 "$HOME/paprika-test/run.log"')
+            raise RuntimeError("Hosted test failed:\n" + diagnostic)
+        time.sleep(12)
+    else:
+        raise TimeoutError("Timed out waiting for the hosted test")
+    root = '"$HOME/paprika-test/evidence/'
+    result = json.loads(api.execute(instance_id, "cat " + root + 'agent-receipt.json"'))
+    if (result.get("host", {}).get("commit") != commit or result["host"].get("hostname") != instance_id
+            or not result.get("cleanup", {}).get("kindClusterAbsent")
+            or {run["surface"] for run in result["runs"]} != {"api", "mcp", "ui"}):
+        raise RuntimeError("Guest receipt does not match the provider VM, checkout or expected surfaces")
+    for file in ("workloads-1440.png", "workloads-390.png"):
+        image = base64.b64decode(api.execute(instance_id, "base64 -w0 " + root + file + '"'), validate=True)
+        if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError(f"Invalid screenshot {file}")
+        (dest / file).write_bytes(image)
+    return result
+
+
+def acceptance(api, commit, dest):
+    marker = uuid.uuid4().hex
+    name = "paprika-e2e-" + marker[:12]
+    journal = {"name": name, "ownershipMarker": marker, "commit": commit, "provider": "agent37", "vmDeleted": False}
+
+    def save():
+        pending = dest / "receipt.tmp"
+        pending.write_text(json.dumps(journal, indent=2) + "\n")
+        pending.replace(dest / "receipt.json")
+
+    save()
+    instance_id = None
+    may_have_created = True
+    try:
+        try:
+            item = api.request("POST", payload={"name": name, "type": "vm", "template": "agent37-ubuntu",
+                "resources": {"cpu": 4, "memory": 16, "disk": 56}, "auto_sleep": True,
+                "idle_timeout_seconds": 1800, "metadata": {"paprika_test": marker}})
+        except ProviderError as error:
+            if 400 <= error.status < 500 and error.status != 408:
+                may_have_created = False
+            raise
+        instance_id = owned_id(item, name, marker)
+        if not instance_id:
+            raise RuntimeError("Create returned no verifiable ownership binding")
+        journal["instanceID"] = instance_id
+        save()
+        print(f"Agent37 VM {instance_id} ({name})", flush=True)
+        inspected = api.request("GET", "/" + instance_id)
+        if owned_id(inspected, name, marker) != instance_id or inspected.get("status") != "running":
+            raise RuntimeError("The owned VM is not running")
+        journal["workload"] = run_guest(api, instance_id, commit, dest)
+        save()
+    finally:
+        if may_have_created and not instance_id:
+            # A timed-out POST may have allocated a billable VM. Never issue a second create.
+            for _ in range(6):
+                matches = list(filter(None, (owned_id(i, name, marker) for i in api.inventory())))
+                if matches:
+                    if len(matches) != 1:
+                        raise RuntimeError(f"Multiple VMs matched {name}, inspect the ownership marker in the receipt")
+                    instance_id = matches[0]
+                    journal["instanceID"] = instance_id
+                    save()
+                    break
+                time.sleep(5)
+            if not instance_id:
+                print(f"Create outcome unconfirmed. Check {name} in Agent37.", file=sys.stderr)
+        if instance_id:
+            remove_owned(api, instance_id, name, marker)
+            journal["vmDeleted"] = True
+            save()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--commit", required=True, help="Full commit SHA in the public paprikacd/paprika repository")
+    parser.add_argument("--output", type=Path, required=True, help="New directory for the receipt and screenshots")
+    args = parser.parse_args()
+    if not re.fullmatch("[0-9a-f]{40}", args.commit):
+        parser.error("a full lowercase Git commit SHA is required")
+    key = os.environ.get("AGENT37_API_KEY")
+    if not key:
+        parser.error("set AGENT37_API_KEY for the funded test workspace")
+    args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    def terminate(_signum, _frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, terminate)
+    acceptance(Agent37(key), args.commit, args.output)
+    print("Verified hosted workloads and VM deletion:", args.output / "receipt.json")
+
+
+if __name__ == "__main__":
+    main()

@@ -27,7 +27,7 @@ arch=$(docker version --format '{{.Server.Arch}}')
 case "$arch" in amd64|arm64) ;; *) echo "Unsupported Docker host architecture: $arch" >&2; exit 1 ;; esac
 CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -p 4 -ldflags="-s -w" -o "$scratch/image/manager" ./cmd
 go build -p 4 -o "$scratch/lab" ./hack/sandbox-local
-printf 'FROM scratch\nCOPY manager /manager\n' > "$scratch/image/Dockerfile"
+printf 'FROM scratch\nCOPY --chmod=0555 manager /manager\n' > "$scratch/image/Dockerfile"
 docker buildx build --platform "linux/$arch" --tag paprika-sandbox-agent:local --provenance=false \
   --output "type=docker,dest=$scratch/agent.tar" "$scratch/image"
 "$scratch/lab" -kind -serve -console-dir ui/out -agent-archive "$scratch/agent.tar" > "$scratch/lab.log" 2>&1 &

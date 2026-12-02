@@ -8,7 +8,7 @@ test "$(uname -sm)" = "Linux x86_64"
 docker info --format 'Docker {{.ServerVersion}} ({{.Architecture}})'
 
 run_dir=$(mktemp -d "$HOME/paprika-acceptance.XXXXXXXX")
-export TMPDIR="$run_dir/tmp" GOTMPDIR="$run_dir/tmp" PAPRIKA_SCREENSHOTS="$run_dir/evidence"
+export TMPDIR="$run_dir/tmp" GOTMPDIR="$run_dir/tmp" PAPRIKA_SCREENSHOTS="${PAPRIKA_SCREENSHOTS:-$run_dir/evidence}"
 mkdir -p "$TMPDIR" "$PAPRIKA_SCREENSHOTS" "$run_dir/bin"
 export PATH="$run_dir/bin:$run_dir/go/bin:$run_dir/node/bin:$PATH"
 export NEXT_TELEMETRY_DISABLED=1

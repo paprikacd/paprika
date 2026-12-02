@@ -49,6 +49,14 @@ func mountWorkloadMCP(ctx context.Context, mux *http.ServeMux, rpc http.Handler,
 	if err != nil {
 		return fmt.Errorf("start workload MCP: %w", err)
 	}
+	if tokenErr := writeLabTokens(tokenFile, origin, secret); tokenErr != nil {
+		return tokenErr
+	}
+	mux.Handle("/mcp", server.Handler())
+	return nil
+}
+
+func writeLabTokens(tokenFile, origin string, secret []byte) error {
 	tokens := map[string]string{}
 	for name, scope := range map[string]string{"reader": string(mcp.ScopeRead), "editor": string(mcp.ScopeRead) + " " + string(mcp.ScopeWrite)} {
 		token, issueErr := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "sandbox-lab-" + name, Audience: mcp.MCPTokenAudience,
@@ -65,6 +73,5 @@ func mountWorkloadMCP(ctx context.Context, mux *http.ServeMux, rpc http.Handler,
 	if writeErr := errors.Join(json.NewEncoder(file).Encode(tokens), file.Close()); writeErr != nil {
 		return fmt.Errorf("write lab credentials: %w", writeErr)
 	}
-	mux.Handle("/mcp", server.Handler())
 	return nil
 }
