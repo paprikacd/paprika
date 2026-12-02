@@ -22,6 +22,7 @@ try {
     widget("full", { x: 0, y: 2, w: 12, h: 2 }),
     widget("tall", { x: 0, y: 4, w: 6, h: 3 }),
     widget("background", { x: 6, y: 4, w: 6, h: 2 }, { sparklinePlacement: "background" }),
+    { ...widget("third", { x: 0, y: 7, w: 4, h: 2 }, { decimals: 2, showTooltip: true }), unit: "req/s", color: "#557EAA" },
   ] };
   await environment.api(`dashboards/${dashboard.id}`, "PUT", dashboard, { "If-None-Match": "*" });
   const ids = dashboard.widgets.map(({ id }) => id);
