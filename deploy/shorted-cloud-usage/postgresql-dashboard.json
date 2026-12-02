@@ -1,10 +1,10 @@
 {
-  "description": "Live readings from Shorted’s production database. Size and connections are current. Activity counters cover the period since PostgreSQL last reset its statistics.",
+  "description": "Production PostgreSQL snapshots and one-minute Supabase samples. Trends show recent activity. The snapshot counters cover the period since the database statistics reset.",
   "folder": "Shorted",
   "id": "shorted-postgresql",
   "refreshInterval": 60,
   "schemaVersion": 1,
-  "timeRange": "24h",
+  "timeRange": "1h",
   "timeZone": "UTC",
   "title": "Shorted / PostgreSQL",
   "widgets": [
@@ -100,7 +100,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 2
+        "y": 18
       },
       "pluginId": "record-table",
       "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
@@ -125,7 +125,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 2
+        "y": 18
       },
       "pluginId": "record-table",
       "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
@@ -141,7 +141,7 @@
         "h": 2,
         "w": 4,
         "x": 0,
-        "y": 8
+        "y": 24
       },
       "options": {
         "showSparkline": false,
@@ -160,7 +160,7 @@
         "h": 2,
         "w": 4,
         "x": 4,
-        "y": 8
+        "y": 24
       },
       "options": {
         "showSparkline": false,
@@ -179,7 +179,7 @@
         "h": 2,
         "w": 4,
         "x": 8,
-        "y": 8
+        "y": 24
       },
       "options": {
         "showSparkline": false,
@@ -190,6 +190,166 @@
       "title": "Deadlocks",
       "type": "stat",
       "unit": "deadlocks"
+    },
+    {
+      "id": "pg-connection-history",
+      "title": "Connection history",
+      "description": "Server connections to the production database, including idle connections.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(max(shorted_pg_connections{job=\"shorted-supabase\"})) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "connections",
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "pg-transaction-rate",
+      "title": "Transaction throughput",
+      "description": "Commits and rollbacks per second over five minutes.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(sum by (kind) (rate(shorted_pg_transactions_total{job=\"shorted-supabase\"}[5m]))) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "transactions/s",
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-block-hit-rate",
+      "title": "Shared-buffer hit rate",
+      "description": "Percentage of block accesses served from PostgreSQL shared buffers over five minutes.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(100 * sum(rate(shorted_pg_blocks_total{job=\"shorted-supabase\",kind=\"hit\"}[5m])) / (sum(rate(shorted_pg_blocks_total{job=\"shorted-supabase\"}[5m])) > 0)) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "%",
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-block-read-rate",
+      "title": "Buffer misses",
+      "description": "Blocks read outside shared buffers per second over five minutes. The operating system may cache these reads.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(sum(rate(shorted_pg_blocks_total{job=\"shorted-supabase\",kind=\"read\"}[5m]))) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "blocks/s",
+      "layout": {
+        "x": 6,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-row-write-rate",
+      "title": "Rows inserted, updated and deleted",
+      "description": "Row operations per second over five minutes.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(sum by (kind) (rate(shorted_pg_row_writes_total{job=\"shorted-supabase\"}[5m]))) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "rows/s",
+      "layout": {
+        "x": 0,
+        "y": 10,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-temp-write-rate",
+      "title": "Temporary-file writes",
+      "description": "Temporary bytes written per second over five minutes.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(sum(rate(shorted_pg_temp_bytes_total{job=\"shorted-supabase\"}[5m]))) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "B/s",
+      "layout": {
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "pg-size-history",
+      "title": "Database size history",
+      "description": "Total disk space used by this database, including tables and indexes.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(max(shorted_pg_database_bytes{job=\"shorted-supabase\"}) / 1073741824) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "GiB",
+      "layout": {
+        "x": 0,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 3
+      }
+    },
+    {
+      "id": "pg-deadlock-rate",
+      "title": "Deadlocks over time",
+      "description": "Detected deadlocks per minute, averaged over five minutes.",
+      "type": "timeseries",
+      "providerId": "observe-ce8ce4d8a62fb1357d842431b31786a8c264c7cb828a75cdadb4ff615125643a",
+      "query": "(60 * sum(rate(shorted_pg_deadlocks_total{job=\"shorted-supabase\"}[5m]))) and on() (shorted_pg_read_ok{job=\"shorted-supabase\"} == 1)",
+      "unit": "deadlocks/min",
+      "layout": {
+        "x": 6,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
     }
   ]
 }

@@ -4,7 +4,7 @@
 
 ## Sources and periods
 
-Open [Web traffic and caching](https://paprika.benebsworth.com/dashboard/insights/?dashboard=shorted-web-tier) for frontend request outcomes and CDN history. The [PostgreSQL dashboard](https://paprika.benebsworth.com/dashboard/insights/?dashboard=shorted-postgresql) shows current database size, connection count, relation rankings and activity since the statistics reset.
+Open [Web traffic and caching](https://paprika.benebsworth.com/dashboard/insights/?dashboard=shorted-web-tier) for frontend request outcomes and CDN history. The [PostgreSQL dashboard](https://paprika.benebsworth.com/dashboard/insights/?dashboard=shorted-postgresql) shows one-minute database history, current size, connections, relation rankings and activity since the statistics reset. The [Supabase collector](../shorted-supabase/README.md) supplies the historical series.
 
 * Google Cloud Billing exports net cost by UTC usage date and service. The authorized view filters the project before returning figures and adds attached credits to each charge. The dashboard uses AUD and excludes today. Late usage and corrections can change prior dates. This scope omits charges that Google attributes only to the billing account. The data refreshes every six hours.
 * Cloud Monitoring sums allocated vCPU-seconds, GiB-seconds, billable instance-seconds, outbound bytes and service requests per workload. The collector reads the most recent complete UTC hour after five minutes of ingestion time. Polls every ten minutes repeat the same window until the next one is eligible. Missing job activity has no series. These are allocations and usage quantities.
