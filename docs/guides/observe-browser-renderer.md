@@ -50,7 +50,8 @@ inspection returns an error instead of an ordinary unfocused screenshot.
 
 The required browser CI job runs `ui/e2e/insights-render-worker.e2e.mjs`
 against the authenticated Insights UI with deterministic telemetry. It captures
-desktop (1512) and mobile (390) in both themes, focused plot inspection,
+desktop (1512) and mobile (390) in both themes, a wide 2560 capture with no
+findings, focused plot inspection,
 redirect isolation, revision conflicts and provider denial, and verifies that
 rendering leaves the saved document unchanged. PNGs and revision evidence are
 uploaded under `artifacts/insights/render-worker`. Those fixtures verify the

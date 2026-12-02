@@ -7,6 +7,7 @@ import {parseRenderRequest,allowedRequest,createRenderServer,RenderError,support
 
 test("strict viewport, identity and no arbitrary URL",()=>{
   assert.deepEqual(parseRenderRequest({id:"board"}),{id:"board",width:1512,theme:"dark",focusWidget:"",checksOnly:false})
+  assert.equal(parseRenderRequest({id:"board",width:2560}).width,2560)
   for(const invalid of [{},{id:null},{id:123},{id:["board"]},{id:"board",focus_widget:42},{id:"board",width:null},{id:"board",theme:null},{id:"../secrets"},{id:"board",width:1920},{id:"board",theme:"invalid"},{id:"board",url:"https://example.com"},{id:"board",checks_only:"yes"},{id:"board",checks_only:true,focus_widget:"traffic"}])
     assert.throws(()=>parseRenderRequest(invalid))
 })

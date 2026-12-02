@@ -516,7 +516,7 @@ func observeAuthoringInstructions() string {
 		"Preserve provider errors, unavailable signals and truncation; empty results do not establish health. For standalone provider queries, discover authorized providers and signal capabilities, then metric names, labels and trace services; use an explicit namespace and name, a short range and a small limit.",
 		"Writes also need explicit paprika:insights:write consent and Insights write permission; they grant no provider configuration or fleet delivery writes. Read current documents first, then create with a new ID or prefer patch_saved_query or patch_dashboard with widget_edits by widget ID and the exact ETag just read. Reread conflicts; unsaved drafts stay protected.",
 		"Dashboard workflow: " + strings.Join(guidance.MCPDashboardWorkflow(), " "),
-		"Composition: " + strings.Join(guidance.MCPDashboardComposition(), " ") + " Before authoring, read get_insights_schema (kind dashboard or widget) and list_insights_providers; its notes hold the full composition rules.",
+		"Composition: " + strings.Join(guidance.MCPDashboardComposition(), " ") + " Before authoring, read get_insights_schema (kind dashboard or widget) and list_insights_providers; its notes hold the full rules.",
 	}, " ")
 }
 

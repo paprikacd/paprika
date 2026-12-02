@@ -135,7 +135,7 @@ IDs here are placeholders; run the steps in order.
    unavailable provider is not zero traffic. Overrides apply only to this call, never to saved defaults.
 
 8. **Render, when advertised.** `render_dashboard` is listed only when the
-   operator has deployed the isolated renderer. Pass `id`, `width` (390, 768 or 1512; default
+   operator has deployed the isolated renderer. Pass `id`, `width` (390, 768, 1512 or 2560; default
    1512), `theme` (`light` or `dark`; default `dark`), and optional `focus_widget` or `checks_only: true`. Report visual QA as:
    - **FAIL:** `visualStatus` is `failed` (at least one `SEVERITY_ERROR` finding), or the
      screenshot shows a clipped or scrolling KPI, an overlapping or out-of-bounds tooltip, a
@@ -146,7 +146,7 @@ IDs here are placeholders; run the steps in order.
      returns an error without `visualStatus`, or `visualStatus` is `not_run`.
 
    The checks are DOM heuristics: `passed` does not prove good design. Render again after each
-   exact-ETag patch, at 1512 and 390 in both themes. A save or `query_dashboard` is never
+   exact-ETag patch, at 1512, 390 and 2560 in both themes. A save or `query_dashboard` is never
    visual evidence.
 
 9. **Report.** Give the UI URL and ETag, providers, time range, query outcomes, attention

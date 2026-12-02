@@ -214,7 +214,7 @@ async function twoRowStatAudit(width) {
     await tile.locator("[data-metric-value]").waitFor()
     await check(`${row.id} two-row stat keeps its content inside its card at ${width}px`, async () => {
       const stat = tile.locator("[data-stat-summary]").locator("xpath=..")
-      const caption = tile.locator('[data-stat-reading] > [class*="statMeta"]')
+      const caption = tile.locator('[data-stat-reading] > [data-stat-caption]')
       const shared = await tile.evaluate(element => element.closest("[data-shared-sample]") !== null)
       const box = await caption.boundingBox()
       // The caption shows only for an older sample with the latest observation present; otherwise it is visually hidden.
@@ -241,16 +241,16 @@ async function sharedCaptionAudit(width) {
     // Two extra rows and the note fit the card without scrolling, and the note counts the two series not shown.
     assert.equal(await five.locator("[data-stat-summary]").locator("xpath=..").evaluate(element => element.scrollHeight <= element.clientHeight + 1), true, "A five-series stat with a visible caption must not scroll internally")
     assert.match(await five.innerText(), /\+2 more series/, "A five-series stat must count the two series it does not show")
-    assert.equal(await five.locator('[data-stat-reading] > [class*="statMeta"]').evaluate(element => element.getBoundingClientRect().height >= 12), true, "A five-series older stat keeps its caption visible")
+    assert.equal(await five.locator('[data-stat-reading] > [data-stat-caption]').evaluate(element => element.getBoundingClientRect().height >= 12), true, "A five-series older stat keeps its caption visible")
     return { width }
   }, { viewport: width, state: "older" })
   await check(`older stat keeps its caption visible, newest stat hides its own, at ${width}px`, async () => {
-    const olderCaption = older.locator('[data-stat-reading] > [class*="statMeta"]')
+    const olderCaption = older.locator('[data-stat-reading] > [data-stat-caption]')
     const olderBox = await olderCaption.boundingBox()
     assert.ok(olderBox && olderBox.height >= 12, `An older sample must show its caption: ${JSON.stringify(olderBox)}`)
     assert.equal(await older.evaluate(element => element.closest("[data-shared-sample]") === null), true, "An older sample must not be marked as shared")
     assert.equal(await older.locator("[data-stat-summary]").locator("xpath=..").evaluate(element => element.scrollHeight <= element.clientHeight + 1), true, "The older stat must not scroll internally")
-    const newestCaption = newest.locator('[data-stat-reading] > [class*="statMeta"]')
+    const newestCaption = newest.locator('[data-stat-reading] > [data-stat-caption]')
     const newestBox = await newestCaption.boundingBox()
     assert.ok(newestBox && newestBox.width <= 1 && newestBox.height <= 1, `The newest sample's caption must be visually hidden: ${JSON.stringify(newestBox)}`)
     assert.match(await newestCaption.textContent(), /Latest valid sample/, "The newest caption must remain in the DOM")
@@ -336,7 +336,7 @@ async function stateAssertions(page, state) {
         assert.match(text, /Latest valid sample/)
         // A caption shows only when this stat's sample differs from the dashboard's newest; a shared one is visually hidden
         // (1px, clipped) and takes no space, so the card fits and the time stays in the accessibility tree.
-        const caption = tile.locator('[data-stat-reading] > [class*="statMeta"]')
+        const caption = tile.locator('[data-stat-reading] > [data-stat-caption]')
         const stat = tile.locator("[data-stat-summary]").locator("xpath=..")
         const shared = await tile.evaluate(element => element.closest("[data-shared-sample]") !== null)
         assert.match(await caption.textContent(), /Latest valid sample/, "The caption must exist in the DOM even when it is visually hidden")

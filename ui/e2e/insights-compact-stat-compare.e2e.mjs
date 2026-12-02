@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs";
+import { assertStatPartsInsideBody, measureStatCards } from "./stat-card-parts.mjs";
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const environment = await createReferenceDashboardEnvironment(repository, process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015");
@@ -40,7 +41,8 @@ try {
     const box = node => { const r = node.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
     const overlaps = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
     const chip = tile.querySelector("[data-stat-delta]:not([data-stat-delta='loading'])");
-    const visible = node => node && getComputedStyle(node).display !== "none" && node.getBoundingClientRect().width > 0;
+    // A change the fit dropped is not in the DOM at all: an absent node is not visible.
+    const visible = node => Boolean(node && getComputedStyle(node).display !== "none" && node.getBoundingClientRect().width > 0);
     const card = box(tile);
     const scrollers = [...tile.querySelectorAll("*")].filter(node => /(auto|scroll)/.test(getComputedStyle(node).overflowX + getComputedStyle(node).overflowY) && (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)).map(node => `${node.className.toString().slice(0, 40)} scroll ${node.scrollWidth}x${node.scrollHeight} client ${node.clientWidth}x${node.clientHeight}`);
     // Screen-reader text is a 1px box that overflows by design, so only boxes of visible width count.
@@ -70,6 +72,8 @@ try {
         for (const card of cards) await settle(page, card.id);
         await page.waitForTimeout(1500);
         measured[document.id] = await measure(page);
+        // Every visible part of every card, plain or comparing, lies inside its body: a part that did not fit is dropped, never cut.
+        assertStatPartsInsideBody(await measureStatCards(page, cards.map(card => card.id)), `${colorScheme} ${viewport.width} ${document.id}`);
       }
       const plainTiles = Object.fromEntries(measured[plain.id].map(tile => [tile.id, tile]));
       for (const tile of measured[dashboard.id]) {

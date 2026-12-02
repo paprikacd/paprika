@@ -40,7 +40,11 @@ const (
 	maxVisualTextLines = 16
 )
 
-const dashboardRenderSchema = `{"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":` + insightsIDSchema + `,"width":{"enum":[390,768,1512],"type":"integer"},"theme":{"enum":["dark","light"],"type":"string"},"focus_widget":` + insightsIDSchema + `,"checks_only":{"type":"boolean","description":"Run the visual checks without capturing an image. Cannot be combined with focus_widget."}}}`
+// dashboardRenderWidths are the viewport widths the renderer captures. The worker
+// keeps the same list in ui/render-worker.mjs.
+var dashboardRenderWidths = []int{390, 768, 1512, 2560}
+
+const dashboardRenderSchema = `{"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":` + insightsIDSchema + `,"width":{"enum":[390,768,1512,2560],"type":"integer"},"theme":{"enum":["dark","light"],"type":"string"},"focus_widget":` + insightsIDSchema + `,"checks_only":{"type":"boolean","description":"Run the visual checks without capturing an image. Cannot be combined with focus_widget."}}}`
 
 // Visual statuses are the structured verdict an agent acts on. failed means at
 // least one error finding; passed means the checks ran with no errors; not_run
@@ -144,9 +148,11 @@ func parseDashboardRenderArgs(raw json.RawMessage) (dashboardRenderArgs, error) 
 	if args.Theme == "" {
 		args.Theme = "dark"
 	}
-	if (args.Width != 390 && args.Width != 768 && args.Width != 1512) ||
-		(args.Theme != "dark" && args.Theme != "light") {
-		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported preview viewport or appearance"))
+	if !slices.Contains(dashboardRenderWidths, args.Width) {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported preview width; use one of 390, 768, 1512, 2560"))
+	}
+	if args.Theme != "dark" && args.Theme != "light" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported preview appearance"))
 	}
 	if args.ChecksOnly && args.FocusWidget != "" {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("checks_only does not capture an image, so it cannot focus a widget"))
@@ -156,7 +162,7 @@ func parseDashboardRenderArgs(raw json.RawMessage) (dashboardRenderArgs, error) 
 
 func insightsRenderDashboardTool(c *InsightsAuthoringClient) mcp.Tool {
 	return mcp.Tool{Name: "render_dashboard", Title: "Render Insights dashboard in browser",
-		Description: "Read-only browser screenshot of an authorized saved dashboard, with the source ETag and viewport. The result starts with a verdict line and a structured visualStatus: failed, passed or not_run. ANY SEVERITY_ERROR finding means visualStatus is failed, and the dashboard does not pass visual QA. A passed status with warnings still needs a look at each one. Findings have source SOURCE_VISUAL and rule ids visual.widget-error, visual.clipped-text, visual.internal-scroll, visual.empty-plot and visual.page-overflow, with the widget pointer where one applies. checks_only returns the findings and timings without an image. The checks are DOM heuristics, so a passed status does not prove the design is good. Requires the operator's isolated screenshot worker; no arbitrary URLs and no saved-document mutations.",
+		Description: "Read-only browser screenshot of an authorized saved dashboard, with the source ETag and viewport (width 390, 768, 1512 or 2560 px). The result starts with a verdict line and a structured visualStatus: failed, passed or not_run. ANY SEVERITY_ERROR finding means visualStatus is failed, and the dashboard does not pass visual QA. A passed status with warnings still needs a look at each one. Findings have source SOURCE_VISUAL and rule ids visual.widget-error, visual.clipped-text, visual.internal-scroll, visual.empty-plot and visual.page-overflow, with the widget pointer where one applies. checks_only returns the findings and timings without an image. The checks are DOM heuristics, so a passed status does not prove the design is good. Requires the operator's isolated screenshot worker; no arbitrary URLs and no saved-document mutations.",
 		Scope:       mcp.ScopeObserve, InputSchema: json.RawMessage(dashboardRenderSchema),
 		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, raw json.RawMessage) (any, error) {
 			if err := requireDashboardQueryAdmission(ctx); err != nil {

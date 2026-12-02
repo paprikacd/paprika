@@ -1,0 +1,24 @@
+/* Gamma tokens as Tailwind theme values. Each utility reads the same --gamma-* custom property the CSS modules
+   read, so a class such as text-gamma-muted and var(--gamma-muted) always agree. The custom properties are declared
+   by gamma-theme.module.css on .scope; the fallbacks are the light values, the ones the modules use today. */
+@theme inline {
+  --color-gamma-ink: var(--gamma-ink, #27332e);
+  --color-gamma-muted: var(--gamma-muted, #52636f);
+  --color-gamma-bg: var(--gamma-bg, #ffffff);
+  --color-gamma-page: var(--gamma-page, #f2f5f5);
+  --color-gamma-border: var(--gamma-border, #d9e2e5);
+  /* A hairline is a border colour: --gamma-hairline is the 1px width, so the colour follows the border token. */
+  --color-gamma-hairline: var(--gamma-border, #d9e2e5);
+  --color-gamma-accent: var(--gamma-accent, #b65332);
+  --color-gamma-danger: var(--gamma-danger, #b4473d);
+  --color-gamma-chart-grid: var(--gamma-chart-grid, #e4ebed);
+  --color-gamma-chart-axis: var(--gamma-chart-axis, #52636f);
+
+  --radius-gamma-small: var(--gamma-radius-small, 4px);
+  --radius-gamma-control: var(--gamma-radius-control, 5px);
+  --radius-gamma-panel: var(--gamma-radius-panel, 6px);
+  --radius-gamma-pill: var(--gamma-radius-pill, 999px);
+
+  --font-gamma-ui: var(--gamma-font-ui, sans-serif);
+  --font-gamma-code: var(--gamma-font-code, monospace);
+}
