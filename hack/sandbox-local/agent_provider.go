@@ -36,6 +36,8 @@ const (
 	agentAdapter      = "paprika-agent"
 	agentFinalizer    = "sandboxes.paprika.io/local-agent-pod"
 	workloadContainer = "workload"
+	// Kubelet resolves the BusyBox 1.37 index to the node platform.
+	busyboxImage = "docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 )
 
 // This bounded Kind test provider sends Pod manifests to the production agent.
@@ -50,9 +52,6 @@ type agentProvider struct {
 func startAgentProvider(ctx context.Context, c *cluster, o options, controller client.Client) (*agentProvider, error) {
 	if _, err := command(ctx, "kind", "load", "image-archive", o.agentArchive, "--name", filepath.Base(c.dir)); err != nil {
 		return nil, fmt.Errorf("load the local Paprika agent image: %w", err)
-	}
-	if _, err := command(ctx, "kind", "load", "docker-image", "busybox:1.37", "--name", filepath.Base(c.dir)); err != nil {
-		return nil, fmt.Errorf("load local BusyBox image: %w", err)
 	}
 	if _, err := c.kube(ctx, "apply", "-f", filepath.Join(o.root, "hack", "sandbox-local", "agent-fixture.yaml")); err != nil {
 		return nil, err
@@ -180,7 +179,7 @@ func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
 		Spec: corev1.PodSpec{
 			AutomountServiceAccountToken: ptr.To(false), EnableServiceLinks: ptr.To(false), RestartPolicy: corev1.RestartPolicyNever, TerminationGracePeriodSeconds: ptr.To(int64(1)),
 			SecurityContext: &corev1.PodSecurityContext{RunAsNonRoot: ptr.To(true), RunAsUser: ptr.To(int64(65532)), RunAsGroup: ptr.To(int64(65532)), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
-			Containers: []corev1.Container{{Name: workloadContainer, Image: box.Spec.Runtime.Image, ImagePullPolicy: corev1.PullIfNotPresent,
+			Containers: []corev1.Container{{Name: workloadContainer, Image: busyboxImage, ImagePullPolicy: corev1.PullIfNotPresent,
 				Command:         []string{"/bin/sleep", strconv.FormatInt(int64(box.Spec.Lifecycle.MaxLifetimeSeconds), 10)},
 				Resources:       corev1.ResourceRequirements{Requests: reqs, Limits: reqs},
 				SecurityContext: &corev1.SecurityContext{AllowPrivilegeEscalation: ptr.To(false), ReadOnlyRootFilesystem: ptr.To(true), Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}},

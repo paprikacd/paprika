@@ -29,7 +29,6 @@ go build -p 4 -o "$scratch/lab" ./hack/sandbox-local
 printf 'FROM scratch\nCOPY manager /manager\n' > "$scratch/image/Dockerfile"
 docker buildx build --platform "linux/$arch" --tag paprika-sandbox-agent:local --provenance=false \
   --output "type=docker,dest=$scratch/agent.tar" "$scratch/image"
-docker pull --platform "linux/$arch" busybox:1.37
 "$scratch/lab" -kind -serve -console-dir ui/out -agent-archive "$scratch/agent.tar" > "$scratch/lab.log" 2>&1 &
 lab_pid=$!
 for ((attempt=0; attempt<180; attempt++)); do
