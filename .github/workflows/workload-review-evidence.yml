@@ -14,8 +14,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: paprikacd/paprika
-          REVIEW_RUN: "46779416951"
-          REVIEW_HEAD: "7642d6222829099d4671f048ce19d9d3de0ba885"
+          REVIEW_RUN: "46780007738"
+          REVIEW_HEAD: "2d8e76bc0839834c84566252e10b2f4055f693be"
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN" --jq .head_sha)" = "$REVIEW_HEAD"
