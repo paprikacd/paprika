@@ -99,7 +99,7 @@ func (p *agentProvider) pod(ctx context.Context, box *api.Sandbox) (*corev1.Pod,
 		return nil, operationError("read workload Pod", client.IgnoreNotFound(err))
 	}
 	if !metav1.IsControlledBy(&pod, box) || pod.Labels[instanceLabel] != agentAdapter || pod.Labels["app.paprika.io/managed-by"] != "paprika" {
-		return nil, fmt.Errorf("%w: %s", errPodOwnership, pod.Name)
+		return &pod, fmt.Errorf("%w: %s", errPodOwnership, pod.Name)
 	}
 	return &pod, nil
 }
@@ -144,9 +144,12 @@ func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
 		}
 		return writeSandboxStatus(ctx, p.controller, box, original, phase, reason, msg)
 	}
+	if sandboxExpired(box, time.Now()) {
+		return operationError("expire sandbox", p.controller.Delete(ctx, box, client.Preconditions{UID: &box.UID}))
+	}
 	pod, err := p.pod(ctx, box)
 	if errors.Is(err, errPodOwnership) {
-		return status(api.SandboxDegraded, "PodOwnershipConflict", "The workload Pod name is occupied by a different owner")
+		return p.ownershipConflict(ctx, box, pod, status)
 	}
 	if err != nil {
 		return err
@@ -162,14 +165,25 @@ func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
 
 type sandboxStatusWriter func(api.SandboxPhase, string, string) error
 
-func (p *agentProvider) reconcileSandbox(ctx context.Context, box *api.Sandbox, pod *corev1.Pod, status sandboxStatusWriter) error {
-	if box.Spec.Lifecycle != nil {
-		expires := metav1.NewTime(box.CreationTimestamp.Add(time.Duration(box.Spec.Lifecycle.MaxLifetimeSeconds) * time.Second))
-		box.Status.ExpiresAt = &expires
-		if !time.Now().Before(expires.Time) {
-			return operationError("expire sandbox", p.controller.Delete(ctx, box, client.Preconditions{UID: &box.UID}))
-		}
+func sandboxExpired(box *api.Sandbox, now time.Time) bool {
+	if box.Spec.Lifecycle == nil || !box.DeletionTimestamp.IsZero() {
+		return false
 	}
+	expires := metav1.NewTime(box.CreationTimestamp.Add(time.Duration(box.Spec.Lifecycle.MaxLifetimeSeconds) * time.Second))
+	box.Status.ExpiresAt = &expires
+	return !now.Before(expires.Time)
+}
+
+func (p *agentProvider) ownershipConflict(ctx context.Context, box *api.Sandbox, occupant *corev1.Pod, status sandboxStatusWriter) error {
+	// A foreign UID at the immutable Pod name proves the bound Pod is gone.
+	// Ownership drift on the original UID still requires an operator to resolve it.
+	if !box.DeletionTimestamp.IsZero() && !metav1.IsControlledBy(occupant, box) && !matchesBinding(box, occupant) {
+		return p.cleanup(ctx, box, nil)
+	}
+	return status(api.SandboxDegraded, "PodOwnershipConflict", "The workload Pod no longer matches the sandbox ownership")
+}
+
+func (p *agentProvider) reconcileSandbox(ctx context.Context, box *api.Sandbox, pod *corev1.Pod, status sandboxStatusWriter) error {
 	if box.Spec.ProjectRef != project {
 		return status(api.SandboxFailed, "ProjectDenied", "The Kind lab serves research-team")
 	}
@@ -412,7 +426,7 @@ func (p *agentProvider) collectRun(ctx context.Context, run *api.SandboxRun, box
 	if err != nil && !errors.Is(err, errPodOwnership) {
 		return err
 	}
-	if execErr != nil || after == nil || after.UID != pod.UID || runtimeID(after) != runtimeID(pod) {
+	if execErr != nil || err != nil || after == nil || after.UID != pod.UID || runtimeID(after) != runtimeID(pod) {
 		return finishRun(ctx, p.controller, run, api.RunUnknown, "UnconfirmedExecution", "The exec transport or container identity changed before the outcome was confirmed")
 	}
 	run.Status.ExitCode = &code

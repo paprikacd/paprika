@@ -11,9 +11,13 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/dynamic"
+	"k8s.io/client-go/util/csaupgrade"
 	"k8s.io/client-go/util/retry"
 )
+
+const podCreateManager = "paprika-pod-create"
 
 func applyManifest(ctx context.Context, ri dynamic.ResourceInterface, obj *unstructured.Unstructured) error {
 	if obj.GroupVersionKind() == corev1.SchemeGroupVersion.WithKind("Pod") {
@@ -41,7 +45,7 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 	err := retry.OnError(retry.DefaultBackoff, retryable, func() error {
 		live, err := pods.Get(ctx, name, metav1.GetOptions{})
 		if apierrors.IsNotFound(err) && uid == "" && version == "" {
-			_, err = pods.Create(ctx, desired, metav1.CreateOptions{FieldManager: "paprika"})
+			_, err = pods.Create(ctx, desired, metav1.CreateOptions{FieldManager: podCreateManager})
 			return podOperationError("create", err)
 		}
 		if err != nil {
@@ -51,6 +55,10 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 			return err
 		}
 		uid = live.GetUID()
+		live, err = upgradePodFieldManager(ctx, pods, live)
+		if err != nil {
+			return err
+		}
 		patch := desired.DeepCopy()
 		patch.SetUID(uid)
 		patch.SetResourceVersion(live.GetResourceVersion())
@@ -58,6 +66,24 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 		return podOperationError("patch", err)
 	})
 	return podOperationError("reconcile controlled pod", err)
+}
+
+// A POST records field ownership as Update. Migrate just our create manager
+// so an omitted field (such as a scheduling gate) is removed on later apply.
+// The client-go patch includes the resource version of the verified live Pod.
+func upgradePodFieldManager(ctx context.Context, pods dynamic.ResourceInterface, live *unstructured.Unstructured) (*unstructured.Unstructured, error) {
+	patch, err := csaupgrade.UpgradeManagedFieldsPatch(live, sets.New(podCreateManager), "paprika")
+	if err != nil {
+		return nil, fmt.Errorf("prepare field ownership migration: %w", err)
+	}
+	if patch == nil {
+		return live, nil
+	}
+	obj, err := pods.Patch(ctx, live.GetName(), types.JSONPatchType, patch, metav1.PatchOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("migrate create field ownership: %w", err)
+	}
+	return obj, nil
 }
 
 func podOperationError(op string, err error) error {

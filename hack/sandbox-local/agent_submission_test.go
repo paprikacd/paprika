@@ -15,6 +15,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/utils/ptr"
@@ -114,6 +115,30 @@ func TestAgentControlledPodSubmission(t *testing.T) {
 	afterLoss, err := pods.Get(ctx, lost.Name, metav1.GetOptions{})
 	require.NoError(t, err)
 	require.Equal(t, committed.UID, afterLoss.UID)
+
+	// A single create followed by a changed manifest must release its gate.
+	gated := pod.DeepCopy()
+	gated.Name = "release-gate"
+	gated.Spec.SchedulingGates = []corev1.PodSchedulingGate{{Name: "paprika.io/acceptance"}}
+	submit := func(manifest *corev1.Pod) {
+		t.Helper()
+		body, encodeErr := json.Marshal(manifest)
+		require.NoError(t, encodeErr)
+		res, applyErr := restarted.Apply(ctx, &agent.ApplyRequest{Namespace: ns, Manifests: body})
+		require.NoError(t, applyErr)
+		require.Empty(t, res.Errors)
+		require.Equal(t, 1, res.Applied)
+	}
+	submit(gated)
+	_, err = pods.Patch(ctx, gated.Name, types.MergePatchType, []byte(`{"metadata":{"annotations":{"observer.paprika.io/id":"external"}}}`),
+		metav1.PatchOptions{FieldManager: "independent-observer"})
+	require.NoError(t, err)
+	gated.Spec.SchedulingGates = nil
+	submit(gated)
+	ungated, err := pods.Get(ctx, gated.Name, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Empty(t, ungated.Spec.SchedulingGates)
+	require.Equal(t, "external", ungated.Annotations["observer.paprika.io/id"])
 
 	for _, replace := range []bool{false, true} {
 		name := "delete-between-get-and-patch"
