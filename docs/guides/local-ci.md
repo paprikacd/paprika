@@ -202,7 +202,7 @@ to run without a passing stamp.
 `task deploy` runs `hack/deploy/vke.sh`. It refuses unless all of these hold:
 
 1. The current branch is `master`, `HEAD` equals `origin/master` after a fetch, and the tree is clean.
-2. The stamp for `HEAD` passes, and the pinned tools match.
+2. The stamp for `HEAD` passes, and the pinned tools match. (One job may be skipped by name; see below.)
 3. The kubeconfig is named by `PAPRIKA_DEPLOY_KUBECONFIG`, either in the environment or in a
    `PAPRIKA_DEPLOY_KUBECONFIG=` line of a gitignored `.env.deploy`. The file must live outside the
    repository, and its current context must be `vke`.
@@ -214,6 +214,32 @@ access and the retained Insights PVC, reuses the existing `paprika-oidc` and `pa
 upgrades the release with the pinned Helm, waits for rollout, and runs health checks through a port-forward on a
 free local port. Afterwards it checks that every running Paprika container reports the pushed digest, and it
 writes `artifacts/deploy/<commit12>.json`. That report holds no secrets.
+
+### Deploying without the kind job
+
+`cluster-integration` builds the image, starts a kind cluster and installs the chart. kind needs a Docker engine
+that grants privileged containers and an IPv6 network. A shared engine does not: micropod answers
+`--privileged is not available on a shared engine` and `unsupported Docker option EnableIPv6`, and the job fails
+there whatever the change is. So that one job may be skipped for one deploy, by name and with a reason:
+
+```
+PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration \
+PAPRIKA_DEPLOY_SKIP_REASON="kind cannot run on the shared micropod engine" \
+PAPRIKA_DEPLOY_KUBECONFIG=$HOME/.kube/paprika-vke task deploy
+```
+
+- Only `cluster-integration` may be named. Every other job must have passed for the tree; a stamp with any other
+  job failing, or no stamp, is refused as before.
+- The reason is required.
+- Both variables are read from the environment only, never from `.env.deploy`, so a skip is decided for each
+  deploy.
+- The deploy prints what it went ahead without, at the start and at the end, and the report records it under
+  `skipped` (`{"jobs": [...], "reason": "..."}`, or `null` when every job passed).
+- When the job did pass, the variables change nothing.
+
+What a skipped deploy has not checked: that the image starts in a cluster and that the chart installs on a fresh
+one. The deploy's own rollout wait, health checks and digest check still run against the real cluster. On an
+engine that can run kind, run the job and deploy without the skip.
 
 ### One-time kubeconfig setup
 

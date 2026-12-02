@@ -1102,6 +1102,7 @@ report=$deploy/artifacts/deploy/$(git -C "$deploy" rev-parse HEAD | cut -c1-12).
 [ "$(jq -r '.images.renderWorker' "$report")" = "ghcr.io/paprikacd/paprika-render-worker@sha256:$RD" ] ||
   die "report has the wrong renderer image"
 if grep -Eq 'PLANT-|FAKE-GH|live-hash|live-cid' "$report"; then die "the deploy report contains a secret value"; fi
+[ "$(jq -c '.skipped' "$report")" = null ] || die "a deploy on a full pass records skipped jobs"
 grep -q "^kubectl|$fake_kc|" "$log" || die "kubectl did not receive the deploy kubeconfig"
 grep -q "^helm|$fake_kc|" "$log" || die "helm did not receive the deploy kubeconfig"
 # Every kubectl and helm call names the deploy kubeconfig on its own argv (the log field after the environment one).
@@ -1290,6 +1291,69 @@ run_deploy_ok "$log" VKE_OIDC_CLIENT_SECRET=warned-secret FAKE_APPLY_WARNING=1 \
   VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
 expect_output "Secret paprika-oidc: configured"
 say "a kubectl warning on stderr does not fail a Secret apply"
+
+# D25: a deploy may go ahead without cluster-integration, and only that job, when it is named for that deploy with a
+# reason. Every refusal comes before the cluster is touched, and what was skipped is printed and written to the report.
+deploy_stamp=$(stamp_path "$deploy" "$(git -C "$deploy" rev-parse 'HEAD^{tree}')")
+cp "$deploy_stamp" "$work/deploy-stamp-full.json"
+jq '.jobs["cluster-integration"].result = "fail"' "$work/deploy-stamp-full.json" >"$deploy_stamp"
+log=$work/d25a.log
+run_deploy "$log" VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "local CI does not pass for this commit; run: task ci"
+[ -z "$(cluster_calls "$log")" ] || die "a deploy without a passing stamp reached the cluster"
+say "a deploy refuses a stamp in which cluster-integration did not pass"
+
+log=$work/d25b.log
+run_deploy "$log" PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "PAPRIKA_DEPLOY_SKIP_JOBS needs PAPRIKA_DEPLOY_SKIP_REASON"
+run_deploy "$log" PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration PAPRIKA_DEPLOY_SKIP_REASON="   " \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "PAPRIKA_DEPLOY_SKIP_JOBS needs PAPRIKA_DEPLOY_SKIP_REASON"
+[ -z "$(cluster_calls "$log")" ] || die "a skip without a reason reached the cluster"
+say "a skip needs a reason, and blank space is not one"
+
+log=$work/d25c.log
+run_deploy "$log" PAPRIKA_DEPLOY_SKIP_JOBS=go-test PAPRIKA_DEPLOY_SKIP_REASON="no reason is enough for this job" \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "PAPRIKA_DEPLOY_SKIP_JOBS may name only: cluster-integration (got: go-test)"
+run_deploy "$log" PAPRIKA_DEPLOY_SKIP_JOBS="cluster-integration go-test" PAPRIKA_DEPLOY_SKIP_REASON="two jobs" \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "PAPRIKA_DEPLOY_SKIP_JOBS may name only: cluster-integration (got: go-test)"
+[ -z "$(cluster_calls "$log")" ] || die "a skip of a job that may not be skipped reached the cluster"
+say "only cluster-integration may be skipped"
+
+jq '.jobs["cluster-integration"].result = "fail" | .jobs["go-lint"].result = "fail"' "$work/deploy-stamp-full.json" >"$deploy_stamp"
+log=$work/d25d.log
+run_deploy "$log" PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration PAPRIKA_DEPLOY_SKIP_REASON="kind cannot run on this engine" \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "go-lint is not passing and is not a job this deploy skips"
+[ -z "$(cluster_calls "$log")" ] || die "a deploy with another failing job reached the cluster"
+rm -f -- "$deploy_stamp"
+run_deploy "$log" PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration PAPRIKA_DEPLOY_SKIP_REASON="kind cannot run on this engine" \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "is not passing and is not a job this deploy skips"
+[ -z "$(cluster_calls "$log")" ] || die "a deploy with no stamp at all reached the cluster"
+say "a skip covers the named job only: any other failing job, or no stamp, still refuses the deploy"
+
+jq '.jobs["cluster-integration"].result = "fail"' "$work/deploy-stamp-full.json" >"$deploy_stamp"
+log=$work/d25e.log
+run_deploy_ok "$log" PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration PAPRIKA_DEPLOY_SKIP_REASON="kind cannot run on this engine" \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "SKIPPED for this deploy: cluster-integration did not pass"
+expect_output "Reason given: kind cannot run on this engine"
+expect_output "this deploy went ahead without: cluster-integration (kind cannot run on this engine)"
+skip_report=$deploy/artifacts/deploy/$(git -C "$deploy" rev-parse HEAD | cut -c1-12).json
+[ "$(jq -c '.skipped' "$skip_report")" = '{"jobs":["cluster-integration"],"reason":"kind cannot run on this engine"}' ] ||
+  die "the deploy report does not record the skipped job and its reason: $(jq -c '.skipped' "$skip_report")"
+say "a named skip with a reason deploys, says so twice, and is written to the deploy report"
+
+cp "$work/deploy-stamp-full.json" "$deploy_stamp"
+log=$work/d25f.log
+run_deploy_ok "$log" PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration PAPRIKA_DEPLOY_SKIP_REASON="not needed after all" \
+  VKE_OIDC_CLIENT_ID="$PLANT_CID" VKE_BASIC_PASSWORD_HASH="$PLANT_HASH"
+expect_output "every job passed; nothing is skipped"
+[ "$(jq -c '.skipped' "$skip_report")" = null ] || die "a deploy on a full pass records a skip that was asked for but not needed"
+say "a skip asked for on a full pass skips nothing and records nothing"
 
 # D21: Ctrl-C during the cluster phase stops the cluster phase before the deploy releases its lock and work
 # directory. The signal goes to the deploy's whole process group, as a terminal's Ctrl-C does. The cluster phase
