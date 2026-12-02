@@ -32,7 +32,8 @@ def collect():
     auth = json.loads(CREDENTIAL.read_text())
     with psycopg.connect(
         host=HOST, port=5432, dbname="postgres", user=auth["username"], password=auth["password"],
-        sslmode="verify-full", sslrootcert="system", connect_timeout=5, autocommit=True,
+        sslmode="verify-full", sslrootcert=str(Path(__file__).with_name("supabase-root.crt")),
+        connect_timeout=5, autocommit=True,
         application_name="paprika_shorted_stats", row_factory=psycopg.rows.dict_row,
     ) as conn:
         with conn.transaction():

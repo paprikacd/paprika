@@ -7,7 +7,7 @@ generatorOptions:
   immutable: true
 configMapGenerator:
   - name: shorted-pg-code
-    files: [collector.py, requirements.txt, prometheus.yml]
+    files: [collector.py, requirements.txt, prometheus.yml, supabase-root.crt]
 patches:
   - target: {kind: Deployment, name: shorted-cloud-usage}
     path: deployment-patch.yaml

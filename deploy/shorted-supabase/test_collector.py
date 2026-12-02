@@ -42,7 +42,7 @@ class MetricsTests(unittest.TestCase):
         connect = psycopg.connect
         def local(**options):
             self.assertEqual(options["sslmode"], "verify-full")
-            self.assertEqual(options["sslrootcert"], "system")
+            self.assertEqual(options["sslrootcert"], str(collector.Path(collector.__file__).with_name("supabase-root.crt")))
             return connect(host=os.environ["SHORTED_TEST_PG_SOCKET"], dbname="postgres",
                            row_factory=options["row_factory"], autocommit=True)
         with patch.object(collector.Path, "read_text", return_value='{"username":"test","password":"test"}'), \
