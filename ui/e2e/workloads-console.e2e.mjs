@@ -1,10 +1,11 @@
 // Run against the loopback URL printed by sandbox:local -serve -console-dir.
-// The browser uses the same exported route, Connect service and emulator as a user.
+// The browser uses the same exported route, Connect service and configured provider as a user.
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
-import { mkdir } from "node:fs/promises"
+import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { chromium } from "playwright"
+import { observeAgent } from "./workloads-agent.mjs"
 
 const url = new URL(process.env.PAPRIKA_WORKLOADS_URL)
 const namespace = "paprika-sandbox-local"
@@ -19,6 +20,33 @@ page.setDefaultTimeout(30_000)
 const name = `browser-${randomUUID().slice(0, 8)}`
 const rpc = method => `${url.origin}/paprika.v1.PaprikaService/${method}`
 let uid
+let witness
+async function detail() {
+  const response = await page.request.post(rpc("GetWorkload"), { data: { namespace, name, uid }, headers: { "Connect-Protocol-Version": "1" } })
+  assert.equal(response.status(), 200)
+  return response.json()
+}
+
+async function submit(command, expectedCode, output) {
+  await page.getByRole("button", { name: "Submit a run", exact: true }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Executable").fill(command[0])
+  await dialog.getByLabel("Arguments (one per line)").fill(command.slice(1).join("\n"))
+  const name = await dialog.getByLabel("Run name").inputValue()
+  await dialog.getByRole("button", { name: "Submit a run" }).click()
+  await page.getByRole("button", { name: /^Runs \(/ }).click()
+  const item = page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })
+  await item.getByText(new RegExp(`Exit ${expectedCode}\\b`)).waitFor({ timeout: 60_000 })
+  const phase = expectedCode === 0 ? "Succeeded" : "Failed"
+  await item.getByText(phase, { exact: true }).waitFor()
+  if (witness) {
+    const run = (await detail()).runs.find(r => r.name === name)
+    assert.equal(run.phase, phase)
+    assert.equal(run.exitCode, expectedCode)
+    witness.checkRun(name, command, output, run)
+  }
+}
+
 try {
   await page.goto(url.href)
   await page.getByRole("button", { name: "Create workload", exact: true }).click()
@@ -26,22 +54,24 @@ try {
   await dialog.getByLabel("Project", { exact: true }).fill("research-team")
   await dialog.getByLabel("Workload name").fill(name)
   await dialog.getByLabel("Container image").fill("busybox:1.37")
+  if (process.env.PAPRIKA_AGENT_KUBECONFIG) await dialog.getByLabel("Provider labels (optional)").fill("provider=paprika-agent")
   const creating = page.waitForResponse(r => r.url() === rpc("CreateWorkload"))
   await dialog.getByRole("button", { name: "Create workload" }).click()
   const response = await creating
   assert.equal(response.status(), 200)
   uid = (await response.json()).workload.uid
   assert.ok(uid)
-  await page.getByRole("row").filter({ has: page.getByRole("button", { name, exact: true }) }).getByText("Ready", { exact: true }).waitFor()
+  await page.getByRole("row").filter({ has: page.getByRole("button", { name, exact: true }) }).getByText("Ready", { exact: true }).waitFor({ timeout: 120_000 })
   await page.getByRole("button", { name, exact: true }).click()
-  await page.getByRole("button", { name: "Submit a run", exact: true }).click()
-  await dialog.getByLabel("Executable").fill("/bin/echo")
-  await dialog.getByLabel("Arguments (one per line)").fill("browser receipt")
-  const run = await dialog.getByLabel("Run name").inputValue()
-  await dialog.getByRole("button", { name: "Submit a run" }).click()
-  await page.getByRole("button", { name: /^Runs \(/ }).click()
-  await page.getByText(run, { exact: true }).waitFor()
-  await page.getByText(/Exit 0/).waitFor()
+  if (process.env.PAPRIKA_AGENT_KUBECONFIG) {
+    witness = observeAgent(process.env.PAPRIKA_AGENT_KUBECONFIG, namespace, (await detail()).workload)
+  }
+  const nonce = "paprika-" + randomUUID()
+  await submit(["/bin/echo", nonce], 0, nonce + "\n")
+  if (witness) {
+    await submit(["/bin/hostname"], 0, witness.podName + "\n")
+    await submit(["/bin/false"], 1, null)
+  }
   await page.getByRole("button", { name: "Overview", exact: true }).click()
   await page.getByRole("heading", { name: "Resource usage" }).waitFor()
   for (const width of [1440, 390]) {
@@ -72,8 +102,13 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.getByRole("button", { name: "Refresh workloads" }).click()
-  await page.getByRole("table", { name: "Workload inventory" }).waitFor()
+  await page.getByRole("heading", { name: "Workload inventory" }).waitFor()
   await row.waitFor({ state: "detached" })
+  if (witness) {
+    witness.checkCleanup()
+    if (artifactDir) await writeFile(path.join(artifactDir, "agent-receipt.json"), JSON.stringify(witness.proof, null, 2) + "\n")
+    console.log("PAPRIKA_AGENT_RECEIPT", JSON.stringify(witness.proof))
+  }
   uid = undefined
   console.log("Passed workload creation, execution, responsive inventory and cleanup.")
 } finally {

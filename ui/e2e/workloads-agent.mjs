@@ -1,0 +1,53 @@
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+
+// An independent, read-only observer of the disposable cluster created by the lab.
+export function observeAgent(config, namespace, workload) {
+  const get = (ns, ...args) => execFileSync("kubectl", ["--kubeconfig", config, "--namespace", ns, "get", ...args], { encoding: "utf8", timeout: 15_000 })
+  const podName = "sb-" + workload.uid
+  const pod = () => JSON.parse(get(namespace, "pod", podName, "--show-managed-fields", "-o", "json"))
+  const instance = pod()
+  const agent = JSON.parse(get("paprika-agent-system", "pod", "paprika-agent", "-o", "json"))
+  const container = p => p.status.containerStatuses.find(c => c.name === "workload")
+  const running = container(instance)
+  assert.equal(workload.adapter, "paprika-agent")
+  assert.equal(workload.providerId, instance.metadata.uid)
+  assert.ok(instance.metadata.ownerReferences.some(o => o.controller && o.uid === workload.uid && o.kind === "Sandbox"))
+  assert.ok(instance.metadata.managedFields.some(m => m.manager === "paprika" && m.operation === "Apply"))
+  assert.equal(instance.metadata.labels["app.paprika.io/name"], workload.name)
+  assert.equal(instance.spec.automountServiceAccountToken, false)
+  assert.ok(instance.spec.securityContext.runAsNonRoot)
+  assert.ok(running?.ready && running.state.running)
+  assert.ok(running.containerID && running.imageID)
+  assert.equal(running.restartCount, 0)
+  assert.ok(agent.status.containerStatuses[0].ready)
+  assert.ok(agent.spec.containers[0].args.includes("--mode=agent"))
+  const proof = {
+    provider: workload.adapter, sandboxUID: workload.uid, agentPodUID: agent.metadata.uid,
+    agentImageID: agent.status.containerStatuses[0].imageID, podName, podUID: instance.metadata.uid,
+    node: instance.spec.nodeName, image: running.image, imageID: running.imageID,
+    containerID: running.containerID, runs: [],
+  }
+  return {
+    podName, proof,
+    checkRun(name, command, expectedOutput, run) {
+      const cr = JSON.parse(get(namespace, "sandboxrun", name, "-o", "json"))
+      assert.equal(cr.spec.sandboxRef.uid, workload.uid)
+      assert.deepEqual(cr.spec.command, command)
+      assert.equal(cr.status.sandboxUID, workload.uid)
+      assert.equal(cr.status.attempt, 1)
+      assert.equal(cr.status.phase, run.phase)
+      assert.equal(cr.status.exitCode, run.exitCode)
+      if (expectedOutput !== null) assert.equal(run.outcomeMessage, expectedOutput)
+      const current = pod()
+      assert.equal(current.metadata.uid, proof.podUID)
+      assert.equal(container(current).containerID, proof.containerID)
+      proof.runs.push({ name, uid: cr.metadata.uid, command, stdout: expectedOutput === null ? undefined : run.outcomeMessage, exitCode: run.exitCode, phase: run.phase })
+    },
+    checkCleanup() {
+      assert.equal(get(namespace, "pod", podName, "--ignore-not-found", "-o", "name").trim(), "")
+      assert.equal(get(namespace, "sandbox", workload.name, "--ignore-not-found", "-o", "name").trim(), "")
+      proof.cleanup = { sandboxAbsent: true, podAbsent: true }
+    },
+  }
+}

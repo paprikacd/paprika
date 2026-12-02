@@ -15,7 +15,7 @@ import { StatusPill } from "@/components/ui/status-chip"
 import type { Workload } from "@/gen/paprika/v1/workloads_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import { parseFleetQuery } from "@/lib/fleet-query"
-import { FLEET_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
+import { FLEET_REFRESH_INTERVAL_MS, FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { cn } from "@/lib/utils"
 import { PageBand } from "../rollouts/rollout-chrome"
@@ -27,6 +27,11 @@ const empty: Workload[] = []
 const phases = ["Pending", "Provisioning", "Ready", "Degraded", "Failed", "Terminating"]
 const selectStyle = "h-[34px] min-w-0 max-w-full border border-rule bg-card px-2 text-sm pointer-coarse:h-11"
 const needsAttention = (w: Workload) => w.phase === "Failed" || w.phase === "Degraded"
+
+function inventoryInterval(workloads: Workload[] = empty) {
+  return workloads.some(w => !w.phase || ["Pending", "Provisioning", "Terminating"].includes(w.phase))
+    ? FOCUSED_REFRESH_INTERVAL_MS : FLEET_REFRESH_INTERVAL_MS
+}
 
 function setSearch(value: string) {
   const url = new URL(window.location.href)
@@ -43,11 +48,11 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
   const list = useQuery({
     queryKey: ["workloads", "inventory", namespace],
     queryFn: ({ signal }) => client.listWorkloads({ namespace }, { signal }),
-    refetchInterval: FLEET_REFRESH_INTERVAL_MS, retry: false,
+    refetchInterval: query => inventoryInterval(query.state.data?.workloads), retry: false,
   })
   const items = list.isSuccess ? list.data.workloads : empty
   const facets = useMemo(() => projectFacets(items), [items])
-  usePublishConsoleScope({ facets, refreshedAt: list.dataUpdatedAt || undefined, isRefreshing: list.isFetching, intervalMs: FLEET_REFRESH_INTERVAL_MS })
+  usePublishConsoleScope({ facets, refreshedAt: list.dataUpdatedAt || undefined, isRefreshing: list.isFetching, intervalMs: inventoryInterval(items) })
   const [phase, setPhase] = useState("")
   const [provider, setProvider] = useState("")
   const [selectedUid, setSelectedUid] = useState("")

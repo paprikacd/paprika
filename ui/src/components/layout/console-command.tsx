@@ -33,6 +33,13 @@ const DESTINATIONS: readonly Destination[] = [
     href: "/dashboard/applications/",
   },
   {
+    id: "destination:workloads",
+    label: "Workloads",
+    group: "Go to",
+    description: "Sandbox instances, resource usage and runs",
+    href: "/dashboard/workloads/",
+  },
+  {
     id: "destination:map",
     label: "Fleet map",
     group: "Go to",

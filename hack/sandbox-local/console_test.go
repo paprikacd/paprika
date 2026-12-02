@@ -47,7 +47,7 @@ func TestLocalWorkloadConsole(t *testing.T) {
 	checkIndependentProviderReports(t, lab)
 	addr := make(consoleAddress, 1)
 	done := make(chan error, 1)
-	go func() { done <- lab.serveConsole(ctx, filepath.Join(root, "ui", "out"), addr) }()
+	go func() { done <- lab.serveConsole(ctx, filepath.Join(root, "ui", "out"), addr, lab.emulator.step) }()
 	defer func() { stop(); assert.NoError(t, <-done) }()
 	var url string
 	select {

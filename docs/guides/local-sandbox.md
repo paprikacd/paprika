@@ -49,7 +49,7 @@ From the repository root, build the console and start a private cluster with the
 task sandbox:local -- -serve -console-dir ui/out
 ```
 
-Open the printed loopback URL. Choose **Fleet → Workloads** and select `build-session`. **Overview** shows resource requests, the latest provider sample, lifecycle times and conditions. **Runs** includes attempts, exit codes and published artifact names. **Placement** shows the adapter, opaque instance ID, selector and reported capabilities.
+Open the printed loopback URL. Choose **Fleet → Workloads** and select `build-session`. **Overview** shows resource requests, the latest provider sample, conditions and the last run. Open **Lifetime** for creation and expiry times. A failed readiness condition appears directly under the instance actions. On a narrow screen, **Inventory** returns to the selected row. **Runs** includes attempts, exit codes and published artifact names. **Placement** shows the adapter, opaque instance ID, selector and reported capabilities.
 
 To create another local instance, enter namespace `paprika-sandbox-local`, project `research-team`, image `busybox:1.37`, and choose **Deny** for network egress. The emulator accepts up to 2 CPU and 1 GiB memory. Leave provider labels empty or use `provider=local-emulator`. Once Ready, submit `/bin/echo` with one argument per line. **Terminate** requests cleanup of the selected instance. The lab exposes only the five workload RPCs with the namespace's editor identity. Interrupt the lab to remove its private control plane.
 
@@ -64,6 +64,21 @@ An adapter reconciler reads the requested image, CPU, memory, lifecycle and prov
 ## Use a Kind cluster
 
 With Kind, kubectl and a running container engine available, use `task sandbox:kind`. Add `-- -serve` for interactive use. Each invocation creates a uniquely named cluster and a private kubeconfig, installs the same objects, runs the same checks, then deletes that cluster on exit. Your active kubeconfig is independent of the lab.
+
+## Run containers through a Paprika agent
+
+The agent acceptance test builds the current `./cmd` manager, loads it into a fresh Kind cluster, and starts `/manager --mode=agent` in its own namespace. An opt-in lab provider sends the workload Pod manifest to that agent over its real apply endpoint. It uses the Kubernetes exec API to run commands inside the bound Pod. The workload has no service account token, runs as a non-root user and has a read-only root filesystem. A namespace NetworkPolicy denies workload ingress and egress.
+
+A Docker host with Buildx, Kind, kubectl, Go and Node can run the test. Use an unprefixed export of the UI. Build and run from the repository root.
+
+```sh
+(cd ui && npm ci && npm run build -- --webpack && npx playwright install chromium --only-shell)
+bash hack/sandbox-agent-e2e.sh
+```
+
+Chromium creates a BusyBox workload and submits a unique echo argument, a hostname lookup and a failing command. The test matches the output, exit codes and browser run history to the original Sandbox UID, the agent-managed Pod UID and the kubelet's container and image IDs. It terminates the workload through the console, waits for both Kubernetes objects to disappear, and confirms deletion of the private cluster. The printed evidence directory contains the JSON receipt and desktop and mobile screenshots. Set `PAPRIKA_SCREENSHOTS` to choose the directory. The Kind provider supports BusyBox 1.37, a maximum lifetime, deny egress and the four acceptance commands. It leaves usage unreported.
+
+For a hosted test on Agent37, the same runner requires an Ubuntu **VM** with a working Docker daemon, the build tools above and enough disk for a Go build and a Kind node. The ordinary Agent37 sandbox lacks a Docker daemon. An authenticated, funded workspace is required to create a VM. See the [Agent37 VM documentation](https://www.agent37.com/docs) and the [native Agent37 adapter backlog](https://github.com/paprikacd/paprika/issues/282).
 
 ## What the smoke test covers
 

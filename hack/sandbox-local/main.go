@@ -19,6 +19,7 @@ import (
 func main() {
 	var o options
 	flag.BoolVar(&o.kind, "kind", false, "create a new disposable kind cluster")
+	flag.StringVar(&o.agentArchive, "agent-archive", "", "load a local paprika-sandbox-agent:local image archive and run actual containers in the Kind console")
 	flag.BoolVar(&o.serve, "serve", false, "keep the private cluster and emulator running until interrupted")
 	flag.StringVar(&o.root, "repo", ".", "Paprika checkout containing config and hack/sandbox-local")
 	flag.StringVar(&o.assets, "assets", os.Getenv("KUBEBUILDER_ASSETS"), "directory containing kube-apiserver, etcd and kubectl")
@@ -39,6 +40,9 @@ func runLab(ctx context.Context, o options, out, info io.Writer) (result error) 
 		return fmt.Errorf("resolve repository: %w", err)
 	}
 	o.root = root
+	if o.agentArchive != "" && (!o.kind || !o.serve || o.consoleDir == "") {
+		return errors.New("-agent-archive requires -kind -serve -console-dir")
+	}
 	if o.consoleDir != "" {
 		if !o.serve {
 			return errors.New("-console-dir requires -serve")
@@ -76,6 +80,16 @@ func (c *cluster) run(ctx context.Context, o options, out, info io.Writer) error
 	if err != nil {
 		return err
 	}
+	if o.agentArchive != "" {
+		provider, setupErr := startAgentProvider(ctx, c, o, lab.emulator.api)
+		if setupErr != nil {
+			return setupErr
+		}
+		if _, err := fmt.Fprintf(info, "Agent lab kubeconfig: %s\n", c.kubeconfig); err != nil {
+			return err
+		}
+		return lab.serveConsole(ctx, o.consoleDir, info, provider.step)
+	}
 	r, err := lab.exercise(ctx, c, o)
 	if err != nil {
 		return err
@@ -93,12 +107,12 @@ func (c *cluster) run(ctx context.Context, o options, out, info io.Writer) error
 		return fmt.Errorf("print local kubectl command: %w", err)
 	}
 	if o.consoleDir != "" {
-		return lab.serveConsole(ctx, o.consoleDir, info)
+		return lab.serveConsole(ctx, o.consoleDir, info, lab.emulator.step)
 	}
-	return lab.serve(ctx)
+	return serve(ctx, lab.emulator.step)
 }
 
-func (s *smoke) serve(ctx context.Context) error {
+func serve(ctx context.Context, step func(context.Context) error) error {
 	ticker := time.NewTicker(250 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -106,7 +120,7 @@ func (s *smoke) serve(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
-			if err := s.emulator.step(ctx); err != nil && ctx.Err() == nil {
+			if err := step(ctx); err != nil && ctx.Err() == nil {
 				return err
 			}
 		}

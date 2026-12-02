@@ -102,6 +102,11 @@ try {
     await shot("inventory")
     const toolbar = button("Search commands")
     assert.ok(await toolbar.isVisible(), "Command palette has an accessible trigger")
+    await toolbar.click()
+    const commands = page.getByRole("dialog", { name: "Search commands" })
+    await commands.getByRole("combobox").fill("Workloads")
+    await commands.getByRole("option", { name: /Workloads/ }).waitFor()
+    await page.keyboard.press("Escape")
     if (mobile) {
       await button("Fleet scope").click()
       await page.getByText("Stage", { exact: true }).first().waitFor()
