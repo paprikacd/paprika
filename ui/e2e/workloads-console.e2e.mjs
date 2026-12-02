@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { chromium } from "playwright"
+import { exerciseInterfaces } from "./workloads-interfaces.mjs"
 import { observeAgent } from "./workloads-agent.mjs"
 
 const url = new URL(process.env.PAPRIKA_WORKLOADS_URL)
@@ -43,8 +44,9 @@ async function submit(command, expectedCode, output) {
     const run = (await detail()).runs.find(r => r.name === name)
     assert.equal(run.phase, phase)
     assert.equal(run.exitCode, expectedCode)
-    witness.checkRun(name, command, output, run)
+    witness.checkRun(name, command, output, run, "ui")
   }
+  return name
 }
 
 try {
@@ -67,10 +69,11 @@ try {
     witness = observeAgent(process.env.PAPRIKA_AGENT_KUBECONFIG, namespace, (await detail()).workload)
   }
   const nonce = "paprika-" + randomUUID()
-  await submit(["/bin/echo", nonce], 0, nonce + "\n")
+  const uiRunName = await submit(["/bin/echo", nonce], 0, nonce + "\n")
   if (witness) {
     await submit(["/bin/hostname"], 0, witness.podName + "\n")
     await submit(["/bin/false"], 1, null)
+    await exerciseInterfaces(page, url.origin, { namespace, name, uid }, witness, uiRunName)
   }
   await page.getByRole("button", { name: "Overview", exact: true }).click()
   await page.getByRole("heading", { name: "Resource usage" }).waitFor()
