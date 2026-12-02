@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "deslop": {
+      "source": "castlemilk/omega-skills",
+      "commit": "bbe0178d083fa41cde43302b3cd444c63afb4976",
+      "sourceType": "github",
+      "skillPath": "skills/deslop/SKILL.md",
+      "computedHash": "237097305c7344cfe12cfa056cb3b9b293613b7bfe4cc2376685c4f6da1796e4"
+    }
+  }
+}

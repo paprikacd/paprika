@@ -1,7 +1,7 @@
 "use client"
 
 import { Select } from "@base-ui/react/select"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, SlidersHorizontal } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   createContext,
@@ -107,6 +107,9 @@ export function ConsoleHeader() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { signals } = useContext(ScopeSignalsContext)
+  const [scopeOpen, setScopeOpen] = useState(false)
+  const scopeToggle = useRef<HTMLButtonElement>(null)
+  const workloadSearchInInventory = pathname.replace(/\/$/, "") === "/dashboard/workloads"
 
   const raw = searchParams.toString()
   const state = useMemo(() => parseFleetQuery(raw).state, [raw])
@@ -136,8 +139,25 @@ export function ConsoleHeader() {
   const anyScope = SCOPES.some((scope) => selection[scope.key] !== ALL)
 
   return (
-    <header className="sticky top-14 z-30 flex h-header items-stretch border-b border-rule bg-card lg:top-0">
-      <div className="flex min-w-0 flex-1 items-center">
+    <header className="sticky top-14 z-30 flex flex-wrap items-center border-b border-rule bg-card sm:min-h-header sm:flex-nowrap lg:top-0">
+      <button
+        ref={scopeToggle} type="button" aria-expanded={scopeOpen} aria-controls="console-scope-filters"
+        onClick={() => setScopeOpen(open => !open)}
+        className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-steel-800 sm:hidden"
+      >
+        <SlidersHorizontal size={15} aria-hidden />Fleet scope{anyScope && <span aria-label="Active filters"> · filtered</span>}
+      </button>
+      <div
+        id="console-scope-filters"
+        className={cn("order-last min-w-0 basis-full flex-wrap items-stretch gap-y-1 border-t border-rule bg-card sm:order-none sm:flex sm:min-h-header sm:flex-1 sm:basis-auto sm:flex-nowrap sm:border-t-0",
+          scopeOpen ? "flex" : "hidden")}
+        onKeyDown={event => {
+          if (event.key === "Escape" && scopeOpen && !event.defaultPrevented) {
+            setScopeOpen(false)
+            scopeToggle.current?.focus()
+          }
+        }}
+      >
         {SCOPES.map((scope) => (
           <ScopeSelect
             key={scope.key}
@@ -154,25 +174,24 @@ export function ConsoleHeader() {
             onClick={() =>
               apply({ projects: [], clusters: [], stages: [] })
             }
-            className="flex h-full items-center gap-1.5 border-r border-rule px-3 text-note whitespace-nowrap text-steel-700 hover:bg-foreground/[0.04]"
+            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 overflow-hidden border-r border-rule px-3 text-note text-ellipsis whitespace-nowrap sm:min-h-header sm:max-w-48 text-steel-700 hover:bg-foreground/[0.04]"
           >
             {scopeSummary(selection)} · clear
           </button>
         ) : null}
 
-        <SearchField
+        {!workloadSearchInInventory && <SearchField
           variant="bar"
           hideLabel
           label="Search applications, resources, revisions and runs"
           defaultValue={state.q}
           onChange={applySearch}
           placeholder="Search apps, resources, revisions, runs…"
-          className="flex min-w-0 flex-1 items-stretch px-3.5"
-        />
-
-        <div className="flex flex-none items-center border-l border-rule px-2">
-          <ConsoleCommand />
-        </div>
+          className="flex min-h-11 min-w-0 basis-full items-stretch px-3.5 sm:min-h-0 sm:flex-1 sm:basis-auto"
+        />}
+      </div>
+      <div className="ml-auto flex flex-none items-center border-l border-rule px-2 sm:min-h-header">
+        <ConsoleCommand />
       </div>
 
       <FreshnessIndicator signals={signals} />
@@ -269,11 +288,11 @@ function ScopeSelect({
       value={value}
       onValueChange={(next) => onChange(next ?? ALL)}
     >
-      <Select.Trigger className="flex h-full items-center gap-2 border-r border-rule px-3 hover:bg-foreground/[0.04] data-[popup-open]:bg-inset">
+      <Select.Trigger className="flex min-h-11 min-w-0 max-w-full flex-1 items-center gap-1.5 border-r border-rule px-2.5 sm:min-h-header sm:max-w-48 sm:flex-initial sm:gap-2 sm:px-3 hover:bg-foreground/[0.04] data-[popup-open]:bg-inset">
         <span className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
           {label}
         </span>
-        <span className="font-cond text-label font-semibold tracking-[0.02em] whitespace-nowrap">
+        <span className="min-w-0 truncate font-cond text-label font-semibold tracking-[0.02em]">
           {current?.label ?? "All"}
         </span>
         <Select.Icon>

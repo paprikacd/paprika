@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import type { Window as TestWindow } from "happy-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { GetWorkloadResponse } from "@/gen/paprika/v1/api_pb"
 import { CreateWorkloadResponse, CreateWorkloadRunResponse, ListWorkloadsResponse, TerminateWorkloadResponse, Workload, WorkloadUsage } from "@/gen/paprika/v1/workloads_pb"
@@ -26,13 +27,29 @@ function setup(canManage = true) {
   return { client, queryClient }
 }
 
+const viewport = (window as unknown as TestWindow).happyDOM
+
 beforeEach(() => {
+  viewport.setWindowSize({ width: 1440, height: 900 })
   ready.usage = undefined
   HTMLDialogElement.prototype.showModal = function() { this.setAttribute("open", "") }
   HTMLDialogElement.prototype.close = function() { this.removeAttribute("open") }
 })
 
 describe("Workloads console", () => {
+  it("opens one instance on a narrow screen and restores the originating row on return", async () => {
+    viewport.setWindowSize({ width: 390, height: 844 })
+    const { client } = setup()
+    const row = await screen.findByRole("button", { name: pending.name })
+    expect(client.getWorkload).not.toHaveBeenCalled()
+    fireEvent.click(row)
+    expect(await screen.findByRole("region", { name: "Inspect build-two" })).toHaveFocus()
+    expect(screen.queryByRole("table", { name: "Workload inventory" })).toBeNull()
+    expect(client.getWorkload).toHaveBeenCalledWith({ namespace: "research", name: "build-two", uid: pending.uid }, expect.anything())
+    fireEvent.click(screen.getByRole("button", { name: "Inventory" }))
+    expect(screen.getByRole("button", { name: pending.name })).toHaveFocus()
+  })
+
   it("distinguishes an unreported measurement from zero and preserves provider currency", async () => {
     ready.usage = new WorkloadUsage({ observedAt: "2026-12-01T01:02:03Z", cpuMillicores: 0n, accruedCharge: { amountMicros: 1n, currency: "AUD" } })
     setup()

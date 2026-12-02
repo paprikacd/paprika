@@ -47,16 +47,33 @@ try {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
     await page.evaluate(() => document.fonts.ready)
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Horizontal overflow at ${width}px`)
+    assert.ok(await page.evaluate(width => document.documentElement.scrollWidth <= width, width), `Horizontal overflow at ${width}px`)
     if (artifactDir) {
       await mkdir(artifactDir, { recursive: true })
       await page.screenshot({ path: path.join(artifactDir, `workloads-${width}.png`), fullPage: true })
     }
   }
+  await page.getByRole("button", { name: "Inventory", exact: true }).click()
+  const row = page.getByRole("button", { name, exact: true })
+  assert.ok(await row.evaluate(el => el === document.activeElement), "Inventory returns focus to the chosen instance")
+  await row.press("Enter")
   await page.getByRole("button", { name: "Terminate", exact: true }).click()
   await dialog.getByLabel(`Enter ${name} to confirm`).fill(name)
   await dialog.getByRole("button", { name: "Terminate workload" }).click()
-  await page.getByRole("button", { name, exact: true }).waitFor({ state: "detached" })
+  // The narrow inspector hides the inventory even while the workload exists.
+  // Confirm deletion against the API and then the visible inventory.
+  const deadline = Date.now() + 30_000
+  while (true) {
+    const inventory = await page.request.post(rpc("ListWorkloads"), { data: { namespace }, headers: { "Connect-Protocol-Version": "1" } })
+    assert.equal(inventory.status(), 200)
+    if (!((await inventory.json()).workloads ?? []).some(w => w.uid === uid)) break
+    assert.ok(Date.now() < deadline, "Timed out waiting for the selected UID to be cleaned up")
+    await new Promise(done => setTimeout(done, 200))
+  }
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.getByRole("button", { name: "Refresh workloads" }).click()
+  await page.getByRole("table", { name: "Workload inventory" }).waitFor()
+  await row.waitFor({ state: "detached" })
   uid = undefined
   console.log("Passed workload creation, execution, responsive inventory and cleanup.")
 } finally {

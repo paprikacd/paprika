@@ -22,7 +22,7 @@ export function ConsoleButton({
         "pointer-coarse:h-11 pointer-coarse:px-4",
         "disabled:cursor-not-allowed disabled:opacity-45",
         tone === "primary" &&
-          "border-primary bg-primary text-primary-foreground hover:bg-steel-700",
+          "border-steel-700 bg-steel-700 text-ink-on hover:bg-steel-800",
         tone === "secondary" &&
           "border-rule bg-card text-foreground hover:bg-inset",
         tone === "destructive" &&
