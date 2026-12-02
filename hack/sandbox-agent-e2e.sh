@@ -42,6 +42,7 @@ PAPRIKA_AGENT_KUBECONFIG=$(sed -n 's/^Agent lab kubeconfig: //p' "$scratch/lab.l
 export PAPRIKA_WORKLOADS_URL PAPRIKA_AGENT_KUBECONFIG
 if [[ -z "$PAPRIKA_WORKLOADS_URL" || ! -r "$PAPRIKA_AGENT_KUBECONFIG" ]]; then cat "$scratch/lab.log" >&2; exit 1; fi
 cluster=$(basename "$(dirname "$PAPRIKA_AGENT_KUBECONFIG")")
+python3 hack/test-agent-pod-scheduling.py --kubeconfig "$PAPRIKA_AGENT_KUBECONFIG" --context "kind-$cluster"
 if ! node ui/e2e/workloads-console.e2e.mjs; then
   cat "$scratch/lab.log" >&2
   kubectl --kubeconfig "$PAPRIKA_AGENT_KUBECONFIG" -n paprika-sandbox-local get sandboxes,sandboxruns,pods -o wide >&2 || true

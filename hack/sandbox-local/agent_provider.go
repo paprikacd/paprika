@@ -24,9 +24,11 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/remotecommand"
 	utilexec "k8s.io/client-go/util/exec"
+	"k8s.io/client-go/util/flowcontrol"
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	projectapi "github.com/benebsworth/paprika/api/core/v1alpha1"
 	api "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
@@ -42,6 +44,8 @@ const (
 	busyboxImage = "docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 )
 
+var errPodOwnership = errors.New("workload Pod ownership does not match")
+
 // This bounded Kind test provider sends Pod manifests to the production agent.
 // It never connects to the user's current cluster or starts a host command.
 type agentProvider struct {
@@ -49,6 +53,7 @@ type agentProvider struct {
 	agent      *agentclient.ControllerClient
 	config     *rest.Config
 	kube       kubernetes.Interface
+	applyRetry *flowcontrol.Backoff
 }
 
 func startAgentProvider(ctx context.Context, c *cluster, o options, controller client.Client) (*agentProvider, error) {
@@ -76,10 +81,11 @@ func startAgentProvider(ctx context.Context, c *cluster, o options, controller c
 		return nil, fmt.Errorf("create workload exec client: %w", err)
 	}
 	endpoint := strings.TrimSuffix(cfg.Host, "/") + "/api/v1/namespaces/paprika-agent-system/pods/paprika-agent:8083/proxy"
-	return &agentProvider{controller: controller, agent: agentclient.NewControllerClient(endpoint, httpClient), config: cfg, kube: kube}, nil
+	return &agentProvider{controller: controller, agent: agentclient.NewControllerClient(endpoint, httpClient), config: cfg, kube: kube, applyRetry: flowcontrol.NewBackOff(time.Second, 30*time.Second)}, nil
 }
 
 func (p *agentProvider) step(ctx context.Context) error {
+	p.applyRetry.GC()
 	return stepWorkloads(ctx, p.controller, p.sandbox, p.run)
 }
 
@@ -93,7 +99,7 @@ func (p *agentProvider) pod(ctx context.Context, box *api.Sandbox) (*corev1.Pod,
 		return nil, operationError("read workload Pod", client.IgnoreNotFound(err))
 	}
 	if !metav1.IsControlledBy(&pod, box) || pod.Labels[instanceLabel] != agentAdapter || pod.Labels["app.paprika.io/managed-by"] != "paprika" {
-		return nil, fmt.Errorf("pod %s ownership does not match sandbox %s", pod.Name, box.UID)
+		return nil, fmt.Errorf("%w: %s", errPodOwnership, pod.Name)
 	}
 	return &pod, nil
 }
@@ -131,17 +137,32 @@ func (p *agentProvider) cleanup(ctx context.Context, box *api.Sandbox, pod *core
 }
 
 func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
+	original := box.DeepCopy()
+	status := func(phase api.SandboxPhase, reason, msg string) error {
+		if phase != api.SandboxReady {
+			box.Status.Capabilities = nil
+		}
+		return writeSandboxStatus(ctx, p.controller, box, original, phase, reason, msg)
+	}
 	pod, err := p.pod(ctx, box)
+	if errors.Is(err, errPodOwnership) {
+		return status(api.SandboxDegraded, "PodOwnershipConflict", "The workload Pod name is occupied by a different owner")
+	}
 	if err != nil {
 		return err
 	}
 	if !box.DeletionTimestamp.IsZero() {
+		if pod != nil && box.Status.ProviderRef != nil && !matchesBinding(box, pod) {
+			return status(api.SandboxDegraded, "InstanceLost", "The Pod at the bound name has a different UID")
+		}
 		return p.cleanup(ctx, box, pod)
 	}
-	original := box.DeepCopy()
-	status := func(phase api.SandboxPhase, reason, msg string) error {
-		return writeSandboxStatus(ctx, p.controller, box, original, phase, reason, msg)
-	}
+	return p.reconcileSandbox(ctx, box, pod, status)
+}
+
+type sandboxStatusWriter func(api.SandboxPhase, string, string) error
+
+func (p *agentProvider) reconcileSandbox(ctx context.Context, box *api.Sandbox, pod *corev1.Pod, status sandboxStatusWriter) error {
 	if box.Spec.Lifecycle != nil {
 		expires := metav1.NewTime(box.CreationTimestamp.Add(time.Duration(box.Spec.Lifecycle.MaxLifetimeSeconds) * time.Second))
 		box.Status.ExpiresAt = &expires
@@ -168,25 +189,70 @@ func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
 	return p.observePod(ctx, box, pod, status)
 }
 
-func (p *agentProvider) observePod(ctx context.Context, box *api.Sandbox, pod *corev1.Pod, status func(api.SandboxPhase, string, string) error) error {
+func (p *agentProvider) observePod(ctx context.Context, box *api.Sandbox, pod *corev1.Pod, status sandboxStatusWriter) error {
 	if box.Status.ProviderRef != nil && !matchesBinding(box, pod) {
 		return status(api.SandboxDegraded, "InstanceLost", "The recorded Pod UID is unavailable")
 	}
 	if pod == nil {
-		if box.Status.Phase != api.SandboxProvisioning {
-			return status(api.SandboxProvisioning, "ApplyingPod", "Waiting for the Paprika agent to apply the workload Pod")
-		}
-		return p.applyPod(ctx, box)
+		return p.submitPod(ctx, box, status)
 	}
+	p.applyRetry.Reset(string(box.UID))
 	box.Status.ProviderRef = &api.ProviderReference{Adapter: agentAdapter, ID: string(pod.UID)}
+	phase, reason, message := workloadPodState(pod)
+	if phase == api.SandboxReady {
+		box.Status.Capabilities = []string{"exec"}
+	}
+	return status(phase, reason, message)
+}
+
+func (p *agentProvider) submitPod(ctx context.Context, box *api.Sandbox, status sandboxStatusWriter) error {
+	if box.Status.Phase != api.SandboxProvisioning {
+		return status(api.SandboxProvisioning, "ApplyingPod", "Waiting for the Paprika agent to apply the workload Pod")
+	}
+	id := string(box.UID)
+	if p.applyRetry.IsInBackOffSinceUpdate(id, p.applyRetry.Clock.Now()) {
+		return nil
+	}
+	if err := p.applyPod(ctx, box); err != nil {
+		if ctx.Err() != nil {
+			return fmt.Errorf("submit workload Pod: %w", ctx.Err())
+		}
+		log.FromContext(ctx).Error(err, "Pod submission failed", "sandbox", box.Name)
+		p.applyRetry.Next(id, p.applyRetry.Clock.Now())
+		return status(api.SandboxProvisioning, "AgentApplyPending", "Waiting to retry workload Pod submission")
+	}
+	return nil
+}
+
+func workloadPodState(pod *corev1.Pod) (api.SandboxPhase, string, string) {
 	if !pod.DeletionTimestamp.IsZero() || pod.Status.Phase == corev1.PodFailed || pod.Status.Phase == corev1.PodSucceeded {
-		return status(api.SandboxDegraded, "ContainerStopped", "The bound Pod has stopped")
+		return api.SandboxDegraded, "ContainerStopped", "The bound Pod has stopped"
+	}
+	if pod.Status.Phase == corev1.PodUnknown {
+		return api.SandboxDegraded, "PodUnknown", "Kubernetes cannot determine the state of the bound Pod"
+	}
+	if pod.Spec.NodeName == "" {
+		return unassignedPodState(pod)
 	}
 	if runtimeID(pod) == "" {
-		return status(api.SandboxProvisioning, "ContainerStarting", "Waiting for the kubelet to report a running container and image ID")
+		return api.SandboxProvisioning, "ContainerStarting", "Waiting for the kubelet to report a ready Pod and running workload container"
 	}
-	box.Status.Capabilities = []string{"exec"}
-	return status(api.SandboxReady, "ContainerReady", "The kubelet reports the bound workload container is running")
+	return api.SandboxReady, "ContainerReady", "The kubelet reports the bound workload container is running"
+}
+
+func unassignedPodState(pod *corev1.Pod) (api.SandboxPhase, string, string) {
+	for _, c := range pod.Status.Conditions {
+		if c.Type != corev1.PodScheduled || c.Status != corev1.ConditionFalse {
+			continue
+		}
+		switch c.Reason {
+		case corev1.PodReasonUnschedulable:
+			return api.SandboxProvisioning, "Unschedulable", "The scheduler found no eligible node for the workload Pod"
+		case corev1.PodReasonSchedulingGated:
+			return api.SandboxProvisioning, "SchedulingGated", "The workload Pod is waiting for its scheduling gates to clear"
+		}
+	}
+	return api.SandboxProvisioning, "AwaitingScheduling", "Waiting for Kubernetes to assign the workload Pod to a node"
 }
 
 func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
@@ -234,7 +300,9 @@ func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
 	if err != nil {
 		return fmt.Errorf("encode agent Pod: %w", err)
 	}
-	reply, err := p.agent.Apply(ctx, &agentserver.ApplyRequest{Namespace: key.Namespace, AppName: box.Name, Manifests: raw})
+	applyCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	reply, err := p.agent.Apply(applyCtx, &agentserver.ApplyRequest{Namespace: key.Namespace, AppName: box.Name, Manifests: raw})
 	if err != nil {
 		return fmt.Errorf("send workload Pod to the agent: %w", err)
 	}
@@ -249,8 +317,13 @@ func matchesBinding(box *api.Sandbox, pod *corev1.Pod) bool {
 	return pod != nil && ref != nil && ref.Adapter == agentAdapter && ref.ID == string(pod.UID)
 }
 
+func podReady(pod *corev1.Pod) bool {
+	return pod != nil && pod.Spec.NodeName != "" && pod.DeletionTimestamp.IsZero() && pod.Status.Phase == corev1.PodRunning &&
+		slices.ContainsFunc(pod.Status.Conditions, func(c corev1.PodCondition) bool { return c.Type == corev1.PodReady && c.Status == corev1.ConditionTrue })
+}
+
 func runtimeID(pod *corev1.Pod) string {
-	if pod == nil || pod.Status.Phase != corev1.PodRunning {
+	if !podReady(pod) {
 		return ""
 	}
 	for i := range pod.Status.ContainerStatuses {
@@ -312,6 +385,9 @@ func agentRunSupported(spec *api.SandboxRunSpec) bool {
 
 func (p *agentProvider) dispatch(ctx context.Context, run *api.SandboxRun, box *api.Sandbox) error {
 	pod, err := p.pod(ctx, box)
+	if errors.Is(err, errPodOwnership) {
+		return finishRun(ctx, p.controller, run, api.RunFailed, "PodOwnershipConflict", "The bound Pod belongs to a different owner")
+	}
 	if err != nil {
 		return err
 	}
@@ -333,7 +409,7 @@ func (p *agentProvider) collectRun(ctx context.Context, run *api.SandboxRun, box
 	defer cancel()
 	output, code, execErr := p.exec(execCtx, pod, run.Spec.Command)
 	after, err := p.pod(ctx, box)
-	if err != nil {
+	if err != nil && !errors.Is(err, errPodOwnership) {
 		return err
 	}
 	if execErr != nil || after == nil || after.UID != pod.UID || runtimeID(after) != runtimeID(pod) {

@@ -80,6 +80,20 @@ Chromium creates a BusyBox workload and submits a unique echo argument, a hostna
 
 The [recorded Kind run](https://github.com/paprikacd/paprika/actions/runs/46790147733) includes the [execution and cleanup receipt](../../.deslop-reviews/workloads-2026-12-02/live-agent/agent-receipt.json).
 
+### Verify Pod scheduling on Kind or Micropod
+
+The Kind test also exercises concurrent Pod submission and an agent restart. Eight submissions for one gated Pod must converge. The scheduler must report the gate and an unmatched node selector, and the agent must reject a name occupied by another owner. Clearing the gate must produce container output. Replaying the submission through a fresh agent must preserve both the Pod UID and the running container ID.
+
+To run just the scheduling check on a ready Micropod k3s cluster, load a locally built Linux agent image for the node architecture and point the check at that cluster. The image archive must contain the tag supplied to `--agent-image`. The test creates a temporary namespace, verifies its removal, and leaves the nodes and their labels alone.
+
+```sh
+micropod k8s load ./agent.tar
+kubeconfig="$(micropod k8s kubeconfig)"
+context="$(kubectl --kubeconfig "$kubeconfig" config current-context)"
+python3 hack/test-agent-pod-scheduling.py --kubeconfig "$kubeconfig" --context "$context" \
+  --agent-image paprika-sandbox-agent:local
+```
+
 ### Run the same test on Agent37
 
 Use a funded Agent37 workspace and provide its API key in the invoking process's environment. The runner creates one metered Ubuntu VM with 4 vCPUs, 16 GB of RAM and 56 GB of disk. It fetches the exact public Paprika commit, builds the agent and console inside the VM, and exercises the loopback console, Connect API and fleet MCP. The guest requires no workspace key or GitHub credential.
