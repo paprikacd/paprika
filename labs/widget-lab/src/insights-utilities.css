@@ -5,6 +5,7 @@
    the lab's unlayered rules still win where both apply. */
 @layer theme, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "../../../ui/src/features/insights/gamma/tailwind-theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "../../../ui/src/features/insights";
 @source not "../../../ui/src/features/insights/**/*.test.*";
