@@ -69,6 +69,31 @@ class Providers(unittest.TestCase):
         with patch.object(usage, "request", return_value={"timeSeries": []}):
             self.assertEqual(usage.run_usage(NOW, "fixture"), [])
 
+    def test_zone_subscription_is_its_own_currency_and_period(self):
+        record = {
+            "success": True,
+            "result": {"currency": "USD", "frequency": "yearly", "price": 60},
+        }
+        with patch.object(usage.Path, "read_text", return_value="test"), patch.object(
+            usage, "request", return_value=record
+        ) as req:
+            self.assertEqual(
+                usage.zone_subscription(NOW),
+                [
+                    (
+                        "zone_subscription_price",
+                        60,
+                        {"currency": "USD", "frequency": "yearly"},
+                    )
+                ],
+            )
+            self.assertTrue(
+                req.call_args.args[0].endswith(usage.ZONE + "/subscription")
+            )
+            del record["result"]["price"]
+            with self.assertRaises(KeyError):
+                usage.zone_subscription(NOW)
+
     def test_private_snapshot_uses_exact_hour_and_rejects_gaps(self):
         expected = "2026-12-02T11:00:00Z"
         with patch.object(usage, "google_token", return_value="test"), patch.object(

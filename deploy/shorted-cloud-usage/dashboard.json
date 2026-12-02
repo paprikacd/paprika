@@ -356,9 +356,9 @@
       "query": "1 - min by (source) (shorted_cloud_read_ok)",
       "unit": "",
       "layout": {
-        "x": 0,
+        "x": 4,
         "y": 20,
-        "w": 12,
+        "w": 8,
         "h": 3
       },
       "description": "One means the latest read failed. Billing refreshes every six hours and usage every ten minutes.",
@@ -378,6 +378,26 @@
             "label": "Read failed"
           }
         ]
+      }
+    },
+    {
+      "id": "zone-subscription",
+      "title": "Cloudflare zone subscription",
+      "description": "Recurring price for shorted.com.au in USD per labeled renewal period. Cloudflare usage charges and account invoices are separate.",
+      "type": "bar",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "max by (frequency) (shorted_cloud_zone_subscription_price{currency=\"USD\"})",
+      "unit": "USD",
+      "layout": {
+        "x": 0,
+        "y": 20,
+        "w": 4,
+        "h": 3
+      },
+      "options": {
+        "decimals": 2,
+        "showLegend": true,
+        "showTooltip": true
       }
     }
   ]

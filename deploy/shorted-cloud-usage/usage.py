@@ -177,6 +177,31 @@ def edge_usage(now, worker=False):
     return result
 
 
+def zone_subscription(_now):
+    token = Path("/var/run/shorted-cloudflare-billing/token").read_text().strip()
+    result = request(
+        "https://api.cloudflare.com/client/v4/zones/" + ZONE + "/subscription", token
+    )
+    if result.get("success") is not True:
+        raise ValueError("zone subscription unavailable")
+    details = result["result"]
+    frequency = details["frequency"]
+    if details["currency"].upper() != "USD" or frequency not in (
+        "monthly",
+        "yearly",
+        "quarterly",
+        "weekly",
+    ):
+        raise ValueError("unexpected subscription terms")
+    return [
+        (
+            "zone_subscription_price",
+            number(details["price"]),
+            {"currency": "USD", "frequency": frequency},
+        )
+    ]
+
+
 def edge_snapshot(end):
     # Only a snapshot for this exact hour can fill the dashboard. A delayed writer
     # leaves a gap rather than repeatedly counting the previous hour.
@@ -284,12 +309,14 @@ def net_cost(now, token):
 
 
 SOURCES = {
+    "cloudflare_billing": (21600, zone_subscription),
     "cloud_run": (600, lambda now: run_usage(now, google_token())),
     "gcp_billing": (21600, lambda now: net_cost(now, google_token())),
     "cloudflare_zone": (600, edge_usage),
     "cloudflare_worker": (600, lambda now: edge_usage(now, True)),
 }
 NAMES = [
+    "zone_subscription_price",
     *("run_" + n for n in METRICS),
     "edge_requests",
     "edge_bytes",
@@ -334,7 +361,7 @@ def serve():
             now = datetime.now(timezone.utc)
             try:
                 rows = collect(now)
-                if source != "gcp_billing":
+                if source in ("cloud_run", "cloudflare_zone", "cloudflare_worker"):
                     rows.append(
                         (
                             "window_end_seconds",

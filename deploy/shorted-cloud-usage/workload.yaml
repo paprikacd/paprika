@@ -100,6 +100,7 @@ spec:
             - {name: config, mountPath: /app, readOnly: true}
             - {name: libs, mountPath: /libs, readOnly: true}
             - {name: google, mountPath: /var/run/shorted-google, readOnly: true}
+            - {name: cloudflare-billing, mountPath: /var/run/shorted-cloudflare-billing, readOnly: true}
             - {name: cloudflare, mountPath: /var/run/shorted-cloudflare, readOnly: true}
           readinessProbe:
             exec:
@@ -132,6 +133,12 @@ spec:
                   audience: //iam.googleapis.com/projects/334313144667/locations/global/workloadIdentityPools/vke-omega/providers/omega
                   expirationSeconds: 3600
                   path: token
+        - name: cloudflare-billing
+          secret:
+            secretName: shorted-cloudflare-billing
+            optional: true
+            defaultMode: 0440
+            items: [{key: token, path: token}]
         - name: cloudflare
           secret:
             secretName: shorted-cloudflare-analytics
