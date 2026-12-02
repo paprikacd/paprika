@@ -90,6 +90,8 @@ python3 hack/agent37-e2e.py --commit "$(git rev-parse HEAD)" --output ./agent37-
 
 Choose a new output directory and a commit already available in `paprikacd/paprika`. Set `AGENT37_API_KEY` in a secret store before starting. The runner records its ownership marker before provisioning. It retrieves the receipt, both viewport captures and the command history, deletes only the VM matching that marker, and verifies its absence in the provider inventory. A failed or interrupted run retains the receipt with the last known VM state. If the provider cannot confirm deletion, use the receipt's name and ID to find the VM in your workspace.
 
+The **Agent37 hosted workload acceptance** GitHub Actions workflow runs this command on manual dispatch. Configure the same secret in the repository environment named `agent37-e2e` to enable it.
+
 The same guest bootstrap works through the signed-in Agent37 Playground's **Exec** operation. Clone the pinned revision on a disposable `agent37-ubuntu` VM, run `bash hack/agent37-vm-e2e.sh` there, collect the printed evidence directory, then delete the test VM. Hosting Kind on Agent37 exercises the real Paprika agent and container runtime. Per-workload Agent37 provisioning and placement are tracked in [#282](https://github.com/paprikacd/paprika/issues/282). [Agent37 VM documentation](https://www.agent37.com/docs/agents-api/vm-instances).
 
 ## What the emulator smoke test covers
