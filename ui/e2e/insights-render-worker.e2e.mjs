@@ -300,7 +300,9 @@ async function verifyVisualChecks(providerId) {
     visualWidget("ok-stat",providerId,query,{options:{decimals:2,showSparkline:true,sparklinePlacement:"side",showTooltip:true},layout:{x:6,y:0,w:4,h:2}}),
     {id:"plot-ok",title:"Plot ok",type:"timeseries",providerId,query,unit:"req/s",color:"#557EAA",options:{display:"area",showTooltip:true,showGrid:true,showLegend:false},layout:{x:4,y:2,w:8,h:5}},
   ]
-  const clean=await tool("create_dashboard",{document:{schemaVersion:1,id:"mcp-render-visual-clean",title:"Visual checks clean fixture",description:"Deterministic telemetry; no visual defects expected",timeRange:"1h",refreshInterval:0,widgets:healthy}})
+  const clean=await tool("create_dashboard",{document:{schemaVersion:1,id:"mcp-render-visual-clean",title:"Visual checks clean fixture",description:"Deterministic telemetry; no visual defects expected",timeRange:"1h",refreshInterval:0,widgets:[...healthy,
+    // A 3-column stat with a side sparkline is the tile most likely to scroll at 2560 px.
+    visualWidget("side-stat",providerId,query,{options:{decimals:2,showSparkline:true,sparklinePlacement:"side"},layout:{x:0,y:0,w:3,h:2}})]}})
   const defects=await tool("create_dashboard",{document:{schemaVersion:1,id:"mcp-render-visual-defects",title:"Visual checks defect fixture",description:"Deterministic telemetry; one visual defect per widget",timeRange:"1h",refreshInterval:0,widgets:[
     ...healthy,
     visualWidget("scroll-stat",providerId,query,{description:"Live telemetry through the shared pre-existing saved query for the whole regional fleet. ".repeat(3),options:{decimals:2,showSparkline:true,sparklinePlacement:"side",showTooltip:true,showStatBar:false},layout:{x:0,y:0,w:4,h:1}}),
@@ -310,13 +312,17 @@ async function verifyVisualChecks(providerId) {
     {id:"table-short",title:"Table short",type:"table",providerId,query,unit:"req/s",color:"#557EAA",options:{},layout:{x:0,y:11,w:4,h:2}},
   ]}})
   const cleanReports={}
-  for (const width of [1512,390]) {
+  for (const width of [1512,390,2560]) {
     const report=await renderChecks({id:clean.document.id,width,theme:"dark",checks_only:true},clean.etag)
     assert.deepEqual(report.checks.issues,[],`clean dashboard at ${width}px must report no visual findings: ${summarise(report.checks).join("; ")}`)
     assert.equal(report.checks.total,0)
     assert.ok(Number.isInteger(report.timings.readyMs)&&Number.isInteger(report.timings.probeMs)&&Number.isInteger(report.timings.renderMs))
     cleanReports[width]=report.timings
   }
+  // The 2560 px capture is a real image at that width, and its layout has no widget-internal scroll.
+  const wideCapture=await renderChecks({id:clean.document.id,width:2560,theme:"dark"},clean.etag)
+  assert.equal(Buffer.from(wideCapture.png,"base64").readUInt32BE(16),2560,"the 2560 px capture is 2560 px wide")
+  assert.deepEqual(wideCapture.checks.issues,[],`the 2560 px capture reports no visual findings: ${summarise(wideCapture.checks).join("; ")}`)
   const report=await renderChecks({id:defects.document.id,width:1512,theme:"dark",checks_only:true},defects.etag)
   const found=(widget,rule)=>report.checks.issues.filter(issue=>issue.widgetId===widget&&issue.ruleId===rule)
   const severityOf=name=>report.checks.issues.filter(issue=>issue.severity===name).length

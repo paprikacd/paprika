@@ -38,6 +38,16 @@ func TestDashboardRenderArgumentsBoundedAndExact(t *testing.T) {
 	}
 }
 
+func TestDashboardRenderAcceptsWideViewport(t *testing.T) {
+	wide, err := parseDashboardRenderArgs(json.RawMessage(`{"id":"demo","width":2560}`))
+	require.NoError(t, err)
+	require.Equal(t, 2560, wide.Width)
+
+	_, err = parseDashboardRenderArgs(json.RawMessage(`{"id":"demo","width":2000}`))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "390, 768, 1512, 2560")
+}
+
 func TestDashboardRendererConfigurationIsLoopbackOnly(t *testing.T) {
 	c := &InsightsAuthoringClient{}
 	secret := strings.Repeat("x", 32)
