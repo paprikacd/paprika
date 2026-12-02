@@ -100,7 +100,7 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	}
 	k8sClient = namespaceScopedAPIClient(k8sClient, cfg.APINamespace)
 
-	srv, authenticator, usage, backend, err := buildObservabilityServer(ctx, cfg, authCfg, k8sClient, cacheClient, capacity.Budget)
+	handler, err := buildObservabilityGatewayHandler(ctx, cfg, authCfg, k8sClient, cacheClient, capacity.Budget)
 	if err != nil {
 		return err
 	}
@@ -142,8 +142,23 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	defer func() { _ = telemetry.Shutdown(gwCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 	startGatewaySupportServers(gwCtx, ctx, cfg, setupLog)
 
+	return serveGatewayHTTP(gwCtx, cfg, handler, capacity.Pools)
+}
+
+func buildObservabilityGatewayHandler(ctx context.Context, cfg *cliConfig, authCfg auth.Config, k8sClient client.Client, cacheClient *cache.Cache, budget observabilitygateway.BudgetConfig) (http.Handler, error) {
+	appTelemetry, err := observabilitygateway.ParseAppTelemetryConfig(os.Getenv("PAPRIKA_APP_TELEMETRY"), cfg.MCPPublicURL)
+	if err != nil {
+		return nil, fmt.Errorf("configure app telemetry: %w", err)
+	}
+	srv, authenticator, usage, backend, err := buildObservabilityServer(ctx, cfg, authCfg, k8sClient, cacheClient, budget, appTelemetry.RestrictedProviders()...)
+	if err != nil {
+		return nil, err
+	}
 	mux := buildObservabilityMux(srv, authenticator, cfg.MCPPublicURL, usage, backend)
-	return serveGatewayHTTP(gwCtx, cfg, mux, capacity.Pools)
+	if appTelemetry != nil {
+		mux.Handle("GET "+observabilitygateway.AppTelemetryPath, appTelemetry.Handler(k8sClient, budget))
+	}
+	return mux, nil
 }
 
 func startObservabilityProviderDiscovery(ctx context.Context, cancel context.CancelFunc, restCfg *rest.Config, scheme *runtime.Scheme, namespace string) error {
@@ -491,7 +506,7 @@ func limitObservabilityProtocolRequestsWith(next http.Handler, pools observabili
 // verify the same audience.
 //
 //nolint:cyclop // The gateway constructor assembles and validates its independent collaborators.
-func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.Config, k8sClient client.Client, cacheClient *cache.Cache, budget observabilitygateway.BudgetConfig) (*mcp.Server, *auth.SelfSignedAuthenticator, *observabilitygateway.UsageTracker, observabilitygateway.Backend, error) {
+func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.Config, k8sClient client.Client, cacheClient *cache.Cache, budget observabilitygateway.BudgetConfig, appOnly ...string) (*mcp.Server, *auth.SelfSignedAuthenticator, *observabilitygateway.UsageTracker, observabilitygateway.Backend, error) {
 	if len(authCfg.TokenSecret) == 0 {
 		return nil, nil, nil, nil, errors.New("observability-gateway: a non-empty auth token secret is required (PAPRIKA_AUTH_TOKEN_SECRET); paprika-observability tokens are HMAC-signed with the same secret the console's self-signed authenticator uses")
 	}
@@ -507,7 +522,7 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 	// Kubernetes/cloud visibility. Namespace access follows explicit RBAC;
 	// an empty rule set denies access rather than the project compatibility
 	// authorizer's empty-project allowance.
-	backend := observabilitygateway.NewAuthorizedBackendWithBudget(k8sClient, auth.NewRBACAuthorizer(authCfg.RBACRules), budget)
+	backend := observabilitygateway.NewAuthorizedBackendWithBudget(k8sClient, auth.NewRBACAuthorizer(authCfg.RBACRules), budget, appOnly...)
 	registry := mcp.NewRegistry()
 	usage := observabilitygateway.NewUsageTracker()
 	if err := observabilitygateway.RegisterTools(registry, backend, usage); err != nil {

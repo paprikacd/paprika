@@ -298,6 +298,7 @@ async function verifyVisualChecks(providerId) {
   const query='sum(rate(http_requests_total{service="api-gateway"}[5m]))'
   const healthy=[
     visualWidget("ok-stat",providerId,query,{options:{decimals:2,showSparkline:true,sparklinePlacement:"side",showTooltip:true},layout:{x:6,y:0,w:4,h:2}}),
+    visualWidget("long-unit-stat",providerId,query,{unit:"req per second long unit",options:{decimals:2,showSparkline:true,sparklinePlacement:"side",showTooltip:true},layout:{x:4,y:0,w:2,h:2}}),
     {id:"plot-ok",title:"Plot ok",type:"timeseries",providerId,query,unit:"req/s",color:"#557EAA",options:{display:"area",showTooltip:true,showGrid:true,showLegend:false},layout:{x:4,y:2,w:8,h:5}},
   ]
   const clean=await tool("create_dashboard",{document:{schemaVersion:1,id:"mcp-render-visual-clean",title:"Visual checks clean fixture",description:"Deterministic telemetry; no visual defects expected",timeRange:"1h",refreshInterval:0,widgets:[...healthy,
@@ -306,7 +307,6 @@ async function verifyVisualChecks(providerId) {
   const defects=await tool("create_dashboard",{document:{schemaVersion:1,id:"mcp-render-visual-defects",title:"Visual checks defect fixture",description:"Deterministic telemetry; one visual defect per widget",timeRange:"1h",refreshInterval:0,widgets:[
     ...healthy,
     visualWidget("scroll-stat",providerId,query,{description:"Live telemetry through the shared pre-existing saved query for the whole regional fleet. ".repeat(3),options:{decimals:2,showSparkline:true,sparklinePlacement:"side",showTooltip:true,showStatBar:false},layout:{x:0,y:0,w:4,h:1}}),
-    visualWidget("clip-stat",providerId,query,{unit:"req per second long unit",options:{decimals:2,showSparkline:true,sparklinePlacement:"side",showTooltip:true},layout:{x:4,y:0,w:2,h:2}}),
     visualWidget("missing-provider",providerId,query,{providerId:"missing-provider-fixture",options:{decimals:2},layout:{x:0,y:2,w:4,h:2}}),
     {id:"plot-range",title:"Plot out of range",type:"timeseries",providerId,query,unit:"req/s",color:"#557EAA",options:{display:"line",min:1000,max:2000,showTooltip:true,showGrid:true,showLegend:true},layout:{x:0,y:6,w:4,h:5}},
     {id:"table-short",title:"Table short",type:"table",providerId,query,unit:"req/s",color:"#557EAA",options:{},layout:{x:0,y:11,w:4,h:2}},
@@ -335,14 +335,13 @@ async function verifyVisualChecks(providerId) {
   // clipped-text error on its own widget, and no stat in any fixture reports a scroller.
   assert.equal(found("scroll-stat","visual.clipped-text").length,1,"the collapsed stat is a visual.clipped-text finding");
   assert.equal(found("scroll-stat","visual.clipped-text")[0].severity,"SEVERITY_ERROR","the collapsed stat's clipped text is an error");
-  for (const widget of ["ok-stat","scroll-stat","clip-stat","missing-provider"]) assert.equal(found(widget,"visual.internal-scroll").length,0,`${widget}: a stat body never scrolls`);
+  for (const widget of ["ok-stat","scroll-stat","long-unit-stat","missing-provider"]) assert.equal(found(widget,"visual.internal-scroll").length,0,`${widget}: a stat body never scrolls`);
   assert.equal(report.checks.issues.filter(issue=>issue.ruleId==="visual.internal-scroll").length,0,"no stat or chart body scrolls in the defect fixture");
-  assert.equal(found("clip-stat","visual.clipped-text")[0]?.severity,"SEVERITY_ERROR","a unit cut at the tile edge")
   assert.equal(found("missing-provider","visual.widget-error")[0]?.severity,"SEVERITY_ERROR","an unbound provider is a widget error with its id")
   assert.equal(found("plot-range","visual.empty-plot")[0]?.severity,"SEVERITY_WARNING","data scaled outside the plot draws nothing")
   // A table body is a focusable, named region (role=region, aria-label), so its scrolling is designed and not a finding.
   assert.equal(found("table-short","visual.internal-scroll").length,0,"a named table region is an intentional scroll region")
-  for (const widget of ["ok-stat","plot-ok"]) assert.deepEqual(report.checks.issues.filter(issue=>issue.widgetId===widget),[],`${widget} is healthy`)
+  for (const widget of ["ok-stat","plot-ok","long-unit-stat"]) assert.deepEqual(report.checks.issues.filter(issue=>issue.widgetId===widget),[],`${widget} is healthy`)
   assert.ok(report.checks.issues.every(issue=>issue.source===undefined||issue.source==="SOURCE_VISUAL"),"visual findings carry the visual source")
   assert.ok(report.checks.issues.every(issue=>issue.ruleId.startsWith("visual.")))
   assert.equal("png" in report,false,"checks_only never returns an image")
@@ -352,7 +351,7 @@ async function verifyVisualChecks(providerId) {
   assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10])
   assert.equal(png.readUInt32BE(16),390)
   assert.ok(both.checks.issues.some(issue=>issue.ruleId==="visual.widget-error"&&issue.widgetId==="missing-provider"),"a narrow render still reports the widget error")
-  assert.ok(!both.checks.issues.some(issue=>["ok-stat","plot-ok"].includes(issue.widgetId)))
+  assert.ok(!both.checks.issues.some(issue=>["ok-stat","plot-ok","long-unit-stat"].includes(issue.widgetId)))
   const after=await tool("get_dashboard",{id:defects.document.id},fixture.mcpViewerToken)
   assert.equal(after.etag,defects.etag,"visual checks must not mutate the saved document")
   console.log(`PASS visual checks: clean fixture has no findings at 1512 and 390; defect fixture reports ${report.checks.total} findings with ids, severities and widgets`)

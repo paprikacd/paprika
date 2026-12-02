@@ -885,3 +885,48 @@ widgets. Its API proxy mints a 30-second token for the authenticated human;
 it never queries as a shared service account. OAuth authorization and refresh
 also retain exact group membership. See the
 [Insights integration guide](../design/insights/README.md#shared-observability-mcp-providers).
+
+## Delegate reads for an application
+
+Set these Helm values to enable app telemetry.
+
+```yaml
+observabilityGateway:
+  appTelemetry:
+    enabled: true
+    issuer: deephost-production
+    publicKeys:
+      key-2026-11: |
+        -----BEGIN PUBLIC KEY-----
+        PUBLIC_KEY_PEM_BODY
+        -----END PUBLIC KEY-----
+    metricsProvider: deephost/deephost-prometheus
+    restrictDirectQueries: true
+```
+
+Use `namespace/name` for the Prometheus `metricsProvider` or for the Loki
+`logsProvider`. Set `restrictDirectQueries: false` to allow general provider
+discovery and direct queries under existing Paprika role grants. App grants
+always enforce their tenant, app and signal. Keep any role grants on shared
+providers limited to operators before allowing direct queries.
+
+Outside Helm, set `PAPRIKA_APP_TELEMETRY` to a JSON object with the same fields
+except `enabled`. The route is enabled when the JSON object is present, and
+`restrictDirectQueries` defaults to `true`.
+
+The trusted application console calls
+`GET /observe/api/app-telemetry` with a signed bearer grant. It verifies the
+user's membership and app ownership before granting access. The gateway
+requires EdDSA, an accepted `kid`, the configured issuer, the exact HTTPS
+endpoint as the sole audience, and a lifetime of at most one minute. Include
+`sub`, `iat`, `exp`, and the `tenant`, `app`, and `signal` claims. The
+canonical app label starts with the tenant label and a hyphen. The endpoint
+takes its entire scope from the grant and accepts an empty request.
+
+The gateway selects a fixed query for `metrics` or `logs`, and verifies the
+tenant and app labels in the response. Metrics are one instant Prometheus
+query over the previous 24 hours of DeepHost router traffic. Logs use a
+15-minute Loki window with a maximum of 50 entries. Paprika sets Loki’s
+`X-Scope-OrgID` to the tenant from the signed grant. The provider must attach
+tenant and app labels from trusted metadata at ingestion. Keep provider and
+collector configuration under operator control.
