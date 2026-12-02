@@ -23,6 +23,7 @@ const SMOKE = [
   "e2e/insights-observe-authoring.e2e.mjs",
   "e2e/insights-render-worker.e2e.mjs",
   "e2e/insights-tooltip-peers.e2e.mjs",
+  "e2e/insights-stat-wide-tile.e2e.mjs",
   "e2e/insights-compact-stat.e2e.mjs",
   "e2e/insights-compact-stat-compare.e2e.mjs",
   "e2e/insights-status-history-axis.e2e.mjs",
