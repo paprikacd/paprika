@@ -19,7 +19,7 @@ import (
 
 // The demo uses the lab editor's Kubernetes identity and exposes only Workloads
 // RPCs. The admin client and its private kubeconfig stay outside the web server.
-func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer) error {
+func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer, step func(context.Context) error) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", "127.0.0.1:0")
 	if err != nil {
 		return fmt.Errorf("listen for local console: %w", err)
@@ -53,7 +53,7 @@ func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer) er
 	}))
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	group, gctx := errgroup.WithContext(ctx)
-	group.Go(func() error { return s.serve(gctx) })
+	group.Go(func() error { return serve(gctx, step) })
 	group.Go(func() error {
 		stop := context.AfterFunc(gctx, func() {
 			_ = server.Close() //nolint:errcheck // The listener is also closed on return.
