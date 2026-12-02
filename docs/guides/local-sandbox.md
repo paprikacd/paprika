@@ -78,7 +78,7 @@ bash hack/sandbox-agent-e2e.sh
 
 Chromium creates a BusyBox workload and submits a unique echo argument, a hostname lookup and a failing command. The test matches the output, exit codes and browser run history to the original Sandbox UID, the agent-managed Pod UID and the kubelet's container and image IDs. It terminates the workload through the console, waits for both Kubernetes objects to disappear, and confirms deletion of the private cluster. The printed evidence directory contains the JSON receipt and desktop and mobile screenshots. Set `PAPRIKA_SCREENSHOTS` to choose the directory. The Kind provider supports BusyBox 1.37, a maximum lifetime, deny egress and the four acceptance commands. It leaves usage unreported.
 
-For a hosted test on Agent37, the same runner requires an Ubuntu **VM** with a working Docker daemon, the build tools above and enough disk for a Go build and a Kind node. The ordinary Agent37 sandbox lacks a Docker daemon. An authenticated, funded workspace is required to create a VM. See the [Agent37 VM documentation](https://www.agent37.com/docs) and the [native Agent37 adapter backlog](https://github.com/paprikacd/paprika/issues/282).
+For a hosted test on Agent37, the same runner requires an Ubuntu **VM** with a working Docker daemon, the build tools above and enough disk for a Go build and a Kind node. The ordinary Agent37 sandbox lacks a Docker daemon. An authenticated, funded workspace is required to create a VM. See the [Agent37 VM documentation](https://www.agent37.com/docs/agents-api/vm-instances) and the [native Agent37 adapter backlog](https://github.com/paprikacd/paprika/issues/282).
 
 ## What the smoke test covers
 
