@@ -224,7 +224,7 @@ func (p *agentProvider) submitPod(ctx context.Context, box *api.Sandbox, status 
 	return nil
 }
 
-func workloadPodState(pod *corev1.Pod) (api.SandboxPhase, string, string) {
+func workloadPodState(pod *corev1.Pod) (phase api.SandboxPhase, reason, message string) {
 	if !pod.DeletionTimestamp.IsZero() || pod.Status.Phase == corev1.PodFailed || pod.Status.Phase == corev1.PodSucceeded {
 		return api.SandboxDegraded, "ContainerStopped", "The bound Pod has stopped"
 	}
@@ -240,7 +240,7 @@ func workloadPodState(pod *corev1.Pod) (api.SandboxPhase, string, string) {
 	return api.SandboxReady, "ContainerReady", "The kubelet reports the bound workload container is running"
 }
 
-func unassignedPodState(pod *corev1.Pod) (api.SandboxPhase, string, string) {
+func unassignedPodState(pod *corev1.Pod) (phase api.SandboxPhase, reason, message string) {
 	for _, c := range pod.Status.Conditions {
 		if c.Type != corev1.PodScheduled || c.Status != corev1.ConditionFalse {
 			continue

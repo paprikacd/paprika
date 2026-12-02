@@ -47,7 +47,7 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 		if err != nil {
 			return fmt.Errorf("get: %w", err)
 		}
-		if err := checkControlledPod(live, owner, uid, version); err != nil {
+		if err = checkControlledPod(live, owner, uid, version); err != nil {
 			return err
 		}
 		uid = live.GetUID()
