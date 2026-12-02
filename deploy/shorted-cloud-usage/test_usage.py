@@ -121,6 +121,24 @@ class Providers(unittest.TestCase):
                 expected,
             )
 
+    def test_worker_snapshot_requires_observed_aggregate(self):
+        with patch.object(usage, "google_token", return_value="test"), patch.object(
+            usage, "request"
+        ) as req:
+            req.return_value = {"jobComplete": True, "totalRows": "0"}
+            with self.assertRaises(ValueError):
+                usage.edge_snapshot(usage.window(NOW)[1], True)
+            self.assertIn("worker IS NOT NULL", req.call_args.args[2]["query"])
+            req.return_value = {
+                "jobComplete": True,
+                "totalRows": "1",
+                "rows": [{"f": [{"v": '{"requests":12,"errors":0}'}]}],
+            }
+            self.assertEqual(
+                usage.edge_snapshot(usage.window(NOW)[1], True),
+                [("worker_requests", 12, {}), ("worker_errors", 0, {})],
+            )
+
     def test_billing_scope_and_completeness(self):
         records = [
             ["2026-11-30", "Cloud Run", "AUD", "0.9", "100"],

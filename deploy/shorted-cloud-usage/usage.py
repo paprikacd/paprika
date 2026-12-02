@@ -138,9 +138,7 @@ def edge_usage(now, worker=False):
     try:
         token = Path("/var/run/shorted-cloudflare/token").read_text().strip()
     except FileNotFoundError:
-        if worker:
-            raise
-        return edge_snapshot(end)
+        return edge_snapshot(end, worker)
     data = request(
         "https://api.cloudflare.com/client/v4/graphql",
         token,
@@ -202,11 +200,13 @@ def zone_subscription(_now):
     ]
 
 
-def edge_snapshot(end):
+def edge_snapshot(end, worker=False):
     # Only a snapshot for this exact hour can fill the dashboard. A delayed writer
     # leaves a gap rather than repeatedly counting the previous hour.
-    sql = f"""SELECT TO_JSON_STRING(cache) FROM `{PROJECT}.shorted_observe.edge_hourly`
-        WHERE window_end=@end_time ORDER BY inserted_at DESC LIMIT 1"""
+    field = "worker" if worker else "cache"
+    available = "AND worker IS NOT NULL" if worker else ""
+    sql = f"""SELECT TO_JSON_STRING({field}) FROM `{PROJECT}.shorted_observe.edge_hourly`
+        WHERE window_end=@end_time {available} ORDER BY inserted_at DESC LIMIT 1"""
     result = request(
         BQ + "/queries",
         google_token(),
@@ -234,6 +234,8 @@ def edge_snapshot(end):
     ):
         raise ValueError("no verified snapshot for this hour")
     groups = json.loads(result["rows"][0]["f"][0]["v"])
+    if worker:
+        return [("worker_" + k, number(groups[k]), {}) for k in ("requests", "errors")]
     if not isinstance(groups, list) or len(groups) >= 64:
         raise ValueError("invalid snapshot")
     rows = []

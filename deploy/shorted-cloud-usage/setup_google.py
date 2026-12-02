@@ -127,6 +127,27 @@ def setup():
                 "requirePartitionFilter": True,
             },
         )
+    edge = api(edge_path)
+    fields = edge["schema"]["fields"]
+    worker_field = {
+        "name": "worker",
+        "type": "RECORD",
+        "mode": "NULLABLE",
+        "fields": [
+            {"name": name, "type": "INTEGER", "mode": "NULLABLE"}
+            for name in ("requests", "errors")
+        ],
+    }
+    existing = next((field for field in fields if field["name"] == "worker"), None)
+    if existing is None:
+        api(
+            edge_path,
+            "PATCH",
+            {"schema": {"fields": [*fields, worker_field]}},
+            edge["etag"],
+        )
+    elif existing != worker_field:
+        raise ValueError("existing Worker aggregate schema differs")
     writer_role = "shortedEdgeAggregateWriter"
     roles = json.loads(gcloud("iam", "roles", "list", "--format=json"))
 
