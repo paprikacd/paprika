@@ -1,0 +1,206 @@
+"""Reconcile one validated controller snapshot against the local Docker daemon."""
+
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+
+SAMPLE_IMAGE = "docker.io/library/busybox@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e"
+LABEL = "io.paprika.node-pool"
+POD = "io.paprika.pod-uid"
+UID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+IMAGE_REF = re.compile(
+    r"(?:(?:[a-z0-9]+(?:[.-][a-z0-9]+)*)(?::[0-9]+)?/)?"
+    r"(?:[a-z0-9]+(?:[._-]+[a-z0-9]+)*/)*[a-z0-9]+(?:[._-]+[a-z0-9]+)*"
+    r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@sha256:[a-f0-9]{64}"
+)
+PULL_POLICIES = {"IfNotPresent": "missing", "Always": "always", "Never": "never"}
+
+
+def valid_argv(values):
+    return (
+        isinstance(values, list)
+        and len(values) <= 32
+        and all(
+            isinstance(value, str) and len(value) <= 4096 and "\0" not in value
+            for value in values
+        )
+    )
+
+
+def valid_pod(pod):
+    env = pod.get("env")
+    return (
+        isinstance(pod.get("image"), str)
+        and len(pod["image"]) <= 512
+        and IMAGE_REF.fullmatch(pod["image"]) is not None
+        and pod.get("pullPolicy", "IfNotPresent") in PULL_POLICIES
+        and valid_argv(pod.get("command"))
+        and pod["command"]
+        and valid_argv(pod.get("args"))
+        and isinstance(env, dict)
+        and len(env) <= 32
+        and all(
+            re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k)
+            and isinstance(v, str)
+            and len(v) <= 4096
+            and "\0" not in v
+            for k, v in env.items()
+        )
+        and pod.get("probe") in (None, 8080)
+        and type(pod.get("grace", 1)) is int
+        and 0 <= pod.get("grace", 1) <= 30
+    )
+
+
+def docker(*args):
+    return subprocess.check_output(["docker", *args], text=True, timeout=65).strip()
+
+
+def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
+    pool = snapshot["pool"]
+    generation = snapshot["sequence"]
+    pods = snapshot["pods"]
+    if (
+        not UID.fullmatch(pool)
+        or not isinstance(generation, int)
+        or generation < 1
+        or not isinstance(pods, dict)
+        or len(pods) > 12
+        or any(
+            not UID.fullmatch(uid) or not valid_pod(pod) for uid, pod in pods.items()
+        )
+    ):
+        raise ValueError("invalid controller snapshot")
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    with open(directory + "/" + pool + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        path = directory + "/" + pool + ".json"
+        previous = {}
+        if os.path.isfile(path):
+            with open(path) as stream:
+                previous = json.load(stream)
+        if previous.get("sequence", 0) > generation or (
+            previous.get("sequence") == generation and previous != snapshot
+        ):
+            raise ValueError("stale or conflicting snapshot")
+        with open(path + ".tmp", "w") as stream:
+            json.dump(snapshot, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(path + ".tmp", path)
+        ids = docker(
+            "ps", "-aq", "--no-trunc", "--filter", "label=" + LABEL + "=" + pool
+        ).split()
+        seen = {}
+        for cid in ids:
+            details = json.loads(docker("inspect", cid))[0]
+            uid = details["Config"]["Labels"].get(POD, "")
+            if details["Config"]["Labels"].get(LABEL) != pool or not UID.fullmatch(uid):
+                raise RuntimeError("foreign identity in worker inventory")
+            if uid not in pods:
+                docker("stop", cid)
+                docker("rm", cid)
+            else:
+                seen[uid] = cid
+        result = {}
+        for uid, pod in sorted(pods.items()):
+            env = [
+                part
+                for k, v in sorted(pod["env"].items())
+                for part in ("-e", k + "=" + v)
+            ]
+            cid = seen.get(uid)
+            if not cid:
+                cid = docker(
+                    "create",
+                    "--pull=" + PULL_POLICIES[pod.get("pullPolicy", "IfNotPresent")],
+                    "--name",
+                    "paprika-" + uid,
+                    "--label",
+                    LABEL + "=" + pool,
+                    "--label",
+                    POD + "=" + uid,
+                    "--network=none",
+                    "--read-only",
+                    "--tmpfs",
+                    "/tmp:rw,nosuid,nodev,noexec,size=2m,mode=1777",
+                    "--user",
+                    "65532:65532",
+                    "--cap-drop=ALL",
+                    "--security-opt=no-new-privileges",
+                    "--pids-limit=32",
+                    "--memory=32m",
+                    "--cpus=0.1",
+                    "--restart=unless-stopped",
+                    "--stop-timeout",
+                    str(pod.get("grace", 1)),
+                    *env,
+                    "--entrypoint",
+                    pod["command"][0],
+                    pod["image"],
+                    *pod["command"][1:],
+                    *pod["args"],
+                )
+            inspected = json.loads(docker("inspect", cid))[0]
+            if (
+                inspected["Config"]["Image"] != pod["image"]
+                or inspected["Config"]["Entrypoint"] != pod["command"][:1]
+                or (inspected["Config"]["Cmd"] or [])
+                != pod["command"][1:] + pod["args"]
+                or any(
+                    k + "=" + v not in inspected["Config"]["Env"]
+                    for k, v in pod["env"].items()
+                )
+            ):
+                raise RuntimeError("existing container conflicts with immutable Pod")
+            if not inspected["State"]["Running"]:
+                docker("start", cid)
+            info = json.loads(docker("inspect", cid))[0]
+            ready = info["State"]["Running"]
+            if ready and pod["probe"]:
+                probe = subprocess.run(
+                    [
+                        "docker",
+                        "exec",
+                        cid,
+                        "wget",
+                        "-T",
+                        "2",
+                        "-qO",
+                        "/dev/null",
+                        "http://127.0.0.1:8080/",
+                    ],
+                    capture_output=True,
+                    timeout=8,
+                    check=False,
+                )
+                ready = probe.returncode == 0
+            state = info["State"]
+            runtime_state = (
+                {"running": {"startedAt": state["StartedAt"]}}
+                if state["Running"]
+                else {
+                    "terminated": {
+                        "startedAt": state["StartedAt"],
+                        "finishedAt": state["FinishedAt"],
+                        "exitCode": state["ExitCode"],
+                        "reason": state["Status"],
+                    }
+                }
+            )
+            result[uid] = {
+                "state": runtime_state,
+                "id": cid,
+                "imageID": info["Image"],
+                "startedAt": info["State"]["StartedAt"],
+                "restartCount": info["RestartCount"],
+                "ready": ready,
+            }
+        return {"hostname": os.uname().nodename, "sequence": generation, "pods": result}
+
+
+if __name__ == "__main__":
+    print(json.dumps(reconcile(json.load(sys.stdin))))

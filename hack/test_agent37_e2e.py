@@ -58,7 +58,7 @@ class HostedCleanupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(runner, "run_guest", side_effect=RuntimeError("failed workload")):
                 with self.assertRaisesRegex(RuntimeError, "failed workload"):
-                    runner.acceptance(api, "a" * 40, Path(tmp))
+                    runner.acceptance(api, "a" * 40, Path(tmp), suite="workloads")
             self.assertTrue(json.loads((Path(tmp) / "receipt.json").read_text())["vmDeleted"])
         self.assertEqual(api.deleted, ["testvm"])
         self.assertIn("neighbor", api.items)
@@ -68,6 +68,19 @@ class HostedCleanupTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "ownership changed"):
             runner.remove_owned(api, "neighbor", "another-test", "owned-by-this-run")
         self.assertEqual(api.deleted, [])
+
+    def test_default_runs_external_server_and_removes_only_its_worker(self):
+        api = Workspace()
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(runner, "run_node", return_value={"steps": []}) as node, patch.object(runner, "run_guest") as guest:
+                runner.acceptance(api, "a" * 40, Path(tmp))
+                node.assert_called_once_with("testvm", "a" * 40, Path(tmp))
+                guest.assert_not_called()
+            receipt = json.loads((Path(tmp) / "receipt.json").read_text())
+        self.assertEqual(receipt["suite"], "node")
+        self.assertTrue(receipt["vmDeleted"])
+        self.assertEqual(api.deleted, ["testvm"])
+        self.assertIn("neighbor", api.items)
 
 
 if __name__ == "__main__":

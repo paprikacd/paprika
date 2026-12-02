@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Project Pods bound by the central Kubernetes scheduler onto one Agent37 Docker worker."""
+
+import argparse
+import base64
+import datetime
+import importlib.util
+import json
+import os
+import re
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+import worker
+
+HERE = Path(__file__).resolve().parent
+loader = importlib.util.spec_from_file_location(
+    "hosted_agent37", HERE.parent / "agent37-e2e.py"
+)
+hosted = importlib.util.module_from_spec(loader)
+loader.loader.exec_module(hosted)
+ROLE = "compute.paprika.io/worker"
+
+
+def now():
+    return (
+        datetime.datetime.now(datetime.UTC)
+        .isoformat(timespec="seconds")
+        .replace("+00:00", "Z")
+    )
+
+
+def contract(pod, node):
+    spec = pod["spec"]
+    if (
+        spec.get("nodeName") != node
+        or spec.get("nodeSelector") != {ROLE: node}
+        or spec.get("automountServiceAccountToken") is not False
+        or spec.get("restartPolicy") != "Always"
+        or spec.get("volumes")
+        or spec.get("initContainers")
+        or spec.get("ephemeralContainers")
+        or any(
+            spec.get(k)
+            for k in (
+                "hostPID",
+                "hostIPC",
+                "hostNetwork",
+                "shareProcessNamespace",
+                "runtimeClassName",
+                "hostAliases",
+                "imagePullSecrets",
+                "resourceClaims",
+            )
+        )
+        or len(spec["containers"]) != 1
+    ):
+        raise ValueError("unsupported Pod placement, identity, network or storage")
+    if (
+        spec.get("readinessGates")
+        or spec.get("resources")
+        or spec.get("os", {}).get("name", "linux") != "linux"
+    ):
+        raise ValueError("unsupported readiness gate, Pod-level resources or OS")
+    sc = spec.get("securityContext", {})
+    if sc not in ({}, {"seccompProfile": {"type": "RuntimeDefault"}}):
+        raise ValueError("unsupported Pod security context")
+    c = spec["containers"][0]
+    allowed = {
+        "name",
+        "image",
+        "command",
+        "args",
+        "env",
+        "ports",
+        "securityContext",
+        "resources",
+        "readinessProbe",
+        "imagePullPolicy",
+        "terminationMessagePath",
+        "terminationMessagePolicy",
+    }
+    if set(c) - allowed:
+        raise ValueError("unsupported container fields")
+    sec = c.get("securityContext", {})
+    if (
+        set(sec)
+        - {
+            "allowPrivilegeEscalation",
+            "runAsNonRoot",
+            "runAsUser",
+            "runAsGroup",
+            "capabilities",
+            "readOnlyRootFilesystem",
+        }
+        or sec.get("allowPrivilegeEscalation") is not False
+        or sec.get("runAsUser") != 65532
+        or sec.get("runAsGroup", 65532) != 65532
+        or sec.get("capabilities") != {"drop": ["ALL"]}
+    ):
+        raise ValueError("worker requires non-root identity and dropped capabilities")
+    if c.get("resources", {}).get("limits") != {"cpu": "100m", "memory": "32Mi"}:
+        raise ValueError("worker supports the 100m CPU / 32Mi memory profile")
+    probe = c.get("readinessProbe")
+    if probe:
+        profile = {
+            "timeoutSeconds": 2,
+            "periodSeconds": 3,
+            "successThreshold": 1,
+            "failureThreshold": 1,
+        }
+        if set(probe) - {"httpGet", *profile} or any(
+            probe.get(key, value) != value for key, value in profile.items()
+        ):
+            raise ValueError("unsupported readiness probe timing")
+        http = probe.get("httpGet", {})
+        if (
+            http.get("path") != "/"
+            or http.get("port") != 8080
+            or http.get("scheme", "HTTP") != "HTTP"
+            or set(http) - {"path", "port", "scheme"}
+            or "httpGet" not in probe
+        ):
+            raise ValueError("supported readiness probe is HTTP GET / on port 8080")
+    if any(
+        p.get("hostPort") or p.get("hostIP") or p.get("protocol", "TCP") != "TCP"
+        for p in c.get("ports", [])
+    ):
+        raise ValueError("unsupported port mapping")
+    env = {}
+    for var in c.get("env", []):
+        if set(var) - {"name", "value"} or var["name"] in env:
+            raise ValueError("only unique literal environment entries are supported")
+        env[var["name"]] = var.get("value", "")
+    desired = {
+        "image": c["image"],
+        "pullPolicy": c.get("imagePullPolicy", "IfNotPresent"),
+        "grace": spec.get("terminationGracePeriodSeconds", 30),
+        "command": c.get("command", []),
+        "args": c.get("args", []),
+        "env": env,
+        "probe": 8080 if probe else None,
+    }
+    if any("$(" in v for v in [*desired["command"], *desired["args"], *env.values()]):
+        raise ValueError("Kubernetes variable expansion is unsupported")
+    if not worker.valid_pod(desired):
+        raise ValueError("unsupported image, process or environment")
+    return desired
+
+
+class Controller:
+    def __init__(self, args, api):
+        self.api, self.instance, self.node, self.ns = (
+            api,
+            args.instance,
+            args.node,
+            args.namespace,
+        )
+        self.kube = [
+            "kubectl",
+            "--kubeconfig",
+            args.kubeconfig,
+            "--context",
+            args.context,
+            "--request-timeout=15s",
+        ]
+        self.uid = None
+
+    def k(self, *args, data=None):
+        return subprocess.check_output(
+            [*self.kube, *args],
+            input=None if data is None else json.dumps(data),
+            text=True,
+        )
+
+    def setup(self):
+        info = self.api.request("GET", "/" + self.instance)
+        if info.get("id") != self.instance or info.get("status") != "running":
+            raise RuntimeError("Agent37 worker is unavailable")
+        self.ns_uid = json.loads(self.k("get", "ns", self.ns, "-o", "json"))[
+            "metadata"
+        ]["uid"]
+        bindings = {
+            "compute.paprika.io/instance": self.instance,
+            "compute.paprika.io/namespace-uid": self.ns_uid,
+        }
+        raw = self.k("get", "node", self.node, "--ignore-not-found", "-o", "json")
+        if not raw.strip():
+            node = {
+                "apiVersion": "v1",
+                "kind": "Node",
+                "metadata": {
+                    "name": self.node,
+                    "labels": {ROLE: self.node},
+                    "annotations": bindings,
+                },
+                "spec": {
+                    "taints": [
+                        {"key": ROLE, "value": self.node, "effect": "NoSchedule"}
+                    ]
+                },
+            }
+            raw = self.k("create", "-f", "-", "-o", "json", data=node)
+        node = json.loads(raw)
+        if any(
+            node["metadata"].get("annotations", {}).get(k) != v
+            for k, v in bindings.items()
+        ):
+            raise RuntimeError(
+                "Node identity conflicts with the configured VM or namespace"
+            )
+        self.uid = node["metadata"]["uid"]
+        # Install the checked-in worker in the provider VM. Only the controller holds the workspace key.
+        program = base64.b64encode((HERE / "worker.py").read_bytes()).decode()
+        self.worker = "/var/lib/paprika-docker-worker/worker-" + self.uid + ".py"
+        self.api.execute(
+            self.instance,
+            "umask 077; install -d -m 700 /var/lib/paprika-docker-worker && "
+            f"echo {program} | base64 -d > {self.worker}.tmp && mv {self.worker}.tmp {self.worker}",
+        )
+
+    def status(self, kind, obj, status):
+        meta = obj["metadata"]
+        args = ["-n", self.ns] if kind == "pod" else []
+        patch = {
+            "metadata": {
+                "uid": meta["uid"],
+                "resourceVersion": meta["resourceVersion"],
+            },
+            "status": status,
+        }
+        self.k(
+            *args,
+            "patch",
+            kind,
+            meta["name"],
+            "--subresource=status",
+            "--type=merge",
+            "-p",
+            json.dumps(patch),
+        )
+
+    def observe(self, desired):
+        snapshot = {"pool": self.uid, "sequence": time.time_ns(), "pods": desired}
+        payload = base64.b64encode(json.dumps(snapshot).encode()).decode()
+        result = json.loads(
+            self.api.execute(
+                self.instance, f"echo {payload} | base64 -d | python3 {self.worker}"
+            )
+        )
+        if (
+            result.get("hostname") != self.instance
+            or result.get("sequence") != snapshot["sequence"]
+            or result.get("pods", {}).keys() != desired.keys()
+        ):
+            raise RuntimeError("worker response identity or inventory mismatch")
+        return result
+
+    def sync(self):
+        node = json.loads(self.k("get", "node", self.node, "-o", "json"))
+        if node["metadata"]["uid"] != self.uid:
+            raise RuntimeError("Node UID changed")
+        ns = json.loads(self.k("get", "ns", self.ns, "-o", "json"))
+        if ns["metadata"]["uid"] != self.ns_uid:
+            raise RuntimeError("namespace UID changed")
+        raw = self.k(
+            "-n",
+            self.ns,
+            "get",
+            "pods",
+            "--field-selector",
+            "spec.nodeName=" + self.node,
+            "-o",
+            "json",
+        )
+        desired, objects, terminating = {}, {}, []
+        for pod in json.loads(raw)["items"]:
+            if pod["metadata"].get("deletionTimestamp"):
+                terminating.append(pod["metadata"])
+                continue
+            if pod.get("status", {}).get("phase") in ("Failed", "Succeeded"):
+                continue
+            try:
+                desired[pod["metadata"]["uid"]] = contract(pod, self.node)
+            except ValueError as err:
+                if pod.get("status", {}).get("reason") != "UnsupportedPodSpec":
+                    self.status(
+                        "pod",
+                        pod,
+                        {
+                            "phase": "Pending",
+                            "reason": "UnsupportedPodSpec",
+                            "message": str(err),
+                        },
+                    )
+                continue
+            objects[pod["metadata"]["uid"]] = pod
+        reply = self.observe(desired)
+        # A kubelet normally completes graceful Pod deletion. Here the worker's empty inventory is the fence.
+        for meta in terminating:
+            self.k(
+                "delete",
+                "--raw",
+                f"/api/v1/namespaces/{self.ns}/pods/{meta['name']}",
+                "-f",
+                "-",
+                data={
+                    "apiVersion": "v1",
+                    "kind": "DeleteOptions",
+                    "gracePeriodSeconds": 0,
+                    "preconditions": {"uid": meta["uid"]},
+                },
+            )
+        stamp = now()
+        ready = next(
+            (
+                c
+                for c in node.get("status", {}).get("conditions", [])
+                if c["type"] == "Ready"
+            ),
+            {},
+        )
+        cap = {"pods": "12", "cpu": "1200m", "memory": "384Mi"}
+        self.status(
+            "node",
+            node,
+            {
+                "capacity": cap,
+                "allocatable": cap,
+                "conditions": [
+                    {
+                        "type": "Ready",
+                        "status": "True",
+                        "lastHeartbeatTime": stamp,
+                        "lastTransitionTime": ready.get("lastTransitionTime", stamp)
+                        if ready.get("status") == "True"
+                        else stamp,
+                        "reason": "DockerWorkerObserved",
+                        "message": "Agent37 Docker inventory reconciled",
+                    }
+                ],
+            },
+        )
+        for uid, obs in reply["pods"].items():
+            pod = objects[uid]
+            ready = "True" if obs["ready"] else "False"
+            flags = {
+                "PodScheduled": "True",
+                "Initialized": "True",
+                "ContainersReady": ready,
+                "Ready": ready,
+            }
+            old = pod.get("status", {})
+            conditions = []
+            for key, value in flags.items():
+                before = next(
+                    (c for c in old.get("conditions", []) if c["type"] == key), {}
+                )
+                conditions.append(
+                    {
+                        "type": key,
+                        "status": value,
+                        "lastTransitionTime": before.get("lastTransitionTime", stamp)
+                        if before.get("status") == value
+                        else stamp,
+                    }
+                )
+            c = pod["spec"]["containers"][0]
+            states = [
+                {
+                    "name": c["name"],
+                    "image": c["image"],
+                    "imageID": obs["imageID"],
+                    "containerID": "docker://" + obs["id"],
+                    "ready": obs["ready"],
+                    "started": "running" in obs["state"],
+                    "restartCount": obs["restartCount"],
+                    "state": obs["state"],
+                }
+            ]
+            self.status(
+                "pod",
+                pod,
+                {
+                    "phase": "Running",
+                    "startTime": old.get("startTime", stamp),
+                    "containerStatuses": states,
+                    "conditions": conditions,
+                },
+            )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ("kubeconfig", "context", "namespace", "node", "instance"):
+        parser.add_argument("--" + field, required=True)
+    args = parser.parse_args()
+    if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", args.instance):
+        parser.error("invalid Agent37 instance id")
+    ctl = Controller(args, hosted.Agent37(os.environ["AGENT37_API_KEY"]))
+    ctl.setup()
+
+    def stop(_signum, _frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        while True:
+            try:
+                ctl.sync()
+            except (
+                subprocess.CalledProcessError,
+                OSError,
+                hosted.ProviderError,
+                RuntimeError,
+            ) as err:
+                print("Reconcile failed:", err, flush=True)
+            time.sleep(3)
+    except KeyboardInterrupt:
+        ctl.observe({})

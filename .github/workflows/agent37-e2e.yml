@@ -1,6 +1,12 @@
 name: Agent37 hosted workload acceptance
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Select workload sandbox or Docker-only node
+        type: choice
+        default: node
+        options: [node, workloads]
 
 permissions:
   contents: read
@@ -20,12 +26,30 @@ jobs:
           persist-credentials: false
 
       - name: Verify VM ownership and cleanup handling
-        run: python3 -B -m unittest discover -s hack -p 'test_agent37_e2e.py'
+        run: |
+          python3 -B -m unittest discover -s hack -p 'test_agent37_e2e.py'
+          python3 -B -m unittest discover -s hack/agent37-node
 
-      - name: Run MCP, API and Chromium on one metered Agent37 VM
+      - name: Set up Go for the external Paprika server
+        if: inputs.suite == 'node'
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install pinned Kind on the external runner
+        if: inputs.suite == 'node'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://kind.sigs.k8s.io/dl/v0.32.0/kind-linux-amd64 -o "$RUNNER_TEMP/kind"
+          echo "50030de23cf40a18505f20426f6a8506bedf13c6e509244bd1fa9463721b0f54  $RUNNER_TEMP/kind" | sha256sum -c -
+          sudo install -m 755 "$RUNNER_TEMP/kind" /usr/local/bin/kind
+
+      - name: Run the selected hosted acceptance suite
         env:
+          SUITE: ${{ inputs.suite }}
           AGENT37_API_KEY: ${{ secrets.AGENT37_API_KEY }}
-        run: python3 hack/agent37-e2e.py --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/agent37-evidence"
+        run: python3 hack/agent37-e2e.py --suite "$SUITE" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/agent37-evidence"
 
       - name: Retain provider receipt and browser captures
         if: always()

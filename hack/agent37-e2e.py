@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Run the Paprika workload acceptance suite on one disposable Agent37 VM."""
+"""Run Paprika on this host and verify deployments on one disposable Agent37 Docker worker."""
 
 import argparse
 import base64
 import json
 import os
 import re
+import shutil
 import signal
+import subprocess
 import sys
 import time
 import uuid
@@ -142,10 +144,29 @@ def run_guest(api, instance_id, commit, dest):
     return result
 
 
-def acceptance(api, commit, dest):
+def run_node(instance_id, commit, dest):
+    checkout = Path(__file__).resolve().parent.parent
+    env = dict(os.environ, PAPRIKA_AGENT37_INSTANCE=instance_id, PAPRIKA_NODE_EVIDENCE=str(dest.resolve()))
+    with subprocess.Popen(["bash", "hack/agent37-node/server.sh", "verify"], env=env, cwd=checkout) as process:
+        try:
+            if process.wait(timeout=3600):
+                raise RuntimeError(f"External Paprika server test failed; see {dest}")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=180)
+    result = json.loads((dest / "deployment-receipt.json").read_text())
+    if (result["worker"]["hostname"] != instance_id or result["worker"]["instanceID"] != instance_id
+            or result["commit"] != commit or not result["cleanup"]["workerContainersAbsent"]
+            or not result["cleanup"]["kindClusterAbsent"]):
+        raise RuntimeError("Deployment receipt does not match the worker, server checkout or cleanup")
+    return result
+
+
+def acceptance(api, commit, dest, suite="node"):
     marker = uuid.uuid4().hex
     name = "paprika-e2e-" + marker[:12]
-    journal = {"name": name, "ownershipMarker": marker, "commit": commit, "provider": "agent37", "vmDeleted": False}
+    journal = {"suite": suite, "name": name, "ownershipMarker": marker, "commit": commit, "provider": "agent37", "vmDeleted": False}
 
     def save():
         pending = dest / "receipt.tmp"
@@ -158,7 +179,7 @@ def acceptance(api, commit, dest):
     try:
         try:
             item = api.request("POST", payload={"name": name, "type": "vm", "template": "agent37-ubuntu",
-                "resources": {"cpu": 4, "memory": 16, "disk": 56}, "auto_sleep": True,
+                "resources": {"cpu": 4, "memory": 16, "disk": 40 if suite == "node" else 56}, "auto_sleep": True,
                 "idle_timeout_seconds": 1800, "metadata": {"paprika_test": marker}})
         except ProviderError as error:
             if 400 <= error.status < 500 and error.status != 408:
@@ -170,10 +191,20 @@ def acceptance(api, commit, dest):
         journal["instanceID"] = instance_id
         save()
         print(f"Agent37 VM {instance_id} ({name})", flush=True)
-        inspected = api.request("GET", "/" + instance_id)
-        if owned_id(inspected, name, marker) != instance_id or inspected.get("status") != "running":
-            raise RuntimeError("The owned VM is not running")
-        journal["workload"] = run_guest(api, instance_id, commit, dest)
+        deadline = time.monotonic() + 180
+        while True:
+            inspected = api.request("GET", "/" + instance_id)
+            if owned_id(inspected, name, marker) != instance_id:
+                raise RuntimeError("The VM ownership changed during startup")
+            if inspected.get("status") == "running":
+                break
+            if inspected.get("status") in ("failed", "deleted", "error") or time.monotonic() >= deadline:
+                raise RuntimeError(f"The owned VM did not start: {inspected.get('status')}")
+            time.sleep(3)
+        if suite == "node":
+            journal["workload"] = run_node(instance_id, commit, dest)
+        else:
+            journal["workload"] = run_guest(api, instance_id, commit, dest)
         save()
     finally:
         if may_have_created and not instance_id:
@@ -198,19 +229,29 @@ def acceptance(api, commit, dest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--commit", required=True, help="Full commit SHA in the public paprikacd/paprika repository")
+    parser.add_argument("--commit", required=True, help="Full SHA of the server checkout (the workloads suite fetches a public commit)")
     parser.add_argument("--output", type=Path, required=True, help="New directory for the receipt and screenshots")
+    parser.add_argument("--suite", choices=("node", "workloads"), default="node",
+                        help="node runs Paprika locally and only Docker workloads on Agent37")
     args = parser.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", args.commit):
         parser.error("a full lowercase Git commit SHA is required")
     key = os.environ.get("AGENT37_API_KEY")
     if not key:
         parser.error("set AGENT37_API_KEY for the funded test workspace")
+    if args.suite == "node":
+        checkout = Path(__file__).resolve().parent.parent
+        if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip() != args.commit:
+            parser.error("external Paprika server checkout must match --commit")
+        for tool in ("go", "docker", "kind", "kubectl", "curl"):
+            if not shutil.which(tool):
+                parser.error(f"missing {tool} on the Paprika server host")
+        subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"], check=True)
     args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
     def terminate(_signum, _frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, terminate)
-    acceptance(Agent37(key), args.commit, args.output)
+    acceptance(Agent37(key), args.commit, args.output, args.suite)
     print("Verified hosted workloads and VM deletion:", args.output / "receipt.json")
 
 
