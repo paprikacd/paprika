@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shorted-cloud-usage}
+spec:
+  selector:
+    matchLabels: {app: shorted-supabase}
+  template:
+    metadata:
+      labels: {app: shorted-supabase}
+    spec:
+      initContainers:
+        - name: dependencies
+          command: [python, -m, pip, --isolated, --disable-pip-version-check, install, --no-cache-dir, --no-compile, --require-hashes, "--only-binary=:all:", --no-deps, --target=/libs, -r, /app/requirements.txt, -r, /pg/requirements.txt]
+          volumeMounts:
+            - {name: pg, mountPath: /pg, readOnly: true}
+      containers:
+        - name: collector
+          command: [python, -B, -u, /pg/collector.py]
+          volumeMounts:
+            - {name: pg, mountPath: /pg, readOnly: true}
+            - {name: reader, mountPath: /var/run/shorted-postgres, readOnly: true}
+            - {mountPath: /var/run/shorted-google, $patch: delete}
+            - {mountPath: /var/run/shorted-cloudflare-billing, $patch: delete}
+            - {mountPath: /var/run/shorted-cloudflare, $patch: delete}
+        - name: prometheus
+          volumeMounts:
+            - {mountPath: /app, name: pg, readOnly: true}
+      volumes:
+        - {name: pg, configMap: {name: shorted-pg-code}}
+        - name: reader
+          secret:
+            secretName: shorted-postgresql-examples-credentials
+            defaultMode: 0440
+            items: [{key: credentials, path: credentials}]
+        - {name: google, $patch: delete}
+        - {name: cloudflare-billing, $patch: delete}
+        - {name: cloudflare, $patch: delete}
