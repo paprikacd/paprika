@@ -59,6 +59,113 @@ def docker(*args):
     return subprocess.check_output(["docker", *args], text=True, timeout=65).strip()
 
 
+def waiting(reason, inspected=None):
+    return {
+        "ready": False,
+        "id": inspected["Id"] if inspected else "",
+        "imageID": inspected["Image"] if inspected else "",
+        "restartCount": inspected["RestartCount"] if inspected else 0,
+        "state": {"waiting": {"reason": reason}},
+    }
+
+
+def reconcile_pod(pool, uid, pod, cid):
+    env = [part for k, v in sorted(pod["env"].items()) for part in ("-e", k + "=" + v)]
+    if not cid:
+        try:
+            cid = docker(
+                "create",
+                "--pull=" + PULL_POLICIES[pod.get("pullPolicy", "IfNotPresent")],
+                "--name",
+                "paprika-" + uid,
+                "--label",
+                LABEL + "=" + pool,
+                "--label",
+                POD + "=" + uid,
+                "--network=none",
+                "--read-only",
+                "--tmpfs",
+                "/tmp:rw,nosuid,nodev,noexec,size=2m,mode=1777",
+                "--user",
+                "65532:65532",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                "--pids-limit=32",
+                "--memory=32m",
+                "--cpus=0.1",
+                "--restart=unless-stopped",
+                "--stop-timeout",
+                str(pod.get("grace", 1)),
+                *env,
+                "--entrypoint",
+                pod["command"][0],
+                pod["image"],
+                *pod["command"][1:],
+                *pod["args"],
+            )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            return waiting("CreateContainerError")
+    inspected = json.loads(docker("inspect", cid))[0]
+    if (
+        inspected["Config"]["Image"] != pod["image"]
+        or inspected["Config"]["Entrypoint"] != pod["command"][:1]
+        or (inspected["Config"]["Cmd"] or []) != pod["command"][1:] + pod["args"]
+        or any(
+            k + "=" + v not in inspected["Config"]["Env"] for k, v in pod["env"].items()
+        )
+    ):
+        raise RuntimeError("existing container conflicts with immutable Pod")
+    if not inspected["State"]["Running"]:
+        try:
+            docker("start", cid)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            return waiting("StartContainerError", inspected)
+    info = json.loads(docker("inspect", cid))[0]
+    ready = info["State"]["Running"]
+    if ready and pod["probe"]:
+        try:
+            probe = subprocess.run(
+                [
+                    "docker",
+                    "exec",
+                    cid,
+                    "wget",
+                    "-T",
+                    "2",
+                    "-qO",
+                    "/dev/null",
+                    "http://127.0.0.1:8080/",
+                ],
+                capture_output=True,
+                timeout=8,
+                check=False,
+            )
+            ready = probe.returncode == 0
+        except subprocess.TimeoutExpired:
+            ready = False
+    state = info["State"]
+    runtime_state = (
+        {"running": {"startedAt": state["StartedAt"]}}
+        if state["Running"]
+        else {
+            "terminated": {
+                "startedAt": state["StartedAt"],
+                "finishedAt": state["FinishedAt"],
+                "exitCode": state["ExitCode"],
+                "reason": state["Status"],
+            }
+        }
+    )
+    return {
+        "state": runtime_state,
+        "id": cid,
+        "imageID": info["Image"],
+        "startedAt": info["State"]["StartedAt"],
+        "restartCount": info["RestartCount"],
+        "ready": ready,
+    }
+
+
 def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
     pool = snapshot["pool"]
     generation = snapshot["sequence"]
@@ -107,98 +214,10 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
                 seen[uid] = cid
         result = {}
         for uid, pod in sorted(pods.items()):
-            env = [
-                part
-                for k, v in sorted(pod["env"].items())
-                for part in ("-e", k + "=" + v)
-            ]
-            cid = seen.get(uid)
-            if not cid:
-                cid = docker(
-                    "create",
-                    "--pull=" + PULL_POLICIES[pod.get("pullPolicy", "IfNotPresent")],
-                    "--name",
-                    "paprika-" + uid,
-                    "--label",
-                    LABEL + "=" + pool,
-                    "--label",
-                    POD + "=" + uid,
-                    "--network=none",
-                    "--read-only",
-                    "--tmpfs",
-                    "/tmp:rw,nosuid,nodev,noexec,size=2m,mode=1777",
-                    "--user",
-                    "65532:65532",
-                    "--cap-drop=ALL",
-                    "--security-opt=no-new-privileges",
-                    "--pids-limit=32",
-                    "--memory=32m",
-                    "--cpus=0.1",
-                    "--restart=unless-stopped",
-                    "--stop-timeout",
-                    str(pod.get("grace", 1)),
-                    *env,
-                    "--entrypoint",
-                    pod["command"][0],
-                    pod["image"],
-                    *pod["command"][1:],
-                    *pod["args"],
-                )
-            inspected = json.loads(docker("inspect", cid))[0]
-            if (
-                inspected["Config"]["Image"] != pod["image"]
-                or inspected["Config"]["Entrypoint"] != pod["command"][:1]
-                or (inspected["Config"]["Cmd"] or [])
-                != pod["command"][1:] + pod["args"]
-                or any(
-                    k + "=" + v not in inspected["Config"]["Env"]
-                    for k, v in pod["env"].items()
-                )
-            ):
-                raise RuntimeError("existing container conflicts with immutable Pod")
-            if not inspected["State"]["Running"]:
-                docker("start", cid)
-            info = json.loads(docker("inspect", cid))[0]
-            ready = info["State"]["Running"]
-            if ready and pod["probe"]:
-                probe = subprocess.run(
-                    [
-                        "docker",
-                        "exec",
-                        cid,
-                        "wget",
-                        "-T",
-                        "2",
-                        "-qO",
-                        "/dev/null",
-                        "http://127.0.0.1:8080/",
-                    ],
-                    capture_output=True,
-                    timeout=8,
-                    check=False,
-                )
-                ready = probe.returncode == 0
-            state = info["State"]
-            runtime_state = (
-                {"running": {"startedAt": state["StartedAt"]}}
-                if state["Running"]
-                else {
-                    "terminated": {
-                        "startedAt": state["StartedAt"],
-                        "finishedAt": state["FinishedAt"],
-                        "exitCode": state["ExitCode"],
-                        "reason": state["Status"],
-                    }
-                }
-            )
-            result[uid] = {
-                "state": runtime_state,
-                "id": cid,
-                "imageID": info["Image"],
-                "startedAt": info["State"]["StartedAt"],
-                "restartCount": info["RestartCount"],
-                "ready": ready,
-            }
+            result[uid] = reconcile_pod(pool, uid, pod, seen.get(uid))
+        if any("waiting" in obs["state"] for obs in result.values()):
+            # A per-Pod error may also indicate a lost engine connection.
+            docker("version", "--format", "{{.Server.Version}}")
         return {"hostname": os.uname().nodename, "sequence": generation, "pods": result}
 
 

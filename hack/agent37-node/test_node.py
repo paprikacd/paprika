@@ -1,8 +1,9 @@
 import copy
 import json
+import subprocess
 import tempfile
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 import controller
 import lifecycle
@@ -10,6 +11,32 @@ import worker
 
 
 class NodeContractTests(unittest.TestCase):
+    def test_restart_count_survives_engine_reset_and_repeated_observations(self):
+        observation = {
+            "id": "cid",
+            "restartCount": 0,
+            "state": {"running": {"startedAt": "2026-12-02T11:29:55.499Z"}},
+        }
+        previous = {
+            "containerID": "docker://cid",
+            "restartCount": 2,
+            "state": {"running": {"startedAt": "2026-12-02T11:29:16Z"}},
+        }
+        self.assertEqual(controller.observed_restart_count(previous, observation), 3)
+        previous.update(
+            restartCount=3, state={"running": {"startedAt": "2026-12-02T11:29:55Z"}}
+        )
+        self.assertEqual(controller.observed_restart_count(previous, observation), 3)
+        self.assertEqual(
+            controller.observed_restart_count(previous, dict(observation, id="new")), 4
+        )
+        self.assertEqual(
+            controller.observed_restart_count(
+                previous, dict(observation, restartCount=7)
+            ),
+            7,
+        )
+
     def setUp(self):
         self.pod = lifecycle.bundle("v1", 1)["spec"]["template"]
         self.pod["spec"].update(nodeName=lifecycle.NODE, restartPolicy="Always")
@@ -20,6 +47,84 @@ class NodeContractTests(unittest.TestCase):
         self.assertEqual(desired["env"], {"VERSION": "v1"})
         self.assertEqual(desired["probe"], 8080)
         self.assertEqual(desired["image"], worker.SAMPLE_IMAGE)
+
+    def test_runtime_failures_preserve_pod_identity_and_readiness(self):
+        pod = controller.contract(self.pod, lifecycle.NODE)
+        inspected = {
+            "Id": "cid",
+            "Image": "sha256:one",
+            "RestartCount": 3,
+            "Config": {
+                "Image": pod["image"],
+                "Entrypoint": pod["command"][:1],
+                "Cmd": pod["command"][1:] + pod["args"],
+                "Env": ["VERSION=v1"],
+            },
+            "State": {"Running": False, "StartedAt": "2026-12-02T00:00:00Z"},
+        }
+        failed = subprocess.CalledProcessError(1, ["docker"])
+        with patch.object(worker, "docker", side_effect=[failed]):
+            result = worker.reconcile_pod("pool", "uid", pod, None)
+            self.assertEqual(
+                result["state"]["waiting"]["reason"], "CreateContainerError"
+            )
+            self.assertFalse(result["id"])
+        with patch.object(
+            worker, "docker", side_effect=[json.dumps([inspected]), failed]
+        ):
+            result = worker.reconcile_pod("pool", "uid", pod, "cid")
+            self.assertEqual(
+                result["state"]["waiting"]["reason"], "StartContainerError"
+            )
+            self.assertEqual(result["id"], "cid")
+            self.assertEqual(result["restartCount"], 3)
+        inspected["State"]["Running"] = True
+        with (
+            patch.object(worker, "docker", return_value=json.dumps([inspected])),
+            patch.object(
+                subprocess,
+                "run",
+                side_effect=subprocess.TimeoutExpired(["docker", "exec"], 8),
+            ),
+        ):
+            result = worker.reconcile_pod("pool", "uid", pod, "cid")
+            self.assertFalse(result["ready"])
+            self.assertIn("running", result["state"])
+
+    def test_missing_image_does_not_remove_the_node_heartbeat_or_peer_status(self):
+        ctl = Mock(
+            uid="node-uid", node=lifecycle.NODE, ns=lifecycle.NS, ns_uid="ns-uid"
+        )
+        pods = []
+        for name in ("healthy", "missing"):
+            pod = copy.deepcopy(self.pod)
+            pod["metadata"].update(name=name, uid=name)
+            pods.append(pod)
+        ctl.k.side_effect = [
+            json.dumps({"metadata": {"uid": ctl.uid}}),
+            json.dumps({"metadata": {"uid": ctl.ns_uid}}),
+            json.dumps({"items": pods}),
+        ]
+        ctl.observe.return_value = {
+            "pods": {
+                "healthy": {
+                    "ready": True,
+                    "id": "container",
+                    "imageID": "sha256:image",
+                    "restartCount": 0,
+                    "state": {"running": {"startedAt": "2026-12-02T00:00:00Z"}},
+                },
+                "missing": worker.waiting("CreateContainerError"),
+            }
+        }
+        controller.Controller.sync(ctl)
+        node, healthy, missing = [args.args[2] for args in ctl.status.call_args_list]
+        self.assertEqual(node["conditions"][0]["status"], "True")
+        self.assertEqual(healthy["phase"], "Running")
+        self.assertTrue(healthy["containerStatuses"][0]["ready"])
+        self.assertEqual(missing["phase"], "Pending")
+        self.assertFalse(missing["containerStatuses"][0]["containerID"])
+        self.assertFalse(missing["containerStatuses"][0]["ready"])
 
     def test_other_workload_images_keep_digest_and_pull_policy(self):
         container = self.pod["spec"]["containers"][0]

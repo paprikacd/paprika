@@ -150,6 +150,22 @@ def contract(pod, node):
     return desired
 
 
+def observed_restart_count(previous, observation):
+    """Keep the Kubernetes counter monotonic when recovery resets the engine counter."""
+    count = previous.get("restartCount", 0)
+    current = observation["state"].get("running", {}).get("startedAt")
+    before = previous.get("state", {})
+    start = (before.get("running") or before.get("terminated") or {}).get("startedAt")
+    previous_id = previous.get("containerID")
+    if current and previous_id:
+        changed_id = previous_id != "docker://" + observation["id"]
+        # The Kubernetes API serializes metav1.Time at whole-second precision.
+        changed_start = start and start[:19] != current[:19]
+        if changed_id or changed_start:
+            count += 1
+    return max(count, observation["restartCount"])
+
+
 class Controller:
     def __init__(self, args, api):
         self.api, self.instance, self.node, self.ns = (
@@ -368,15 +384,19 @@ class Controller:
                     }
                 )
             c = pod["spec"]["containers"][0]
+            previous = next(
+                (s for s in old.get("containerStatuses", []) if s["name"] == c["name"]),
+                {},
+            )
             states = [
                 {
                     "name": c["name"],
                     "image": c["image"],
                     "imageID": obs["imageID"],
-                    "containerID": "docker://" + obs["id"],
+                    "containerID": "docker://" + obs["id"] if obs["id"] else "",
                     "ready": obs["ready"],
                     "started": "running" in obs["state"],
-                    "restartCount": obs["restartCount"],
+                    "restartCount": observed_restart_count(previous, obs),
                     "state": obs["state"],
                 }
             ]
@@ -384,7 +404,7 @@ class Controller:
                 "pod",
                 pod,
                 {
-                    "phase": "Running",
+                    "phase": "Pending" if "waiting" in obs["state"] else "Running",
                     "startTime": old.get("startTime", stamp),
                     "containerStatuses": states,
                     "conditions": conditions,

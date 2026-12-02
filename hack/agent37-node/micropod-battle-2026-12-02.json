@@ -1,0 +1,159 @@
+{
+  "engine": "micropod",
+  "architecture": "arm64",
+  "pool": "d91a9efc-71ff-4277-aba0-b5e1f1fed4cd",
+  "image": "docker.io/paprika/battle@sha256:4b25b96485830f14c65e9670b0176fd117bcb30ef1a71b5d571a33dd43f0f897",
+  "steps": [
+    {
+      "operation": "create",
+      "containers": {
+        "4bcab468-6046-4c53-9707-f2e9f3a372cd": "e3a559b9229ab69efc90d368ef03d193b8184035ad9babf9fcc8342725d44230"
+      }
+    },
+    {
+      "operation": "eight-replays",
+      "containers": {
+        "4bcab468-6046-4c53-9707-f2e9f3a372cd": "e3a559b9229ab69efc90d368ef03d193b8184035ad9babf9fcc8342725d44230"
+      }
+    },
+    {
+      "operation": "missing-image",
+      "healthyContainer": "e3a559b9229ab69efc90d368ef03d193b8184035ad9babf9fcc8342725d44230",
+      "failedPod": {
+        "waiting": {
+          "reason": "CreateContainerError"
+        }
+      }
+    },
+    {
+      "operation": "scale-to-12",
+      "containers": {
+        "0fdbb9e4-8d8f-43af-bf6c-cfce887f853d": "992b773ee6d47e1c87bd26787d73fbf1e80563d526ae392e9722c393ee82fb5f",
+        "3a50a26a-8014-4b14-9298-5123f286493a": "6a907d8f1b0aff5457757ce1d335f850b3bd201bbdbd43aa3cb2b641655e6e6d",
+        "4bcab468-6046-4c53-9707-f2e9f3a372cd": "e3a559b9229ab69efc90d368ef03d193b8184035ad9babf9fcc8342725d44230",
+        "6b06ea08-0c4f-4e34-9524-9dc4af82b8d5": "1774116d89fea3e5dae7ea632505b1308474e308c4f10ea90b9512c0f75287e6",
+        "74a2e0a6-76b5-45d0-a2cc-d8f8458e76fb": "04c9fef16772590a037ed4d5b25190964256974cab4f4fc2cb38190d77c93945",
+        "7d873503-6c7c-40c3-9c0a-d42cde605202": "2cae3f0d826cdc8548ff22909d65d28c44ccc78498fff33882c745b55709f818",
+        "90dcb87c-bc85-4f02-bb7a-6cf17ee1a958": "e0e78013dae67405506c4e80dab76e62ad0899c486da466665461aa8b75c368c",
+        "93c115bc-923b-47d8-ac46-117ab6a5e26b": "7c22784ba5bd97a19d1345a050a1c565842af6d6ba42fe70a55ad7f7202ad5cd",
+        "aa6cad6a-03bf-424d-9c58-8b7e379330e3": "d0392c39c303f538b8692e4c150c0846a6402211a26ed1321d529b53dd9e5886",
+        "cfb4b67f-19c1-447e-8aa8-819b39945598": "4d9b0d592a20c0252cf0614cc68d72422338cd8fa2ab50d600198bf7bd5e4359",
+        "df9ed153-7d0f-413f-93c2-e16c45e4155e": "6338595fec108a528bc68612cdd8115876717be50d39473c414cf5b9131c8c09",
+        "eaf353bb-281a-4f9f-a73f-1ed777a21607": "67266c05657bfb3f74220b625f59640880b17a5c61739a6782ca51de05fe3c82"
+      }
+    },
+    {
+      "operation": "restart-stopped",
+      "containers": {
+        "0fdbb9e4-8d8f-43af-bf6c-cfce887f853d": "992b773ee6d47e1c87bd26787d73fbf1e80563d526ae392e9722c393ee82fb5f",
+        "3a50a26a-8014-4b14-9298-5123f286493a": "6a907d8f1b0aff5457757ce1d335f850b3bd201bbdbd43aa3cb2b641655e6e6d",
+        "4bcab468-6046-4c53-9707-f2e9f3a372cd": "e3a559b9229ab69efc90d368ef03d193b8184035ad9babf9fcc8342725d44230",
+        "6b06ea08-0c4f-4e34-9524-9dc4af82b8d5": "1774116d89fea3e5dae7ea632505b1308474e308c4f10ea90b9512c0f75287e6",
+        "74a2e0a6-76b5-45d0-a2cc-d8f8458e76fb": "04c9fef16772590a037ed4d5b25190964256974cab4f4fc2cb38190d77c93945",
+        "7d873503-6c7c-40c3-9c0a-d42cde605202": "2cae3f0d826cdc8548ff22909d65d28c44ccc78498fff33882c745b55709f818",
+        "90dcb87c-bc85-4f02-bb7a-6cf17ee1a958": "e0e78013dae67405506c4e80dab76e62ad0899c486da466665461aa8b75c368c",
+        "93c115bc-923b-47d8-ac46-117ab6a5e26b": "7c22784ba5bd97a19d1345a050a1c565842af6d6ba42fe70a55ad7f7202ad5cd",
+        "aa6cad6a-03bf-424d-9c58-8b7e379330e3": "d0392c39c303f538b8692e4c150c0846a6402211a26ed1321d529b53dd9e5886",
+        "cfb4b67f-19c1-447e-8aa8-819b39945598": "4d9b0d592a20c0252cf0614cc68d72422338cd8fa2ab50d600198bf7bd5e4359",
+        "df9ed153-7d0f-413f-93c2-e16c45e4155e": "6338595fec108a528bc68612cdd8115876717be50d39473c414cf5b9131c8c09",
+        "eaf353bb-281a-4f9f-a73f-1ed777a21607": "67266c05657bfb3f74220b625f59640880b17a5c61739a6782ca51de05fe3c82"
+      }
+    },
+    {
+      "operation": "replace-lost",
+      "containers": {
+        "0fdbb9e4-8d8f-43af-bf6c-cfce887f853d": "992b773ee6d47e1c87bd26787d73fbf1e80563d526ae392e9722c393ee82fb5f",
+        "3a50a26a-8014-4b14-9298-5123f286493a": "6a907d8f1b0aff5457757ce1d335f850b3bd201bbdbd43aa3cb2b641655e6e6d",
+        "4bcab468-6046-4c53-9707-f2e9f3a372cd": "32b43ca81307fab376029b64eb39c7b4ee7a7600bfb4f4a0637f3637504a51f9",
+        "6b06ea08-0c4f-4e34-9524-9dc4af82b8d5": "1774116d89fea3e5dae7ea632505b1308474e308c4f10ea90b9512c0f75287e6",
+        "74a2e0a6-76b5-45d0-a2cc-d8f8458e76fb": "04c9fef16772590a037ed4d5b25190964256974cab4f4fc2cb38190d77c93945",
+        "7d873503-6c7c-40c3-9c0a-d42cde605202": "2cae3f0d826cdc8548ff22909d65d28c44ccc78498fff33882c745b55709f818",
+        "90dcb87c-bc85-4f02-bb7a-6cf17ee1a958": "e0e78013dae67405506c4e80dab76e62ad0899c486da466665461aa8b75c368c",
+        "93c115bc-923b-47d8-ac46-117ab6a5e26b": "7c22784ba5bd97a19d1345a050a1c565842af6d6ba42fe70a55ad7f7202ad5cd",
+        "aa6cad6a-03bf-424d-9c58-8b7e379330e3": "d0392c39c303f538b8692e4c150c0846a6402211a26ed1321d529b53dd9e5886",
+        "cfb4b67f-19c1-447e-8aa8-819b39945598": "4d9b0d592a20c0252cf0614cc68d72422338cd8fa2ab50d600198bf7bd5e4359",
+        "df9ed153-7d0f-413f-93c2-e16c45e4155e": "6338595fec108a528bc68612cdd8115876717be50d39473c414cf5b9131c8c09",
+        "eaf353bb-281a-4f9f-a73f-1ed777a21607": "67266c05657bfb3f74220b625f59640880b17a5c61739a6782ca51de05fe3c82"
+      }
+    },
+    {
+      "operation": "update",
+      "containers": {
+        "be2be5ec-0cf6-48ba-86bc-1bb415134c4e": "03c9f9200288d5620fbd09a8737cdcc65db1b3cd5dce88a00000da8edf087522"
+      }
+    },
+    {
+      "operation": "restore-v1",
+      "containers": {
+        "9e29a783-3c45-480e-a45c-6850aa1f5845": "34460666a944eaf50a7adb35e70996016acdf9380257ddbbba6b43f9119d16a7"
+      }
+    }
+  ],
+  "cleanup": {
+    "poolEmpty": true,
+    "neighborPreservedThenRemoved": true,
+    "localVMPoweredOff": true
+  },
+  "date": "2026-12-02",
+  "scope": "Production Paprika worker driven by desired Pod snapshots, local ARM64 Micropod engine, offline digest-pinned HTTP fixture.",
+  "engineCommit": "d1e2fdd7556d399eb0d1a2e8d4ea7843da03486f",
+  "integratedDeploymentRun": false,
+  "reboot": {
+    "separatePool": "668ffb76-722a-492b-b259-6d07474613b0",
+    "image": "docker.io/paprika/battle@sha256:c4265d9b2aeb7003437eeca0b8c4a3587f9495a0510522bbbd852ae67e9e3f85",
+    "containerBefore": "81613037e8338fcb50e2695e129a7ae1c722f15293cabd811d738f391c7d999d",
+    "containerAfter": "81613037e8338fcb50e2695e129a7ae1c722f15293cabd811d738f391c7d999d",
+    "processStartBefore": "2026-12-02T11:29:16.103797836Z",
+    "processStartAfter": "2026-12-02T11:29:55.499524964Z",
+    "runtimeRestartCountAfter": 0,
+    "paprikaCountComputedFromObservations": 1,
+    "httpBodyBeforeAndAfter": "reboot",
+    "emptyAfterCleanup": true
+  },
+  "kernelObservations": {
+    "cpu": "10000 100000",
+    "gid": 65532,
+    "mem": "33554432",
+    "mounts": [
+      "/tmp rw,nosuid,nodev,noexec,relatime,size=2048k",
+      "/ ro,relatime,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/1/fs,upperdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/4/fs,workdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/4/work,index=off,uuid=on"
+    ],
+    "net": [
+      "lo"
+    ],
+    "pids": "32",
+    "readOnlyRoot": true,
+    "security": [
+      "CapEff:\t0000000000000000",
+      "NoNewPrivs:\t1"
+    ],
+    "tmpWritable": true,
+    "uid": 65532
+  },
+  "repeatRun": {
+    "pool": "11e5de95-1ddb-4056-9fdf-8b84ff3d800d",
+    "image": "docker.io/paprika/battle@sha256:c4265d9b2aeb7003437eeca0b8c4a3587f9495a0510522bbbd852ae67e9e3f85",
+    "operations": [
+      "create",
+      "eight-replays",
+      "missing-image",
+      "scale-to-12",
+      "restart-stopped",
+      "replace-lost",
+      "update",
+      "restore-v1"
+    ],
+    "scaleReplicas": 12,
+    "unaffectedReplicasAfterReplacement": 11,
+    "cleanup": {
+      "poolEmpty": true,
+      "neighborPreservedThenRemoved": true,
+      "localVMPoweredOff": true
+    }
+  },
+  "hostedRun": {
+    "executed": false,
+    "reason": "The agent37-e2e GitHub environment was absent.",
+    "finalProviderInventory": 0
+  }
+}

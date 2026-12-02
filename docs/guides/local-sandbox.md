@@ -184,3 +184,14 @@ The integration point is the container engine inside the provider VM. Micropod's
 The existing hosted Ubuntu fixture checks for x86-64. The reviewed Micropod build packages ARM64 tools, reports ARM64 in its API and treats AMD64 images as emulated. For a native Agent37 port, derive the image platform from the worker architecture, package matching containerd, crun and CNI binaries, and bootstrap them from the VM entrypoint with their image store on the provider's persistent disk. [Platform selection](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/guest/runner/docker_image_platform_linux.go), [runner packaging](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/ci/build-runner-tools.sh) and [Agent37 VM requirements](https://www.agent37.com/docs/agents-api/vm-instances).
 
 On 2 December 2026 the unmodified guest runner at `ded6407fa` cross-compiled for Linux AMD64 and ARM64. In a disposable ARM64 Micropod VM, its create-request parser accepted the Paprika worker profile. The parsed request retained UID/GID 65532, a read-only root, a 32 MiB limit, 0.1 CPU, 32 PIDs and isolated networking. A full Agent37 run still needs to verify the running container, rollout, replay and cleanup against the Micropod socket. For a timing comparison, record Kubernetes binding, first worker observation, image availability, container start and first successful HTTP readiness separately.
+
+To exercise the Paprika worker against a running Micropod engine, select its Docker endpoint and run the following command. Allow capacity for 12 test Pods and one container in a separate ownership pool. The default fixture uses the digest-pinned BusyBox image above and requires it to be cached or pullable.
+
+```sh
+DOCKER_HOST="unix://$HOME/.micropod/docker.sock" python3 -B hack/agent37-node/micropod_battle.py \
+  --receipt ./micropod-worker-receipt.json
+```
+
+The test checks the engine identity, eight concurrent replays, a missing image beside a healthy replica, the 12-Pod limit, stale and conflicting snapshots, stopped and lost containers, HTTP responses after version changes, and cleanup of both pools. To use an offline fixture, supply `--image` with its digest and put `--server-command` last. The fixture must serve its literal `VERSION` on loopback port 8080 and provide `wget`.
+
+The [local Micropod receipt](../../hack/agent37-node/micropod-battle-2026-12-02.json) also records a separate abrupt VM restart and in-container observations of the Linux resource and isolation settings. Paprika retained the original container identity after the restart. The engine reported a new process start time and a zero restart count, so the bridge also compares the last published Kubernetes status to preserve observed restarts.
