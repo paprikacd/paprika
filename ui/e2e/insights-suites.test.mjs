@@ -32,6 +32,7 @@ const SMOKE = [
   "e2e/insights-presentation.e2e.mjs",
   "e2e/insights-variable-filter.e2e.mjs",
   "e2e/insights-repository-examples.e2e.mjs",
+  "e2e/insights-chart-browser.e2e.mjs",
   "e2e/insights-record-charts.e2e.mjs",
   "e2e/insights-rich-charts.e2e.mjs",
   "e2e/insights-chart-system.e2e.mjs",
