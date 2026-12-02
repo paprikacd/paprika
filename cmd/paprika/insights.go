@@ -91,7 +91,7 @@ to standard output.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&as, "as", "json", "Data form to write: json or yaml")
+	cmd.Flags().StringVar(&as, "as", "json", "Form to write: json, yaml or typescript (typescript files end .ts)")
 	cmd.Flags().StringVar(&out, "out", "", "Directory to write one file per document into")
 	return cmd
 }
@@ -151,7 +151,7 @@ func writeExportFiles(dir string, format ascode.Format, set ascode.Set) error {
 	if err := os.MkdirAll(target, 0o750); err != nil {
 		return fmt.Errorf("create export directory: %w", err)
 	}
-	ext := "." + string(format)
+	ext := exportExtension(format)
 	for _, item := range set.Dashboards {
 		if err := writeExportFile(filepath.Join(dir, item.ID+ext), format, item.Document); err != nil {
 			return err
@@ -163,6 +163,14 @@ func writeExportFiles(dir string, format ascode.Format, set ascode.Set) error {
 		}
 	}
 	return nil
+}
+
+// exportExtension is the file extension a form is written with.
+func exportExtension(format ascode.Format) string {
+	if format == ascode.FormatTypeScript {
+		return ".ts"
+	}
+	return "." + string(format)
 }
 
 func writeExportFile(path string, format ascode.Format, document json.RawMessage) error {

@@ -5,7 +5,22 @@ import { registerDefaultWidgetPlugins } from "../plugins/threshold-gauge"
 import { rowsToPixels } from "../grid-geometry"
 import type { RepositoryWorkspace } from "../shell/lazy-panels"
 import { ChartBrowser } from "./chart-browser"
+import { chartSourceKey, type ChartSources, type ChartSourcesState } from "./chart-sources"
+import generated from "./chart-sources.generated.json"
 import { CHART_GROUPS, CHART_TYPE_NOTES } from "./chart-types"
+
+// A test can replace what the TypeScript form loads: an empty set, or a failed load. Otherwise the real file loads.
+const sourcesOverride = vi.hoisted(() => ({ value: undefined as ChartSourcesState | undefined }))
+vi.mock("./chart-sources", async importOriginal => {
+  const actual = await importOriginal<typeof import("./chart-sources")>()
+  return {
+    ...actual,
+    useChartSources: (wanted: boolean) => {
+      const real = actual.useChartSources(wanted)
+      return sourcesOverride.value ?? real
+    },
+  }
+})
 
 // The preview is the dashboard canvas, which needs a real browser to lay out. Its place is taken by the widget it names.
 vi.mock("./specimen", async importOriginal => ({
@@ -220,6 +235,72 @@ describe("chart browser", () => {
     expect(within(panel).getByRole("radio", { name: "YAML" })).toHaveAttribute("aria-checked", "true")
     expect(within(panel).getByText("Widget YAML")).toBeInTheDocument()
     expect(parse(panel.querySelector("pre")!.textContent!)).not.toEqual(jsonValue)
+  })
+
+  it("shows the widget as a TypeScript program once it has loaded, copies it, and keeps the choice across examples", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    const { container } = open("?view=charts&chart=timeseries")
+    await screen.findAllByTestId("specimen")
+    const source = () => container.querySelector("figcaption")!
+    fireEvent.click(within(source()).getByRole("radio", { name: "TypeScript" }))
+    expect(within(source()).getByRole("radio", { name: "TypeScript" })).toHaveAttribute("aria-checked", "true")
+    expect(within(source()).getByText("Widget TypeScript")).toBeInTheDocument()
+    // The file loads once, so the program waits behind a line of its own.
+    expect(container.querySelector("pre")!.textContent).toBe("Loading…")
+    await vi.waitFor(() => expect(container.querySelector("pre")!.textContent).toContain('from "@paprika/insights"'))
+    const program = container.querySelector("pre")!.textContent!
+    expect(program).toContain('"service-latency-quantiles"')
+    expect(container.querySelector("pre")).toHaveAttribute("aria-label", expect.stringMatching(/widget TypeScript$/))
+    expect(within(source()).queryByText(/not available/)).toBeNull()
+    fireEvent.click(within(source()).getByRole("button", { name: "Copy" }))
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(program))
+    // Another example of the same chart type keeps TypeScript, and shows its own program.
+    const second = views("Time series")[1]
+    fireEvent.click(second)
+    const panel = screen.getByRole("tabpanel", { name: second.textContent! })
+    await within(panel).findByTestId("specimen")
+    expect(within(panel).getByRole("radio", { name: "TypeScript" })).toHaveAttribute("aria-checked", "true")
+    await vi.waitFor(() => expect(panel.querySelector("pre")!.textContent).toContain('"reliability-burn"'))
+  })
+
+  it("shows the JSON, and says so, when a widget has no TypeScript program", async () => {
+    sourcesOverride.value = { status: "ready", sources: {} as ChartSources }
+    try {
+      const { container } = open("?view=charts&chart=timeseries")
+      await screen.findAllByTestId("specimen")
+      const source = () => container.querySelector("figcaption")!
+      fireEvent.click(within(source()).getByRole("radio", { name: "TypeScript" }))
+      expect(within(source()).getByText("TypeScript is not available for this example.")).toBeInTheDocument()
+      expect(within(source()).getByText("Widget JSON")).toBeInTheDocument()
+      expect(within(source()).getByRole("radio", { name: "TypeScript" })).toHaveAttribute("aria-checked", "true")
+      expect(JSON.parse(container.querySelector("pre")!.textContent!).id).toBe("service-latency-quantiles")
+    } finally {
+      sourcesOverride.value = undefined
+    }
+  })
+
+  it("shows the JSON, and says so, when the TypeScript programs cannot be loaded", async () => {
+    sourcesOverride.value = { status: "failed" }
+    try {
+      const { container } = open("?view=charts&chart=timeseries")
+      await screen.findAllByTestId("specimen")
+      fireEvent.click(within(container.querySelector("figcaption")!).getByRole("radio", { name: "TypeScript" }))
+      expect(within(container.querySelector("figcaption")!).getByText("TypeScript is not available for this example.")).toBeInTheDocument()
+      expect(JSON.parse(container.querySelector("pre")!.textContent!).id).toBe("service-latency-quantiles")
+    } finally {
+      sourcesOverride.value = undefined
+    }
+  })
+
+  it("has a TypeScript program in the generated file for every example the browser lists", () => {
+    const sources = generated as ChartSources
+    for (const note of Object.values(CHART_TYPE_NOTES)) {
+      for (const specimen of note.specimens) {
+        const key = chartSourceKey(specimen.dashboard, specimen.widget)
+        expect(sources[key]?.typescript, key).toContain('from "@paprika/insights"')
+      }
+    }
   })
 
   it("says so when the example library cannot be loaded", async () => {

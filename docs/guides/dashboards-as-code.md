@@ -4,10 +4,10 @@ An Insights dashboard is one JSON document. You can keep it in a repository as
 JSON or as YAML, check it without a server, and convert between the two with
 the `paprika-insights` binary.
 
-This guide covers what is built today: YAML and JSON sources, rows, `convert`,
-`lint`, and the `paprika insights` commands that compare files with a server
-and apply them. A TypeScript package and a Terraform provider are designed in
-`docs/superpowers/specs/2026-12-01-dashboards-as-code-design.md` and are not
+This guide covers what is built today: YAML and JSON sources, rows, TypeScript
+programs, `convert`, `synth`, `lint`, and the `paprika insights` commands that
+compare files with a server and apply them. A Terraform provider is designed in
+`docs/superpowers/specs/2026-12-01-dashboards-as-code-design.md` and is not
 built yet.
 
 ## What a source file holds
@@ -121,6 +121,74 @@ Rows exist only in a source. Reading a source writes `layout` on every widget
 and removes `rows`, `span` and `h`, so what is saved and what `convert` prints
 is an ordinary dashboard.
 
+## TypeScript
+
+A dashboard can also be written as a TypeScript program. The package
+`@paprika/insights`, in `sdk/typescript` of this repository, gives the program
+its types and its builders. It has no dependencies. It is not published
+anywhere, so it is used from a checkout.
+
+`paprika-insights synth` runs a program with Node and writes the documents it
+exports. It needs Node 22.18 or later, found on `PATH` or named by
+`PAPRIKA_NODE`. It finds the package in one of two ways:
+
+- install it by path in the directory that holds the program, with
+  `npm install /path/to/paprika/sdk/typescript`. That directory's
+  `package.json` needs `"type": "module"`, because Node reads the `.ts` file
+  as a module;
+- or name the package's directory on each run, with
+  `--package /path/to/paprika/sdk/typescript`, or with the environment variable
+  `PAPRIKA_INSIGHTS_PACKAGE`. The flag wins over the variable.
+
+A small program, with a row of two stats and a full-width chart:
+
+```ts
+import { Dashboard, row, stat, timeseries } from "@paprika/insights"
+
+export default new Dashboard("checkout-health", {
+  title: "Checkout health",
+  timeRange: "6h",
+  refreshInterval: 30,
+  rows: [
+    row({ h: 2 },
+      stat("requests", "Request rate", { providerId: "prom-main", query: 'sum(rate(http_requests_total{service="checkout"}[5m]))', unit: "req/s", span: 6 }),
+      stat("errors", "Error ratio", { providerId: "prom-main", query: 'sum(rate(http_requests_total{service="checkout",code=~"5.."}[5m])) / sum(rate(http_requests_total{service="checkout"}[5m])) * 100', unit: "%", span: 6 }),
+    ),
+    row({},
+      timeseries("latency", "Latency", { providerId: "prom-main", query: 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="checkout"}[5m])))', unit: "s", span: 12 }),
+    ),
+  ],
+})
+```
+
+With the package installed, `synth` prints the dashboard as YAML:
+
+```sh
+paprika-insights synth dashboards/checkout.ts --to yaml
+```
+
+Without installing it, add the flag: `paprika-insights synth --package /path/to/paprika/sdk/typescript dashboards/checkout.ts --to yaml`.
+`synth` takes `--to` (`json`, `yaml` or `typescript`) and `--out` as `convert` does, and checks
+every document as a save would. A source that throws, prints nothing usable,
+or runs longer than 30 seconds is an error, and the output names the file.
+
+The other way round, `convert` prints a dashboard as a program:
+
+```sh
+paprika-insights convert --to typescript dashboards/checkout.yaml --out dashboards/checkout.ts
+paprika insights export --as typescript --out dashboards/
+```
+
+The second writes one `.ts` file for each dashboard the server holds. A printed
+program imports `@paprika/insights`, so it is read back with `synth`.
+
+`lint`, `plan` and `apply` do not read a `.ts` file: `lint` refuses one and says
+to run `synth`, and `plan` and `apply` read only the JSON and YAML sources. To
+check or apply a program, synthesise it first, and give them the YAML or JSON
+that `synth` writes.
+
+A Terraform provider for the same documents is not built yet.
+
 ## Convert
 
 ```sh
@@ -229,5 +297,5 @@ does not check who the applier is.
 ## In the chart browser
 
 **Insights → Chart types** shows every chart type with live examples. Beside
-each example is its widget as JSON or as YAML, with a Copy button, ready to
-paste into a source file.
+each example is its widget as JSON, as YAML or as a TypeScript program, with a
+Copy button, ready to paste into a source file.

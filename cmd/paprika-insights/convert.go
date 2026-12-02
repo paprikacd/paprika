@@ -18,7 +18,7 @@ import (
 func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("convert", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	to := flags.String("to", "", "output form: yaml or json")
+	to := flags.String("to", "", "output form: yaml, json or typescript")
 	from := flags.String("from", "", "input form: yaml or json; defaults from the file extension, and is required for -")
 	out := flags.String("out", "", "write the output to this file instead of standard output")
 	paths, err := parseFlagsAnywhere(flags, args)
@@ -27,7 +27,7 @@ func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	errOut := &lineWriter{w: stderr}
 	if len(paths) != 1 {
-		errOut.linef("usage: paprika-insights convert --to yaml|json [--from yaml|json] [--out FILE] [PATH|-]")
+		errOut.linef("usage: paprika-insights convert --to yaml|json|typescript [--from yaml|json] [--out FILE] [PATH|-]")
 		return exitUsage
 	}
 	target, err := ascode.ParseFormat(*to)
@@ -141,6 +141,9 @@ func parseConvertSource(origin string, data []byte, format ascode.Format) (ascod
 
 // fileFormat is the form a file is read in: --from when given, else its extension.
 func fileFormat(path, from string) (ascode.Format, error) {
+	if err := ascode.TypeScriptSourceError(path); err != nil {
+		return "", fmt.Errorf("input: %w", err)
+	}
 	if from != "" {
 		format, err := ascode.ParseFormat(from)
 		if err != nil {

@@ -12,6 +12,7 @@ import { InsightsThemeToggle, useInsightsTheme } from "../insights-theme"
 import { loadRepositoryWorkspace, type RepositoryWorkspace } from "../shell/lazy-panels"
 import { useWidgetDefinitions, type WidgetDefinition } from "../widget-registry"
 import { chartIcon } from "./chart-icons"
+import { chartSourceKey, useChartSources, type ChartSourcesState } from "./chart-sources"
 import { CHART_GROUPS, CHART_TYPE_NOTES, type ChartGroupId, type ChartTypeNote } from "./chart-types"
 import { findSpecimen, MountWhenNear, SpecimenTile, type FoundSpecimen } from "./specimen"
 import css from "./chart-browser.module.css"
@@ -25,11 +26,13 @@ const SIDE_BY_SIDE = "(min-width: 900px)"
 const PLACEHOLDER_ROWS = 5
 /** The width of a dashboard's canvas on a wide screen, in pixels: the width the example widgets were laid out for. */
 const REFERENCE_CANVAS = 1272
-/** The two forms a widget's source can be shown in. One choice serves the whole browser. */
-type SourceFormId = "json" | "yaml"
-const SOURCE_FORMS: readonly { readonly id: SourceFormId; readonly label: string }[] = [
-  { id: "json", label: "JSON" },
-  { id: "yaml", label: "YAML" },
+/** The forms a widget's source can be shown in. One choice serves the whole browser. */
+type SourceFormId = "json" | "yaml" | "typescript"
+/** `label` is what the switch shows; `name` is the form's full name, read out and used in the source's heading. */
+const SOURCE_FORMS: readonly { readonly id: SourceFormId; readonly label: string; readonly name: string }[] = [
+  { id: "json", label: "JSON", name: "JSON" },
+  { id: "yaml", label: "YAML", name: "YAML" },
+  { id: "typescript", label: "TS", name: "TypeScript" },
 ]
 
 interface ChartType {
@@ -84,6 +87,8 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const [group, setGroup] = useState<ChartGroupId | "all">("all")
   const [kind, setKind] = useState<DataKind | "all">("all")
   const [chart, open] = useChartRoute()
+  // The TypeScript programs load the first time they are chosen, and stay loaded.
+  const sources = useChartSources(sourceForm === "typescript")
   // One end for every preview, so the charts of one visit agree on what "now" is.
   const [end] = useState(() => Math.floor(Date.now() / 1000))
 
@@ -149,7 +154,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
             <ChartRail types={visible} selected={selected} onChoose={open} />
           </section>
           {selected && <ChartDetail key={selected.definition.id} type={selected} workspace={workspace} end={end} exampleHref={exampleHref}
-            sourceForm={sourceForm} onSourceForm={setSourceForm} />}
+            sourceForm={sourceForm} onSourceForm={setSourceForm} sources={sources} />}
           </div>
         </main>
       )}
@@ -277,9 +282,9 @@ function ChartRail({ types, selected, onChoose }: { types: readonly ChartType[];
  * they draw, so the chart itself is what shows first, and then its settings. A tab's content scrolls inside the pane,
  * between the tab row and the foot, so the pane keeps the height of the list beside it.
  */
-function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceForm }: {
+function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceForm, sources }: {
   type: ChartType; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
-  sourceForm: SourceFormId; onSourceForm: (form: SourceFormId) => void
+  sourceForm: SourceFormId; onSourceForm: (form: SourceFormId) => void; sources: ChartSourcesState
 }) {
   const { definition, note } = type
   const group = CHART_GROUPS.find(item => item.id === note.group)
@@ -291,7 +296,7 @@ function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceFo
       id: `example-${index}`,
       // Until the library has loaded, and for an example that is gone, the tab is numbered.
       title: found?.widget.title ?? (examples.length === 1 ? "Example" : `Example ${index + 1}`),
-      content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} form={sourceForm} onForm={onSourceForm} />,
+      content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} form={sourceForm} onForm={onSourceForm} sources={sources} />,
     })),
     ...(fields.length > 0 ? [{
       id: "settings", title: "Settings",
@@ -347,18 +352,25 @@ function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceFo
  * runs into what follows it. More width never makes a tile's content taller, so only less is avoided. The dashboard it
  * comes from and its JSON take the room beside the preview, so a narrow example does not leave the pane empty.
  */
-function Specimen({ found, workspace, end, exampleHref, form, onForm }: {
+function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }: {
   found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
-  form: SourceFormId; onForm: (form: SourceFormId) => void
+  form: SourceFormId; onForm: (form: SourceFormId) => void; sources: ChartSourcesState
 }) {
   const [copied, setCopied] = useState<"" | "done" | "failed">("")
+  const waiting = form === "typescript" && sources.status === "loading"
+  const program = found && form === "typescript" && sources.status === "ready" ? sources.sources[chartSourceKey(found.dashboard.id, found.widget.id)]?.typescript : undefined
+  // A form with no program for this widget shows its JSON, and says so.
+  const unavailable = form === "typescript" && !waiting && program === undefined
+  const shown: SourceFormId = unavailable ? "json" : form
   const source = useMemo(() => {
     if (!found) return ""
-    return form === "yaml" ? stringify(found.widget, { lineWidth: 0 }) : JSON.stringify(found.widget, null, 2)
-  }, [found, form])
-  const formLabel = SOURCE_FORMS.find(item => item.id === form)?.label ?? "JSON"
+    if (waiting) return "Loading…"
+    if (shown === "typescript") return program ?? ""
+    return shown === "yaml" ? stringify(found.widget, { lineWidth: 0 }) : JSON.stringify(found.widget, null, 2)
+  }, [found, shown, waiting, program])
+  const shownName = SOURCE_FORMS.find(item => item.id === shown)?.name ?? "JSON"
   const copy = () => {
-    // The clipboard can be refused (a frame, an old browser). The JSON is on the page to select by hand.
+    // The clipboard can be refused (a frame, an old browser). The source is on the page to select by hand.
     const settle = (state: "done" | "failed") => { setCopied(state); window.setTimeout(() => setCopied(""), 2400) }
     if (!navigator.clipboard) { settle("failed"); return }
     navigator.clipboard.writeText(source).then(() => settle("done"), () => settle("failed"))
@@ -382,14 +394,15 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm }: {
         <figcaption className={css.source}>
           <p>From <a href={exampleHref(found.dashboard.id)}>{found.dashboard.title}</a></p>
           <div className={css.sourceHead}>
-            <strong>Widget {formLabel}</strong>
+            <strong>Widget {shownName}</strong>
             <SourceFormSwitch value={form} onChange={onForm} />
-            <button type="button" onClick={copy}>
+            <button type="button" onClick={copy} disabled={waiting}>
               {copied === "done" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
               {copied === "done" ? "Copied" : copied === "failed" ? "Select it below" : "Copy"}
             </button>
           </div>
-          <pre tabIndex={0} aria-label={`${found.widget.title}: widget ${formLabel}`}>{source}</pre>
+          {unavailable && <p className={css.unavailable} role="note">TypeScript is not available for this example.</p>}
+          <pre tabIndex={0} aria-label={`${found.widget.title}: widget ${shownName}`}>{source}</pre>
         </figcaption>
       )}
     </figure>
@@ -412,7 +425,7 @@ function SourceFormSwitch({ value, onChange }: { value: SourceFormId; onChange: 
       {SOURCE_FORMS.map(item => {
         const chosen = item.id === value
         return (
-          <button key={item.id} type="button" role="radio" aria-checked={chosen} tabIndex={chosen ? 0 : -1} onClick={() => onChange(item.id)}>
+          <button key={item.id} type="button" role="radio" aria-label={item.name} aria-checked={chosen} tabIndex={chosen ? 0 : -1} onClick={() => onChange(item.id)}>
             {item.label}
           </button>
         )

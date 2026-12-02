@@ -31,7 +31,7 @@ const (
 	asCodeCollectionQuery  = "saved-queries"
 )
 
-const insightsConvertSchema = `{"type":"object","properties":{"source":{"type":"string","maxLength":294912,"description":"The source text, a dashboard or a bundle. Requires from."},"id":` + insightsIDSchema + `,"from":{"enum":["json","yaml"],"description":"Form of source. Required with source."},"to":{"enum":["json","yaml"]}},"required":["to"],"oneOf":[{"required":["source","from"],"not":{"required":["id"]}},{"required":["id"],"not":{"required":["source"]}}],"additionalProperties":false}`
+const insightsConvertSchema = `{"type":"object","properties":{"source":{"type":"string","maxLength":294912,"description":"The source text, a dashboard or a bundle. Requires from."},"id":` + insightsIDSchema + `,"from":{"enum":["json","yaml"],"description":"Form of source. Required with source."},"to":{"enum":["json","yaml","typescript"],"description":"typescript writes a program for paprika-insights synth; this tool never runs it."}},"required":["to"],"oneOf":[{"required":["source","from"],"not":{"required":["id"]}},{"required":["id"],"not":{"required":["source"]}}],"additionalProperties":false}`
 
 const insightsAsCodeSourceSchema = `{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":200,"description":"Names the source in messages."},"text":{"type":"string","maxLength":2097152},"format":{"enum":["json","yaml"]}},"required":["name","text","format"],"additionalProperties":false}`
 
@@ -43,7 +43,7 @@ const insightsApplySchema = `{"type":"object","properties":{"sources":{"type":"a
 
 const insightsReleaseSchema = `{"type":"object","properties":{"id":` + insightsIDSchema + `,"kind":{"enum":["dashboard","savedQuery"],"description":"Default dashboard."}},"required":["id"],"additionalProperties":false}`
 
-const insightsConvertDescription = "Convert a dashboard between JSON and YAML. Give source with from (json or yaml), or the id of a saved dashboard; to is json or yaml. A source may place widgets in rows, which compile to explicit layouts. Returns the output and the counts of dashboards and saved queries. Runs no queries and saves nothing. Read-only."
+const insightsConvertDescription = "Convert a dashboard between JSON, YAML and TypeScript. Give source with from (json or yaml), or the id of a saved dashboard; to is json, yaml or typescript. A source may place widgets in rows, which compile to explicit layouts. A typescript output is a program that paprika-insights synth runs on the author's machine; this tool never runs one. Returns the output and the counts of dashboards and saved queries. Runs no queries and saves nothing. Read-only."
 
 const insightsPlanDescription = "Compare dashboard and saved-query sources with the server without saving. Each source is a name, its text and its format (json or yaml); at most 20 sources and 2 MiB in all. Returns each change (create, update, unchanged, or delete when prune.source is given, for documents managed by mcp from that source) with the ETag the plan read and the differences, a summary, and check findings for each document. Read-only; needs paprika:observe."
 
@@ -192,7 +192,7 @@ type asCodePlanned struct {
 func (c *InsightsAuthoringClient) convertAsCode(ctx context.Context, args insightsConvertArgs) (any, error) {
 	to, err := ascode.ParseFormat(args.To)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("to must be json or yaml"))
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("to must be json, yaml or typescript"))
 	}
 	set, err := c.convertSet(ctx, args)
 	if err != nil {

@@ -19,6 +19,9 @@
 # First-party dashboard starters served by GET /api/starters (go:embed in internal/insights/starters.go).
 !internal/insights/starters/*.json
 
+# The runner that paprika-insights synth starts under Node (go:embed in cmd/paprika-insights/synth.go).
+!cmd/paprika-insights/synth_runner.mjs
+
 # Re-include generated protobuf stubs
 !internal/api/paprika/**
 !internal/api/server.go
