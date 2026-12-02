@@ -10,10 +10,13 @@ import os
 import re
 import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
+import node_metrics
 import worker
+from guest_metrics import SOCKET
 
 HERE = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location(
@@ -22,6 +25,15 @@ loader = importlib.util.spec_from_file_location(
 hosted = importlib.util.module_from_spec(loader)
 loader.loader.exec_module(hosted)
 ROLE = "compute.paprika.io/worker"
+
+
+def engine_env():
+    runtime = os.environ.get("PAPRIKA_AGENT37_RUNTIME", "docker")
+    if runtime == "micropod":
+        return f"DOCKER_HOST=unix://{SOCKET} "
+    if runtime != "docker":
+        raise ValueError("PAPRIKA_AGENT37_RUNTIME must be docker or micropod")
+    return ""
 
 
 def now():
@@ -183,6 +195,7 @@ class Controller:
             "--request-timeout=15s",
         ]
         self.uid = None
+        self.metrics = node_metrics.NodeMetrics(self.node, self.instance)
 
     def k(self, *args, data=None):
         return subprocess.check_output(
@@ -229,13 +242,39 @@ class Controller:
             )
         self.uid = node["metadata"]["uid"]
         # Install the checked-in worker in the provider VM. Only the controller holds the workspace key.
-        program = base64.b64encode((HERE / "worker.py").read_bytes()).decode()
         self.worker = "/var/lib/paprika-docker-worker/worker-" + self.uid + ".py"
-        self.api.execute(
-            self.instance,
-            "umask 077; install -d -m 700 /var/lib/paprika-docker-worker && "
-            f"echo {program} | base64 -d > {self.worker}.tmp && mv {self.worker}.tmp {self.worker}",
+        self.metrics_worker = (
+            "/var/lib/paprika-docker-worker/metrics-" + self.uid + ".py"
         )
+        for source, dest in (
+            ("worker.py", self.worker),
+            ("guest_metrics.py", self.metrics_worker),
+        ):
+            program = base64.b64encode((HERE / source).read_bytes()).decode()
+            self.api.execute(
+                self.instance,
+                "umask 077 && install -d -m 700 /var/lib/paprika-docker-worker && "
+                f"echo {program} | base64 -d > {dest}.tmp && mv {dest}.tmp {dest}",
+            )
+        if engine_env():
+            identity = self.api.execute(
+                self.instance,
+                engine_env() + "docker version --format '{{.Server.Platform.Name}}'",
+            )
+            if identity.strip() != "Micropod":
+                raise RuntimeError("configured Micropod engine did not identify itself")
+
+    def read_metrics(self, ids):
+        payload = base64.b64encode(json.dumps(ids).encode()).decode()
+        try:
+            reply = self.api.execute(
+                self.instance,
+                f"echo {payload} | base64 -d | python3 {self.metrics_worker}",
+                timeout=8,
+            )
+        except hosted.ProviderError as err:
+            raise OSError(str(err)) from err
+        return json.loads(reply)
 
     def status(self, kind, obj, status):
         meta = obj["metadata"]
@@ -263,7 +302,8 @@ class Controller:
         payload = base64.b64encode(json.dumps(snapshot).encode()).decode()
         result = json.loads(
             self.api.execute(
-                self.instance, f"echo {payload} | base64 -d | python3 {self.worker}"
+                self.instance,
+                f"echo {payload} | base64 -d | {engine_env()}python3 {self.worker}",
             )
         )
         if (
@@ -277,9 +317,11 @@ class Controller:
     def sync(self):
         node = json.loads(self.k("get", "node", self.node, "-o", "json"))
         if node["metadata"]["uid"] != self.uid:
+            self.metrics.close()
             raise RuntimeError("Node UID changed")
         ns = json.loads(self.k("get", "ns", self.ns, "-o", "json"))
         if ns["metadata"]["uid"] != self.ns_uid:
+            self.metrics.close()
             raise RuntimeError("namespace UID changed")
         raw = self.k(
             "-n",
@@ -314,6 +356,7 @@ class Controller:
                 continue
             objects[pod["metadata"]["uid"]] = pod
         reply = self.observe(desired)
+        self.metrics.bind(objects, reply["pods"])
         # A kubelet normally completes graceful Pod deletion. Here the worker's empty inventory is the fence.
         for meta in terminating:
             self.k(
@@ -416,6 +459,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ("kubeconfig", "context", "namespace", "node", "instance"):
         parser.add_argument("--" + field, required=True)
+    parser.add_argument(
+        "--metrics-port",
+        type=int,
+        default=0,
+        help="Loopback port for /stats/summary and /stats/stream (default chooses a free port)",
+    )
+    parser.add_argument(
+        "--metrics-url-file", type=Path, help="Write the bound local URL after startup"
+    )
     args = parser.parse_args()
     if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", args.instance):
         parser.error("invalid Agent37 instance id")
@@ -426,7 +478,17 @@ if __name__ == "__main__":
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
+    stopped = threading.Event()
+    http = node_metrics.serve(ctl.metrics, args.metrics_port)
+    sampler = threading.Thread(
+        target=ctl.metrics.sample, args=(ctl.read_metrics, stopped), daemon=True
+    )
     try:
+        sampler.start()
+        url = f"http://127.0.0.1:{http.server_port}"
+        if args.metrics_url_file:
+            args.metrics_url_file.write_text(url + "\n")
+        print(f"Node metrics {url}/stats/stream", flush=True)
         while True:
             try:
                 ctl.sync()
@@ -439,4 +501,10 @@ if __name__ == "__main__":
                 print("Reconcile failed:", err, flush=True)
             time.sleep(3)
     except KeyboardInterrupt:
+        pass
+    finally:
+        stopped.set()
+        ctl.metrics.close()
+        http.shutdown()
+        http.server_close()
         ctl.observe({})

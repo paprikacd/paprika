@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import worker
-from controller import ROLE, hosted
+from controller import ROLE, engine_env, hosted
 
 APP = "lifecycle-web"
 IMAGE = worker.SAMPLE_IMAGE
@@ -104,7 +104,30 @@ def controller_uid(resource):
     )
 
 
-def run(config, context, port, instance):
+def metrics_observation(url, pods):
+    with urlopen(url + "/stats/stream", timeout=8) as response:
+        frame = json.loads(response.readline(65536))
+    summary = frame["summary"]
+    if (
+        not summary
+        or summary["node"]["nodeName"] != NODE
+        or frame["runningPods"] != len(pods)
+    ):
+        return None
+    measured = {p["podRef"]["uid"] for p in summary["pods"]}
+    expected = {p["uid"] for p in pods}
+    if not measured <= expected:
+        return None
+    if engine_env() and (
+        frame["status"] != "ok"
+        or measured != expected
+        or (expected and frame["podSource"] != "micropod")
+    ):
+        return None
+    return frame
+
+
+def run(config, context, port, instance, metrics_url=None):
     api = hosted.Agent37(os.environ["AGENT37_API_KEY"])
 
     def kubectl(*args, stdin=None):
@@ -218,7 +241,8 @@ def run(config, context, port, instance):
             if pod["spec"]["nodeName"] != NODE or not re.fullmatch("[a-f0-9]{64}", cid):
                 raise RuntimeError("Pod did not land on the Agent37 Docker node")
             body = api.execute(
-                instance, f"docker exec {cid} wget -qO- http://127.0.0.1:8080/"
+                instance,
+                engine_env() + f"docker exec {cid} wget -qO- http://127.0.0.1:8080/",
             ).strip()
             if body != version:
                 return
@@ -273,6 +297,11 @@ def run(config, context, port, instance):
         observed.update(
             operation=operation, release=name, applicationPhase=application.get("phase")
         )
+        if metrics_url:
+            observed["metrics"] = until(
+                "node and assigned Pod metrics",
+                partial(metrics_observation, metrics_url, observed["pods"]),
+            )
         observations.append(observed)
     verify_transitions(observations)
     # Check namespace contents before teardown so deleting the cluster cannot conceal a leaking finalizer.
@@ -293,18 +322,25 @@ def run(config, context, port, instance):
     )
     node_uid = get("node", NODE)["metadata"]["uid"]
     remaining = api.execute(
-        instance, "docker ps -aq --filter label=" + worker.LABEL + "=" + node_uid
+        instance,
+        engine_env() + "docker ps -aq --filter label=" + worker.LABEL + "=" + node_uid,
     ).strip()
     if remaining:
         raise RuntimeError(
             "VM still contains owned containers after Application deletion"
+        )
+    cleanup = {"emptyResourceTypes": kinds, "workerContainersAbsent": True}
+    if metrics_url:
+        cleanup["metrics"] = until(
+            "empty metrics inventory", partial(metrics_observation, metrics_url, [])
         )
     return {
         "worker": {
             "instanceID": instance,
             "hostname": api.execute(instance, "hostname").strip(),
             "docker": api.execute(
-                instance, "docker version --format '{{.Server.Version}}'"
+                instance,
+                engine_env() + "docker version --format '{{.Server.Version}}'",
             ).strip(),
         },
         "commit": subprocess.check_output(
@@ -316,7 +352,7 @@ def run(config, context, port, instance):
         },
         "namespace": NS,
         "steps": observations,
-        "cleanup": {"emptyResourceTypes": kinds, "workerContainersAbsent": True},
+        "cleanup": cleanup,
     }
 
 
@@ -361,11 +397,19 @@ if __name__ == "__main__":
     parser.add_argument("--context", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--instance", required=True)
+    parser.add_argument("--metrics-url")
     parser.add_argument("--receipt", type=Path, required=True)
     args = parser.parse_args()
     args.receipt.write_text(
         json.dumps(
-            run(args.kubeconfig, args.context, args.port, args.instance), indent=2
+            run(
+                args.kubeconfig,
+                args.context,
+                args.port,
+                args.instance,
+                args.metrics_url,
+            ),
+            indent=2,
         )
         + "\n"
     )

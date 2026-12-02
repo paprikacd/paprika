@@ -85,6 +85,7 @@ for ((i=0; i<90; i++)); do
 done
 curl -fsS "http://127.0.0.1:$probe_port/readyz" >/dev/null
 python3 -u hack/agent37-node/controller.py --kubeconfig "$KUBECONFIG" --context "kind-$cluster" \
+  --metrics-url-file "$work/metrics-url" --metrics-port "${PAPRIKA_NODE_METRICS_PORT:-0}" \
   --node paprika-agent37 --namespace paprika-lifecycle --instance "$PAPRIKA_AGENT37_INSTANCE" >"$out/worker.log" 2>&1 &
 bridge_pid=$!
 for ((i=0; i<45; i++)); do
@@ -93,13 +94,15 @@ for ((i=0; i<45; i++)); do
   sleep 1
 done
 kubectl wait --for=condition=Ready node/paprika-agent37 --timeout=90s
+metrics_url=$(cat "$work/metrics-url")
 if [[ "$mode" == serve ]]; then
+  printf 'Node metrics: %s/stats/summary\nMetrics stream: %s/stats/stream\n' "$metrics_url" "$metrics_url"
   printf 'Paprika API: http://127.0.0.1:%s\nKubeconfig: %s\n' "$api_port" "$KUBECONFIG"
   wait "$server_pid"
   exit
 fi
 if ! python3 hack/agent37-node/lifecycle.py --instance "$PAPRIKA_AGENT37_INSTANCE" --kubeconfig "$KUBECONFIG" --context "kind-$cluster" \
-    --port "$api_port" --receipt "$work/run.json"; then
+    --metrics-url "$metrics_url" --port "$api_port" --receipt "$work/run.json"; then
   kubectl -n paprika-lifecycle get applications.pipelines.paprika.io,stages.pipelines.paprika.io,releases.pipelines.paprika.io,deployments,replicasets,pods -o wide >&2 || true
   tail -45 "$out/manager.log" "$out/worker.log" >&2
   exit 1

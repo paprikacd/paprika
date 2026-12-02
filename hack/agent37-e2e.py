@@ -37,7 +37,7 @@ class Agent37:
         self.key = key
         self.http = build_opener(NoRedirect())
 
-    def request(self, method, path="", payload=None, *, guest=False):
+    def request(self, method, path="", payload=None, *, guest=False, timeout=180):
         headers = {"Content-Type": "application/json"}
         if guest:
             headers["X-Agent37-Key"] = self.key
@@ -46,13 +46,13 @@ class Agent37:
         body = None if payload is None else json.dumps(payload).encode()
         req = Request((DATA if guest else CONTROL) + path, body, headers, method=method)
         try:
-            with self.http.open(req, timeout=180) as response:
+            with self.http.open(req, timeout=timeout) as response:
                 return json.load(response)
         except HTTPError as error:
             raise ProviderError(error.code) from None
 
-    def execute(self, instance_id, command):
-        reply = self.request("POST", "/" + instance_id + "/exec", {"user": "root", "command": command}, guest=True)
+    def execute(self, instance_id, command, *, timeout=180):
+        reply = self.request("POST", "/" + instance_id + "/exec", {"user": "root", "command": command}, guest=True, timeout=timeout)
         if reply.get("exit_code") != 0 or reply.get("truncated") is not False:
             raise RuntimeError(f"Guest exec failed or truncated its result (exit={reply.get('exit_code')})")
         return reply["stdout"]

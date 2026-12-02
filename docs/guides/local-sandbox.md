@@ -179,7 +179,7 @@ Scaling a Deployment to zero removes its containers on the next reconciliation. 
 
 ### Micropod as the node runtime
 
-The integration point is the container engine inside the provider VM. Micropod's Linux guest runner serves a Docker-compatible API on `/var/lib/micropod/docker.sock` and uses containerd's CRI. A pilot can route the worker, its HTTP probes, and its final inventory checks to that one socket. Confirm the server identifies itself as Micropod via `GET /version` before reporting Node readiness. [Engine socket](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/guest/runner/docker_engine_linux.go) and [version response](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/guest/runner/docker_http_linux.go).
+The integration point is the container engine inside the provider VM. Micropod's Linux guest runner serves a Docker-compatible API on `/var/lib/micropod/docker.sock` and uses containerd's CRI. Set `PAPRIKA_AGENT37_RUNTIME=micropod` on the management host when the guest has this engine installed. The bridge checks the engine identity before reporting readiness and routes the worker, HTTP probes and final inventory checks to the same socket. [Engine socket](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/guest/runner/docker_engine_linux.go) and [version response](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/guest/runner/docker_http_linux.go).
 
 The existing hosted Ubuntu fixture checks for x86-64. The reviewed Micropod build packages ARM64 tools, reports ARM64 in its API and treats AMD64 images as emulated. For a native Agent37 port, derive the image platform from the worker architecture, package matching containerd, crun and CNI binaries, and bootstrap them from the VM entrypoint with their image store on the provider's persistent disk. [Platform selection](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/guest/runner/docker_image_platform_linux.go), [runner packaging](https://github.com/castlemilk/micropod/blob/ded6407fa4a2a8160209b16e67ddf17d83c7bd9b/ci/build-runner-tools.sh) and [Agent37 VM requirements](https://www.agent37.com/docs/agents-api/vm-instances).
 
@@ -195,3 +195,24 @@ DOCKER_HOST="unix://$HOME/.micropod/docker.sock" python3 -B hack/agent37-node/mi
 The test checks the engine identity, eight concurrent replays, a missing image beside a healthy replica, the 12-Pod limit, stale and conflicting snapshots, stopped and lost containers, HTTP responses after version changes, and cleanup of both pools. To use an offline fixture, supply `--image` with its digest and put `--server-command` last. The fixture must serve its literal `VERSION` on loopback port 8080 and provide `wget`.
 
 The [local Micropod receipt](../../hack/agent37-node/micropod-battle-2026-12-02.json) also records a separate abrupt VM restart and in-container observations of the Linux resource and isolation settings. Paprika retained the original container identity after the restart. The engine reported a new process start time and a zero restart count, so the bridge also compares the last published Kubernetes status to preserve observed restarts.
+
+### Stream node and Pod metrics
+
+The bridge serves a kubelet-style resource summary and a live NDJSON feed on the management host's loopback interface. The `serve` command prints both URLs. For a repeatable port, set `PAPRIKA_NODE_METRICS_PORT=10450` before starting it.
+
+```sh
+curl -fsS http://127.0.0.1:10450/stats/summary
+curl -fsSN http://127.0.0.1:10450/stats/stream | jq --unbuffered -c \
+  '{sequence, status, node: .summary.node.cpu, pods: [.summary.pods[]? | {pod: .podRef.name, cpu: .cpu.usageNanoCores, workingSet: .memory.workingSetBytes}]}'
+```
+
+| Source | Measurements | Collection |
+| --- | --- | --- |
+| Linux node | Cumulative busy CPU in core-nanoseconds, usage rate in nanocores between observations from the same boot, used and available memory in bytes | Reads aggregate `/proc/stat` and `/proc/meminfo` once per sample |
+| Micropod | CPU in nanocores, memory usage and working set in bytes for each running Pod and its one container | Reads the native `/micropod/stats/containers` sampler once per batch and matches full container ID, process start and Kubernetes Pod UID |
+
+The bridge samples independently of reconciliation, with a five-second delay between reads. All subscribers share that sample. Each line is a current snapshot. A reconnect immediately receives the latest state, and a slow reader can skip intermediate sequences. An unchanged sequence is a heartbeat. The bridge keeps one snapshot and admits up to 16 simultaneous streams. The listener is local to the management host. Aggregated Kubernetes Metrics API registration for `kubectl top` is outside this pilot.
+
+A stream frame reports `runningPods`, `completePods`, `podSource`, and a timestamp on each measurement. `partial` means the node is reporting and at least one expected CPU or working-set measurement is missing, or the bridge is still discovering its assignments. A Docker-only node continues reporting node usage. If the provider is unreachable or the node observation exceeds 20 seconds, the stream emits `unavailable` with a null summary and the summary endpoint returns HTTP 503. Old Pod samples expire after 20 seconds and are discarded immediately when the bridge observes a removal, replacement or restart. The summary endpoint returns its coverage state in the `X-Paprika-Metrics-State` header.
+
+The [local stream receipt](../../hack/agent37-node/metrics-stream-2026-12-02.json) follows one real Micropod container from idle through HTTP load, restart and drain. It records node and Pod source timestamps and how the HTTP handler was exercised. The hosted lifecycle harness also checks the stream against the scheduled Pod UIDs at create, scale, rollout, rollback and deletion when Micropod is selected.
