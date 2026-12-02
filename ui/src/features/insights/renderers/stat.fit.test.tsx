@@ -70,12 +70,12 @@ describe("stat card sizes itself", () => {
     expect(root).toHaveAttribute("data-stat-fit", "default");
   });
 
-  it("drops the bar and the extra rows in a one-row card, keeping the reading and a spoken note for the rest", () => {
+  it("keeps the bar inline and drops the extra rows in a one-row card, keeping the reading and a spoken note for the rest", () => {
     measured.body = { width: 300, height: 27 };
     const { container } = renderCard(widgetWith({ showSparkline: true, sparklinePlacement: "side", showStatBar: true, min: 0, max: 200, decimals: 0 }), series(5));
     const root = container.querySelector<HTMLElement>("[data-stat-summary]")!.parentElement!;
     expect(root).toHaveAttribute("data-stat-density", "one-row");
-    expect(container.querySelector("[data-stat-bar]")).toBeNull();
+    expect(container.querySelector("[data-stat-bar]")).toBeInTheDocument();
     expect(container.querySelector("[data-stat-extras]")).toBeNull();
     expect(container.querySelector("[data-stat-compact-note]")).toHaveTextContent("4 more series");
     expect(container.querySelector("[data-metric-value]")).toBeInTheDocument();

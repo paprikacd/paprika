@@ -36,14 +36,16 @@ it("separates compact history without changing the authored background rule at l
   // The background trend stays behind the reading; the side trend is static in its lane.
   expect(sparkline).toContain("absolute inset-0 z-0 h-full w-full");
   expect(sparkline).toContain("static mr-2 max-w-full self-center justify-self-start");
-  expect(stat).toContain("data-[stat-density=compact]:gap-1");
+  // A compact card, or a card of 90 px or less, keeps the 4 px gap the previous layout gave it.
+  expect(stat).toContain('compact || tiny ? "gap-1"');
 });
 
 it("never scrolls the card body and sizes the one-row reading target without vertical padding", () => {
   expect(stat).toContain("h-full overflow-hidden");
   expect(stat).not.toMatch(/overflow-auto|overflow:\s*auto/);
   expect(stat).toContain("min-h-0 pl-[var(--stat-reading-inset,0px)] pr-3");
-  expect(stat).toContain("data-[stat-density=one-row]:pb-0");
+  // Without a trend the one-row card keeps the previous layout's 2 px below its reading and none above.
+  expect(stat).toContain('"pt-0 pb-0.5"');
 });
 
 it("allocates a full reading lane inside compact desktop one-track cards", () => {

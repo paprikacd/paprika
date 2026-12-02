@@ -31,13 +31,16 @@ export interface StatFit {
   extraRows: number;
   /** Whether the note that counts the hidden extra series is shown. It is dropped with the rows when it cannot fit. */
   note: boolean;
+  /** A one-row body too short for the reading's usual line box: the reading takes a one-em line so it is not cut. */
+  tight: boolean;
 }
 
 /**
  * Heights of the parts in pixels of the card body, each with the gap that comes before it. Measured in the browser on the
  * compact-stat suites' dashboards and a parts dashboard with extra series, at 1512 px: the figure 43.7 to 50.6 px (the
  * regular tier's 44 px reading at line-height 1.15), the stacked change 15.4 px, the caption 14.3 px, the value bar 7 px,
- * an extra row 15.9 px and the note 14.3 to 16.5 px. The gap is 10 px in a card without a bar and 6 px in one with a bar.
+ * an extra row 15.9 px and the note 14.3 to 16.5 px. The gap is 10 px in a card without a bar and 6 px in one with a bar;
+ * a compact card's gaps are 4 px (6 px with a bar), which the previous layout's CSS set.
  */
 export const STAT_LINES = {
   /** The reading's own line box: 44 px at 1.15 in the regular tier, 32 px at 1.08 in the compact tier. */
@@ -46,14 +49,18 @@ export const STAT_LINES = {
   readingOneRow: 23,
   /** The change, stacked under the reading with its 1 px gap. */
   delta: 17,
-  /** The caption, with the 10 px gap above it. */
+  /** The caption, with the 10 px gap above it (4 px in a compact card). */
   caption: 25,
+  captionCompact: 19,
   /** The bar, with the 6 px gap above it. */
   bar: 13,
   /** An extra row, with its 2 px gap. */
   extraRow: 18,
   /** The note that counts hidden series. */
   note: 18,
+  /** A compact card's one-line note, with the 4 px gap above it (6 px after a bar). */
+  compactNote: 19,
+  compactNoteAfterBar: 21,
   /** The gap above the extras block in a card without a bar, and with one. */
   gapNoBar: 10,
   gapBar: 6,
@@ -65,8 +72,10 @@ const EXTRA_ROW_LINE = STAT_LINES.extraRow;
 const NOTE_LINE = STAT_LINES.note;
 
 /** Height of the extras block (its gap, rows and the note) for a fit. Zero when it shows nothing. */
-export function extrasHeight(fit: Pick<StatFit, "bar" | "extraRows" | "note">): number {
+export function extrasHeight(fit: Pick<StatFit, "bar" | "extraRows" | "note">, density: StatDensity = "regular"): number {
   if (fit.extraRows === 0 && !fit.note) return 0;
+  // A compact or one-row card shows no rows, only its one-line note.
+  if (density !== "regular") return fit.bar ? STAT_LINES.compactNoteAfterBar : STAT_LINES.compactNote;
   const gap = fit.bar ? STAT_LINES.gapBar : STAT_LINES.gapNoBar;
   return gap + fit.extraRows * EXTRA_ROW_LINE + (fit.note ? NOTE_LINE : 0);
 }
@@ -81,8 +90,9 @@ export const REGULAR_STAT_FIT = (parts: StatParts): StatFit => ({
   bar: parts.bar,
   delta: parts.delta,
   caption: true,
-  extraRows: Math.min(parts.extraSeries, 3),
+  extraRows: parts.extraSeries > 3 ? 2 : parts.extraSeries,
   note: parts.extraSeries > 3,
+  tight: false,
 });
 
 function densityFor(height: number): StatDensity {
@@ -108,7 +118,7 @@ function trendFor(
   const gap = narrow ? 4 : 14;
   const width = box.width - parts.valueWidth - gap - 8;
   if (width < (density === "one-row" || narrow ? 28 : 48)) return undefined;
-  const cap = density === "one-row" ? 28 : 132;
+  const cap = density === "one-row" ? 20 : 132;
   const height = Math.min(cap, available);
   if (height < 20) return undefined;
   return { width, height };
@@ -126,25 +136,30 @@ export function statFit(box: StatBox, parts: StatParts): StatFit {
 
   const readingLine = density === "regular" ? STAT_LINES.readingRegular : density === "compact" ? STAT_LINES.readingCompact : STAT_LINES.readingOneRow;
   let remaining = box.height - readingLine;
-  // A one-row card's change sits beside the reading, so it costs no height; elsewhere it is stacked under the reading.
-  // A one-row card with a side lane gives that room to the lane, so its change is not drawn beside the reading.
+  // A one-row card's change sits beside the reading and costs no height (its grid gives the lane what the reading leaves,
+  // and the change hides itself when it would meet the lane); elsewhere it is stacked under the reading.
   const deltaBeside = density === "one-row";
-  const laneFits = lane === "side" && trendFor(box, { ...parts, sparkline: lane }, density, box.height) !== undefined;
-  const delta = parts.delta && (deltaBeside ? !laneFits : remaining >= DELTA_LINE);
+  const delta = parts.delta && (deltaBeside || remaining >= DELTA_LINE);
   if (delta && !deltaBeside) remaining -= DELTA_LINE;
-  const caption = remaining >= CAPTION_LINE;
-  if (caption) remaining -= CAPTION_LINE;
-  const bar = parts.bar && remaining >= BAR_LINE;
-  if (bar) remaining -= BAR_LINE;
+  // The caption gives way to a side trend, a bar and a one-row card whatever the room: those layouts never drew it.
+  const captionAllowed = density !== "one-row" && lane !== "side" && !parts.bar;
+  const captionLine = density === "regular" ? CAPTION_LINE : STAT_LINES.captionCompact;
+  const caption = captionAllowed && remaining >= captionLine;
+  if (caption) remaining -= captionLine;
+  // A one-row card draws its bar inline, after the reading, so the bar costs width and no height.
+  const barInline = density === "one-row";
+  const bar = parts.bar && (barInline || remaining >= BAR_LINE);
+  if (bar && !barInline) remaining -= BAR_LINE;
 
-  // Up to three extra series show in full; beyond three, two rows show and a note counts the rest. The block takes the
-  // most of those rows that fit with the note, and when not even the note fits, the block is dropped.
-  const maxRows = parts.extraSeries > 3 ? 2 : parts.extraSeries;
+  // Regular cards show up to three extra series in full; beyond three, two rows show and a note counts the rest. The block
+  // takes the most of those rows that fit with the note, and when not even the note fits, the block is dropped. A compact
+  // or one-row card shows only its one-line note, counting every extra series, when there is room for it.
+  const maxRows = density !== "regular" ? 0 : parts.extraSeries > 3 ? 2 : parts.extraSeries;
   let extraRows = 0;
   let note = false;
   for (let rows = maxRows; rows >= 0; rows--) {
     const hidden = rows < parts.extraSeries;
-    const height = extrasHeight({ bar, extraRows: rows, note: hidden });
+    const height = extrasHeight({ bar, extraRows: rows, note: hidden }, density);
     if (height <= remaining) {
       extraRows = rows;
       note = hidden;
@@ -153,11 +168,14 @@ export function statFit(box: StatBox, parts: StatParts): StatFit {
   }
 
   // The side trend takes the body above the bar and the extras, so the stacked blocks keep their room.
-  const below = (bar ? BAR_LINE : 0) + extrasHeight({ bar, extraRows, note });
+  const below = (bar && !barInline ? BAR_LINE : 0) + extrasHeight({ bar, extraRows, note }, density);
   const trend = trendFor(box, { ...parts, sparkline: lane }, density, box.height - below);
   const sparkline: StatFit["sparkline"] = lane === "side" && !trend ? "none" : lane;
 
-  return { density, trend, sparkline, bar, delta, caption, extraRows, note };
+  // The one-row reading's line box is 1.1 em of a 21 px figure; a body shorter than that (a one-row card that also carries
+  // the Explore button) would cut it, so its reading takes a one-em line.
+  const tight = density === "one-row" && box.height < STAT_LINES.readingOneRow + 1;
+  return { density, trend, sparkline, bar, delta, caption, extraRows, note, tight };
 }
 
 /**

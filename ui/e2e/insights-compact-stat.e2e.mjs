@@ -276,9 +276,8 @@ try {
       assert.ok(plainBounds.value.top >= plainBounds.title.bottom - 1 && plainBounds.value.bottom <= plainBounds.card.bottom - 1, `icon stat without sparkline must be fully visible: ${JSON.stringify(plainBounds)}`);
       assert.equal(await plain.getAttribute("data-stat-icon"), "true");
       assert.equal(await plain.locator('[data-stat-sparkline]').count(), 0);
-      // The fit keeps a value bar only where the card has a line for it: a one-row card drops the bar and keeps the reading whole.
-      const plainDensity = await plain.locator("[data-stat-summary]").locator("xpath=..").getAttribute("data-stat-density");
-      assert.equal(await plain.getByRole("meter").count(), plainDensity === "one-row" ? 0 : 1, `the value bar follows the card's tier (${plainDensity}): ${JSON.stringify(plainBounds)}`);
+      // A one-row card draws its value bar inline after the reading, as the card always did, so the bar is there at every tier.
+      assert.equal(await plain.getByRole("meter").count(), 1, `the one-row card keeps its inline value bar: ${JSON.stringify(plainBounds)}`);
       const tall = page.locator('[data-widget-id="barTall"]');
       await tall.locator('[data-metric-value="42.34"]').waitFor();
       const meter = tall.getByRole("meter", { name: "Target (SLO) value on configured scale" });

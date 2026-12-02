@@ -34,16 +34,18 @@ describe("statFit", () => {
     expect(fit.trend).toBeUndefined();
   });
 
-  it("drops bar, caption and extra rows in one-row, keeping only the reading", () => {
+  it("keeps a one-row card's bar inline, and drops its caption and extra rows", () => {
     const fit = statFit(
       { width: 300, height: 27 },
       side({ bar: true, delta: true, extraSeries: 4 }),
     );
     expect(fit.density).toBe("one-row");
-    expect(fit.bar).toBe(false);
+    // The bar sits after the reading in the row, so it costs no height; the trend is 20 px tall as it always was.
+    expect(fit.bar).toBe(true);
     expect(fit.caption).toBe(false);
     expect(fit.extraRows).toBe(0);
-    expect(fit.trend?.height).toBe(27);
+    expect(fit.note).toBe(false);
+    expect(fit.trend?.height).toBe(20);
   });
 
   it("keeps the side lane at its minimum whenever the value and unit fit beside it, and drops it only when they do not", () => {
@@ -66,7 +68,7 @@ describe("statFit", () => {
     const fit = statFit({ width: 300, height: 27 }, { sparkline: "background", bar: false, delta: false, extraSeries: 0, valueWidth: 90 });
     expect(fit.density).toBe("one-row");
     expect(fit.sparkline).toBe("side");
-    expect(fit.trend).toEqual({ width: 300 - 90 - 14 - 8, height: 27 });
+    expect(fit.trend).toEqual({ width: 300 - 90 - 14 - 8, height: 20 });
   });
 
   it("keeps the bar and as many extra rows as fit, with a note line for the rest", () => {
@@ -82,7 +84,7 @@ describe("statFit", () => {
   });
 
   it("drops the note with the extras when not even the note fits, so no line is cut", () => {
-    const fit = statFit({ width: 300, height: 84 }, side({ sparkline: "none", extraSeries: 3 }));
+    const fit = statFit({ width: 300, height: 60 }, side({ sparkline: "none", extraSeries: 3 }));
     expect(fit.density).toBe("compact");
     expect(fit.extraRows).toBe(0);
     expect(fit.note).toBe(false);
@@ -107,12 +109,12 @@ describe("statFit", () => {
           const kept =
             (fit.density === "regular" ? STAT_LINES.readingRegular : fit.density === "compact" ? STAT_LINES.readingCompact : STAT_LINES.readingOneRow) +
             (fit.delta && fit.density !== "one-row" ? STAT_LINES.delta : 0) +
-            (fit.caption ? STAT_LINES.caption : 0) +
-            (fit.bar ? STAT_LINES.bar : 0) +
-            extrasHeight(fit);
+            (fit.caption ? (fit.density === "regular" ? STAT_LINES.caption : STAT_LINES.captionCompact) : 0) +
+            (fit.bar && fit.density !== "one-row" ? STAT_LINES.bar : 0) +
+            extrasHeight(fit, fit.density);
           // The reading never drops, so a box shorter than the reading holds the reading alone. A one-row change is beside it.
           const onlyReading =
-            (!fit.delta || fit.density === "one-row") && !fit.caption && !fit.bar && fit.extraRows === 0 && !fit.note;
+            (!fit.delta || fit.density === "one-row") && !fit.caption && (!fit.bar || fit.density === "one-row") && fit.extraRows === 0 && !fit.note;
           if (!onlyReading) {
             expect(kept).toBeLessThanOrEqual(height);
           }
@@ -131,6 +133,41 @@ describe("REGULAR_STAT_FIT", () => {
     expect(fit.trend).toBeUndefined();
     expect(fit.bar).toBe(true);
     expect(fit.delta).toBe(true);
-    expect(fit.extraRows).toBe(3);
+    // Five extra series show two rows and the note, as the fit does.
+    expect(fit.extraRows).toBe(2);
+    expect(fit.note).toBe(true);
+  });
+});
+
+describe("statFit parity with the previous layout", () => {
+  it("never draws the caption beside a side trend or with a bar, or in a one-row card", () => {
+    expect(statFit({ width: 300, height: 240 }, side()).caption).toBe(false);
+    expect(statFit({ width: 300, height: 240 }, side({ sparkline: "none", bar: true })).caption).toBe(false);
+    expect(statFit({ width: 300, height: 27 }, side({ sparkline: "none" })).caption).toBe(false);
+    expect(statFit({ width: 300, height: 240 }, side({ sparkline: "none" })).caption).toBe(true);
+  });
+
+  it("keeps a one-row card's change beside the reading even with a side lane", () => {
+    expect(statFit({ width: 300, height: 29 }, side({ delta: true })).delta).toBe(true);
+  });
+
+  it("gives a compact card a one-line note for its extra series and no rows", () => {
+    const fit = statFit({ width: 412, height: 98 }, { sparkline: "background", bar: true, delta: true, extraSeries: 4, valueWidth: 100 });
+    expect(fit.density).toBe("compact");
+    expect(fit.delta).toBe(true);
+    expect(fit.bar).toBe(true);
+    expect(fit.caption).toBe(false);
+    expect(fit.extraRows).toBe(0);
+    expect(fit.note).toBe(true);
+  });
+
+  it("gives a one-row body shorter than the reading a one-em line, so the reading is not cut", () => {
+    expect(statFit({ width: 412, height: 22 }, side()).tight).toBe(true);
+    expect(statFit({ width: 412, height: 29 }, side()).tight).toBe(false);
+    expect(statFit({ width: 412, height: 98 }, side()).tight).toBe(false);
+  });
+
+  it("drops a one-row card's note, which the previous layout drew below its body", () => {
+    expect(statFit({ width: 412, height: 29 }, side({ delta: true, extraSeries: 4 })).note).toBe(false);
   });
 });

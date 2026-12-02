@@ -53,7 +53,7 @@ const UNAVAILABLE_COPY: Record<Exclude<StatComparison, { state: "ok" | "partial"
  * "better" or "worse" only when the author set which direction is better. Unavailable and partial states say so in words.
  */
 // The change's classes. The word "better" or "worse" is ink; a colour never carries the verdict.
-const DELTA = "inline-flex min-w-0 max-w-full flex-[0_3_auto] items-baseline gap-1 whitespace-nowrap text-[11px] leading-[1.4] tabular-nums text-[var(--widget-text,var(--gamma-ink))]";
+const DELTA = "inline-flex max-w-full flex-[0_3_auto] items-baseline gap-1 whitespace-nowrap text-[11px] leading-[1.4] tabular-nums text-[var(--widget-text,var(--gamma-ink))]";
 const DELTA_MUTED = "text-[var(--widget-text,var(--gamma-muted,#52636f))]";
 // Hidden by the fit (the reading keeps its place) and by a card too narrow for the change: kept for assistive technology.
 const DELTA_FIT_HIDDEN = "data-[stat-delta-fit=hidden]:sr-only";

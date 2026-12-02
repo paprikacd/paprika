@@ -23,7 +23,7 @@ import { EmptyState } from "./empty-state";
 
 // The status chip, and the colour-only and notice chips beside the reading. One-row cards draw them smaller.
 const CHIP = "min-w-0 max-w-full flex-[0_1_auto] in-data-[stat-density=one-row]:text-[10px]";
-const CHIP_BASE = "inline-flex min-w-0 max-w-full flex-[0_1_auto] items-center gap-[5px] text-[11px] leading-[1.4] in-data-[stat-density=one-row]:text-[10px]";
+const CHIP_BASE = "inline-flex min-w-0 max-w-full flex-[0_1_auto] items-center gap-[5px] text-[11px] leading-[1.4]";
 const CHIP_TEXT = "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-[550]";
 const CHIP_DOT = "size-2 flex-none rounded-full bg-[var(--gamma-muted,#52636f)]";
 
@@ -154,19 +154,24 @@ export function Stat({
     {stale && <StatNoticeChip visible={staleChip(sampleAge)} full={staleDetail(sampleAge)} dataAttribute="data-stale-observation" />}
     {attention.partial && statTruncation !== "limit" && <StatNoticeChip visible={PARTIAL_CHIP} full={sourceNotice(statTruncation)} dataAttribute="data-partial-observation" />}
   </>;
-  // The reading's size is one choice, so no two size classes compete on the same element.
+  // The reading's size is one choice, so no two size classes compete on the same element. The tiers follow the previous layout's
+  // rules: a card of 90 px or less takes the tiny size and no letter-spacing, a side trend takes its own size and spacing, and a
+  // one-row card (21 px at most) keeps the compact spacing, losing it only when it is tiny and has no side trend authored.
+  const sideAuthored = widget.options?.sparklinePlacement === "side" && !embedded;
   const readingSize = intrinsic
     ? "text-[28px] font-semibold leading-[1.1] tracking-[-0.035em]"
     : embedded
       ? "text-[22px] font-[550] leading-[1.2] tracking-[-0.025em]"
       : oneRow
-        // A one-row card is 22 to 29 px tall: a one-em line box keeps the figure inside the card body.
-        ? "text-[clamp(16px,8cqw,21px)] font-semibold leading-none tracking-[-0.035em]"
+        ? `text-[clamp(16px,8cqw,21px)] font-semibold ${fit.tight ? "leading-none" : "leading-[1.1]"} ${tiny && !sideAuthored ? "tracking-normal" : "tracking-[-0.03em]"}`
         : sideTrend
-          ? "text-[clamp(26px,8cqw,38px)] font-semibold leading-[1.15] tracking-[-0.03em]"
-          : compact
-            ? hairline || tiny ? "text-[clamp(13px,26cqw,20px)] font-semibold leading-[1.08] tracking-normal" : "text-[clamp(24px,11cqw,32px)] font-semibold leading-[1.08] tracking-[-0.03em]"
-            : tiny ? "text-[clamp(13px,26cqw,20px)] font-semibold leading-[1.15] tracking-normal" : "text-[clamp(28px,10cqw,44px)] font-semibold leading-[1.15] tracking-[-0.035em]";
+          // A compact card keeps its tighter line height beside a side trend; only a regular card takes 1.15.
+          ? `text-[clamp(26px,8cqw,38px)] font-semibold ${compact ? "leading-[1.08]" : "leading-[1.15]"} tracking-[-0.03em]`
+          : tiny
+            ? `text-[clamp(13px,26cqw,20px)] font-semibold ${compact ? "leading-[1.08]" : "leading-[1.15]"} tracking-normal`
+            : compact
+              ? "text-[clamp(24px,11cqw,32px)] font-semibold leading-[1.08] tracking-[-0.03em]"
+              : "text-[clamp(28px,10cqw,44px)] font-semibold leading-[1.15] tracking-[-0.035em]";
   // A tiny card's unit takes the tiny tier, so it stays inside the card beside its reading.
   const unitSize = intrinsic
     ? "text-[12px] ml-[7px]"
@@ -198,27 +203,31 @@ export function Stat({
           ? "px-[var(--stat-reading-inset,0px)] py-0.5"
           : "px-[var(--stat-reading-inset,0px)] pt-2 pb-3";
   const valueGap = embedded || compact && !sideTrend ? "gap-1" : intrinsic ? "gap-0.5" : sideTrend ? "gap-[3px]" : "gap-2.5";
-  const rootPadding = intrinsic
-    ? (showTrend ? "p-0" : "px-1 py-0")
-    : embedded || showTrend ? "p-0" : "px-1.5 pt-0.5 pb-1.5";
-  const rootGap = embedded ? "gap-1.5" : showBar ? "gap-1.5" : intrinsic ? "gap-1" : "gap-2.5";
+  // The root's padding and gap, by tier, as the previous layout set them: a card with a trend has no padding, a card of 90 px or
+  // less has none beside its reading, and a one-row card has no gap (a bar sits in its own column).
+  const sparkEnabled = !!widget.options?.showSparkline;
+  const rootPadding = embedded || sparkEnabled
+    ? "p-0"
+    : intrinsic
+      ? "px-1 py-0"
+      : `${tiny ? "px-0" : density === "regular" ? "px-1.5" : "px-1"} ${density === "regular" ? "pt-0.5 pb-1.5" : "pt-0 pb-0.5"}`;
+  const rootGap = embedded ? "gap-1.5"
+    : intrinsic ? "gap-1"
+    : oneRow ? (fit.bar ? "grid grid-cols-[minmax(0,auto)_minmax(32px,1fr)] items-center gap-2" : "gap-0")
+    : showBar ? "gap-1.5"
+    : compact || tiny ? "gap-1"
+    : "gap-2.5";
   return (
     // The caption's time is in the missing notice when the latest observation is missing, so the caption is visually
     // hidden (kept for assistive technology) exactly as for a shared sample.
     <div
       ref={statRef}
       className={[
-        "relative flex min-h-0 flex-col justify-center-safe",
+        "relative min-h-0",
+        oneRow && fit.bar && !intrinsic ? "" : "flex flex-col justify-center-safe",
         intrinsic ? "h-auto overflow-visible" : "h-full overflow-hidden",
         rootGap,
         rootPadding,
-        // A card with a trend keeps its reading inset from the tile alone, so the reading sits where the trend's lane starts.
-        "data-[stat-density=compact]:gap-1 data-[stat-density=compact]:pt-0",
-        showTrend ? "" : "data-[stat-density=compact]:pb-0.5",
-        showTrend ? "" : "data-[stat-density=compact]:px-1",
-        "data-[stat-density=one-row]:gap-0 data-[stat-density=one-row]:px-0 data-[stat-density=one-row]:pt-0 data-[stat-density=one-row]:pb-0",
-        "data-[stat-bar-enabled=true]:data-[stat-density=one-row]:grid data-[stat-bar-enabled=true]:data-[stat-density=one-row]:grid-cols-[minmax(0,auto)_minmax(32px,1fr)] data-[stat-bar-enabled=true]:data-[stat-density=one-row]:items-center data-[stat-bar-enabled=true]:data-[stat-density=one-row]:gap-2",
-        "data-[stat-bar-enabled=true]:data-[stat-density=compact]:gap-1.5",
         embedded ? "embedded-stat" : "",
       ].join(" ")}
       data-stat-density={density}
@@ -247,7 +256,7 @@ export function Stat({
           className={["flex min-w-0 flex-col", valueGap, showTrend ? (sideTrend ? "max-w-none" : "relative z-[1] max-w-full pointer-events-none") : "", valuePadding].join(" ")}
           data-stat-reading=""
         >
-          <div className={["flex min-w-0", fit.delta && !oneRow ? "flex-col items-start gap-y-px" : "flex-nowrap items-center", "gap-x-2"].join(" ")} data-stat-figure="">
+          <div className={["flex min-w-0", fit.delta && !oneRow ? "flex-col items-start gap-y-px" : oneRow ? "flex-wrap items-center gap-y-0.5" : "flex-nowrap items-center", "gap-x-2"].join(" ")} data-stat-figure="">
             {/* The reading and its status chips stay one group. The change follows it: on a line beneath in a card with room for two lines, beside it in a one-row card. */}
             <span className="flex min-w-0 max-w-full flex-[0_1_auto] items-center gap-x-2">
               {/* Plain text: the reading is never a trigger, highlight or details owner. The sparkline inspects recorded samples. */}
@@ -318,7 +327,7 @@ export function Stat({
         data-stat-bar="" data-stat-bar-value={first.point.value} data-stat-bar-fraction={fraction}>
         <span className="block h-full rounded-[inherit]" style={{ width: `${fraction * 100}%`, backgroundColor: barColor }} />
       </div>}
-      {(extraRows > 0 || fit.note) && (
+      {(extraRows > 0 || (!compact && fit.note)) && (
         // The extra rows, and the note that counts the series they leave out when the card has room for it.
         <div className={["flex min-w-0 flex-col", intrinsic ? "gap-1" : "gap-0.5"].join(" ")} data-stat-extras="">
           {entries.slice(1, extraRows + 1).map((entry) => (
@@ -330,7 +339,7 @@ export function Stat({
             </div>
           ))}
           {!compact && fit.note && (
-            <span className={["self-end text-right text-[11px] text-[var(--widget-text,var(--gamma-muted,#52636f))]", widget.options?.showSparkline ? "px-[var(--stat-reading-inset,0px)]" : ""].join(" ")} role="status">
+            <span className="self-end text-right text-[11px] text-[var(--widget-text,var(--gamma-muted,#52636f))]" role="status">
               +{entries.length - shownSeries} more series. Switch to table to inspect.
             </span>
           )}
@@ -356,7 +365,7 @@ export function Stat({
 export function StatBandChip({ color, text, name }: { color: string; text: string; name: string }) {
   const full = `Threshold ${name}`;
   return (
-    <span className={`${CHIP_BASE} text-[var(--widget-text,var(--gamma-ink))]`} data-stat-chip="band" title={full}>
+    <span className={`${CHIP_BASE} in-data-[stat-density=one-row]:text-[10px] text-[var(--widget-text,var(--gamma-ink))]`} data-stat-chip="band" title={full}>
       <span className={CHIP_DOT} role="img" aria-label={full} style={{ background: color }} />
       {text && <span className={CHIP_TEXT} aria-hidden="true">{text}</span>}
     </span>
