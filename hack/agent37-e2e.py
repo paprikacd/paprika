@@ -69,42 +69,37 @@ def owned_id(item, name, marker):
     return None
 
 
-def confirm_deleted(api, instance_id):
+def remove_owned(api, instance_id, name, marker):
     path = "/" + instance_id
     deadline = time.monotonic() + 90
-    while True:
+    acknowledged = False
+    while time.monotonic() < deadline:
         try:
-            item = api.request("GET", path)
-            absent = item.get("id") == instance_id and item.get("status") == "deleted"
+            try:
+                item = api.request("GET", path)
+            except ProviderError as error:
+                if error.status != 404:
+                    raise
+                item = None
+            if item is None or (item.get("id") == instance_id and item.get("status") == "deleted"):
+                if all(i.get("id") != instance_id for i in api.inventory()):
+                    return
+            elif owned_id(item, name, marker) != instance_id:
+                raise RuntimeError("Instance ownership changed during cleanup")
+            elif not acknowledged and item.get("status") != "deleting":
+                ack = api.request("DELETE", path)
+                if ack.get("id") != instance_id or ack.get("deleted") is not True:
+                    raise RuntimeError("Agent37 did not acknowledge deletion of the owned VM")
+                acknowledged = True
+                continue
         except ProviderError as error:
-            if error.status != 404:
+            if error.status not in (404, 408, 429) and not 500 <= error.status < 600:
                 raise
-            absent = True
-        if absent and not any(i.get("id") == instance_id for i in api.inventory()):
-            return
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f"Deletion of {instance_id} is unverified")
+        except (URLError, TimeoutError):
+            # The provider may have committed the DELETE. Re-read the instance before retrying.
+            pass
         time.sleep(2)
-
-
-def remove_owned(api, instance_id, name, marker):
-    try:
-        instance = api.request("GET", "/" + instance_id)
-    except ProviderError as error:
-        if error.status == 404:
-            confirm_deleted(api, instance_id)
-            return
-        raise
-    if owned_id(instance, name, marker) != instance_id:
-        raise RuntimeError("Instance ownership changed during cleanup")
-    try:
-        ack = api.request("DELETE", "/" + instance_id)
-        if ack.get("id") != instance_id or ack.get("deleted") is not True:
-            raise RuntimeError("Agent37 did not acknowledge deletion of the owned VM")
-    except (URLError, TimeoutError):
-        # DELETE may have succeeded despite a lost response. Observe before taking any further action.
-        pass
-    confirm_deleted(api, instance_id)
+    raise RuntimeError(f"Deletion of {instance_id} is unverified")
 
 
 def run_guest(api, instance_id, commit, dest):

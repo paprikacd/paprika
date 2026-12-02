@@ -69,6 +69,44 @@ class HostedCleanupTests(unittest.TestCase):
             runner.remove_owned(api, "neighbor", "another-test", "owned-by-this-run")
         self.assertEqual(api.deleted, [])
 
+    def test_ambiguous_delete_is_observed_before_retry(self):
+        for outcome, attempts in (("lost request", 2), ("lost response", 1), ("changed owner", 1)):
+            with self.subTest(outcome=outcome):
+                api = Workspace()
+                api.request("POST", payload={"name": "owned", "metadata": {"paprika_test": "marker"}})
+                request = api.request
+                methods = []
+
+                def interrupted(method, path):
+                    methods.append(method)
+                    if method == "DELETE" and methods.count("DELETE") == 1:
+                        if outcome == "lost response":
+                            request(method, path)
+                        if outcome == "changed owner":
+                            api.items["testvm"]["metadata"]["paprika_test"] = "different"
+                        raise URLError(outcome)
+                    return request(method, path)
+
+                with patch.object(api, "request", side_effect=interrupted), patch.object(runner.time, "sleep"):
+                    if outcome == "changed owner":
+                        with self.assertRaisesRegex(RuntimeError, "ownership changed"):
+                            runner.remove_owned(api, "testvm", "owned", "marker")
+                    else:
+                        runner.remove_owned(api, "testvm", "owned", "marker")
+                self.assertEqual(methods.count("DELETE"), attempts)
+                self.assertEqual(methods[:3], ["GET", "DELETE", "GET"])
+                self.assertEqual("testvm" in api.items, outcome == "changed owner")
+                self.assertIn("neighbor", api.items)
+
+    def test_delayed_inventory_is_checked_even_after_delete_ack(self):
+        api = Workspace()
+        owned = api.request("POST", payload={"name": "owned", "metadata": {"paprika_test": "marker"}})
+        observations = [runner.ProviderError(503), [owned], []]
+        with patch.object(api, "inventory", side_effect=observations) as inventory, patch.object(runner.time, "sleep"):
+            runner.remove_owned(api, "testvm", "owned", "marker")
+        self.assertEqual(inventory.call_count, 3)
+        self.assertEqual(api.deleted, ["testvm"])
+
     def test_default_runs_external_server_and_removes_only_its_worker(self):
         api = Workspace()
         with tempfile.TemporaryDirectory() as tmp:
