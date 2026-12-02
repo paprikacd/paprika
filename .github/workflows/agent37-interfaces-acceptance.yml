@@ -1,0 +1,46 @@
+name: Paprika workload interfaces acceptance
+on:
+  push:
+    branches: [qa/agent37-interfaces-20261202]
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: MCP, Connect API, Chromium and real agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version: '1.27.4'
+          cache: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .nvmrc
+      - name: Check fleet MCP and sandbox test packages
+        run: go test -p 4 ./internal/api/mcp ./hack/sandbox-local
+      - name: Build the console and install Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix ui --no-audit --no-fund
+          NEXT_TELEMETRY_DISABLED=1 npm run build --prefix ui -- --webpack
+          (cd ui && npx playwright install chromium --only-shell)
+      - name: Confirm command output against the container runtime
+        env:
+          PAPRIKA_SCREENSHOTS: ${{ runner.temp }}/agent-evidence
+        run: |
+          umask 077
+          python3 -B -m unittest discover -s hack -p 'test_agent37_e2e.py'
+          bash hack/sandbox-agent-e2e.sh
+      - name: Retain agent receipt and live browser captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: paprika-agent-kind-e2e
+          path: ${{ runner.temp }}/agent-evidence
+          if-no-files-found: ignore
+          retention-days: 14
