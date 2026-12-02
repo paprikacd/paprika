@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,7 +59,10 @@ func startAgentProvider(ctx context.Context, c *cluster, o options, controller c
 		return nil, err
 	}
 	if _, err := c.kube(ctx, "-n", "paprika-agent-system", "wait", "--for=condition=Ready", "pod/paprika-agent", "--timeout=90s"); err != nil {
-		logs, _ := c.kube(ctx, "-n", "paprika-agent-system", "logs", "paprika-agent")
+		logs, logErr := c.kube(ctx, "-n", "paprika-agent-system", "logs", "paprika-agent")
+		if logErr != nil {
+			return nil, errors.Join(err, logErr)
+		}
 		return nil, fmt.Errorf("start in-cluster agent: %w (%s)", err, logs)
 	}
 	cfg := rest.CopyConfig(c.cfg)
@@ -85,7 +90,7 @@ func podKey(box *api.Sandbox) client.ObjectKey {
 func (p *agentProvider) pod(ctx context.Context, box *api.Sandbox) (*corev1.Pod, error) {
 	var pod corev1.Pod
 	if err := p.controller.Get(ctx, podKey(box), &pod); err != nil {
-		return nil, client.IgnoreNotFound(err)
+		return nil, operationError("read workload Pod", client.IgnoreNotFound(err))
 	}
 	if !metav1.IsControlledBy(&pod, box) || pod.Labels[instanceLabel] != agentAdapter || pod.Labels["app.paprika.io/managed-by"] != "paprika" {
 		return nil, fmt.Errorf("pod %s ownership does not match sandbox %s", pod.Name, box.UID)
@@ -94,10 +99,35 @@ func (p *agentProvider) pod(ctx context.Context, box *api.Sandbox) (*corev1.Pod,
 }
 
 func agentRequestSupported(s *api.SandboxSpec) bool {
-	selector, err := metav1.LabelSelectorAsSelector(s.ProviderSelector)
-	return err == nil && (s.ProviderSelector == nil || selector.Matches(labels.Set{"provider": agentAdapter})) &&
-		s.Runtime.Image == "busybox:1.37" && checkCapacity(&s.Runtime) == "" && s.Network != nil && s.Network.EgressPolicy == "deny" &&
-		s.Lifecycle != nil && s.Lifecycle.IdleTTLSeconds == nil && (s.Execution == nil || s.Execution.AgentMode != "required")
+	if s.ProviderSelector != nil {
+		selector, err := metav1.LabelSelectorAsSelector(s.ProviderSelector)
+		if err != nil || !selector.Matches(labels.Set{"provider": agentAdapter}) {
+			return false
+		}
+	}
+	return s.Runtime.Image == "busybox:1.37" && checkCapacity(&s.Runtime) == "" && agentPoliciesSupported(s)
+}
+
+func agentPoliciesSupported(s *api.SandboxSpec) bool {
+	return s.Network != nil && s.Network.EgressPolicy == "deny" && s.Lifecycle != nil && s.Lifecycle.IdleTTLSeconds == nil &&
+		(s.Execution == nil || s.Execution.AgentMode != "required")
+}
+
+func (p *agentProvider) cleanup(ctx context.Context, box *api.Sandbox, pod *corev1.Pod) error {
+	if !controllerutil.ContainsFinalizer(box, agentFinalizer) {
+		return nil
+	}
+	if pod == nil {
+		controllerutil.RemoveFinalizer(box, agentFinalizer)
+		return operationError("release agent finalizer", p.controller.Update(ctx, box))
+	}
+	if box.Status.ProviderRef != nil && !matchesBinding(box, pod) {
+		return errors.New("bound Pod UID changed during cleanup")
+	}
+	if !pod.DeletionTimestamp.IsZero() {
+		return nil
+	}
+	return operationError("delete bound Pod", p.controller.Delete(ctx, pod, client.Preconditions{UID: &pod.UID}))
 }
 
 func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
@@ -106,20 +136,7 @@ func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
 		return err
 	}
 	if !box.DeletionTimestamp.IsZero() {
-		if !controllerutil.ContainsFinalizer(box, agentFinalizer) {
-			return nil
-		}
-		if pod != nil {
-			if ref := box.Status.ProviderRef; ref != nil && ref.ID != string(pod.UID) {
-				return fmt.Errorf("bound Pod UID changed during cleanup")
-			}
-			if !pod.DeletionTimestamp.IsZero() {
-				return nil
-			}
-			return p.controller.Delete(ctx, pod, client.Preconditions{UID: &pod.UID})
-		}
-		controllerutil.RemoveFinalizer(box, agentFinalizer)
-		return p.controller.Update(ctx, box)
+		return p.cleanup(ctx, box, pod)
 	}
 	original := box.DeepCopy()
 	status := func(phase api.SandboxPhase, reason, msg string) error {
@@ -129,7 +146,7 @@ func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
 		expires := metav1.NewTime(box.CreationTimestamp.Add(time.Duration(box.Spec.Lifecycle.MaxLifetimeSeconds) * time.Second))
 		box.Status.ExpiresAt = &expires
 		if !time.Now().Before(expires.Time) {
-			return p.controller.Delete(ctx, box, client.Preconditions{UID: &box.UID})
+			return operationError("expire sandbox", p.controller.Delete(ctx, box, client.Preconditions{UID: &box.UID}))
 		}
 	}
 	if box.Spec.ProjectRef != project {
@@ -140,15 +157,19 @@ func (p *agentProvider) sandbox(ctx context.Context, box *api.Sandbox) error {
 		if apierrors.IsNotFound(err) {
 			return status(api.SandboxPending, "ProjectMissing", "Waiting for the lab AppProject")
 		}
-		return err
+		return fmt.Errorf("read lab AppProject: %w", err)
 	}
 	if !agentRequestSupported(&box.Spec) {
 		return status(api.SandboxFailed, "UnsupportedRequest", "The agent lab accepts BusyBox 1.37, deny egress, a maximum lifetime, and up to 2 CPU and 1 GiB")
 	}
 	if controllerutil.AddFinalizer(box, agentFinalizer) {
-		return p.controller.Update(ctx, box)
+		return operationError("add agent finalizer", p.controller.Update(ctx, box))
 	}
-	if ref := box.Status.ProviderRef; ref != nil && (pod == nil || ref.Adapter != agentAdapter || ref.ID != string(pod.UID)) {
+	return p.observePod(ctx, box, pod, status)
+}
+
+func (p *agentProvider) observePod(ctx context.Context, box *api.Sandbox, pod *corev1.Pod, status func(api.SandboxPhase, string, string) error) error {
+	if box.Status.ProviderRef != nil && !matchesBinding(box, pod) {
 		return status(api.SandboxDegraded, "InstanceLost", "The recorded Pod UID is unavailable")
 	}
 	if pod == nil {
@@ -172,18 +193,41 @@ func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
 	key := podKey(box)
 	owner := metav1.NewControllerRef(box, api.GroupVersion.WithKind("Sandbox"))
 	owner.BlockOwnerDeletion = nil
-	reqs := corev1.ResourceList{corev1.ResourceCPU: resource.MustParse(box.Spec.Runtime.CPU.String()), corev1.ResourceMemory: resource.MustParse(box.Spec.Runtime.Memory.String())}
+	reqs := corev1.ResourceList{
+		corev1.ResourceCPU:    resource.MustParse(box.Spec.Runtime.CPU.String()),
+		corev1.ResourceMemory: resource.MustParse(box.Spec.Runtime.Memory.String()),
+	}
+	container := corev1.Container{
+		Name:            workloadContainer,
+		Image:           busyboxImage,
+		ImagePullPolicy: corev1.PullIfNotPresent,
+		Command:         []string{"/bin/sleep", strconv.FormatInt(int64(box.Spec.Lifecycle.MaxLifetimeSeconds), 10)},
+		Resources:       corev1.ResourceRequirements{Requests: reqs, Limits: reqs},
+		SecurityContext: &corev1.SecurityContext{
+			AllowPrivilegeEscalation: ptr.To(false),
+			ReadOnlyRootFilesystem:   ptr.To(true),
+			Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
+		},
+	}
 	pod := corev1.Pod{
-		TypeMeta:   metav1.TypeMeta{Kind: "Pod", APIVersion: "v1"},
-		ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace, Labels: map[string]string{instanceLabel: agentAdapter}, OwnerReferences: []metav1.OwnerReference{*owner}},
+		TypeMeta: metav1.TypeMeta{Kind: "Pod", APIVersion: "v1"},
+		ObjectMeta: metav1.ObjectMeta{
+			Name: key.Name, Namespace: key.Namespace,
+			Labels:          map[string]string{instanceLabel: agentAdapter},
+			OwnerReferences: []metav1.OwnerReference{*owner},
+		},
 		Spec: corev1.PodSpec{
-			AutomountServiceAccountToken: ptr.To(false), EnableServiceLinks: ptr.To(false), RestartPolicy: corev1.RestartPolicyNever, TerminationGracePeriodSeconds: ptr.To(int64(1)),
-			SecurityContext: &corev1.PodSecurityContext{RunAsNonRoot: ptr.To(true), RunAsUser: ptr.To(int64(65532)), RunAsGroup: ptr.To(int64(65532)), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
-			Containers: []corev1.Container{{Name: workloadContainer, Image: busyboxImage, ImagePullPolicy: corev1.PullIfNotPresent,
-				Command:         []string{"/bin/sleep", strconv.FormatInt(int64(box.Spec.Lifecycle.MaxLifetimeSeconds), 10)},
-				Resources:       corev1.ResourceRequirements{Requests: reqs, Limits: reqs},
-				SecurityContext: &corev1.SecurityContext{AllowPrivilegeEscalation: ptr.To(false), ReadOnlyRootFilesystem: ptr.To(true), Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}},
-			}},
+			AutomountServiceAccountToken:  ptr.To(false),
+			EnableServiceLinks:            ptr.To(false),
+			RestartPolicy:                 corev1.RestartPolicyNever,
+			TerminationGracePeriodSeconds: ptr.To(int64(1)),
+			SecurityContext: &corev1.PodSecurityContext{
+				RunAsNonRoot:   ptr.To(true),
+				RunAsUser:      ptr.To(int64(65532)),
+				RunAsGroup:     ptr.To(int64(65532)),
+				SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
+			},
+			Containers: []corev1.Container{container},
 		},
 	}
 	raw, err := json.Marshal(&pod)
@@ -192,7 +236,7 @@ func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
 	}
 	reply, err := p.agent.Apply(ctx, &agentserver.ApplyRequest{Namespace: key.Namespace, AppName: box.Name, Manifests: raw})
 	if err != nil {
-		return err
+		return fmt.Errorf("send workload Pod to the agent: %w", err)
 	}
 	if reply.Applied != 1 || len(reply.Errors) > 0 {
 		return fmt.Errorf("agent applied %d Pods: %v", reply.Applied, reply.Errors)
@@ -200,11 +244,17 @@ func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
 	return nil
 }
 
+func matchesBinding(box *api.Sandbox, pod *corev1.Pod) bool {
+	ref := box.Status.ProviderRef
+	return pod != nil && ref != nil && ref.Adapter == agentAdapter && ref.ID == string(pod.UID)
+}
+
 func runtimeID(pod *corev1.Pod) string {
 	if pod == nil || pod.Status.Phase != corev1.PodRunning {
 		return ""
 	}
-	for _, c := range pod.Status.ContainerStatuses {
+	for i := range pod.Status.ContainerStatuses {
+		c := &pod.Status.ContainerStatuses[i]
 		if c.Name == workloadContainer && c.Ready && c.State.Running != nil && c.ImageID != "" {
 			return c.ContainerID
 		}
@@ -220,11 +270,18 @@ func (p *agentProvider) run(ctx context.Context, run *api.SandboxRun) error {
 		return nil
 	case api.RunRunning:
 		return finishRun(ctx, p.controller, run, api.RunUnknown, "Interrupted", "The previous dispatch ended without a verified receipt")
+	case "", api.RunPending:
+		return p.startRun(ctx, run)
+	default:
+		return fmt.Errorf("unexpected run phase %q", run.Status.Phase)
 	}
+}
+
+func (p *agentProvider) startRun(ctx context.Context, run *api.SandboxRun) error {
 	var box api.Sandbox
 	err := p.controller.Get(ctx, client.ObjectKey{Namespace: run.Namespace, Name: string(run.Spec.SandboxRef.Name)}, &box)
 	if err != nil {
-		return client.IgnoreNotFound(err)
+		return operationError("read run target", client.IgnoreNotFound(err))
 	}
 	if pin := run.Spec.SandboxRef.UID; pin != "" && pin != box.UID {
 		return finishRun(ctx, p.controller, run, api.RunFailed, "UIDMismatch", "The requested Sandbox UID differs")
@@ -232,35 +289,54 @@ func (p *agentProvider) run(ctx context.Context, run *api.SandboxRun) error {
 	if box.Status.Phase != api.SandboxReady || !box.DeletionTimestamp.IsZero() || box.Status.ExpiresAt == nil {
 		return nil
 	}
-	argv := run.Spec.Command
-	allowed := len(argv) == 1 && (argv[0] == "/bin/false" || argv[0] == "/bin/true" || argv[0] == "/bin/hostname") ||
-		len(argv) == 2 && argv[0] == "/bin/echo" && len(argv[1]) < maxOutput && !strings.HasPrefix(argv[1], "-")
-	if !allowed || len(run.Spec.ArtifactPaths) != 0 || (run.Spec.RetryPolicy != nil && run.Spec.RetryPolicy.MaxAttempts != 1) {
+	if !agentRunSupported(&run.Spec) {
 		return finishRun(ctx, p.controller, run, api.RunFailed, "UnsupportedRequest", "This lab supports a bounded echo, hostname, true or false and one execution attempt")
 	}
-	pod, err := p.pod(ctx, &box)
+	return p.dispatch(ctx, run, &box)
+}
+
+func agentRunSupported(spec *api.SandboxRunSpec) bool {
+	if len(spec.ArtifactPaths) != 0 || (spec.RetryPolicy != nil && spec.RetryPolicy.MaxAttempts != 1) {
+		return false
+	}
+	argv := spec.Command
+	switch len(argv) {
+	case 1:
+		return slices.Contains([]string{"/bin/false", "/bin/true", "/bin/hostname"}, argv[0])
+	case 2:
+		return argv[0] == "/bin/echo" && len(argv[1]) < maxOutput && !strings.HasPrefix(argv[1], "-")
+	default:
+		return false
+	}
+}
+
+func (p *agentProvider) dispatch(ctx context.Context, run *api.SandboxRun, box *api.Sandbox) error {
+	pod, err := p.pod(ctx, box)
 	if err != nil {
 		return err
 	}
-	id := runtimeID(pod)
-	if id == "" || box.Status.ProviderRef == nil || box.Status.ProviderRef.ID != string(pod.UID) {
+	if runtimeID(pod) == "" || !matchesBinding(box, pod) {
 		return nil
 	}
 	deadline := minTime(box.Status.ExpiresAt.Time, time.Now().Add(time.Duration(run.Spec.TimeoutSeconds)*time.Second))
 	if !time.Now().Before(deadline) {
 		return finishRun(ctx, p.controller, run, api.RunFailed, "DeadlineExceeded", "The workload expired before dispatch")
 	}
-	if err := claimRun(ctx, p.controller, run, &box); err != nil {
+	if err = claimRun(ctx, p.controller, run, box); err != nil {
 		return err
 	}
+	return p.collectRun(ctx, run, box, pod, deadline)
+}
+
+func (p *agentProvider) collectRun(ctx context.Context, run *api.SandboxRun, box *api.Sandbox, pod *corev1.Pod, deadline time.Time) error {
 	execCtx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
-	output, code, execErr := p.exec(execCtx, pod, argv)
-	after, err := p.pod(ctx, &box)
+	output, code, execErr := p.exec(execCtx, pod, run.Spec.Command)
+	after, err := p.pod(ctx, box)
 	if err != nil {
 		return err
 	}
-	if execErr != nil || after == nil || after.UID != pod.UID || runtimeID(after) != id {
+	if execErr != nil || after == nil || after.UID != pod.UID || runtimeID(after) != runtimeID(pod) {
 		return finishRun(ctx, p.controller, run, api.RunUnknown, "UnconfirmedExecution", "The exec transport or container identity changed before the outcome was confirmed")
 	}
 	run.Status.ExitCode = &code
@@ -280,21 +356,24 @@ func minTime(a, b time.Time) time.Time {
 	return b
 }
 
-func (p *agentProvider) exec(ctx context.Context, pod *corev1.Pod, argv []string) (string, int32, error) {
+func (p *agentProvider) exec(ctx context.Context, pod *corev1.Pod, argv []string) (stdout string, exitCode int32, streamErr error) {
 	req := p.kube.CoreV1().RESTClient().Post().Namespace(pod.Namespace).Resource("pods").Name(pod.Name).SubResource("exec")
 	req.VersionedParams(&corev1.PodExecOptions{Container: workloadContainer, Command: argv, Stdout: true, Stderr: true}, scheme.ParameterCodec)
 	executor, err := remotecommand.NewSPDYExecutor(p.config, http.MethodPost, req.URL())
 	if err != nil {
 		return "", 0, fmt.Errorf("open pod exec: %w", err)
 	}
-	var out, stderr bytes.Buffer
-	err = executor.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: &out, Stderr: &stderr})
+	var out bytes.Buffer
+	err = executor.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: &out, Stderr: io.Discard})
 	if err == nil {
 		return out.String(), 0, nil
 	}
 	var exit utilexec.ExitError
-	if errors.As(err, &exit) && exit.Exited() && exit.ExitStatus() >= 0 && exit.ExitStatus() <= 255 {
-		return out.String(), int32(exit.ExitStatus()), nil
+	if errors.As(err, &exit) && exit.Exited() {
+		status := exit.ExitStatus()
+		if status >= 0 && status <= 255 {
+			return out.String(), int32(status), nil
+		}
 	}
 	return "", 0, fmt.Errorf("stream pod exec: %w", err)
 }
