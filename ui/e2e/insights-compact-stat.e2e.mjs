@@ -30,6 +30,8 @@ try {
   // A two-column one-row side-sparkline card with an unlabelled band above the first: its reading is ellipsis-prone, so its
   // band chip must keep the full name as its title, and the chip must stay hoverable over the reading column.
   dashboard.widgets.push({ ...widget("band", 0, { showSparkline: true, sparklinePlacement: "side", decimals: 2, thresholds: [{ value: 0, color: "#008866" }, { value: 80, color: "#dd8800" }] }), title: "Upload rate", layout: { x: 0, y: 4, w: 2, h: 1 } });
+  // A value bar needs a card taller than one row: a one-row card keeps its reading and drops the bar (the fit's tier rule).
+  dashboard.widgets.push({ ...widget("barTall", 2, { showSparkline: false, statIcon: "target", decimals: 2, showStatBar: true, min: 0, max: 100, thresholds: [{ value: 0, color: "#008866" }, { value: 40, color: "#dd8800" }] }), layout: { x: 2, y: 3, w: 4, h: 2 } });
   await environment.api(`dashboards/${dashboard.id}`, "PUT", dashboard, { "If-None-Match": "*" });
   const saved = (await environment.api(`dashboards/${dashboard.id}`)).document;
   assert.equal(saved.widgets[0].options.sparklinePlacement, "side");
@@ -263,7 +265,12 @@ try {
       assert.ok(plainBounds.value.top >= plainBounds.title.bottom - 1 && plainBounds.value.bottom <= plainBounds.card.bottom - 1, `icon stat without sparkline must be fully visible: ${JSON.stringify(plainBounds)}`);
       assert.equal(await plain.getAttribute("data-stat-icon"), "true");
       assert.equal(await plain.locator('[data-stat-sparkline]').count(), 0);
-      const meter = plain.getByRole("meter", { name: "Target (SLO) value on configured scale" });
+      // The fit keeps a value bar only where the card has a line for it: a one-row card drops the bar and keeps the reading whole.
+      const plainDensity = await plain.locator("[data-stat-summary]").locator("xpath=..").getAttribute("data-stat-density");
+      assert.equal(await plain.getByRole("meter").count(), plainDensity === "one-row" ? 0 : 1, `the value bar follows the card's tier (${plainDensity}): ${JSON.stringify(plainBounds)}`);
+      const tall = page.locator('[data-widget-id="barTall"]');
+      await tall.locator('[data-metric-value="42.34"]').waitFor();
+      const meter = tall.getByRole("meter", { name: "Target (SLO) value on configured scale" });
       assert.equal(await meter.getAttribute("aria-valuenow"), "42.34");
       assert.ok(Math.abs(Number(await meter.getAttribute("data-stat-bar-fraction")) - .4234) < .00001);
       const barBounds = await meter.evaluate(bar => { const c = bar.closest('[data-widget-id]').getBoundingClientRect(), b = bar.getBoundingClientRect(); return { card: { left: c.left, right: c.right, top: c.top, bottom: c.bottom }, bar: { left: b.left, right: b.right, top: b.top, bottom: b.bottom }, color: getComputedStyle(bar.firstElementChild).backgroundColor }; });

@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useLayoutEffect, type RefObject } from "react";
 import { formatChange, type ComparisonWindow, type StatComparison } from "./time-window";
-import styles from "./charts.module.css";
 
 /**
  * What a stat's tile knows about its comparison with an earlier window. The tile fetches the earlier window and computes
@@ -53,17 +52,30 @@ const UNAVAILABLE_COPY: Record<Exclude<StatComparison, { state: "ok" | "partial"
  * The change beside a stat's reading. It is information, not status: it never takes a band colour, and it names
  * "better" or "worse" only when the author set which direction is better. Unavailable and partial states say so in words.
  */
-export function StatDelta({ state, formatTime }: { state: StatComparisonState; formatTime: (timestamp: number) => string }) {
+// The change's classes. The word "better" or "worse" is ink; a colour never carries the verdict.
+const DELTA = "inline-flex min-w-0 max-w-full flex-[0_3_auto] items-baseline gap-1 whitespace-nowrap text-[11px] leading-[1.4] tabular-nums text-[var(--widget-text,var(--gamma-ink))]";
+const DELTA_MUTED = "text-[var(--widget-text,var(--gamma-muted,#52636f))]";
+// Hidden by the fit (the reading keeps its place) and by a card too narrow for the change: kept for assistive technology.
+const DELTA_FIT_HIDDEN = "data-[stat-delta-fit=hidden]:sr-only";
+const SR_ONLY = "sr-only";
+
+/**
+ * The change beside a stat's reading. It is information, not status: it never takes a band colour, and it names
+ * "better" or "worse" only when the author set which direction is better. Unavailable and partial states say so in words.
+ * `narrow` drops the window's label; `hairline` keeps only the spoken sentence, for a card too narrow to draw the change.
+ */
+export function StatDelta({ state, formatTime, narrow = false, hairline = false }: { state: StatComparisonState; formatTime: (timestamp: number) => string; narrow?: boolean; hairline?: boolean }) {
   const label = comparisonLabel(state.window, state.span);
   const outcome = state.outcome;
+  const shape = hairline ? SR_ONLY : DELTA;
   if (!outcome) {
-    if (state.error) return <span className={styles.statDelta} data-stat-delta="error" title={state.error}><span className={styles.statSrOnly} data-stat-spoken="">{`${label}: earlier period unavailable`}</span><span aria-hidden="true">Earlier period unavailable</span></span>;
+    if (state.error) return <span className={`${shape} ${DELTA_MUTED}`} data-stat-delta="error" title={state.error}><span className={SR_ONLY} data-stat-spoken="">{`${label}: earlier period unavailable`}</span><span aria-hidden="true">Earlier period unavailable</span></span>;
     // Reserved while the earlier window loads: no shimmer and no zero, so the reading does not move when it arrives.
-    return <span className={styles.statDeltaPending} data-stat-delta="loading" aria-hidden="true" />;
+    return <span className={`${hairline ? "hidden" : "inline-flex min-w-[36px] flex-[0_3_auto] items-baseline text-[11px] leading-[1.4]"}`} data-stat-delta="loading" aria-hidden="true" />;
   }
   if (outcome.state === "unavailable") {
     const copy = UNAVAILABLE_COPY[outcome.reason];
-    return <span className={styles.statDelta} data-stat-delta="unavailable" data-stat-delta-reason={outcome.reason} title={`${label}: ${copy}`}><span className={styles.statSrOnly} data-stat-spoken="">{`${label}: ${copy}`}</span><span aria-hidden="true">{copy}</span></span>;
+    return <span className={`${shape} ${DELTA_MUTED}`} data-stat-delta="unavailable" data-stat-delta-reason={outcome.reason} title={`${label}: ${copy}`}><span className={SR_ONLY} data-stat-spoken="">{`${label}: ${copy}`}</span><span aria-hidden="true">{copy}</span></span>;
   }
   const change = formatChange(outcome.delta, outcome.percent, state.unit, state.decimals, outcome.current?.value);
   const glyph = change.direction === "up" ? "▲" : change.direction === "down" ? "▼" : "";
@@ -73,14 +85,15 @@ export function StatDelta({ state, formatTime }: { state: StatComparisonState; f
   // The spoken sentence carries the whole change; the visible pieces are hidden from assistive tech so it is read once.
   const spoken = `${label}: ${change.text}${verdict ? `, ${verdict}` : ""}${partial ? ", partial" : ""}`;
   const title = `${change.exactTitle}${verdict ? `, ${verdict}` : ""} · earlier sample ${formatTime(outcome.baseline.timestamp)}${partial ? " · earlier response partial" : ""}`;
+  const deltaLabel = "min-w-0 overflow-hidden text-ellipsis text-[var(--gamma-muted,#52636f)]";
   return (
-    <span className={styles.statDelta} data-stat-delta={change.direction} data-stat-delta-state={outcome.state} title={title}>
-      <span className={styles.statSrOnly} data-stat-spoken="">{spoken}</span>
-      {glyph && <span className={styles.statDeltaGlyph} aria-hidden="true">{glyph}</span>}
-      <span className={styles.statDeltaValue} aria-hidden="true">{change.text}</span>
-      {verdict && <span className={styles.statDeltaLabel} data-stat-delta-verdict={verdict} aria-hidden="true">{verdict}</span>}
-      <span className={styles.statDeltaLabel} aria-hidden="true">{label}</span>
-      {partial && <span className={styles.statDeltaLabel} aria-hidden="true">partial</span>}
+    <span className={`${shape} ${DELTA_FIT_HIDDEN}`} data-stat-delta={change.direction} data-stat-delta-state={outcome.state} title={title}>
+      <span className={SR_ONLY} data-stat-spoken="">{spoken}</span>
+      {glyph && <span className="flex-none text-[9px]" aria-hidden="true">{glyph}</span>}
+      <span className="flex-none font-semibold" aria-hidden="true">{change.text}</span>
+      {verdict && <span className={`${deltaLabel} ${narrow ? "hidden" : ""}`} data-stat-delta-verdict={verdict} aria-hidden="true">{verdict}</span>}
+      <span className={`${deltaLabel} ${narrow ? "hidden" : ""}`} aria-hidden="true">{label}</span>
+      {partial && <span className={`${deltaLabel} ${narrow ? "hidden" : ""}`} aria-hidden="true">partial</span>}
     </span>
   );
 }
