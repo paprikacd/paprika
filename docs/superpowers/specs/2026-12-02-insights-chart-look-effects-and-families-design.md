@@ -175,11 +175,28 @@ There are two owner reviews, each with before and after screenshots:
 1. Static look, at the end of pull request 1: the presets, palettes, look options and static effects. Until this review, a board with no `look` renders as `classic`. The default becomes `standard`, as amended by the review, in the same pull request.
 2. Motion, at the end of pull request 2: entrance, data changes, cursor spring, hover dimming and loading states. Until this review these effects run only in the lab page; they become defaults in the same pull request.
 
-### 6. Delivery
+### 6. Styling and components that fit themselves
+
+Owner decision, 2026-12-02, after a stat card's sparkline outgrew its tile on a wide monitor (pull request #406): Insights should style with Tailwind and its components should size themselves.
+
+**Styling.** Everything this project adds is styled with Tailwind utilities, not new CSS modules: the chart kit, the new families, the look study page, the Appearance popover and the viewer preference. Gamma tokens are exposed as Tailwind theme colours and spacing in `globals.css` (`@theme inline`), so a utility such as `text-gamma-muted` reads the same custom property the modules read today. Values that come from data or from a resolved look (series colour, measured size, an effect switch) are inline custom properties or SVG attributes. An existing CSS module moves to Tailwind when this project rewrites its component, and its rules are deleted in the same change; the other modules stay. The Widget Lab loads the same Tailwind entry, so a shared renderer looks the same there as in the product.
+
+**The fit contract.** Every chart and stat drawn through the chart kit follows four rules:
+
+1. It measures its own box (`usePlotSize`) and draws in the pixels it measured. No mark is sized by a CSS percentage against a track that content can size, and no SVG relies on its `viewBox` ratio for its height.
+2. It picks a layout tier from the measured box, not from the viewport: for example a stat is `stacked`, `side` or `value-only`; a chart drops its legend, then its axis labels, then its axes as the box shrinks. The tier is a pure function of width, height and content, with unit tests.
+3. Its body never scrolls. Chart and stat bodies are `overflow: hidden`; what does not fit a tier is dropped by the tier rule, and the exact value stays reachable in the tooltip or the expanded view. Tables, logs, lists and text keep their scrolling.
+4. It never draws outside its tile.
+
+**The fit suite.** One browser suite renders every widget kind and every built-in plugin in a grid of tile sizes (1 to 12 columns, 1 to 6 rows) at 390, 768, 1024, 1512, 2560 and 3840 px, in light and dark, and asserts rules 3 and 4 on each: no scroll in either axis, every mark and reading inside the body, and the primary reading at least partly visible. A new family joins the suite by being registered; a family that is not in it fails a manifest test. `render_dashboard` gains a 2560 px capture and runs the same two assertions on the saved dashboard.
+
+**Existing components.** The stat card moves to the fit contract and Tailwind in pull request 1, replacing `stat-sparkline.module.css` and the stat rules in `charts.module.css`. The time series and bar renderers move in pull request 2, when the chart host arrives. Each hand-drawn plugin moves when its pull request touches it; until then the fit suite lists its known failures by name, and the list may only shrink.
+
+### 7. Delivery
 
 One project, five pull requests, each passing `task ci` on its own:
 
-1. Effects model and look options: schema, Go mirror, generated artefacts, `resolveEffects`, viewer preference, editor controls, presets, palettes, and the options on the existing renderers that need no new chart host. Includes the look study page and the regenerated TypeScript SDK types. Ends with owner review 1.
+1. Effects model and look options: the Tailwind theme tokens, the fit contract, the fit suite and the stat card on both; schema, Go mirror, generated artefacts, `resolveEffects`, viewer preference, editor controls, presets, palettes, and the options on the existing renderers that need no new chart host. Includes the look study page and the regenerated TypeScript SDK types. Ends with owner review 1.
 2. Motion and loading (Track 2): chart host, motion renderer, entrance, data changes, loading states. Ends with owner review 2.
 3. Chart kit and wave 1 families (`combo`, `scatter`, `funnel`, `sankey`, `radar`, `radial-bars`).
 4. Wave 2 families, the gauge and pie additions, and pie and gauge on polar marks.
@@ -192,6 +209,7 @@ Each pull request that changes rendering carries before and after screenshots. D
 - Unit: `resolveEffects` over every combination of level, switch, viewer cap and hard stop; schema round trips; an old document parses unchanged, and with `appearance.look: "classic"` it renders the same DOM probe as before this project.
 - Contract: `npm run schema:generate`, the Go conformance fixtures and lint rules agree on every new key and range.
 - Browser: one e2e suite per effect proving it is present when on and absent when off, at each of the three scopes; the visual matrix baseline changes only where a default changed, and is merged by the Linux runner, never with `--update` on macOS.
+- Fit: the fit suite of section 6 passes with a known-failure list that only shrinks.
 - Size: the first-view bundle stays within the uplift spec's budget; the motion renderer and each family load as separate chunks.
 
 ## Calls made by the author (not owner decisions)
@@ -213,6 +231,9 @@ Each pull request that changes rendering carries before and after screenshots. D
 - WebGL particles, 3D bars and choropleth are out of scope.
 - Line width, curve and palette defaults do not change.
 - Five pull requests in the order above.
+- Tailwind arrives with new and rewritten components, not as one rewrite of all 62 modules.
+- A chart or stat body never scrolls; what does not fit is dropped by tier.
+- The fit suite's sizes and widths, and the 2560 px capture in `render_dashboard`.
 
 ## Left to the builder
 
