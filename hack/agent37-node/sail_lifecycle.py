@@ -10,9 +10,11 @@ import signal
 import subprocess
 import time
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.parse import urlencode
 
+import worker_telemetry
 from sail_provider import Sail, SailHTTPError, box_path
 
 SERVER = Path(__file__).with_name("server.sh")
@@ -124,6 +126,18 @@ def run_server(env):
 
 
 def verify(api, directory, app):
+    telemetry = worker_telemetry.configure(
+        "paprika-provisioner", "sail", "paprika-sail", "paprika-lifecycle"
+    )
+    try:
+        with telemetry.operation("provider.lifecycle") if telemetry else nullcontext():
+            return verify_worker(api, directory, app, telemetry)
+    finally:
+        if telemetry:
+            telemetry.close()
+
+
+def verify_worker(api, directory, app, telemetry):
     if not re.fullmatch(r"app_[A-Za-z0-9-]{1,96}", app):
         raise ValueError("Pass the ID of an existing Sail app")
     preflight()
@@ -132,6 +146,8 @@ def verify(api, directory, app):
     marker = "paprika-" + uuid.uuid4().hex
     journal = {"app_id": app, "external_id": marker, "terminated": False}
     path = directory / "sailbox.json"
+    if telemetry:
+        journal["traceparent"] = telemetry.headers().get("traceparent")
     save(path, journal)
     payload = {
         "app_id": app,
@@ -145,9 +161,10 @@ def verify(api, directory, app):
     }
     try:
         try:
-            reply = api.request(
-                "POST", "/sailboxes", payload, timeout=240, idempotency_key=marker
-            )
+            with telemetry.operation("provider.create") if telemetry else nullcontext():
+                reply = api.request(
+                    "POST", "/sailboxes", payload, timeout=240, idempotency_key=marker
+                )
         except SailHTTPError as error:
             if error.status in (400, 401, 402, 403, 404, 413, 422):
                 journal["create_rejected"] = error.status
@@ -162,7 +179,8 @@ def verify(api, directory, app):
         if item["state"] != "running":
             raise RuntimeError("Sailbox failed to start")
         api.node_hostname(instance)
-        api.execute(instance, BOOTSTRAP, timeout=300)
+        with telemetry.operation("provider.bootstrap") if telemetry else nullcontext():
+            api.execute(instance, BOOTSTRAP, timeout=300)
         env = dict(
             os.environ,
             PAPRIKA_NODE_PROVIDER="sail",
@@ -170,6 +188,10 @@ def verify(api, directory, app):
             PAPRIKA_NODE_RUNTIME="docker",
             PAPRIKA_NODE_EVIDENCE=str(directory),
         )
+        if telemetry:
+            env.update(
+                PAPRIKA_NODE_TRACEPARENT=telemetry.headers().get("traceparent", "")
+            )
         run_server(env)
         receipt = json.loads((directory / "deployment-receipt.json").read_text())
         if (
@@ -183,7 +205,8 @@ def verify(api, directory, app):
                 "Deployment receipt does not match the Sail worker or its drain"
             )
     finally:
-        cleanup(api, path, journal)
+        with telemetry.operation("provider.terminate") if telemetry else nullcontext():
+            cleanup(api, path, journal)
 
 
 def main():

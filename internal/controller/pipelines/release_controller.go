@@ -282,6 +282,12 @@ func (r *ReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request) (_ 
 		return ctrl.Result{}, nil
 	}
 
+	if !r.isReleaseTerminal(&release) || r.shouldRollback(&release) || !release.DeletionTimestamp.IsZero() {
+		var endProcess func(error)
+		ctx, endProcess = observability.ReleaseProcessSpan(ctx, release.Annotations, release.Namespace, release.Name)
+		defer func() { endProcess(spanErr) }()
+	}
+
 	// V(1): releases requeue continuously during promotion — at info level the
 	// zap allocation churn measurably feeds GC at fleet scale.
 	logger.V(1).Info("Reconciling Release",

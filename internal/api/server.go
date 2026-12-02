@@ -45,6 +45,7 @@ import (
 	"github.com/benebsworth/paprika/internal/governance"
 	"github.com/benebsworth/paprika/internal/kube"
 	paprikametrics "github.com/benebsworth/paprika/internal/metrics"
+	"github.com/benebsworth/paprika/internal/observability"
 )
 
 // ServerOption configures a PaprikaServer via functional options.
@@ -888,6 +889,7 @@ func (s *PaprikaServer) RollbackRelease(
 	if release.Annotations == nil {
 		release.Annotations = make(map[string]string)
 	}
+	observability.StampReleaseTrace(ctx, release.Annotations)
 	release.Annotations[rollbackAnnotation] = strconv.FormatInt(s.now().UnixNano(), 10)
 	if release.Spec.OnFailure == nil {
 		release.Spec.OnFailure = &pipelinesv1alpha1.FailureAction{}

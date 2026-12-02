@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "id": "provider-workers",
+  "title": "Provider worker investigation",
+  "description": "Investigate a Deployment across the Paprika API, release controller, Kubernetes scheduler, worker bridge, provider execution and container runtime. Requires operator scrapes, worker OTLP metrics and a Tempo trace source.",
+  "timeRange": "1h",
+  "refreshInterval": 15,
+  "variables": [
+    {
+      "name": "provider",
+      "label": "Compute provider",
+      "defaultValue": "sail",
+      "options": [
+        "sail",
+        "agent37"
+      ]
+    },
+    {
+      "name": "node",
+      "label": "Node filter",
+      "defaultValue": ".*"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "coverage",
+      "title": "Running and fully measured Pods",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (node) (paprika_worker_running_pods{provider={{provider}},node=~{{node}}}) or label_replace(sum by (node) (paprika_worker_measured_pods{provider={{provider}},node=~{{node}}}), \"coverage\", \"measured\", \"node\", \".*\")",
+      "description": "Compare running inventory with Pods reporting both CPU and working set. A gap can be a cold sampler, an unsupported runtime or stale data.",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "pods"
+    },
+    {
+      "id": "availability",
+      "title": "Worker sample availability",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "min by (node) (paprika_worker_sample_available{provider={{provider}},node=~{{node}}})",
+      "description": "One indicates a fresh guest sample. Zero means this bridge is exporting but has no fresh sample. An absent series means the exporter or scrape path needs investigation.",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "unit": ""
+    },
+    {
+      "id": "api",
+      "title": "Apply and rollback API latency",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "histogram_quantile(0.95, sum by (le,path) (rate(paprika_api_request_duration_seconds_bucket{job=\"paprika-worker-operator\",path=~\".*/(ApplyBundle|RollbackRelease)\"}[5m])))",
+      "description": "Operator-wide p95 for the two write RPCs. This panel spans providers.",
+      "layout": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "s"
+    },
+    {
+      "id": "releases",
+      "title": "Release controller activity",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (result) (rate(paprika_reconcile_total{job=\"paprika-worker-operator\",controller=\"release\"}[5m]))",
+      "description": "Operator-wide reconciliation rate by outcome. This panel spans providers.",
+      "layout": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "ops/s"
+    },
+    {
+      "id": "scheduling",
+      "title": "Pod creation to scheduler binding",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "histogram_quantile(0.95, sum by (le,node) (rate(paprika_worker_scheduling_duration_seconds_bucket{provider={{provider}},node=~{{node}}}[5m])))",
+      "description": "p95 from Pod creation to its first observed PodScheduled condition. Kubernetes timestamps can have one-second resolution.",
+      "layout": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "s"
+    },
+    {
+      "id": "operations",
+      "title": "Bridge, provider and runtime latency",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "histogram_quantile(0.95, sum by (le,operation) (rate(paprika_worker_operation_duration_seconds_bucket{provider={{provider}},node=~{{node}},operation=~\"node.reconcile|provider.exec|runtime.create|runtime.ready\"}[5m])))",
+      "description": "p95 elapsed time. Provider exec includes transport and guest execution. The overlapping operations should not be added together.",
+      "layout": {
+        "x": 6,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "s"
+    },
+    {
+      "id": "errors",
+      "title": "Failed operations",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (operation) (increase(paprika_worker_operations_total{provider={{provider}},node=~{{node}},outcome=\"error\"}[5m]))",
+      "description": "Failures observed over five minutes by operation. A failed readiness probe is distinct from a failed launch.",
+      "layout": {
+        "x": 0,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "ops"
+    },
+    {
+      "id": "traces",
+      "title": "Worker traces and span waterfall",
+      "type": "traces",
+      "providerId": "traces-provider-id",
+      "query": "{ resource.service.name = \"paprika-node\" && span.provider = {{provider}} && span.node =~ {{node}} }",
+      "description": "Open a trace to inspect Release processing, provider dispatch and guest runtime operations, with Pod UID on runtime spans.",
+      "layout": {
+        "x": 6,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "unit": ""
+    },
+    {
+      "id": "node-cpu",
+      "title": "Node CPU consumption",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (node) (paprika_worker_node_cpu{provider={{provider}},node=~{{node}}})",
+      "description": "Fresh Linux node counters.",
+      "layout": {
+        "x": 0,
+        "y": 16,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "cores"
+    },
+    {
+      "id": "node-memory_bytes",
+      "title": "Node memory in use",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (node) (paprika_worker_node_memory_bytes{provider={{provider}},node=~{{node}}})",
+      "description": "Fresh Linux node counters.",
+      "layout": {
+        "x": 6,
+        "y": 16,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "B"
+    },
+    {
+      "id": "pod-cpu",
+      "title": "Pod CPU consumption",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (node,namespace,pod) (paprika_worker_pod_cpu{provider={{provider}},node=~{{node}}})",
+      "description": "Per-Pod samples from Micropod or Docker cgroup v2. Missing readings remain empty.",
+      "layout": {
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "cores"
+    },
+    {
+      "id": "pod-memory_bytes",
+      "title": "Pod memory working set",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (node,namespace,pod) (paprika_worker_pod_memory_bytes{provider={{provider}},node=~{{node}}})",
+      "description": "Per-Pod samples from Micropod or Docker cgroup v2. Missing readings remain empty.",
+      "layout": {
+        "x": 6,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "B"
+    },
+    {
+      "id": "vm-lifecycle",
+      "title": "Worker provisioning and teardown",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (node,operation,outcome) (paprika_worker_last_duration_seconds{provider={{provider}},node=~{{node}},operation=~\"provider.create|provider.bootstrap|provider.terminate\"})",
+      "description": "Last observed wall time per completed operation. The series begins when an operation finishes.",
+      "unit": "s",
+      "layout": {
+        "x": 0,
+        "y": 24,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "rollout-lifecycle",
+      "title": "Deployment lifecycle steps",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (node,operation,outcome) (paprika_worker_last_duration_seconds{provider={{provider}},node=~{{node}},operation=~\"deployment.create|deployment.scale|deployment.update|deployment.rollback|deployment.delete\"})",
+      "description": "Last observed wall time per completed operation. The series begins when an operation finishes.",
+      "unit": "s",
+      "layout": {
+        "x": 6,
+        "y": 24,
+        "w": 6,
+        "h": 4
+      }
+    }
+  ]
+}

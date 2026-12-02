@@ -117,7 +117,9 @@ func summarizeStarter(starter Starter) (StarterSummary, error) {
 	}
 	for _, widget := range shape.Widgets {
 		kind := widget.DataKind
-		if kind == "" {
+		if widget.Type == "traces" {
+			kind = "traces"
+		} else if kind == "" {
 			kind = "metrics"
 		}
 		if !slices.Contains(summary.Providers, kind) {

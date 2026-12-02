@@ -11,10 +11,12 @@ import signal
 import subprocess
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import node_metrics
 import worker
+import worker_telemetry
 from guest_metrics import SOCKET
 from sail_provider import Sail
 
@@ -208,6 +210,9 @@ class Controller:
             "--request-timeout=15s",
         ]
         self.uid = None
+        self.telemetry = worker_telemetry.configure(
+            "paprika-node", api.name, self.node, self.ns
+        )
 
     def k(self, *args, data=None):
         return subprocess.check_output(
@@ -219,6 +224,8 @@ class Controller:
     def setup(self):
         self.hostname = self.api.node_hostname(self.instance)
         self.metrics = node_metrics.NodeMetrics(self.node, self.hostname)
+        if self.telemetry:
+            self.telemetry.observe_resources(self.metrics)
         self.ns_uid = json.loads(self.k("get", "ns", self.ns, "-o", "json"))[
             "metadata"
         ]["uid"]
@@ -284,11 +291,17 @@ class Controller:
     def read_metrics(self, ids):
         payload = base64.b64encode(json.dumps(ids).encode()).decode()
         try:
-            reply = self.api.execute(
-                self.instance,
-                f"echo {payload} | base64 -d | python3 {self.metrics_worker}",
-                timeout=8,
-            )
+            with (
+                self.telemetry.operation("provider.sample")
+                if self.telemetry
+                else nullcontext()
+            ):
+                mode = "micropod" if engine_env(self.api.name) else "docker"
+                reply = self.api.execute(
+                    self.instance,
+                    f"echo {payload} | base64 -d | python3 {self.metrics_worker} {mode}",
+                    timeout=8,
+                )
         except hosted.ProviderError as err:
             raise OSError(str(err)) from err
         return json.loads(reply)
@@ -314,8 +327,38 @@ class Controller:
             json.dumps(patch),
         )
 
-    def observe(self, desired):
+    def observe(self, desired, parents=()):
+        telemetry = self.telemetry
+        if not telemetry:
+            return self.dispatch(desired)
+        from opentelemetry import trace
+
+        contexts = [
+            telemetry.propagator.extract({"traceparent": p}) for p in sorted(parents)
+        ]
+        contexts = [
+            c for c in contexts if trace.get_current_span(c).get_span_context().is_valid
+        ]
+        links = (
+            [trace.Link(trace.get_current_span(c).get_span_context()) for c in contexts]
+            if len(contexts) > 1
+            else []
+        )
+        current = trace.get_current_span().get_span_context()
+        if len(contexts) == 1 and current.is_valid:
+            links.append(trace.Link(current))
+        with telemetry.operation(
+            "provider.exec",
+            context=contexts[0] if len(contexts) == 1 else None,
+            links=links,
+            attributes={"paprika.pods.desired": len(desired)},
+        ):
+            return self.dispatch(desired)
+
+    def dispatch(self, desired):
         snapshot = {"pool": self.uid, "sequence": time.time_ns(), "pods": desired}
+        if self.telemetry:
+            snapshot.update(self.telemetry.headers())
         payload = base64.b64encode(json.dumps(snapshot).encode()).decode()
         result = json.loads(
             self.api.execute(
@@ -329,6 +372,9 @@ class Controller:
             or result.get("pods", {}).keys() != desired.keys()
         ):
             raise RuntimeError("worker response identity or inventory mismatch")
+        parent = snapshot.get("traceparent")
+        if parent and result.get("traceparent") == parent:
+            self.telemetry.runtime_events(result.get("runtimeEvents", []), parent)
         return result
 
     def sync(self):
@@ -372,7 +418,12 @@ class Controller:
                     )
                 continue
             objects[pod["metadata"]["uid"]] = pod
-        reply = self.observe(desired)
+        parents = ()
+        if self.telemetry:
+            new = self.telemetry.track_schedule(objects)
+            if new:
+                parents = worker_telemetry.release_parents(self.k, self.ns, new)
+        reply = self.observe(desired, parents)
         self.metrics.bind(objects, reply["pods"])
         # A kubelet normally completes graceful Pod deletion. Here the worker's empty inventory is the fence.
         for meta in terminating:
@@ -488,7 +539,19 @@ if __name__ == "__main__":
     parser.add_argument("--provider", choices=("agent37", "sail"), default="agent37")
     args = parser.parse_args()
     ctl = Controller(args, provider_client(args.provider))
-    ctl.setup()
+    try:
+        with (
+            ctl.telemetry.operation(
+                "node.register", context=ctl.telemetry.inherited_context()
+            )
+            if ctl.telemetry
+            else nullcontext()
+        ):
+            ctl.setup()
+    except BaseException:
+        if ctl.telemetry:
+            ctl.telemetry.close()
+        raise
 
     def stop(_signum, _frame):
         raise KeyboardInterrupt
@@ -507,7 +570,12 @@ if __name__ == "__main__":
         print(f"Node metrics {url}/stats/stream", flush=True)
         while True:
             try:
-                ctl.sync()
+                with (
+                    ctl.telemetry.operation("node.reconcile")
+                    if ctl.telemetry
+                    else nullcontext()
+                ):
+                    ctl.sync()
             except (
                 subprocess.CalledProcessError,
                 OSError,
@@ -520,7 +588,14 @@ if __name__ == "__main__":
         pass
     finally:
         stopped.set()
-        ctl.metrics.close()
         http.shutdown()
         http.server_close()
-        ctl.observe({})
+        try:
+            ctl.observe({})
+            ctl.metrics.bind({}, {})
+            if ctl.telemetry:
+                ctl.telemetry.metrics.force_flush(timeout_millis=4000)
+        finally:
+            ctl.metrics.close()
+            if ctl.telemetry:
+                ctl.telemetry.close()

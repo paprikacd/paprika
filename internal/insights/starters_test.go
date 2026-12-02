@@ -46,6 +46,12 @@ func readSignals(t *testing.T) map[string]signalMetric {
 	if err != nil {
 		t.Fatalf("read metric reference: %v", err)
 	}
+	// Worker bridge instruments are defined in Python and verified by the OTLP export test.
+	workerSignals, err := os.ReadFile("../../docs/guides/provider-worker-observability.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = append(data, workerSignals...)
 	signals := map[string]signalMetric{}
 	for _, line := range strings.Split(string(data), "\n") {
 		if !strings.HasPrefix(line, "| `") {
@@ -117,7 +123,8 @@ func TestStarterMetricsMatchTheSignalsReference(t *testing.T) {
 			if len(names) == 0 {
 				continue
 			}
-			var allowed []string
+			// Prometheus attaches job to the scrape target, independently of instrument labels.
+			allowed := []string{"job"}
 			for _, name := range names {
 				// A histogram's _bucket series is the reference row of its base name.
 				signal, ok := signals[strings.TrimSuffix(name, "_bucket")]

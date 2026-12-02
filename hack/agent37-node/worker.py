@@ -6,6 +6,9 @@ import os
 import re
 import subprocess
 import sys
+import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 SAMPLE_IMAGE = "docker.io/library/busybox@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e"
 LABEL = "io.paprika.node-pool"
@@ -55,8 +58,29 @@ def valid_pod(pod):
     )
 
 
+_events = ContextVar("runtime_events", default=None)
+_pod = ContextVar("pod", default="")
+
+
+@contextmanager
+def timing(op):
+    events = _events.get()
+    if events is None or len(events) >= 120:
+        yield None
+        return
+    event = {"op": op, "pod": _pod.get(), "start": time.time_ns(), "ok": False}
+    try:
+        yield event
+        event.setdefault("success", True)
+        event["ok"] = event.pop("success")
+    finally:
+        event["end"] = time.time_ns()
+        events.append(event)
+
+
 def docker(*args):
-    return subprocess.check_output(["docker", *args], text=True, timeout=65).strip()
+    with timing(args[0]):
+        return subprocess.check_output(["docker", *args], text=True, timeout=65).strip()
 
 
 def waiting(reason, inspected=None):
@@ -124,23 +148,26 @@ def reconcile_pod(pool, uid, pod, cid):
     ready = info["State"]["Running"]
     if ready and pod["probe"]:
         try:
-            probe = subprocess.run(
-                [
-                    "docker",
-                    "exec",
-                    cid,
-                    "wget",
-                    "-T",
-                    "2",
-                    "-qO",
-                    "/dev/null",
-                    "http://127.0.0.1:8080/",
-                ],
-                capture_output=True,
-                timeout=8,
-                check=False,
-            )
-            ready = probe.returncode == 0
+            with timing("ready") as event:
+                probe = subprocess.run(
+                    [
+                        "docker",
+                        "exec",
+                        cid,
+                        "wget",
+                        "-T",
+                        "2",
+                        "-qO",
+                        "/dev/null",
+                        "http://127.0.0.1:8080/",
+                    ],
+                    capture_output=True,
+                    timeout=8,
+                    check=False,
+                )
+                ready = probe.returncode == 0
+                if event is not None:
+                    event["success"] = ready
         except subprocess.TimeoutExpired:
             ready = False
     state = info["State"]
@@ -167,6 +194,25 @@ def reconcile_pod(pool, uid, pod, cid):
 
 
 def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
+    snapshot = dict(snapshot)
+    parent = snapshot.pop("traceparent", "")
+    traced = isinstance(parent, str) and re.fullmatch(
+        r"00-[0-9a-f]{32}-[0-9a-f]{16}-0[0-3]", parent
+    )
+    events = [] if traced else None
+    token = _events.set(events)
+    pod_token = _pod.set("")
+    try:
+        result = reconcile_inventory(snapshot, directory)
+        if traced:
+            result.update(traceparent=parent, runtimeEvents=events)
+        return result
+    finally:
+        _events.reset(token)
+        _pod.reset(pod_token)
+
+
+def reconcile_inventory(snapshot, directory):
     pool = snapshot["pool"]
     generation = snapshot["sequence"]
     pods = snapshot["pods"]
@@ -207,6 +253,7 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
             uid = details["Config"]["Labels"].get(POD, "")
             if details["Config"]["Labels"].get(LABEL) != pool or not UID.fullmatch(uid):
                 raise RuntimeError("foreign identity in worker inventory")
+            _pod.set(uid)
             if uid not in pods:
                 docker("stop", cid)
                 docker("rm", cid)
@@ -214,6 +261,7 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
                 seen[uid] = cid
         result = {}
         for uid, pod in sorted(pods.items()):
+            _pod.set(uid)
             result[uid] = reconcile_pod(pool, uid, pod, seen.get(uid))
         if any("waiting" in obs["state"] for obs in result.values()):
             # A per-Pod error may also indicate a lost engine connection.

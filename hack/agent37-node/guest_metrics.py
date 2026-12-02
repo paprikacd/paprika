@@ -1,11 +1,13 @@
 """Read Linux node counters and one batch of Micropod samples inside the provider VM."""
 
+import datetime
 import http.client
 import json
 import math
 import os
 import re
 import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -67,7 +69,67 @@ def read_engine():
         conn.close()
 
 
-def collect(container_ids, proc=Path("/proc")):
+def container_cgroup(proc, root, pid, cid):
+    group = next(
+        line[3:]
+        for line in (proc / pid / "cgroup").read_text().splitlines()
+        if line.startswith("0::/")
+    )
+    path = (root / group.lstrip("/")).resolve()
+    if path == root or not path.is_relative_to(root) or cid not in path.name:
+        raise ValueError("unexpected container cgroup")
+    return path
+
+
+def docker_samples(ids, proc, root=Path("/sys/fs/cgroup")):
+    root = root.resolve()
+    # Inspect exactly the assigned IDs. A vanished container cannot invalidate its peers.
+    rows = subprocess.run(
+        [
+            "docker",
+            "inspect",
+            "--format",
+            "{{.Id}} {{.State.Pid}} {{.State.StartedAt}}",
+            *ids,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=3,
+        check=False,
+    ).stdout.splitlines()
+    samples = {}
+    for row in rows:
+        try:
+            cid, pid, started = row.split()
+            if cid not in ids or not pid.isdigit() or int(pid) < 1:
+                continue
+
+            directory = container_cgroup(proc, root, pid, cid)
+            cpu = dict(
+                line.split()
+                for line in (directory / "cpu.stat").read_text().splitlines()
+            )
+            memory = dict(
+                line.split()
+                for line in (directory / "memory.stat").read_text().splitlines()
+            )
+            used = int((directory / "memory.current").read_text())
+            start = datetime.datetime.fromisoformat(started)
+            if container_cgroup(proc, root, pid, cid) == directory:
+                samples[cid] = {
+                    "timeMs": time.time_ns() // 1_000_000,
+                    "startMs": int(start.timestamp()) * 1000
+                    + start.microsecond // 1000,
+                    "cpuNs": int(cpu["usage_usec"]) * 1000,
+                    "usageBytes": used,
+                    "workingSetBytes": max(0, used - int(memory["inactive_file"])),
+                }
+        except (OSError, StopIteration, ValueError, KeyError):
+            continue
+    return samples
+
+
+def collect(container_ids, proc=Path("/proc"), runtime="micropod"):
     if len(container_ids) > 12 or any(
         not re.fullmatch("[0-9a-f]{64}", cid) for cid in container_ids
     ):
@@ -82,6 +144,12 @@ def collect(container_ids, proc=Path("/proc")):
     if not container_ids:
         return result
     try:
+        if runtime == "docker":
+            result.update(
+                source="docker-cgroup-v2",
+                containers=docker_samples(container_ids, proc),
+            )
+            return result
         data = read_engine()
         if data["schema"] != "micropod.stats.v1" or not isinstance(
             data["containers"], list
@@ -121,10 +189,25 @@ def collect(container_ids, proc=Path("/proc")):
             if len(sample) > 2:
                 samples[cid] = sample
         result.update(source="micropod", containers=samples)
-    except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError):
+    except (
+        OSError,
+        subprocess.TimeoutExpired,
+        http.client.HTTPException,
+        ValueError,
+        TypeError,
+        KeyError,
+    ):
         result["source"] = "unavailable"
     return result
 
 
 if __name__ == "__main__":
-    print(json.dumps(collect(json.load(sys.stdin)), allow_nan=False))
+    print(
+        json.dumps(
+            collect(
+                json.load(sys.stdin),
+                runtime=sys.argv[1] if len(sys.argv) > 1 else "micropod",
+            ),
+            allow_nan=False,
+        )
+    )

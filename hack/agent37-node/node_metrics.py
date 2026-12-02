@@ -73,6 +73,22 @@ class NodeMetrics:
                     and delta >= 0
                 ):
                     node["nanoCores"] = delta * 1000 // elapsed
+                for cid, sample in raw["containers"].items():
+                    prev = self.raw["containers"].get(cid, {})
+                    if (
+                        "cpuNs" not in sample
+                        or "cpuNs" not in prev
+                        or sample["startMs"] != prev["startMs"]
+                    ):
+                        continue
+                    elapsed = sample["timeMs"] - prev["timeMs"]
+                    delta = sample["cpuNs"] - prev["cpuNs"]
+                    if (
+                        0 < elapsed <= MAX_AGE_MS
+                        and delta >= 0
+                        and node["bootMs"] == before["bootMs"]
+                    ):
+                        sample["usageNanoCores"] = delta * 1000 // elapsed
             self.raw = raw
             self.sequence += 1
             self.changed.notify_all()

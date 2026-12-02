@@ -93,7 +93,11 @@ class NodeContractTests(unittest.TestCase):
 
     def test_missing_image_does_not_remove_the_node_heartbeat_or_peer_status(self):
         ctl = Mock(
-            uid="node-uid", node=lifecycle.NODE, ns=lifecycle.NS, ns_uid="ns-uid"
+            telemetry=None,
+            uid="node-uid",
+            node=lifecycle.NODE,
+            ns=lifecycle.NS,
+            ns_uid="ns-uid",
         )
         pods = []
         for name in ("healthy", "missing"):

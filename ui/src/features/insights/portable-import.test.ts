@@ -658,3 +658,16 @@ describe("variable sources in portable bundles", () => {
     ])).toThrow(/variable service/);
   });
 });
+
+it("binds the provider-worker starter's metrics and trace waterfall independently", async () => {
+  const { default: document } = await import("../../../../internal/insights/starters/provider-workers.json");
+  const bundle = parseDashboardBundle(JSON.stringify(document), "json");
+  const needs = requiredBundleProviders(bundle);
+  expect([...needs.get("metrics-provider-id")!]).toEqual(["metrics"]);
+  expect([...needs.get("traces-provider-id")!]).toEqual(["traces"]);
+  const bound = remapBundleProviders(bundle, { "metrics-provider-id": "prom", "traces-provider-id": "tempo" }, [
+    { id: "prom", name: "Metrics", type: "prometheus", capabilities: ["metrics"] },
+    { id: "tempo", name: "Traces", type: "tempo", capabilities: ["traces"] },
+  ]);
+  expect(bound.dashboards[0].widgets.find((widget) => widget.type === "traces")?.providerId).toBe("tempo");
+});

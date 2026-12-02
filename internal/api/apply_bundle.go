@@ -26,6 +26,7 @@ import (
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/engine"
 	"github.com/benebsworth/paprika/internal/governance"
+	"github.com/benebsworth/paprika/internal/observability"
 	"github.com/benebsworth/paprika/internal/policy"
 )
 
@@ -530,6 +531,7 @@ func (s *PaprikaServer) applyInline(
 	}
 
 	release := s.buildRelease(appName, namespace, snapshotName, project, releaseName, bundle, policyResults)
+	observability.StampReleaseTrace(ctx, release.Annotations)
 	release.OwnerReferences = []metav1.OwnerReference{{
 		APIVersion: pipelinesv1alpha1.GroupVersion.String(),
 		Kind:       "Application",

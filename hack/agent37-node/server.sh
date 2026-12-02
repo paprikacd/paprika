@@ -13,6 +13,9 @@ case "$provider" in
   *) echo "Unknown node provider" >&2; exit 2 ;;
 esac
 node="paprika-$provider"
+if [[ -n "${PAPRIKA_VERIFY_PROMETHEUS_URL:-}${PAPRIKA_VERIFY_TEMPO_URL:-}" ]]; then
+  : "${PAPRIKA_NODE_OTLP_ENDPOINT:?enable OTLP for backend verification}" "${PAPRIKA_VERIFY_PROMETHEUS_URL:?set the metric backend}" "${PAPRIKA_VERIFY_TEMPO_URL:?set the trace backend}"
+fi
 mkdir -p "$out"
 if [[ "$mode" == verify ]]; then test ! -e "$out/deployment-receipt.json"; fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/paprika-server.XXXXXXXX")
@@ -79,8 +82,26 @@ with socket.socket() as api, socket.socket() as probe:
     print(api.getsockname()[1], probe.getsockname()[1])
 PY
 )
-ENABLE_WEBHOOKS=false PAPRIKA_CACHE_BACKEND=memory "$work/manager" operator \
-  --operator-namespace=paprika-system --metrics-bind-address=0 --inline-webhook-bind-address= \
+otel_env=()
+manager_metrics=0
+if [[ -n "${PAPRIKA_NODE_OTLP_ENDPOINT:-}" ]]; then
+  metrics_port=${PAPRIKA_OPERATOR_METRICS_PORT:-18081}
+  if ! [[ "$metrics_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$metrics_port < 1 || 10#$metrics_port > 65535 )); then exit 2; fi
+  manager_metrics="127.0.0.1:$metrics_port"
+  read -r collector insecure < <(python3 - "$PAPRIKA_NODE_OTLP_ENDPOINT" <<'PYURL'
+import sys
+from urllib.parse import urlsplit
+url = urlsplit(sys.argv[1])
+if url.scheme not in ("http","https") or not url.hostname or url.username or url.password or url.path not in ("","/") or url.query or url.fragment:
+    raise SystemExit("Invalid collector origin")
+print(url.netloc, str(url.scheme == "http").lower())
+PYURL
+)
+  otel_env=("OTEL_EXPORTER_OTLP_ENDPOINT=$collector" "OTEL_EXPORTER_OTLP_PROTOCOL=http"
+            "OTEL_EXPORTER_OTLP_INSECURE=$insecure" "OTEL_SERVICE_NAME=paprika-operator")
+fi
+env ${otel_env[@]+"${otel_env[@]}"} ENABLE_WEBHOOKS=false PAPRIKA_CACHE_BACKEND=memory "$work/manager" operator \
+  --operator-namespace=paprika-system --metrics-bind-address="$manager_metrics" --metrics-secure=false --inline-webhook-bind-address= \
   --ui-bind-address="127.0.0.1:$api_port" --health-probe-bind-address="127.0.0.1:$probe_port" \
   >"$out/manager.log" 2>&1 &
 server_pid=$!
@@ -127,3 +148,8 @@ receipt = json.loads(pathlib.Path(sys.argv[1]).read_text())
 receipt["cleanup"]["kindClusterAbsent"] = True
 pathlib.Path(sys.argv[2]).write_text(json.dumps(receipt, indent=2) + "\n")
 PY
+
+if [[ -n "${PAPRIKA_VERIFY_PROMETHEUS_URL:-}" ]]; then
+  python3 hack/agent37-node/verify_observability.py "$out/deployment-receipt.json" >"$work/telemetry.json"
+  mv "$work/telemetry.json" "$out/telemetry-receipt.json"
+fi

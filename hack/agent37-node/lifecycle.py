@@ -4,9 +4,11 @@
 import argparse
 import base64
 import json
+import os
 import re
 import subprocess
 import time
+from contextlib import nullcontext
 from functools import partial
 from itertools import pairwise
 from pathlib import Path
@@ -14,6 +16,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import worker
+import worker_telemetry
 from controller import ROLE, engine_env, provider_client
 
 APP = "lifecycle-web"
@@ -117,10 +120,14 @@ def metrics_observation(url, pods, node=NODE, provider="agent37"):
     expected = {p["uid"] for p in pods}
     if not measured <= expected:
         return None
-    if engine_env(provider) and (
+    if (engine_env(provider) or os.environ.get("PAPRIKA_NODE_OTLP_ENDPOINT")) and (
         frame["status"] != "ok"
         or measured != expected
-        or (expected and frame["podSource"] != "micropod")
+        or (
+            expected
+            and frame["podSource"]
+            != ("micropod" if engine_env(provider) else "docker-cgroup-v2")
+        )
     ):
         return None
     return frame
@@ -129,6 +136,29 @@ def metrics_observation(url, pods, node=NODE, provider="agent37"):
 def run(
     config, context, port, instance, metrics_url=None, provider="agent37", node=NODE
 ):
+    started = time.time()
+    telemetry = worker_telemetry.configure("paprika-deployment", provider, node, NS)
+    try:
+        with (
+            telemetry.operation(
+                "deployment.lifecycle", context=telemetry.inherited_context()
+            )
+            if telemetry
+            else nullcontext()
+        ):
+            result = run_steps(
+                config, context, port, instance, metrics_url, provider, node, telemetry
+            )
+            if telemetry:
+                result["traceparent"] = telemetry.headers().get("traceparent")
+                result["observationWindow"] = {"start": started, "end": time.time()}
+            return result
+    finally:
+        if telemetry:
+            telemetry.close()
+
+
+def run_steps(config, context, port, instance, metrics_url, provider, node, telemetry):
     api = provider_client(provider)
 
     def kubectl(*args, stdin=None):
@@ -161,6 +191,7 @@ def run(
             f"http://127.0.0.1:{port}/paprika.v1.PaprikaService/{method}",
             data=json.dumps(body).encode(),
             headers={
+                **(telemetry.headers() if telemetry else {}),
                 "Content-Type": "application/json",
                 "Connect-Protocol-Version": "1",
             },
@@ -251,6 +282,7 @@ def run(
             observed.append(
                 {
                     "uid": pod["metadata"]["uid"],
+                    "name": pod["metadata"]["name"],
                     "node": pod["spec"]["nodeName"],
                     "replicaSetUID": controller_uid(pod),
                     "containerID": containers[0]["containerID"],
@@ -272,77 +304,99 @@ def run(
         ("update", "v2", 3),
         ("rollback", "v1", 3),
     ):
-        print(f"Checking {operation}: {count} x {version}", flush=True)
-        if operation == "rollback":
-            name = observations[-1]["release"]
-            rpc("RollbackRelease", namespace=NS, name=name)
-            rolled_back = until("rollback", partial(release_phase, name, "RolledBack"))
-            if rolled_back.get("rolledBackTo") != observations[1]["release"]:
-                raise RuntimeError(
-                    f"Unexpected rollback target: {rolled_back.get('rolledBackTo')}"
+        with (
+            telemetry.operation("deployment." + operation)
+            if telemetry
+            else nullcontext()
+        ):
+            print(f"Checking {operation}: {count} x {version}", flush=True)
+            if operation == "rollback":
+                name = observations[-1]["release"]
+                rpc("RollbackRelease", namespace=NS, name=name)
+                rolled_back = until(
+                    "rollback", partial(release_phase, name, "RolledBack")
                 )
-        else:
-            name = publish(version, count)
-        # A rollback applies the earlier snapshot under the requesting release's ownership.
-        allowed = (
-            {name, observations[1]["release"]} if operation == "rollback" else {name}
-        )
-        observed = until(
-            f"{count} ready Pods serving {version}",
-            partial(workload, version, count, allowed),
-        )
-        if operation == "rollback":
-            observed["rolledBackTo"] = rolled_back["rolledBackTo"]
-        application = rpc("GetApplication", namespace=NS, name=APP)["application"]
-        if application["name"] != APP or application["namespace"] != NS:
-            raise RuntimeError("Server returned a different Application")
-        observed.update(
-            operation=operation, release=name, applicationPhase=application.get("phase")
-        )
-        if metrics_url:
-            observed["metrics"] = until(
-                "node and assigned Pod metrics",
-                partial(
-                    metrics_observation, metrics_url, observed["pods"], node, provider
-                ),
+                if rolled_back.get("rolledBackTo") != observations[1]["release"]:
+                    raise RuntimeError(
+                        f"Unexpected rollback target: {rolled_back.get('rolledBackTo')}"
+                    )
+            else:
+                name = publish(version, count)
+            # A rollback applies the earlier snapshot under the requesting release's ownership.
+            allowed = (
+                {name, observations[1]["release"]}
+                if operation == "rollback"
+                else {name}
             )
-        observations.append(observed)
+            observed = until(
+                f"{count} ready Pods serving {version}",
+                partial(workload, version, count, allowed),
+            )
+            if operation == "rollback":
+                observed["rolledBackTo"] = rolled_back["rolledBackTo"]
+            application = rpc("GetApplication", namespace=NS, name=APP)["application"]
+            if application["name"] != APP or application["namespace"] != NS:
+                raise RuntimeError("Server returned a different Application")
+            observed.update(
+                operation=operation,
+                release=name,
+                applicationPhase=application.get("phase"),
+            )
+            if metrics_url:
+                observed["metrics"] = until(
+                    "node and assigned Pod metrics",
+                    partial(
+                        metrics_observation,
+                        metrics_url,
+                        observed["pods"],
+                        node,
+                        provider,
+                    ),
+                )
+            if telemetry:
+                observed["traceparent"] = telemetry.headers().get("traceparent")
+            observations.append(observed)
     verify_transitions(observations)
     # Check namespace contents before teardown so deleting the cluster cannot conceal a leaking finalizer.
-    kubectl(
-        "delete", "applications" + GROUP, APP, "--cascade=background", "--wait=false"
-    )
-    kinds = [
-        "applications" + GROUP,
-        "stages" + GROUP,
-        "releases" + GROUP,
-        "deployments.apps",
-        "replicasets.apps",
-        "pods",
-    ]
-    until(
-        "application and workload cleanup",
-        lambda: all(not items(kind) for kind in kinds),
-    )
-    node_uid = get("node", node)["metadata"]["uid"]
-    remaining = api.execute(
-        instance,
-        engine_env(provider)
-        + "docker ps -aq --filter label="
-        + worker.LABEL
-        + "="
-        + node_uid,
-    ).strip()
-    if remaining:
-        raise RuntimeError(
-            "VM still contains owned containers after Application deletion"
+    with telemetry.operation("deployment.delete") if telemetry else nullcontext():
+        kubectl(
+            "delete",
+            "applications" + GROUP,
+            APP,
+            "--cascade=background",
+            "--wait=false",
         )
-    cleanup = {"emptyResourceTypes": kinds, "workerContainersAbsent": True}
-    if metrics_url:
-        cleanup["metrics"] = until(
-            "empty metrics inventory",
-            partial(metrics_observation, metrics_url, [], node, provider),
+        kinds = [
+            "applications" + GROUP,
+            "stages" + GROUP,
+            "releases" + GROUP,
+            "deployments.apps",
+            "replicasets.apps",
+            "pods",
+        ]
+        until(
+            "application and workload cleanup",
+            lambda: all(not items(kind) for kind in kinds),
         )
+        node_uid = get("node", node)["metadata"]["uid"]
+        remaining = api.execute(
+            instance,
+            engine_env(provider)
+            + "docker ps -aq --filter label="
+            + worker.LABEL
+            + "="
+            + node_uid,
+        ).strip()
+        if remaining:
+            raise RuntimeError(
+                "VM still contains owned containers after Application deletion"
+            )
+        cleanup = {"emptyResourceTypes": kinds, "workerContainersAbsent": True}
+        if metrics_url:
+            cleanup["metrics"] = until(
+                "empty metrics inventory",
+                partial(metrics_observation, metrics_url, [], node, provider),
+            )
     return {
         "worker": {
             "provider": provider,

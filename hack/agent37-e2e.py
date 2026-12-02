@@ -3,6 +3,7 @@
 
 import argparse
 import base64
+import importlib.util
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import time
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -149,10 +151,12 @@ def run_guest(api, instance_id, commit, dest):
     return result
 
 
-def run_node(instance_id, commit, dest):
+def run_node(instance_id, commit, dest, traceparent=None):
     checkout = Path(__file__).resolve().parent.parent
     env = dict(os.environ, PAPRIKA_NODE_PROVIDER="agent37", PAPRIKA_NODE_INSTANCE=instance_id,
                PAPRIKA_AGENT37_INSTANCE=instance_id, PAPRIKA_NODE_EVIDENCE=str(dest.resolve()))
+    if traceparent:
+        env["PAPRIKA_NODE_TRACEPARENT"] = traceparent
     with subprocess.Popen(["bash", "hack/agent37-node/server.sh", "verify"], env=env, cwd=checkout) as process:
         try:
             if process.wait(timeout=3600):
@@ -170,9 +174,28 @@ def run_node(instance_id, commit, dest):
 
 
 def acceptance(api, commit, dest, suite="node"):
+    telemetry = None
+    if suite == "node" and os.environ.get("PAPRIKA_NODE_OTLP_ENDPOINT"):
+        path = Path(__file__).parent / "agent37-node" / "worker_telemetry.py"
+        spec = importlib.util.spec_from_file_location("worker_telemetry", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        telemetry = module.configure("paprika-provisioner", "agent37", "paprika-agent37", "paprika-lifecycle")
+    try:
+        with telemetry.operation("provider.lifecycle") if telemetry else nullcontext():
+            return verify_instance(api, commit, dest, suite, telemetry)
+    finally:
+        if telemetry:
+            telemetry.close()
+
+
+def verify_instance(api, commit, dest, suite, telemetry):
     marker = uuid.uuid4().hex
     name = "paprika-e2e-" + marker[:12]
     journal = {"suite": suite, "name": name, "ownershipMarker": marker, "commit": commit, "provider": "agent37", "vmDeleted": False}
+
+    if telemetry:
+        journal["traceparent"] = telemetry.headers().get("traceparent")
 
     def save():
         pending = dest / "receipt.tmp"
@@ -184,9 +207,10 @@ def acceptance(api, commit, dest, suite="node"):
     may_have_created = True
     try:
         try:
-            item = api.request("POST", payload={"name": name, "type": "vm", "template": "agent37-ubuntu",
-                "resources": {"cpu": 4, "memory": 16, "disk": 40 if suite == "node" else 56}, "auto_sleep": True,
-                "idle_timeout_seconds": 1800, "metadata": {"paprika_test": marker}})
+            with telemetry.operation("provider.create") if telemetry else nullcontext():
+                item = api.request("POST", payload={"name": name, "type": "vm", "template": "agent37-ubuntu",
+                    "resources": {"cpu": 4, "memory": 16, "disk": 40 if suite == "node" else 56}, "auto_sleep": True,
+                    "idle_timeout_seconds": 1800, "metadata": {"paprika_test": marker}})
         except ProviderError as error:
             if 400 <= error.status < 500 and error.status != 408:
                 may_have_created = False
@@ -208,7 +232,7 @@ def acceptance(api, commit, dest, suite="node"):
                 raise RuntimeError(f"The owned VM did not start: {inspected.get('status')}")
             time.sleep(3)
         if suite == "node":
-            journal["workload"] = run_node(instance_id, commit, dest)
+            journal["workload"] = run_node(instance_id, commit, dest, journal["traceparent"]) if telemetry else run_node(instance_id, commit, dest)
         else:
             journal["workload"] = run_guest(api, instance_id, commit, dest)
         save()
@@ -228,7 +252,8 @@ def acceptance(api, commit, dest, suite="node"):
             if not instance_id:
                 print(f"Create outcome unconfirmed. Check {name} in Agent37.", file=sys.stderr)
         if instance_id:
-            remove_owned(api, instance_id, name, marker)
+            with telemetry.operation("provider.terminate") if telemetry else nullcontext():
+                remove_owned(api, instance_id, name, marker)
             journal["vmDeleted"] = True
             save()
 
