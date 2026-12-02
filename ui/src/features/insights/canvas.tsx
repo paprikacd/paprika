@@ -114,6 +114,11 @@ function fetcherDiagnostics(fetcher: Fetcher): QueryDiagnosticStore | undefined 
   return (fetcher as { diagnostics?: QueryDiagnosticStore }).diagnostics;
 }
 /** The selected widget's latest result, reported with the fetcher it came from. */
+// The error names the kind of source ("Metrics"), never the connection's own name, which can be private to the operator.
+function sourceKindLabel(kind: string | undefined) {
+  return kind ? `${kind.charAt(0).toUpperCase()}${kind.slice(1)}` : undefined;
+}
+
 export interface WidgetResultSnapshot {
   widgetId: string;
   fetcher: Fetcher;
@@ -705,7 +710,7 @@ const Tile = memo(function Tile({
       sourceState={!savedQueryLoading && waitingOn ? { status: waitingOn, label: waitingOn === "pending" ? "Waiting for data sources…" : sourceWaitMessage(waitingOn) } : undefined}
       error={visibleError}
       errorCode={error ? errorCode ?? undefined : undefined}
-      providerName={provider?.name}
+      providerName={sourceKindLabel(provider?.capabilities?.[0])}
       onEditQuery={editing ? editQuery : undefined}
       onRetry={error && active && engaged && !savedQueryLoading ? refresh : undefined}
       onContextChange={

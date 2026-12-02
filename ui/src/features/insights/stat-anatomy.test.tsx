@@ -151,7 +151,7 @@ describe("stat trend and freshness", () => {
     const reading = figure?.children[0];
     expect(reading?.children[0]).toHaveAttribute("data-metric-value");
     expect(reading?.children[1]).toHaveAttribute("data-stat-chip", "critical");
-    const meta = container.querySelector("[data-stat-reading] > [class*='statMeta']");
+    const meta = container.querySelector("[data-stat-reading] > [data-stat-caption]");
     expect(meta?.textContent).toContain("Latest valid sample");
     expect(figure?.nextElementSibling).toBe(meta);
   });

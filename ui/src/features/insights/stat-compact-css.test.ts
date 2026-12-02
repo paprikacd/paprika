@@ -1,61 +1,51 @@
 import { expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-const sparkline = readFileSync(join(process.cwd(), "src/features/insights/stat-sparkline.module.css"), "utf8");
-const shell = readFileSync(join(process.cwd(), "src/features/insights/insights.module.css"), "utf8");
-const charts = readFileSync(join(process.cwd(), "src/features/insights/charts.module.css"), "utf8");
+const read = (name: string) => readFileSync(join(process.cwd(), "src/features/insights", name), "utf8");
+const stat = read("renderers/stat.tsx");
+const sparkline = read("stat-sparkline.tsx");
+const comparison = read("stat-comparison.tsx");
+const fit = read("chart-kit/fit.ts");
+const shell = read("insights.module.css");
+const charts = read("charts.module.css");
 
 it("reserves the full two-row KPI body for an adequately sized number and sparkline", () => {
-  expect(charts).toContain("font-size: clamp(26px, 8cqw, 38px)");
-  expect(charts).toContain('.stat:where(:not(.embeddedStat)):has([data-sparkline-placement="side"]) .statValue');
-  expect(charts).toContain('.stat.stat .statValue { font-size: clamp(16px, 8cqw, 21px);');
-  // The side trend fills the card body up to a height that still reads as a trend line. It is the card's second
-  // reading: a 68px letterbox left most of a two-row card empty.
-  expect(sparkline).toContain("height: clamp(36px, 100%, 132px)");
-  expect(sparkline).toContain("grid-template-columns: minmax(0, auto) minmax(48px, 1fr)");
-  expect(sparkline).toContain(".withSparkline[data-sparkline-placement=\"side\"] .plot");
-  // Keep small one-track and phone-intrinsic layouts separate.
-  expect(sparkline).toContain(".withSparkline[data-sparkline-placement=\"side\"] .plot { height: min(100%, 28px); }");
-  expect(sparkline).toContain("height: 48px");
-  expect(sparkline).toContain("grid-template-columns: minmax(0, auto) minmax(96px, 1fr)");
+  // The reading's size follows the tier: a side trend's reading is 26 to 38 px, a background card's 28 to 44 px.
+  expect(stat).toContain("text-[clamp(26px,8cqw,38px)]");
+  expect(stat).toContain("text-[clamp(28px,10cqw,44px)]");
+  // The side trend is a lane of its own, sized in pixels from the measured body and capped at 132 px.
+  expect(stat).toContain("grid-cols-[minmax(0,auto)_minmax(48px,1fr)]");
+  expect(fit).toContain("132");
+  expect(sparkline).toContain("PLOT_SIDE_UNSIZED = \"h-[96px] w-[calc(100%-8px)]\"");
+  // Phone and tooltip layouts keep their fixed lane.
+  expect(sparkline).toContain("PLOT_FIXED = \"h-12 w-full\"");
+  expect(stat).toContain("grid-cols-[minmax(0,auto)_minmax(96px,1fr)]");
+  expect(stat).toContain("text-[28px]");
 });
 
 it("puts the change on a line under the reading wherever a card has room for two lines", () => {
-  // Beside the reading, the change widened the reading's lane and left the trend a corner of the card.
-  const stacked = charts.slice(charts.indexOf("@container insight-widget (min-height: 60px)"));
-  expect(stacked.slice(0, stacked.indexOf("}\n}") + 3)).toMatch(/\.statFigure:has\(\[data-stat-delta\]\) \{[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
-  // A phone's stat has no fixed height to query, and always has the room.
-  expect(charts).toContain(".intrinsicStat .statFigure:has([data-stat-delta]) { flex-direction: column;");
-  // A one-row card has no second line: its figure never wraps, and the two-line rule does not reach it.
-  const oneRow = charts.slice(charts.indexOf("/* A one-row card has no second line, so the figure never wraps here"));
-  expect(oneRow).toContain(".statFigure.statFigure { flex-wrap: nowrap; }");
-  expect(charts.indexOf("@container insight-widget (min-height: 60px)")).toBeGreaterThan(0);
+  // Beside the reading, the change widened the reading's lane and left the trend a corner of the card. A one-row card
+  // has no second line, so its figure stays in one row.
+  expect(stat).toContain('"flex-col items-start gap-y-px"');
+  expect(stat).toContain('"flex-nowrap items-center"');
+  // A change the fit hides keeps its words for assistive technology.
+  expect(comparison).toContain("data-[stat-delta-fit=hidden]:sr-only");
 });
 
 it("separates compact history without changing the authored background rule at larger heights", () => {
-  const compact = sparkline.slice(sparkline.lastIndexOf("@container insight-widget (max-height: 40px)"));
-  expect(compact).toContain("grid-template-columns: minmax(0, auto) minmax(28px, 1fr)");
-  expect(compact).toContain("position: static");
-  expect(compact).toContain("mask-image: none");
-  expect(compact).toContain("min-height: 26px");
-  expect(sparkline.slice(0, sparkline.indexOf("@container"))).toContain("position: absolute");
-  expect(charts).toContain(".stat.stat { gap: 0; overflow: auto; }");
+  // The background trend stays behind the reading; the side trend is static in its lane.
+  expect(sparkline).toContain("absolute inset-0 z-0 h-full w-full");
+  expect(sparkline).toContain("static mr-2 max-w-full self-center justify-self-start");
+  // A compact card, or a card of 90 px or less, keeps the 4 px gap the previous layout gave it.
+  expect(stat).toContain('compact || tiny ? "gap-1"');
 });
 
-it("does not center compact empty or failed-query messages below the clipped body", () => {
-  const compact = charts.slice(charts.lastIndexOf("@container insight-widget (max-height: 40px)"));
-  expect(compact).toContain("min-height: 0");
-  expect(compact).toContain("justify-content: flex-start");
-  expect(compact).toContain("overflow: auto");
-  expect(compact).toContain(".state > * { flex-shrink: 0; }");
-});
-
-it("fits the one-track reading target without adding vertical padding or suppressing overflow", () => {
-  const compact = sparkline.slice(sparkline.lastIndexOf("@container insight-widget (max-height: 40px)"), sparkline.indexOf("/* Static decorative"));
-  expect(compact).toContain("padding: 0 12px 0 var(--stat-reading-inset, 0px)");
-  expect(compact).toContain("min-height: 26px");
-  expect(compact).not.toMatch(/overflow:\s*(hidden|clip)/);
-  expect(charts).toContain(".stat.stat { gap: 0; overflow: auto; }");
+it("never scrolls the card body and sizes the one-row reading target without vertical padding", () => {
+  expect(stat).toContain("h-full overflow-hidden");
+  expect(stat).not.toMatch(/overflow-auto|overflow:\s*auto/);
+  expect(stat).toContain("min-h-0 pl-[var(--stat-reading-inset,0px)] pr-3");
+  // Without a trend the one-row card keeps the previous layout's 2 px below its reading and none above.
+  expect(stat).toContain('"pt-0 pb-0.5"');
 });
 
 it("allocates a full reading lane inside compact desktop one-track cards", () => {
@@ -64,4 +54,12 @@ it("allocates a full reading lane inside compact desktop one-track cards", () =>
   expect(header).toContain("padding-top: 4px");
   expect(header).not.toContain("font-size");
   expect(header).not.toContain("overflow");
+});
+
+it("does not center compact empty or failed-query messages below the clipped body", () => {
+  const compact = charts.slice(charts.lastIndexOf("@container insight-widget (max-height: 40px)"));
+  expect(compact).toContain("min-height: 0");
+  expect(compact).toContain("justify-content: flex-start");
+  expect(compact).toContain("overflow: auto");
+  expect(compact).toContain(".state > * { flex-shrink: 0; }");
 });

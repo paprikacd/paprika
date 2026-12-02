@@ -96,6 +96,18 @@
       "timeoutSeconds": 600
     },
     {
+      "file": "e2e/insights-stat-geometry.e2e.mjs",
+      "tags": [
+        "smoke",
+        "full"
+      ],
+      "needs": [
+        "ui"
+      ],
+      "server": "dev",
+      "timeoutSeconds": 900
+    },
+    {
       "file": "e2e/insights-compact-stat.e2e.mjs",
       "tags": [
         "smoke",

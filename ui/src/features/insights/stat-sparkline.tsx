@@ -19,9 +19,21 @@ import {
   type Series,
 } from "./chart-data";
 import { validTimestamp } from "./widget-context";
-import styles from "./stat-sparkline.module.css";
 
 export const MAX_SPARKLINE_POINTS = 240;
+
+/** A side trend's pixel size, from the stat card's fit. Undefined when the card sizes the trend in CSS. */
+export type StatTrendSize = { width: number; height: number };
+
+// Classes of the trend, by where the card places it. The background trend sits behind the reading and is masked where
+// the reading is; the side trend is its own lane beside the reading and keeps its marks at full strength.
+const PLOT = "block min-w-0 overflow-hidden rounded-[4px] text-[var(--widget-text,var(--gamma-ink,#27332e))] data-[stat-interactive]:pointer-events-auto data-[stat-interactive]:cursor-crosshair data-[stat-interactive]:touch-pan-y data-[stat-interactive]:overflow-visible focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-gamma-accent data-[stat-selected-time]:[mask-image:none]";
+const PLOT_BACKGROUND = "absolute inset-0 z-0 h-full w-full rounded-none pointer-events-none [mask-image:linear-gradient(90deg,rgb(0_0_0/18%),rgb(0_0_0/36%)_36%,#000_78%)]";
+const PLOT_SIDE = "static mr-2 max-w-full self-center justify-self-start [mask-image:none] [&_[data-stat-trend]]:[stroke-opacity:1] [&_[data-stat-point]]:[stroke-opacity:1]";
+// Without a measured size the side trend takes a fixed lane, so the card's first frame is close to its measured one.
+const PLOT_SIDE_UNSIZED = "h-[96px] w-[calc(100%-8px)]";
+// A tooltip's embedded stat and a phone's intrinsic stat have no tile to measure; their trend draws at this fixed height.
+const PLOT_FIXED = "h-12 w-full";
 
 /**
  * Whether a history is one value throughout: every sample is observed and shares that value. A missing sample is a gap,
@@ -51,6 +63,9 @@ export function StatSparkline({
   latestLabel = "Displayed latest valid sample",
   events,
   onSelect,
+  placement = "background",
+  size,
+  fixedLane = false,
 }: {
   series: Series;
   name: string;
@@ -64,6 +79,12 @@ export function StatSparkline({
   latestLabel?: string;
   /** Called when the user focuses or activates the history, so the widget's drilldown context follows the series. */
   onSelect?: () => void;
+  /** Where the card draws the trend: behind the reading, or in its own lane beside it. */
+  placement?: "background" | "side";
+  /** The side lane's pixel size, from the card's fit. The SVG takes it as its width and height attributes. */
+  size?: StatTrendSize;
+  /** The side lane is fixed in CSS (a tooltip's stat, or a phone's stacked stat), not sized from a measured tile. */
+  fixedLane?: boolean;
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -188,8 +209,10 @@ export function StatSparkline({
     <>
     <svg
       ref={setAnchor}
-      className={styles.plot}
       tabIndex={enabled ? 0 : undefined}
+      width={placement === "side" && size && !fixedLane ? size.width : undefined}
+      height={placement === "side" && size && !fixedLane ? size.height : undefined}
+      className={`${PLOT} ${placement !== "side" ? PLOT_BACKGROUND : fixedLane ? `${PLOT_SIDE} ${PLOT_FIXED}` : `${PLOT_SIDE} ${size ? "" : PLOT_SIDE_UNSIZED}`}`}
       data-stat-interactive={enabled || undefined}
       data-stat-selected-time={selected?.timestamp}
       data-stat-selected-value={selected?.value ?? undefined}

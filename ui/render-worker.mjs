@@ -5,7 +5,10 @@ import {dashboardProbe} from "./dashboard-probe.mjs"
 
 const validID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/
 const validETag = /^"[a-f0-9]{64}"$/
-const validWidths = [390, 768, 1512]
+// Each capture width has its own viewport height, so vh-sized layout is measured
+// at a screen of that class. The gateway accepts the same widths.
+const viewportHeights = {390: 980, 768: 980, 1512: 980, 2560: 1440}
+const validWidths = Object.keys(viewportHeights).map(Number)
 const maxBytes = 4 << 20
 const maxTime = 20000
 let browserPromise
@@ -138,7 +141,7 @@ async function render(params, bearer, origin, signal, etag) {
   signal.throwIfAborted()
   browserPromise ??= chromium.launch({headless:true,timeout:8000,args:["--no-sandbox"]}).catch(()=>{browserPromise=undefined;throw new RenderError("browser_start")})
   const b=await abortable(browserPromise,signal)
-  const context=await abortable(b.newContext({viewport:{width:params.width,height:980},colorScheme:params.theme,
+  const context=await abortable(b.newContext({viewport:{width:params.width,height:viewportHeights[params.width]},colorScheme:params.theme,
     timezoneId:"Australia/Melbourne",reducedMotion:"reduce",deviceScaleFactor:1,serviceWorkers:"block"}),signal,c=>c.close().catch(()=>{}))
     .catch(()=>{throw new RenderError("browser_context")})
   const abort=()=>{void context.close().catch(()=>{})}
