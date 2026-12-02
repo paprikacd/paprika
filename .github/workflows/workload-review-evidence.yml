@@ -39,13 +39,73 @@ jobs:
           path: ${{ runner.temp }}/agent-evidence
           if-no-files-found: ignore
           retention-days: 14
-  hosted-access:
-    name: Check the named Agent37 connection
+  gallery:
+    name: Decode the 16 comparison pairs in Chromium
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     steps:
-      - name: Check configured access
-        env:
-          AGENT37_API_KEY: ${{ secrets.AGENT37_API_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Open the comparison gallery
+        shell: bash
         run: |
-          if [[ -n "$AGENT37_API_KEY" ]]; then echo 'Agent37 connection configured'; else echo 'Agent37 connection unavailable'; fi
+          set -euo pipefail
+          cd .deslop-reviews/workloads-2026-12-02
+          cat > probe.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><body><script>
+          const frame = document.createElement("iframe");
+          frame.onload = () => {
+            const content = frame.contentDocument;
+            const imgs = [...content.images];
+            const pairs = [...content.querySelectorAll(".pair")].filter(p => p.querySelector("figcaption")?.textContent === "Before");
+            if (imgs.length === 34 && imgs.every(i => i.complete && i.naturalWidth && i.naturalHeight) && pairs.length === 16 && pairs.every(p => p.querySelectorAll("img").length === 2)) document.body.dataset.gallery = "34-loaded";
+          };
+          frame.src = "index.html"; document.body.append(frame);
+          </script></body>
+          HTML
+          python3 -m http.server 8769 --bind 127.0.0.1 > "$RUNNER_TEMP/gallery-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..15}; do if curl --silent --fail http://127.0.0.1:8769/index.html > /dev/null; then break; fi; sleep 1; done
+          google-chrome --headless=new --no-sandbox --disable-gpu --user-data-dir="$RUNNER_TEMP/gallery-chrome" --virtual-time-budget=15000 --dump-dom http://127.0.0.1:8769/probe.html > "$RUNNER_TEMP/gallery.html"
+          grep -q 'body data-gallery="34-loaded"' "$RUNNER_TEMP/gallery.html"
+          echo 'Chromium opened the gallery, all 16 before/after pairs and both concepts.'
+
+  capture:
+    needs: browser
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve the pinned browser artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: paprikacd/paprika
+          REVIEW_RUN: ${{ github.run_id }}
+          REVIEW_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN" --jq .head_sha)" = "$REVIEW_HEAD"
+          for attempt in {1..45}; do
+            if gh run download "$REVIEW_RUN" -R "$GH_REPO" -n paprika-agent-kind-e2e -D "$RUNNER_TEMP/review" 2>/dev/null; then break; fi
+            sleep 4
+          done
+          cd "$RUNNER_TEMP/review"
+          python3 - <<'PY'
+          import base64, glob, hashlib, json, os, pathlib, re, subprocess
+          for name in sorted(glob.glob('*.png')+['agent-receipt.json']):
+              if not re.fullmatch(r'workloads-(?:390|1440)\.png|agent-receipt\.json', name):
+                  continue
+              body=pathlib.Path(name).read_bytes()
+              assert 0 < len(body) < 2_000_000
+              if name.endswith('.png'): assert body.startswith(b'\x89PNG\r\n\x1a\n')
+              payload=json.dumps({'encoding':'base64','content':base64.b64encode(body).decode()}).encode()
+              oid=subprocess.check_output(['gh','api','repos/'+os.environ['GH_REPO']+'/git/blobs','-X','POST','--input','-','--jq','.sha'],input=payload).decode().strip()
+              assert oid==hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()
+              print('WORKLOAD_EVIDENCE',name,oid,len(body))
+          PY
+

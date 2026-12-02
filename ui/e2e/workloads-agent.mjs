@@ -18,13 +18,14 @@ export function observeAgent(config, namespace, workload) {
   assert.equal(instance.spec.automountServiceAccountToken, false)
   assert.ok(instance.spec.securityContext.runAsNonRoot)
   assert.ok(running?.ready && running.state.running)
-  assert.ok(running.containerID && running.imageID)
+  assert.match(running.containerID, /^containerd:\/\/[a-f0-9]+$/)
+  assert.match(running.imageID, /sha256:[a-f0-9]{64}/)
   assert.equal(running.restartCount, 0)
   assert.ok(agent.status.containerStatuses[0].ready)
   assert.ok(agent.spec.containers[0].args.includes("--mode=agent"))
   const proof = {
     provider: workload.adapter, sandboxUID: workload.uid, agentPodUID: agent.metadata.uid,
-    agentImageID: agent.status.containerStatuses[0].imageID, podName, podUID: instance.metadata.uid,
+    agentImageID: agent.status.containerStatuses[0].imageID, agentMode: "agent", podName, podUID: instance.metadata.uid,
     node: instance.spec.nodeName, image: running.image, imageID: running.imageID,
     containerID: running.containerID, runs: [],
   }
