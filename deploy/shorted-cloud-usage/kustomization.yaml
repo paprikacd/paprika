@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shorted-jobs
+resources:
+  - workload.yaml
+configMapGenerator:
+  - name: shorted-cloud-usage-code
+    files: [usage.py, requirements.txt, prometheus.yml]
+generatorOptions:
+  immutable: true

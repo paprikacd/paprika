@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "id": "shorted-cloud-usage",
+  "title": "Shorted / Cloud cost and consumption",
+  "folder": "Shorted",
+  "description": "Production project rosy-clover-477102-t5 and the shorted.com.au zone. Google costs are net of exported credits in AUD and may be revised. Cloud Run and edge usage are hourly totals. Cloudflare invoice charges are unavailable.",
+  "timeRange": "24h",
+  "refreshInterval": 60,
+  "timeZone": "UTC",
+  "widgets": [
+    {
+      "id": "seven-days",
+      "title": "GCP · 7 days",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum(shorted_cloud_cost{currency=\"AUD\"})",
+      "unit": "AUD",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Net exported cost for this project across the preceding seven complete UTC usage dates. Late charges and credits can revise this figure.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "month",
+      "title": "GCP · 30 days",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum(shorted_cloud_cost_30d{currency=\"AUD\"})",
+      "unit": "AUD",
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Net exported cost for the previous 30 complete UTC usage dates.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "cloud-run-cost",
+      "title": "Cloud Run · 7 days",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum(shorted_cloud_cost{currency=\"AUD\",service=\"Cloud Run\"})",
+      "unit": "AUD",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Cloud Run portion of the seven-day project total.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "hit-share",
+      "title": "CDN hit share",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "100 * (sum(shorted_cloud_edge_requests{status=\"hit\"}) or (0 * sum(shorted_cloud_edge_requests))) / (sum(shorted_cloud_edge_requests) > 0)",
+      "unit": "%",
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "HIT requests divided by all eyeball requests to shorted.com.au during the last complete observed hour. Bypass and dynamic traffic are in the denominator.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "cost-services",
+      "title": "Seven-day spend by service",
+      "type": "bar",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "topk(6, sum by (service) (shorted_cloud_cost{currency=\"AUD\"}))",
+      "unit": "AUD",
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Largest services by net exported AUD cost.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "cost-days",
+      "title": "Net cost by UTC usage date",
+      "type": "bar",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (day) (shorted_cloud_cost_daily{currency=\"AUD\"})",
+      "unit": "AUD",
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Exported spending attributed to each of the last seven complete UTC dates.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "cpu",
+      "title": "Cloud Run CPU allocation",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (workload) (shorted_cloud_run_cpu_seconds) / 3600",
+      "unit": "vCPU·h",
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "description": "vCPU-hours allocated to each service or job in the last complete observed hour.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 3
+      }
+    },
+    {
+      "id": "memory",
+      "title": "Cloud Run memory allocation",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (workload) (shorted_cloud_run_gib_seconds) / 3600",
+      "unit": "GiB·h",
+      "layout": {
+        "x": 6,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "description": "GiB-hours allocated to each service or job in the last complete observed hour.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 3
+      }
+    },
+    {
+      "id": "volume",
+      "title": "Cloud Run requests",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (workload) (shorted_cloud_run_requests)",
+      "unit": "requests",
+      "layout": {
+        "x": 0,
+        "y": 10,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Request count per completed hour for Cloud Run services.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "duration",
+      "title": "Billable instance time",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (workload) (shorted_cloud_run_billable_seconds) / 60",
+      "unit": "min",
+      "layout": {
+        "x": 4,
+        "y": 10,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Billable instance-minutes during the last complete observed hour.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "egress",
+      "title": "Cloud Run sent bytes",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (workload) (shorted_cloud_run_sent_bytes)",
+      "unit": "bytes",
+      "layout": {
+        "x": 8,
+        "y": 10,
+        "w": 4,
+        "h": 4
+      },
+      "description": "Bytes sent during the hour. This includes traffic with different billing treatments.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "cache-requests",
+      "title": "Edge requests by cache status",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (status) (shorted_cloud_edge_requests)",
+      "unit": "requests",
+      "layout": {
+        "x": 0,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Cloudflare zone analytics for eyeball requests during the last complete observed hour.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "cache-bytes",
+      "title": "Edge bytes by cache status",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum by (status) (shorted_cloud_edge_bytes)",
+      "unit": "bytes",
+      "layout": {
+        "x": 6,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Edge response bytes for the same population of zone requests.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "worker-requests",
+      "title": "Edge Worker requests",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum(shorted_cloud_worker_requests)",
+      "unit": "requests",
+      "layout": {
+        "x": 0,
+        "y": 18,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Invocations of shorted-edge-cache in the observed hour.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "worker-errors",
+      "title": "Edge Worker errors",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "sum(shorted_cloud_worker_errors)",
+      "unit": "errors",
+      "layout": {
+        "x": 3,
+        "y": 18,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Invocation errors for shorted-edge-cache in the observed hour.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "billing-age",
+      "title": "Latest billed usage age",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "(time() - max(shorted_cloud_cost_last_usage_seconds{currency=\"AUD\"})) / 3600",
+      "unit": "h",
+      "layout": {
+        "x": 6,
+        "y": 18,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Age of the newest usage end in the project billing results. The current UTC date is excluded.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "bytes-share",
+      "title": "CDN hit byte share",
+      "type": "stat",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "100 * (sum(shorted_cloud_edge_bytes{status=\"hit\"}) or 0 * sum(shorted_cloud_edge_bytes)) / (sum(shorted_cloud_edge_bytes) > 0)",
+      "unit": "%",
+      "layout": {
+        "x": 9,
+        "y": 18,
+        "w": 3,
+        "h": 2
+      },
+      "description": "HIT response bytes as a percentage of zone response bytes.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "sources",
+      "title": "Provider read failures",
+      "type": "timeseries",
+      "providerId": "observe-c4c0aed703ccf8f7849bfe3e1538d7da287ef0a72f773298cdaa916823bdc903",
+      "query": "1 - min by (source) (shorted_cloud_read_ok)",
+      "unit": "",
+      "layout": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 3
+      },
+      "description": "One means the latest read failed. Billing refreshes every six hours and usage every ten minutes.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "ok",
+            "label": "Read succeeded"
+          },
+          {
+            "value": 1,
+            "status": "warning",
+            "label": "Read failed"
+          }
+        ]
+      }
+    }
+  ]
+}
