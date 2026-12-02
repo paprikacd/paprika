@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "id": "shorted-postgresql",
+  "title": "Shorted / PostgreSQL",
+  "folder": "Shorted",
+  "description": "Live readings from Shorted’s production database. Size and connections are current. Activity counters cover the period since PostgreSQL last reset its statistics.",
+  "timeRange": "24h",
+  "refreshInterval": 60,
+  "timeZone": "UTC",
+  "widgets": [
+    {
+      "id": "pg-size",
+      "title": "PostgreSQL database size",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "{\"sql\":\"SELECT pg_catalog.pg_database_size(current_database())::float8 / 1073741824 AS value\",\"projection\":{\"value\":\"value\"}}",
+      "unit": "GiB",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Current disk space used by the database, including tables and indexes.",
+      "options": {
+        "showSparkline": false,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-connections",
+      "title": "PostgreSQL connections",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "{\"sql\":\"SELECT numbackends AS value FROM pg_catalog.pg_stat_database WHERE datname = current_database()\",\"projection\":{\"value\":\"value\"}}",
+      "unit": "connections",
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Current server connections to the Shorted database, including idle connections.",
+      "options": {
+        "showSparkline": false,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "pg-buffer-hits",
+      "title": "Database buffer-cache hits",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "{\"sql\":\"SELECT (100.0 * blks_hit / NULLIF(blks_hit::numeric + blks_read, 0))::float8 AS value FROM pg_catalog.pg_stat_database WHERE datname = current_database()\",\"projection\":{\"value\":\"value\"}}",
+      "unit": "%",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Share of block reads served by PostgreSQL shared buffers since statistics reset.",
+      "options": {
+        "showSparkline": false,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-temp-writes",
+      "title": "Database temp writes",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "{\"sql\":\"SELECT temp_bytes::float8 / 1073741824 AS value FROM pg_catalog.pg_stat_database WHERE datname = current_database()\",\"projection\":{\"value\":\"value\"}}",
+      "unit": "GiB",
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Cumulative bytes written to temporary files since statistics reset.",
+      "options": {
+        "showSparkline": false,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-relations",
+      "title": "Largest tables and indexes",
+      "description": "Top five public relations by estimated MiB from PostgreSQL’s planner statistics.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "dataKind": "records",
+      "unit": "",
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "query": "{\"sql\":\"SELECT c.relname::text AS relation, round(c.relpages::numeric * current_setting('block_size')::numeric / 1048576, 1) AS estimated_mib FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','i','m') AND c.relpages > 0 ORDER BY estimated_mib DESC,c.relname LIMIT 5\"}",
+      "config": {
+        "columns": [
+          "relation",
+          "estimated_mib"
+        ],
+        "pageSize": 5,
+        "density": "compact"
+      }
+    },
+    {
+      "id": "pg-dead-tuples",
+      "title": "Tables with the most dead rows",
+      "description": "Top five public tables by estimated dead rows. Vacuum can reclaim or reuse this space.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "dataKind": "records",
+      "unit": "",
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "query": "{\"sql\":\"SELECT relname::text AS relation, n_dead_tup AS estimated_dead_rows FROM pg_catalog.pg_stat_user_tables WHERE schemaname='public' AND n_dead_tup IS NOT NULL ORDER BY n_dead_tup DESC,relname LIMIT 5\"}",
+      "config": {
+        "columns": [
+          "relation",
+          "estimated_dead_rows"
+        ],
+        "pageSize": 5,
+        "density": "compact"
+      }
+    },
+    {
+      "id": "pg-committed",
+      "title": "Committed transactions",
+      "description": "Cumulative committed transactions in this database.",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "unit": "transactions",
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "h": 2,
+        "w": 4
+      },
+      "query": "{\"sql\":\"SELECT xact_commit AS value FROM pg_catalog.pg_stat_database WHERE datname=current_database()\",\"projection\":{\"value\":\"value\"}}",
+      "options": {
+        "showSparkline": false,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "pg-rollback",
+      "title": "Rollback share",
+      "description": "Rolled-back transactions as a share of all completed transactions since statistics reset.",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "unit": "%",
+      "layout": {
+        "x": 4,
+        "y": 6,
+        "h": 2,
+        "w": 4
+      },
+      "query": "{\"sql\":\"SELECT (100.0*xact_rollback / NULLIF(xact_commit::numeric+xact_rollback,0))::float8 AS value FROM pg_catalog.pg_stat_database WHERE datname=current_database()\",\"projection\":{\"value\":\"value\"}}",
+      "options": {
+        "showSparkline": false,
+        "decimals": 2
+      }
+    },
+    {
+      "id": "pg-deadlocks",
+      "title": "Deadlocks",
+      "description": "Cumulative deadlocks detected in this database since statistics reset.",
+      "type": "stat",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "unit": "deadlocks",
+      "layout": {
+        "x": 8,
+        "y": 6,
+        "h": 2,
+        "w": 4
+      },
+      "query": "{\"sql\":\"SELECT deadlocks AS value FROM pg_catalog.pg_stat_database WHERE datname=current_database()\",\"projection\":{\"value\":\"value\"}}",
+      "options": {
+        "showSparkline": false,
+        "decimals": 0
+      }
+    }
+  ]
+}
