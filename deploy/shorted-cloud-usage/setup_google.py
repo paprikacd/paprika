@@ -128,30 +128,52 @@ def setup():
             },
         )
     writer_role = "shortedEdgeAggregateWriter"
-    writer_perms = ["bigquery.tables.updateData"]
     roles = json.loads(gcloud("iam", "roles", "list", "--format=json"))
-    if not any(r["name"].endswith("/" + writer_role) for r in roles):
-        gcloud(
-            "iam",
-            "roles",
-            "create",
-            writer_role,
-            "--title=Shorted edge aggregate writer",
-            "--permissions=" + ",".join(writer_perms),
-            "--stage=GA",
-        )
-    if (
-        sorted(
-            json.loads(
-                gcloud("iam", "roles", "describe", writer_role, "--format=json")
-            )["includedPermissions"]
-        )
-        != writer_perms
-    ):
-        raise ValueError("writer role permissions differ")
+
+    def ensure_role(name, title, permissions):
+        if not any(r["name"].endswith("/" + name) for r in roles):
+            gcloud(
+                "iam",
+                "roles",
+                "create",
+                name,
+                "--title=" + title,
+                "--permissions=" + ",".join(permissions),
+                "--stage=GA",
+            )
+        actual = json.loads(gcloud("iam", "roles", "describe", name, "--format=json"))[
+            "includedPermissions"
+        ]
+        if name == writer_role and actual == ["bigquery.tables.updateData"]:
+            gcloud(
+                "iam", "roles", "update", name, "--add-permissions=bigquery.tables.get"
+            )
+        elif sorted(actual) != sorted(permissions):
+            raise ValueError("role permissions differ: " + name)
+
+    ensure_role(
+        writer_role,
+        "Shorted edge aggregate writer",
+        ["bigquery.tables.get", "bigquery.tables.updateData"],
+    )
+    metadata_role = "shortedEdgeDatasetMetadata"
+    ensure_role(metadata_role, "Shorted edge dataset lookup", ["bigquery.datasets.get"])
     publisher = (
         "principal://iam.googleapis.com/projects/334313144667/locations/global/workloadIdentityPools/"
         "github-pool/subject/repo:castlemilk/shorted.com.au:ref:refs/heads/main"
+    )
+    gcloud(
+        "projects",
+        "add-iam-policy-binding",
+        PROJECT,
+        "--role=projects/" + PROJECT + "/roles/" + metadata_role,
+        "--member=" + publisher,
+        "--condition=title=ShortedUsageDataset,expression=resource.name == 'projects/"
+        + PROJECT
+        + "/datasets/"
+        + DATASET
+        + "'",
+        "--format=none",
     )
     policy = api(edge_path + ":getIamPolicy", "POST", {})
     changed = False
