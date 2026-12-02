@@ -367,19 +367,19 @@
     },
     {
       "id": "enrichment-queue",
-      "title": "Company enrichment queue",
-      "description": "Oldest since is the earliest creation time for queued work or start time for processing work.",
+      "title": "Work queues",
+      "description": "Counts include the oldest request or start time in UTC.",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
       "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
-      "query": "SELECT state, jobs, oldest_since FROM paprika_shorted_ops.enrichment_queue ORDER BY state DESC",
+      "query": "SELECT queue, max(summary) FILTER (WHERE state = 'queued') AS queued, max(summary) FILTER (WHERE state IN ('running', 'processing')) AS active FROM (SELECT queue, state, jobs::text || coalesce(' · ' || to_char(oldest_since AT TIME ZONE 'UTC', 'DD Mon HH24:MI'), '') AS summary FROM paprika_shorted_ops.work_queues) AS states GROUP BY queue ORDER BY queue",
       "unit": "",
       "config": {
         "columns": [
-          "state",
-          "jobs",
-          "oldest_since"
+          "queue",
+          "queued",
+          "active"
         ],
         "density": "compact",
         "pageSize": 5,
