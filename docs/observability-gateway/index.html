@@ -41,7 +41,7 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Connect the observability gateway</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/" aria-current="page">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Use dashboard examples with real data</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#architecture">Architecture</a></li><li class="toc-level-2"><a href="#query-backpressure-and-provider-bulkheads">Query backpressure and provider bulkheads</a></li><li class="toc-level-3"><a href="#end-to-end-capacity">End-to-end capacity</a></li><li class="toc-level-2"><a href="#the-mcp-surface">The MCP surface</a></li><li class="toc-level-2"><a href="#configuring-providers">Configuring providers</a></li><li class="toc-level-3"><a href="#connector-specifics">Connector specifics</a></li><li class="toc-level-3"><a href="#perf-testing-with-the-mock-connector">Perf testing with the mock connector</a></li><li class="toc-level-3"><a href="#cloud-connectors-gcp-and-aws">Cloud connectors (GCP and AWS)</a></li><li class="toc-level-2"><a href="#enabling-the-gateway">Enabling the gateway</a></li><li class="toc-level-2"><a href="#autodiscovery-from-in-cluster-services">Autodiscovery from in-cluster Services</a></li><li class="toc-level-2"><a href="#provider-status">Provider status</a></li><li class="toc-level-2"><a href="#managing-providers-in-the-console">Managing providers in the console</a></li><li class="toc-level-2"><a href="#linking-providers-to-applications-future">Linking providers to Applications (future)</a></li><li class="toc-level-2"><a href="#files">Files</a></li><li class="toc-level-2"><a href="#dashboard-and-query-integration">Dashboard and query integration</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#architecture">Architecture</a></li><li class="toc-level-2"><a href="#query-backpressure-and-provider-bulkheads">Query backpressure and provider bulkheads</a></li><li class="toc-level-3"><a href="#end-to-end-capacity">End-to-end capacity</a></li><li class="toc-level-2"><a href="#the-mcp-surface">The MCP surface</a></li><li class="toc-level-2"><a href="#configuring-providers">Configuring providers</a></li><li class="toc-level-3"><a href="#connector-specifics">Connector specifics</a></li><li class="toc-level-3"><a href="#perf-testing-with-the-mock-connector">Perf testing with the mock connector</a></li><li class="toc-level-3"><a href="#cloud-connectors-gcp-and-aws">Cloud connectors (GCP and AWS)</a></li><li class="toc-level-2"><a href="#enabling-the-gateway">Enabling the gateway</a></li><li class="toc-level-2"><a href="#autodiscovery-from-in-cluster-services">Autodiscovery from in-cluster Services</a></li><li class="toc-level-2"><a href="#provider-status">Provider status</a></li><li class="toc-level-2"><a href="#managing-providers-in-the-console">Managing providers in the console</a></li><li class="toc-level-2"><a href="#linking-providers-to-applications-future">Linking providers to Applications (future)</a></li><li class="toc-level-2"><a href="#files">Files</a></li><li class="toc-level-2"><a href="#dashboard-and-query-integration">Dashboard and query integration</a></li><li class="toc-level-2"><a href="#delegate-reads-for-an-application">Delegate reads for an application</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="observability-gateway">Connect the observability gateway</h1><p class="article-description">Configure Paprika Observe providers and authenticated MCP access for querying metrics, logs, traces and saved dashboards.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/observability-gateway.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -1255,6 +1255,43 @@ widgets. Its API proxy mints a 30-second token for the authenticated human;
 it never queries as a shared service account. OAuth authorization and refresh
 also retain exact group membership. See the
 <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/README.md#shared-observability-mcp-providers">Insights integration guide</a>.</p>
+<h2 id="delegate-reads-for-an-application">Delegate reads for an application</h2>
+<p>Set these Helm values to enable app telemetry.</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 12"><code class="language-yaml">observabilityGateway:
+  appTelemetry:
+    enabled: true
+    issuer: deephost-production
+    publicKeys:
+      key-2026-11: |
+        -----BEGIN PUBLIC KEY-----
+        PUBLIC_KEY_PEM_BODY
+        -----END PUBLIC KEY-----
+    metricsProvider: deephost/deephost-prometheus
+    restrictDirectQueries: true
+</code></pre></div>
+<p>Use <code>namespace/name</code> for the Prometheus <code>metricsProvider</code> or for the Loki
+<code>logsProvider</code>. Set <code>restrictDirectQueries: false</code> to allow general provider
+discovery and direct queries under existing Paprika role grants. App grants
+always enforce their tenant, app and signal. Keep any role grants on shared
+providers limited to operators before allowing direct queries.</p>
+<p>Outside Helm, set <code>PAPRIKA_APP_TELEMETRY</code> to a JSON object with the same fields
+except <code>enabled</code>. The route is enabled when the JSON object is present, and
+<code>restrictDirectQueries</code> defaults to <code>true</code>.</p>
+<p>The trusted application console calls
+<code>GET /observe/api/app-telemetry</code> with a signed bearer grant. It verifies the
+user's membership and app ownership before granting access. The gateway
+requires EdDSA, an accepted <code>kid</code>, the configured issuer, the exact HTTPS
+endpoint as the sole audience, and a lifetime of at most one minute. Include
+<code>sub</code>, <code>iat</code>, <code>exp</code>, and the <code>tenant</code>, <code>app</code>, and <code>signal</code> claims. The
+canonical app label starts with the tenant label and a hyphen. The endpoint
+takes its entire scope from the grant and accepts an empty request.</p>
+<p>The gateway selects a fixed query for <code>metrics</code> or <code>logs</code>, and verifies the
+tenant and app labels in the response. Metrics are one instant Prometheus
+query over the previous 24 hours of DeepHost router traffic. Logs use a
+15-minute Loki window with a maximum of 50 entries. Paprika sets Loki’s
+<code>X-Scope-OrgID</code> to the tenant from the signed grant. The provider must attach
+tenant and app labels from trusted metadata at ingestion. Keep provider and
+collector configuration under operator control.</p>
 </div>
 </article>
 <nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/"><span>Browse</span><strong>All documentation</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboards/" rel="next"><span>Next guide</span><strong>Use dashboard examples with real data</strong></a></nav>
