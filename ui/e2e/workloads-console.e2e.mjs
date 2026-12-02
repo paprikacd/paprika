@@ -74,6 +74,10 @@ try {
     await submit(["/bin/hostname"], 0, witness.podName + "\n")
     await submit(["/bin/false"], 1, null)
     await exerciseInterfaces(page, url.origin, { namespace, name, uid }, witness, uiRunName)
+    if (artifactDir) {
+      await mkdir(artifactDir, { recursive: true })
+      await page.screenshot({ path: path.join(artifactDir, "workloads-runs.png"), fullPage: true })
+    }
   }
   await page.getByRole("button", { name: "Overview", exact: true }).click()
   await page.getByRole("heading", { name: "Resource usage" }).waitFor()

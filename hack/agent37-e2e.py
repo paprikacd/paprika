@@ -134,7 +134,7 @@ def run_guest(api, instance_id, commit, dest):
             or not result.get("cleanup", {}).get("kindClusterAbsent")
             or {run["surface"] for run in result["runs"]} != {"api", "mcp", "ui"}):
         raise RuntimeError("Guest receipt does not match the provider VM, checkout or expected surfaces")
-    for file in ("workloads-1440.png", "workloads-390.png"):
+    for file in ("workloads-1440.png", "workloads-390.png", "workloads-runs.png"):
         image = base64.b64decode(api.execute(instance_id, "base64 -w0 " + root + file + '"'), validate=True)
         if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise RuntimeError(f"Invalid screenshot {file}")
