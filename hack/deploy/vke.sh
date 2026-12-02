@@ -5,7 +5,8 @@
 # runs the preconditions and the image build, then hack/deploy/vke-cluster.sh (the deploy-vke.yml steps) from
 # the same fresh worktree, under the 20-minute limit of deploy-vke.yml. Steps, in order:
 #   1. preconditions: no arguments, branch master, HEAD == origin/master, clean tree, a passing local CI
-#      stamp, the pinned tools, and no other deploy holding the lock
+#      stamp, the pinned tools, and no other deploy holding the lock. One job may be skipped for one deploy,
+#      by name and with a reason (see DEPLOY_SKIPPABLE_JOBS below)
 #   2. kubeconfig: PAPRIKA_DEPLOY_KUBECONFIG (environment, or the same key in the gitignored .env.deploy); the
 #      file must live outside the repository and its context must be vke
 #   3. registry login with the gh token, piped on stdin, into a Docker config private to this deploy
@@ -32,6 +33,14 @@ readonly RENDER_REF_RE='^ghcr\.io/paprikacd/paprika-render-worker@sha256:[0-9a-f
 CLUSTER_PHASE_SECS=$((20 * 60))
 if ci_selftest && [ -n "${PAPRIKA_CI_SELFTEST_CLUSTER_PHASE_SECS:-}" ]; then CLUSTER_PHASE_SECS=$PAPRIKA_CI_SELFTEST_CLUSTER_PHASE_SECS; fi
 readonly CLUSTER_PHASE_SECS
+
+# The jobs a deploy may go ahead without, when the operator names them for that one deploy and says why:
+#   PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration PAPRIKA_DEPLOY_SKIP_REASON="<why>" task deploy
+# Only cluster-integration is here. It needs kind, and kind needs a Docker engine that grants privileged
+# containers, which a shared engine does not. Every other job must have passed. The two variables are read from
+# the environment only, never from .env.deploy, so a skip is a decision made for each deploy. The skipped jobs
+# and the reason are printed and written to the deploy report.
+readonly DEPLOY_SKIPPABLE_JOBS="cluster-integration"
 
 deploy_log() { ci_log "deploy: $*"; }
 deploy_die() { ci_die "deploy: $*"; }
@@ -84,8 +93,38 @@ commit=$(git rev-parse --verify --quiet 'HEAD^{commit}')
 tree=$(git rev-parse 'HEAD^{tree}')
 origin_commit=$(git rev-parse --verify --quiet 'origin/master^{commit}') || deploy_die "origin/master is missing"
 [ "$commit" = "$origin_commit" ] || deploy_die "HEAD ${commit:0:12} is not origin/master ${origin_commit:0:12}; push master first"
-bash "$CI_REPO_ROOT/hack/ci/status.sh" HEAD >&2 ||
-  deploy_die "local CI does not pass for this commit; run: task ci"
+status_rc=0
+status_out=$(bash "$CI_REPO_ROOT/hack/ci/status.sh" HEAD 2>&1) || status_rc=$?
+printf '%s\n' "$status_out" >&2
+skipped_json=null
+# "${a[@]+...}" below: bash 3.2 with set -u rejects a bare expansion of an empty array.
+read -r -a skip_jobs <<<"${PAPRIKA_DEPLOY_SKIP_JOBS:-}"
+skip_reason=${PAPRIKA_DEPLOY_SKIP_REASON:-}
+for job in ${skip_jobs[@]+"${skip_jobs[@]}"}; do
+  case " $DEPLOY_SKIPPABLE_JOBS " in
+    *" $job "*) ;;
+    *) deploy_die "PAPRIKA_DEPLOY_SKIP_JOBS may name only: $DEPLOY_SKIPPABLE_JOBS (got: $job)" ;;
+  esac
+done
+if [ "${#skip_jobs[@]}" -gt 0 ] && [ -z "${skip_reason//[[:space:]]/}" ]; then
+  deploy_die "PAPRIKA_DEPLOY_SKIP_JOBS needs PAPRIKA_DEPLOY_SKIP_REASON: say why this deploy goes ahead without ${skip_jobs[*]}"
+fi
+if [ "$status_rc" -ne 0 ]; then
+  [ "${#skip_jobs[@]}" -gt 0 ] || deploy_die "local CI does not pass for this commit; run: task ci"
+  # The status line names every job that is not passing. Each one must be a job this deploy skips by name.
+  read -r -a not_passing <<<"$(printf '%s\n' "$status_out" | sed -n 's/^ci:status: FAIL .* not passing: //p' | tail -1)"
+  [ "${#not_passing[@]}" -gt 0 ] || deploy_die "local CI does not pass for this commit and the status names no job; run: task ci"
+  for job in "${not_passing[@]}"; do
+    case " ${skip_jobs[*]+"${skip_jobs[*]}"} " in
+      *" $job "*) ;;
+      *) deploy_die "local CI does not pass for this commit: $job is not passing and is not a job this deploy skips; run: task ci" ;;
+    esac
+  done
+  deploy_log "SKIPPED for this deploy: ${not_passing[*]} did not pass and the deploy goes ahead without it. Reason given: $skip_reason"
+  skipped_json=$(jq -cn --arg jobs "${not_passing[*]}" --arg reason "$skip_reason" '{jobs: ($jobs | split(" ")), reason: $reason}')
+elif [ "${#skip_jobs[@]}" -gt 0 ]; then
+  deploy_log "PAPRIKA_DEPLOY_SKIP_JOBS names ${skip_jobs[*]}, but every job passed; nothing is skipped"
+fi
 bash "$CI_REPO_ROOT/hack/ci/tools.sh" verify >&2 || deploy_die "pinned tools do not match; run: task ci:tools"
 [ "$(k config current-context)" = vke ] || deploy_die "the kubeconfig's current context must be vke"
 
@@ -172,5 +211,13 @@ esac
 
 report="$CI_REPO_ROOT/artifacts/deploy/${commit:0:12}.json"
 [ -f "$report" ] || deploy_die "the cluster phase wrote no report at ${report#"$CI_REPO_ROOT"/}"
+# What the deploy went ahead without (null when every job passed) is part of the record of what was verified.
+if ! jq --argjson skipped "$skipped_json" '. + {skipped: $skipped}' "$report" >"$report.tmp.$$"; then
+  deploy_die "could not add the skipped jobs to the deploy report"
+fi
+mv -- "$report.tmp.$$" "$report"
 revision=$(jq -r '.helm.revision' "$report")
 deploy_log "deployed $paprika_ref to $VKE_NAMESPACE (revision $revision); report: ${report#"$CI_REPO_ROOT"/}"
+if [ "$skipped_json" != null ]; then
+  deploy_log "this deploy went ahead without: $(jq -r '.jobs | join(" ")' <<<"$skipped_json") ($skip_reason)"
+fi
