@@ -188,6 +188,7 @@ export function QuickCommand({
       <button
         ref={triggerRef}
         type="button"
+        aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}

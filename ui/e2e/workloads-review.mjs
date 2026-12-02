@@ -89,7 +89,7 @@ try {
         return { route: location.pathname + location.search, scrollY, width: innerWidth, documentWidth: document.documentElement.scrollWidth, fonts: document.fonts.status,
           titleFont: h ? getComputedStyle(h).fontFamily : "", canvas: getComputedStyle(document.body).backgroundColor, border: board && getComputedStyle(board).borderColor,
           overflow: [...document.querySelectorAll("body *")].filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && getComputedStyle(el).position !== "fixed").slice(0, 12).map(el => [el.tagName,el.getAttribute("data-slot") || el.className?.toString().slice(0, 65),Math.round(el.getBoundingClientRect().right)]),
-          row: rect(buttons.find(x => x.textContent.trim() === "image-review")), action: rect(buttons.find(x => x.textContent.trim() === "Submit a run")),
+          row: rect(buttons.find(x => x.getAttribute("aria-label") === "image-review" || x.textContent.trim() === "image-review")), action: rect(buttons.find(x => x.textContent.trim() === "Submit a run")),
           focus: document.activeElement?.textContent?.trim().slice(0, 55) }
       })
       const file = state + "-" + width + ".png"
@@ -100,12 +100,43 @@ try {
     await button("console-build").waitFor()
     if (!mobile) await page.getByText("AUD 0.0015", { exact: true }).waitFor()
     await shot("inventory")
+    const toolbar = button("Search commands")
+    assert.ok(await toolbar.isVisible(), "Command palette has an accessible trigger")
+    if (mobile) {
+      await button("Fleet scope").click()
+      await page.getByText("Stage", { exact: true }).first().waitFor()
+      await button("Fleet scope").click()
+      assert.equal(await page.getByRole("region", { name: /^Inspect / }).count(), 0)
+      const target = await button("image-review").boundingBox()
+      assert.ok(target.height >= 44, "Touch row must be at least 44 CSS pixels tall")
+    } else {
+      const brand = page.locator("[data-dashboard-desktop-sidebar] img")
+      assert.ok(await brand.evaluate(img => img.complete && img.naturalWidth > 0), "Paprika mark loads from the export prefix")
+    }
+    const filter = page.getByRole("searchbox", { name: "Filter workloads" })
+    await filter.pressSequentially("image-review")
+    await button("console-build").waitFor({ state: "detached" })
+    assert.equal(new URL(page.url()).searchParams.get("q"), "image-review")
+    await filter.fill("no-matches")
+    await button("Clear inventory filters").click()
+    await button("console-build").waitFor()
+    await button("Needs attention").click()
+    await button("console-build").waitFor({ state: "detached" })
+    await button("Needs attention").click()
     await button("image-review").focus()
     await page.keyboard.press("Enter")
     await page.getByText(/the local fixture models busybox/).first().waitFor()
     assert.ok(await button("Submit a run").isDisabled())
     await shot("failed-detail", false)
-    if (mobile) await button("Inventory").click()
+    const condition = page.getByRole("region", { name: "Readiness condition" })
+    const readiness = await condition.boundingBox()
+    const usage = await page.getByRole("heading", { name: "Resource usage" }).boundingBox()
+    assert.ok(readiness && usage && readiness.y < usage.y, "Failed readiness comes before the usage table")
+    if (mobile) {
+      assert.equal(await page.getByRole("table", { name: "Workload inventory" }).count(), 0)
+      await button("Inventory").click()
+      assert.ok(await button("image-review").evaluate(el => el === document.activeElement), "Back restores the selected row")
+    }
     await button("console-build").click()
     await page.getByText("AUD 0.0015", { exact: true }).waitFor()
     assert.ok(await page.getByText("0 mCPU", { exact: true }).isVisible())
