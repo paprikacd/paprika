@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -18,6 +19,14 @@ import (
 )
 
 const podCreateManager = "paprika-pod-create"
+
+// PodApplyPending reports a controlled Pod whose first submission was
+// interrupted after the create but before Paprika established apply ownership.
+func PodApplyPending(pod metav1.Object) bool {
+	return slices.ContainsFunc(pod.GetManagedFields(), func(entry metav1.ManagedFieldsEntry) bool {
+		return entry.Manager == podCreateManager && entry.Operation == metav1.ManagedFieldsOperationUpdate && entry.Subresource == ""
+	})
+}
 
 func applyManifest(ctx context.Context, ri dynamic.ResourceInterface, obj *unstructured.Unstructured) error {
 	if obj.GroupVersionKind() == corev1.SchemeGroupVersion.WithKind("Pod") {
@@ -45,11 +54,10 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 	err := retry.OnError(retry.DefaultBackoff, retryable, func() error {
 		live, err := pods.Get(ctx, name, metav1.GetOptions{})
 		if apierrors.IsNotFound(err) && uid == "" && version == "" {
-			_, err = pods.Create(ctx, desired, metav1.CreateOptions{FieldManager: podCreateManager})
-			return podOperationError("create", err)
+			live, err = pods.Create(ctx, desired, metav1.CreateOptions{FieldManager: podCreateManager})
 		}
 		if err != nil {
-			return fmt.Errorf("get: %w", err)
+			return fmt.Errorf("get or create: %w", err)
 		}
 		if err = checkControlledPod(live, owner, uid, version); err != nil {
 			return err

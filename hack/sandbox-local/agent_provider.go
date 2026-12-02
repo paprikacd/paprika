@@ -207,7 +207,7 @@ func (p *agentProvider) observePod(ctx context.Context, box *api.Sandbox, pod *c
 	if box.Status.ProviderRef != nil && !matchesBinding(box, pod) {
 		return status(api.SandboxDegraded, "InstanceLost", "The recorded Pod UID is unavailable")
 	}
-	if pod == nil {
+	if pod == nil || agentserver.PodApplyPending(pod) {
 		return p.submitPod(ctx, box, status)
 	}
 	p.applyRetry.Reset(string(box.UID))

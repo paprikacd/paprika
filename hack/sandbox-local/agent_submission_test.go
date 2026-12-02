@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -116,6 +117,38 @@ func TestAgentControlledPodSubmission(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, committed.UID, afterLoss.UID)
 
+	// The apiserver may commit the POST before an agent stops. Its successor
+	// must finish the same UID's submission before exposing it for exec.
+	partial := pod.DeepCopy()
+	partial.Name = "interrupted-after-create"
+	partialBody, err := json.Marshal(partial)
+	require.NoError(t, err)
+	partialReq := &agent.ApplyRequest{Namespace: ns, Manifests: partialBody}
+	unavailable := rest.CopyConfig(c.cfg)
+	unavailable.Wrap(func(next http.RoundTripper) http.RoundTripper {
+		return roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPatch && strings.HasSuffix(r.URL.Path, "/pods/"+partial.Name) {
+				return nil, io.ErrUnexpectedEOF
+			}
+			return next.RoundTrip(r)
+		})
+	})
+	interrupted, _ := start(unavailable)
+	incomplete, err := interrupted.Apply(ctx, partialReq)
+	require.NoError(t, err)
+	require.Zero(t, incomplete.Applied)
+	require.NotEmpty(t, incomplete.Errors)
+	provisional, err := pods.Get(ctx, partial.Name, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.True(t, agent.PodApplyPending(provisional))
+	completed, err := restarted.Apply(ctx, partialReq)
+	require.NoError(t, err)
+	require.Empty(t, completed.Errors)
+	observed, err := pods.Get(ctx, partial.Name, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.Equal(t, provisional.UID, observed.UID)
+	require.False(t, agent.PodApplyPending(observed))
+
 	// A single create followed by a changed manifest must release its gate.
 	gated := pod.DeepCopy()
 	gated.Name = "release-gate"
@@ -130,6 +163,11 @@ func TestAgentControlledPodSubmission(t *testing.T) {
 		require.Equal(t, 1, res.Applied)
 	}
 	submit(gated)
+	firstApply, err := pods.Get(ctx, gated.Name, metav1.GetOptions{})
+	require.NoError(t, err)
+	require.True(t, slices.ContainsFunc(firstApply.ManagedFields, func(entry metav1.ManagedFieldsEntry) bool {
+		return entry.Manager == "paprika" && entry.Operation == metav1.ManagedFieldsOperationApply
+	}))
 	_, err = pods.Patch(ctx, gated.Name, types.MergePatchType, []byte(`{"metadata":{"annotations":{"observer.paprika.io/id":"external"}}}`),
 		metav1.PatchOptions{FieldManager: "independent-observer"})
 	require.NoError(t, err)
@@ -179,8 +217,8 @@ func TestAgentControlledPodSubmission(t *testing.T) {
 					return next.RoundTrip(r)
 				})
 			})
-			interrupted, _ := start(cfg)
-			out, applyErr := interrupted.Apply(ctx, deliver)
+			racing, _ := start(cfg)
+			out, applyErr := racing.Apply(ctx, deliver)
 			require.NoError(t, applyErr)
 			require.NoError(t, changeErr)
 			require.Zero(t, out.Applied)
