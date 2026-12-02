@@ -1,58 +1,39 @@
-name: Workloads live Kind review
+name: Workloads review evidence
 on:
   push:
     branches: [qa/workloads-ui-captures-20261202]
 permissions:
-  contents: read
+  actions: read
+  contents: write
 jobs:
-  browser:
-    name: Drive the real workload lifecycle in a private Kind cluster
+  capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
-        with:
-          go-version: '1.27.4'
-          cache: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version-file: .nvmrc
-      - name: Build the unprefixed console and its private Kubernetes lab
-        shell: bash
+      - name: Retrieve the pinned browser artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: paprikacd/paprika
+          REVIEW_RUN: "46781907916"
+          REVIEW_HEAD: "96fcdab078f6e419b42d4996b4b4be3942ca461e"
         run: |
           set -euo pipefail
-          kind version
-          kubectl version --client
-          docker version --format '{{.Server.Version}}'
-          go build -p 4 -o "$RUNNER_TEMP/sandbox-lab" ./hack/sandbox-local &
-          lab_build=$!
-          npm ci --prefix ui --no-audit --no-fund
-          NEXT_TELEMETRY_DISABLED=1 npm run build --prefix ui -- --webpack
-          (cd ui && npx playwright install chromium --only-shell)
-          wait "$lab_build"
-      - name: Create, execute and terminate through the production UI
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/sandbox-lab" -kind -serve -console-dir ui/out > "$RUNNER_TEMP/lab.json" 2> "$RUNNER_TEMP/lab.log" &
-          lab=$!
-          trap 'kill -TERM "$lab" 2>/dev/null || true; wait "$lab" || true' EXIT
-          for attempt in {1..150}; do
-            if grep -q '^Workloads console: http://127.0.0.1:' "$RUNNER_TEMP/lab.log"; then break; fi
-            if ! kill -0 "$lab"; then cat "$RUNNER_TEMP/lab.log"; exit 1; fi
-            sleep 2
+          test "$(gh api "repos/$GH_REPO/actions/runs/$REVIEW_RUN" --jq .head_sha)" = "$REVIEW_HEAD"
+          for attempt in {1..45}; do
+            if gh run download "$REVIEW_RUN" -R "$GH_REPO" -n paprika-workloads-browser -D "$RUNNER_TEMP/review" 2>/dev/null; then break; fi
+            sleep 4
           done
-          export PAPRIKA_WORKLOADS_URL="$(sed -n 's/^Workloads console: //p' "$RUNNER_TEMP/lab.log" | tail -1)"
-          export PAPRIKA_SCREENSHOTS="$RUNNER_TEMP/workload-live"
-          node ui/e2e/workloads-console.e2e.mjs
-          cat "$RUNNER_TEMP/lab.json"
-      - name: Retain live browser captures
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: paprika-workloads-kind
-          path: ${{ runner.temp }}/workload-live
-          if-no-files-found: ignore
-          retention-days: 14
+          cd "$RUNNER_TEMP/review"
+          python3 - <<'PY'
+          import base64, glob, hashlib, json, os, pathlib, re, subprocess
+          for name in sorted(glob.glob('*.png')+['capture.json']):
+              if not re.fullmatch(r'(?:inventory|failed-detail|run-history|create|loading|empty|error|rollouts)-(?:390|1440)\.png|capture\.json', name):
+                  continue
+              body=pathlib.Path(name).read_bytes()
+              assert 0 < len(body) < 2_000_000
+              if name.endswith('.png'): assert body.startswith(b'\x89PNG\r\n\x1a\n')
+              payload=json.dumps({'encoding':'base64','content':base64.b64encode(body).decode()}).encode()
+              oid=subprocess.check_output(['gh','api','repos/'+os.environ['GH_REPO']+'/git/blobs','-X','POST','--input','-','--jq','.sha'],input=payload).decode().strip()
+              assert oid==hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()
+              print('WORKLOAD_EVIDENCE',name,oid,len(body))
+          PY
