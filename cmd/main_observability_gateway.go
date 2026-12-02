@@ -71,10 +71,6 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	if err != nil {
 		return err
 	}
-	appTelemetry, err := observabilitygateway.ParseAppTelemetryConfig(os.Getenv("PAPRIKA_APP_TELEMETRY"), cfg.MCPPublicURL)
-	if err != nil {
-		return fmt.Errorf("configure app telemetry: %w", err)
-	}
 	authCfg := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
 		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,
 		cfg.AuthTokenSecret, cfg.AuthRBACRules, setupLog)
@@ -104,7 +100,7 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	}
 	k8sClient = namespaceScopedAPIClient(k8sClient, cfg.APINamespace)
 
-	srv, authenticator, usage, backend, err := buildObservabilityServer(ctx, cfg, authCfg, k8sClient, cacheClient, capacity.Budget, appTelemetry.RestrictedProviders()...)
+	handler, err := buildObservabilityGatewayHandler(ctx, cfg, authCfg, k8sClient, cacheClient, capacity.Budget)
 	if err != nil {
 		return err
 	}
@@ -146,11 +142,23 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	defer func() { _ = telemetry.Shutdown(gwCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 	startGatewaySupportServers(gwCtx, ctx, cfg, setupLog)
 
+	return serveGatewayHTTP(gwCtx, cfg, handler, capacity.Pools)
+}
+
+func buildObservabilityGatewayHandler(ctx context.Context, cfg *cliConfig, authCfg auth.Config, k8sClient client.Client, cacheClient *cache.Cache, budget observabilitygateway.BudgetConfig) (http.Handler, error) {
+	appTelemetry, err := observabilitygateway.ParseAppTelemetryConfig(os.Getenv("PAPRIKA_APP_TELEMETRY"), cfg.MCPPublicURL)
+	if err != nil {
+		return nil, fmt.Errorf("configure app telemetry: %w", err)
+	}
+	srv, authenticator, usage, backend, err := buildObservabilityServer(ctx, cfg, authCfg, k8sClient, cacheClient, budget, appTelemetry.RestrictedProviders()...)
+	if err != nil {
+		return nil, err
+	}
 	mux := buildObservabilityMux(srv, authenticator, cfg.MCPPublicURL, usage, backend)
 	if appTelemetry != nil {
-		mux.Handle("GET "+observabilitygateway.AppTelemetryPath, appTelemetry.Handler(k8sClient, capacity.Budget))
+		mux.Handle("GET "+observabilitygateway.AppTelemetryPath, appTelemetry.Handler(k8sClient, budget))
 	}
-	return serveGatewayHTTP(gwCtx, cfg, mux, capacity.Pools)
+	return mux, nil
 }
 
 func startObservabilityProviderDiscovery(ctx context.Context, cancel context.CancelFunc, restCfg *rest.Config, scheme *runtime.Scheme, namespace string) error {
