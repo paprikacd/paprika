@@ -84,6 +84,18 @@ repoServer:
 
 observabilityGateway:
   persistSessions: true
+  appTelemetry:
+    enabled: true
+    issuer: deephost-production
+    # Ed25519 verification key for the DeepHost console signing key in VKE.
+    publicKeys:
+      deephost-2026-11: |
+        -----BEGIN PUBLIC KEY-----
+        MCowBQYDK2VwAyEA9TeLguuXJjFOnpyxxpFEP9PVlWbq8RjqNAID7O+oMj0=
+        -----END PUBLIC KEY-----
+    metricsProvider: deephost/deephost-prometheus
+    logsProvider: deephost/deephost-loki
+    restrictDirectQueries: true
   # Public Supabase Root 2021 CA; verified against the database pooler's TLS
   # certificate and hostname. Expires 2031-04-26T10:56:53Z.
   # Source: https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt

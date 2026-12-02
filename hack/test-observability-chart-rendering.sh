@@ -403,6 +403,16 @@ public_ca = '\n'.join(line[4:] for line in public_ca.splitlines()) + '\n'
 assert hashlib.sha256(ssl.PEM_cert_to_DER_cert(public_ca)).hexdigest() == '807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa', 'Omega public CA fingerprint changed without review'
 assert 'SSL_CERT_FILE' not in omega
 checksum(omega)
+telemetry_env = r'(?m)^\s*- name: PAPRIKA_APP_TELEMETRY\n\s+value: (.+)$'
+assert 'PAPRIKA_APP_TELEMETRY' not in plain
+(telemetry,) = re.findall(telemetry_env, omega)
+config = json.loads(json.loads(telemetry))
+assert config['issuer'] == 'deephost-production'
+assert config['metricsProvider'] == 'deephost/deephost-prometheus'
+assert config['logsProvider'] == 'deephost/deephost-loki'
+assert config['restrictDirectQueries'] is True
+assert set(config['publicKeys']) == {'deephost-2026-11'}
+assert config['publicKeys']['deephost-2026-11'].startswith('-----BEGIN PUBLIC KEY-----\n')
 print('Observability CA defaults, mounting, checksum, conflicts, validation and Omega fingerprint checks passed.')
 PY
 printf 'Observability chart auth, identity, discovery routing, egress and CA checks passed.\n'
