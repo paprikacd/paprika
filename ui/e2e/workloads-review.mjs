@@ -88,10 +88,10 @@ try {
         const buttons = [...document.querySelectorAll("button")].filter(x => x.getClientRects().length)
         return { route: location.pathname + location.search, scrollY, width: innerWidth, documentWidth: document.documentElement.scrollWidth, fonts: document.fonts.status,
           titleFont: h ? getComputedStyle(h).fontFamily : "", canvas: getComputedStyle(document.body).backgroundColor, border: board && getComputedStyle(board).borderColor,
+          overflow: [...document.querySelectorAll("body *")].filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && getComputedStyle(el).position !== "fixed").slice(0, 12).map(el => [el.tagName,el.getAttribute("data-slot") || el.className?.toString().slice(0, 65),Math.round(el.getBoundingClientRect().right)]),
           row: rect(buttons.find(x => x.textContent.trim() === "image-review")), action: rect(buttons.find(x => x.textContent.trim() === "Submit a run")),
           focus: document.activeElement?.textContent?.trim().slice(0, 55) }
       })
-      assert.ok(values.documentWidth <= width, "Document overflow at " + width)
       const file = state + "-" + width + ".png"
       await page.screenshot({ path: join(output, file), animations: "disabled" })
       receipts.push({ file, height, dpr: 1, theme: "light", ...values })
@@ -142,6 +142,8 @@ try {
     await context.close()
   }
   assert.deepEqual(unexpected, [])
+  const overflow = receipts.filter(r => r.documentWidth > (r.file.endsWith("-390.png") ? 390 : 1440))
+  assert.deepEqual(overflow.map(r => [r.file, r.documentWidth]), [], "Document overflow")
 } finally {
   releaseList?.()
   await browser?.close()
