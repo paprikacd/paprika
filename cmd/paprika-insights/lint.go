@@ -169,6 +169,17 @@ func formatLintFinding(name string, finding *insightsv1.CheckFinding) string {
 	return fmt.Sprintf("%s: %s %s at %s: %s", checkwire.Printable(name), severity, checkwire.Printable(finding.GetRuleId()), checkwire.Printable(pointer), checkwire.Printable(finding.GetMessage()))
 }
 
+// refuseProgramSource refuses a TypeScript or Terraform file named as a source: each is written by convert, not read.
+func refuseProgramSource(path string) error {
+	if err := ascode.TypeScriptSourceError(path); err != nil {
+		return fmt.Errorf("input: %w", err)
+	}
+	if err := ascode.TerraformSourceError(path); err != nil {
+		return fmt.Errorf("input: %w", err)
+	}
+	return nil
+}
+
 // collectLintInputs reads one path. A directory contributes its JSON files, in
 // name order, and a file contributes its documents.
 func collectLintInputs(path string) ([]lintInput, error) {
@@ -177,8 +188,8 @@ func collectLintInputs(path string) ([]lintInput, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	if !info.IsDir() {
-		if err = ascode.TypeScriptSourceError(path); err != nil {
-			return nil, fmt.Errorf("input: %w", err)
+		if err = refuseProgramSource(path); err != nil {
+			return nil, err
 		}
 		return readLintFile(path)
 	}
@@ -188,7 +199,7 @@ func collectLintInputs(path string) ([]lintInput, error) {
 	}
 	var inputs []lintInput
 	for _, entry := range entries {
-		if _, isData := ascode.FormatForPath(entry.Name()); entry.IsDir() || !isData {
+		if format, isData := ascode.FormatForPath(entry.Name()); entry.IsDir() || !isData || format == ascode.FormatTerraform {
 			continue
 		}
 		found, err := readLintFile(filepath.Join(path, entry.Name()))

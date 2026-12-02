@@ -27,13 +27,16 @@ const PLACEHOLDER_ROWS = 5
 /** The width of a dashboard's canvas on a wide screen, in pixels: the width the example widgets were laid out for. */
 const REFERENCE_CANVAS = 1272
 /** The forms a widget's source can be shown in. One choice serves the whole browser. */
-type SourceFormId = "json" | "yaml" | "typescript"
+type SourceFormId = "json" | "yaml" | "typescript" | "terraform"
 /** `label` is what the switch shows; `name` is the form's full name, read out and used in the source's heading. */
 const SOURCE_FORMS: readonly { readonly id: SourceFormId; readonly label: string; readonly name: string }[] = [
   { id: "json", label: "JSON", name: "JSON" },
   { id: "yaml", label: "YAML", name: "YAML" },
   { id: "typescript", label: "TS", name: "TypeScript" },
+  { id: "terraform", label: "TF", name: "Terraform" },
 ]
+/** The forms whose text comes from the generated chart sources file rather than from the widget itself. */
+const GENERATED_FORMS: readonly SourceFormId[] = ["typescript", "terraform"]
 
 interface ChartType {
   readonly definition: WidgetDefinition
@@ -88,7 +91,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const [kind, setKind] = useState<DataKind | "all">("all")
   const [chart, open] = useChartRoute()
   // The TypeScript programs load the first time they are chosen, and stay loaded.
-  const sources = useChartSources(sourceForm === "typescript")
+  const sources = useChartSources(GENERATED_FORMS.includes(sourceForm))
   // One end for every preview, so the charts of one visit agree on what "now" is.
   const [end] = useState(() => Math.floor(Date.now() / 1000))
 
@@ -357,18 +360,21 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
   form: SourceFormId; onForm: (form: SourceFormId) => void; sources: ChartSourcesState
 }) {
   const [copied, setCopied] = useState<"" | "done" | "failed">("")
-  const waiting = form === "typescript" && sources.status === "loading"
-  const program = found && form === "typescript" && sources.status === "ready" ? sources.sources[chartSourceKey(found.dashboard.id, found.widget.id)]?.typescript : undefined
-  // A form with no program for this widget shows its JSON, and says so.
-  const unavailable = form === "typescript" && !waiting && program === undefined
+  const generated = GENERATED_FORMS.includes(form)
+  const waiting = generated && sources.status === "loading"
+  const entry = found && generated && sources.status === "ready" ? sources.sources[chartSourceKey(found.dashboard.id, found.widget.id)] : undefined
+  const program = form === "typescript" ? entry?.typescript : form === "terraform" ? entry?.terraform : undefined
+  // A form with no text for this widget shows its JSON, and says so.
+  const unavailable = generated && !waiting && program === undefined
   const shown: SourceFormId = unavailable ? "json" : form
   const source = useMemo(() => {
     if (!found) return ""
     if (waiting) return "Loading…"
-    if (shown === "typescript") return program ?? ""
+    if (GENERATED_FORMS.includes(shown)) return program ?? ""
     return shown === "yaml" ? stringify(found.widget, { lineWidth: 0 }) : JSON.stringify(found.widget, null, 2)
   }, [found, shown, waiting, program])
   const shownName = SOURCE_FORMS.find(item => item.id === shown)?.name ?? "JSON"
+  const formName = SOURCE_FORMS.find(item => item.id === form)?.name ?? "JSON"
   const copy = () => {
     // The clipboard can be refused (a frame, an old browser). The source is on the page to select by hand.
     const settle = (state: "done" | "failed") => { setCopied(state); window.setTimeout(() => setCopied(""), 2400) }
@@ -401,7 +407,7 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
               {copied === "done" ? "Copied" : copied === "failed" ? "Select it below" : "Copy"}
             </button>
           </div>
-          {unavailable && <p className={css.unavailable} role="note">TypeScript is not available for this example.</p>}
+          {unavailable && <p className={css.unavailable} role="note">{unavailableReason(form, sources, formName)}</p>}
           <pre tabIndex={0} aria-label={`${found.widget.title}: widget ${shownName}`}>{source}</pre>
         </figcaption>
       )}
@@ -409,7 +415,13 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
   )
 }
 
-/** A radio group of two forms: Left and Right move between them, and the chosen one is the tab stop. */
+/** One line saying why a generated form has no text for an example. A Terraform block needs a layout of four whole numbers. */
+function unavailableReason(form: SourceFormId, sources: ChartSourcesState, name: string): string {
+  if (sources.status === "ready" && form === "terraform") return "Terraform is not available: the widget's layout is not four whole numbers, so it has no widget block."
+  return `${name} is not available for this example.`
+}
+
+/** A radio group of the source forms: Left and Right move between them, and the chosen one is the tab stop. */
 function SourceFormSwitch({ value, onChange }: { value: SourceFormId; onChange: (form: SourceFormId) => void }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return

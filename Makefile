@@ -147,6 +147,8 @@ cleanup-test-e2e: ## Tear down the Kind cluster used for e2e tests
 .PHONY: lint
 lint: golangci-lint ## Run golangci-lint linter
 	"$(GOLANGCI_LINT)" run
+	@# The Terraform provider is a module of its own; golangci-lint checks a module only from inside it.
+	cd terraform/provider && "$(GOLANGCI_LINT)" run --config "$(CURDIR)/.golangci.yml"
 
 .PHONY: lint-fix
 lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes

@@ -40,10 +40,26 @@ if [ -n "${STAGED_GO_FILES}" ]; then
       echo "${UNFORMATTED}" >&2
       fail "run: gofmt -w ${UNFORMATTED}"
     else
-      PACKAGES=$(printf '%s\n' "${STAGED_GO_FILES}" | xargs -n1 dirname | sort -u |
-        sed 's|^\([^.]\)|./\1|; s|^\.$|.|; s|$|/...|' | tr '\n' ' ')
-      # shellcheck disable=SC2086
-      "${GOLANGCI_LINT}" run --timeout=10m ${PACKAGES} || fail "golangci-lint reported findings"
+      # A directory with its own go.mod is a module of its own (terraform/provider), and golangci-lint can only
+      # check a module from inside it. Each staged file is linted from its module's directory, with the root's
+      # configuration, so the provider is held to the same rules as the rest.
+      GO_MODULE_DIRS=$(printf '%s\n' "${STAGED_GO_FILES}" | while IFS= read -r file; do
+        dir=$(dirname "${file}")
+        while [ "${dir}" != "." ] && [ ! -f "${REPO_ROOT}/${dir}/go.mod" ]; do dir=$(dirname "${dir}"); done
+        printf '%s\n' "${dir}"
+      done | sort -u)
+      for module_dir in ${GO_MODULE_DIRS}; do
+        PACKAGES=$(printf '%s\n' "${STAGED_GO_FILES}" | while IFS= read -r file; do
+          dir=$(dirname "${file}")
+          owner="${dir}"
+          while [ "${owner}" != "." ] && [ ! -f "${REPO_ROOT}/${owner}/go.mod" ]; do owner=$(dirname "${owner}"); done
+          [ "${owner}" = "${module_dir}" ] || continue
+          if [ "${module_dir}" = "." ]; then printf './%s/...\n' "${dir}"; else printf './%s/...\n' "${dir#"${module_dir}"}"; fi
+        done | sed 's|^\./\./|./|; s|^\.//|./|; s|^\./\.\.\.$|./...|' | sort -u | tr '\n' ' ')
+        # shellcheck disable=SC2086
+        (cd "${REPO_ROOT}/${module_dir}" && "${GOLANGCI_LINT}" run --config "${REPO_ROOT}/.golangci.yml" --timeout=10m ${PACKAGES}) ||
+          fail "golangci-lint reported findings in ${module_dir}"
+      done
     fi
   fi
 fi

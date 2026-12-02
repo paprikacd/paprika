@@ -81,7 +81,7 @@ func TestConvertEndpointRefusesBadRequests(t *testing.T) {
 	require.Contains(t, w.Body.String(), "json or yaml")
 
 	w = request(t, h, "POST", "/api/dashboards/convert", convertBody(t, convertRowsYAML, "yaml", "toml"), nil)
-	require.Contains(t, w.Body.String(), "json, yaml or typescript")
+	require.Contains(t, w.Body.String(), "json, yaml, typescript or terraform")
 }
 
 // TypeScript is a form the endpoint writes, as a program; the endpoint never runs one.

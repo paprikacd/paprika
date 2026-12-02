@@ -91,7 +91,7 @@ to standard output.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&as, "as", "json", "Form to write: json, yaml or typescript (typescript files end .ts)")
+	cmd.Flags().StringVar(&as, "as", "json", "Form to write: json, yaml, typescript or terraform (typescript files end .ts, terraform files .tf)")
 	cmd.Flags().StringVar(&out, "out", "", "Directory to write one file per document into")
 	return cmd
 }
@@ -167,8 +167,12 @@ func writeExportFiles(dir string, format ascode.Format, set ascode.Set) error {
 
 // exportExtension is the file extension a form is written with.
 func exportExtension(format ascode.Format) string {
-	if format == ascode.FormatTypeScript {
+	switch format {
+	case ascode.FormatTypeScript:
 		return ".ts"
+	case ascode.FormatTerraform:
+		return ".tf"
+	case ascode.FormatJSON, ascode.FormatYAML:
 	}
 	return "." + string(format)
 }

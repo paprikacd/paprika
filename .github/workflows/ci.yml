@@ -38,8 +38,20 @@ jobs:
           terraform_version: "1.14.6"
           terraform_wrapper: false
 
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.4'
+          cache: ${{ runner.environment == 'github-hosted' }}
+
       - name: Validate and test isolated Terraform configuration
         run: bash hack/test-terraform.sh
+
+      - name: Test the Terraform provider
+        working-directory: terraform/provider
+        env:
+          TF_ACC: "1"
+        run: go test ./...
 
   go-test:
     name: Go race tests

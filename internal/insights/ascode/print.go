@@ -14,10 +14,11 @@ const (
 	FormatJSON       Format = "json"
 	FormatYAML       Format = "yaml"
 	FormatTypeScript Format = "typescript"
+	FormatTerraform  Format = "terraform"
 )
 
-// ParseFormat reads a format name as the command line gives it. TypeScript is a form documents are printed in; it
-// is read only by running it, with paprika-insights synth.
+// ParseFormat reads a format name as the command line gives it. TypeScript and Terraform are forms documents are
+// printed in; TypeScript is read only by running it, with paprika-insights synth, and Terraform is not read.
 func ParseFormat(name string) (Format, error) {
 	switch name {
 	case "json":
@@ -26,13 +27,16 @@ func ParseFormat(name string) (Format, error) {
 		return FormatYAML, nil
 	case "typescript", "ts":
 		return FormatTypeScript, nil
+	case "terraform", "tf", "hcl":
+		return FormatTerraform, nil
 	}
-	return "", fmt.Errorf("unknown format %q: use json, yaml or typescript", name)
+	return "", fmt.Errorf("unknown format %q: use json, yaml, typescript or terraform", name)
 }
 
-// Print writes a document in a data form, or as a TypeScript program. Keys keep their order in every form. JSON
-// is indented by two spaces and ends with a newline. YAML is indented by two spaces,
-// writes each scalar on one line, and never wraps a line. TypeScript is described in print_typescript.go.
+// Print writes a document in a data form, as a TypeScript program, or as Terraform resources. Keys keep their order in
+// every form. JSON is indented by two spaces and ends with a newline. YAML is indented by two spaces, writes each
+// scalar on one line, and never wraps a line. TypeScript is described in print_typescript.go and Terraform in
+// print_terraform.go.
 func Print(document json.RawMessage, format Format) ([]byte, error) {
 	switch format {
 	case FormatJSON:
@@ -54,6 +58,8 @@ func Print(document json.RawMessage, format Format) ([]byte, error) {
 		return buf.Bytes(), nil
 	case FormatTypeScript:
 		return printTypeScript(document)
+	case FormatTerraform:
+		return printTerraform(document)
 	}
 	return nil, fmt.Errorf("unknown format %q", format)
 }

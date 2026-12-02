@@ -939,7 +939,8 @@ func convertForm(field, name string) (ascode.Format, error) {
 	return "", fmt.Errorf("unknown %s format %q: use json or yaml", field, name)
 }
 
-// convertTarget reads the form a convert writes: a data form, or a TypeScript program. A program is never read here.
+// convertTarget reads the form a convert writes: a data form, a TypeScript program, or Terraform resources. Neither
+// program nor resources are read here.
 func convertTarget(name string) (ascode.Format, error) {
 	switch name {
 	case "json":
@@ -948,8 +949,10 @@ func convertTarget(name string) (ascode.Format, error) {
 		return ascode.FormatYAML, nil
 	case "typescript":
 		return ascode.FormatTypeScript, nil
+	case "terraform":
+		return ascode.FormatTerraform, nil
 	}
-	return "", fmt.Errorf("unknown to format %q: use json, yaml or typescript", name)
+	return "", fmt.Errorf("unknown to format %q: use json, yaml, typescript or terraform", name)
 }
 
 // convertOutput writes one dashboard as itself and anything else as the bundle envelope.

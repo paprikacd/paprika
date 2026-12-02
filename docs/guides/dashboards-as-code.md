@@ -5,10 +5,8 @@ JSON or as YAML, check it without a server, and convert between the two with
 the `paprika-insights` binary.
 
 This guide covers what is built today: YAML and JSON sources, rows, TypeScript
-programs, `convert`, `synth`, `lint`, and the `paprika insights` commands that
-compare files with a server and apply them. A Terraform provider is designed in
-`docs/superpowers/specs/2026-12-01-dashboards-as-code-design.md` and is not
-built yet.
+programs, Terraform resources, `convert`, `synth`, `lint`, and the
+`paprika insights` commands that compare files with a server and apply them.
 
 ## What a source file holds
 
@@ -182,6 +180,166 @@ paprika insights export --as typescript --out dashboards/
 The second writes one `.ts` file for each dashboard the server holds. A printed
 program imports `@paprika/insights`, so it is read back with `synth`.
 
+## Terraform
+
+A dashboard or a saved query can be a Terraform resource. The provider is in
+`terraform/provider` of this repository, as a Go module of its own. It is not
+published anywhere, so build it and use it through a development override:
+
+```sh
+cd terraform/provider
+go build -o bin/terraform-provider-paprika .
+```
+
+```hcl
+# A Terraform CLI configuration file, named by TF_CLI_CONFIG_FILE.
+provider_installation {
+  dev_overrides {
+    "paprikacd/paprika" = "/path/to/paprika/terraform/provider/bin"
+  }
+  direct {}
+}
+```
+
+With an override in place Terraform needs no `terraform init` for this provider,
+and it prints a warning that an override is in use.
+
+The provider block names the source that the server records beside everything
+this configuration writes:
+
+```hcl
+terraform {
+  required_providers {
+    paprika = { source = "paprikacd/paprika" }
+  }
+}
+
+provider "paprika" {
+  managed_source = "github.com/acme/dashboards" # 1 to 200 printable ASCII characters
+}
+```
+
+That is the whole block for a person who has run `paprika login`: the provider
+reads the server and the sign-in from the CLI's own file,
+`~/.paprika/config.yaml`, so Terraform is handed no credential. The argument is
+`managed_source` because Terraform keeps the name `source` for itself in a
+provider block.
+
+The server is the first of these that is set: the `endpoint` argument, the
+`PAPRIKA_SERVER` environment variable, the `server` in the CLI's file. The
+sign-in is the first of: the `token` argument, `PAPRIKA_TOKEN`, the token in the
+CLI's file, the user name and password in the CLI's file. The file's sign-in is
+sent only to the server the file names (the same scheme, host and port). Point
+the provider at any other server and it sends nothing from the file. An expired
+sign-in in the file stops the run with a message to run `paprika login` again.
+No token or password is written to the state, a plan or an error.
+
+A dashboard takes one of two forms. The first is a whole document, from a JSON
+or YAML file, with rows allowed:
+
+```hcl
+resource "paprika_insights_dashboard" "checkout" {
+  document = file("${path.module}/checkout.yaml")
+}
+```
+
+The second is typed attributes and one `widget` block for each widget:
+
+```hcl
+resource "paprika_insights_dashboard" "checkout" {
+  dashboard_id     = "checkout-health"
+  title            = "Checkout health"
+  time_range       = "6h"
+  refresh_interval = 30
+
+  widget {
+    id       = "requests"
+    title    = "Request rate"
+    type     = "stat"
+    provider = "prom-main"
+    query    = "sum(rate(http_requests_total{service=\"checkout\"}[5m]))"
+    unit     = "req/s"
+    options  = jsonencode({ decimals = 1, showSparkline = true })
+    layout   = { x = 0, y = 0, w = 6, h = 2 }
+  }
+}
+```
+
+In the typed form each attribute is the document's key in snake case, with two
+exceptions: `dashboard_id` is the document's `id`, and a widget's `provider` is
+its `providerId`. The parts of a dashboard whose shape depends on the chart type
+are JSON, written with `jsonencode()`: `options`, `config`, `query_ref`,
+`drilldowns`, `selection_bindings` and `annotation_source` on a widget, and
+`variables`, `custom_time_range`, `annotation_source` and `covers` on the
+dashboard. `extra`, at either level, takes any key the typed form does not
+name. A widget's `layout` is written in full; rows are for the document form.
+
+A saved query is a document:
+
+```hcl
+resource "paprika_insights_saved_query" "request_rate" {
+  document = jsonencode({
+    schemaVersion = 1
+    id            = "request-rate"
+    name          = "Request rate"
+    providerId    = "prom-main"
+    kind          = "metrics"
+    query         = "sum(rate(http_requests_total[5m]))"
+  })
+}
+```
+
+What to expect from a plan:
+
+- Documents are compared as values. A change of formatting, key order or
+  quoting, or `30.0` for `30`, plans nothing.
+- A dashboard changed on the server shows as an update that puts the
+  configuration back. A dashboard deleted on the server is planned for creation.
+- `document_json` is the saved document with its keys sorted, and it is where a
+  plan shows a change to a document most clearly.
+- What the server refuses, it refuses at apply, in its own words. A dashboard
+  that fails the schema, for example, fails with
+  `required dashboard field "refreshInterval" is missing`.
+
+Everything the provider writes is a managed dashboard (see below), with
+`terraform` as the manager and `managed_source` as the source. So:
+
+- Creating a resource for a dashboard that already exists is refused. Set
+  `adopt = true` on the resource to take over one that is not managed, or one
+  that another manager or another source owns.
+- After `paprika insights release` or a release from the console, the dashboard
+  is no longer Terraform's. The next plan says so, as an update to `managed_at`
+  even when the document has not changed, and the apply is refused until the
+  resource has `adopt = true`. The same happens when another manager or another
+  source takes the dashboard over.
+- `terraform destroy` deletes the dashboard from the server.
+
+To bring existing dashboards under Terraform, print them. `convert` and
+`export` write the typed form, laid out as `terraform fmt` lays it out:
+
+```sh
+paprika-insights convert --to terraform dashboards/checkout.yaml --out dashboards/checkout.tf
+paprika insights export --as terraform --out dashboards/
+```
+
+Then apply with `adopt = true` on each resource. That is what puts a dashboard
+that already exists under Terraform.
+
+`terraform import` is for a dashboard this configuration already manages whose
+state was lost:
+
+```sh
+terraform import paprika_insights_dashboard.checkout checkout-health
+```
+
+An import records the saved document in the document form. A resource written
+in the typed form therefore shows one update on its first plan after an import,
+which leaves the saved dashboard as it was.
+
+Terraform files are not read by `convert`, `lint`, `plan` or `apply`. A
+Terraform configuration is a program, and `terraform plan` and
+`terraform apply` are what run it.
+
 `lint`, `plan` and `apply` do not read a `.ts` file: `lint` refuses one and says
 to run `synth`, and `plan` and `apply` read only the JSON and YAML sources. To
 check or apply a program, synthesise it first, and give them the YAML or JSON
@@ -297,5 +455,8 @@ does not check who the applier is.
 ## In the chart browser
 
 **Insights → Chart types** shows every chart type with live examples. Beside
-each example is its widget as JSON, as YAML or as a TypeScript program, with a
-Copy button, ready to paste into a source file.
+each example is its widget in four forms, chosen with a switch: JSON, YAML, TS
+(a TypeScript program) and TF (a Terraform `widget { ... }` block for the
+`paprika_insights` provider). A Copy button copies the form on screen, ready to
+paste into a source file. A form that has no text for an example says so in
+place of the source; TF needs a layout of four whole numbers.

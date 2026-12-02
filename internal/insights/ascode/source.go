@@ -66,6 +66,8 @@ func FormatForPath(path string) (Format, bool) {
 		return FormatJSON, true
 	case ".yaml", ".yml":
 		return FormatYAML, true
+	case ".tf":
+		return FormatTerraform, true
 	}
 	return "", false
 }
@@ -105,6 +107,9 @@ func sourceParts(origin string, data []byte, format Format) ([]sourcePart, error
 	}
 	if format == FormatTypeScript {
 		return nil, fmt.Errorf("%s: %s", origin, tsSourceAdvice)
+	}
+	if format == FormatTerraform {
+		return nil, fmt.Errorf("%s: %s", origin, tfSourceAdvice)
 	}
 	if format != FormatYAML {
 		return nil, fmt.Errorf("%s: unknown format %q", origin, format)
@@ -374,7 +379,7 @@ func readPath(path string) (Set, error) {
 		if entry.IsDir() {
 			return nil
 		}
-		if _, ok := FormatForPath(p); !ok {
+		if format, ok := FormatForPath(p); !ok || format == FormatTerraform {
 			return nil
 		}
 		found, readErr := readFile(p)
@@ -406,6 +411,9 @@ func mergeSet(total *Set, found Set) error {
 // readFile reads one source file, bounded in size, and parses it by its extension.
 func readFile(path string) (Set, error) {
 	if err := TypeScriptSourceError(path); err != nil {
+		return Set{}, err
+	}
+	if err := TerraformSourceError(path); err != nil {
 		return Set{}, err
 	}
 	format, ok := FormatForPath(path)

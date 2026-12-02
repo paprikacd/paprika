@@ -197,3 +197,25 @@ func TestConvertTakesFlagsAfterThePath(t *testing.T) {
 		t.Fatalf("two paths: exit = %d, want %d", code, exitUsage)
 	}
 }
+
+// TestConvertWritesTerraformButNeverReadsIt: convert prints a document as Terraform resources under any of its three
+// names, and refuses a .tf file named as its input.
+func TestConvertWritesTerraformButNeverReadsIt(t *testing.T) {
+	for _, name := range []string{"terraform", "tf", "hcl"} {
+		code, stdout, stderr := convertRun(t, "", "--to", name, starterPath)
+		if code != 0 {
+			t.Fatalf("to %s: exit %d, stderr %q", name, code, stderr)
+		}
+		if !strings.Contains(stdout, "resource \"paprika_insights_dashboard\" \"service_overview\" {\n") {
+			t.Fatalf("to %s: the output is not a dashboard resource:\n%s", name, stdout)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "main.tf")
+	if err := os.WriteFile(path, []byte("resource \"paprika_insights_dashboard\" \"x\" {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr := convertRun(t, "", "--to", "json", path)
+	if code != exitUsage || !strings.Contains(stderr, "terraform apply") {
+		t.Fatalf("a .tf input: exit %d, stderr %q; want usage and the terraform apply advice", code, stderr)
+	}
+}
