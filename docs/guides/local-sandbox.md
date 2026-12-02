@@ -67,7 +67,7 @@ With Kind, kubectl and a running container engine available, use `task sandbox:k
 
 ## Run containers through a Paprika agent
 
-The agent acceptance test builds the current `./cmd` manager, loads it into a fresh Kind cluster, and starts `/manager --mode=agent` in its own namespace. An opt-in lab provider sends the workload Pod manifest to that agent over its real apply endpoint. It uses the Kubernetes exec API to run commands inside the bound Pod. The workload has no service account token, runs as a non-root user and has a read-only root filesystem. A namespace NetworkPolicy denies workload ingress and egress.
+The agent acceptance test builds the current `./cmd` manager, loads it into a fresh Kind cluster, and starts `/manager --mode=agent` in its own namespace. A separate namespace-scoped compute controller selects an operator-defined pool and sends the workload Pod manifest to the agent over its apply endpoint. The [compute pool guide](sandbox-compute.md) includes a kubectl example and the controller configuration for an existing agent. It uses the Kubernetes exec API to run commands inside the bound Pod. The workload has no service account token, runs as a non-root user and has a read-only root filesystem. A namespace NetworkPolicy denies workload ingress and egress.
 
 A Docker host with Buildx, Kind, kubectl, Go and Node can run the test. Use an unprefixed export of the UI. Build and run from the repository root.
 

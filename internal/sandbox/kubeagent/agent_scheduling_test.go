@@ -1,4 +1,4 @@
-package main
+package kubeagent
 
 import (
 	"errors"
@@ -17,7 +17,14 @@ import (
 
 	api "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
 	"github.com/benebsworth/paprika/internal/agentclient"
+	"github.com/benebsworth/paprika/internal/sandbox/placement"
 )
+
+const namespace = "test-workloads"
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestAgentSchedulingConditions(t *testing.T) {
 	pod := &corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodPending}}
@@ -62,24 +69,25 @@ func TestAgentSubmissionBacksOffPerWorkload(t *testing.T) {
 		}
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"applied":1}`))}, nil
 	})})
-	p := agentProvider{agent: agent, applyRetry: flowcontrol.NewFakeBackOff(time.Second, 30*time.Second, clock)}
+	p := Provider{namespace: namespace, agent: agent, applyRetry: flowcontrol.NewFakeBackOff(time.Second, 30*time.Second, clock)}
 	box := &api.Sandbox{
 		ObjectMeta: metav1.ObjectMeta{UID: "box-1", Name: "first", Namespace: namespace},
 		Spec: api.SandboxSpec{Runtime: api.SandboxRuntime{CPU: intstr.FromString("10m"), Memory: intstr.FromString("8Mi")},
 			Lifecycle: &api.SandboxLifecycle{MaxLifetimeSeconds: 300}},
 		Status: api.SandboxStatus{Phase: api.SandboxProvisioning},
 	}
+	pool := &placement.Pool{Name: "default"}
 	var reason string
 	status := func(_ api.SandboxPhase, newReason, _ string) error { reason = newReason; return nil }
-	require.NoError(t, p.submitPod(t.Context(), box, status))
+	require.NoError(t, p.submitPod(t.Context(), box, pool, status))
 	require.Equal(t, "AgentApplyPending", reason)
-	require.NoError(t, p.submitPod(t.Context(), box, status))
+	require.NoError(t, p.submitPod(t.Context(), box, pool, status))
 	require.Equal(t, 1, attempts)
 	other := box.DeepCopy()
 	other.UID, other.Name = "box-2", "second"
-	require.NoError(t, p.submitPod(t.Context(), other, status))
+	require.NoError(t, p.submitPod(t.Context(), other, pool, status))
 	require.Equal(t, 2, attempts)
 	clock.Step(time.Second)
-	require.NoError(t, p.submitPod(t.Context(), box, status))
+	require.NoError(t, p.submitPod(t.Context(), box, pool, status))
 	require.Equal(t, 3, attempts)
 }

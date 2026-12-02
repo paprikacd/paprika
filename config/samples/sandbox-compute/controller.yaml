@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: paprika-sandbox-compute
+  namespace: paprika-agent-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sandbox-compute
+  namespace: paprika-sandbox-local
+rules:
+- apiGroups: [sandboxes.paprika.io]
+  resources: [sandboxes]
+  verbs: [get, list, watch, update, delete]
+- apiGroups: [sandboxes.paprika.io]
+  resources: [sandboxruns]
+  verbs: [get, list, watch]
+- apiGroups: [sandboxes.paprika.io]
+  resources: [sandboxes/status, sandboxruns/status]
+  verbs: [update]
+- apiGroups: [core.paprika.io]
+  resources: [appprojects]
+  resourceNames: [research-team]
+  verbs: [get]
+- apiGroups: [""]
+  resources: [pods]
+  verbs: [get, delete]
+- apiGroups: [""]
+  resources: [pods/exec]
+  verbs: [create]
+- apiGroups: [networking.k8s.io]
+  resources: [networkpolicies]
+  verbs: [list]
+- apiGroups: [coordination.k8s.io]
+  resources: [leases]
+  verbs: [get, create, update]
+- apiGroups: ["", events.k8s.io]
+  resources: [events]
+  verbs: [create, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sandbox-compute
+  namespace: paprika-sandbox-local
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: sandbox-compute}
+subjects:
+- {kind: ServiceAccount, name: paprika-sandbox-compute, namespace: paprika-agent-system}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sandbox-agent-proxy
+  namespace: paprika-agent-system
+rules:
+- apiGroups: [""]
+  resources: [pods/proxy]
+  resourceNames: ["paprika-agent:8083"]
+  verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sandbox-agent-proxy
+  namespace: paprika-agent-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: sandbox-agent-proxy}
+subjects:
+- {kind: ServiceAccount, name: paprika-sandbox-compute, namespace: paprika-agent-system}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paprika-sandbox-compute
+  namespace: paprika-agent-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: paprika-sandbox-compute}
+  template:
+    metadata:
+      labels: {app: paprika-sandbox-compute}
+    spec:
+      serviceAccountName: paprika-sandbox-compute
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: controller
+        image: paprika-sandbox-agent:local
+        imagePullPolicy: IfNotPresent
+        command: ["/manager"]
+        args:
+        - sandbox-compute
+        - --sandbox-namespace=paprika-sandbox-local
+        - --sandbox-project=research-team
+        - --sandbox-pools=/etc/paprika/pools.yaml
+        - --health-probe-bind-address=:8081
+        - --metrics-bind-address=0
+        readinessProbe:
+          httpGet: {path: /readyz, port: 8081}
+        volumeMounts:
+        - {name: pools, mountPath: /etc/paprika, readOnly: true}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+      volumes:
+      - name: pools
+        configMap: {name: paprika-compute-pools}

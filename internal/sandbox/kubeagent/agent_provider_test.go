@@ -1,4 +1,4 @@
-package main
+package kubeagent
 
 import (
 	"testing"
@@ -22,18 +22,18 @@ func TestAgentInterruptedDispatch(t *testing.T) {
 	scheme := runtime.NewScheme()
 	require.NoError(t, api.AddToScheme(scheme))
 	claimed := &api.SandboxRun{
-		ObjectMeta: metav1.ObjectMeta{Name: "claimed", Namespace: namespace},
-		Status:     api.SandboxRunStatus{Phase: api.RunRunning, SandboxUID: "box-1", Attempt: 1, LeaseEpoch: 1, ExecutionID: "run-1"},
+		ObjectMeta: metav1.ObjectMeta{Name: "claimed", Namespace: namespace, UID: "uid-1"},
+		Status:     api.SandboxRunStatus{Phase: api.RunRunning, SandboxUID: "box-1", Attempt: 1, LeaseEpoch: 1, ExecutionID: "paprika-agent.research-team.uid-1"},
 	}
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&api.SandboxRun{}).WithObjects(claimed).Build()
-	provider := agentProvider{controller: cl}
+	provider := Provider{namespace: namespace, project: "research-team", controller: cl}
 	var run api.SandboxRun
 	for range 2 {
 		require.NoError(t, cl.Get(t.Context(), client.ObjectKeyFromObject(claimed), &run))
-		require.NoError(t, provider.run(t.Context(), &run))
+		require.NoError(t, provider.Run(t.Context(), &run))
 	}
 	require.Equal(t, api.RunUnknown, run.Status.Phase)
-	require.Equal(t, "run-1", run.Status.ExecutionID)
+	require.Equal(t, "paprika-agent.research-team.uid-1", run.Status.ExecutionID)
 	require.EqualValues(t, 1, run.Status.Attempt)
 	require.Nil(t, run.Status.ExitCode)
 }
@@ -47,7 +47,7 @@ func TestAgentCleanupProtectsReplacement(t *testing.T) {
 	}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: podKey(box).Name, Namespace: namespace, UID: "replacement"}}
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(pod).Build()
-	provider := agentProvider{controller: cl}
+	provider := Provider{namespace: namespace, controller: cl}
 	require.ErrorContains(t, provider.cleanup(t.Context(), box, pod), "bound Pod UID changed")
 	var surviving corev1.Pod
 	require.NoError(t, cl.Get(t.Context(), client.ObjectKeyFromObject(pod), &surviving))
@@ -69,11 +69,11 @@ func TestAgentForeignPodDoesNotPreventExpiry(t *testing.T) {
 			}
 			occupant := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: podKey(box).Name, UID: types.UID(id)}}
 			cl := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&api.Sandbox{}).WithObjects(box, occupant).Build()
-			provider := agentProvider{controller: cl}
+			provider := Provider{namespace: namespace, controller: cl}
 			key := client.ObjectKeyFromObject(box)
 			for range 2 {
 				require.NoError(t, cl.Get(t.Context(), key, box))
-				require.NoError(t, provider.sandbox(t.Context(), box))
+				require.NoError(t, provider.Sandbox(t.Context(), box))
 			}
 			err := cl.Get(t.Context(), key, box)
 			if id == "replacement" {

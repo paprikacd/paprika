@@ -24,7 +24,7 @@ func TestLocalSandboxLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	var out bytes.Buffer
-	require.NoError(t, runLab(ctx, options{root: filepath.Join("..", ".."), assets: assets}, &out, io.Discard))
+	require.NoError(t, runLab(ctx, &options{root: filepath.Join("..", ".."), assets: assets}, &out, io.Discard))
 	var result report
 	require.NoError(t, json.Unmarshal(out.Bytes(), &result))
 	require.NotEmpty(t, result.Kubernetes)

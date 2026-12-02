@@ -30,7 +30,7 @@ go build -p 4 -o "$scratch/lab" ./hack/sandbox-local
 printf 'FROM scratch\nCOPY --chmod=0555 manager /manager\n' > "$scratch/image/Dockerfile"
 docker buildx build --platform "linux/$arch" --tag paprika-sandbox-agent:local --provenance=false \
   --output "type=docker,dest=$scratch/agent.tar" "$scratch/image"
-"$scratch/lab" -kind -serve -console-dir ui/out -agent-archive "$scratch/agent.tar" > "$scratch/lab.log" 2>&1 &
+"$scratch/lab" -kind -serve -console-dir ui/out -agent-archive "$scratch/agent.tar" -agent-pools config/samples/sandbox-compute/pools.yaml > "$scratch/lab.log" 2>&1 &
 lab_pid=$!
 for ((attempt=0; attempt<180; attempt++)); do
   if grep -q '^Workloads console: ' "$scratch/lab.log"; then break; fi
@@ -54,9 +54,12 @@ lab_pid=
 clusters=$(kind get clusters)
 if grep -Fxq "$cluster" <<< "$clusters"; then echo "Kind cluster still present: $cluster" >&2; exit 1; fi
 node --input-type=module - "$PAPRIKA_SCREENSHOTS/agent-receipt.json" "$cluster" <<'JS'
+import assert from "node:assert/strict"
 import { readFileSync, writeFileSync } from "node:fs"
 const [file, cluster] = process.argv.slice(2)
 const receipt = JSON.parse(readFileSync(file, "utf8"))
+assert.equal(receipt.placement.pool, "linux")
+assert.equal(receipt.nodeSelector["kubernetes.io/os"], "linux")
 receipt.cleanup.kindCluster = cluster
 receipt.cleanup.kindClusterAbsent = true
 writeFileSync(file, JSON.stringify(receipt, null, 2) + "\n")

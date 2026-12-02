@@ -20,11 +20,13 @@ import (
 
 	projectapi "github.com/benebsworth/paprika/api/core/v1alpha1"
 	api "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
+	"github.com/benebsworth/paprika/internal/sandbox/placement"
 )
 
 type options struct {
-	root, assets, consoleDir, agentArchive string
-	kind, serve                            bool
+	root, assets, consoleDir, agentArchive, poolFile string
+	pools                                            placement.Catalog
+	kind, serve                                      bool
 }
 
 type cluster struct {
@@ -48,7 +50,7 @@ func (c *cluster) kube(ctx context.Context, args ...string) (string, error) {
 	return command(ctx, c.kubectl, append(base, args...)...)
 }
 
-func newCluster(ctx context.Context, o options, dir string) (_ *cluster, result error) {
+func newCluster(ctx context.Context, o *options, dir string) (_ *cluster, result error) {
 	c := &cluster{dir: dir, kubeconfig: filepath.Join(dir, "kubeconfig"), scheme: runtime.NewScheme()}
 	for _, add := range []func(*runtime.Scheme) error{corev1.AddToScheme, projectapi.AddToScheme, api.AddToScheme} {
 		if err := add(c.scheme); err != nil {

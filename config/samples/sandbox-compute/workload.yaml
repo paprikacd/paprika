@@ -1,0 +1,26 @@
+apiVersion: sandboxes.paprika.io/v1alpha1
+kind: Sandbox
+metadata:
+  name: pool-check
+  namespace: paprika-sandbox-local
+spec:
+  projectRef: research-team
+  providerSelector:
+    matchLabels: {tier: shared}
+  runtime:
+    image: busybox:1.37
+    cpu: 100m
+    memory: 32Mi
+  lifecycle:
+    maxLifetimeSeconds: 600
+  network:
+    egressPolicy: deny
+---
+apiVersion: sandboxes.paprika.io/v1alpha1
+kind: SandboxRun
+metadata:
+  name: pool-check-echo
+  namespace: paprika-sandbox-local
+spec:
+  sandboxRef: {name: pool-check}
+  command: [/bin/echo, "hello from the compute pool"]

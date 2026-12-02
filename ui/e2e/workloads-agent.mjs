@@ -7,6 +7,15 @@ export function observeAgent(config, namespace, workload) {
   const podName = "sb-" + workload.uid
   const pod = () => JSON.parse(get(namespace, "pod", podName, "--show-managed-fields", "-o", "json"))
   const instance = pod()
+  const box = JSON.parse(get(namespace, "sandbox", workload.name, "-o", "json"))
+  const placement = box.status.placement
+  assert.equal(placement.adapter, workload.adapter)
+  assert.match(placement.configurationDigest, /^[0-9a-f]{64}$/)
+  assert.equal(instance.metadata.labels["sandboxes.paprika.io/compute-pool"], placement.pool)
+  const node = JSON.parse(get(namespace, "node", instance.spec.nodeName, "-o", "json"))
+  for (const [key, value] of Object.entries(instance.spec.nodeSelector ?? {})) {
+    assert.equal(node.metadata.labels[key], value)
+  }
   const agent = JSON.parse(get("paprika-agent-system", "pod", "paprika-agent", "-o", "json"))
   const container = p => p.status.containerStatuses.find(c => c.name === "workload")
   const running = container(instance)
@@ -26,6 +35,7 @@ export function observeAgent(config, namespace, workload) {
   const proof = {
     provider: workload.adapter, sandboxUID: workload.uid, agentPodUID: agent.metadata.uid,
     agentImageID: agent.status.containerStatuses[0].imageID, agentMode: "agent", podName, podUID: instance.metadata.uid,
+    placement, nodeSelector: instance.spec.nodeSelector, runtimeClassName: instance.spec.runtimeClassName,
     node: instance.spec.nodeName, image: running.image, imageID: running.imageID,
     containerID: running.containerID, runs: [],
   }

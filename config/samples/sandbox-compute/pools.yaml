@@ -1,0 +1,13 @@
+pools:
+  - name: linux
+    labels:
+      tier: shared
+    target:
+      nodeSelector:
+        kubernetes.io/os: linux
+  - name: dedicated
+    labels:
+      tier: dedicated
+    target:
+      nodeSelector:
+        sandboxes.paprika.io/node-pool: dedicated

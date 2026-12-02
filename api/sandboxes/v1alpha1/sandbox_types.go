@@ -120,7 +120,19 @@ type SandboxUsage struct {
 	AccruedCharge *SandboxCharge `json:"accruedCharge,omitempty"`
 }
 
+// SandboxPlacement pins an operator-defined compute target before provisioning.
+// The digest covers dispatch settings. Credentials and cloud endpoints stay outside the API.
+type SandboxPlacement struct {
+	// +kubebuilder:validation:MinLength=1
+	Adapter string `json:"adapter"`
+	// +kubebuilder:validation:MinLength=1
+	Pool string `json:"pool"`
+	// +kubebuilder:validation:Pattern="^[0-9a-f]{64}$"
+	ConfigurationDigest string `json:"configurationDigest"`
+}
+
 type SandboxStatus struct {
+	Placement          *SandboxPlacement  `json:"placement,omitempty"`
 	Usage              *SandboxUsage      `json:"usage,omitempty"`
 	ObservedGeneration int64              `json:"observedGeneration,omitempty"`
 	Phase              SandboxPhase       `json:"phase,omitempty"`
@@ -141,6 +153,7 @@ type SandboxStatus struct {
 // +kubebuilder:printcolumn:name="Project",type=string,JSONPath=".spec.projectRef"
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=".status.phase"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
+// +kubebuilder:validation:XValidation:rule="!has(oldSelf.status) || !has(oldSelf.status.placement) || (has(self.status) && has(self.status.placement) && self.status.placement == oldSelf.status.placement)",message="a recorded placement cannot be removed or replaced"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.status) || !has(oldSelf.status.providerRef) || (has(self.status) && has(self.status.providerRef) && self.status.providerRef == oldSelf.status.providerRef)",message="a recorded providerRef cannot be removed or replaced"
 
 // Sandbox declares one provider-backed compute instance.

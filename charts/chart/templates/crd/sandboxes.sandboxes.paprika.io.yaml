@@ -299,6 +299,25 @@ spec:
                 - Failed
                 - Terminating
                 type: string
+              placement:
+                description: |-
+                  SandboxPlacement pins an operator-defined compute target before provisioning.
+                  The digest covers dispatch settings. Credentials and cloud endpoints stay outside the API.
+                properties:
+                  adapter:
+                    minLength: 1
+                    type: string
+                  configurationDigest:
+                    pattern: ^[0-9a-f]{64}$
+                    type: string
+                  pool:
+                    minLength: 1
+                    type: string
+                required:
+                - adapter
+                - configurationDigest
+                - pool
+                type: object
               providerRef:
                 description: ProviderReference identifies the bound instance without
                   granting access to it.
@@ -359,6 +378,9 @@ spec:
         - spec
         type: object
         x-kubernetes-validations:
+        - message: a recorded placement cannot be removed or replaced
+          rule: '!has(oldSelf.status) || !has(oldSelf.status.placement) || (has(self.status)
+            && has(self.status.placement) && self.status.placement == oldSelf.status.placement)'
         - message: a recorded providerRef cannot be removed or replaced
           rule: '!has(oldSelf.status) || !has(oldSelf.status.providerRef) || (has(self.status)
             && has(self.status.providerRef) && self.status.providerRef == oldSelf.status.providerRef)'

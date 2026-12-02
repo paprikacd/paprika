@@ -1113,7 +1113,7 @@ mcp-oauth-redirect-uris:
 // to `manager --mode=<mode>` — the injected start func captures the config
 // the command tree would dispatch on.
 func TestModeSubcommands(t *testing.T) {
-	for _, mode := range []string{"operator", "api", "webhook", "repo-server", "agent"} {
+	for _, mode := range []string{"operator", "api", "webhook", "repo-server", "agent", "sandbox-compute"} {
 		t.Run(mode, func(t *testing.T) {
 			var got *cliConfig
 			cmd, _, _ := newManagerCommand(func(_ context.Context, cfg *cliConfig) error {

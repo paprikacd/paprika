@@ -175,6 +175,11 @@ type cliConfig struct {
 	RepoWorkDir                   string        `mapstructure:"repo-workdir"`
 	ObservabilityGatewayAddr      string        `mapstructure:"observability-gateway-addr"`
 	ObsProviderProbeInterval      time.Duration `mapstructure:"obs-provider-probe-interval"`
+	SandboxNamespace              string        `mapstructure:"sandbox-namespace"`
+	SandboxProject                string        `mapstructure:"sandbox-project"`
+	SandboxPools                  string        `mapstructure:"sandbox-pools"`
+	SandboxAgentNamespace         string        `mapstructure:"sandbox-agent-namespace"`
+	SandboxAgentPod               string        `mapstructure:"sandbox-agent-pod"`
 	AgentClusterID                string        `mapstructure:"agent-cluster-id"`
 	SatelliteControlPlaneURL      string        `mapstructure:"satellite-control-plane-url"`
 	SatelliteClusterName          string        `mapstructure:"satellite-cluster-name"`
@@ -338,7 +343,7 @@ func newManagerCommand(start func(context.Context, *cliConfig) error) (*cobra.Co
 		panic(fmt.Errorf("bind flags: %w", err))
 	}
 
-	for _, mode := range []string{"operator", "api", "webhook", "repo-server", "agent", "satellite", "observability-gateway"} {
+	for _, mode := range []string{"operator", "api", "webhook", "repo-server", "agent", "sandbox-compute", "satellite", "observability-gateway"} {
 		mode := mode
 		root.AddCommand(&cobra.Command{
 			Use:   mode,
@@ -437,6 +442,8 @@ func dispatchMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, s
 		return runSatelliteMode(ctx, cfg, setupLog)
 	case "observability-gateway":
 		return runObservabilityGatewayMode(ctx, cfg, scheme, setupLog)
+	case "sandbox-compute":
+		return runSandboxCompute(ctx, cfg, scheme)
 	case "agent":
 		return runAgentMode(ctx, cfg.UIAddr, cfg.ProbeAddr, cfg.AgentClusterID, cfg.MetricsAddr, cfg.PprofAddr, setupLog)
 	case "repo-server":
@@ -484,8 +491,8 @@ func (cfg *cliConfig) shardFilter() *sharding.Filter {
 }
 
 func validateMode(mode string) error {
-	if mode != "operator" && mode != "api" && mode != "webhook" && mode != "repo-server" && mode != "agent" && mode != "satellite" && mode != "observability-gateway" {
-		return fmt.Errorf("invalid mode: %s (must be 'operator', 'api', 'webhook', 'repo-server', 'agent', 'satellite', or 'observability-gateway')", mode)
+	if mode != "operator" && mode != "api" && mode != "webhook" && mode != "repo-server" && mode != "agent" && mode != "sandbox-compute" && mode != "satellite" && mode != "observability-gateway" {
+		return fmt.Errorf("invalid mode: %s (must be 'operator', 'api', 'webhook', 'repo-server', 'agent', 'sandbox-compute', 'satellite', or 'observability-gateway')", mode)
 	}
 	return nil
 }
@@ -756,7 +763,7 @@ func registerManagerFlags(fs *pflag.FlagSet, zapOpts *zap.Options) {
 			"Every Basic-auth caller with the same username shares one count. Must be at least 1.")
 	registerControllerTuningFlags(fs)
 	fs.String("mode", "operator",
-		"Running mode: 'operator' (controllers + API), 'api' (API server only), 'webhook' (webhook receiver only), 'repo-server' (repo server only), 'agent' (apply agent), 'satellite' (outbound state reporting), or 'observability-gateway' (observability MCP). "+
+		"Running mode: 'operator' (controllers + API), 'api' (API server only), 'webhook' (webhook receiver only), 'repo-server' (repo server only), 'agent' (apply agent), 'sandbox-compute' (Sandbox compute pools), 'satellite' (outbound state reporting), or 'observability-gateway' (observability MCP). "+
 			"The mode subcommands are equivalent: 'manager api' == 'manager --mode=api'.")
 	fs.String("k8s-api-server", "",
 		"Kubernetes API server URL. Only used in 'api' mode.")
@@ -769,6 +776,7 @@ func registerManagerFlags(fs *pflag.FlagSet, zapOpts *zap.Options) {
 			"Empty disables it; split-mode managers run this way because the webhook-receiver deployment serves /webhook.")
 	registerRepoServerFlags(fs)
 	registerObservabilityCapacityFlags(fs)
+	registerSandboxComputeFlags(fs)
 	fs.String("agent-cluster-id", "",
 		"Cluster ID for the in-cluster agent. Only used in 'agent' mode.")
 	registerSatelliteFlags(fs)

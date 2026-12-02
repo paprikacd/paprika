@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -68,6 +69,19 @@ func TestGeneratedSandboxSchemas(t *testing.T) {
 			require.Empty(t, validate(&sample, nil))
 			require.Empty(t, validate(sample.DeepCopy(), sample.Object))
 			if tc.sample == "sandbox" {
+				t.Run("placement survives all subsequent status updates", func(t *testing.T) {
+					placed := sample.DeepCopy()
+					target := map[string]any{"adapter": "paprika-agent", "pool": "linux", "configurationDigest": strings.Repeat("0", 64)}
+					require.NoError(t, unstructured.SetNestedMap(placed.Object, target, "status", "placement"))
+					require.Empty(t, validate(placed, sample.Object))
+					require.Empty(t, validate(placed.DeepCopy(), placed.Object))
+					require.NotEmpty(t, validate(&sample, placed.Object))
+					for field, value := range map[string]string{"pool": "other", "adapter": "another-agent", "configurationDigest": strings.Repeat("1", 64)} {
+						changed := placed.DeepCopy()
+						require.NoError(t, unstructured.SetNestedField(changed.Object, value, "status", "placement", field))
+						require.NotEmpty(t, validate(changed, placed.Object))
+					}
+				})
 				t.Run("provider binding is one way", func(t *testing.T) {
 					bound := sample.DeepCopy()
 					ref := map[string]any{"adapter": "test", "id": "original"}

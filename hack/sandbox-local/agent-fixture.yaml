@@ -28,48 +28,6 @@ roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: agent-apply-pod
 subjects:
 - {kind: ServiceAccount, name: paprika-agent, namespace: paprika-agent-system}
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: observe-and-run
-  namespace: paprika-sandbox-local
-rules:
-- apiGroups: [""]
-  resources: ["pods"]
-  verbs: ["get", "delete"]
-- apiGroups: [""]
-  resources: ["pods/exec"]
-  verbs: ["create"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: observe-and-run
-  namespace: paprika-sandbox-local
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: observe-and-run}
-subjects:
-- {apiGroup: rbac.authorization.k8s.io, kind: User, name: paprika-local-controller}
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: reach-agent
-  namespace: paprika-agent-system
-rules:
-- apiGroups: [""]
-  resources: ["pods/proxy"]
-  resourceNames: ["paprika-agent:8083"]
-  verbs: ["create"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: reach-agent
-  namespace: paprika-agent-system
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: reach-agent}
-subjects:
-- {apiGroup: rbac.authorization.k8s.io, kind: User, name: paprika-local-controller}
----
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

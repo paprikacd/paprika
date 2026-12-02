@@ -19,6 +19,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	api "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
+	"github.com/benebsworth/paprika/internal/sandbox/lifecycle"
 )
 
 const editorUser = "paprika-local-editor"
@@ -74,7 +75,7 @@ func (s *smoke) until(ctx context.Context, what string, done func() (bool, error
 	return nil
 }
 
-func (s *smoke) exercise(ctx context.Context, c *cluster, o options) (report, error) {
+func (s *smoke) exercise(ctx context.Context, c *cluster, o *options) (report, error) {
 	r := report{Provider: adapter}
 	args := []string{"--as=" + editorUser, "--as-group=system:authenticated", "-n", namespace, "apply", "--server-side", "--validate=strict", "-k", filepath.Join(o.root, "config", "samples", "sandboxes")}
 	box, err := s.applySamples(ctx, c, args)
@@ -199,17 +200,17 @@ func (s *smoke) waitForReceipt(ctx context.Context, key, runKey client.ObjectKey
 		if getErr := s.admin.Get(ctx, key, &committed); getErr != nil {
 			return false, client.IgnoreNotFound(getErr)
 		}
-		return committed.Data[receiptKey(&run)] != "" && run.Status.Phase == api.RunRunning, nil
+		return committed.Data[lifecycle.ExecutionID(&run)] != "" && run.Status.Phase == api.RunRunning, nil
 	})
 	return &committed, err
 }
 
 func (r *report) checkResult(run *api.SandboxRun, recovered *corev1.ConfigMap) error {
-	if run.Status.SandboxUID != r.SandboxUID || run.Status.ExecutionID != receiptKey(run) || run.Status.Attempt != 1 {
+	if run.Status.SandboxUID != r.SandboxUID || run.Status.ExecutionID != lifecycle.ExecutionID(run) || run.Status.Attempt != 1 {
 		return errors.New("replay changed the target, attempt or execution identity")
 	}
 	var rec receipt
-	if err := json.Unmarshal([]byte(recovered.Data[receiptKey(run)]), &rec); err != nil {
+	if err := json.Unmarshal([]byte(recovered.Data[lifecycle.ExecutionID(run)]), &rec); err != nil {
 		return fmt.Errorf("read provider receipt: %w", err)
 	}
 	if run.Status.ExitCode == nil || *run.Status.ExitCode != 0 || rec.ExitCode != 0 || rec.Stdout != "hello from Paprika\n" {
@@ -254,7 +255,7 @@ func (s *smoke) checkRunReceipt(ctx context.Context, box *api.Sandbox, run *api.
 	if err := s.admin.Get(ctx, instanceKey(box), &record); err != nil {
 		return fmt.Errorf("read instance after %s: %w", run.Name, err)
 	}
-	_, executed := record.Data[receiptKey(run)]
+	_, executed := record.Data[lifecycle.ExecutionID(run)]
 	if reason == "NonZeroExit" {
 		if !executed || run.Status.ExitCode == nil || *run.Status.ExitCode != 1 {
 			return errors.New("nonzero exit lost its execution receipt")
@@ -358,7 +359,7 @@ func (s *smoke) loseBeforeDispatch(ctx context.Context, box *api.Sandbox, run *a
 	if err := s.admin.Get(ctx, instanceKey(box), &record); err != nil {
 		return fmt.Errorf("read instance before loss: %w", err)
 	}
-	if _, ok := record.Data[receiptKey(run)]; ok {
+	if _, ok := record.Data[lifecycle.ExecutionID(run)]; ok {
 		return errors.New("expected loss before dispatch")
 	}
 	if err := s.admin.Delete(ctx, &record, client.Preconditions{UID: &record.UID}); err != nil {
@@ -395,7 +396,7 @@ func (s *smoke) checkOldExecution(ctx context.Context, old, next *api.Sandbox, r
 	if err := s.admin.Get(ctx, instanceKey(next), &fresh); err != nil {
 		return fmt.Errorf("read new instance: %w", err)
 	}
-	if _, ok := fresh.Data[receiptKey(run)]; ok {
+	if _, ok := fresh.Data[lifecycle.ExecutionID(run)]; ok {
 		return errors.New("old command reached replacement")
 	}
 	current := &api.SandboxRun{}

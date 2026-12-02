@@ -39,7 +39,7 @@ func TestLocalWorkloadConsole(t *testing.T) {
 	ctx, stop := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer stop()
 	root := filepath.Join("..", "..")
-	c, err := newCluster(ctx, options{assets: assets, root: root}, t.TempDir())
+	c, err := newCluster(ctx, &options{assets: assets, root: root}, t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, c.stop()) })
 	lab, err := newSmoke(c)
