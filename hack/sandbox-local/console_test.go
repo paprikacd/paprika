@@ -44,6 +44,7 @@ func TestLocalWorkloadConsole(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, c.stop()) })
 	lab, err := newSmoke(c)
 	require.NoError(t, err)
+	require.NoError(t, lab.waitForFixtureRoles(ctx))
 	checkIndependentProviderReports(t, lab)
 	addr := make(consoleAddress, 1)
 	done := make(chan error, 1)

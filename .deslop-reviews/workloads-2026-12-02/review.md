@@ -32,3 +32,13 @@ Baseline findings numbered nine. The visual round closed nine, including both hi
 Run the browser capture with the exported UI and `node ui/e2e/workloads-review.mjs`. The complete UI suite ran with `vitest run --maxWorkers=6 --testTimeout=15000`. The build used `next build --webpack`. TypeScript and ESLint also ran. Files named `capture.json` record route, font, document width, row position, scroll, focus and overflow for each PNG. Chromium used a desktop viewport and an emulated touch viewport. Device hardware and production sign-in were outside this fixture.
 
 [Open the comparison gallery](index.html) · [Design directions and prompts](directions/notes.md) · [Chromium verification](https://github.com/paprikacd/paprika/actions/runs/46781907916)
+
+## Live container acceptance
+
+On two independent disposable Kind clusters, Chromium created a workload through the console. An in-cluster Paprika agent applied the Pod. The kubelet supplied the Pod UID, runtime container ID and image digest. Three browser-submitted runs returned a unique echo string, the workload Pod hostname and a deliberate exit code of 1. The test compared each run to the same container ID and exposed its result in the console. After a UI termination, the verifier observed both the Sandbox and the Pod disappear and then confirmed the private Kind cluster was gone.
+
+[First run](https://github.com/paprikacd/paprika/actions/runs/46788868821) · [Second run and gallery verification](https://github.com/paprikacd/paprika/actions/runs/46790147733) · [Runtime receipt](live-agent/agent-receipt.json) · [Desktop](live-agent/workloads-1440.png) · [Mobile](live-agent/workloads-390.png)
+
+The Kind agent run leaves provider usage unreported. The comparison gallery uses the separately recorded local usage fixture. Hosted Agent37 execution is pending authenticated access to a funded workspace.
+
+A separate local Micropod guest ran Kubernetes 1.37.0 with a fresh API server and etcd. The Workloads console test, local Sandbox lifecycle, interrupted dispatch and replacement Pod protection all passed. The cold-start fixture waits until its namespace roles are visible to the authorizer before submitting its first write.

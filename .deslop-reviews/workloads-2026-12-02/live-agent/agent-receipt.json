@@ -1,0 +1,51 @@
+{
+  "provider": "paprika-agent",
+  "sandboxUID": "f401c5c3-743b-4c19-a8f3-4c66ffdf5c6c",
+  "agentPodUID": "fa5b2a0a-be95-4f29-b4e8-bad9a4bfe4e6",
+  "agentImageID": "docker.io/library/import-2026-12-02@sha256:b2c95ccbee4902b427648d23eb1b07842b9871f09602587bd65c60e06a888980",
+  "agentMode": "agent",
+  "podName": "sb-f401c5c3-743b-4c19-a8f3-4c66ffdf5c6c",
+  "podUID": "c23f797d-c99d-4287-8d09-305e019d1f60",
+  "node": "paprika-sandbox-local-3574530928-control-plane",
+  "image": "sha256:30ecbe1509090b38ef3260f3609d64d8261230464eaa4d235901db496e9647fb",
+  "imageID": "docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec",
+  "containerID": "containerd://dc125e2c015b966cd2fd2fc6d45e237396917534e7daac640553b3323ff84d3c",
+  "runs": [
+    {
+      "name": "run-28138edc-33d4-4649-b9da-f5bfe35cc98c",
+      "uid": "bdb0d81c-4736-47cf-9c26-04844bc75ba7",
+      "command": [
+        "/bin/echo",
+        "paprika-f2ecb1dd-f6ac-48db-b924-30718dccb49a"
+      ],
+      "stdout": "paprika-f2ecb1dd-f6ac-48db-b924-30718dccb49a\n",
+      "exitCode": 0,
+      "phase": "Succeeded"
+    },
+    {
+      "name": "run-12c89f85-e6eb-4b20-92a1-7051a6cf7847",
+      "uid": "8b4b467d-42a0-4492-a723-687063e0bc0f",
+      "command": [
+        "/bin/hostname"
+      ],
+      "stdout": "sb-f401c5c3-743b-4c19-a8f3-4c66ffdf5c6c\n",
+      "exitCode": 0,
+      "phase": "Succeeded"
+    },
+    {
+      "name": "run-f41e7525-f62e-4679-ae21-4ed7a3b860e8",
+      "uid": "a05a731b-ae56-4e0b-908d-505419dc1e70",
+      "command": [
+        "/bin/false"
+      ],
+      "exitCode": 1,
+      "phase": "Failed"
+    }
+  ],
+  "cleanup": {
+    "sandboxAbsent": true,
+    "podAbsent": true,
+    "kindCluster": "paprika-sandbox-local-3574530928",
+    "kindClusterAbsent": true
+  }
+}
