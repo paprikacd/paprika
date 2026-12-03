@@ -1,0 +1,538 @@
+{
+  "description": "Cloud Run and Kubernetes jobs, housing crawlers and the company enrichment queue. Endpoint checks cover the public API, both Cloud Run origins, the web origin and the job reporter. The schedule filter applies to Kubernetes concurrency, CPU and memory.",
+  "folder": "Shorted",
+  "id": "shorted-platform-health",
+  "refreshInterval": 60,
+  "schemaVersion": 1,
+  "timeRange": "6h",
+  "title": "Shorted / Platform health",
+  "variables": [
+    {
+      "name": "schedule",
+      "label": "Kubernetes schedules",
+      "multi": true,
+      "allowAll": true,
+      "defaultValue": [],
+      "source": {
+        "type": "labelValues",
+        "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+        "selector": "k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\"}",
+        "label": "cronjob",
+        "limit": 100
+      }
+    }
+  ],
+  "widgets": [
+    {
+      "id": "critical-jobs",
+      "title": "Critical jobs",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_fleet\",\"projection\":{\"value\":\"critical_jobs\"}}",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side",
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "ok",
+            "label": "Clear"
+          },
+          {
+            "value": 1,
+            "status": "critical",
+            "label": "Investigate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "overdue-jobs",
+      "title": "Overdue jobs",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_fleet\",\"projection\":{\"value\":\"overdue_jobs\"}}",
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side",
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "ok",
+            "label": "Clear"
+          },
+          {
+            "value": 1,
+            "status": "critical",
+            "label": "Investigate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "active-jobs",
+      "title": "Active jobs",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_fleet\",\"projection\":{\"value\":\"active_jobs\"}}",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      }
+    },
+    {
+      "id": "api-latency",
+      "title": "API latency · p95",
+      "type": "stat",
+      "unit": "ms",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "histogram_quantile(0.95, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shorted-api\"}[5m])))",
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 180
+      }
+    },
+    {
+      "id": "platform-checks",
+      "title": "Endpoint checks",
+      "description": "Checks run every 30 seconds. The public API must return the Cloudflare Worker marker. Job check-ins show whether any Kubernetes job updates are waiting to retry.",
+      "type": "plugin",
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "max by (target) (shorted_platform_probe_ok{job=\"shorted-observe\"})",
+      "unit": "",
+      "config": {
+        "maxSeries": 6,
+        "maxPoints": 110,
+        "labelField": "target",
+        "segmented": false,
+        "showTimeAxis": true
+      },
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 5
+      },
+      "options": {
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Failed"
+          },
+          {
+            "value": 1,
+            "status": "ok",
+            "label": "Passed"
+          }
+        ],
+        "decimals": 0
+      }
+    },
+    {
+      "id": "needs-attention",
+      "title": "Jobs needing attention",
+      "type": "plugin",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_issues\",\"args\":{}}",
+      "unit": "",
+      "queryRef": {
+        "id": "pr151-example-src-shorted-admin-dashboard-needs-attention"
+      },
+      "options": {
+        "showTooltip": true,
+        "decimals": 2
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+        "density": "compact",
+        "pageSize": 8,
+        "columns": [
+          "display_name",
+          "health",
+          "last_success_at"
+        ],
+        "cellStyles": [
+          {
+            "column": "health",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "critical",
+                "status": "critical"
+              },
+              {
+                "value": "overdue",
+                "status": "critical"
+              },
+              {
+                "value": "warning",
+                "status": "warning"
+              },
+              {
+                "value": "ok",
+                "status": "ok"
+              },
+              {
+                "value": "running",
+                "status": "info"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              },
+              {
+                "value": "retired",
+                "status": "info"
+              }
+            ]
+          }
+        ],
+        "rank": {
+          "status": "health",
+          "rail": false
+        }
+      },
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": "api-responses",
+      "layout": {
+        "x": 0,
+        "y": 7,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "decimals": 2,
+        "seriesColors": [
+          {
+            "label": "class",
+            "value": "2xx",
+            "role": "success"
+          },
+          {
+            "label": "class",
+            "value": "4xx",
+            "role": "client-error"
+          },
+          {
+            "label": "class",
+            "value": "5xx",
+            "role": "server-error"
+          }
+        ],
+        "showGrid": true,
+        "showLegend": true,
+        "showTooltip": true
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum by (class) (label_replace(rate(http_server_duration_milliseconds_count{job=\"shorted-api\",http_status_code=~\"[1-5][0-9]{2}\"}[5m]),\"class\",\"${1}xx\",\"http_status_code\",\"([1-5])[0-9]{2}\"))",
+      "title": "API traffic by response class",
+      "type": "timeseries",
+      "unit": "req/s"
+    },
+    {
+      "description": "Queued pods await a worker. Starting pods already have one.",
+      "id": "kubernetes-executions",
+      "layout": {
+        "x": 6,
+        "y": 7,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 0
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum by (phase) (max by (pod,phase,cronjob) (label_replace(label_replace((k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node=\"\"} == bool 1) or (0 * k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node!=\"\"}), \"phase\", \"Queued\", \"\", \"\") or label_replace((k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node!=\"\"} == bool 1) or (0 * k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",node=\"\"}), \"phase\", \"Starting\", \"\", \"\") or label_replace(k8s_pod_phase{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\"} == bool 2, \"phase\", \"Running\", \"\", \"\"), \"cronjob\", \"$1\", \"pod\", \"^(.+)-[0-9]{8,}-([0-9]+-)?[a-z0-9]+$\")) and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}}))",
+      "title": "Kubernetes job pods",
+      "type": "timeseries",
+      "unit": "pods"
+    },
+    {
+      "config": {
+        "density": "compact",
+        "pageSize": 10,
+        "columns": [
+          "display_name",
+          "health",
+          "last_run_status",
+          "last_success_at",
+          "scheduler_state",
+          "schedule",
+          "stale"
+        ],
+        "cellStyles": [
+          {
+            "column": "health",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "critical",
+                "status": "critical"
+              },
+              {
+                "value": "overdue",
+                "status": "critical"
+              },
+              {
+                "value": "warning",
+                "status": "warning"
+              },
+              {
+                "value": "ok",
+                "status": "ok"
+              },
+              {
+                "value": "running",
+                "status": "info"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              },
+              {
+                "value": "retired",
+                "status": "info"
+              }
+            ]
+          }
+        ]
+      },
+      "dataKind": "records",
+      "id": "jobs-overview",
+      "layout": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "options": {
+        "showTooltip": true,
+        "decimals": 2
+      },
+      "pluginId": "record-table",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_jobs\",\"args\":{}}",
+      "queryRef": {
+        "id": "pr151-example-src-shorted-admin-dashboard-jobs-overview"
+      },
+      "title": "Async job inventory",
+      "type": "plugin",
+      "unit": ""
+    },
+    {
+      "id": "enrichment-queue",
+      "title": "Work queues",
+      "description": "Counts include the oldest request or start time in UTC.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "SELECT queue, max(summary) FILTER (WHERE state = 'queued') AS queued, max(summary) FILTER (WHERE state IN ('running', 'processing')) AS active FROM (SELECT queue, state, jobs::text || coalesce(' · ' || to_char(oldest_since AT TIME ZONE 'UTC', 'DD Mon HH24:MI'), '') AS summary FROM paprika_shorted_ops.work_queues) AS states GROUP BY queue ORDER BY queue",
+      "unit": "",
+      "config": {
+        "columns": [
+          "queue",
+          "queued",
+          "active"
+        ],
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false
+      },
+      "layout": {
+        "x": 0,
+        "y": 11,
+        "w": 6,
+        "h": 3
+      }
+    },
+    {
+      "id": "market-data-sync",
+      "title": "Latest production syncs",
+      "type": "plugin",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_sync\",\"args\":{\"environment\":{{environment}},\"limit\":20,\"exclude_local\":true}}",
+      "unit": "",
+      "queryRef": {
+        "id": "pr151-example-src-shorted-admin-dashboard-market-data-sync",
+        "bindings": [
+          {
+            "parameter": "environment",
+            "source": "constant",
+            "value": "production"
+          }
+        ]
+      },
+      "options": {
+        "showTooltip": true,
+        "decimals": 2
+      },
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "config": {
+        "columns": [
+          "started_at",
+          "status",
+          "total_duration_seconds"
+        ],
+        "pageSize": 5,
+        "showSearch": false,
+        "density": "compact"
+      },
+      "layout": {
+        "x": 6,
+        "y": 11,
+        "w": 6,
+        "h": 3
+      }
+    },
+    {
+      "id": "job-working-set",
+      "title": "Job memory working set",
+      "description": "Highest sampled working set per schedule over five minutes. Jobs that finish between scrapes can be absent.",
+      "type": "timeseries",
+      "query": "max by (cronjob) (label_replace(max_over_time(container_memory_working_set_bytes{cluster=\"omega\",namespace=\"shorted-jobs\",container=\"job\",pod=~\".+-[0-9]{8,}-([0-9]+-)?[a-z0-9]+\"}[5m]) / 1048576, \"cronjob\", \"$1\", \"pod\", \"^(.+)-[0-9]{8,}-([0-9]+-)?[a-z0-9]+$\")) and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}})",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "MiB",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 1
+      },
+      "layout": {
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "job-cpu-use",
+      "title": "Job CPU usage",
+      "description": "Highest average CPU usage per schedule over five minutes. A rate requires two samples from the same container.",
+      "type": "timeseries",
+      "query": "max by (cronjob) (label_replace(rate(container_cpu_usage_seconds_total{cluster=\"omega\",namespace=\"shorted-jobs\",container=\"job\",pod=~\".+-[0-9]{8,}-([0-9]+-)?[a-z0-9]+\"}[5m]), \"cronjob\", \"$1\", \"pod\", \"^(.+)-[0-9]{8,}-([0-9]+-)?[a-z0-9]+$\")) and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}})",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "cores",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 2
+      },
+      "layout": {
+        "x": 6,
+        "y": 20,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "retained-job-pod-outcomes",
+      "title": "Retained Kubernetes pod outcomes",
+      "description": "Succeeded and failed pods in scheduled Jobs that Kubernetes still retains. Counts fall when old Jobs expire.",
+      "type": "timeseries",
+      "query": "sum by (outcome) (label_replace(max by (k8s_job, outcome) (label_replace(k8s_job_successful_pods{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",k8s_job=~\".+-[0-9]{8,}\"}, \"outcome\", \"Succeeded\", \"\", \"\") or label_replace(k8s_job_failed_pods{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",k8s_job=~\".+-[0-9]{8,}\"}, \"outcome\", \"Failed\", \"\", \"\")), \"cronjob\", \"$1\", \"k8s_job\", \"^(.+)-[0-9]{8,}$\") and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}}))",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "pods",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 0,
+        "seriesColors": [
+          {
+            "label": "outcome",
+            "value": "Succeeded",
+            "role": "success"
+          },
+          {
+            "label": "outcome",
+            "value": "Failed",
+            "role": "server-error"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 24,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "ownership-notice-progress",
+      "title": "Ownership notices · last 24h",
+      "description": "Latest outcome per notice. Other results include unreadable filings.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "SELECT result, notices, to_char(latest_attempt AT TIME ZONE 'UTC', 'DD Mon HH24:MI') AS \"latest UTC\" FROM paprika_shorted_ops.ownership_notice_progress ORDER BY notices DESC, result",
+      "unit": "",
+      "config": {
+        "columns": [
+          "result",
+          "notices",
+          "latest UTC"
+        ],
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false
+      },
+      "layout": {
+        "x": 6,
+        "y": 24,
+        "w": 6,
+        "h": 4
+      }
+    }
+  ]
+}

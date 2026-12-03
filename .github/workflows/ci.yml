@@ -636,6 +636,9 @@ jobs:
       - name: Verify service queries with Prometheus and enforce live coverage
         run: node --test hack/service-overview/*.test.mjs hack/shorted-queries/*.test.mjs ui/e2e/service-overview-coverage.test.mjs hack/insights-patch/*.test.mjs hack/dashboard-presentation/*.test.mjs
 
+      - name: Verify Shorted aggregate collector and queue access
+        run: bash deploy/shorted-observe/check.sh
+
       - name: Verify independent source requirements in the example gallery
         run: node e2e/run-insights.mjs e2e/insights-source-provenance.e2e.mjs
         working-directory: ui

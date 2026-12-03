@@ -12,15 +12,15 @@ import { EXAMPLE_SAVED_QUERIES_KEY } from "./saved-query-storage"
 import { parseDashboardBundle, serializeDashboardLibrary } from "./workspace-transfer"
 
 // When set, each tile mounts one commit after its dashboard change, as the real canvas can, so focus must wait for it.
-const lateTiles = vi.hoisted(() => ({ on: false }))
+const lateTiles = vi.hoisted(() => ({ on: false, mount: undefined as (() => void) | undefined }))
 vi.mock("./canvas", async () => {
   const { useEffect, useState } = await import("react")
   function LateMount({ children }: { children: ReactNode }) {
     const [ready, setReady] = useState(!lateTiles.on)
     useEffect(() => {
       if (ready) return
-      const timer = setTimeout(() => setReady(true), 0)
-      return () => clearTimeout(timer)
+      lateTiles.mount = () => setReady(true)
+      return () => { lateTiles.mount = undefined }
     }, [ready])
     return ready ? children : null
   }
@@ -961,6 +961,10 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
       try {
         fireEvent.click(screen.getByRole("button", { name: "Actions for Request latency" }))
         fireEvent.click(screen.getByRole("menuitem", { name: /^Duplicate/ }))
+        expect(screen.queryByRole("button", { name: "Actions for Request latency (copy)" })).toBeNull()
+        expect(lateTiles.mount).toBeDefined()
+        // Mount the copy in a separate React commit, after the shell installed its observer.
+        act(() => lateTiles.mount!())
         await waitFor(() => expect(document.activeElement).toHaveAttribute("aria-label", "Request latency (copy)"))
       } finally {
         lateTiles.on = false

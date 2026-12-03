@@ -1,0 +1,173 @@
+{
+  "description": "Firebase accounts and distinct Stripe customers. A paying customer has an active subscription on a recognized Shorted paid plan. Customer groups can overlap. Counts refresh every 15 minutes.",
+  "folder": "Shorted",
+  "id": "shorted-customers",
+  "refreshInterval": 60,
+  "schemaVersion": 1,
+  "timeRange": "6h",
+  "title": "Shorted / Users and paying customers",
+  "widgets": [
+    {
+      "id": "registered",
+      "title": "Registered accounts",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "max(shorted_customer_accounts{job=\"shorted-observe\",measure=\"registered\"})",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 90
+      }
+    },
+    {
+      "id": "signed-in",
+      "title": "Signed in · 30 days",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "max(shorted_customer_accounts{job=\"shorted-observe\",measure=\"signed_in_30d\"})",
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 90
+      }
+    },
+    {
+      "id": "new-week",
+      "title": "Signups · 7 days",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "max(shorted_customer_accounts{job=\"shorted-observe\",measure=\"signed_up_7d\"})",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 90
+      }
+    },
+    {
+      "id": "paid",
+      "title": "Paying customers",
+      "type": "stat",
+      "unit": "",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "max(shorted_customer_billing{job=\"shorted-observe\",measure=\"active_paid_plan\"})",
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 90
+      }
+    },
+    {
+      "id": "account-activity",
+      "title": "Account activity",
+      "type": "timeseries",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "label_replace(max(shorted_customer_accounts{job=\"shorted-observe\",measure=\"signed_in_30d\"}), \"activity\", \"Signed in · 30d\", \"\", \"\") or label_replace(max(shorted_customer_accounts{job=\"shorted-observe\",measure=\"signed_up_30d\"}), \"activity\", \"Signups · 30d\", \"\", \"\") or label_replace(max(shorted_customer_accounts{job=\"shorted-observe\",measure=\"signed_up_7d\"}), \"activity\", \"Signups · 7d\", \"\", \"\")",
+      "unit": "accounts",
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 0
+      },
+      "description": "Rolling counts at each observation."
+    },
+    {
+      "description": "Unmapped counts active customers whose Stripe price is unrecognized. Cancelling counts paid customers set to end at renewal.",
+      "id": "subscription-states",
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "decimals": 0,
+        "showGrid": true,
+        "showLegend": false,
+        "showTooltip": true,
+        "showValues": true
+      },
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "label_replace(max(shorted_customer_billing{job=\"shorted-observe\",measure=\"active_paid_plan\"}), \"status\", \"Paid\", \"\", \"\") or label_replace(max(shorted_customer_billing{job=\"shorted-observe\",measure=\"trialing\"}), \"status\", \"Trial\", \"\", \"\") or label_replace(max(shorted_customer_billing{job=\"shorted-observe\",measure=\"past_due\"}), \"status\", \"Past due\", \"\", \"\") or label_replace(max(shorted_customer_billing{job=\"shorted-observe\",measure=\"unpaid\"}), \"status\", \"Unpaid\", \"\", \"\") or label_replace(max(shorted_customer_billing{job=\"shorted-observe\",measure=\"cancelling\"}), \"status\", \"Cancelling\", \"\", \"\") or label_replace(max(shorted_customer_billing{job=\"shorted-observe\",measure=\"active_unmapped\"}), \"status\", \"Unmapped\", \"\", \"\")",
+      "title": "Customers by billing status",
+      "type": "bar",
+      "unit": "customers"
+    },
+    {
+      "id": "source-reads",
+      "title": "Customer data collection",
+      "description": "A failed or incomplete read removes that source’s counts. Read status refreshes every 15 minutes.",
+      "type": "plugin",
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "query": "max by (source) (shorted_customer_source_read_ok{job=\"shorted-observe\"})",
+      "unit": "",
+      "config": {
+        "maxSeries": 2,
+        "maxPoints": 110,
+        "labelField": "source",
+        "segmented": false,
+        "showTimeAxis": true
+      },
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 3
+      },
+      "options": {
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Failed"
+          },
+          {
+            "value": 1,
+            "status": "ok",
+            "label": "Passed"
+          }
+        ],
+        "decimals": 0
+      }
+    }
+  ]
+}
