@@ -633,8 +633,20 @@ func testVKETriggers(t *testing.T) {
 	}
 	deploy := requireMappingValue(t, manual.jobs, "deploy", "deploy-vke-manual.yml jobs")
 	with := requireMappingValue(t, deploy, "with", "deploy-vke-manual.yml deploy job")
-	if got := normalizeExpression(scalarString(with["image_ref"])); got != "github.event.client_payload.image_ref" {
-		t.Errorf("deploy-vke-manual.yml image_ref = %q after normalization, want github.event.client_payload.image_ref", got)
+	if got := normalizeExpression(scalarString(with["image_ref"])); got != "needs.resolve-image.outputs.image_ref" {
+		t.Errorf("manual deploy image_ref = %q, want the validated resolver output", got)
+	}
+	if !sameStrings(sortedKeys(manual.triggers), []string{"push", "repository_dispatch"}) {
+		t.Errorf("unexpected Omega promotion triggers: %v", sortedKeys(manual.triggers))
+	}
+	push := requireMappingValue(t, manual.triggers, "push", "manual deployment triggers")
+	if !exactly(stringList(push["branches"]), "master") || !exactly(stringList(push["paths"]), "deploy/omega-image.txt") {
+		t.Errorf("Omega pin trigger must match only deploy/omega-image.txt on master: %v", push)
+	}
+	resolver := requireMappingValue(t, manual.jobs, "resolve-image", "manual deployment jobs")
+	perms := requireMappingValue(t, resolver, "permissions", "resolve-image")
+	if !exactly(sortedKeys(perms), "contents") || scalarString(perms["contents"]) != "read" {
+		t.Error("image resolution requires read-only contents permission")
 	}
 	assertLocalReusableWorkflowUses(t, manual)
 }
