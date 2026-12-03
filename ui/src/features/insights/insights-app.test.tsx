@@ -120,7 +120,7 @@ async function chartDraftInExplorer(api = client(), dashboardDirty = false) {
   fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
   if (dashboardDirty) fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Unsaved dashboard title" } })
   fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
-  const title = await screen.findByRole("textbox", { name: "Title", exact: true }, { timeout: 5000 })
+  const title = await screen.findByRole("textbox", { name: "Title" }, { timeout: 5000 })
   fireEvent.change(title, { target: { value: "Unapplied latency title" } })
   fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }))
   fireEvent.click(screen.getByRole("button", { name: "Use saved query" }))
@@ -204,9 +204,9 @@ describe("Insights application state", () => {
     fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }))
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
     expect(screen.getByLabelText("Query name")).toBeVisible()
-    fireEvent.click(screen.getByRole("button", { name: "Dashboard", exact: true }))
+    fireEvent.click(screen.getByRole("button", { name: "Dashboard" }))
     expect(title).toHaveValue("Unapplied latency title")
-    expect(screen.getByRole("button", { name: "Undo chart change", exact: true })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Undo chart change" })).toBeEnabled()
 
     fireEvent.click(screen.getByRole("button", { name: "Create saved query" }))
     await queryWorkbench()
@@ -217,7 +217,7 @@ describe("Insights application state", () => {
     expect(screen.queryByRole("region", { name: "Widget editor" })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: close }))
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
-    expect(await screen.findByRole("textbox", { name: "Title", exact: true }, { timeout: 5000 })).toHaveValue("Request latency")
+    expect(await screen.findByRole("textbox", { name: "Title" }, { timeout: 5000 })).toHaveValue("Request latency")
     expect(api.save).not.toHaveBeenCalled()
   }, 15000) // Chart-draft tests open Explore and the lazy widget editor; they exceed the default five seconds under a parallel run.
 
@@ -268,7 +268,7 @@ describe("Insights application state", () => {
     expect(title).toHaveValue("Unapplied latency title")
     fireEvent.click(useQuery)
     fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Discard chart changes?" })).getByRole("button", { name: "Discard changes" }))
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("Saved signal"))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Saved signal"))
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Back to dashboard" }))
     const save = await screen.findByRole("button", { name: "Save dashboard" })

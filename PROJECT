@@ -273,4 +273,20 @@ resources:
     defaulting: true
     validation: true
     webhookVersion: v1
+- api:
+    crdVersion: v1
+    namespaced: true
+  domain: paprika.io
+  group: sandboxes
+  kind: Sandbox
+  path: github.com/benebsworth/paprika/api/sandboxes/v1alpha1
+  version: v1alpha1
+- api:
+    crdVersion: v1
+    namespaced: true
+  domain: paprika.io
+  group: sandboxes
+  kind: SandboxRun
+  path: github.com/benebsworth/paprika/api/sandboxes/v1alpha1
+  version: v1alpha1
 version: "3"

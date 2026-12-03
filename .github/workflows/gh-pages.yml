@@ -17,6 +17,8 @@ on:
       - "hack/verify-landing-charts.mjs"
       - "hack/verify-landing-content.mjs"
       - "hack/verify-landing-demo.mjs"
+      - "ui/e2e/workloads-review.mjs"
+      - "ui/e2e/fixtures/workloads-local.json"
       - ".github/workflows/gh-pages.yml"
   pull_request:
     paths:
@@ -33,6 +35,8 @@ on:
       - "hack/verify-landing-charts.mjs"
       - "hack/verify-landing-content.mjs"
       - "hack/verify-landing-demo.mjs"
+      - "ui/e2e/workloads-review.mjs"
+      - "ui/e2e/fixtures/workloads-local.json"
       - ".github/workflows/gh-pages.yml"
   repository_dispatch:
     types: [publish-pages]
@@ -76,6 +80,17 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify reading, search and mobile navigation
         run: node landing/verify-browser.mjs "$RUNNER_TEMP/paprika-pages" "$RUNNER_TEMP/paprika-browser"
+      - name: Verify the workloads console on desktop and mobile
+        if: github.event_name == 'pull_request'
+        run: node ui/e2e/workloads-review.mjs "$RUNNER_TEMP/workload-browser"
+      - name: Save workloads browser evidence
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paprika-workloads-browser
+          path: ${{ runner.temp }}/workload-browser
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Save public-site browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

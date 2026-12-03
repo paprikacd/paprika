@@ -737,6 +737,13 @@ jobs:
       - name: Load manager image
         run: kind load docker-image "${IMG}" --name paprika-ci-integration
 
+      - name: Exercise Pod scheduling and agent restart
+        run: |
+          umask 077
+          kind get kubeconfig --name paprika-ci-integration > "$RUNNER_TEMP/agent-kubeconfig"
+          python3 hack/test-agent-pod-scheduling.py --kubeconfig "$RUNNER_TEMP/agent-kubeconfig" \
+            --context kind-paprika-ci-integration --agent-image "$IMG"
+
       - name: Verify split-plane metrics wiring
         run: bash hack/test-split-metrics.sh
 

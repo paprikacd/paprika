@@ -1,0 +1,24 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/name: paprika
+    app.kubernetes.io/managed-by: kustomize
+  name: sandbox-viewer-role
+rules:
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxes
+  - sandboxruns
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxes/status
+  - sandboxruns/status
+  verbs:
+  - get

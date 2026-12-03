@@ -1,0 +1,36 @@
+{
+  "surfaceFamily": "Paprika core fleet console, Workloads, alongside the Rollouts screen in the same light Blueprint shell",
+  "designRules": {
+    "palette": "steel blue on paper",
+    "typography": "Barlow Condensed\nover Barlow at a 13px base.",
+    "layout": "square\nhairline \"blueprint\" frames with corner registration marks",
+    "components": "Each tone carries a glyph as well as a colour"
+  },
+  "screen": "A platform engineer scanning sandbox instances and drilling into a selected workload. Landscape 1440 × 900, English, light mode. Preserve the target's actual left navigation (206 pixels), top scope bar and project context. The reviewed inventory is the central work surface.",
+  "decisions": "Which workload needs attention? Which provider accepted this workload? What was requested versus actually measured? Can I inspect the last run or create a workload? Keep provider-specific config behind Placement.",
+  "evidence": "Title Workloads. Scope paprika-sandbox-local. Inventory contains precisely two stable rows: console-build, research-team, local-emulator, Ready; image-review, research-team, Unbound, Failed. Totals: 2 workloads, 1 Ready, 1 Needs attention (Failed + Degraded), 1 with a usage sample. Selected console-build. Tabs Overview, Runs (1), Placement. Resource usage columns Resource / Requested / Measured. CPU 500m / 0 mCPU. Memory 256Mi / Not reported. Accrued charge AUD 0.0015. Sample Dec 1, 11:01 PM UTC. Ready condition InstanceAvailable. Last run console-echo, Succeeded, Exit 0. Controls: Create workload, refresh, All phases, All providers, Submit a run, Terminate. Actions only where appropriate. Copy the existing sidebar and scope bar from the reference images.",
+  "encoding": "Use a short labeled count strip plus an inventory with named rows and right-aligned phases. Show a simple aligned three-column resource table in the inspector. One observation has no time series, capacity denominator or aggregate currency. Do not draw trends, gauges, cost charts, progress bars or consumptive percentages.",
+  "density": "Fit the entire two-row inventory, three filters, inspector identity and phase, lifecycle actions, resource comparison, and accrued charge in the first desktop viewport. Maintain the existing shell footprint. On 390px, use one pane with the two tappable workload rows first; an opened detail replaces the list, with Inventory back control above identity. Keep measured and missing values distinct. No filler cards or empty placeholder rows. The baseline action is at y=797 on desktop, while the desktop clicked name is 20px high. Reclaim vertical space for the work rather than adding panels.",
+  "review": {
+    "unslop": "Let workload names and exception state lead. Use one compact status/count line without decorative summary icons. Match the existing short page band, original rail, table and Blueprint edges.",
+    "impeccable": "Label the phase with glyph and text. Keep keyboard focus visible, link the selected row to the inspector, reserve a complete 44px row target, group the scoped lifecycle actions by identity, and place an adverse readiness reason immediately before resource usage when present. On mobile collapse the global scope controls into one clearly named Fleet scope button to leave room for commands and freshness. Show provider under the workload name on narrow screens.",
+    "gpt-taste": "Give the inventory and the inspector distinct first and second reading positions. Barlow Condensed for section headings, Barlow body, aligned monospace identifiers. Keep generous grouping while fitting the real two rows at the stated width.",
+    "design-taste-frontend": "Use white surfaces, paper #f2f2f3, the original navy #1d2d3d navigation, pale steel #eef6ff selection, square corners, crisp quiet hairlines, and the existing Paprika logo. Preserve readable contrast. No desktop-monitor mockup or wallpaper. The reference mark is missing at this deployment prefix. Draw the small real Paprika pepper mark and a legible light PAPRIKA wordmark on the same navy rail.",
+    "vercel-react-best-practices": "Keep summary, filter and row positions stable while loading. Show only instance-specific measurements in the inspector; keep the list usable if the inspector is refreshing.",
+    "vercel-composition-patterns": "Reuse page band, board header, native filter controls, status pills and the existing console buttons. Keep filter and selection states consistent across the two panes."
+  },
+  "options": [
+    {
+      "name": "Inventory and inspector",
+      "composition": "The first mock preserved the four KPI boxes and put actions on the bottom, undoing the audit. Correct those two specific failures. Directly under the title: a single THIN one-line typographic strip: 2 workloads | 1 Ready | 1 Needs attention | 1 with a usage sample. All numbers inline, zero boxes, zero icons, maximum 36px strip height. Left 55%: title, three filters and exact inventory. Right 45%: console-build with Ready, project; DIRECTLY UNDER THE NAME and ABOVE tabs show visible outlined Submit a run and Terminate buttons. Then tabs. Next the Resource usage table, AUD 0.0015 and InstanceAvailable. On the desktop sketch the action buttons are close to the top, not near the bottom of the image. Use the real paprika sidebar from the screenshot.",
+      "artDirection": "Match the existing delivery console's navy rail and restrained white boards exactly. The inventory title and two actual workload names form the first reading anchor. The inspector's concise resource table is second. Concentrate color in phase pills and the selected row. Only Create workload has a filled button.",
+      "checks": "Do not place actions at the bottom or hide them in menus. One horizontal count line with no KPI cards, two rows, two buttons above tabs, compact aligned comparison, and the actual site palette. The only filled action is Create workload."
+    },
+    {
+      "name": "Status-led worklist",
+      "composition": "With the identical sidebar and header, organize the inventory into a wider horizontal queue with an attention group containing image-review and a Ready group containing console-build. A selected row opens an attached full-width detail underneath. Set two small columns below it: Resource usage and the latest condition. Keep counts in the board header. Keep rows left aligned and the action for the selected name close to its header.",
+      "artDirection": "A continuous editorial table organized by phase gravity rather than symmetric panels. Paper and steel Blueprint register marks and the original nav stay fixed. Large hierarchy belongs to names and condition states, not oversized numbers.",
+      "checks": "Both of the same two workloads and every relevant control appear; status groups must not double the data or imply that 0 mCPU is a missing sample. The two layouts must be visibly distinct; keep enough detail in view to read charge."
+    }
+  ]
+}

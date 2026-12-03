@@ -179,7 +179,7 @@ func (s *Server) applyDocument(ctx context.Context, doc []byte, namespace, appNa
 		ri = s.dynClient.Resource(mapping.Resource)
 	}
 
-	if _, err := ri.Apply(ctx, name, u, metav1.ApplyOptions{FieldManager: "paprika", Force: true}); err != nil {
+	if err := applyManifest(ctx, ri, u); err != nil {
 		return fmt.Errorf("apply %s %s: %w", gvk.Kind, name, err)
 	}
 	return nil

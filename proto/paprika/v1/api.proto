@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package paprika.v1;
 
+import "paprika/v1/workloads.proto";
+
 option go_package = "github.com/benebsworth/paprika/internal/api/paprika/v1";
 
 message Step {
@@ -2481,6 +2483,11 @@ service PaprikaService {
   rpc ValidateObservabilityProvider(ValidateObservabilityProviderRequest) returns (ValidateObservabilityProviderResponse);
   rpc CreateObservabilityProvider(CreateObservabilityProviderRequest) returns (CreateObservabilityProviderResponse);
   rpc GetSystemHealth(GetSystemHealthRequest) returns (GetSystemHealthResponse);
+  rpc ListWorkloads(ListWorkloadsRequest) returns (ListWorkloadsResponse);
+  rpc GetWorkload(GetWorkloadRequest) returns (GetWorkloadResponse);
+  rpc CreateWorkload(CreateWorkloadRequest) returns (CreateWorkloadResponse);
+  rpc CreateWorkloadRun(CreateWorkloadRunRequest) returns (CreateWorkloadRunResponse);
+  rpc TerminateWorkload(TerminateWorkloadRequest) returns (TerminateWorkloadResponse);
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.
@@ -2585,4 +2592,13 @@ message SatelliteTaskResult {
   string error = 3;
   int32 applied = 4;
   repeated string errors = 5;
+}
+
+message GetWorkloadResponse {
+  Workload workload = 1;
+  repeated Condition conditions = 2;
+  // Most recent 50 runs for this incarnation, newest first.
+  repeated WorkloadRun runs = 3;
+  int32 total_runs = 4;
+  bool can_manage = 5;
 }

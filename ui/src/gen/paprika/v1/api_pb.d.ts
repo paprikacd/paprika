@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3 } from "@bufbuild/protobuf";
+import type { Workload, WorkloadRun } from "./workloads_pb.js";
 
 /**
  * @generated from enum paprika.v1.Severity
@@ -12482,5 +12483,51 @@ export declare class SatelliteTaskResult extends Message<SatelliteTaskResult> {
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SatelliteTaskResult;
 
   static equals(a: SatelliteTaskResult | PlainMessage<SatelliteTaskResult> | undefined, b: SatelliteTaskResult | PlainMessage<SatelliteTaskResult> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetWorkloadResponse
+ */
+export declare class GetWorkloadResponse extends Message<GetWorkloadResponse> {
+  /**
+   * @generated from field: paprika.v1.Workload workload = 1;
+   */
+  workload?: Workload;
+
+  /**
+   * @generated from field: repeated paprika.v1.Condition conditions = 2;
+   */
+  conditions: Condition[];
+
+  /**
+   * Most recent 50 runs for this incarnation, newest first.
+   *
+   * @generated from field: repeated paprika.v1.WorkloadRun runs = 3;
+   */
+  runs: WorkloadRun[];
+
+  /**
+   * @generated from field: int32 total_runs = 4;
+   */
+  totalRuns: number;
+
+  /**
+   * @generated from field: bool can_manage = 5;
+   */
+  canManage: boolean;
+
+  constructor(data?: PartialMessage<GetWorkloadResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetWorkloadResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorkloadResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetWorkloadResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetWorkloadResponse;
+
+  static equals(a: GetWorkloadResponse | PlainMessage<GetWorkloadResponse> | undefined, b: GetWorkloadResponse | PlainMessage<GetWorkloadResponse> | undefined): boolean;
 }
 

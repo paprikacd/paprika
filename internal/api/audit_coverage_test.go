@@ -29,7 +29,7 @@ var knownReadOnlyRPCs = map[string]bool{
 	"ListStages": true, "QueryApplications": true, "QueryApplicationSignals": true,
 	"QueryCost": true, "QueryFleetMap": true, "QueryFleetMatrix": true,
 	"Render": true, "ResolveSource": true, "StreamResourceLogs": true,
-	"ValidateObservabilityProvider": true,
+	"ValidateObservabilityProvider": true, "GetWorkload": true, "ListWorkloads": true,
 }
 
 func TestEveryProtoRPCIsClassified(t *testing.T) {

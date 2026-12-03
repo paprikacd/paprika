@@ -63,6 +63,16 @@ tasks:
     cmds:
       - make test-e2e
 
+  sandbox:local:
+    desc: Launch a private Kubernetes API and run the Sandbox compute emulator (pass -- -serve to keep it running).
+    cmds:
+      - go run ./hack/sandbox-local {{.CLI_ARGS}}
+
+  sandbox:kind:
+    desc: Run the same sandbox checks in a new disposable Kind cluster.
+    cmds:
+      - go run ./hack/sandbox-local -kind {{.CLI_ARGS}}
+
   lint:
     desc: Run Go and UI linters.
     cmds:

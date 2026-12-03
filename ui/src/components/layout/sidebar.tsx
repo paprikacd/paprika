@@ -6,6 +6,7 @@ import {
   Activity,
   Boxes,
   ChartNoAxesCombined,
+  Cpu,
   GitBranch,
   GitCompareArrows,
   LayoutGrid,
@@ -43,6 +44,7 @@ const navigationSections: NavigationSection[] = [
     items: [
       { label: "Overview", href: "/dashboard/", icon: LayoutGrid },
       { label: "Applications", href: "/dashboard/applications/", icon: Boxes },
+      { label: "Workloads", href: "/dashboard/workloads/", icon: Cpu },
       { label: "Fleet map", href: "/dashboard/map/", icon: Map },
       { label: "Insights", href: "/dashboard/insights/", icon: ChartNoAxesCombined },
     ],
@@ -377,9 +379,9 @@ function SidebarBrand() {
         aria-label="Paprika operations overview"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/paprika-mark.png" alt="" className="size-9 shrink-0 rounded-sm" />
+        <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/paprika-mark.png`} alt="" className="size-9 shrink-0 rounded-sm" />
         <span>
-          <span className="block font-cond text-count leading-none font-bold tracking-[0.14em]">
+          <span className="block font-cond text-count leading-none font-bold tracking-[0.14em] text-ink-on">
             PAPRIKA
           </span>
           <span className="mt-[5px] block font-mono text-kicker tracking-[0.12em] text-ink-accent">
@@ -398,7 +400,7 @@ function MobileBrand() {
       className="flex min-h-11 items-center"
       aria-label="Paprika operations overview"
     >
-      <span className="font-cond text-card leading-none font-bold tracking-[0.14em]">
+      <span className="font-cond text-card leading-none font-bold tracking-[0.14em] text-ink-on">
         PAPRIKA
       </span>
     </Link>

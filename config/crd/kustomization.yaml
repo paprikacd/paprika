@@ -23,6 +23,8 @@ resources:
 - bases/providers.paprika.io_capacityproviders.yaml
 - bases/providers.paprika.io_dataproviderbindings.yaml
 - bases/observability.paprika.io_observabilityproviders.yaml
+- bases/sandboxes.paprika.io_sandboxes.yaml
+- bases/sandboxes.paprika.io_sandboxruns.yaml
 # +kubebuilder:scaffold:crdkustomizeresource
 
 patches:
