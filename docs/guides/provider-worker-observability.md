@@ -42,7 +42,15 @@ Run the [hosted lifecycle or attach command](local-sandbox.md#sailbox-worker-nod
 - The **Control-plane CPU** and **Control-plane memory** totals and stacks always include all reporting Paprika components in `paprika-e2e`, across all nodes. CPU uses a five-minute rate and memory uses working set. The replica and restart cards sit beside the totals.
 
 
-Open **Sandbox traces** to search the `paprika` tenant for a span on the selected sandbox, then select its trace ID to see the full waterfall. New worker spans and metric samples carry `node_type=sandbox`, `provider` and `node`. The exporter also sets the OTLP resource attribute `paprika.node.type=sandbox`. The NDJSON stream includes `nodeType` and `node` even during a sampling gap. Older worker metrics are recognized by their worker instrument and provider. For older traces, the **Provider worker investigation** starter also searches the dedicated worker services by provider and node. A missing Tempo reader appears as a configuration error. A connected reader with no matches shows an empty trace list.
+The hosted operations dashboard links to the recorded Micropod run. Omega currently lists Tempo readers for Tautau and Telesis. Live sandbox search requires a reader for the `paprika` tenant.
+
+Once `paprika-e2e/paprika` appears in Observe, look up a known Paprika trace ID to verify the read path. Add a **Traces** panel using that reader from the Insights data-source picker. To search the selected sandbox nodes, use the dashboard’s existing variables:
+
+```traceql
+{ resource.service.name =~ "paprika-(node|node-bridge|deployment|provisioner)" && span.node_type = "sandbox" && span.node_type = {{node_type}} && span.node =~ {{node_name}} }
+```
+
+Worker spans and metrics carry `node_type=sandbox`, `provider` and `node`. The exporter also sets the resource attribute `paprika.node.type=sandbox`. The NDJSON stream includes `nodeType` and `node` during sampling gaps. The **Provider worker investigation** starter can search older worker traces by service, provider and node.
 
 Read **Which rollout signals reached Omega?** from client requests through Apply/Rollback, Release reconciliation, worker-node CPU and Pod memory. Each lane measures sample presence over time across this reader. Verifying that all four layers handled the *same* rollout requires a trace ID. The [Omega Observe Control Room](https://paprika.benebsworth.com/dashboard/insights/?dashboard=omega-observe-operations-control-room) provides a trace picker and waterfall for its configured readers. Looking up a Paprika production trace requires the `paprika` tenant reader.
 
@@ -88,7 +96,7 @@ Both intervals use the guest clock. The resource table retains unique stream sam
 
 The [shutdown regression waterfall](../design/insights/receipts/omega-paprika-2026-12-03/shutdown-trace.html) and [its JSON receipt](../design/insights/receipts/omega-paprika-2026-12-03/shutdown-trace.json) capture a fourth pre-bound Pod on a fresh local VM. Its container served HTTP 200 at 5.11 s, and Kubernetes Ready read back at 6.17 s. The operator flushed telemetry during shutdown. The report includes 15 connected spans and 16 worker metric families. The VM powered off after cleanup.
 
-Open **Create → container alive · captured run** in Paprika Insights, then **Explore → All 15 recorded spans**. Each row retains its measured timing and parent span ID. The hosted view uses the stored durations on a shared elapsed-time scale. The live Sandbox traces panel continues to query the Paprika Tempo tenant. [Open the recorded trace in Paprika](https://paprika.benebsworth.com/dashboard/insights/?dashboard=dashboard-fc08d8a8-253e-4baf-bd12-b97be2099a6d).
+Open **Create → container alive · captured run** in Paprika Insights, then **Explore → All 15 recorded spans**. Each row retains its measured timing and parent span ID. The hosted view uses the stored durations on a shared elapsed-time scale. [Open the recorded trace in Paprika](https://paprika.benebsworth.com/dashboard/insights/?dashboard=dashboard-fc08d8a8-253e-4baf-bd12-b97be2099a6d).
 
 The dashboard document also supports a top-level `traceCapture` for a pinned native waterfall. Supply the trace ID, source, title, description and spans with original Unix millisecond starts, millisecond durations and parent IDs. The optional numeric `httpStatus` and `processId` appear in span details. Captures remain visible across dashboard time windows and require no provider query. [Dashboard definition for the native capture viewer](../../deploy/omega-paprika-sandbox-trace.json).
 
