@@ -137,6 +137,8 @@ class NodeMetrics:
         ):
             return frame
         node = raw["node"]
+        if "capacity" in node:
+            frame["nodeCapacity"] = node["capacity"]
         stamp = iso(node["timeMs"])
         cpu = {"time": stamp, "usageCoreNanoSeconds": node["cpuNs"]}
         if "nanoCores" in node:

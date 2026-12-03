@@ -266,10 +266,11 @@ class WireTest(unittest.TestCase):
             "runningPods": 1,
             "completePods": 1,
             "podSource": "micropod",
+            "nodeCapacity": {"cpuCores": 2, "memoryBytes": 32768},
             "summary": {
                 "node": {
                     "cpu": {"usageNanoCores": 500000000},
-                    "memory": {"usageBytes": 8192},
+                    "memory": {"usageBytes": 8192, "availableBytes": 24576},
                 },
                 "pods": [
                     {
@@ -281,6 +282,9 @@ class WireTest(unittest.TestCase):
             },
         }
         t.observe_resources(feed)
+        t.record_provisioning("pod_created_to_ready", 7)
+        t.record_provisioning("request_to_serving", 11.25)
+        t.record_provisioning("request_to_serving", -1)
         traceparent = "00-" + "a" * 32 + "-" + "b" * 16 + "-01"
         uid = "00000000-0000-4000-8000-000000000001"
         try:
@@ -389,6 +393,42 @@ class WireTest(unittest.TestCase):
         )
         self.assertEqual(
             exported["paprika.worker.node_memory"].gauge.data_points[0].as_int, 8192
+        )
+        self.assertEqual(
+            exported["paprika.worker.node_memory_capacity"].gauge.data_points[0].as_int,
+            32768,
+        )
+        self.assertEqual(
+            exported["paprika.worker.node_memory_available"]
+            .gauge.data_points[0]
+            .as_int,
+            24576,
+        )
+        self.assertEqual(
+            exported["paprika.worker.node_cpu_capacity"].gauge.data_points[0].as_int, 2
+        )
+        self.assertGreaterEqual(
+            exported["paprika.worker.bridge.cpu"].sum.data_points[0].as_double, 0
+        )
+        points = exported["paprika.worker.provisioning.duration"].histogram.data_points
+        observations = {
+            next(a.value.string_value for a in p.attributes if a.key == "milestone"): (
+                p.sum,
+                p.count,
+            )
+            for p in points
+        }
+        self.assertEqual(
+            observations,
+            {"pod_created_to_ready": (7, 1), "request_to_serving": (11.25, 1)},
+        )
+        self.assertTrue(
+            all(
+                p.as_double > 0
+                for p in exported[
+                    "paprika.worker.provisioning.observed_at"
+                ].gauge.data_points
+            )
         )
         self.assertEqual(
             exported["paprika.worker.pod_memory"].gauge.data_points[0].as_int, 1024

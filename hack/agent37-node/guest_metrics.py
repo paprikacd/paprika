@@ -40,6 +40,10 @@ def node_counters(proc):
         "timeMs": time.time_ns() // 1_000_000,
         "bootMs": boot * 1000,
         "cpuNs": ticks * 1_000_000_000 // os.sysconf("SC_CLK_TCK"),
+        "capacity": {
+            "cpuCores": os.sysconf("SC_NPROCESSORS_ONLN"),
+            "memoryBytes": mem["MemTotal"],
+        },
         "memory": {
             "usageBytes": mem["MemTotal"] - mem["MemFree"],
             "availableBytes": mem["MemAvailable"],

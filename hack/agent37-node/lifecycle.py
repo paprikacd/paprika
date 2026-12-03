@@ -186,7 +186,10 @@ def run_steps(config, context, port, instance, metrics_url, provider, node, tele
         args = ["-l", selector] if selector else []
         return json.loads(kubectl("get", kind, *args, "-o", "json"))["items"]
 
+    request_started = None
+
     def rpc(method, **body):
+        nonlocal request_started
         request = Request(
             f"http://127.0.0.1:{port}/paprika.v1.PaprikaService/{method}",
             data=json.dumps(body).encode(),
@@ -197,6 +200,8 @@ def run_steps(config, context, port, instance, metrics_url, provider, node, tele
             },
         )
         try:
+            if method in ("ApplyBundle", "RollbackRelease"):
+                request_started = time.monotonic()
             with urlopen(request, timeout=25) as response:
                 return json.load(response)
         except HTTPError as error:
@@ -332,6 +337,12 @@ def run_steps(config, context, port, instance, metrics_url, provider, node, tele
                 f"{count} ready Pods serving {version}",
                 partial(workload, version, count, allowed),
             )
+            # One client clock from RPC dispatch through confirmation of every replica.
+            # Stop before GetApplication, resource sampling, and receipt collection.
+            serving_seconds = time.monotonic() - request_started
+            observed["requestToServingSeconds"] = serving_seconds
+            if telemetry:
+                telemetry.record_provisioning("request_to_serving", serving_seconds)
             if operation == "rollback":
                 observed["rolledBackTo"] = rolled_back["rolledBackTo"]
             application = rpc("GetApplication", namespace=NS, name=APP)["application"]

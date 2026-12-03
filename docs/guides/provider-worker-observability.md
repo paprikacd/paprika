@@ -17,6 +17,8 @@ scrape_configs:
 
 Run one copy of the scrape job per management host. The Python bridge pushes OTLP every five seconds. The operator exposes its scrape listener on loopback when telemetry is enabled. Override its port with `PAPRIKA_OPERATOR_METRICS_PORT` and update the Collector’s operator scrape target to match.
 
+The hosted Agent37 workflow reads the optional `PAPRIKA_NODE_OTLP_ENDPOINT` variable from its `agent37-e2e` environment. Point it at a Collector reachable by the management runner whose metrics flow to the Omega Prometheus reader. The provider VM does not need Collector credentials.
+
 ```sh
 python3 -m venv .venv-worker
 . .venv-worker/bin/activate
@@ -28,13 +30,21 @@ Run the [hosted lifecycle or attach command](local-sandbox.md#sailbox-worker-nod
 
 ## Omega HA and the paprika tenant
 
-[Paprika / Omega control plane](https://paprika.benebsworth.com/dashboard/insights/?dashboard=dashboard-d23021b4-234d-46a5-a86e-fd070ea51487) uses the Omega Prometheus reader. Its first two cards answer different questions. **Replica availability** shows how many desired replicas in `paprika-e2e` are available. Extra replicas on one deployment cannot mask a shortage on another. **Rollout metric feeds** counts how many of five metric families this reader observed in the preceding 15 minutes. A stage can be quiet because no workload ran or because its exporter failed. If both the stage and the namespace reference series disappear, that stage has no reading.
+[Paprika / Omega control plane](https://paprika.benebsworth.com/dashboard/insights/?dashboard=dashboard-d23021b4-234d-46a5-a86e-fd070ea51487) uses the Omega Prometheus reader. Its opening row shows provisioning time and how much CPU and memory remain on the selected node.
+
+- **Request → serving** measures from the lifecycle client's ApplyBundle or RollbackRelease dispatch until every requested replica is Ready and answers HTTP with the expected version. It uses one monotonic clock and includes polling delay. Each successful step records `requestToServingSeconds` before application lookup or metrics verification.
+- **Pod creation → Ready** measures from the Kubernetes Pod's creation timestamp until the provider bridge first observes readiness and successfully patches status. It includes scheduling and startup. Kubernetes timestamps have whole-second precision. A persistent Pod condition prevents a restart or later readiness flap from contributing a second provisioning sample. Existing Pods with ambiguous readiness history produce no sample.
+- Both timing cards choose the most recently observed event across reporting provider nodes using its completion timestamp. A duration without a recent completed event stays empty. The separately labelled 2.95 s local reference comes from the [pre-bound Micropod trace](../../hack/agent37-node/client-container-trace-2026-12-03.json). The Apply client and the HTTP handler used the same guest clock. This single run excludes scheduler queue time.
+- **Capacity node** selects the CPU and memory stacks and bridge gauges. On Omega, the charts use Kubernetes allocatable capacity as the reference. The Pod usage band excludes the measured network-agent container. The host band is the node total less Pod usage. When a node-labelled kubelet process scrape is available and fits inside the host band, the chart breaks out kubelet CPU or RSS. Headroom is spare measured usage against allocatable capacity. Scheduling new Pods also depends on resource requests.
+- For an instrumented provider VM the CPU denominator is the guest’s online core count, and memory headroom is Linux `MemAvailable`. The remainder is split into observed workload Pods and the guest host/runtime when coverage is complete. The separate **Provider bridge** gauges measure the bridge process on the management host. Linux exposes current process RSS. The Omega network-agent series measures `kube-system/konnectivity-agent`.
+- The **Control-plane CPU** and **Control-plane memory** totals and stacks always include all reporting Paprika components in `paprika-e2e`, across all nodes. CPU uses a five-minute rate and memory uses working set. The replica and restart cards sit beside the totals.
+
 
 Read **Rollout telemetry by stage** from client requests through Apply/Rollback, Release reconciliation, worker-node CPU and Pod memory. Each lane measures sample presence over time across this reader. Verifying that all four layers handled the *same* rollout requires a trace ID. The [Omega Observe Control Room](https://paprika.benebsworth.com/dashboard/insights/?dashboard=omega-observe-operations-control-room) provides a trace picker and waterfall for its configured readers. Looking up a Paprika production trace requires the `paprika` tenant reader.
 
 To investigate a replica shortfall, select a sample in **Deployment availability history** and choose **Explore → Inspect deployment**. For memory pressure, choose the container under **Memory limit used by container → Series**, then **Explore → Inspect Pod**. Both paths carry the namespace, selected resource and dashboard time window. The restart card counts currently reporting containers with a restart increase during the past 15 minutes. The memory chart uses each container’s configured limit and the CPU chart shows its five-minute average in millicores.
 
-The [dashboard definition](../../deploy/omega-paprika-operations-dashboard.json) contains the source queries, thresholds and drilldowns. The [desktop view](../design/insights/receipts/omega-paprika-2026-12-03/desktop.jpg) and [phone view](../design/insights/receipts/omega-paprika-2026-12-03/phone.jpg) show the published dashboard with live samples on 3 December 2026.
+The [dashboard definition](../../deploy/omega-paprika-operations-dashboard.json) contains the source queries, thresholds and drilldowns. The [provisioning and capacity view](../design/insights/receipts/omega-paprika-2026-12-03/provisioning-capacity.jpg) shows these panels. The earlier [desktop view](../design/insights/receipts/omega-paprika-2026-12-03/desktop.jpg) and [phone view](../design/insights/receipts/omega-paprika-2026-12-03/phone.jpg) show the rollout coverage view with live samples on 3 December 2026.
 
 Use a Collector with routes for the signals you enable. Give its trace exporter the tenant header `X-Scope-OrgID: paprika`. For the management-host Collector, merge the [tenant override](../../hack/agent37-node/otel-collector-paprika.yaml) after the base configuration. Keep the upstream endpoint and credentials on the Collector. For verification, set `PAPRIKA_TEMPO_TENANT=paprika`. The hosted receipt records the tenant used for the trace lookup.
 
@@ -71,6 +81,11 @@ An instrumented handler extracts the header and starts its own HTTP server span.
 | `paprika_worker_node_memory_bytes` | `paprika.worker.node_memory` | Gauge | `node`, `provider`, `namespace` | Used Linux memory |
 | `paprika_worker_pod_cpu` | `paprika.worker.pod_cpu` | Gauge | `node`, `provider`, `namespace`, `pod`, `runtime_source` | Container CPU in cores |
 | `paprika_worker_pod_memory_bytes` | `paprika.worker.pod_memory` | Gauge | `node`, `provider`, `namespace`, `pod`, `runtime_source` | Container memory working set |
+| `paprika_worker_node_cpu_capacity` | `paprika.worker.node_cpu_capacity` | Gauge | node scope | Online guest CPU cores |
+| `paprika_worker_node_memory_capacity_bytes`, `paprika_worker_node_memory_available_bytes` | `paprika.worker.node_memory_capacity`, `paprika.worker.node_memory_available` | Gauges | node scope | Guest MemTotal and MemAvailable |
+| `paprika_worker_bridge_cpu_seconds_total`, `paprika_worker_bridge_memory_bytes` | `paprika.worker.bridge.cpu`, `paprika.worker.bridge.memory` | Counter, gauge | node scope | Management bridge process CPU time and Linux RSS |
+| `paprika_worker_provisioning_duration_seconds` | `paprika.worker.provisioning.duration` | Histogram | node scope, `milestone` | Once per observed completion |
+| `paprika_worker_provisioning_last_seconds`, `paprika_worker_provisioning_observed_at_seconds` | `paprika.worker.provisioning.last`, `paprika.worker.provisioning.observed_at` | Gauges | node scope, `milestone` | Duration and Unix completion time of the last observed event |
 | `paprika_worker_pod_status_total` | `paprika.worker.pod_status` | Counter | `node`, `provider`, `namespace`, `decision` | Pod status writes completed or skipped as unchanged |
 | `paprika_worker_operations_total` | `paprika.worker.operations` | Counter | `node`, `provider`, `namespace`, `operation`, `outcome` | Completed operations |
 | `paprika_worker_operation_duration_seconds` | `paprika.worker.operation.duration` | Histogram | `node`, `provider`, `namespace`, `operation`, `outcome` | Wall time for each operation |

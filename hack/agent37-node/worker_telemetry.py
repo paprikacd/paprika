@@ -5,6 +5,7 @@ import re
 import subprocess
 import time
 from contextlib import contextmanager
+from pathlib import Path
 from urllib.parse import urlsplit
 
 ANNOTATION = "observability.paprika.io/traceparent"
@@ -115,8 +116,25 @@ class Telemetry:
         self.scheduling = self.meter.create_histogram(
             "paprika.worker.scheduling.duration", unit="s"
         )
+        self.provisioning = self.meter.create_histogram(
+            "paprika.worker.provisioning.duration", unit="s"
+        )
+        self.provisioning_last = self.meter.create_gauge(
+            "paprika.worker.provisioning.last", unit="s"
+        )
+        self.provisioning_observed = self.meter.create_gauge(
+            "paprika.worker.provisioning.observed_at", unit="s"
+        )
         self.pod_status = self.meter.create_counter("paprika.worker.pod_status")
         self.seen = set()
+
+    def record_provisioning(self, milestone, seconds):
+        if seconds < 0:
+            return
+        labels = {**self.scope, "milestone": milestone}
+        self.provisioning.record(seconds, labels)
+        self.provisioning_last.set(seconds, labels)
+        self.provisioning_observed.set(time.time(), labels)
 
     def inherited_context(self):
         parent = os.environ.get("PAPRIKA_NODE_TRACEPARENT", "")
@@ -215,6 +233,15 @@ class Telemetry:
                     yield Observation(
                         summary["node"]["memory"]["usageBytes"], self.scope
                     )
+                elif field in ("node_cpu_capacity", "node_memory_capacity"):
+                    key = "cpuCores" if field == "node_cpu_capacity" else "memoryBytes"
+                    value = frame.get("nodeCapacity", {}).get(key)
+                    if value is not None and value > 0:
+                        yield Observation(value, self.scope)
+                elif field == "node_memory_available":
+                    value = summary["node"]["memory"].get("availableBytes")
+                    if value is not None:
+                        yield Observation(value, self.scope)
                 elif field in ("pod_cpu", "pod_memory"):
                     for pod in summary["pods"]:
                         attrs = dict(
@@ -238,13 +265,35 @@ class Telemetry:
             ("running_pods", ""),
             ("measured_pods", ""),
             ("node_cpu", ""),
+            ("node_cpu_capacity", ""),
             ("node_memory", "By"),
+            ("node_memory_capacity", "By"),
+            ("node_memory_available", "By"),
             ("pod_cpu", ""),
             ("pod_memory", "By"),
         ):
             self.meter.create_observable_gauge(
                 "paprika.worker." + field, unit=unit, callbacks=[callback(field)]
             )
+
+        def bridge_cpu(_options):
+            yield Observation(time.process_time(), self.scope)
+
+        def bridge_memory(_options):
+            try:
+                resident_pages = int(Path("/proc/self/statm").read_text().split()[1])
+                yield Observation(
+                    resident_pages * os.sysconf("SC_PAGE_SIZE"), self.scope
+                )
+            except (OSError, IndexError, ValueError):
+                return
+
+        self.meter.create_observable_counter(
+            "paprika.worker.bridge.cpu", unit="s", callbacks=[bridge_cpu]
+        )
+        self.meter.create_observable_gauge(
+            "paprika.worker.bridge.memory", unit="By", callbacks=[bridge_memory]
+        )
 
     def runtime_events(self, events, parent):
         from opentelemetry.trace import Status, StatusCode

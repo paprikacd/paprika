@@ -109,6 +109,13 @@ class MetricsTests(unittest.TestCase):
             raw["node"]["cpuNs"], 20 * 1_000_000_000 // guest.os.sysconf("SC_CLK_TCK")
         )
         self.feed.publish(raw)
+        self.assertEqual(
+            self.feed.frame()["nodeCapacity"],
+            {
+                "cpuCores": guest.os.sysconf("SC_NPROCESSORS_ONLN"),
+                "memoryBytes": 100 * 1024,
+            },
+        )
         with request(self.feed, "/stats/summary?only_cpu_and_memory=true") as response:
             self.assertEqual(
                 (response.status, response.getheader("X-Paprika-Metrics-State")),

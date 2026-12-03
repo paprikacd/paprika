@@ -51,7 +51,10 @@ jobs:
         env:
           SUITE: ${{ inputs.suite }}
           AGENT37_API_KEY: ${{ secrets.AGENT37_API_KEY }}
-        run: python3 hack/agent37-e2e.py --suite "$SUITE" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/agent37-evidence"
+          PAPRIKA_NODE_OTLP_ENDPOINT: ${{ vars.PAPRIKA_NODE_OTLP_ENDPOINT }}
+        run: |
+          export PATH="$RUNNER_TEMP/worker-otel/bin:$PATH"
+          python3 hack/agent37-e2e.py --suite "$SUITE" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/agent37-evidence"
 
       - name: Retain provider receipt and browser captures
         if: always()

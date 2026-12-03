@@ -11,6 +11,29 @@ import worker
 
 
 class NodeContractTests(unittest.TestCase):
+    def test_first_readiness_survives_flaps_and_bridge_restarts(self):
+        created = "2026-12-03T00:00:00Z"
+        ready = "2026-12-03T00:00:07Z"
+        pod = {"metadata": {"creationTimestamp": created}}
+        pending, duration = controller.first_readiness(pod, False, created)
+        self.assertIsNone(duration)
+        pod["status"] = {"conditions": [pending, {"type": "Ready", "status": "False"}]}
+        first, duration = controller.first_readiness(pod, True, ready)
+        self.assertEqual(duration, 7)
+        pod["status"]["conditions"] = [first, {"type": "Ready", "status": "False"}]
+        for observation in (False, True):
+            self.assertEqual(
+                controller.first_readiness(pod, observation, ready), (first, None)
+            )
+        pod["status"]["conditions"] = [{"type": "Ready", "status": "True"}]
+        self.assertEqual(controller.first_readiness(pod, True, ready), (None, None))
+
+    def test_first_readiness_omits_negative_duration(self):
+        pod = {"metadata": {"creationTimestamp": "2026-12-03T00:00:01Z"}}
+        first, duration = controller.first_readiness(pod, True, "2026-12-03T00:00:00Z")
+        self.assertEqual(first["status"], "True")
+        self.assertIsNone(duration)
+
     def test_restart_count_survives_engine_reset_and_repeated_observations(self):
         observation = {
             "id": "cid",

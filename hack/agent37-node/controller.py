@@ -27,6 +27,31 @@ loader = importlib.util.spec_from_file_location(
 hosted = importlib.util.module_from_spec(loader)
 loader.loader.exec_module(hosted)
 ROLE = "compute.paprika.io/worker"
+FIRST_READY = "compute.paprika.io/FirstReady"
+
+
+def first_readiness(pod, ready, stamp):
+    """Latch the first successful readiness. Skip ambiguous pre-upgrade history."""
+    previous = {c["type"]: c for c in pod.get("status", {}).get("conditions", [])}
+    first = previous.get(FIRST_READY)
+    if first and (first["status"] == "True" or not ready):
+        return first, None
+    if not first and "Ready" in previous:
+        # Existing Pods can have recovered from an earlier successful probe.
+        return None, None
+    condition = {
+        "type": FIRST_READY,
+        "status": "True" if ready else "False",
+        "reason": "ReadinessObserved" if ready else "AwaitingReadiness",
+        "lastTransitionTime": stamp,
+    }
+    created = pod["metadata"].get("creationTimestamp")
+    if not ready or not created:
+        return condition, None
+    elapsed = (
+        node_metrics.milliseconds(stamp) - node_metrics.milliseconds(created)
+    ) / 1000
+    return condition, elapsed if elapsed >= 0 else None
 
 
 def provider_client(provider):
@@ -536,8 +561,13 @@ class Controller:
             }
             old = pod.get("status", {})
             conditions = [
-                c for c in old.get("conditions", []) if c["type"] not in flags
+                c
+                for c in old.get("conditions", [])
+                if c["type"] not in flags and c["type"] != FIRST_READY
             ]
+            first, provisioning_seconds = first_readiness(pod, obs["ready"], stamp)
+            if first:
+                conditions.append(first)
             for key, value in flags.items():
                 before = next(
                     (c for c in old.get("conditions", []) if c["type"] == key), {}
@@ -609,6 +639,10 @@ class Controller:
                 },
             )
             if self.telemetry:
+                if provisioning_seconds is not None:
+                    self.telemetry.record_provisioning(
+                        "pod_created_to_ready", provisioning_seconds
+                    )
                 self.telemetry.pod_status.add(
                     1, {**self.telemetry.scope, "decision": "patched"}
                 )
