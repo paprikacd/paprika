@@ -6,6 +6,8 @@ tests:
         values: '1+0x6'
       - series: 'node_cpu_seconds_total{job="shorted-supabase-host",mode="idle",cpu="0"}'
         values: '0+45x6'
+      - series: 'node_cpu_seconds_total{job="shorted-supabase-host",mode="user",cpu="0"}'
+        values: '0+15x6'
       - series: 'node_memory_MemAvailable_bytes{job="shorted-supabase-host"}'
         values: '25+0x6'
       - series: 'node_memory_MemTotal_bytes{job="shorted-supabase-host"}'
@@ -19,7 +21,7 @@ tests:
       - series: 'node_disk_written_bytes_total{job="shorted-supabase-host",device="data"}'
         values: '0+300x6'
     promql_expr_test:
-      - expr: '(100 * (1 - avg(rate(node_cpu_seconds_total{job="shorted-supabase-host",mode="idle"}[5m])))) and on() (up{job="shorted-supabase-host"} == 1)'
+      - expr: '(100 * (1 - sum(rate(node_cpu_seconds_total{job="shorted-supabase-host",mode="idle"}[5m])) / (sum(rate(node_cpu_seconds_total{job="shorted-supabase-host"}[5m])) > 0))) and on() (up{job="shorted-supabase-host"} == 1)'
         eval_time: 5m
         exp_samples:
           - labels: '{}'
