@@ -127,7 +127,7 @@
     {
       "id": "platform-checks",
       "title": "Endpoint checks",
-      "description": "Checks run every 30 seconds. The public API must return the Cloudflare Worker marker. Origin and reporter checks use their own health endpoints.",
+      "description": "Checks run every 30 seconds. The public API must return the Cloudflare Worker marker. Job check-ins show whether any Kubernetes job updates are waiting to retry.",
       "type": "plugin",
       "pluginId": "status-history",
       "dataKind": "metrics",
@@ -367,19 +367,19 @@
     },
     {
       "id": "enrichment-queue",
-      "title": "Company enrichment queue",
-      "description": "Oldest since is the earliest creation time for queued work or start time for processing work.",
+      "title": "Work queues",
+      "description": "Counts include the oldest request or start time in UTC.",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
       "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
-      "query": "SELECT state, jobs, oldest_since FROM paprika_shorted_ops.enrichment_queue ORDER BY state DESC",
+      "query": "SELECT queue, max(summary) FILTER (WHERE state = 'queued') AS queued, max(summary) FILTER (WHERE state IN ('running', 'processing')) AS active FROM (SELECT queue, state, jobs::text || coalesce(' · ' || to_char(oldest_since AT TIME ZONE 'UTC', 'DD Mon HH24:MI'), '') AS summary FROM paprika_shorted_ops.work_queues) AS states GROUP BY queue ORDER BY queue",
       "unit": "",
       "config": {
         "columns": [
-          "state",
-          "jobs",
-          "oldest_since"
+          "queue",
+          "queued",
+          "active"
         ],
         "density": "compact",
         "pageSize": 5,
@@ -470,6 +470,66 @@
       "layout": {
         "x": 6,
         "y": 20,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "retained-job-pod-outcomes",
+      "title": "Retained Kubernetes pod outcomes",
+      "description": "Succeeded and failed pods in scheduled Jobs that Kubernetes still retains. Counts fall when old Jobs expire.",
+      "type": "timeseries",
+      "query": "sum by (outcome) (label_replace(max by (k8s_job, outcome) (label_replace(k8s_job_successful_pods{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",k8s_job=~\".+-[0-9]{8,}\"}, \"outcome\", \"Succeeded\", \"\", \"\") or label_replace(k8s_job_failed_pods{cluster=\"omega\",namespace=\"shorted-jobs\",service_name=\"telesis-kubernetes\",k8s_job=~\".+-[0-9]{8,}\"}, \"outcome\", \"Failed\", \"\", \"\")), \"cronjob\", \"$1\", \"k8s_job\", \"^(.+)-[0-9]{8,}$\") and on (cronjob) max by (cronjob) (k8s_cronjob_active_jobs{cluster=\"omega\",namespace=\"shorted-jobs\",cronjob=~{{schedule}}}))",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "unit": "pods",
+      "options": {
+        "showLegend": true,
+        "showGrid": true,
+        "showTooltip": true,
+        "decimals": 0,
+        "seriesColors": [
+          {
+            "label": "outcome",
+            "value": "Succeeded",
+            "role": "success"
+          },
+          {
+            "label": "outcome",
+            "value": "Failed",
+            "role": "server-error"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 24,
+        "w": 6,
+        "h": 4
+      }
+    },
+    {
+      "id": "ownership-notice-progress",
+      "title": "Ownership notices · last 24h",
+      "description": "Latest outcome per notice. Other results include unreadable filings.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
+      "query": "SELECT result, notices, to_char(latest_attempt AT TIME ZONE 'UTC', 'DD Mon HH24:MI') AS \"latest UTC\" FROM paprika_shorted_ops.ownership_notice_progress ORDER BY notices DESC, result",
+      "unit": "",
+      "config": {
+        "columns": [
+          "result",
+          "notices",
+          "latest UTC"
+        ],
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false
+      },
+      "layout": {
+        "x": 6,
+        "y": 24,
         "w": 6,
         "h": 4
       }

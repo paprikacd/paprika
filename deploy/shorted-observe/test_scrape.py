@@ -17,7 +17,7 @@ def fixture_collector(port):
         if route == "admin-users" else
         {"subscriptions": [{"customerId": "private-fixture-id", "status": "active",
                             "tier": "premium", "cancelAtPeriodEnd": False}]})
-    collector.probe = lambda *_: 1
+    collector.probe = lambda name, _: ({name: 1, "Job check-ins": 0} if name == "Job reporter" else {name: 1})
     def start_fixture_listener(_default_port, addr):
         server, thread = start_http_server(0, addr=addr)
         port.send(server.server_port)
@@ -42,6 +42,7 @@ class Scrape(unittest.TestCase):
             self.assertEqual(samples["shorted_customer_accounts", "registered"], 8)
             self.assertEqual(samples["shorted_customer_billing", "active_paid_plan"], 1)
             self.assertEqual(samples["shorted_platform_probe_ok", "Cloudflare API"], 1)
+            self.assertEqual(samples["shorted_platform_probe_ok", "Job check-ins"], 0)
         finally:
             process.terminate()
             process.join(timeout=5)

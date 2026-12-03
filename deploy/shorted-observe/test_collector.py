@@ -32,7 +32,7 @@ class Fixture(BaseHTTPRequestHandler):
         if self.path == "/edge":
             self.send_header("X-Shorted-Edge", "cloudflare")
         self.end_headers()
-        self.wfile.write(b"OK")
+        self.wfile.write(json.dumps(self.data).encode() if self.path == "/reporter" else b"OK")
 
 
 class Integration(unittest.TestCase):
@@ -82,6 +82,20 @@ class Integration(unittest.TestCase):
         self.assertNotIn("/unexpected", [r[0] for r in Fixture.reads])
 
     def test_edge_requires_route_identity(self):
-        self.assertEqual(collector.probe("Cloudflare API", self.url + "edge"), 1)
-        self.assertEqual(collector.probe("Cloudflare API", self.url + "origin"), 0)
-        self.assertEqual(collector.probe("Cloud Run API", self.url + "origin"), 1)
+        self.assertEqual(collector.probe("Cloudflare API", self.url + "edge"), {"Cloudflare API": 1})
+        self.assertEqual(collector.probe("Cloudflare API", self.url + "origin"), {"Cloudflare API": 0})
+        self.assertEqual(collector.probe("Cloud Run API", self.url + "origin"), {"Cloud Run API": 1})
+
+
+    def test_job_checkins_use_the_reporter_response(self):
+        for pending, expected in ((0, 1), (3, 0), (None, None), (True, None), (-1, None)):
+            with self.subTest(pending=pending):
+                Fixture.data = {"healthy": True}
+                if pending is not None:
+                    Fixture.data["kubernetes_jobs_pending_retry"] = pending
+                result = {"Job reporter": 1}
+                if expected is not None:
+                    result["Job check-ins"] = expected
+                self.assertEqual(collector.probe("Job reporter", self.url + "reporter"), result)
+        Fixture.data = {"healthy": False, "kubernetes_jobs_pending_retry": 0}
+        self.assertEqual(collector.probe("Job reporter", self.url + "reporter"), {"Job reporter": 0})
