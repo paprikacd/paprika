@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "dashboard-d23021b4-234d-46a5-a86e-fd070ea51487",
   "title": "Paprika / Omega control plane",
-  "description": "Follow sandbox provisioning, node capacity and container readiness. Control-plane metrics cover paprika-e2e. Open the captured run for the 15-span trace. Live sandbox trace search is unavailable until Omega has a Paprika Tempo reader.",
+  "description": "A recorded Micropod request shows how the container came online. The charts below show Omega metrics for the selected interval. Live sandbox trace search requires the Paprika Tempo reader.",
   "folder": "Operations/Observability",
   "timeRange": "1h",
   "refreshInterval": 60,
@@ -127,29 +127,6 @@
       }
     },
     {
-      "id": "pinned-create-alive-milestones",
-      "title": "Create → container alive · captured run",
-      "type": "bar",
-      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "label_replace(vector(0.036739), \"stage\", \"01 ApplyBundle received\", \"\", \"\") or label_replace(vector(0.231727), \"stage\", \"02 Release reconciliation\", \"\", \"\") or label_replace(vector(3.111847), \"stage\", \"03 Sandbox dispatch\", \"\", \"\") or label_replace(vector(3.686651), \"stage\", \"04 Runtime create\", \"\", \"\") or label_replace(vector(4.966248), \"stage\", \"05 Runtime start\", \"\", \"\") or label_replace(vector(5.110219878), \"stage\", \"06 Container HTTP 200\", \"\", \"\") or label_replace(vector(6.174555337), \"stage\", \"07 Kubernetes Ready readback\", \"\", \"\")",
-      "unit": "s",
-      "description": "Elapsed from the client request on 3 Dec 2026, 14:46 AEDT. These fixed values are from a pre-bound local Micropod run. The container’s PID 1 served HTTP 200 at +5.110 s. Open Explore → All 15 recorded spans for the full timeline and parent IDs.",
-      "drilldowns": [
-        {
-          "id": "open-captured-trace",
-          "title": "All 15 recorded spans",
-          "dashboardId": "dashboard-fc08d8a8-253e-4baf-bd12-b97be2099a6d",
-          "carryTimeRange": false
-        }
-      ],
-      "layout": {
-        "x": 0,
-        "y": 2,
-        "w": 12,
-        "h": 4
-      }
-    },
-    {
       "id": "coverage",
       "title": "Which rollout signals reached Omega?",
       "type": "plugin",
@@ -175,7 +152,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 6,
+        "y": 2,
         "w": 6,
         "h": 4
       },
@@ -212,7 +189,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 6,
+        "y": 2,
         "w": 6,
         "h": 4
       },
@@ -253,7 +230,7 @@
       "description": "Usage and headroom summed across nodes with complete measurements. Sandboxes show app Pods and guest runtime. Omega hosts include kubelet and system Pods.",
       "layout": {
         "x": 0,
-        "y": 10,
+        "y": 6,
         "w": 6,
         "h": 4
       },
@@ -324,7 +301,7 @@
       "description": "Usage and headroom summed across nodes with complete measurements. Sandboxes show app Pods and guest runtime. Omega hosts include kubelet and system Pods.",
       "layout": {
         "x": 6,
-        "y": 10,
+        "y": 6,
         "w": 6,
         "h": 4
       },
@@ -395,7 +372,7 @@
       "description": "Sum across reporting nodes. Sandboxes use online guest cores. Kubernetes hosts use Omega allocatable CPU.",
       "layout": {
         "x": 0,
-        "y": 14,
+        "y": 10,
         "w": 3,
         "h": 2
       },
@@ -414,7 +391,7 @@
       "description": "Sum across reporting nodes. Sandboxes report Linux MemAvailable. Kubernetes hosts use allocatable memory less working set.",
       "layout": {
         "x": 3,
-        "y": 14,
+        "y": 10,
         "w": 3,
         "h": 2
       },
@@ -433,7 +410,7 @@
       "description": "Management-host processes serving the selected sandboxes. Accounted separately from guest usage.",
       "layout": {
         "x": 6,
-        "y": 14,
+        "y": 10,
         "w": 3,
         "h": 2
       },
@@ -452,7 +429,7 @@
       "description": "Management-host processes serving the selected sandboxes. Accounted separately from guest usage.",
       "layout": {
         "x": 9,
-        "y": 14,
+        "y": 10,
         "w": 3,
         "h": 2
       },
@@ -471,7 +448,7 @@
       "description": "All Paprika components across Omega, averaged over five minutes.",
       "layout": {
         "x": 0,
-        "y": 16,
+        "y": 12,
         "w": 3,
         "h": 2
       },
@@ -491,7 +468,7 @@
       "description": "Combined working set of the Paprika control-plane containers.",
       "layout": {
         "x": 3,
-        "y": 16,
+        "y": 12,
         "w": 3,
         "h": 2
       },
@@ -527,7 +504,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 16,
+        "y": 12,
         "w": 3,
         "h": 2
       }
@@ -558,7 +535,7 @@
       },
       "layout": {
         "x": 9,
-        "y": 16,
+        "y": 12,
         "w": 3,
         "h": 2
       }
@@ -573,7 +550,7 @@
       "description": "All Paprika replicas by component, across all nodes. Five-minute CPU average in millicores.",
       "layout": {
         "x": 0,
-        "y": 18,
+        "y": 14,
         "w": 6,
         "h": 4
       },
@@ -597,7 +574,7 @@
       "description": "All Paprika replicas by component, across all nodes. Container working set in MiB.",
       "layout": {
         "x": 6,
-        "y": 18,
+        "y": 14,
         "w": 6,
         "h": 4
       },
@@ -627,7 +604,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 22,
+        "y": 18,
         "w": 12,
         "h": 4
       },
@@ -685,5 +662,149 @@
         "limit": 100
       }
     }
-  ]
+  ],
+  "traceCapture": {
+    "title": "Create → container alive",
+    "source": "Local Micropod sandbox · pre-bound Pod",
+    "description": "The container’s PID 1 served HTTP 200 at +5.110 s. Kubernetes Ready was read back at +6.175 s. Parent IDs connect clocks across the node bridge and guest. This pinned capture is independent of the live filters.",
+    "traceId": "61651451607c66f3b5249a8513b34bee",
+    "spans": [
+      {
+        "spanId": "bb758e1353316649",
+        "service": "paprika-e2e-client",
+        "operation": "Apply workload",
+        "startTime": 1796269616518.8057,
+        "durationMs": 199.146334,
+        "status": "ok"
+      },
+      {
+        "spanId": "2c2755ae01775e38",
+        "parentSpanId": "bb758e1353316649",
+        "service": "paprika-operator",
+        "operation": "POST /paprika.v1.PaprikaService/",
+        "startTime": 1796269616525.8828,
+        "durationMs": 191.754333,
+        "status": "unknown"
+      },
+      {
+        "spanId": "13d88d632bb4d744",
+        "parentSpanId": "2c2755ae01775e38",
+        "service": "paprika-operator",
+        "operation": "paprika.v1.PaprikaService/ApplyBundle",
+        "startTime": 1796269616555.545,
+        "durationMs": 144.195208,
+        "status": "unknown"
+      },
+      {
+        "spanId": "1993e756b7fa7d09",
+        "parentSpanId": "13d88d632bb4d744",
+        "service": "paprika-operator",
+        "operation": "Release.process",
+        "startTime": 1796269616686.673,
+        "durationMs": 56.114209,
+        "status": "unknown"
+      },
+      {
+        "spanId": "c5ca1bc840f62b51",
+        "parentSpanId": "13d88d632bb4d744",
+        "service": "paprika-operator",
+        "operation": "Release.process",
+        "startTime": 1796269616743.637,
+        "durationMs": 6.697709,
+        "status": "unknown"
+      },
+      {
+        "spanId": "de3097bc3aebfa6e",
+        "parentSpanId": "13d88d632bb4d744",
+        "service": "paprika-operator",
+        "operation": "Release.process",
+        "startTime": 1796269616750.5327,
+        "durationMs": 48.253542,
+        "status": "unknown"
+      },
+      {
+        "spanId": "2e56ca208fa3d800",
+        "parentSpanId": "13d88d632bb4d744",
+        "service": "paprika-operator",
+        "operation": "Release.process",
+        "startTime": 1796269616798.9875,
+        "durationMs": 5.278084,
+        "status": "unknown"
+      },
+      {
+        "spanId": "b8c400306afeb7e1",
+        "parentSpanId": "de3097bc3aebfa6e",
+        "service": "paprika-node-bridge",
+        "operation": "provider.exec",
+        "startTime": 1796269619630.6528,
+        "durationMs": 4051.309,
+        "status": "unknown"
+      },
+      {
+        "spanId": "082e15f7d2284ae4",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-node-bridge",
+        "operation": "runtime.ps",
+        "startTime": 1796269619632.573,
+        "durationMs": 572.368,
+        "status": "ok"
+      },
+      {
+        "spanId": "766af6f4026f638b",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-node-bridge",
+        "operation": "runtime.create",
+        "startTime": 1796269620205.4568,
+        "durationMs": 711.944,
+        "status": "ok"
+      },
+      {
+        "spanId": "850d559dc28a471e",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-node-bridge",
+        "operation": "runtime.inspect",
+        "startTime": 1796269620917.4458,
+        "durationMs": 567.009,
+        "status": "ok"
+      },
+      {
+        "spanId": "a86067a535b5d55e",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-node-bridge",
+        "operation": "runtime.start",
+        "startTime": 1796269621485.054,
+        "durationMs": 730.967,
+        "status": "ok"
+      },
+      {
+        "spanId": "514209f6e085b7ee",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-demo-web",
+        "operation": "GET /",
+        "startTime": 1796269621628.965,
+        "durationMs": 0.060458,
+        "status": "ok",
+        "httpStatus": 200,
+        "processId": 1
+      },
+      {
+        "spanId": "63bb43838b3162df",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-node-bridge",
+        "operation": "runtime.inspect",
+        "startTime": 1796269622216.089,
+        "durationMs": 774.912,
+        "status": "ok"
+      },
+      {
+        "spanId": "fb01ed25936925cd",
+        "parentSpanId": "b8c400306afeb7e1",
+        "service": "paprika-node-bridge",
+        "operation": "runtime.ready",
+        "startTime": 1796269622991.205,
+        "durationMs": 688.976,
+        "status": "ok"
+      }
+    ]
+  }
 }
