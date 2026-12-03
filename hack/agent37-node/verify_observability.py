@@ -135,6 +135,31 @@ def check_metrics(rows, pods):
     return present, both
 
 
+def sandbox_trace_search(tempo, trace_id, scope, pod_uid, start, end):
+    selector = (
+        '{ resource.service.name =~ "paprika-(node|node-bridge|deployment|provisioner)"'
+        ' && span.node_type = "sandbox"'
+        f' && span.node = {json.dumps(scope["node"])}'
+        f' && span.provider = {json.dumps(scope["provider"])}'
+        f' && span.k8s.pod.uid = {json.dumps(pod_uid)} }}'
+    )
+    params = {
+        "q": selector,
+        "start": math.floor(start),
+        "end": math.ceil(end),
+        "limit": 20,
+    }
+    result = read(
+        tempo,
+        "/api/search?" + urlencode(params),
+        os.getenv("PAPRIKA_TEMPO_TOKEN"),
+        os.getenv("PAPRIKA_TEMPO_TENANT"),
+    )
+    return any(
+        row.get("traceID", "").lower() == trace_id for row in result.get("traces", [])
+    )
+
+
 def verify(receipt, prometheus, tempo):
     match = re.fullmatch(
         r"00-([0-9a-f]{32})-[0-9a-f]{16}-0[13]", receipt.get("traceparent") or ""
@@ -203,14 +228,20 @@ def verify(receipt, prometheus, tempo):
                 ),
                 {},
             )
-            if (
+            metrics_and_spans_ready = (
                 len(spans) == 7
                 and owned
                 and correlated
                 and required <= present
                 and api
                 and release
-            ):
+            )
+            dashboard_match = None
+            if metrics_and_spans_ready and sandbox:
+                dashboard_match = sandbox_trace_search(
+                    tempo, trace_id, scope, min(correlated.values()), start, end
+                )
+            if metrics_and_spans_ready and dashboard_match is not False:
                 return {
                     "traceID": trace_id,
                     **(
@@ -218,6 +249,7 @@ def verify(receipt, prometheus, tempo):
                             "nodeType": "sandbox",
                             "provider": scope["provider"],
                             "node": scope["node"],
+                            "sandboxTraceSearchVerified": dashboard_match,
                         }
                         if sandbox
                         else {}
@@ -233,7 +265,7 @@ def verify(receipt, prometheus, tempo):
                     "correlatedPods": correlated,
                     "series": sorted(present | api | release),
                 }
-            pending = f"spans={spans}, tracedPods={len(owned)}, measuredPods={len(both)}, missingMetrics={sorted(required - present)}, api={bool(api)}, release={bool(release)}"
+            pending = f"spans={spans}, tracedPods={len(owned)}, measuredPods={len(both)}, missingMetrics={sorted(required - present)}, api={bool(api)}, release={bool(release)}, dashboardTraceMatched={dashboard_match}"
         except HTTPError as error:
             if error.code not in (404, 429, 502, 503, 504):
                 raise RuntimeError(

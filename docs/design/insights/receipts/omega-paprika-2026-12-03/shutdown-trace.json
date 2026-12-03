@@ -1,0 +1,441 @@
+{
+  "environment": "Disposable local Micropod VM with a pre-bound Pod and a fresh Paprika control plane. The bridge was waiting for the Pod. The operator flushed its telemetry on SIGTERM. Node usage includes the local test control plane. Times across host/guest lanes are subject to clock skew. Request-to-serving and request-to-Ready both use the guest clock.",
+  "provider": "micropod-local",
+  "node": "micropod-trace",
+  "nodeType": "sandbox",
+  "vmExit": "poweroff",
+  "vmExitCode": 0,
+  "runs": [
+    {
+      "run": 1,
+      "start": "2026-12-03T03:46:56.518+00:00",
+      "traceId": "61651451607c66f3b5249a8513b34bee",
+      "release": "trace-web-release-4a097799-1796269616",
+      "podUID": "898b34cf-528a-4626-81a4-e5a45b6e7643",
+      "nodeUID": "039edb3a-2ca9-4fac-aa4b-9b982c771e4d",
+      "containerID": "a22db6cb214f0b273467873098af2652d1df7d5d4d40a56a0abb0e36d3a0a482",
+      "requestToServing": 5.110219878,
+      "requestToReady": 6.174555337,
+      "creationToReady": 6.693361043930054,
+      "httpStatus": 200,
+      "servingPID": 1,
+      "capacity": {
+        "cpuCores": 3,
+        "memoryBytes": 3129634816
+      },
+      "samples": [
+        {
+          "at": "2026-12-03T03:47:16.415Z",
+          "podSampleAt": "2026-12-03T03:47:15.000Z",
+          "nodeCores": 0.201159222,
+          "availableBytes": 2501414912,
+          "podCores": 0.0,
+          "podWorkingSetBytes": 1880064
+        },
+        {
+          "at": "2026-12-03T03:47:22.313Z",
+          "podSampleAt": "2026-12-03T03:47:20.000Z",
+          "nodeCores": 0.208545269,
+          "availableBytes": 2502983680,
+          "podCores": 0.002,
+          "podWorkingSetBytes": 1449984
+        }
+      ],
+      "otelMetrics": [
+        "paprika.worker.bridge.cpu",
+        "paprika.worker.measured_pods",
+        "paprika.worker.node_cpu",
+        "paprika.worker.node_cpu_capacity",
+        "paprika.worker.node_memory",
+        "paprika.worker.node_memory_available",
+        "paprika.worker.node_memory_capacity",
+        "paprika.worker.operation.duration",
+        "paprika.worker.operations",
+        "paprika.worker.pod_cpu",
+        "paprika.worker.pod_memory",
+        "paprika.worker.provisioning.duration",
+        "paprika.worker.provisioning.last",
+        "paprika.worker.provisioning.observed_at",
+        "paprika.worker.running_pods",
+        "paprika.worker.sample_available"
+      ],
+      "otelOperations": [
+        "provider.exec",
+        "runtime.create",
+        "runtime.inspect",
+        "runtime.ps",
+        "runtime.ready",
+        "runtime.start"
+      ],
+      "causalPath": [
+        "bb758e1353316649",
+        "2c2755ae01775e38",
+        "13d88d632bb4d744",
+        "de3097bc3aebfa6e",
+        "b8c400306afeb7e1",
+        "514209f6e085b7ee"
+      ],
+      "spans": [
+        {
+          "spanId": "bb758e1353316649",
+          "parentSpanId": "",
+          "service": "paprika-e2e-client",
+          "operation": "Apply workload",
+          "startTime": 1796269616518.8057,
+          "durationMs": 199.146334,
+          "status": "ok",
+          "attributes": []
+        },
+        {
+          "spanId": "2c2755ae01775e38",
+          "parentSpanId": "bb758e1353316649",
+          "service": "paprika-operator",
+          "operation": "POST /paprika.v1.PaprikaService/",
+          "startTime": 1796269616525.8828,
+          "durationMs": 191.754333,
+          "status": "unknown",
+          "attributes": []
+        },
+        {
+          "spanId": "13d88d632bb4d744",
+          "parentSpanId": "2c2755ae01775e38",
+          "service": "paprika-operator",
+          "operation": "paprika.v1.PaprikaService/ApplyBundle",
+          "startTime": 1796269616555.545,
+          "durationMs": 144.195208,
+          "status": "unknown",
+          "attributes": []
+        },
+        {
+          "spanId": "1993e756b7fa7d09",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616686.673,
+          "durationMs": 56.114209,
+          "status": "unknown",
+          "attributes": []
+        },
+        {
+          "spanId": "c5ca1bc840f62b51",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616743.637,
+          "durationMs": 6.697709,
+          "status": "unknown",
+          "attributes": []
+        },
+        {
+          "spanId": "de3097bc3aebfa6e",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616750.5327,
+          "durationMs": 48.253542,
+          "status": "unknown",
+          "attributes": []
+        },
+        {
+          "spanId": "2e56ca208fa3d800",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616798.9875,
+          "durationMs": 5.278084,
+          "status": "unknown",
+          "attributes": []
+        },
+        {
+          "spanId": "b8c400306afeb7e1",
+          "parentSpanId": "de3097bc3aebfa6e",
+          "service": "paprika-node-bridge",
+          "operation": "provider.exec",
+          "startTime": 1796269619630.6528,
+          "durationMs": 4051.309,
+          "status": "unknown",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "paprika.pods.desired",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "spanId": "082e15f7d2284ae4",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ps",
+          "startTime": 1796269619632.573,
+          "durationMs": 572.368,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "operation",
+              "value": "runtime.ps"
+            },
+            {
+              "key": "outcome",
+              "value": "ok"
+            },
+            {
+              "key": "k8s.pod.uid",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "spanId": "766af6f4026f638b",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.create",
+          "startTime": 1796269620205.4568,
+          "durationMs": 711.944,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "operation",
+              "value": "runtime.create"
+            },
+            {
+              "key": "outcome",
+              "value": "ok"
+            },
+            {
+              "key": "k8s.pod.uid",
+              "value": "898b34cf-528a-4626-81a4-e5a45b6e7643"
+            }
+          ]
+        },
+        {
+          "spanId": "850d559dc28a471e",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796269620917.4458,
+          "durationMs": 567.009,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "operation",
+              "value": "runtime.inspect"
+            },
+            {
+              "key": "outcome",
+              "value": "ok"
+            },
+            {
+              "key": "k8s.pod.uid",
+              "value": "898b34cf-528a-4626-81a4-e5a45b6e7643"
+            }
+          ]
+        },
+        {
+          "spanId": "a86067a535b5d55e",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.start",
+          "startTime": 1796269621485.054,
+          "durationMs": 730.967,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "operation",
+              "value": "runtime.start"
+            },
+            {
+              "key": "outcome",
+              "value": "ok"
+            },
+            {
+              "key": "k8s.pod.uid",
+              "value": "898b34cf-528a-4626-81a4-e5a45b6e7643"
+            }
+          ]
+        },
+        {
+          "spanId": "514209f6e085b7ee",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-demo-web",
+          "operation": "GET /",
+          "startTime": 1796269621628.965,
+          "durationMs": 0.060458,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "http.response.status_code",
+              "value": "200"
+            },
+            {
+              "key": "process.pid",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "spanId": "63bb43838b3162df",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796269622216.089,
+          "durationMs": 774.912,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "operation",
+              "value": "runtime.inspect"
+            },
+            {
+              "key": "outcome",
+              "value": "ok"
+            },
+            {
+              "key": "k8s.pod.uid",
+              "value": "898b34cf-528a-4626-81a4-e5a45b6e7643"
+            }
+          ]
+        },
+        {
+          "spanId": "fb01ed25936925cd",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ready",
+          "startTime": 1796269622991.205,
+          "durationMs": 688.976,
+          "status": "ok",
+          "attributes": [
+            {
+              "key": "node_type",
+              "value": "sandbox"
+            },
+            {
+              "key": "provider",
+              "value": "micropod-local"
+            },
+            {
+              "key": "node",
+              "value": "micropod-trace"
+            },
+            {
+              "key": "namespace",
+              "value": "paprika-lifecycle"
+            },
+            {
+              "key": "operation",
+              "value": "runtime.ready"
+            },
+            {
+              "key": "outcome",
+              "value": "ok"
+            },
+            {
+              "key": "k8s.pod.uid",
+              "value": "898b34cf-528a-4626-81a4-e5a45b6e7643"
+            }
+          ]
+        }
+      ],
+      "cleanup": {
+        "ownedContainers": 0,
+        "podDeleted": true,
+        "nodeDeleted": true
+      }
+    }
+  ]
+}

@@ -7,6 +7,10 @@ on:
         type: choice
         default: node
         options: [node, workloads]
+      verify_omega:
+        description: Require the run's trace and sandbox samples in Omega
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,7 +56,23 @@ jobs:
           SUITE: ${{ inputs.suite }}
           AGENT37_API_KEY: ${{ secrets.AGENT37_API_KEY }}
           PAPRIKA_NODE_OTLP_ENDPOINT: ${{ vars.PAPRIKA_NODE_OTLP_ENDPOINT }}
+          PAPRIKA_VERIFY_PROMETHEUS_URL: ${{ vars.PAPRIKA_VERIFY_PROMETHEUS_URL }}
+          PAPRIKA_VERIFY_TEMPO_URL: ${{ vars.PAPRIKA_VERIFY_TEMPO_URL }}
+          PAPRIKA_TEMPO_TENANT: paprika
+          PAPRIKA_PROMETHEUS_TOKEN: ${{ secrets.PAPRIKA_PROMETHEUS_TOKEN }}
+          PAPRIKA_TEMPO_TOKEN: ${{ secrets.PAPRIKA_TEMPO_TOKEN }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.PAPRIKA_NODE_OTLP_HEADERS }}
+          REQUIRE_OMEGA: ${{ inputs.verify_omega }}
         run: |
+          if [[ "$REQUIRE_OMEGA" == true && "$SUITE" != node ]]; then
+            echo "::error::Omega verification requires the node suite"
+            exit 2
+          fi
+          if [[ "$SUITE" == node && ( "$REQUIRE_OMEGA" == true || -n "${PAPRIKA_VERIFY_PROMETHEUS_URL}${PAPRIKA_VERIFY_TEMPO_URL}" ) ]]; then
+            : "${PAPRIKA_NODE_OTLP_ENDPOINT:?Configure the worker collector before provisioning a VM}"
+            : "${PAPRIKA_VERIFY_PROMETHEUS_URL:?Configure the Omega Prometheus read endpoint}"
+            : "${PAPRIKA_VERIFY_TEMPO_URL:?Configure the paprika Tempo read endpoint}"
+          fi
           export PATH="$RUNNER_TEMP/worker-otel/bin:$PATH"
           python3 hack/agent37-e2e.py --suite "$SUITE" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/agent37-evidence"
 

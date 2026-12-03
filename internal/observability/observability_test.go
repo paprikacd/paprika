@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
 func TestConfigFromEnv_Defaults(t *testing.T) {
@@ -128,4 +130,32 @@ func TestParseHeaders_Malformed(t *testing.T) {
 	assert.Equal(t, "2", m["b"])
 	_, ok := m["nokey"]
 	assert.False(t, ok)
+}
+
+func TestShutdownOnExitExportsBufferedSpanAfterCancellation(t *testing.T) {
+	exporter := &shutdownRecordingExporter{}
+	provider := sdktrace.NewTracerProvider(sdktrace.WithBatcher(exporter, sdktrace.WithBatchTimeout(time.Hour)))
+	ctx, stop := context.WithCancel(context.Background())
+	_, span := provider.Tracer("test").Start(ctx, "final reconcile")
+	span.End()
+	stop()
+	require.NoError(t, (&Telemetry{provider: provider}).ShutdownOnExit(ctx))
+	require.Len(t, exporter.spans, 1)
+	require.Equal(t, "final reconcile", exporter.spans[0].Name())
+	require.True(t, exporter.bounded)
+}
+
+type shutdownRecordingExporter struct {
+	tracetest.NoopExporter
+	spans   []sdktrace.ReadOnlySpan
+	bounded bool
+}
+
+func (e *shutdownRecordingExporter) ExportSpans(ctx context.Context, spans []sdktrace.ReadOnlySpan) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	_, e.bounded = ctx.Deadline()
+	e.spans = append(e.spans, spans...)
+	return nil
 }

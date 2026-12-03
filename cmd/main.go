@@ -1009,7 +1009,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	defer cancel()
 
 	telemetry := observability.NewTelemetry(apiCtx, observability.ServiceConfigFromEnv("paprika-api"))
-	defer func() { _ = telemetry.Shutdown(apiCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
+	defer func() { _ = telemetry.ShutdownOnExit(apiCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	clients, err := buildAPIClients(apiCtx, cfg, scheme, setupLog)
 	if err != nil {
@@ -1613,7 +1613,7 @@ func runWebhookMode(ctx context.Context, cfg *cliConfig, webhookAddr, probeAddr,
 	defer cancel()
 
 	telemetry := observability.NewTelemetry(whCtx, observability.ServiceConfigFromEnv("paprika-webhook"))
-	defer func() { _ = telemetry.Shutdown(whCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
+	defer func() { _ = telemetry.ShutdownOnExit(whCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	config, err := rest.InClusterConfig()
 	if err != nil {
@@ -1691,7 +1691,7 @@ func runRepoServerMode(ctx context.Context, addr, probeAddr, workDir, metricsAdd
 	defer cancel()
 
 	telemetry := observability.NewTelemetry(rsCtx, observability.ServiceConfigFromEnv("paprika-repo-server"))
-	defer func() { _ = telemetry.Shutdown(rsCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
+	defer func() { _ = telemetry.ShutdownOnExit(rsCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	healthMux := buildHealthMux(setupLog, healthz.Ping)
 	healthSrv := buildHealthProbeServer(healthMux, probeAddr)
@@ -1730,7 +1730,7 @@ func runAgentMode(ctx context.Context, addr, probeAddr, clusterID, metricsAddr, 
 	defer cancel()
 
 	telemetry := observability.NewTelemetry(agentCtx, observability.ServiceConfigFromEnv("paprika-agent"))
-	defer func() { _ = telemetry.Shutdown(agentCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
+	defer func() { _ = telemetry.ShutdownOnExit(agentCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	healthMux := buildHealthMux(setupLog, healthz.Ping)
 	healthSrv := buildHealthProbeServer(healthMux, probeAddr)

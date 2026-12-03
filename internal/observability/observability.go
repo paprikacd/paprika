@@ -126,6 +126,13 @@ func (t *Telemetry) LoggerProvider() otellog.LoggerProvider {
 	return t.loggerProvider
 }
 
+// ShutdownOnExit flushes buffered telemetry after the process receives its stop signal.
+func (t *Telemetry) ShutdownOnExit(processCtx context.Context) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(processCtx), 5*time.Second)
+	defer cancel()
+	return t.Shutdown(ctx)
+}
+
 // Shutdown gracefully shuts down the tracer, meter, and logger providers,
 // flushing any buffered spans, metrics, and logs to their exporters.
 func (t *Telemetry) Shutdown(ctx context.Context) error {

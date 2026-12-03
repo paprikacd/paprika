@@ -155,6 +155,9 @@ def run_node(instance_id, commit, dest, traceparent=None):
     checkout = Path(__file__).resolve().parent.parent
     env = dict(os.environ, PAPRIKA_NODE_PROVIDER="agent37", PAPRIKA_NODE_INSTANCE=instance_id,
                PAPRIKA_AGENT37_INSTANCE=instance_id, PAPRIKA_NODE_EVIDENCE=str(dest.resolve()))
+    # The provider owner verifies both backends after releasing the billable VM.
+    env.pop("PAPRIKA_VERIFY_PROMETHEUS_URL", None)
+    env.pop("PAPRIKA_VERIFY_TEMPO_URL", None)
     if traceparent:
         env["PAPRIKA_NODE_TRACEPARENT"] = traceparent
     with subprocess.Popen(["bash", "hack/agent37-node/server.sh", "verify"], env=env, cwd=checkout) as process:
@@ -174,6 +177,11 @@ def run_node(instance_id, commit, dest, traceparent=None):
 
 
 def acceptance(api, commit, dest, suite="node"):
+    prometheus = os.environ.get("PAPRIKA_VERIFY_PROMETHEUS_URL")
+    tempo = os.environ.get("PAPRIKA_VERIFY_TEMPO_URL")
+    verify_backends = suite == "node" and bool(prometheus or tempo)
+    if verify_backends and not (prometheus and tempo and os.environ.get("PAPRIKA_NODE_OTLP_ENDPOINT")):
+        raise ValueError("Hosted telemetry verification requires the collector and both backend read URLs")
     telemetry = None
     if suite == "node" and os.environ.get("PAPRIKA_NODE_OTLP_ENDPOINT"):
         path = Path(__file__).parent / "agent37-node" / "worker_telemetry.py"
@@ -183,10 +191,16 @@ def acceptance(api, commit, dest, suite="node"):
         telemetry = module.configure("paprika-provisioner", "agent37", "paprika-agent37", "paprika-lifecycle")
     try:
         with telemetry.operation("provider.lifecycle") if telemetry else nullcontext():
-            return verify_instance(api, commit, dest, suite, telemetry)
+            verify_instance(api, commit, dest, suite, telemetry)
     finally:
         if telemetry:
             telemetry.close()
+    if verify_backends:
+        verifier = Path(__file__).parent / "agent37-node" / "verify_observability.py"
+        report = subprocess.check_output([sys.executable, str(verifier), str(dest / "deployment-receipt.json")])
+        pending = dest / "telemetry-receipt.tmp"
+        pending.write_bytes(report)
+        pending.replace(dest / "telemetry-receipt.json")
 
 
 def verify_instance(api, commit, dest, suite, telemetry):

@@ -141,7 +141,7 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	}
 
 	telemetry := observability.NewTelemetry(gwCtx, observability.ServiceConfigFromEnv("paprika-observe"))
-	defer func() { _ = telemetry.Shutdown(gwCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
+	defer func() { _ = telemetry.ShutdownOnExit(gwCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 	startGatewaySupportServers(gwCtx, ctx, cfg, setupLog)
 
 	mux := buildObservabilityMux(srv, authenticator, cfg.MCPPublicURL, usage, backend)

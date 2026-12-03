@@ -107,6 +107,33 @@ class HostedCleanupTests(unittest.TestCase):
         self.assertEqual(inventory.call_count, 3)
         self.assertEqual(api.deleted, ["testvm"])
 
+    def test_partial_backend_configuration_never_provisions(self):
+        api = Workspace()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"PAPRIKA_VERIFY_TEMPO_URL": "https://tempo.example"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "both backend"):
+                runner.acceptance(api, "a" * 40, Path(tmp))
+        self.assertEqual(api.created, 0)
+
+    def test_backend_check_runs_after_vm_deletion_and_export_flush(self):
+        api = Workspace()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            config = {"PAPRIKA_VERIFY_TEMPO_URL": "https://tempo.example", "PAPRIKA_VERIFY_PROMETHEUS_URL": "https://metrics.example",
+                      "PAPRIKA_NODE_OTLP_ENDPOINT": "http://localhost:4318"}
+            with patch.dict("os.environ", config), patch.object(runner.importlib.util, "module_from_spec") as module, \
+                    patch.object(runner.importlib.util, "spec_from_file_location"), patch.object(runner, "run_node", return_value={}), \
+                    patch.object(runner.subprocess, "check_output") as backend:
+                telemetry = module.return_value.configure.return_value
+                telemetry.headers.return_value = {}
+                def observe(_argv):
+                    self.assertTrue(json.loads((dest / "receipt.json").read_text())["vmDeleted"])
+                    self.assertEqual(api.deleted, ["testvm"])
+                    telemetry.close.assert_called_once()
+                    return b'{"verified": true}'
+                backend.side_effect = observe
+                runner.acceptance(api, "a" * 40, dest)
+                self.assertTrue(json.loads((dest / "telemetry-receipt.json").read_text())["verified"])
+
     def test_default_runs_external_server_and_removes_only_its_worker(self):
         api = Workspace()
         with tempfile.TemporaryDirectory() as tmp:

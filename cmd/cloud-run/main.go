@@ -153,7 +153,7 @@ func run(setupLog logr.Logger) error {
 		setupLog = ctrl.Log.WithName("setup")
 	}
 	defer func() {
-		if shutdownErr := telemetry.Shutdown(ctx); shutdownErr != nil {
+		if shutdownErr := telemetry.ShutdownOnExit(ctx); shutdownErr != nil {
 			setupLog.Error(shutdownErr, "Failed to shutdown tracing")
 		}
 	}()

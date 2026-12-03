@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import verify_observability as verification
 
@@ -88,8 +89,6 @@ class BackendChecks(unittest.TestCase):
         }
 
         def response(_origin, path, _token, tenant=None):
-            from urllib.parse import parse_qs, urlsplit
-
             if path.startswith("/api/traces/"):
                 self.assertEqual(tenant, "paprika")
                 self.assertEqual(path, "/api/traces/" + trace_id)
@@ -113,7 +112,20 @@ class BackendChecks(unittest.TestCase):
                         ],
                     }
                 )
+                if receipt["worker"].get("nodeType") == "sandbox":
+                    for span in spans:
+                        span.setdefault("attributes", []).extend(
+                            {"key": k, "value": {"stringValue": v}}
+                            for k, v in {"node_type": "sandbox", "node": "worker", "provider": "sail"}.items()
+                        )
                 return {"batches": [{"scopeSpans": [{"spans": spans}]}]}
+            if path.startswith("/api/search?"):
+                self.assertEqual(tenant, "paprika")
+                params = parse_qs(urlsplit(path).query)
+                self.assertEqual((params["start"], params["end"]), (["100"], ["125"]))
+                for condition in ('span.node_type = "sandbox"', 'span.node = "worker"', 'span.provider = "sail"', 'span.k8s.pod.uid = "pod-uid"'):
+                    self.assertIn(condition, params["q"][0])
+                return {"traces": [{"traceID": search_hit}]}
             self.assertIsNone(tenant)
             expr = parse_qs(urlsplit(path).query)["query"][0]
             if "paprika_worker_" in expr:
@@ -152,6 +164,21 @@ class BackendChecks(unittest.TestCase):
         self.assertEqual(result["correlatedPods"], {"web-1": "pod-uid"})
         self.assertEqual(result["traceID"], trace_id)
         self.assertEqual(result["tempoTenant"], "paprika")
+        self.assertNotIn("sandboxTraceSearchVerified", result)
+
+        receipt["worker"]["nodeType"] = "sandbox"
+        with (
+            patch.dict("os.environ", {"PAPRIKA_TEMPO_TENANT": "paprika"}),
+            patch.object(verification, "read", side_effect=response),
+        ):
+            search_hit = "c" * 32
+            with (
+                patch.object(verification.time, "monotonic", side_effect=[0, 91]),
+                self.assertRaisesRegex(RuntimeError, "dashboardTraceMatched=False"),
+            ):
+                verification.verify(receipt, "http://metrics", "http://traces")
+            search_hit = trace_id
+            self.assertTrue(verification.verify(receipt, "http://metrics", "http://traces")["sandboxTraceSearchVerified"])
 
     def test_unsampled_receipt_never_queries_backends(self):
         with (

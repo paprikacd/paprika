@@ -164,7 +164,7 @@ func closeOperatorDependencies(ctx context.Context, deps *operatorDependencies, 
 	}
 	deps.broker.Close()
 	if deps.telemetry != nil {
-		if shutdownErr := deps.telemetry.Shutdown(ctx); shutdownErr != nil {
+		if shutdownErr := deps.telemetry.ShutdownOnExit(ctx); shutdownErr != nil {
 			setupLog.Error(shutdownErr, "Failed to shutdown tracing")
 		}
 	}
