@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "id": "dashboard-d23021b4-234d-46a5-a86e-fd070ea51487",
+  "title": "Paprika / Omega control plane",
+  "description": "Omega HA · paprika-e2e. Replica health and rollout telemetry. Production trace lookup requires the paprika Tempo reader.",
+  "folder": "Operations/Observability",
+  "timeRange": "1h",
+  "refreshInterval": 60,
+  "widgets": [
+    {
+      "id": "availability",
+      "title": "Replica availability",
+      "type": "stat",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "(100 * (1 - sum(clamp_min(max by (deployment) (k8s_deployment_desired{namespace=\"paprika-e2e\"}) - max by (deployment) (k8s_deployment_available{namespace=\"paprika-e2e\"}), 0)) / (sum(max by (deployment) (k8s_deployment_desired{namespace=\"paprika-e2e\"})) > 0))) and (count(max by (deployment) (k8s_deployment_desired{namespace=\"paprika-e2e\"}) and max by (deployment) (k8s_deployment_available{namespace=\"paprika-e2e\"})) == count(max by (deployment) (k8s_deployment_desired{namespace=\"paprika-e2e\"})))",
+      "unit": "%",
+      "description": "Desired replicas currently available, capped per deployment.",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Below target"
+          },
+          {
+            "value": 100,
+            "status": "ok",
+            "label": "At target"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "feeds",
+      "title": "Rollout metric feeds · 15m",
+      "type": "stat",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum(label_replace((max(present_over_time(paprika_console_request_duration_seconds_count[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"1 Client\", \"\", \"\") or label_replace((max(present_over_time(paprika_api_request_duration_seconds_count{path=~\".*/(ApplyBundle|RollbackRelease)\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"2 Control API\", \"\", \"\") or label_replace((max(present_over_time(paprika_reconcile_total{controller=\"release\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"3 Release\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_node_cpu[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"4 Worker node\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_pod_memory_bytes[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"5 Pod memory\", \"\", \"\"))",
+      "unit": "/5",
+      "description": "Rollout stages with a recent metric sample. Idle stages can also be unobserved.",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "warning",
+            "label": "Coverage incomplete"
+          },
+          {
+            "value": 5,
+            "status": "ok",
+            "label": "All observed"
+          }
+        ]
+      },
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "unready",
+      "title": "Unready containers",
+      "type": "stat",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum(1 - max by (pod, container) (k8s_container_ready{namespace=\"paprika-e2e\",container=~\"api-server|manager|insights|observability-gateway|repo-server|webhook-receiver|dashboard-renderer\"}))",
+      "unit": "",
+      "description": "Control-plane containers currently reporting Ready=false.",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "ok",
+            "label": "Clear"
+          },
+          {
+            "value": 1,
+            "status": "warning",
+            "label": "Investigate"
+          }
+        ]
+      },
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "restarts",
+      "title": "Containers restarted · 15m",
+      "type": "stat",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum(max by (pod, container) (k8s_container_restarts{namespace=\"paprika-e2e\",container=~\"api-server|manager|insights|observability-gateway|repo-server|webhook-receiver|dashboard-renderer\"} - min_over_time(k8s_container_restarts{namespace=\"paprika-e2e\",container=~\"api-server|manager|insights|observability-gateway|repo-server|webhook-receiver|dashboard-renderer\"}[15m])) > bool 0)",
+      "unit": "",
+      "description": "Current containers with a recorded restart increase in the last 15 minutes.",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "ok",
+            "label": "Clear"
+          },
+          {
+            "value": 1,
+            "status": "warning",
+            "label": "Investigate"
+          }
+        ]
+      },
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "coverage",
+      "title": "Rollout telemetry by stage",
+      "type": "plugin",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "label_replace((max(present_over_time(paprika_console_request_duration_seconds_count[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"1 Client\", \"\", \"\") or label_replace((max(present_over_time(paprika_api_request_duration_seconds_count{path=~\".*/(ApplyBundle|RollbackRelease)\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"2 Control API\", \"\", \"\") or label_replace((max(present_over_time(paprika_reconcile_total{controller=\"release\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"3 Release\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_node_cpu[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"4 Worker node\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_pod_memory_bytes[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"5 Pod memory\", \"\", \"\")",
+      "unit": "",
+      "description": "Each lane shows whether the stage reported a metric in the preceding 15 minutes.",
+      "options": {
+        "decimals": 0,
+        "showLegend": true,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "unknown",
+            "label": "Unobserved"
+          },
+          {
+            "value": 1,
+            "status": "ok",
+            "label": "Observed"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "config": {
+        "labelField": "stage",
+        "showTimeAxis": true
+      }
+    },
+    {
+      "id": "deployment-health",
+      "title": "Deployment availability history",
+      "type": "plugin",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "label_replace((max by (deployment) (k8s_deployment_available{namespace=\"paprika-e2e\"}) >= bool max by (deployment) (k8s_deployment_desired{namespace=\"paprika-e2e\"})), \"component\", \"$1\", \"deployment\", \"paprika-e2e-(.*)\")",
+      "unit": "",
+      "description": "Select a sample, then Explore to inspect the deployment in this time window.",
+      "options": {
+        "decimals": 0,
+        "showLegend": true,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Below target"
+          },
+          {
+            "value": 1,
+            "status": "ok",
+            "label": "At target"
+          }
+        ]
+      },
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "drilldowns": [
+        {
+          "id": "open-deployment",
+          "title": "Inspect deployment",
+          "dashboardId": "k8s-deployment",
+          "carryTimeRange": true,
+          "bindings": [
+            {
+              "variable": "namespace",
+              "source": "constant",
+              "value": "paprika-e2e"
+            },
+            {
+              "variable": "deployment",
+              "source": "label",
+              "value": "deployment"
+            }
+          ]
+        }
+      ],
+      "config": {
+        "labelField": "component",
+        "showTimeAxis": true
+      }
+    },
+    {
+      "id": "memory",
+      "title": "Memory limit used by container",
+      "type": "bar",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "100 * max by (pod, container) (container_memory_working_set_bytes{namespace=\"paprika-e2e\",container=~\"api-server|manager|insights|observability-gateway|repo-server|webhook-receiver|dashboard-renderer\"}) / (max by (pod, container) (k8s_container_memory_limit_bytes{namespace=\"paprika-e2e\",container=~\"api-server|manager|insights|observability-gateway|repo-server|webhook-receiver|dashboard-renderer\"}) > 0)",
+      "unit": "%",
+      "description": "Working set as a share of the container limit. Choose a series, then Explore its Pod.",
+      "options": {
+        "decimals": 1,
+        "min": 0,
+        "max": 100,
+        "showValues": true
+      },
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      },
+      "drilldowns": [
+        {
+          "id": "open-pod",
+          "title": "Inspect Pod",
+          "dashboardId": "k8s-pod",
+          "carryTimeRange": true,
+          "bindings": [
+            {
+              "variable": "namespace",
+              "source": "constant",
+              "value": "paprika-e2e"
+            },
+            {
+              "variable": "pod",
+              "source": "label",
+              "value": "pod"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cpu",
+      "title": "CPU by container",
+      "type": "timeseries",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "1000 * sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"paprika-e2e\",container=~\"api-server|manager|insights|observability-gateway|repo-server|webhook-receiver|dashboard-renderer\"}[5m]))",
+      "unit": "mCPU",
+      "description": "Average CPU over five minutes, grouped by control-plane container.",
+      "options": {
+        "decimals": 1,
+        "min": 0,
+        "showLegend": true,
+        "showGrid": true
+      },
+      "layout": {
+        "x": 6,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      }
+    }
+  ]
+}
