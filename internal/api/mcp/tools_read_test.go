@@ -24,7 +24,7 @@ func TestRegisterReadToolsRegistersAllTools(t *testing.T) {
 		"fleet_status", "get_system_health", "list_clusters", "fleet_map", "list_applications",
 		"get_application", "investigate", "get_resource_tree", "get_logs",
 		"list_pipelines", "get_pipeline_run", "list_releases", "list_rollouts",
-		"get_rollout", "query_cost",
+		"get_rollout", "query_cost", "list_workloads", "get_workload",
 	}
 	assert.Len(t, r.All(), len(want))
 	for _, name := range want {

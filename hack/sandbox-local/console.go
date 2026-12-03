@@ -26,9 +26,6 @@ func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer, st
 	}
 	defer listener.Close() //nolint:errcheck // Serve also closes the listener.
 	host := listener.Addr().String()
-	if _, err := fmt.Fprintf(info, "Workloads console: http://%s/dashboard/workloads/?namespace=%s\n", host, namespace); err != nil {
-		return fmt.Errorf("print console URL: %w", err)
-	}
 	api := apiserver.NewPaprikaServer(client.NewNamespacedClient(s.editor, namespace), nil)
 	_, rpc := v1connect.NewPaprikaServiceHandler(api, connect.WithInterceptors(apiserver.K8sErrorInterceptor()))
 	mux := http.NewServeMux()
@@ -43,6 +40,12 @@ func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer, st
 			return
 		}
 	})
+	if err := mountWorkloadMCP(ctx, mux, rpc, "http://"+host); err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(info, "Workloads console: http://%s/dashboard/workloads/?namespace=%s\n", host, namespace); err != nil {
+		return fmt.Errorf("print console URL: %w", err)
+	}
 	mux.Handle("/", http.FileServer(http.Dir(dir)))
 	handler := http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host {

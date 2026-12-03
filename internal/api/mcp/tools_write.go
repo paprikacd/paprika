@@ -17,18 +17,21 @@ import (
 // exposed as a tool or explicitly opted out. Every write tool below dispatch
 // to exactly one RPC, unlike a couple of the read tools.
 var writeToolRPCs = map[string][]string{
-	"sync_application": {"SyncApplication"},
-	"approve_gate":     {"ApproveGate"},
-	"reject_gate":      {"RejectGate"},
-	"rollback_release": {"RollbackRelease"},
-	"promote_rollout":  {"PromoteRollout"},
-	"abort_rollout":    {"AbortRollout"},
-	"retry_step":       {"RetryStep"},
-	"skip_step":        {"SkipStep"},
-	"cancel_pipeline":  {"CancelPipeline"},
-	"hold_rollout":     {"HoldRollout"},
-	"resume_rollout":   {"ResumeRollout"},
-	"restart_workload": {"ApplyResourcePatch"},
+	"sync_application":    {"SyncApplication"},
+	"approve_gate":        {"ApproveGate"},
+	"reject_gate":         {"RejectGate"},
+	"rollback_release":    {"RollbackRelease"},
+	"promote_rollout":     {"PromoteRollout"},
+	"abort_rollout":       {"AbortRollout"},
+	"retry_step":          {"RetryStep"},
+	"skip_step":           {"SkipStep"},
+	"cancel_pipeline":     {"CancelPipeline"},
+	"hold_rollout":        {"HoldRollout"},
+	"resume_rollout":      {"ResumeRollout"},
+	"restart_workload":    {"ApplyResourcePatch"},
+	"create_workload":     {"CreateWorkload"},
+	"create_workload_run": {"CreateWorkloadRun"},
+	"terminate_workload":  {"TerminateWorkload"},
 }
 
 // confirmationTokenProperty is the schema fragment every destructive write
@@ -57,6 +60,9 @@ func RegisterWriteTools(r *Registry) error {
 		writeHoldRolloutTool(),
 		writeResumeRolloutTool(),
 		writeRestartWorkloadTool(),
+		createWorkloadTool(),
+		createWorkloadRunTool(),
+		terminateWorkloadTool(),
 	}
 	for i := range tools {
 		if err := r.Register(tools[i]); err != nil {

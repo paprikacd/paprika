@@ -31,7 +31,7 @@ export function observeAgent(config, namespace, workload) {
   }
   return {
     podName, proof,
-    checkRun(name, command, expectedOutput, run) {
+    checkRun(name, command, expectedOutput, run, surface) {
       const cr = JSON.parse(get(namespace, "sandboxrun", name, "-o", "json"))
       assert.equal(cr.spec.sandboxRef.uid, workload.uid)
       assert.deepEqual(cr.spec.command, command)
@@ -43,7 +43,7 @@ export function observeAgent(config, namespace, workload) {
       const current = pod()
       assert.equal(current.metadata.uid, proof.podUID)
       assert.equal(container(current).containerID, proof.containerID)
-      proof.runs.push({ name, uid: cr.metadata.uid, command, stdout: expectedOutput === null ? undefined : run.outcomeMessage, exitCode: run.exitCode, phase: run.phase })
+      proof.runs.push({ surface, name, uid: cr.metadata.uid, command, stdout: expectedOutput === null ? undefined : run.outcomeMessage, exitCode: run.exitCode, phase: run.phase })
     },
     checkCleanup() {
       assert.equal(get(namespace, "pod", podName, "--ignore-not-found", "-o", "name").trim(), "")

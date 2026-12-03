@@ -76,11 +76,25 @@ A Docker host with Buildx, Kind, kubectl, Go and Node can run the test. Use an u
 bash hack/sandbox-agent-e2e.sh
 ```
 
-Chromium creates a BusyBox workload and submits a unique echo argument, a hostname lookup and a failing command. The test matches the output, exit codes and browser run history to the original Sandbox UID, the agent-managed Pod UID and the kubelet's container and image IDs. It terminates the workload through the console, waits for both Kubernetes objects to disappear, and confirms deletion of the private cluster. The printed evidence directory contains the JSON receipt and desktop and mobile screenshots. Set `PAPRIKA_SCREENSHOTS` to choose the directory. The Kind provider supports BusyBox 1.37, a maximum lifetime, deny egress and the four acceptance commands. It leaves usage unreported.
+Chromium creates a BusyBox workload and submits a unique echo argument, a hostname lookup and a failing command. A direct Connect client and an authenticated fleet MCP client each submit their own echo command. Chromium displays both outputs. The MCP client checks reader scope and confirmation before execution. The Connect client retries the same run name and expects HTTP 409. The test matches the output, exit codes and browser run history to the original Sandbox UID, the agent-managed Pod UID and the kubelet's container and image IDs. It terminates the workload through the console, waits for both Kubernetes objects to disappear, and confirms deletion of the private cluster. The printed evidence directory contains the JSON receipt and desktop and mobile screenshots. Set `PAPRIKA_SCREENSHOTS` to choose the directory. The Kind provider supports BusyBox 1.37, a maximum lifetime, deny egress and the four acceptance commands. It leaves usage unreported.
 
 The [recorded Kind run](https://github.com/paprikacd/paprika/actions/runs/46790147733) includes the [execution and cleanup receipt](../../.deslop-reviews/workloads-2026-12-02/live-agent/agent-receipt.json).
 
-For a hosted test on Agent37, the same runner requires an Ubuntu **VM** with a working Docker daemon, the build tools above and enough disk for a Go build and a Kind node. The ordinary Agent37 sandbox lacks a Docker daemon. An authenticated, funded workspace is required to create a VM. See the [Agent37 VM documentation](https://www.agent37.com/docs/agents-api/vm-instances) and the [native Agent37 adapter backlog](https://github.com/paprikacd/paprika/issues/282).
+### Run the same test on Agent37
+
+Use a funded Agent37 workspace and provide its API key in the invoking process's environment. The runner creates one metered Ubuntu VM with 4 vCPUs, 16 GB of RAM and 56 GB of disk. It fetches the exact public Paprika commit, builds the agent and console inside the VM, and exercises the loopback console, Connect API and fleet MCP. The guest requires no workspace key or GitHub credential.
+
+```sh
+python3 hack/agent37-e2e.py --commit "$(git rev-parse HEAD)" --output ./agent37-evidence
+```
+
+Choose a new output directory and a commit already available in `paprikacd/paprika`. Set `AGENT37_API_KEY` in a secret store before starting. The runner records its ownership marker before provisioning. It retrieves the receipt, both viewport captures and the command history, deletes only the VM matching that marker, and verifies its absence in the provider inventory. A failed or interrupted run retains the receipt with the last known VM state. If the provider cannot confirm deletion, use the receipt's name and ID to find the VM in your workspace.
+
+The **Agent37 hosted workload acceptance** GitHub Actions workflow runs this command on manual dispatch. Configure the same secret in the repository environment named `agent37-e2e` to enable it.
+
+The same guest bootstrap works through the signed-in Agent37 Playground's **Exec** operation. Clone the pinned revision on a disposable `agent37-ubuntu` VM, run `bash hack/agent37-vm-e2e.sh` there, collect the printed evidence directory, then delete the test VM. Hosting Kind on Agent37 exercises the real Paprika agent and container runtime. Per-workload Agent37 provisioning and placement are tracked in [#282](https://github.com/paprikacd/paprika/issues/282). [Agent37 VM documentation](https://www.agent37.com/docs/agents-api/vm-instances).
+
+The 2 December 2026 hosted acceptance run executed five commands on one container. It verified the UI, direct Connect and authenticated MCP results, including a failing command and duplicate-run rejection. The test VM was absent from Agent37 after teardown. The [independent Kind run](https://github.com/paprikacd/paprika/actions/runs/46796274565) repeats the protocol and non-root image checks.
 
 ## What the emulator smoke test covers
 
