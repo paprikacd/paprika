@@ -80,6 +80,20 @@ Chromium creates a BusyBox workload and submits a unique echo argument, a hostna
 
 The [recorded Kind run](https://github.com/paprikacd/paprika/actions/runs/46790147733) includes the [execution and cleanup receipt](../../.deslop-reviews/workloads-2026-12-02/live-agent/agent-receipt.json).
 
+### Verify Pod scheduling on Kind or Micropod
+
+The Kind test also exercises concurrent Pod submission and an agent restart. Eight submissions for one gated Pod must converge. The scheduler must report the gate and an unmatched node selector, and the agent must reject a name occupied by another owner. Clearing the gate must produce container output. Replaying the submission through a fresh agent must preserve both the Pod UID and the running container ID.
+
+To run just the scheduling check on a ready Micropod k3s cluster, load a locally built Linux agent image for the node architecture and point the check at that cluster. The image archive must contain the tag supplied to `--agent-image`. The test creates a temporary namespace, verifies its removal, and leaves the nodes and their labels alone.
+
+```sh
+micropod k8s load ./agent.tar
+kubeconfig="$(micropod k8s kubeconfig)"
+context="$(kubectl --kubeconfig "$kubeconfig" config current-context)"
+python3 hack/test-agent-pod-scheduling.py --kubeconfig "$kubeconfig" --context "$context" \
+  --agent-image paprika-sandbox-agent:local
+```
+
 ### Run the same test on Agent37
 
 Use a funded Agent37 workspace and provide its API key in the invoking process's environment. The runner creates one metered Ubuntu VM with 4 vCPUs, 16 GB of RAM and 56 GB of disk. It fetches the exact public Paprika commit, builds the agent and console inside the VM, and exercises the loopback console, Connect API and fleet MCP. The guest requires no workspace key or GitHub credential.
@@ -95,6 +109,23 @@ The **Agent37 hosted workload acceptance** GitHub Actions workflow runs this com
 The same guest bootstrap works through the signed-in Agent37 Playground's **Exec** operation. Clone the pinned revision on a disposable `agent37-ubuntu` VM, run `bash hack/agent37-vm-e2e.sh` there, collect the printed evidence directory, then delete the test VM. Hosting Kind on Agent37 exercises the real Paprika agent and container runtime. Per-workload Agent37 provisioning and placement are tracked in [#282](https://github.com/paprikacd/paprika/issues/282). [Agent37 VM documentation](https://www.agent37.com/docs/agents-api/vm-instances).
 
 The 2 December 2026 hosted acceptance run executed five commands on one container. It verified the UI, direct Connect and authenticated MCP results, including a failing command and duplicate-run rejection. The test VM was absent from Agent37 after teardown. The [independent Kind run](https://github.com/paprikacd/paprika/actions/runs/46796274565) repeats the protocol and non-root image checks.
+
+### Test recovery across an Agent37 VM stop and start
+
+Inside the disposable VM, use a persistent Kind cluster with the agent image loaded, a default storage class that dynamically provisions and deletes volumes, and a kubeconfig saved on the VM's disk. Supply the same checkpoint file to all three phases.
+
+```sh
+state="$PWD/recovery.json"
+context="$(kubectl --kubeconfig "$kubeconfig" config current-context)"
+recovery() {
+  python3 hack/test-agent37-vm-recovery.py "$1" --kubeconfig "$kubeconfig" --context "$context" --state "$state"
+}
+recovery prepare
+```
+
+After `prepare` exits successfully, use Agent37 to stop the VM, confirm its stopped state, start the same instance, and wait for its original Kind node and Kubernetes API. Record those provider transitions alongside the checkpoint. The guest checks alone cannot establish that a provider stop occurred.
+
+From the same directory on the resumed VM, rerun the shell definitions above and run `recovery verify`, then `recovery cleanup`. The checkpoint records both boot IDs, the Pod, PVC and PV identities, the proof file's SHA-256, container IDs and restart counts. Verification replays the workload through a second agent, races two different owners for one Pod, and retries a quota-denied Pod through the peer after capacity becomes available. Cleanup waits for namespace deletion and volume reclamation. Collect the checkpoint before deleting the cluster and test VM.
 
 ## What the emulator smoke test covers
 
