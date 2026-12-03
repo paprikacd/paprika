@@ -1,8 +1,9 @@
 "use client"
 
-import { createContext, useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import type { QueryResult } from "./schema"
 import { stepPlaces } from "./units"
+import { seriesSlot } from "./series-palette"
 import { GammaButton } from "./gamma/button"
 import { GammaInput } from "./gamma/input"
 import styles from "./trace-waterfall.module.css"
@@ -91,6 +92,13 @@ export function TraceWaterfall({ traceId, decimals }: { traceId: string; decimal
   const current = state?.traceId === traceId && state.fetchTrace === fetchTrace ? state : undefined
   const spans = useMemo(() => (current?.result?.spans ?? []).filter(span => Number.isFinite(new Date(span.startTime).getTime()) && Number.isFinite(span.durationMs) && span.durationMs >= 0 && Number.isFinite(span.startTime + span.durationMs)), [current?.result])
   const rows = useMemo(() => traceRows(spans), [spans])
+  const serviceColors = useMemo(() => {
+    const colors = new Map<string, string>()
+    for (const { span } of rows) {
+      if (!colors.has(span.service)) colors.set(span.service, seriesSlot(colors.size))
+    }
+    return colors
+  }, [rows])
   const activeFilter = filter.traceId === traceId ? filter : { traceId, text: "", errorsOnly: false }
   const filtered = useMemo(() => filterTraceRows(rows, activeFilter.text, activeFilter.errorsOnly), [rows, activeFilter.text, activeFilter.errorsOnly])
   if (!fetchTrace) return null
@@ -114,7 +122,7 @@ export function TraceWaterfall({ traceId, decimals }: { traceId: string; decimal
       <div className={styles.axisTrack} aria-hidden="true">{[0, .25, .5, .75, 1].map((fraction, index) => <span key={index} className={index > 0 && index < 4 ? styles.axisIntermediate : undefined} style={{ left: `${fraction * 100}%` }}>{(observedExtent * fraction).toFixed(stepPlaces(observedExtent / 4))} ms</span>)}</div>
     </div>
     {!filtered.rows.length && <p role="status">No matching spans. Clear the filter to see the trace.</p>}
-    <ol className={styles.rows}>{filtered.rows.map(({span, depth, guides, linked, last, orphan, unresolved, hasChildren}) => <li key={span.spanId} className={styles.row} data-span-id={span.spanId} data-parent-span-id={span.parentSpanId} data-parent-context={!filtered.matches.has(span.spanId) || undefined}>
+    <ol className={styles.rows}>{filtered.rows.map(({span, depth, guides, linked, last, orphan, unresolved, hasChildren}) => <li key={span.spanId} className={styles.row} style={{ "--trace-service-color": serviceColors.get(span.service) } as CSSProperties} data-span-id={span.spanId} data-parent-span-id={span.parentSpanId} data-parent-context={!filtered.matches.has(span.spanId) || undefined}>
       <div className={styles.name} style={{ paddingInlineStart: `${depth * 14 + 14}px` }}>
         {guides.map((active, index) => active && <span key={index} aria-hidden="true" data-trace-guide className={styles.treeGuide} style={{ left: `${index * 14 + 7}px` }} />)}
         {linked && <span aria-hidden="true" data-trace-branch data-last={last || undefined} className={styles.treeBranch} style={{ left: `${(depth - 1) * 14 + 7}px` }} />}

@@ -21,7 +21,7 @@ export function TraceList({
   onContextChange,
   onActivate,
 }: {
-  widget: Widget;
+  widget: Pick<Widget, "title" | "options">;
   traces: Trace[];
   onContextChange?: (context: DrilldownContext) => void;
   onActivate?: (context: DrilldownContext) => void;
@@ -55,7 +55,11 @@ export function TraceList({
   // Focus only sets the drilldown context. A trace row is the applied filter when the dashboard's variables hold its selection.
   const activate = onActivate ?? onContextChange;
   const focusTrace = (trace: Trace) => onContextChange?.(traceContext(trace));
-  const activateTrace = (trace: Trace) => activate?.(traceContext(trace));
+  const canOpen = (trace: Trace) => !embedded && !!fetchTrace && /^[a-fA-F0-9]{32}$/.test(trace.traceId);
+  const activateTrace = (trace: Trace) => {
+    activate?.(traceContext(trace));
+    if (canOpen(trace)) setExpandedTrace(trace.traceId);
+  };
   // Search results carry no trace status, so the column is shown only when a row reports one.
   const reportsStatus = traces.some((trace) => statusReported(trace.status));
   const maximum = Math.max(
@@ -108,7 +112,7 @@ export function TraceList({
                 : "";
             return (
               <Fragment key={`${trace.traceId}-${index}`}><tr
-                tabIndex={onContextChange ? 0 : undefined}
+                tabIndex={activate || canOpen(trace) ? 0 : undefined}
                 data-filter-active={
                   isApplied(traceContext(trace)) ? "" : undefined
                 }
@@ -116,7 +120,7 @@ export function TraceList({
                   isApplied(traceContext(trace)) ? "true" : undefined
                 }
                 className={
-                  onContextChange ? contextStyles.interactiveRow : undefined
+                  activate || canOpen(trace) ? contextStyles.interactiveRow : undefined
                 }
                 onFocus={(event) => {
                   if (onContextChange && !(event.target as HTMLElement).closest("[data-trace-waterfall-toggle]")) focusTrace(trace);
@@ -124,12 +128,12 @@ export function TraceList({
                 onClick={(event) => {
                   // The waterfall toggle expands the trace and must not change filters. Portalled details are not part of the row.
                   const target = event.target as Element;
-                  if (!activate || !event.currentTarget.contains(target) || target.closest("[data-trace-waterfall-toggle], dialog")) return;
+                  if (!event.currentTarget.contains(target) || target.closest("[data-trace-waterfall-toggle], dialog")) return;
                   activateTrace(trace);
                 }}
                 onKeyDown={(event) => {
                   if (
-                    activate &&
+                    (activate || canOpen(trace)) &&
                     event.target === event.currentTarget &&
                     (event.key === "Enter" || event.key === " ")
                   ) {
@@ -211,7 +215,7 @@ export function TraceList({
                       </span>
                     </span>
                   </ObservationDetails>
-                  {!embedded && fetchTrace && /^[a-fA-F0-9]{32}$/.test(trace.traceId) && <button type="button" data-trace-waterfall-toggle className={styles.traceExpand} aria-expanded={expandedTrace === trace.traceId} onClick={event => { event.stopPropagation(); setExpandedTrace(previous => previous === trace.traceId ? undefined : trace.traceId); }}>
+                  {canOpen(trace) && <button type="button" data-trace-waterfall-toggle className={styles.traceExpand} aria-expanded={expandedTrace === trace.traceId} onClick={event => { event.stopPropagation(); setExpandedTrace(previous => previous === trace.traceId ? undefined : trace.traceId); }}>
                     {expandedTrace === trace.traceId ? "Close waterfall" : "View waterfall"}
                   </button>}
                   {!embedded && expandedTrace === trace.traceId && <TraceDialog traceId={trace.traceId} decimals={widget.options?.decimals} onClose={() => setExpandedTrace(undefined)} />}
