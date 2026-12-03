@@ -663,148 +663,618 @@
       }
     }
   ],
-  "traceCapture": {
-    "title": "Create → container alive",
-    "source": "Local Micropod sandbox · pre-bound Pod",
-    "description": "The container’s PID 1 served HTTP 200 at +5.110 s. Kubernetes Ready was read back at +6.175 s. Parent IDs connect clocks across the node bridge and guest. This pinned capture is independent of the live filters.",
-    "traceId": "61651451607c66f3b5249a8513b34bee",
-    "spans": [
-      {
-        "spanId": "bb758e1353316649",
-        "service": "paprika-e2e-client",
-        "operation": "Apply workload",
-        "startTime": 1796269616518.8057,
-        "durationMs": 199.146334,
-        "status": "ok"
-      },
-      {
-        "spanId": "2c2755ae01775e38",
-        "parentSpanId": "bb758e1353316649",
-        "service": "paprika-operator",
-        "operation": "POST /paprika.v1.PaprikaService/",
-        "startTime": 1796269616525.8828,
-        "durationMs": 191.754333,
-        "status": "unknown"
-      },
-      {
-        "spanId": "13d88d632bb4d744",
-        "parentSpanId": "2c2755ae01775e38",
-        "service": "paprika-operator",
-        "operation": "paprika.v1.PaprikaService/ApplyBundle",
-        "startTime": 1796269616555.545,
-        "durationMs": 144.195208,
-        "status": "unknown"
-      },
-      {
-        "spanId": "1993e756b7fa7d09",
-        "parentSpanId": "13d88d632bb4d744",
-        "service": "paprika-operator",
-        "operation": "Release.process",
-        "startTime": 1796269616686.673,
-        "durationMs": 56.114209,
-        "status": "unknown"
-      },
-      {
-        "spanId": "c5ca1bc840f62b51",
-        "parentSpanId": "13d88d632bb4d744",
-        "service": "paprika-operator",
-        "operation": "Release.process",
-        "startTime": 1796269616743.637,
-        "durationMs": 6.697709,
-        "status": "unknown"
-      },
-      {
-        "spanId": "de3097bc3aebfa6e",
-        "parentSpanId": "13d88d632bb4d744",
-        "service": "paprika-operator",
-        "operation": "Release.process",
-        "startTime": 1796269616750.5327,
-        "durationMs": 48.253542,
-        "status": "unknown"
-      },
-      {
-        "spanId": "2e56ca208fa3d800",
-        "parentSpanId": "13d88d632bb4d744",
-        "service": "paprika-operator",
-        "operation": "Release.process",
-        "startTime": 1796269616798.9875,
-        "durationMs": 5.278084,
-        "status": "unknown"
-      },
-      {
-        "spanId": "b8c400306afeb7e1",
-        "parentSpanId": "de3097bc3aebfa6e",
-        "service": "paprika-node-bridge",
-        "operation": "provider.exec",
-        "startTime": 1796269619630.6528,
-        "durationMs": 4051.309,
-        "status": "unknown"
-      },
-      {
-        "spanId": "082e15f7d2284ae4",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-node-bridge",
-        "operation": "runtime.ps",
-        "startTime": 1796269619632.573,
-        "durationMs": 572.368,
-        "status": "ok"
-      },
-      {
-        "spanId": "766af6f4026f638b",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-node-bridge",
-        "operation": "runtime.create",
-        "startTime": 1796269620205.4568,
-        "durationMs": 711.944,
-        "status": "ok"
-      },
-      {
-        "spanId": "850d559dc28a471e",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-node-bridge",
-        "operation": "runtime.inspect",
-        "startTime": 1796269620917.4458,
-        "durationMs": 567.009,
-        "status": "ok"
-      },
-      {
-        "spanId": "a86067a535b5d55e",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-node-bridge",
-        "operation": "runtime.start",
-        "startTime": 1796269621485.054,
-        "durationMs": 730.967,
-        "status": "ok"
-      },
-      {
-        "spanId": "514209f6e085b7ee",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-demo-web",
-        "operation": "GET /",
-        "startTime": 1796269621628.965,
-        "durationMs": 0.060458,
-        "status": "ok",
-        "httpStatus": 200,
-        "processId": 1
-      },
-      {
-        "spanId": "63bb43838b3162df",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-node-bridge",
-        "operation": "runtime.inspect",
-        "startTime": 1796269622216.089,
-        "durationMs": 774.912,
-        "status": "ok"
-      },
-      {
-        "spanId": "fb01ed25936925cd",
-        "parentSpanId": "b8c400306afeb7e1",
-        "service": "paprika-node-bridge",
-        "operation": "runtime.ready",
-        "startTime": 1796269622991.205,
-        "durationMs": 688.976,
-        "status": "ok"
-      }
-    ]
-  }
+  "traceCapture": [
+    {
+      "title": "Create → container alive",
+      "source": "Local Micropod sandbox · pre-bound Pod",
+      "description": "The container’s PID 1 served HTTP 200 at +5.110 s. Kubernetes Ready was read back at +6.175 s. Parent IDs connect clocks across the node bridge and guest. This pinned capture is independent of the live filters.",
+      "traceId": "61651451607c66f3b5249a8513b34bee",
+      "spans": [
+        {
+          "spanId": "bb758e1353316649",
+          "service": "paprika-e2e-client",
+          "operation": "Apply workload",
+          "startTime": 1796269616518.8057,
+          "durationMs": 199.146334,
+          "status": "ok"
+        },
+        {
+          "spanId": "2c2755ae01775e38",
+          "parentSpanId": "bb758e1353316649",
+          "service": "paprika-operator",
+          "operation": "POST /paprika.v1.PaprikaService/",
+          "startTime": 1796269616525.8828,
+          "durationMs": 191.754333,
+          "status": "unknown"
+        },
+        {
+          "spanId": "13d88d632bb4d744",
+          "parentSpanId": "2c2755ae01775e38",
+          "service": "paprika-operator",
+          "operation": "paprika.v1.PaprikaService/ApplyBundle",
+          "startTime": 1796269616555.545,
+          "durationMs": 144.195208,
+          "status": "unknown"
+        },
+        {
+          "spanId": "1993e756b7fa7d09",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616686.673,
+          "durationMs": 56.114209,
+          "status": "unknown"
+        },
+        {
+          "spanId": "c5ca1bc840f62b51",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616743.637,
+          "durationMs": 6.697709,
+          "status": "unknown"
+        },
+        {
+          "spanId": "de3097bc3aebfa6e",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616750.5327,
+          "durationMs": 48.253542,
+          "status": "unknown"
+        },
+        {
+          "spanId": "2e56ca208fa3d800",
+          "parentSpanId": "13d88d632bb4d744",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796269616798.9875,
+          "durationMs": 5.278084,
+          "status": "unknown"
+        },
+        {
+          "spanId": "b8c400306afeb7e1",
+          "parentSpanId": "de3097bc3aebfa6e",
+          "service": "paprika-node-bridge",
+          "operation": "provider.exec",
+          "startTime": 1796269619630.6528,
+          "durationMs": 4051.309,
+          "status": "unknown"
+        },
+        {
+          "spanId": "082e15f7d2284ae4",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ps",
+          "startTime": 1796269619632.573,
+          "durationMs": 572.368,
+          "status": "ok"
+        },
+        {
+          "spanId": "766af6f4026f638b",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.create",
+          "startTime": 1796269620205.4568,
+          "durationMs": 711.944,
+          "status": "ok"
+        },
+        {
+          "spanId": "850d559dc28a471e",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796269620917.4458,
+          "durationMs": 567.009,
+          "status": "ok"
+        },
+        {
+          "spanId": "a86067a535b5d55e",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.start",
+          "startTime": 1796269621485.054,
+          "durationMs": 730.967,
+          "status": "ok"
+        },
+        {
+          "spanId": "514209f6e085b7ee",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-demo-web",
+          "operation": "GET /",
+          "startTime": 1796269621628.965,
+          "durationMs": 0.060458,
+          "status": "ok",
+          "httpStatus": 200,
+          "processId": 1
+        },
+        {
+          "spanId": "63bb43838b3162df",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796269622216.089,
+          "durationMs": 774.912,
+          "status": "ok"
+        },
+        {
+          "spanId": "fb01ed25936925cd",
+          "parentSpanId": "b8c400306afeb7e1",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ready",
+          "startTime": 1796269622991.205,
+          "durationMs": 688.976,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "traceId": "c0ee805905962b08e5ce47dde005b919",
+      "title": "Apply workload · run 1",
+      "source": "Local Micropod sandbox · pre-bound Pod",
+      "description": "Recorded request through container readiness.",
+      "spans": [
+        {
+          "spanId": "cff3ab991915c513",
+          "service": "paprika-e2e-client",
+          "operation": "Apply workload",
+          "startTime": 1796267552673.675,
+          "durationMs": 138.857709,
+          "status": "ok"
+        },
+        {
+          "spanId": "4ca2a71a5de6b0f9",
+          "parentSpanId": "cff3ab991915c513",
+          "service": "paprika-operator",
+          "operation": "POST /paprika.v1.PaprikaService/",
+          "startTime": 1796267552674.5205,
+          "durationMs": 137.814834,
+          "status": "unknown"
+        },
+        {
+          "spanId": "86bf6d1aadaf7f97",
+          "parentSpanId": "4ca2a71a5de6b0f9",
+          "service": "paprika-operator",
+          "operation": "paprika.v1.PaprikaService/ApplyBundle",
+          "startTime": 1796267552676.6108,
+          "durationMs": 134.606834,
+          "status": "unknown"
+        },
+        {
+          "spanId": "8ae3f647cf53e44d",
+          "parentSpanId": "86bf6d1aadaf7f97",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267552789.274,
+          "durationMs": 2.406542,
+          "status": "unknown"
+        },
+        {
+          "spanId": "ce3633bd54f512d0",
+          "parentSpanId": "86bf6d1aadaf7f97",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267552792.0127,
+          "durationMs": 2.368833,
+          "status": "unknown"
+        },
+        {
+          "spanId": "63b69c0162409676",
+          "parentSpanId": "86bf6d1aadaf7f97",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267552794.522,
+          "durationMs": 16.0925,
+          "status": "unknown"
+        },
+        {
+          "spanId": "ddcb8d6142eee16b",
+          "parentSpanId": "86bf6d1aadaf7f97",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267552810.7002,
+          "durationMs": 11.765417,
+          "status": "unknown"
+        },
+        {
+          "spanId": "b1893e31feb24435",
+          "parentSpanId": "86bf6d1aadaf7f97",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267552822.578,
+          "durationMs": 2.598375,
+          "status": "unknown"
+        },
+        {
+          "spanId": "69a72be21448ee46",
+          "parentSpanId": "63b69c0162409676",
+          "service": "paprika-node-bridge",
+          "operation": "provider.exec",
+          "startTime": 1796267583775.9402,
+          "durationMs": 1587.292,
+          "status": "unknown"
+        },
+        {
+          "spanId": "16dd11f194c5997a",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ps",
+          "startTime": 1796267583776.595,
+          "durationMs": 225.127,
+          "status": "ok"
+        },
+        {
+          "spanId": "93e891734240e557",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.create",
+          "startTime": 1796267584001.864,
+          "durationMs": 259.031,
+          "status": "ok"
+        },
+        {
+          "spanId": "337cbb5e40ee3e78",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796267584260.9312,
+          "durationMs": 208.142,
+          "status": "ok"
+        },
+        {
+          "spanId": "690011dc38644362",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.start",
+          "startTime": 1796267584469.201,
+          "durationMs": 359.467,
+          "status": "ok"
+        },
+        {
+          "spanId": "4d5ea5fd1b6667cd",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796267584828.703,
+          "durationMs": 183.257,
+          "status": "ok"
+        },
+        {
+          "spanId": "3585e7f48f82e5c2",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ready",
+          "startTime": 1796267585012.052,
+          "durationMs": 349.435,
+          "status": "ok"
+        },
+        {
+          "spanId": "84fab244a12380cd",
+          "parentSpanId": "69a72be21448ee46",
+          "service": "paprika-demo-web",
+          "operation": "GET /",
+          "startTime": 1796267585232.4297,
+          "durationMs": 0.011458,
+          "status": "ok",
+          "httpStatus": 200,
+          "processId": 1
+        }
+      ]
+    },
+    {
+      "traceId": "e78ed178992254a40e5f383173c3ab5c",
+      "title": "Apply workload · run 2",
+      "source": "Local Micropod sandbox · pre-bound Pod",
+      "description": "Recorded request through container readiness.",
+      "spans": [
+        {
+          "spanId": "aea3380392ea7b0f",
+          "service": "paprika-e2e-client",
+          "operation": "Apply workload",
+          "startTime": 1796267604793.2869,
+          "durationMs": 116.190417,
+          "status": "ok"
+        },
+        {
+          "spanId": "01a4c23dff3a4fc7",
+          "parentSpanId": "aea3380392ea7b0f",
+          "service": "paprika-operator",
+          "operation": "POST /paprika.v1.PaprikaService/",
+          "startTime": 1796267604793.6277,
+          "durationMs": 115.638917,
+          "status": "unknown"
+        },
+        {
+          "spanId": "5dfb09dbe2fca1f1",
+          "parentSpanId": "01a4c23dff3a4fc7",
+          "service": "paprika-operator",
+          "operation": "paprika.v1.PaprikaService/ApplyBundle",
+          "startTime": 1796267604793.8196,
+          "durationMs": 114.928083,
+          "status": "unknown"
+        },
+        {
+          "spanId": "24a4d40f3c2df8ad",
+          "parentSpanId": "5dfb09dbe2fca1f1",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267604904.23,
+          "durationMs": 1.864666,
+          "status": "unknown"
+        },
+        {
+          "spanId": "5f3abe4f7228f994",
+          "parentSpanId": "5dfb09dbe2fca1f1",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267604906.164,
+          "durationMs": 15.082875,
+          "status": "unknown"
+        },
+        {
+          "spanId": "736381d249cdb069",
+          "parentSpanId": "5dfb09dbe2fca1f1",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267604921.3176,
+          "durationMs": 15.056958,
+          "status": "unknown"
+        },
+        {
+          "spanId": "3acb050e94aaad47",
+          "parentSpanId": "5dfb09dbe2fca1f1",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267604936.4617,
+          "durationMs": 8.914708,
+          "status": "unknown"
+        },
+        {
+          "spanId": "55b117f9d8c2332c",
+          "parentSpanId": "5dfb09dbe2fca1f1",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267604945.4346,
+          "durationMs": 1.935167,
+          "status": "unknown"
+        },
+        {
+          "spanId": "99120fbbf4e66495",
+          "parentSpanId": "3acb050e94aaad47",
+          "service": "paprika-node-bridge",
+          "operation": "provider.exec",
+          "startTime": 1796267605306.803,
+          "durationMs": 1258.929,
+          "status": "unknown"
+        },
+        {
+          "spanId": "fbae91b585168b58",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ps",
+          "startTime": 1796267605307.256,
+          "durationMs": 168.679,
+          "status": "ok"
+        },
+        {
+          "spanId": "db0a2d664c436965",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.create",
+          "startTime": 1796267605476.02,
+          "durationMs": 185.781,
+          "status": "ok"
+        },
+        {
+          "spanId": "c643b650f338fad8",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796267605661.857,
+          "durationMs": 158.117,
+          "status": "ok"
+        },
+        {
+          "spanId": "69fcec41ac99a7cf",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.start",
+          "startTime": 1796267605820.117,
+          "durationMs": 250.693,
+          "status": "ok"
+        },
+        {
+          "spanId": "43802514d907a0e9",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796267606070.845,
+          "durationMs": 160.456,
+          "status": "ok"
+        },
+        {
+          "spanId": "ede9ba3230638490",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ready",
+          "startTime": 1796267606231.402,
+          "durationMs": 333.658,
+          "status": "ok"
+        },
+        {
+          "spanId": "8084a418177441b0",
+          "parentSpanId": "99120fbbf4e66495",
+          "service": "paprika-demo-web",
+          "operation": "GET /",
+          "startTime": 1796267606439.3926,
+          "durationMs": 0.008917,
+          "status": "ok",
+          "httpStatus": 200,
+          "processId": 1
+        }
+      ]
+    },
+    {
+      "traceId": "4a4fe4bd1bbe4b577932883f37dea864",
+      "title": "Apply workload · run 3",
+      "source": "Local Micropod sandbox · pre-bound Pod",
+      "description": "Recorded request through container readiness.",
+      "spans": [
+        {
+          "spanId": "91f00f637bd1ce85",
+          "service": "paprika-e2e-client",
+          "operation": "Apply workload",
+          "startTime": 1796267629274.7249,
+          "durationMs": 1028.862333,
+          "status": "ok"
+        },
+        {
+          "spanId": "c5be0fa2722a2c5c",
+          "parentSpanId": "91f00f637bd1ce85",
+          "service": "paprika-operator",
+          "operation": "POST /paprika.v1.PaprikaService/",
+          "startTime": 1796267629274.934,
+          "durationMs": 1028.345876,
+          "status": "unknown"
+        },
+        {
+          "spanId": "91bd17f7568c834a",
+          "parentSpanId": "c5be0fa2722a2c5c",
+          "service": "paprika-operator",
+          "operation": "paprika.v1.PaprikaService/ApplyBundle",
+          "startTime": 1796267629275.0461,
+          "durationMs": 1027.70425,
+          "status": "unknown"
+        },
+        {
+          "spanId": "42a8779a65c64d2b",
+          "parentSpanId": "91bd17f7568c834a",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267630283.8816,
+          "durationMs": 2.957042,
+          "status": "unknown"
+        },
+        {
+          "spanId": "97130bd1114dfaba",
+          "parentSpanId": "91bd17f7568c834a",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267630286.9536,
+          "durationMs": 1.533917,
+          "status": "unknown"
+        },
+        {
+          "spanId": "780e781cae234a54",
+          "parentSpanId": "91bd17f7568c834a",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267630288.5422,
+          "durationMs": 16.210083,
+          "status": "unknown"
+        },
+        {
+          "spanId": "7417a10b0b34fb16",
+          "parentSpanId": "91bd17f7568c834a",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267630304.8936,
+          "durationMs": 11.180792,
+          "status": "unknown"
+        },
+        {
+          "spanId": "9f001fb53565c0f4",
+          "parentSpanId": "91bd17f7568c834a",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267630316.16,
+          "durationMs": 1.668416,
+          "status": "unknown"
+        },
+        {
+          "spanId": "2a97bb8144b8dae6",
+          "parentSpanId": "91bd17f7568c834a",
+          "service": "paprika-operator",
+          "operation": "Release.process",
+          "startTime": 1796267630317.8745,
+          "durationMs": 16.400667,
+          "status": "unknown"
+        },
+        {
+          "spanId": "1e484ed68a2b2850",
+          "parentSpanId": "7417a10b0b34fb16",
+          "service": "paprika-node-bridge",
+          "operation": "provider.exec",
+          "startTime": 1796267630792.596,
+          "durationMs": 2268.053,
+          "status": "unknown"
+        },
+        {
+          "spanId": "e66f4fe910a66db3",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ps",
+          "startTime": 1796267630793.024,
+          "durationMs": 197.233,
+          "status": "ok"
+        },
+        {
+          "spanId": "5f2f2c3213009a53",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.create",
+          "startTime": 1796267630990.3281,
+          "durationMs": 199.45,
+          "status": "ok"
+        },
+        {
+          "spanId": "6cba71d318afecce",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796267631189.8071,
+          "durationMs": 597.303,
+          "status": "ok"
+        },
+        {
+          "spanId": "b70a1b8b608a0a9e",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.start",
+          "startTime": 1796267631787.212,
+          "durationMs": 330.926,
+          "status": "ok"
+        },
+        {
+          "spanId": "863bd21aba4cc5e4",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.inspect",
+          "startTime": 1796267632118.1692,
+          "durationMs": 356.769,
+          "status": "ok"
+        },
+        {
+          "spanId": "1961d4741b25ec2c",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-node-bridge",
+          "operation": "runtime.ready",
+          "startTime": 1796267632475.0469,
+          "durationMs": 584.717,
+          "status": "ok"
+        },
+        {
+          "spanId": "ae31d86e03f23504",
+          "parentSpanId": "1e484ed68a2b2850",
+          "service": "paprika-demo-web",
+          "operation": "GET /",
+          "startTime": 1796267632923.1536,
+          "durationMs": 0.016667,
+          "status": "ok",
+          "httpStatus": 200,
+          "processId": 1
+        }
+      ]
+    }
+  ]
 }
