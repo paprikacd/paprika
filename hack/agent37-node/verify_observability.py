@@ -17,7 +17,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def read(origin, path, token):
+def read(origin, path, token, tenant=None):
     url = urlsplit(origin)
     if (
         url.scheme not in ("http", "https")
@@ -29,6 +29,13 @@ def read(origin, path, token):
     ):
         raise ValueError("Backend URL must be an HTTP(S) endpoint")
     headers = {"Accept": "application/json"}
+    if tenant:
+        if not re.fullmatch(r"[A-Za-z0-9!_.*'()-]{1,150}", tenant) or tenant in (
+            ".",
+            "..",
+        ):
+            raise ValueError("Expected one Tempo tenant ID")
+        headers["X-Scope-OrgID"] = tenant
     if token:
         if url.scheme != "https" and url.hostname not in (
             "localhost",
@@ -144,7 +151,10 @@ def verify(receipt, prometheus, tempo):
         try:
             spans, owned = check_trace(
                 read(
-                    tempo, "/api/traces/" + trace_id, os.getenv("PAPRIKA_TEMPO_TOKEN")
+                    tempo,
+                    "/api/traces/" + trace_id,
+                    os.getenv("PAPRIKA_TEMPO_TOKEN"),
+                    os.getenv("PAPRIKA_TEMPO_TENANT"),
                 ),
                 set(pods.values()),
             )
@@ -178,6 +188,11 @@ def verify(receipt, prometheus, tempo):
             ):
                 return {
                     "traceID": trace_id,
+                    **(
+                        {"tempoTenant": os.environ["PAPRIKA_TEMPO_TENANT"]}
+                        if os.getenv("PAPRIKA_TEMPO_TENANT")
+                        else {}
+                    ),
                     "spans": spans,
                     "tracedPodUIDs": owned,
                     "measuredPods": both,

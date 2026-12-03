@@ -93,7 +93,7 @@ def waiting(reason, inspected=None):
     }
 
 
-def reconcile_pod(pool, uid, pod, cid):
+def reconcile_pod(pool, uid, pod, cid, inspected=None):
     env = [part for k, v in sorted(pod["env"].items()) for part in ("-e", k + "=" + v)]
     if not cid:
         try:
@@ -129,7 +129,8 @@ def reconcile_pod(pool, uid, pod, cid):
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             return waiting("CreateContainerError")
-    inspected = json.loads(docker("inspect", cid))[0]
+    if inspected is None:
+        inspected = json.loads(docker("inspect", cid))[0]
     if (
         inspected["Config"]["Image"] != pod["image"]
         or inspected["Config"]["Entrypoint"] != pod["command"][:1]
@@ -144,7 +145,8 @@ def reconcile_pod(pool, uid, pod, cid):
             docker("start", cid)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             return waiting("StartContainerError", inspected)
-    info = json.loads(docker("inspect", cid))[0]
+        inspected = json.loads(docker("inspect", cid))[0]
+    info = inspected
     ready = info["State"]["Running"]
     if ready and pod["probe"]:
         try:
@@ -248,21 +250,26 @@ def reconcile_inventory(snapshot, directory):
             "ps", "-aq", "--no-trunc", "--filter", "label=" + LABEL + "=" + pool
         ).split()
         seen = {}
-        for cid in ids:
-            details = json.loads(docker("inspect", cid))[0]
-            uid = details["Config"]["Labels"].get(POD, "")
-            if details["Config"]["Labels"].get(LABEL) != pool or not UID.fullmatch(uid):
-                raise RuntimeError("foreign identity in worker inventory")
-            _pod.set(uid)
+        inventory = json.loads(docker("inspect", *ids)) if ids else []
+        if len(inventory) != len(ids) or {row["Id"] for row in inventory} != set(ids):
+            raise RuntimeError("incomplete worker inventory")
+        for details in inventory:
+            labels = details["Config"]["Labels"]
+            uid = labels.get(POD, "")
+            if labels.get(LABEL) != pool or not UID.fullmatch(uid) or uid in seen:
+                raise RuntimeError("foreign or duplicate identity in worker inventory")
+            seen[uid] = details
+        for uid, details in seen.items():
             if uid not in pods:
-                docker("stop", cid)
-                docker("rm", cid)
-            else:
-                seen[uid] = cid
+                _pod.set(uid)
+                docker("stop", details["Id"])
+                docker("rm", details["Id"])
         result = {}
         for uid, pod in sorted(pods.items()):
             _pod.set(uid)
-            result[uid] = reconcile_pod(pool, uid, pod, seen.get(uid))
+            details = seen.get(uid)
+            cid = details["Id"] if details else None
+            result[uid] = reconcile_pod(pool, uid, pod, cid, details)
         if any("waiting" in obs["state"] for obs in result.values()):
             # A per-Pod error may also indicate a lost engine connection.
             docker("version", "--format", "{{.Server.Version}}")

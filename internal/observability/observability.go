@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -47,7 +48,8 @@ const tracerName = "github.com/benebsworth/paprika"
 // OTEL_* environment variables.
 type Config struct {
 	OTLPEndpoint    string
-	Protocol        string // "grpc" (default) or "http"
+	Protocol        string // "grpc" (default), "http/protobuf", or "http"
+	endpointURL     *url.URL
 	Insecure        bool
 	CertificatePath string
 	Headers         map[string]string
@@ -64,6 +66,11 @@ type Config struct {
 // ConfigFromEnv reads the standard OTEL_* environment variables and returns a
 // fully populated Config with specification-compliant defaults.
 func ConfigFromEnv() Config {
+	return ServiceConfigFromEnv("paprika")
+}
+
+// ServiceConfigFromEnv preserves an explicit service name and otherwise identifies this process.
+func ServiceConfigFromEnv(service string) Config {
 	return Config{
 		OTLPEndpoint:    os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"),
 		Protocol:        envOrDefault("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc"),
@@ -72,7 +79,7 @@ func ConfigFromEnv() Config {
 		Sampler:         envOrDefault("OTEL_TRACES_SAMPLER", "always_on"),
 		SamplerArg:      os.Getenv("OTEL_TRACES_SAMPLER_ARG"),
 		Propagators:     envOrDefault("OTEL_PROPAGATORS", "tracecontext,baggage"),
-		ServiceName:     envOrDefault("OTEL_SERVICE_NAME", "paprika"),
+		ServiceName:     envOrDefault("OTEL_SERVICE_NAME", service),
 		ServiceVersion:  envOrDefault("PAPRIKA_VERSION", "dev"),
 		BatchTimeout:    5 * time.Second,
 		MaxQueueSize:    2048,
@@ -180,6 +187,10 @@ func NewTelemetry(ctx context.Context, cfg Config) *Telemetry {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
+	if err := cfg.normalizeEndpoint(); err != nil {
+		log.Printf("otel: invalid OTLP destination, export disabled: %v", err)
+		return t
+	}
 	res := buildResource(ctx, &cfg)
 
 	exporter, err := buildTraceExporter(ctx, &cfg)
@@ -249,7 +260,10 @@ func buildResource(ctx context.Context, cfg *Config) *resource.Resource {
 			semconv.ServiceVersion(cfg.ServiceVersion),
 		),
 		resource.WithHost(),
-		resource.WithProcess(),
+		resource.WithProcessPID(),
+		resource.WithProcessExecutableName(),
+		resource.WithProcessRuntimeName(),
+		resource.WithProcessRuntimeVersion(),
 	}
 
 	// Kubernetes attributes surfaced via the downward API or Helm.
@@ -276,11 +290,39 @@ func buildResource(ctx context.Context, cfg *Config) *resource.Resource {
 	return res
 }
 
+// normalizeEndpoint accepts the chart's host:port and the standard OTLP base URL.
+func (cfg *Config) normalizeEndpoint() error {
+	if cfg.Protocol == "" {
+		cfg.Protocol = "grpc"
+	}
+	if cfg.Protocol == "http/protobuf" {
+		cfg.Protocol = "http"
+	}
+	if cfg.Protocol != "grpc" && cfg.Protocol != "http" {
+		return errors.New("unsupported OTLP protocol")
+	}
+	if !strings.Contains(cfg.OTLPEndpoint, "://") {
+		return nil
+	}
+	u, err := url.Parse(cfg.OTLPEndpoint)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("expected an HTTP or HTTPS collector base URL")
+	}
+	if cfg.Protocol == "grpc" && strings.Trim(u.Path, "/") != "" {
+		return errors.New("gRPC endpoint cannot include a path")
+	}
+	cfg.OTLPEndpoint, cfg.endpointURL, cfg.Insecure = u.Host, u, u.Scheme == "http"
+	return nil
+}
+
 // buildTraceExporter creates an OTLP trace exporter for the configured protocol.
 func buildTraceExporter(ctx context.Context, cfg *Config) (*otlptrace.Exporter, error) {
 	if cfg.Protocol == "http" {
 		var httpOpts []otlptracehttp.Option
 		httpOpts = append(httpOpts, otlptracehttp.WithEndpoint(cfg.OTLPEndpoint))
+		if cfg.endpointURL != nil {
+			httpOpts = append(httpOpts, otlptracehttp.WithEndpointURL(cfg.endpointURL.JoinPath("v1", "traces").String()))
+		}
 		if cfg.Insecure {
 			httpOpts = append(httpOpts, otlptracehttp.WithInsecure())
 		}
@@ -297,6 +339,9 @@ func buildTraceExporter(ctx context.Context, cfg *Config) (*otlptrace.Exporter, 
 	// Default: gRPC.
 	var opts []otlptracegrpc.Option
 	opts = append(opts, otlptracegrpc.WithEndpoint(cfg.OTLPEndpoint))
+	if cfg.endpointURL != nil {
+		opts = append(opts, otlptracegrpc.WithEndpointURL(cfg.endpointURL.String()))
+	}
 	switch {
 	case cfg.Insecure:
 		opts = append(opts, otlptracegrpc.WithDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))
@@ -325,6 +370,9 @@ func buildMetricExporter(ctx context.Context, cfg *Config) (sdkmetric.Exporter, 
 	if cfg.Protocol == "http" {
 		var httpOpts []otlpmetrichttp.Option
 		httpOpts = append(httpOpts, otlpmetrichttp.WithEndpoint(cfg.OTLPEndpoint))
+		if cfg.endpointURL != nil {
+			httpOpts = append(httpOpts, otlpmetrichttp.WithEndpointURL(cfg.endpointURL.JoinPath("v1", "metrics").String()))
+		}
 		if cfg.Insecure {
 			httpOpts = append(httpOpts, otlpmetrichttp.WithInsecure())
 		}
@@ -341,6 +389,9 @@ func buildMetricExporter(ctx context.Context, cfg *Config) (sdkmetric.Exporter, 
 	// Default: gRPC.
 	var opts []otlpmetricgrpc.Option
 	opts = append(opts, otlpmetricgrpc.WithEndpoint(cfg.OTLPEndpoint))
+	if cfg.endpointURL != nil {
+		opts = append(opts, otlpmetricgrpc.WithEndpointURL(cfg.endpointURL.String()))
+	}
 	switch {
 	case cfg.Insecure:
 		opts = append(opts, otlpmetricgrpc.WithDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))
@@ -370,6 +421,9 @@ func buildLogExporter(ctx context.Context, cfg *Config) (sdklog.Exporter, error)
 	if cfg.Protocol == "http" {
 		var httpOpts []otlploghttp.Option
 		httpOpts = append(httpOpts, otlploghttp.WithEndpoint(cfg.OTLPEndpoint))
+		if cfg.endpointURL != nil {
+			httpOpts = append(httpOpts, otlploghttp.WithEndpointURL(cfg.endpointURL.JoinPath("v1", "logs").String()))
+		}
 		if cfg.Insecure {
 			httpOpts = append(httpOpts, otlploghttp.WithInsecure())
 		}
@@ -386,6 +440,9 @@ func buildLogExporter(ctx context.Context, cfg *Config) (sdklog.Exporter, error)
 	// Default: gRPC.
 	var opts []otlploggrpc.Option
 	opts = append(opts, otlploggrpc.WithEndpoint(cfg.OTLPEndpoint))
+	if cfg.endpointURL != nil {
+		opts = append(opts, otlploggrpc.WithEndpointURL(cfg.endpointURL.String()))
+	}
 	switch {
 	case cfg.Insecure:
 		opts = append(opts, otlploggrpc.WithDialOption(grpc.WithTransportCredentials(insecure.NewCredentials())))

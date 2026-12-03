@@ -128,7 +128,7 @@ func buildOperatorDependencies(ctx context.Context, cfg *cliConfig, setupLog log
 		return nil, fmt.Errorf("create cache: %w", err)
 	}
 
-	telemetry := observability.NewTelemetry(ctx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(ctx, observability.ServiceConfigFromEnv("paprika-operator"))
 	if telemetry.IsTracingEnabled() {
 		setupLog.Info("OpenTelemetry tracing enabled")
 		// Bridge zap logs to the OTel Logs signal (otelzap) so every record is

@@ -1,0 +1,12 @@
+# Render PAPRIKA_TEMPO_QUERY_ORIGIN with the tenant-enabled Tempo read origin.
+apiVersion: observability.paprika.io/v1alpha1
+kind: ObservabilityProvider
+metadata:
+  name: paprika
+  namespace: paprika-e2e
+spec:
+  type: tempo
+  config:
+    endpoint: "${PAPRIKA_TEMPO_QUERY_ORIGIN}"
+    headers:
+      X-Scope-OrgID: paprika

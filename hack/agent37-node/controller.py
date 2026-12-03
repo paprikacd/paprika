@@ -480,13 +480,16 @@ class Controller:
                 "Ready": ready,
             }
             old = pod.get("status", {})
-            conditions = []
+            conditions = [
+                c for c in old.get("conditions", []) if c["type"] not in flags
+            ]
             for key, value in flags.items():
                 before = next(
                     (c for c in old.get("conditions", []) if c["type"] == key), {}
                 )
                 conditions.append(
                     {
+                        **(before if before.get("status") == value else {}),
                         "type": key,
                         "status": value,
                         "lastTransitionTime": before.get("lastTransitionTime", stamp)
@@ -499,6 +502,17 @@ class Controller:
                 (s for s in old.get("containerStatuses", []) if s["name"] == c["name"]),
                 {},
             )
+            # Kubernetes serializes metav1.Time with whole-second precision.
+            state = {}
+            for phase, fields in obs["state"].items():
+                state[phase] = {
+                    k: (
+                        v[:19] + "Z"
+                        if k in ("startedAt", "finishedAt") and v.endswith("Z")
+                        else v
+                    )
+                    for k, v in fields.items()
+                }
             states = [
                 {
                     "name": c["name"],
@@ -508,19 +522,41 @@ class Controller:
                     "ready": obs["ready"],
                     "started": "running" in obs["state"],
                     "restartCount": observed_restart_count(previous, obs),
-                    "state": obs["state"],
+                    "state": state,
                 }
             ]
+            phase = "Pending" if "waiting" in obs["state"] else "Running"
+            # The API adds fields such as lastState and can omit empty containerID.
+            same_container = all(
+                previous.get(key, "" if key == "containerID" else None) == value
+                for key, value in states[0].items()
+            )
+            if (
+                old.get("phase") == phase
+                and old.get("startTime")
+                and same_container
+                and {c["type"]: c for c in conditions}
+                == {c["type"]: c for c in old.get("conditions", [])}
+            ):
+                if self.telemetry:
+                    self.telemetry.pod_status.add(
+                        1, {**self.telemetry.scope, "decision": "unchanged"}
+                    )
+                continue
             self.status(
                 "pod",
                 pod,
                 {
-                    "phase": "Pending" if "waiting" in obs["state"] else "Running",
+                    "phase": phase,
                     "startTime": old.get("startTime", stamp),
                     "containerStatuses": states,
                     "conditions": conditions,
                 },
             )
+            if self.telemetry:
+                self.telemetry.pod_status.add(
+                    1, {**self.telemetry.scope, "decision": "patched"}
+                )
 
 
 if __name__ == "__main__":

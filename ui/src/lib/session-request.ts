@@ -1,3 +1,4 @@
+import { consoleFetch } from "./console-tracing"
 import { safeAuthReturnTo, writeAuthReturnTo } from "./auth-return-to"
 import { clearRejectedSession, ensureValidSession, getSessionSnapshot, recoverUnauthorized } from "./browser-session"
 
@@ -29,7 +30,7 @@ export async function sessionFetch(input: RequestInfo | URL, init: RequestInit =
     const headers = new Headers(init.headers)
     if (bearer) headers.set("Authorization", `Bearer ${bearer}`)
     else headers.delete("Authorization")
-    return fetch(input, { ...init, headers })
+    return consoleFetch(input, { ...init, headers })
   }
   const assertIdentity = () => {
     if (sessionIdentity() !== principal) throw new Error("Your session changed. Refresh before continuing.")

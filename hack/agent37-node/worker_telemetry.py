@@ -113,6 +113,7 @@ class Telemetry:
         self.scheduling = self.meter.create_histogram(
             "paprika.worker.scheduling.duration", unit="s"
         )
+        self.pod_status = self.meter.create_counter("paprika.worker.pod_status")
         self.seen = set()
 
     def inherited_context(self):

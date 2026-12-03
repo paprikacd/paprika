@@ -26,7 +26,9 @@ func TestProviderWorkerDashboardSaveReadAndQuery(t *testing.T) {
 		switch r.URL.Path {
 		case "/api/search":
 			query := r.URL.Query().Get("q")
-			if !strings.Contains(query, `span.provider = "agent37"`) || strings.Contains(query, "{{") {
+			workerQuery := `{ resource.service.name = "paprika-node" && span.provider = "agent37" && span.node =~ ".*" }`
+			platformQuery := `{ resource.service.name =~ "paprika|paprika-(web|api|operator|agent|satellite|repo-server|webhook|insights|observe)" }`
+			if query != workerQuery && query != platformQuery {
 				return nil, fmt.Errorf("incorrect trace filter %q", query)
 			}
 			body = `{"traces":[{"traceID":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rootServiceName":"paprika-node","rootTraceName":"provider.exec","startTimeUnixNano":"1792972800000000000","durationMs":12}]}`

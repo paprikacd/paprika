@@ -36,6 +36,8 @@ import (
 
 	"github.com/NYTimes/gziphandler"
 	"github.com/go-logr/logr"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/propagation"
 
 	apiserver "github.com/benebsworth/paprika/internal/api"
 	"github.com/benebsworth/paprika/internal/api/auth"
@@ -138,7 +140,7 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 		setupLog.Info("Provider status prober started", "interval", cfg.ObsProviderProbeInterval.String())
 	}
 
-	telemetry := observability.NewTelemetry(gwCtx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(gwCtx, observability.ServiceConfigFromEnv("paprika-observe"))
 	defer func() { _ = telemetry.Shutdown(gwCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 	startGatewaySupportServers(gwCtx, ctx, cfg, setupLog)
 
@@ -579,7 +581,7 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 // using the dedicated health listener.
 func buildObservabilityMux(srv *mcp.Server, authenticator *auth.SelfSignedAuthenticator, publicURL string, usage *observabilitygateway.UsageTracker, backend observabilitygateway.Backend) *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.Handle(observabilityGatewayRoutePrefix+"/mcp", srv.Handler())
+	mux.Handle(observabilityGatewayRoutePrefix+"/mcp", otelhttp.NewHandler(srv.Handler(), "observe.mcp", otelhttp.WithPropagators(propagation.TraceContext{})))
 	srv.RegisterOAuthRoutes(mux)
 	mux.Handle(observabilityGatewayRoutePrefix+"/consent", observabilitygateway.ConsentHandler(observabilityGatewayRoutePrefix))
 	// The console API endpoints answer the observability management page:
@@ -611,7 +613,7 @@ func buildObservabilityMux(srv *mcp.Server, authenticator *auth.SelfSignedAuthen
 // which must run first; LimitPrincipal refuses a request that has none.
 func observabilityDataAPI(srv *mcp.Server, gatewayAPI func(http.Handler) http.Handler) func(http.Handler) http.Handler {
 	return func(h http.Handler) http.Handler {
-		return gatewayAPI(srv.LimitPrincipal(gziphandler.MustNewGzipLevelHandler(3)(h)))
+		return gatewayAPI(otelhttp.NewHandler(srv.LimitPrincipal(gziphandler.MustNewGzipLevelHandler(3)(h)), "observe.api", otelhttp.WithPropagators(propagation.TraceContext{})))
 	}
 }
 

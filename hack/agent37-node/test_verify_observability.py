@@ -5,6 +5,22 @@ import verify_observability as verification
 
 
 class BackendChecks(unittest.TestCase):
+    def test_tempo_request_carries_one_tenant(self):
+        with patch.object(verification, "build_opener") as opener:
+            send = opener.return_value.open
+            send.return_value.__enter__.return_value.read.return_value = b"{}"
+            verification.read(
+                "https://tempo.example", "/api/traces/123", None, "paprika"
+            )
+            request = send.call_args.args[0]
+            self.assertEqual(dict(request.header_items())["X-scope-orgid"], "paprika")
+            for tenant in ("paprika|other", "bad\r\nheader", "..", "x" * 151):
+                with self.subTest(tenant=tenant), self.assertRaises(ValueError):
+                    verification.read(
+                        "https://tempo.example", "/api/traces/123", None, tenant
+                    )
+            send.assert_called_once()
+
     def test_partial_trace_and_stale_pod_cannot_satisfy_acceptance(self):
         span = {
             "name": "runtime.create",
@@ -44,10 +60,11 @@ class BackendChecks(unittest.TestCase):
             "observationWindow": {"start": 100, "end": 120},
         }
 
-        def response(_origin, path, _token):
+        def response(_origin, path, _token, tenant=None):
             from urllib.parse import parse_qs, urlsplit
 
             if path.startswith("/api/traces/"):
+                self.assertEqual(tenant, "paprika")
                 self.assertEqual(path, "/api/traces/" + trace_id)
                 spans = [
                     {"name": n, "spanId": n}
@@ -70,6 +87,7 @@ class BackendChecks(unittest.TestCase):
                     }
                 )
                 return {"batches": [{"scopeSpans": [{"spans": spans}]}]}
+            self.assertIsNone(tenant)
             expr = parse_qs(urlsplit(path).query)["query"][0]
             if "paprika_worker_" in expr:
                 self.assertIn('provider="sail"', expr)
@@ -99,10 +117,14 @@ class BackendChecks(unittest.TestCase):
                 },
             }
 
-        with patch.object(verification, "read", side_effect=response):
+        with (
+            patch.dict("os.environ", {"PAPRIKA_TEMPO_TENANT": "paprika"}),
+            patch.object(verification, "read", side_effect=response),
+        ):
             result = verification.verify(receipt, "http://metrics", "http://traces")
         self.assertEqual(result["correlatedPods"], {"web-1": "pod-uid"})
         self.assertEqual(result["traceID"], trace_id)
+        self.assertEqual(result["tempoTenant"], "paprika")
 
     def test_unsampled_receipt_never_queries_backends(self):
         with (

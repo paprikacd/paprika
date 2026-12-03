@@ -1556,7 +1556,10 @@ otel:
   enabled: false
   # OTLP endpoint (e.g., "otel-collector.observability.svc:4317" for gRPC, ":4318" for HTTP)
   endpoint: ""
-  # Exporter protocol: "grpc" or "http"
+  # Same-origin browser OTLP/HTTP receiver path, e.g. "/telemetry/v1/traces".
+  browserTracePath: ""
+  browserTraceRatio: "0.1"
+  # Exporter protocol: "grpc", "http/protobuf", or "http"
   protocol: "grpc"
   # Disable TLS (use plaintext)
   insecure: true

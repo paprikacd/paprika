@@ -1008,7 +1008,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	apiCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	telemetry := observability.NewTelemetry(apiCtx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(apiCtx, observability.ServiceConfigFromEnv("paprika-api"))
 	defer func() { _ = telemetry.Shutdown(apiCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	clients, err := buildAPIClients(apiCtx, cfg, scheme, setupLog)
@@ -1612,7 +1612,7 @@ func runWebhookMode(ctx context.Context, cfg *cliConfig, webhookAddr, probeAddr,
 	whCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	telemetry := observability.NewTelemetry(whCtx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(whCtx, observability.ServiceConfigFromEnv("paprika-webhook"))
 	defer func() { _ = telemetry.Shutdown(whCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	config, err := rest.InClusterConfig()
@@ -1690,7 +1690,7 @@ func runRepoServerMode(ctx context.Context, addr, probeAddr, workDir, metricsAdd
 	rsCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	telemetry := observability.NewTelemetry(rsCtx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(rsCtx, observability.ServiceConfigFromEnv("paprika-repo-server"))
 	defer func() { _ = telemetry.Shutdown(rsCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	healthMux := buildHealthMux(setupLog, healthz.Ping)
@@ -1729,7 +1729,7 @@ func runAgentMode(ctx context.Context, addr, probeAddr, clusterID, metricsAddr, 
 	agentCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	telemetry := observability.NewTelemetry(agentCtx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(agentCtx, observability.ServiceConfigFromEnv("paprika-agent"))
 	defer func() { _ = telemetry.Shutdown(agentCtx) }() //nolint:errcheck // shutdown in defer; error is best-effort
 
 	healthMux := buildHealthMux(setupLog, healthz.Ping)

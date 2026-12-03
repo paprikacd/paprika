@@ -142,6 +142,12 @@ Ref: https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-vari
 */}}
 {{- define "paprika.otelEnv" -}}
 {{- if .Values.otel.enabled }}
+{{- if .Values.otel.browserTracePath }}
+- name: PAPRIKA_BROWSER_OTLP_PATH
+  value: {{ .Values.otel.browserTracePath | quote }}
+- name: PAPRIKA_BROWSER_TRACE_RATIO
+  value: {{ .Values.otel.browserTraceRatio | quote }}
+{{- end }}
 - name: OTEL_EXPORTER_OTLP_ENDPOINT
   value: {{ .Values.otel.endpoint | quote }}
 - name: OTEL_EXPORTER_OTLP_PROTOCOL

@@ -18,9 +18,13 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 	crmetrics "sigs.k8s.io/controller-runtime/pkg/metrics"
 
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
@@ -261,7 +265,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
 	api.HandleFunc("POST /api/dashboards/{id}/revisions/{revision}/restore", s.restoreDashboardRevision)
-	mux.Handle("/api/", s.authenticate(s.scopeObserveCatalog(api)))
+	mux.Handle("/api/", s.authenticate(otelhttp.NewHandler(s.scopeObserveCatalog(api), "insights.api", otelhttp.WithPropagators(propagation.TraceContext{}))))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
@@ -588,6 +592,8 @@ func (s *Server) runProviderQuery(ctx context.Context, p *providerClient, q *Que
 // executeProviderQuery runs the query under an admission slot the caller holds.
 // Its receipt, when the context carries one, is completed and attached to the result.
 func (s *Server) executeProviderQuery(ctx context.Context, p *providerClient, q *Query) (QueryResult, error) {
+	ctx, span := otel.Tracer("paprika/insights").Start(ctx, "insights.provider.query", trace.WithAttributes(attribute.String("paprika.provider.type", p.public.Type), attribute.String("paprika.query.kind", q.Kind)))
+	defer span.End()
 	started := time.Now()
 	measurement := &queryMeasurement{}
 	result, err := p.queryMeasured(ctx, q, measurement)
@@ -601,6 +607,7 @@ func (s *Server) executeProviderQuery(ctx context.Context, p *providerClient, q 
 	outcome := "success"
 	if err != nil {
 		outcome = "error"
+		span.SetStatus(codes.Error, "provider query failed")
 	}
 	attributes := metric.WithAttributes(attribute.String("provider", q.ProviderID), attribute.String("kind", q.Kind), attribute.String("outcome", outcome))
 	s.queryCount.Add(ctx, 1, attributes)

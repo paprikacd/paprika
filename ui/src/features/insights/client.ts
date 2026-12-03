@@ -10,6 +10,7 @@ import {
   type SavedQuery,
   type SavedQueryEntry,
 } from "./schema"
+import { consoleFetch } from "@/lib/console-tracing"
 import type { JsonValue } from "@bufbuild/protobuf"
 import { CheckFinding, CheckReport, Severity, Source } from "@/gen/paprika/insights/v1/checks_pb"
 import { DashboardRevisionList } from "@/gen/paprika/insights/v1/revisions_pb"
@@ -460,7 +461,7 @@ export function createInsightsClient(
       headers.set("Content-Type", "application/json")
       if (bearer) headers.set("Authorization", `Bearer ${bearer}`)
       else headers.delete("Authorization")
-      let response = await fetch(`${baseURL}${path}`, { ...init, headers })
+      let response = await consoleFetch(`${baseURL}${path}`, { ...init, headers })
       // Observe can reject a query or document validation before execution when
       // it reaches capacity. Replay only explicit 429 rejections, keeping
       // the exact body and conditional revision. Lost responses, 5xx errors and
@@ -473,7 +474,7 @@ export function createInsightsClient(
         await waitForCapacity(delay, init.signal)
         if (identity() !== current.principal) throw new Error("Your session changed. Refresh the workspace before continuing.")
         init.signal?.throwIfAborted()
-        response = await fetch(`${baseURL}${path}`, { ...init, headers })
+        response = await consoleFetch(`${baseURL}${path}`, { ...init, headers })
       }
       return response
     }

@@ -231,6 +231,81 @@
         "w": 6,
         "h": 4
       }
+    },
+    {
+      "id": "platform-traces",
+      "title": "Console, control plane and agent traces",
+      "type": "traces",
+      "providerId": "traces-provider-id",
+      "query": "{ resource.service.name =~ \"paprika|paprika-(web|api|operator|agent|satellite|repo-server|webhook|insights|observe)\" }",
+      "description": "Platform-wide requests. Open a waterfall to follow a console request through Paprika services. Provider and node selections apply to the worker panels.",
+      "layout": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 4
+      },
+      "unit": ""
+    },
+    {
+      "id": "status-decisions",
+      "title": "Pod status decisions per second",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (decision) (rate(paprika_worker_pod_status_total{provider={{provider}},node=~{{node}}}[5m]))",
+      "description": "Completed status patches and unchanged Pods on successful observation. The Node heartbeat is independent.",
+      "layout": {
+        "x": 0,
+        "y": 32,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "ops/s"
+    },
+    {
+      "id": "inspect-operations",
+      "title": "Runtime inspection commands per second",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (node) (rate(paprika_worker_operations_total{provider={{provider}},node=~{{node}},operation=\"runtime.inspect\"}[5m]))",
+      "description": "Guest CLI invocations. The runtime can inspect several containers in one invocation.",
+      "layout": {
+        "x": 6,
+        "y": 32,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "ops/s"
+    },
+    {
+      "id": "browser-latency",
+      "title": "Browser request latency (p95)",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "histogram_quantile(0.95, sum by (le,operation) (rate(paprika_console_request_duration_seconds_bucket[5m])))",
+      "description": "Time from the console sending a Paprika request until it receives headers, measured across browser attempts. Requires the browser metrics receiver.",
+      "layout": {
+        "x": 0,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "s"
+    },
+    {
+      "id": "browser-errors",
+      "title": "Browser request failures per second",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (operation,outcome) (rate(paprika_console_request_duration_seconds_count{outcome=~\"http_error|network_error\"}[5m]))",
+      "description": "Browser-observed HTTP and transport failures across the console.",
+      "layout": {
+        "x": 6,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      },
+      "unit": "ops/s"
     }
   ]
 }

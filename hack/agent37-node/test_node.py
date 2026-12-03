@@ -233,7 +233,7 @@ class NodeContractTests(unittest.TestCase):
         uid = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
         snapshot = {"pool": pool, "sequence": 1, "pods": {}}
         inspect = json.dumps(
-            [{"Config": {"Labels": {worker.LABEL: pool, worker.POD: uid}}}]
+            [{"Id": "cid", "Config": {"Labels": {worker.LABEL: pool, worker.POD: uid}}}]
         )
         with (
             tempfile.TemporaryDirectory() as directory,

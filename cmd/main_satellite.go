@@ -118,7 +118,7 @@ func runSatelliteMode(ctx context.Context, cfg *cliConfig, logger logr.Logger) e
 	if autonomyLoop != nil {
 		collector.SetOperatingState(operatingState)
 	}
-	telemetry := observability.NewTelemetry(ctx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(ctx, observability.ServiceConfigFromEnv("paprika-satellite"))
 	defer func() { _ = telemetry.Shutdown(ctx) }() //nolint:errcheck // telemetry shutdown is best-effort.
 	group, runCtx := errgroup.WithContext(ctx)
 	healthServer := buildHealthProbeServer(buildHealthMux(logger, func(_ *http.Request) error {

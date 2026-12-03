@@ -15,6 +15,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -109,7 +114,15 @@ type ApplyResponse struct {
 // Apply applies a set of manifests to the local cluster.
 func (s *Server) Apply(ctx context.Context, req *ApplyRequest) (*ApplyResponse, error) {
 	log.FromContext(ctx).Info("Applying manifests", "cluster", s.clusterID, "namespace", req.Namespace, "app", req.AppName)
+	ctx, span := otel.Tracer("paprika/agent").Start(ctx, "agent.apply.manifests")
 	resp := &ApplyResponse{}
+	defer func() {
+		span.SetAttributes(attribute.Int("paprika.manifests.applied", resp.Applied), attribute.Int("paprika.manifests.errors", len(resp.Errors)))
+		if len(resp.Errors) > 0 {
+			span.SetStatus(codes.Error, "manifest apply failed")
+		}
+		span.End()
+	}()
 
 	// Hook-aware path: when the bundle may contain hook annotations, run the
 	// PreSync → Sync → PostSync phase sequence. The substring check is a
@@ -547,14 +560,14 @@ func (s *Server) Health(ctx context.Context) (*HealthResponse, error) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	_, handler := v1connect.NewPaprikaServiceHandler(s, connect.WithReadMaxBytes(10*1024*1024))
-	mux.Handle("/paprika.v1.PaprikaService/", handler)
+	mux.Handle("/paprika.v1.PaprikaService/", otelhttp.NewHandler(handler, "agent.rpc", otelhttp.WithPropagators(propagation.TraceContext{})))
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		if _, err := w.Write([]byte("ok")); err != nil {
 			log.FromContext(r.Context()).Error(err, "Failed to write healthz response")
 		}
 	})
-	mux.HandleFunc("/apply", s.handleApply)
+	mux.Handle("/apply", otelhttp.NewHandler(http.HandlerFunc(s.handleApply), "agent.apply", otelhttp.WithPropagators(propagation.TraceContext{})))
 	return mux
 }
 

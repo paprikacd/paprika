@@ -1,5 +1,6 @@
 "use client"
 
+import { configureBrowserTracing, type BrowserTracing } from "./console-tracing"
 import { clearBrowserQueryCache } from "@/lib/query-provider"
 import { writeAuthReturnTo } from "@/lib/auth-return-to"
 import { deleteInsightsSnapshots } from "./insights-storage"
@@ -15,6 +16,7 @@ const REFRESH_WINDOW = 60_000
 export interface AuthUser { sub: string; email: string; name: string; picture?: string }
 export interface LoginPreference { method: "oidc" | "basic"; provider?: "google" | "oidc"; user: AuthUser; lastSignInAt?: number }
 export interface AuthConfiguration {
+  browserTracing?: BrowserTracing
   oidc: { enabled: boolean; provider: "google" | "oidc"; label: string }
   basic: { enabled: boolean }
   session: { refreshEnabled: boolean }
@@ -185,6 +187,7 @@ function validConfiguration(value: unknown): AuthConfiguration | null {
   if (!config || typeof config.oidc?.enabled !== "boolean" || typeof config.basic?.enabled !== "boolean" || typeof config.session?.refreshEnabled !== "boolean") return null
   return {
     oidc: { enabled: config.oidc.enabled, provider: config.oidc.provider === "google" ? "google" : "oidc", label: typeof config.oidc.label === "string" && config.oidc.label ? config.oidc.label : "Single sign-on" },
+    ...(config.browserTracing ? { browserTracing: config.browserTracing } : {}),
     basic: { enabled: config.basic.enabled },
     session: { refreshEnabled: config.session.refreshEnabled },
   }
@@ -207,6 +210,7 @@ export async function getAuthConfiguration(): Promise<AuthConfiguration> {
     if (!response.ok) throw new Error("Sign-in options are temporarily unavailable. Please try again.")
     const value = validConfiguration(await response.json())
     if (!value) throw new Error("Sign-in options are temporarily unavailable. Please try again.")
+    configureBrowserTracing(value.browserTracing)
     configuration = value
     writeBrowserStorage(AUTH_CONFIGURATION_KEY, JSON.stringify(value))
     return value

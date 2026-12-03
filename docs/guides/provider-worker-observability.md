@@ -26,6 +26,20 @@ export PAPRIKA_NODE_OTLP_ENDPOINT=http://127.0.0.1:4318
 
 Run the [hosted lifecycle or attach command](local-sandbox.md#sailbox-worker-nodes) in that environment. Use HTTPS for a remote Collector, and configure any Collector authentication on the host. Leaving the endpoint unset preserves the dependency-free bridge and its existing metrics stream. With tracing enabled, `deployment-receipt.json` contains a W3C `traceparent` at the root and for each rollout step. The 32 hex characters after `00-` are the trace ID.
 
+## Omega HA and the paprika tenant
+
+[Paprika / Omega control plane](https://paprika.benebsworth.com/dashboard/insights/?dashboard=dashboard-d23021b4-234d-46a5-a86e-fd070ea51487) reads Kubernetes replica and container restart metrics from the cluster Prometheus. The [Omega Observe Control Room](https://paprika.benebsworth.com/dashboard/insights/?dashboard=omega-observe-operations-control-room) includes a working Tempo trace picker and waterfall.
+
+Use a Collector with routes for the signals you enable. Give its trace exporter the tenant header `X-Scope-OrgID: paprika`. For the management-host Collector, merge the [tenant override](../../hack/agent37-node/otel-collector-paprika.yaml) after the base configuration. Keep the upstream endpoint and credentials on the Collector. For verification, set `PAPRIKA_TEMPO_TENANT=paprika`. The hosted receipt records the tenant used for the trace lookup.
+
+The [Omega reader template](../../deploy/omega-paprika-tempo.yaml.tmpl) registers `paprika-e2e/paprika` with that same header. Use the read origin of a Tempo deployment enforcing multi-tenancy. A shared Tempo reader serving Uptime and BrandBrain is visible in Omega. Its checked-in server configuration leaves multi-tenancy unset. Verify the destination's tenant configuration before registering it as the Paprika reader. See [Tempo tenant configuration](https://grafana.com/docs/tempo/latest/operations/manage-advanced-systems/multitenancy/).
+
+For the Paprika server release, enable `otel.enabled`, set `otel.endpoint` to the multi-signal Collector, and choose `otel.protocol=http/protobuf` or `grpc`. The split API, operator, agent, Insights, Observe gateway and repo server identify themselves in Tempo. An explicit `OTEL_SERVICE_NAME` overrides each default. With the Omega Insights NetworkPolicy, add the Collector's pod selector, namespace and OTLP port to `insights.networkPolicy.egress`. On the standalone satellite, set the standard OTLP environment variables in its deployment.
+
+For the browser, route a same-origin OTLP/HTTP traces and metrics pair to an ingestion gateway that authenticates the browser and assigns the tenant server-side. For example, with paths `/telemetry/v1/traces` and `/telemetry/v1/metrics`, set `otel.browserTracePath=/telemetry/v1/traces` and `otel.browserTraceRatio=0.1`. These chart settings advertise an existing receiver to the browser at runtime. The ingress and its session authentication must be configured for both paths. The console emits a client span through response headers for sampled same-origin RPC and Insights requests. Its `paprika.console.request.duration` histogram records attempted request durations in seconds and groups by operation and outcome, including network failures. The browser exports delta histograms every 30 seconds. Use a delta-capable metrics pipeline. For a trace acceptance run, use ratio 1 on the browser and parent-based sampling downstream.
+
+In **Console, control plane and agent traces**, open a console request to see the server and provider query underneath it, or follow a Release to the agent's manifest apply span. The agent records the number of applied manifests and application-level errors even when the transport returns HTTP 200. For a provider node, compare **Runtime inspection commands per second** with **Pod status decisions per second**. Healthy unchanged Pods reuse the validated inventory. A container start takes a fresh observation, and the Node heartbeat continues each pass.
+
 ## Follow a slow or failed Pod
 
 1. Check running versus fully measured Pods and sample availability. A missing series can mean no active Pod or an unavailable exporter. The worker's local `/stats/summary` and `/stats/stream` expose the source and freshness independently of the Collector.
@@ -45,6 +59,7 @@ Run the [hosted lifecycle or attach command](local-sandbox.md#sailbox-worker-nod
 | `paprika_worker_node_memory_bytes` | `paprika.worker.node_memory` | Gauge | `node`, `provider`, `namespace` | Used Linux memory |
 | `paprika_worker_pod_cpu` | `paprika.worker.pod_cpu` | Gauge | `node`, `provider`, `namespace`, `pod`, `runtime_source` | Container CPU in cores |
 | `paprika_worker_pod_memory_bytes` | `paprika.worker.pod_memory` | Gauge | `node`, `provider`, `namespace`, `pod`, `runtime_source` | Container memory working set |
+| `paprika_worker_pod_status_total` | `paprika.worker.pod_status` | Counter | `node`, `provider`, `namespace`, `decision` | Pod status writes completed or skipped as unchanged |
 | `paprika_worker_operations_total` | `paprika.worker.operations` | Counter | `node`, `provider`, `namespace`, `operation`, `outcome` | Completed operations |
 | `paprika_worker_operation_duration_seconds` | `paprika.worker.operation.duration` | Histogram | `node`, `provider`, `namespace`, `operation`, `outcome` | Wall time for each operation |
 | `paprika_worker_scheduling_duration_seconds` | `paprika.worker.scheduling.duration` | Histogram | `node`, `provider`, `namespace` | Creation to scheduled condition, once per observed Pod per bridge lifetime |

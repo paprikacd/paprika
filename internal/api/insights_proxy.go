@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/otel/propagation"
+
 	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/insights/revisionsource"
 )
@@ -131,6 +133,7 @@ func insightsReverseProxy(u *url.URL, token string) (*httputil.ReverseProxy, err
 					pr.Out.Header.Set(name, v)
 				}
 			}
+			propagation.TraceContext{}.Inject(pr.In.Context(), propagation.HeaderCarrier(pr.Out.Header))
 			pr.Out.Header.Set("Accept", "application/json")
 			pr.Out.Header.Set("Authorization", "Bearer "+token)
 			if delegated, ok := pr.In.Context().Value(insightsObserveTokenKey{}).(string); ok {

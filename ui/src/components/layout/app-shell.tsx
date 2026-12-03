@@ -1,17 +1,21 @@
 "use client"
 
-import { Suspense, type ReactNode } from "react"
+import { Suspense, useEffect, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
 
 import {
   ConsoleHeader,
   ConsoleScopeProvider,
 } from "@/components/layout/console-header"
+import { getAuthConfiguration } from "@/lib/browser-session"
 import { Sidebar } from "@/components/layout/sidebar"
 import { SessionNotice } from "@/components/auth/session-notice"
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  // Warm sessions can restore without fetching configuration. Discover the
+  // current telemetry settings once the signed-in dashboard is mounted.
+  useEffect(() => { void getAuthConfiguration().catch(() => {}) }, [])
   // Insights owns its navigation and viewport-sized query workspace. Keeping
   // the fleet shell around it would duplicate navigation and shrink editors.
   if (pathname === "/dashboard/insights" || pathname.startsWith("/dashboard/insights/"))

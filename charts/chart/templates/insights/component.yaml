@@ -193,6 +193,7 @@ spec:
                 secretKeyRef:
                   name: {{ required "insights.token.existingSecretName is required when Insights is enabled" .Values.insights.token.existingSecretName }}
                   key: {{ .Values.insights.token.existingSecretKey | default "token" }}
+            {{- include "paprika.otelEnv" . | nindent 12 }}
             {{- with .Values.insights.extraEnv }}
             {{- include "paprika.extraEnv" . | nindent 12 }}
             {{- end }}

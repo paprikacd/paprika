@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/propagation"
+
 	sdkjsonrpc "github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -287,6 +289,7 @@ func (t *observeMCPTransport) RoundTrip(request *http.Request) (*http.Response, 
 	defer cancel()
 	r := request.Clone(ctx)
 	r.Header.Set("Authorization", "Bearer "+t.token)
+	propagation.TraceContext{}.Inject(ctx, propagation.HeaderCarrier(r.Header))
 	base := t.base
 	if base == nil {
 		base = http.DefaultTransport

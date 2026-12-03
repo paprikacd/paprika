@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"time"
 
+	"go.opentelemetry.io/otel/propagation"
+
 	"github.com/benebsworth/paprika/internal/observabilitygateway/connector"
 )
 
@@ -118,6 +120,7 @@ func (g *observeGateway) newRESTRequest(ctx context.Context, token, method, path
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set("Accept", "application/json")
+	propagation.TraceContext{}.Inject(ctx, propagation.HeaderCarrier(request.Header))
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

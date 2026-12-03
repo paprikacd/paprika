@@ -143,7 +143,7 @@ func run(setupLog logr.Logger) error {
 		}
 	}
 
-	telemetry := observability.NewTelemetry(ctx, observability.ConfigFromEnv())
+	telemetry := observability.NewTelemetry(ctx, observability.ServiceConfigFromEnv("paprika-api"))
 	if telemetry.IsTracingEnabled() {
 		setupLog.Info("OpenTelemetry tracing enabled")
 		// Bridge zap logs to the OTel Logs signal (otelzap) so every record is

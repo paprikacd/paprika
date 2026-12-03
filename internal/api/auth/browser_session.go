@@ -13,7 +13,10 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -297,8 +300,23 @@ func (o *OIDCAuthenticator) isGoogle() bool {
 	return strings.TrimSuffix(o.issuer, "/") == "https://accounts.google.com"
 }
 
-// PublicConfigHandler exposes only the login methods available to the console.
+// PublicConfigHandler exposes login methods and optional browser-only trace settings.
 func PublicConfigHandler(cfg Config, authenticator *OIDCAuthenticator) http.HandlerFunc {
+	type browserTracing struct {
+		Endpoint    string  `json:"endpoint"`
+		SampleRatio float64 `json:"sampleRatio"`
+	}
+	var tracing *browserTracing
+	path := os.Getenv("PAPRIKA_BROWSER_OTLP_PATH")
+	if regexp.MustCompile(`^/(?:[a-zA-Z0-9_-]+/)*v1/traces$`).MatchString(path) {
+		ratio := 0.1
+		if raw := os.Getenv("PAPRIKA_BROWSER_TRACE_RATIO"); raw != "" {
+			ratio, _ = strconv.ParseFloat(raw, 64)
+		}
+		if ratio > 0 && ratio <= 1 {
+			tracing = &browserTracing{Endpoint: path, SampleRatio: ratio}
+		}
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		noStore(w)
 		if r.Method != http.MethodGet {
@@ -310,7 +328,8 @@ func PublicConfigHandler(cfg Config, authenticator *OIDCAuthenticator) http.Hand
 			provider, label = "google", "Google"
 		}
 		response := struct {
-			OIDC struct {
+			BrowserTracing *browserTracing `json:"browserTracing,omitempty"`
+			OIDC           struct {
 				Enabled  bool   `json:"enabled"`
 				Provider string `json:"provider"`
 				Label    string `json:"label"`
@@ -322,6 +341,7 @@ func PublicConfigHandler(cfg Config, authenticator *OIDCAuthenticator) http.Hand
 				RefreshEnabled bool `json:"refreshEnabled"`
 			} `json:"session"`
 		}{}
+		response.BrowserTracing = tracing
 		response.OIDC.Enabled = cfg.Enabled && authenticator != nil
 		response.OIDC.Provider, response.OIDC.Label = provider, label
 		response.Basic.Enabled = cfg.Enabled && cfg.BasicAuth != nil && len(cfg.TokenSecret) > 0

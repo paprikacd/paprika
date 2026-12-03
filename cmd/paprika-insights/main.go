@@ -59,10 +59,7 @@ func run() error {
 			return configErr
 		}
 	}
-	telemetryConfig := observability.ConfigFromEnv()
-	if os.Getenv("OTEL_SERVICE_NAME") == "" {
-		telemetryConfig.ServiceName = "paprika-insights"
-	}
+	telemetryConfig := observability.ServiceConfigFromEnv("paprika-insights")
 	telemetry := observability.NewTelemetry(context.Background(), telemetryConfig)
 	defer shutdownTelemetry(telemetry)
 	// Telemetry starts before the store opens so that the quarantine counter, which NewServer increments when startup

@@ -24,6 +24,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigation.search),
 }))
 
+vi.mock("@/lib/browser-session", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/browser-session")>(),
+  getAuthConfiguration: vi.fn().mockResolvedValue({}),
+}))
+
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => authState,
 }))
