@@ -88,6 +88,10 @@ Both intervals use the guest clock. The resource table retains unique stream sam
 
 The [shutdown regression waterfall](../design/insights/receipts/omega-paprika-2026-12-03/shutdown-trace.html) and [its JSON receipt](../design/insights/receipts/omega-paprika-2026-12-03/shutdown-trace.json) capture a fourth pre-bound Pod on a fresh local VM. Its container served HTTP 200 at 5.11 s, and Kubernetes Ready read back at 6.17 s. The operator flushed telemetry during shutdown. The report includes 15 connected spans and 16 worker metric families. The VM powered off after cleanup.
 
+Open **Create → container alive · captured run** in Paprika Insights, then **Explore → All 15 recorded spans**. Each row retains its measured timing and parent span ID. The hosted view uses the stored durations on a shared elapsed-time scale. The live Sandbox traces panel continues to query the Paprika Tempo tenant. [Open the recorded trace in Paprika](https://paprika.benebsworth.com/dashboard/insights/?dashboard=dashboard-fc08d8a8-253e-4baf-bd12-b97be2099a6d).
+
+The dashboard document also supports a top-level `traceCapture` for a pinned native waterfall. Supply the trace ID, source, title, description and spans with original Unix millisecond starts, millisecond durations and parent IDs. The optional numeric `httpStatus` and `processId` appear in span details. Captures remain visible across dashboard time windows and require no provider query. [Dashboard definition for the native capture viewer](../../deploy/omega-paprika-sandbox-trace.json).
+
 ## Worker metrics
 
 All worker instruments include the `node_type` label. The table lists the other dimensions.

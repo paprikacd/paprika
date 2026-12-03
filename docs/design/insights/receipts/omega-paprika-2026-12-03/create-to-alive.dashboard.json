@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 1,
+  "id": "dashboard-fc08d8a8-253e-4baf-bd12-b97be2099a6d",
+  "title": "Paprika / Create to container alive",
+  "description": "Recorded 3 Dec 2026 at 14:46:56 AEDT on a local Micropod sandbox. PID 1 returned HTTP 200 after 5.110 s. Kubernetes Ready read back at 6.175 s. All 15 spans share trace 61651451607c66f3b5249a8513b34bee. The Pod was pre-bound. Each row uses the same elapsed-time scale. Coloured segments mark execution; sub-segment spans use a marker. Durations and start offsets come from the capture.",
+  "folder": "Operations/Observability",
+  "timeRange": "15m",
+  "refreshInterval": 0,
+  "widgets": [
+    {
+      "id": "span-bb758e1353316649",
+      "title": "01 · Client · Apply workload",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(199.146334000)",
+      "unit": "ms",
+      "description": "paprika-e2e-client · +0.000 to +199.146 ms · duration 199.146334 ms. Span bb758e1353316649. Trace root.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0.0,
+            "color": "#3466A8",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-2c2755ae01775e38",
+      "title": "02 · Control plane · POST /PaprikaService",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(198.831481438)",
+      "unit": "ms",
+      "description": "paprika-operator · +7.077 to +198.831 ms · duration 191.754333 ms. Span 2c2755ae01775e38. Parent bb758e1353316649.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 7.077148,
+            "color": "#6F4BAC",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-13d88d632bb4d744",
+      "title": "03 · Control plane · ApplyBundle",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(180.934465813)",
+      "unit": "ms",
+      "description": "paprika-operator · +36.739 to +180.934 ms · duration 144.195208 ms. Span 13d88d632bb4d744. Parent 2c2755ae01775e38.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 36.739258,
+            "color": "#6F4BAC",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-1993e756b7fa7d09",
+      "title": "04 · Control plane · Release.process",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(223.981640641)",
+      "unit": "ms",
+      "description": "paprika-operator · +167.867 to +223.982 ms · duration 56.114209 ms. Span 1993e756b7fa7d09. Parent 13d88d632bb4d744.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 167.867432,
+            "color": "#6F4BAC",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-c5ca1bc840f62b51",
+      "title": "05 · Control plane · Release.process",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(231.529007828)",
+      "unit": "ms",
+      "description": "paprika-operator · +224.831 to +231.529 ms · duration 6.697709 ms. Span c5ca1bc840f62b51. Parent 13d88d632bb4d744.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 179.1,
+            "color": "#6F4BAC",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-de3097bc3aebfa6e",
+      "title": "06 · Control plane · Release.process",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(279.980592781)",
+      "unit": "ms",
+      "description": "paprika-operator · +231.727 to +279.981 ms · duration 48.253542 ms. Span de3097bc3aebfa6e. Parent 13d88d632bb4d744.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 231.727051,
+            "color": "#6F4BAC",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-2e56ca208fa3d800",
+      "title": "07 · Control plane · Release.process",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(285.459968766)",
+      "unit": "ms",
+      "description": "paprika-operator · +280.182 to +285.460 ms · duration 5.278084 ms. Span 2e56ca208fa3d800. Parent 13d88d632bb4d744.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 280.181885,
+            "color": "#6F4BAC",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-b8c400306afeb7e1",
+      "title": "08 · Sandbox node · provider.exec",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(7163.156167969)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +3111.847 to +7163.156 ms · duration 4051.309000 ms. Span b8c400306afeb7e1. Parent de3097bc3aebfa6e.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 3111.847168,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-082e15f7d2284ae4",
+      "title": "09 · Sandbox node · runtime.ps",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(3686.135333984)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +3113.767 to +3686.135 ms · duration 572.368000 ms. Span 082e15f7d2284ae4. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 3113.767334,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-766af6f4026f638b",
+      "title": "10 · Sandbox node · runtime.create",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(4398.595123047)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +3686.651 to +4398.595 ms · duration 711.944000 ms. Span 766af6f4026f638b. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 3686.651123,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-850d559dc28a471e",
+      "title": "11 · Sandbox node · runtime.inspect",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(4965.649136719)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +4398.640 to +4965.649 ms · duration 567.009000 ms. Span 850d559dc28a471e. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 4398.640137,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-a86067a535b5d55e",
+      "title": "12 · Sandbox node · runtime.start",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(5697.215291016)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +4966.248 to +5697.215 ms · duration 730.967000 ms. Span a86067a535b5d55e. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 4966.248291,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-514209f6e085b7ee",
+      "title": "13 · Container · GET / · HTTP 200 · PID 1",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(5110.219881828)",
+      "unit": "ms",
+      "description": "paprika-demo-web · +5110.159 to +5110.220 ms · duration 0.060458 ms. Span 514209f6e085b7ee. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 5074.5,
+            "color": "#267A52",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-63bb43838b3162df",
+      "title": "14 · Sandbox node · runtime.inspect",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(6472.195447266)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +5697.283 to +6472.195 ms · duration 774.912000 ms. Span 63bb43838b3162df. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 5697.283447,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 2
+      }
+    },
+    {
+      "id": "span-fb01ed25936925cd",
+      "title": "15 · Sandbox node · runtime.ready",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "vector(7161.375414062)",
+      "unit": "ms",
+      "description": "paprika-node-bridge · +6472.399 to +7161.375 ms · duration 688.976000 ms. Span fb01ed25936925cd. Parent b8c400306afeb7e1.",
+      "config": {
+        "display": "segmented",
+        "orientation": "horizontal",
+        "segments": 60,
+        "label": "Finished after request",
+        "showThresholds": false
+      },
+      "options": {
+        "min": 0,
+        "max": 7164,
+        "showLegend": false,
+        "thresholds": [
+          {
+            "value": 0,
+            "color": "#D2D9D9",
+            "label": "Before span"
+          },
+          {
+            "value": 6472.399414,
+            "color": "#247A7B",
+            "label": "Recorded span"
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 2
+      }
+    }
+  ]
+}
