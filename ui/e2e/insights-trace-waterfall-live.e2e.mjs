@@ -24,7 +24,12 @@ const querySaved = await fetch(new URL(`/api/insights/saved-queries/${id}`, base
 assert.equal(querySaved.status, 200)
 const queryETag = querySaved.headers.get("x-paprika-document-etag") ?? querySaved.headers.get("etag")
 assert.ok(queryETag, "Created saved query must have a revision for safe cleanup")
-const document = { schemaVersion: 1, id, title: "Trace waterfall validation", timeRange: "1h", refreshInterval: 0, variables: [{ name: "service", label: "Service", defaultValue: "checkout", options: ["checkout", "payments"] }], widgets: [{ id: "traces", title: "Checkout traces", type: "traces", providerId: provider.id, query, queryRef: { id, bindings: [{ parameter: "service", source: "variable", variable: "service" }] }, unit: "", layout: { x: 0, y: 0, w: 4, h: 9 }, options: { showTooltip: true, decimals: 2 } }] }
+const capture = {
+  title: "Recorded checkout", source: "Test client", description: "Recorded UI fixture",
+  traceId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  spans: [{ spanId: "1111111111111111", operation: "checkout", service: "test-client", startTime: 1000, durationMs: 5, status: "ok" }],
+}
+const document = { schemaVersion: 1, id, traceCapture: capture, title: "Trace waterfall validation", timeRange: "1h", refreshInterval: 0, variables: [{ name: "service", label: "Service", defaultValue: "checkout", options: ["checkout", "payments"] }], widgets: [{ id: "traces", title: "Checkout traces", type: "traces", providerId: provider.id, query, queryRef: { id, bindings: [{ parameter: "service", source: "variable", variable: "service" }] }, unit: "", layout: { x: 0, y: 0, w: 4, h: 9 }, options: { showTooltip: true, decimals: 2 } }] }
 const saved = await fetch(new URL(`/api/insights/dashboards/${id}`, base), { method: "PUT", headers: { ...headers, "If-None-Match": "*" }, body: JSON.stringify(document) })
 assert.equal(saved.status, 200)
 const dashboardETag = saved.headers.get("x-paprika-document-etag") ?? saved.headers.get("etag")
@@ -44,6 +49,15 @@ try {
     })
     try {
       await page.goto(`${base.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" })
+      const recorded = page.getByRole("region", { name: "Recorded traces", exact: true })
+      const recordedRow = recorded.getByRole("row").filter({ hasText: capture.title })
+      const recordedList = recorded.getByRole("region")
+      await recordedRow.waitFor({ state: "attached" })
+      assert.ok(await recordedList.evaluate(node => node.clientHeight) > 0, "Recorded trace rows must have a visible scroll area")
+      await recordedRow.getByRole("button", { name: "View waterfall" }).click()
+      const recordedDialog = page.getByRole("dialog", { name: "Trace detail" })
+      await recordedDialog.getByRole("button", { name: /Span details for test-client checkout/ }).waitFor()
+      await recordedDialog.getByRole("button", { name: "Close trace detail" }).click()
       const widget = page.locator('[data-widget-id="traces"]')
       const row = widget.getByRole("row").filter({ hasText: "checkout" }).first()
       const opener = row.getByRole("button", { name: "View waterfall" })

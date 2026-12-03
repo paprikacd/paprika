@@ -274,7 +274,11 @@
   height: 100%;
   min-height: 0;
 }
-.traceListContainer > .tableWrap { flex: 1 1 0; }
+/* Recorded runs also render outside a fixed-height dashboard tile. */
+.traceListContainer > .tableWrap {
+  height: auto;
+  flex: 1 1 auto;
+}
 .traceScrollHint {
   flex: none;
   margin: 0;
