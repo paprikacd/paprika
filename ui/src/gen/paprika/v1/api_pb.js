@@ -4,6 +4,7 @@
 // @ts-nocheck
 
 import { proto3 } from "@bufbuild/protobuf";
+import { Workload, WorkloadRun } from "./workloads_pb.js";
 
 /**
  * @generated from enum paprika.v1.Severity
@@ -4003,6 +4004,20 @@ export const SatelliteTaskResult = /*@__PURE__*/ proto3.makeMessageType(
     { no: 3, name: "error", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "applied", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
     { no: 5, name: "errors", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetWorkloadResponse
+ */
+export const GetWorkloadResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetWorkloadResponse",
+  () => [
+    { no: 1, name: "workload", kind: "message", T: Workload },
+    { no: 2, name: "conditions", kind: "message", T: Condition, repeated: true },
+    { no: 3, name: "runs", kind: "message", T: WorkloadRun, repeated: true },
+    { no: 4, name: "total_runs", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "can_manage", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ],
 );
 

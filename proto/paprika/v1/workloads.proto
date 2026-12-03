@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package paprika.v1;
+
+option go_package = "github.com/benebsworth/paprika/internal/api/paprika/v1";
+
+// This projection carries provider observations and the operator's requests separately.
+message Workload {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+  string project = 4;
+  string phase = 5;
+  string image = 6;
+  string requested_cpu = 7;
+  string requested_memory = 8;
+  string adapter = 9;
+  string region = 10;
+  string provider_id = 11;
+  repeated string capabilities = 12;
+  string created_at = 13;
+  string expires_at = 14;
+  string heartbeat_at = 15;
+  WorkloadUsage usage = 16;
+  string placement_selector = 17;
+  int32 max_lifetime_seconds = 18;
+  string egress_policy = 19;
+}
+
+message WorkloadCharge {
+  int64 amount_micros = 1;
+  string currency = 2;
+}
+
+message WorkloadUsage {
+  string observed_at = 1;
+  optional int64 cpu_millicores = 2;
+  optional int64 memory_bytes = 3;
+  // Cumulative charge for this instance reported by the provider.
+  WorkloadCharge accrued_charge = 4;
+}
+
+message WorkloadRun {
+  string name = 1;
+  string phase = 2;
+  string created_at = 3;
+  string started_at = 4;
+  string finished_at = 5;
+  optional int32 exit_code = 6;
+  int32 attempt = 7;
+  repeated string artifact_refs = 8;
+  string outcome_reason = 9;
+  string outcome_message = 10;
+}
+
+message ListWorkloadsRequest { string namespace = 1; }
+message ListWorkloadsResponse { repeated Workload workloads = 1; }
+message GetWorkloadRequest {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+}
+
+message CreateWorkloadRequest {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+  string image = 4;
+  string cpu = 5;
+  string memory = 6;
+  int32 max_lifetime_seconds = 7;
+  map<string, string> provider_labels = 8;
+  string egress_policy = 9;
+}
+message CreateWorkloadResponse { Workload workload = 1; }
+
+message CreateWorkloadRunRequest {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+  // A stable, client-chosen Kubernetes name prevents duplicate execution on retry.
+  string run_name = 4;
+  repeated string command = 5;
+  int32 timeout_seconds = 6;
+}
+message CreateWorkloadRunResponse { WorkloadRun run = 1; }
+
+message TerminateWorkloadRequest {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+}
+message TerminateWorkloadResponse {}

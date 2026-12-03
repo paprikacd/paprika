@@ -38,7 +38,9 @@
  * Cell frames: an inset frame, 1 px for warning and 2 px for critical, drawn over the fill in the widget text
  * colour. Owners add var(--status-inset) to their box-shadow. The gate in status-chip.tsx decides who gets one.
  */
+/* cssmodules-pure-ignore */
 :global([data-status-stroke="warning"]) { --status-inset: inset 0 0 0 1px var(--status-stroke-color, var(--gamma-ink)); }
+/* cssmodules-pure-ignore */
 :global([data-status-stroke="critical"]) { --status-inset: inset 0 0 0 2px var(--status-stroke-color, var(--gamma-ink)); }
 
 /* Colour swatch that shows the colour actually drawn in the active theme. */

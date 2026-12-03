@@ -101,7 +101,27 @@ const (
 	SandboxTerminating  SandboxPhase = "Terminating"
 )
 
+// SandboxCharge is the cumulative charge for this Sandbox UID in the named currency.
+type SandboxCharge struct {
+	// +kubebuilder:validation:Minimum=0
+	AmountMicros int64 `json:"amountMicros"`
+	// +kubebuilder:validation:Pattern="^[A-Z]{3}$"
+	Currency string `json:"currency"`
+}
+
+// SandboxUsage is the latest provider sample. Absent measurements are unknown.
+// +kubebuilder:validation:XValidation:rule="has(self.cpuMillicores) || has(self.memoryBytes) || has(self.accruedCharge)",message="a usage sample requires at least one observation"
+type SandboxUsage struct {
+	ObservedAt metav1.Time `json:"observedAt"`
+	// +kubebuilder:validation:Minimum=0
+	CPUMillicores *int64 `json:"cpuMillicores,omitempty"`
+	// +kubebuilder:validation:Minimum=0
+	MemoryBytes   *int64         `json:"memoryBytes,omitempty"`
+	AccruedCharge *SandboxCharge `json:"accruedCharge,omitempty"`
+}
+
 type SandboxStatus struct {
+	Usage              *SandboxUsage      `json:"usage,omitempty"`
 	ObservedGeneration int64              `json:"observedGeneration,omitempty"`
 	Phase              SandboxPhase       `json:"phase,omitempty"`
 	ProviderRef        *ProviderReference `json:"providerRef,omitempty"`

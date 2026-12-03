@@ -61,21 +61,25 @@ func operationError(operation string, err error) error {
 }
 
 func (e emulator) step(ctx context.Context) error {
+	return stepWorkloads(ctx, e.api, e.sandbox, e.run)
+}
+
+func stepWorkloads(ctx context.Context, cl client.Client, sandbox func(context.Context, *api.Sandbox) error, run func(context.Context, *api.SandboxRun) error) error {
 	var boxes api.SandboxList
-	if err := e.api.List(ctx, &boxes, client.InNamespace(namespace)); err != nil {
+	if err := cl.List(ctx, &boxes, client.InNamespace(namespace)); err != nil {
 		return fmt.Errorf("list sandboxes: %w", err)
 	}
 	for i := range boxes.Items {
-		if err := e.sandbox(ctx, &boxes.Items[i]); err != nil && !needsRetry(err) {
+		if err := sandbox(ctx, &boxes.Items[i]); err != nil && !needsRetry(err) {
 			return fmt.Errorf("sandbox %s: %w", boxes.Items[i].Name, err)
 		}
 	}
 	var runs api.SandboxRunList
-	if err := e.api.List(ctx, &runs, client.InNamespace(namespace)); err != nil {
+	if err := cl.List(ctx, &runs, client.InNamespace(namespace)); err != nil {
 		return fmt.Errorf("list runs: %w", err)
 	}
 	for i := range runs.Items {
-		if err := e.run(ctx, &runs.Items[i]); err != nil && !needsRetry(err) {
+		if err := run(ctx, &runs.Items[i]); err != nil && !needsRetry(err) {
 			return fmt.Errorf("run %s: %w", runs.Items[i].Name, err)
 		}
 	}
@@ -165,18 +169,18 @@ func (e emulator) sandbox(ctx context.Context, box *api.Sandbox) error {
 		return operationError("delete expired sandbox", e.api.Delete(ctx, box, client.Preconditions{UID: &box.UID, ResourceVersion: &box.ResourceVersion}))
 	}
 	if box.Spec.ProjectRef != project {
-		return e.boxStatus(ctx, box, original, api.SandboxFailed, "ProjectDenied", "This lab is scoped to research-team")
+		return writeSandboxStatus(ctx, e.api, box, original, api.SandboxFailed, "ProjectDenied", "This lab is scoped to research-team")
 	}
 	var tenant projectapi.AppProject
 	err = e.api.Get(ctx, client.ObjectKey{Namespace: box.Namespace, Name: project}, &tenant)
 	if apierrors.IsNotFound(err) {
-		return e.boxStatus(ctx, box, original, api.SandboxPending, "ProjectMissing", "Waiting for the local AppProject")
+		return writeSandboxStatus(ctx, e.api, box, original, api.SandboxPending, "ProjectMissing", "Waiting for the local AppProject")
 	}
 	if err != nil {
 		return fmt.Errorf("get project: %w", err)
 	}
 	if why := unsupported(&box.Spec); why != "" {
-		return e.boxStatus(ctx, box, original, api.SandboxFailed, "UnsupportedRequest", why)
+		return writeSandboxStatus(ctx, e.api, box, original, api.SandboxFailed, "UnsupportedRequest", why)
 	}
 	return e.provision(ctx, box, original, cm)
 }
@@ -186,19 +190,19 @@ func (e emulator) provision(ctx context.Context, box, original *api.Sandbox, cm 
 		return operationError("persist sandbox finalizer", e.api.Update(ctx, box))
 	}
 	if ref := box.Status.ProviderRef; ref != nil && (cm == nil || string(cm.UID) != ref.ID || ref.Adapter != adapter) {
-		return e.boxStatus(ctx, box, original, api.SandboxDegraded, "InstanceLost", "The recorded local instance is absent")
+		return writeSandboxStatus(ctx, e.api, box, original, api.SandboxDegraded, "InstanceLost", "The recorded local instance is absent")
 	}
 	if cm == nil {
 		if box.Status.Phase != api.SandboxProvisioning {
-			return e.boxStatus(ctx, box, original, api.SandboxProvisioning, "CreatingInstance", "Provisioning a local instance")
+			return writeSandboxStatus(ctx, e.api, box, original, api.SandboxProvisioning, "CreatingInstance", "Provisioning a local instance")
 		}
 		return e.createInstance(ctx, box)
 	}
 	if !cm.DeletionTimestamp.IsZero() {
-		return e.boxStatus(ctx, box, original, api.SandboxDegraded, "InstanceDeleting", "The local instance is being deleted")
+		return writeSandboxStatus(ctx, e.api, box, original, api.SandboxDegraded, "InstanceDeleting", "The local instance is being deleted")
 	}
 	box.Status.ProviderRef = &api.ProviderReference{Adapter: adapter, ID: string(cm.UID)}
-	return e.boxStatus(ctx, box, original, api.SandboxReady, "InstanceAvailable", "The local emulated instance is available")
+	return writeSandboxStatus(ctx, e.api, box, original, api.SandboxReady, "InstanceAvailable", "The local emulated instance is available")
 }
 
 func (e emulator) createInstance(ctx context.Context, box *api.Sandbox) error {
@@ -211,7 +215,7 @@ func (e emulator) createInstance(ctx context.Context, box *api.Sandbox) error {
 	}))
 }
 
-func (e emulator) boxStatus(ctx context.Context, box, original *api.Sandbox, phase api.SandboxPhase, reason, message string) error {
+func writeSandboxStatus(ctx context.Context, cl client.Client, box, original *api.Sandbox, phase api.SandboxPhase, reason, message string) error {
 	box.Status.Phase = phase
 	box.Status.ObservedGeneration = box.Generation
 	status := metav1.ConditionFalse
@@ -222,7 +226,7 @@ func (e emulator) boxStatus(ctx context.Context, box, original *api.Sandbox, pha
 	if equality.Semantic.DeepEqual(original.Status, box.Status) {
 		return nil
 	}
-	return operationError("publish sandbox status", e.api.Status().Update(ctx, box))
+	return operationError("publish sandbox status", cl.Status().Update(ctx, box))
 }
 
 func (e emulator) terminate(ctx context.Context, box *api.Sandbox, cm *corev1.ConfigMap) error {
@@ -234,7 +238,7 @@ func (e emulator) terminate(ctx context.Context, box *api.Sandbox, cm *corev1.Co
 		return operationError("release sandbox finalizer", e.api.Update(ctx, box))
 	}
 	if box.Status.Phase != api.SandboxTerminating {
-		return e.boxStatus(ctx, box, box.DeepCopy(), api.SandboxTerminating, "DeletingInstance", "Waiting for confirmed instance deletion")
+		return writeSandboxStatus(ctx, e.api, box, box.DeepCopy(), api.SandboxTerminating, "DeletingInstance", "Waiting for confirmed instance deletion")
 	}
 	if !cm.DeletionTimestamp.IsZero() {
 		return nil
@@ -259,7 +263,7 @@ func (e emulator) resolveTarget(ctx context.Context, run *api.SandboxRun) error 
 	err := e.api.Get(ctx, client.ObjectKey{Namespace: run.Namespace, Name: string(run.Spec.SandboxRef.Name)}, &box)
 	if apierrors.IsNotFound(err) {
 		if run.Status.SandboxUID != "" {
-			return e.finish(ctx, run, api.RunUnknown, "InstanceLost", "The claimed target is absent")
+			return finishRun(ctx, e.api, run, api.RunUnknown, "InstanceLost", "The claimed target is absent")
 		}
 		return nil
 	}
@@ -267,18 +271,18 @@ func (e emulator) resolveTarget(ctx context.Context, run *api.SandboxRun) error 
 		return fmt.Errorf("resolve sandbox: %w", err)
 	}
 	if run.Status.SandboxUID != "" && run.Status.SandboxUID != box.UID {
-		return e.finish(ctx, run, api.RunUnknown, "InstanceLost", "The claimed sandbox was replaced")
+		return finishRun(ctx, e.api, run, api.RunUnknown, "InstanceLost", "The claimed sandbox was replaced")
 	}
 	if pin := run.Spec.SandboxRef.UID; pin != "" && pin != box.UID {
-		return e.finish(ctx, run, api.RunFailed, "UIDMismatch", "The requested sandbox UID differs")
+		return finishRun(ctx, e.api, run, api.RunFailed, "UIDMismatch", "The requested sandbox UID differs")
 	}
 	if run.Status.SandboxUID == "" {
-		return e.claim(ctx, run, &box)
+		return claimRun(ctx, e.api, run, &box)
 	}
 	return e.observeRun(ctx, run, &box)
 }
 
-func (e emulator) claim(ctx context.Context, run *api.SandboxRun, box *api.Sandbox) error {
+func claimRun(ctx context.Context, cl client.Client, run *api.SandboxRun, box *api.Sandbox) error {
 	if box.Status.Phase != api.SandboxReady || !box.DeletionTimestamp.IsZero() {
 		return nil
 	}
@@ -289,7 +293,7 @@ func (e emulator) claim(ctx context.Context, run *api.SandboxRun, box *api.Sandb
 	run.Status.ExecutionID = receiptKey(run)
 	now := metav1.Now()
 	run.Status.StartedAt = &now
-	return operationError("claim run", e.api.Status().Update(ctx, run))
+	return operationError("claim run", cl.Status().Update(ctx, run))
 }
 
 func (e emulator) observeRun(ctx context.Context, run *api.SandboxRun, box *api.Sandbox) error {
@@ -298,7 +302,7 @@ func (e emulator) observeRun(ctx context.Context, run *api.SandboxRun, box *api.
 		return err
 	}
 	if cm == nil || box.Status.ProviderRef == nil || box.Status.ProviderRef.ID != string(cm.UID) {
-		return e.finish(ctx, run, api.RunUnknown, "InstanceLost", "The claimed instance is unavailable")
+		return finishRun(ctx, e.api, run, api.RunUnknown, "InstanceLost", "The claimed instance is unavailable")
 	}
 	if raw, ok := cm.Data[receiptKey(run)]; ok {
 		return e.publishReceipt(ctx, run, raw)
@@ -309,7 +313,7 @@ func (e emulator) observeRun(ctx context.Context, run *api.SandboxRun, box *api.
 	}
 	instanceGone := !box.DeletionTimestamp.IsZero() || !cm.DeletionTimestamp.IsZero()
 	if instanceGone || runExpired(run, end, time.Now()) {
-		return e.finish(ctx, run, api.RunFailed, "DeadlineExceeded", "The command was not dispatched before the instance or run expired")
+		return finishRun(ctx, e.api, run, api.RunFailed, "DeadlineExceeded", "The command was not dispatched before the instance or run expired")
 	}
 	return e.execute(ctx, run, cm)
 }
@@ -328,23 +332,23 @@ func (e emulator) publishReceipt(ctx context.Context, run *api.SandboxRun, raw s
 	}
 	run.Status.ExitCode, run.Status.FinishedAt = &r.ExitCode, &r.FinishedAt
 	if r.ExitCode != 0 {
-		return e.finish(ctx, run, api.RunFailed, "NonZeroExit", "The emulated command returned a nonzero exit code")
+		return finishRun(ctx, e.api, run, api.RunFailed, "NonZeroExit", "The emulated command returned a nonzero exit code")
 	}
-	return e.finish(ctx, run, api.RunSucceeded, "Completed", "The emulated command completed")
+	return finishRun(ctx, e.api, run, api.RunSucceeded, "Completed", "The emulated command completed")
 }
 
 // The ledger uses the ConfigMap resourceVersion as its compare-and-swap. A retry
 // finds the receipt before computing a result, even after a new client starts.
 func (e emulator) execute(ctx context.Context, run *api.SandboxRun, cm *corev1.ConfigMap) error {
 	if len(run.Spec.ArtifactPaths) != 0 || run.Spec.RetryPolicy == nil || run.Spec.RetryPolicy.MaxAttempts != 1 {
-		return e.finish(ctx, run, api.RunFailed, "UnsupportedRequest", "The lab supports one attempt and no artifact exports")
+		return finishRun(ctx, e.api, run, api.RunFailed, "UnsupportedRequest", "The lab supports one attempt and no artifact exports")
 	}
 	if receiptCount(cm) >= maxReceipts {
-		return e.finish(ctx, run, api.RunFailed, "LedgerFull", "Local instance receipt capacity reached")
+		return finishRun(ctx, e.api, run, api.RunFailed, "LedgerFull", "Local instance receipt capacity reached")
 	}
 	result, reason, message := emulateCommand(run.Spec.Command)
 	if reason != "" {
-		return e.finish(ctx, run, api.RunFailed, reason, message)
+		return finishRun(ctx, e.api, run, api.RunFailed, reason, message)
 	}
 	raw, err := json.Marshal(result)
 	if err != nil {
@@ -382,7 +386,7 @@ func receiptCount(cm *corev1.ConfigMap) int {
 	return count
 }
 
-func (e emulator) finish(ctx context.Context, run *api.SandboxRun, phase api.SandboxRunPhase, reason, message string) error {
+func finishRun(ctx context.Context, cl client.Client, run *api.SandboxRun, phase api.SandboxRunPhase, reason, message string) error {
 	run.Status.Phase, run.Status.ObservedGeneration = phase, run.Generation
 	if run.Status.FinishedAt == nil && phase != api.RunUnknown {
 		now := metav1.Now()
@@ -396,5 +400,5 @@ func (e emulator) finish(ctx context.Context, run *api.SandboxRun, phase api.San
 		status = metav1.ConditionUnknown
 	}
 	meta.SetStatusCondition(&run.Status.Conditions, metav1.Condition{Type: "Succeeded", Status: status, Reason: reason, Message: message, ObservedGeneration: run.Generation})
-	return operationError("publish run result", e.api.Status().Update(ctx, run))
+	return operationError("publish run result", cl.Status().Update(ctx, run))
 }

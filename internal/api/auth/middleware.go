@@ -33,7 +33,7 @@ type Config struct {
 
 // Interceptor builds the connect.Interceptor that enforces auth config.
 //
-// Unary RPCs are authenticated and, unless defersProjectSetAuthorization lists
+// Unary RPCs are authenticated and, unless handlerAuthorizesProject lists
 // them, authorized from their request message. A server-streaming RPC is
 // authenticated from its request headers before connect reads the request
 // body, so a request without valid credentials is answered before its body is
@@ -78,7 +78,7 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		}
 
 		ctx = WithPrincipal(ctx, principal)
-		if defersProjectSetAuthorization(proc) {
+		if handlerAuthorizesProject(proc) {
 			return next(ctx, req)
 		}
 
@@ -185,9 +185,14 @@ func StreamReauthenticatorFromContext(ctx context.Context) func(context.Context)
 	return nil
 }
 
-func defersProjectSetAuthorization(procedure string) bool {
+func handlerAuthorizesProject(procedure string) bool {
 	switch procedure {
-	case v1connect.PaprikaServiceQueryApplicationsProcedure,
+	case v1connect.PaprikaServiceListWorkloadsProcedure,
+		v1connect.PaprikaServiceGetWorkloadProcedure,
+		v1connect.PaprikaServiceCreateWorkloadProcedure,
+		v1connect.PaprikaServiceCreateWorkloadRunProcedure,
+		v1connect.PaprikaServiceTerminateWorkloadProcedure,
+		v1connect.PaprikaServiceQueryApplicationsProcedure,
 		v1connect.PaprikaServiceQueryFleetMapProcedure,
 		v1connect.PaprikaServiceQueryFleetMatrixProcedure,
 		v1connect.PaprikaServiceGetSystemStatusProcedure,
@@ -399,6 +404,7 @@ func (r *httpRequest) Header() http.Header {
 }
 
 var resourceKeywords = map[string]Resource{
+	"workload":    ResourceWorkloads,
 	"application": ResourceApplications,
 	"pipeline":    ResourcePipelines,
 	"release":     ResourceReleases,

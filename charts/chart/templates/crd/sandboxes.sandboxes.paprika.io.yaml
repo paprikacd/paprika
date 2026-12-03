@@ -317,6 +317,42 @@ spec:
                 - adapter
                 - id
                 type: object
+              usage:
+                description: SandboxUsage is the latest provider sample. Absent measurements
+                  are unknown.
+                properties:
+                  accruedCharge:
+                    description: SandboxCharge is the cumulative charge for this Sandbox
+                      UID in the named currency.
+                    properties:
+                      amountMicros:
+                        format: int64
+                        minimum: 0
+                        type: integer
+                      currency:
+                        pattern: ^[A-Z]{3}$
+                        type: string
+                    required:
+                    - amountMicros
+                    - currency
+                    type: object
+                  cpuMillicores:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                  memoryBytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                  observedAt:
+                    format: date-time
+                    type: string
+                required:
+                - observedAt
+                type: object
+                x-kubernetes-validations:
+                - message: a usage sample requires at least one observation
+                  rule: has(self.cpuMillicores) || has(self.memoryBytes) || has(self.accruedCharge)
             type: object
         required:
         - metadata

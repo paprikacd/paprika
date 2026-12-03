@@ -1,0 +1,390 @@
+{
+  "fixture": "workloads-local.json",
+  "receipts": [
+    {
+      "file": "inventory-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": {
+        "y": 468,
+        "height": 20
+      },
+      "action": {
+        "y": 797,
+        "height": 30
+      },
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "failed-detail-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": {
+        "y": 468,
+        "height": 20
+      },
+      "action": {
+        "y": 797,
+        "height": 30
+      },
+      "focus": "image-review"
+    },
+    {
+      "file": "run-history-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": {
+        "y": 468,
+        "height": 20
+      },
+      "action": {
+        "y": 560,
+        "height": 30
+      },
+      "focus": "Runs (1)"
+    },
+    {
+      "file": "create-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": {
+        "y": 468,
+        "height": 20
+      },
+      "action": {
+        "y": 778,
+        "height": 30
+      },
+      "focus": ""
+    },
+    {
+      "file": "loading-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "empty-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "error-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "rollouts-1440.png",
+      "height": 900,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/rollouts/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 1440,
+      "documentWidth": 1440,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "inventory-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": {
+        "y": 736,
+        "height": 20
+      },
+      "action": {
+        "y": 1400,
+        "height": 44
+      },
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "failed-detail-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 611,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": {
+        "y": 125,
+        "height": 20
+      },
+      "action": {
+        "y": 789,
+        "height": 44
+      },
+      "focus": "Inventoryimage-reviewFailedpaprika-sandbox-local / rese"
+    },
+    {
+      "file": "run-history-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 354,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": {
+        "y": 382,
+        "height": 20
+      },
+      "action": {
+        "y": 789,
+        "height": 44
+      },
+      "focus": "Runs (1)"
+    },
+    {
+      "file": "create-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": {
+        "y": 736,
+        "height": 20
+      },
+      "action": {
+        "y": 1385,
+        "height": 44
+      },
+      "focus": ""
+    },
+    {
+      "file": "loading-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "empty-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "error-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/workloads/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    },
+    {
+      "file": "rollouts-390.png",
+      "height": 844,
+      "dpr": 1,
+      "theme": "light",
+      "route": "/paprika/demo/dashboard/rollouts/?namespace=paprika-sandbox-local",
+      "scrollY": 0,
+      "width": 398,
+      "documentWidth": 398,
+      "fonts": "loaded",
+      "titleFont": "\"Barlow Condensed\", \"Barlow Condensed Fallback\"",
+      "canvas": "rgb(242, 242, 243)",
+      "border": "rgba(29, 31, 32, 0.16)",
+      "overflow": [
+        [
+          "DIV",
+          "flex flex-none items-center border-l border-rule px-2",
+          398
+        ]
+      ],
+      "row": null,
+      "action": null,
+      "focus": "Skip to fleet contentPAPRIKAPAPRIKACONTROL PLANEFleetOv"
+    }
+  ],
+  "unexpected": []
+}

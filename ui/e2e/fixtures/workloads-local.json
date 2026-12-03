@@ -1,0 +1,122 @@
+{
+    "workloads": [
+        {
+            "namespace": "paprika-sandbox-local",
+            "name": "console-build",
+            "uid": "16fd26c6-1a7a-404a-ba38-62e026472fb6",
+            "project": "research-team",
+            "phase": "Ready",
+            "image": "busybox:1.37",
+            "requestedCpu": "500m",
+            "requestedMemory": "256Mi",
+            "adapter": "local-emulator",
+            "providerId": "16caf775-6e38-46a9-ad14-c99cfd88d512",
+            "createdAt": "2026-12-01T23:01:20Z",
+            "expiresAt": "2026-12-01T23:11:20Z",
+            "usage": {
+                "observedAt": "2026-12-01T23:01:22Z",
+                "cpuMillicores": "0",
+                "accruedCharge": {
+                    "amountMicros": "1500",
+                    "currency": "AUD"
+                }
+            },
+            "maxLifetimeSeconds": 600,
+            "egressPolicy": "deny"
+        },
+        {
+            "namespace": "paprika-sandbox-local",
+            "name": "image-review",
+            "uid": "8fb15190-83f7-4fdf-b548-deebc1c2cdbc",
+            "project": "research-team",
+            "phase": "Failed",
+            "image": "unsupported:test",
+            "requestedCpu": "1",
+            "requestedMemory": "128Mi",
+            "createdAt": "2026-12-01T23:01:22Z",
+            "expiresAt": "2026-12-01T23:11:22Z",
+            "maxLifetimeSeconds": 600,
+            "egressPolicy": "deny"
+        }
+    ],
+    "details": [
+        {
+            "workload": {
+                "namespace": "paprika-sandbox-local",
+                "name": "console-build",
+                "uid": "16fd26c6-1a7a-404a-ba38-62e026472fb6",
+                "project": "research-team",
+                "phase": "Ready",
+                "image": "busybox:1.37",
+                "requestedCpu": "500m",
+                "requestedMemory": "256Mi",
+                "adapter": "local-emulator",
+                "providerId": "16caf775-6e38-46a9-ad14-c99cfd88d512",
+                "createdAt": "2026-12-01T23:01:20Z",
+                "expiresAt": "2026-12-01T23:11:20Z",
+                "usage": {
+                    "observedAt": "2026-12-01T23:01:22Z",
+                    "cpuMillicores": "0",
+                    "accruedCharge": {
+                        "amountMicros": "1500",
+                        "currency": "AUD"
+                    }
+                },
+                "maxLifetimeSeconds": 600,
+                "egressPolicy": "deny"
+            },
+            "conditions": [
+                {
+                    "type": "Ready",
+                    "status": "True",
+                    "observedGeneration": "1",
+                    "lastTransitionTime": "2026-12-01T23:01:21Z",
+                    "reason": "InstanceAvailable",
+                    "message": "The local emulated instance is available"
+                }
+            ],
+            "runs": [
+                {
+                    "name": "console-echo",
+                    "phase": "Succeeded",
+                    "createdAt": "2026-12-01T23:01:21Z",
+                    "startedAt": "2026-12-01T23:01:22Z",
+                    "finishedAt": "2026-12-01T23:01:22Z",
+                    "exitCode": 0,
+                    "attempt": 1,
+                    "outcomeReason": "Completed",
+                    "outcomeMessage": "The emulated command completed"
+                }
+            ],
+            "totalRuns": 1,
+            "canManage": true
+        },
+        {
+            "workload": {
+                "namespace": "paprika-sandbox-local",
+                "name": "image-review",
+                "uid": "8fb15190-83f7-4fdf-b548-deebc1c2cdbc",
+                "project": "research-team",
+                "phase": "Failed",
+                "image": "unsupported:test",
+                "requestedCpu": "1",
+                "requestedMemory": "128Mi",
+                "createdAt": "2026-12-01T23:01:22Z",
+                "expiresAt": "2026-12-01T23:11:22Z",
+                "maxLifetimeSeconds": 600,
+                "egressPolicy": "deny"
+            },
+            "conditions": [
+                {
+                    "type": "Ready",
+                    "status": "False",
+                    "observedGeneration": "1",
+                    "lastTransitionTime": "2026-12-01T23:01:22Z",
+                    "reason": "UnsupportedRequest",
+                    "message": "the local fixture models busybox:1.37"
+                }
+            ],
+            "canManage": true
+        }
+    ]
+}

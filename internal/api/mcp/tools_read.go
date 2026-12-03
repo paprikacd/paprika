@@ -48,6 +48,8 @@ var readToolRPCs = map[string][]string{
 	"list_rollouts":          {"ListRollouts"},
 	"get_rollout":            {"GetRollout"},
 	"query_cost":             {"QueryCost"},
+	"list_workloads":         {"ListWorkloads"},
+	"get_workload":           {"GetWorkload"},
 }
 
 // fleetGroupDimensions and fleetSizeMetrics translate the string enums used
@@ -124,6 +126,8 @@ func RegisterReadTools(r *Registry) error {
 		readListRolloutsTool(),
 		readGetRolloutTool(),
 		readQueryCostTool(),
+		listWorkloadsTool(),
+		getWorkloadTool(),
 	}
 	for i := range tools {
 		if err := r.Register(tools[i]); err != nil {

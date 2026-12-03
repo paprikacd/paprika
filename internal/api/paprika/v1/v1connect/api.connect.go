@@ -234,6 +234,21 @@ const (
 	// PaprikaServiceGetSystemHealthProcedure is the fully-qualified name of the PaprikaService's
 	// GetSystemHealth RPC.
 	PaprikaServiceGetSystemHealthProcedure = "/paprika.v1.PaprikaService/GetSystemHealth"
+	// PaprikaServiceListWorkloadsProcedure is the fully-qualified name of the PaprikaService's
+	// ListWorkloads RPC.
+	PaprikaServiceListWorkloadsProcedure = "/paprika.v1.PaprikaService/ListWorkloads"
+	// PaprikaServiceGetWorkloadProcedure is the fully-qualified name of the PaprikaService's
+	// GetWorkload RPC.
+	PaprikaServiceGetWorkloadProcedure = "/paprika.v1.PaprikaService/GetWorkload"
+	// PaprikaServiceCreateWorkloadProcedure is the fully-qualified name of the PaprikaService's
+	// CreateWorkload RPC.
+	PaprikaServiceCreateWorkloadProcedure = "/paprika.v1.PaprikaService/CreateWorkload"
+	// PaprikaServiceCreateWorkloadRunProcedure is the fully-qualified name of the PaprikaService's
+	// CreateWorkloadRun RPC.
+	PaprikaServiceCreateWorkloadRunProcedure = "/paprika.v1.PaprikaService/CreateWorkloadRun"
+	// PaprikaServiceTerminateWorkloadProcedure is the fully-qualified name of the PaprikaService's
+	// TerminateWorkload RPC.
+	PaprikaServiceTerminateWorkloadProcedure = "/paprika.v1.PaprikaService/TerminateWorkload"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -307,6 +322,11 @@ type PaprikaServiceClient interface {
 	ValidateObservabilityProvider(context.Context, *connect.Request[v1.ValidateObservabilityProviderRequest]) (*connect.Response[v1.ValidateObservabilityProviderResponse], error)
 	CreateObservabilityProvider(context.Context, *connect.Request[v1.CreateObservabilityProviderRequest]) (*connect.Response[v1.CreateObservabilityProviderResponse], error)
 	GetSystemHealth(context.Context, *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error)
+	ListWorkloads(context.Context, *connect.Request[v1.ListWorkloadsRequest]) (*connect.Response[v1.ListWorkloadsResponse], error)
+	GetWorkload(context.Context, *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error)
+	CreateWorkload(context.Context, *connect.Request[v1.CreateWorkloadRequest]) (*connect.Response[v1.CreateWorkloadResponse], error)
+	CreateWorkloadRun(context.Context, *connect.Request[v1.CreateWorkloadRunRequest]) (*connect.Response[v1.CreateWorkloadRunResponse], error)
+	TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -722,6 +742,36 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetSystemHealth")),
 			connect.WithClientOptions(opts...),
 		),
+		listWorkloads: connect.NewClient[v1.ListWorkloadsRequest, v1.ListWorkloadsResponse](
+			httpClient,
+			baseURL+PaprikaServiceListWorkloadsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListWorkloads")),
+			connect.WithClientOptions(opts...),
+		),
+		getWorkload: connect.NewClient[v1.GetWorkloadRequest, v1.GetWorkloadResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetWorkloadProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetWorkload")),
+			connect.WithClientOptions(opts...),
+		),
+		createWorkload: connect.NewClient[v1.CreateWorkloadRequest, v1.CreateWorkloadResponse](
+			httpClient,
+			baseURL+PaprikaServiceCreateWorkloadProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("CreateWorkload")),
+			connect.WithClientOptions(opts...),
+		),
+		createWorkloadRun: connect.NewClient[v1.CreateWorkloadRunRequest, v1.CreateWorkloadRunResponse](
+			httpClient,
+			baseURL+PaprikaServiceCreateWorkloadRunProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("CreateWorkloadRun")),
+			connect.WithClientOptions(opts...),
+		),
+		terminateWorkload: connect.NewClient[v1.TerminateWorkloadRequest, v1.TerminateWorkloadResponse](
+			httpClient,
+			baseURL+PaprikaServiceTerminateWorkloadProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("TerminateWorkload")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -794,6 +844,11 @@ type paprikaServiceClient struct {
 	validateObservabilityProvider  *connect.Client[v1.ValidateObservabilityProviderRequest, v1.ValidateObservabilityProviderResponse]
 	createObservabilityProvider    *connect.Client[v1.CreateObservabilityProviderRequest, v1.CreateObservabilityProviderResponse]
 	getSystemHealth                *connect.Client[v1.GetSystemHealthRequest, v1.GetSystemHealthResponse]
+	listWorkloads                  *connect.Client[v1.ListWorkloadsRequest, v1.ListWorkloadsResponse]
+	getWorkload                    *connect.Client[v1.GetWorkloadRequest, v1.GetWorkloadResponse]
+	createWorkload                 *connect.Client[v1.CreateWorkloadRequest, v1.CreateWorkloadResponse]
+	createWorkloadRun              *connect.Client[v1.CreateWorkloadRunRequest, v1.CreateWorkloadRunResponse]
+	terminateWorkload              *connect.Client[v1.TerminateWorkloadRequest, v1.TerminateWorkloadResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1131,6 +1186,31 @@ func (c *paprikaServiceClient) GetSystemHealth(ctx context.Context, req *connect
 	return c.getSystemHealth.CallUnary(ctx, req)
 }
 
+// ListWorkloads calls paprika.v1.PaprikaService.ListWorkloads.
+func (c *paprikaServiceClient) ListWorkloads(ctx context.Context, req *connect.Request[v1.ListWorkloadsRequest]) (*connect.Response[v1.ListWorkloadsResponse], error) {
+	return c.listWorkloads.CallUnary(ctx, req)
+}
+
+// GetWorkload calls paprika.v1.PaprikaService.GetWorkload.
+func (c *paprikaServiceClient) GetWorkload(ctx context.Context, req *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error) {
+	return c.getWorkload.CallUnary(ctx, req)
+}
+
+// CreateWorkload calls paprika.v1.PaprikaService.CreateWorkload.
+func (c *paprikaServiceClient) CreateWorkload(ctx context.Context, req *connect.Request[v1.CreateWorkloadRequest]) (*connect.Response[v1.CreateWorkloadResponse], error) {
+	return c.createWorkload.CallUnary(ctx, req)
+}
+
+// CreateWorkloadRun calls paprika.v1.PaprikaService.CreateWorkloadRun.
+func (c *paprikaServiceClient) CreateWorkloadRun(ctx context.Context, req *connect.Request[v1.CreateWorkloadRunRequest]) (*connect.Response[v1.CreateWorkloadRunResponse], error) {
+	return c.createWorkloadRun.CallUnary(ctx, req)
+}
+
+// TerminateWorkload calls paprika.v1.PaprikaService.TerminateWorkload.
+func (c *paprikaServiceClient) TerminateWorkload(ctx context.Context, req *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error) {
+	return c.terminateWorkload.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1200,6 +1280,11 @@ type PaprikaServiceHandler interface {
 	ValidateObservabilityProvider(context.Context, *connect.Request[v1.ValidateObservabilityProviderRequest]) (*connect.Response[v1.ValidateObservabilityProviderResponse], error)
 	CreateObservabilityProvider(context.Context, *connect.Request[v1.CreateObservabilityProviderRequest]) (*connect.Response[v1.CreateObservabilityProviderResponse], error)
 	GetSystemHealth(context.Context, *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error)
+	ListWorkloads(context.Context, *connect.Request[v1.ListWorkloadsRequest]) (*connect.Response[v1.ListWorkloadsResponse], error)
+	GetWorkload(context.Context, *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error)
+	CreateWorkload(context.Context, *connect.Request[v1.CreateWorkloadRequest]) (*connect.Response[v1.CreateWorkloadResponse], error)
+	CreateWorkloadRun(context.Context, *connect.Request[v1.CreateWorkloadRunRequest]) (*connect.Response[v1.CreateWorkloadRunResponse], error)
+	TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1611,6 +1696,36 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetSystemHealth")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListWorkloadsHandler := connect.NewUnaryHandler(
+		PaprikaServiceListWorkloadsProcedure,
+		svc.ListWorkloads,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListWorkloads")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetWorkloadHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetWorkloadProcedure,
+		svc.GetWorkload,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetWorkload")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceCreateWorkloadHandler := connect.NewUnaryHandler(
+		PaprikaServiceCreateWorkloadProcedure,
+		svc.CreateWorkload,
+		connect.WithSchema(paprikaServiceMethods.ByName("CreateWorkload")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceCreateWorkloadRunHandler := connect.NewUnaryHandler(
+		PaprikaServiceCreateWorkloadRunProcedure,
+		svc.CreateWorkloadRun,
+		connect.WithSchema(paprikaServiceMethods.ByName("CreateWorkloadRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceTerminateWorkloadHandler := connect.NewUnaryHandler(
+		PaprikaServiceTerminateWorkloadProcedure,
+		svc.TerminateWorkload,
+		connect.WithSchema(paprikaServiceMethods.ByName("TerminateWorkload")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -1747,6 +1862,16 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceCreateObservabilityProviderHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetSystemHealthProcedure:
 			paprikaServiceGetSystemHealthHandler.ServeHTTP(w, r)
+		case PaprikaServiceListWorkloadsProcedure:
+			paprikaServiceListWorkloadsHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetWorkloadProcedure:
+			paprikaServiceGetWorkloadHandler.ServeHTTP(w, r)
+		case PaprikaServiceCreateWorkloadProcedure:
+			paprikaServiceCreateWorkloadHandler.ServeHTTP(w, r)
+		case PaprikaServiceCreateWorkloadRunProcedure:
+			paprikaServiceCreateWorkloadRunHandler.ServeHTTP(w, r)
+		case PaprikaServiceTerminateWorkloadProcedure:
+			paprikaServiceTerminateWorkloadHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2022,6 +2147,26 @@ func (UnimplementedPaprikaServiceHandler) CreateObservabilityProvider(context.Co
 
 func (UnimplementedPaprikaServiceHandler) GetSystemHealth(context.Context, *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetSystemHealth is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListWorkloads(context.Context, *connect.Request[v1.ListWorkloadsRequest]) (*connect.Response[v1.ListWorkloadsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListWorkloads is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetWorkload(context.Context, *connect.Request[v1.GetWorkloadRequest]) (*connect.Response[v1.GetWorkloadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetWorkload is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) CreateWorkload(context.Context, *connect.Request[v1.CreateWorkloadRequest]) (*connect.Response[v1.CreateWorkloadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CreateWorkload is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) CreateWorkloadRun(context.Context, *connect.Request[v1.CreateWorkloadRunRequest]) (*connect.Response[v1.CreateWorkloadRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CreateWorkloadRun is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.TerminateWorkload is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

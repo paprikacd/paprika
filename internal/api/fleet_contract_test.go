@@ -793,29 +793,21 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 25, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 31, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
 	// total, is what makes an inserted or reordered RPC — a wire-breaking change
 	// for every generated client — fail here instead of in the field.
-	const (
-		systemStatusMethodCount = 1
-		systemHealthMethodCount = 1
-	)
+	const systemStatusMethodCount = 1
 	firstConsoleMethod := len(legacyFleetServiceMethods) + len(fleetQueryServiceMethods) + systemStatusMethodCount
-	require.Equal(t, firstConsoleMethod+len(consoleServiceMethods)+systemHealthMethodCount, service.Methods().Len(),
+	require.Equal(t, firstConsoleMethod+len(consoleServiceMethods), service.Methods().Len(),
 		"console RPCs must be appended, never inserted")
 	for i, wantMethod := range consoleServiceMethods {
 		method := service.Methods().Get(firstConsoleMethod + i)
 		require.NotNilf(t, method, "missing RPC %s", wantMethod.name)
 		assertFleetMethodDescriptor(t, method, wantMethod)
 	}
-	healthMethod := service.Methods().Get(service.Methods().Len() - 1)
-	require.NotNil(t, healthMethod)
-	assertFleetMethodDescriptor(t, healthMethod, fleetMethodDescriptorContract{
-		name: "GetSystemHealth", input: "paprika.v1.GetSystemHealthRequest", output: "paprika.v1.GetSystemHealthResponse",
-	})
 }
 
 func enumValueNumbers(enum protoreflect.EnumDescriptor) map[string]int32 {
@@ -853,6 +845,12 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "GetObservabilityProviderType", input: "paprika.v1.GetObservabilityProviderTypeRequest", output: "paprika.v1.GetObservabilityProviderTypeResponse"},
 	{name: "ValidateObservabilityProvider", input: "paprika.v1.ValidateObservabilityProviderRequest", output: "paprika.v1.ValidateObservabilityProviderResponse"},
 	{name: "CreateObservabilityProvider", input: "paprika.v1.CreateObservabilityProviderRequest", output: "paprika.v1.CreateObservabilityProviderResponse"},
+	{name: "GetSystemHealth", input: "paprika.v1.GetSystemHealthRequest", output: "paprika.v1.GetSystemHealthResponse"},
+	{name: "ListWorkloads", input: "paprika.v1.ListWorkloadsRequest", output: "paprika.v1.ListWorkloadsResponse"},
+	{name: "GetWorkload", input: "paprika.v1.GetWorkloadRequest", output: "paprika.v1.GetWorkloadResponse"},
+	{name: "CreateWorkload", input: "paprika.v1.CreateWorkloadRequest", output: "paprika.v1.CreateWorkloadResponse"},
+	{name: "CreateWorkloadRun", input: "paprika.v1.CreateWorkloadRunRequest", output: "paprika.v1.CreateWorkloadRunResponse"},
+	{name: "TerminateWorkload", input: "paprika.v1.TerminateWorkloadRequest", output: "paprika.v1.TerminateWorkloadResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

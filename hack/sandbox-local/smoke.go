@@ -122,23 +122,32 @@ func (s *smoke) checkRemaining(ctx context.Context, keepSample bool, r *report) 
 	return fmt.Errorf("unexpected final provider inventory (%d instances)", r.RemainingInstances)
 }
 
-func (s *smoke) applySamples(ctx context.Context, c *cluster, args []string) (*api.Sandbox, error) {
-	// RBAC updates can take a moment to reach the authorizer.
-	err := wait.PollUntilContextTimeout(ctx, 100*time.Millisecond, 10*time.Second, true, func(ctx context.Context) (bool, error) {
-		listErr := s.editor.List(ctx, &api.SandboxList{}, client.InNamespace(namespace))
-		if apierrors.IsForbidden(listErr) {
-			return false, nil
+// A fresh API server can acknowledge a RoleBinding before its authorizer sees it.
+func (s *smoke) waitForFixtureRoles(ctx context.Context) error {
+	err := wait.PollUntilContextTimeout(ctx, 100*time.Millisecond, 20*time.Second, true, func(ctx context.Context) (bool, error) {
+		for _, cl := range []client.Client{s.editor, s.emulator.api} {
+			err := cl.List(ctx, &api.SandboxList{}, client.InNamespace(namespace), client.Limit(1))
+			if apierrors.IsForbidden(err) {
+				return false, nil
+			}
+			if err != nil {
+				return false, fmt.Errorf("check lab sandbox access: %w", err)
+			}
 		}
-		return listErr == nil, operationError("list as sample editor", listErr)
+		return true, nil
 	})
-	if err != nil {
-		return nil, fmt.Errorf("sample editor authorization: %w", err)
+	return operationError("wait for namespace fixture roles", err)
+}
+
+func (s *smoke) applySamples(ctx context.Context, c *cluster, args []string) (*api.Sandbox, error) {
+	if err := s.waitForFixtureRoles(ctx); err != nil {
+		return nil, err
 	}
-	if _, err = c.kube(ctx, args...); err != nil {
+	if _, err := c.kube(ctx, args...); err != nil {
 		return nil, err
 	}
 	var box api.Sandbox
-	if err = s.admin.Get(ctx, client.ObjectKey{Namespace: namespace, Name: "build-session"}, &box); err != nil {
+	if err := s.admin.Get(ctx, client.ObjectKey{Namespace: namespace, Name: "build-session"}, &box); err != nil {
 		return nil, fmt.Errorf("read applied sandbox: %w", err)
 	}
 	return &box, nil

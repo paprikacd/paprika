@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { useMediaQuery } from "@/lib/use-media-query"
 import { cn } from "@/lib/utils"
 
 export interface ResizablePanesProps {
@@ -31,32 +32,6 @@ export interface ResizablePanesProps {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
-}
-
-/**
- * A media query read through the store, so the first client render matches the
- * prerendered one and a resize never needs a layout effect.
- */
-function useMediaQuery(query: string): boolean {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-        return () => {}
-      }
-      const list = window.matchMedia(query)
-      list.addEventListener?.("change", onChange)
-      return () => list.removeEventListener?.("change", onChange)
-    },
-    [query],
-  )
-  const getSnapshot = useCallback(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      return false
-    }
-    return window.matchMedia(query).matches
-  }, [query])
-  const getServerSnapshot = useCallback(() => false, [])
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 
 /** The remembered split, read the same way the console reads the clock. */

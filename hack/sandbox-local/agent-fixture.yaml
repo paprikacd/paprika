@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: paprika-agent-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: paprika-agent
+  namespace: paprika-agent-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agent-apply-pods
+  namespace: paprika-sandbox-local
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agent-apply-pods
+  namespace: paprika-sandbox-local
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: agent-apply-pods}
+subjects:
+- {kind: ServiceAccount, name: paprika-agent, namespace: paprika-agent-system}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: observe-and-run
+  namespace: paprika-sandbox-local
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "delete"]
+- apiGroups: [""]
+  resources: ["pods/exec"]
+  verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: observe-and-run
+  namespace: paprika-sandbox-local
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: observe-and-run}
+subjects:
+- {apiGroup: rbac.authorization.k8s.io, kind: User, name: paprika-local-controller}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: reach-agent
+  namespace: paprika-agent-system
+rules:
+- apiGroups: [""]
+  resources: ["pods/proxy"]
+  resourceNames: ["paprika-agent:8083"]
+  verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: reach-agent
+  namespace: paprika-agent-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: reach-agent}
+subjects:
+- {apiGroup: rbac.authorization.k8s.io, kind: User, name: paprika-local-controller}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-workloads
+  namespace: paprika-sandbox-local
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: paprika-agent
+  namespace: paprika-agent-system
+spec:
+  serviceAccountName: paprika-agent
+  automountServiceAccountToken: true
+  restartPolicy: Always
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+  - name: agent
+    image: paprika-sandbox-agent:local
+    imagePullPolicy: Never
+    command: ["/manager"]
+    args: ["--mode=agent", "--agent-cluster-id=sandbox-kind", "--ui-bind-address=:8083", "--health-probe-bind-address=:8081", "--metrics-bind-address=0"]
+    ports: [{name: agent, containerPort: 8083}]
+    readinessProbe:
+      httpGet: {path: /healthz, port: 8083}
+      periodSeconds: 2
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: {drop: ["ALL"]}

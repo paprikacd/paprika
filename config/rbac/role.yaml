@@ -414,6 +414,25 @@ rules:
   - patch
   - update
 - apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxes
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - watch
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxruns
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+- apiGroups:
   - scheduling.k8s.io
   resources:
   - priorityclasses

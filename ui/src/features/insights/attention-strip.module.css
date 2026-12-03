@@ -162,11 +162,13 @@
 }
 
 /* A chip's widget is outlined briefly after the chip reveals it. Set by attention-strip.tsx. */
+/* cssmodules-pure-ignore */
 :global([data-attention-target]) {
   outline: 2px solid var(--gamma-accent);
   outline-offset: -2px;
   transition: outline-color 300ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
+  /* cssmodules-pure-ignore */
   :global([data-attention-target]) { transition: none; }
 }

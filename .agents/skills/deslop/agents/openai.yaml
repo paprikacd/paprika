@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deslop UI review"
+  short_description: "Explore visual directions, fix UI defects, and verify"
+  default_prompt: "Use $deslop to review and fix the UI affected by my changes."
