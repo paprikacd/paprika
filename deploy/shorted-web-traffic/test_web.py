@@ -22,9 +22,9 @@ def group(status=200, cache="hit", count=9, size=1000):
 
 
 class WebTests(unittest.TestCase):
-    def query(self, rows, errors=None):
+    def query(self, rows, errors=None, assets=()):
         response = {
-            "data": {"viewer": {"zones": [{"httpRequestsAdaptiveGroups": rows}]}},
+            "data": {"viewer": {"zones": [{"httpRequestsAdaptiveGroups": rows, "staticAssets": assets}]}},
             "errors": errors,
         }
         with patch.object(web.Path, "read_text", return_value="fixture"), patch.object(
@@ -51,6 +51,29 @@ class WebTests(unittest.TestCase):
         self.assertEqual(groups["web_responses", "class", "other"], 1)
         self.assertEqual(groups["web_cache_requests", "status", "hit"], 9)
         self.assertEqual(groups["web_cache_bytes", "status", "revalidated"], 32)
+
+    def test_static_assets_preserve_their_own_population(self):
+        mixed = self.query([group(count=17)], assets=[group(count=5), group(cache="miss", count=1)])[AT]
+        web.observations(AT, mixed)
+        self.assertEqual(mixed["web_cache_requests", "status", "hit"], 17)
+        self.assertEqual(mixed["web_static_cache_requests", "status", "hit"], 5)
+        self.assertEqual(mixed["web_static_cache_requests", "status", "miss"], 1)
+        self.assertEqual(mixed["web_static_cache_requests", "status", "bypass"], 0)
+        self.assertFalse(any(n == "web_static_cache_requests" for n, _, _ in web.observations(AT, self.query([group()])[AT])))
+        with self.assertRaises(ValueError):
+            self.query([], assets=[group(status=404)])
+
+    def test_completed_window_retries_errors_and_reuses_success(self):
+        web.completed_window.cache_clear()
+        self.addCleanup(web.completed_window.cache_clear)
+        with patch.object(web, "buckets", side_effect=[RuntimeError("unavailable"), {}, {}]) as fetch:
+            with self.assertRaises(RuntimeError):
+                web.latest(AT + web.LAG)
+            web.latest(AT + web.LAG)
+            web.latest(AT + web.LAG + timedelta(minutes=1))
+            self.assertEqual(fetch.call_count, 2)
+            web.latest(AT + web.LAG + web.PERIOD)
+            self.assertEqual(fetch.call_count, 3)
 
     def test_denied_truncated_and_missing(self):
         for rows, errors in [

@@ -247,6 +247,46 @@
         "showTooltip": true,
         "decimals": 1
       }
+    },
+    {
+      "id": "static-hit-rate",
+      "title": "Static asset hit rate",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_static_cache_requests{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_static_cache_requests[15m])) > 0)",
+      "layout": {
+        "x": 0,
+        "y": 12,
+        "w": 6,
+        "h": 2
+      },
+      "description": "Share of successful static asset requests served as CDN hits.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "static-misses",
+      "title": "Static asset misses",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum(last_over_time(shorted_cloud_web_static_cache_requests{status=\"miss\"}[15m]))",
+      "layout": {
+        "x": 6,
+        "y": 12,
+        "w": 6,
+        "h": 2
+      },
+      "description": "Successful static asset requests classified as misses in the latest quarter hour.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 0
+      }
     }
   ]
 }

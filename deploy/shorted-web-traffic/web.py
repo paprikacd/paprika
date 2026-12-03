@@ -1,6 +1,7 @@
 """Shorted frontend traffic from completed Cloudflare quarter hours."""
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 import re
 import sys
@@ -15,6 +16,11 @@ QUERY = """query Web($zone:string!,$start:Time!,$end:Time!) {
  httpRequestsAdaptiveGroups(limit:1000,filter:{
  clientRequestHTTPHost_in:["shorted.com.au","www.shorted.com.au"],requestSource:"eyeball",userAgent_notlike:"%early hints%",
  datetime_geq:$start,datetime_lt:$end}) {
+ dimensions {datetimeFifteenMinutes cacheStatus edgeResponseStatus}
+ count sum {edgeResponseBytes} }
+ staticAssets:httpRequestsAdaptiveGroups(limit:1000,filter:{
+ clientRequestHTTPHost_in:["shorted.com.au","www.shorted.com.au"],requestSource:"eyeball",userAgent_notlike:"%early hints%",
+ clientRequestPath_like:"/_next/static/%",edgeResponseStatus:200,datetime_geq:$start,datetime_lt:$end}) {
  dimensions {datetimeFifteenMinutes cacheStatus edgeResponseStatus}
  count sum {edgeResponseBytes} }}}}"""
 CACHE = (
@@ -33,6 +39,7 @@ NAMES = [
     "web_responses",
     "web_cache_requests",
     "web_cache_bytes",
+    "web_static_cache_requests",
     "web_window_end_seconds",
 ]
 
@@ -60,13 +67,20 @@ def buckets(start, end):
         raise ValueError("Cloudflare rejected the web query")
     (zone,) = result["data"]["viewer"]["zones"]
     groups = zone["httpRequestsAdaptiveGroups"]
-    if len(groups) >= 1000:
+    assets = zone["staticAssets"]
+    if max(len(groups), len(assets)) >= 1000:
         quarters = (end - start) // PERIOD
         if quarters < 2:
             raise ValueError("Incomplete web response groups")
         mid = start + (quarters // 2) * PERIOD
         return {**buckets(start, mid), **buckets(mid, end)}
     totals = defaultdict(lambda: defaultdict(int))
+    add_groups(totals, groups, start, end, static=False)
+    add_groups(totals, assets, start, end, static=True)
+    return totals
+
+
+def add_groups(totals, groups, start, end, *, static):
     seen = set()
     for row in groups:
         dims = row["dimensions"]
@@ -92,10 +106,14 @@ def buckets(start, end):
         outcome = f"{status//100}xx" if 100 <= status < 600 else "other"
         cache = cache if cache in CACHE else "other"
         bucket = totals[at]
+        if static:
+            if status != 200:
+                raise ValueError("Unexpected static asset status")
+            bucket[("web_static_cache_requests", "status", cache)] += count
+            continue
         bucket[("web_responses", "class", outcome)] += count
         bucket[("web_cache_requests", "status", cache)] += count
         bucket[("web_cache_bytes", "status", cache)] += size
-    return totals
 
 
 def observations(at, groups):
@@ -106,6 +124,9 @@ def observations(at, groups):
         for metric in ["web_cache_requests", "web_cache_bytes"]:
             for cache in CACHE:
                 groups.setdefault((metric, "status", cache), 0)
+    if sum(v for (metric, _, _), v in groups.items() if metric == "web_static_cache_requests") > 0:
+        for cache in CACHE:
+            groups.setdefault(("web_static_cache_requests", "status", cache), 0)
     return [(name, v, {label: value}) for (name, label, value), v in groups.items()] + [
         ("web_window_end_seconds", (at + PERIOD).timestamp(), {})
     ]
@@ -113,6 +134,11 @@ def observations(at, groups):
 
 def latest(now):
     end = cutoff(now)
+    return completed_window(end)
+
+
+@lru_cache(maxsize=1)
+def completed_window(end):
     start = end - PERIOD
     return observations(start, buckets(start, end).get(start, {}))
 
