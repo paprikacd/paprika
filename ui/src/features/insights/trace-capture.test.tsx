@@ -11,12 +11,27 @@ describe("captured dashboard traces", () => {
   it("renders a linked waterfall and container evidence with no connected provider", async () => {
     const capture = dashboardSchema.parse(dashboard).traceCapture!
     render(<CapturedTrace capture={capture} />)
+    fireEvent.click(screen.getByRole("row", { name: /Create to live/ }))
     const show = await screen.findByRole("button", { name: /Span details for container GET/ })
     fireEvent.click(show)
     expect(screen.getByText("http.response.status_code")).toBeTruthy()
     expect(screen.getByText("200")).toBeTruthy()
     expect(screen.getByText("process.pid")).toBeTruthy()
     expect(screen.getByText(root.spanId)).toBeTruthy()
+  })
+  it("opens the selected trace by keyboard and returns to the list", async () => {
+    const otherId = "b".repeat(32)
+    const other = { ...dashboard.traceCapture, traceId: otherId, title: "Second run", spans: [{ ...root, operation: "second apply" }] }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: [dashboard.traceCapture, other] }).traceCapture!
+    render(<CapturedTrace capture={capture} />)
+    const row = screen.getByRole("row", { name: /Second run/ })
+    row.focus()
+    fireEvent.keyDown(row, { key: "Enter" })
+    expect(await screen.findByRole("region", { name: `Trace ${otherId} waterfall` })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /Span details for container GET/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Close trace detail" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(row).toHaveFocus()
   })
   it("rejects duplicate span IDs and unreviewed attribute fields", () => {
     for (const spans of [[root, root], [{ ...leaf, attributes: [{ key: "unreviewed", value: "value" }] }]]) {

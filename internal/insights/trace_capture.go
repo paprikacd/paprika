@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -12,6 +13,31 @@ var captureTraceID = regexp.MustCompile("^[0-9a-f]{32}$")
 var captureSpanID = regexp.MustCompile("^[0-9a-f]{16}$")
 
 func validateTraceCapture(raw json.RawMessage) error {
+	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("[")) {
+		return validateSingleTraceCapture(raw)
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil || len(items) < 1 || len(items) > 12 {
+		return errors.New("expected 1 to 12 captured traces")
+	}
+	seen := map[string]bool{}
+	for i, item := range items {
+		if err := validateSingleTraceCapture(item); err != nil {
+			return in(strconv.Itoa(i), err)
+		}
+		var identity struct{ TraceID string }
+		if err := json.Unmarshal(item, &identity); err != nil {
+			return err
+		}
+		if seen[identity.TraceID] {
+			return in(strconv.Itoa(i), errors.New("duplicate trace ID"))
+		}
+		seen[identity.TraceID] = true
+	}
+	return nil
+}
+
+func validateSingleTraceCapture(raw json.RawMessage) error {
 	_, err := requireObjectShape(raw, []string{"traceId", "source", "title", "description", "spans"}, nil)
 	if err != nil {
 		return err

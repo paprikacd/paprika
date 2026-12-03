@@ -1,25 +1,32 @@
 "use client"
 
-import { useCallback } from "react"
-import { TraceFetcherProvider, TraceWaterfall } from "./trace-waterfall"
+import { useCallback, useMemo } from "react"
+import { TraceFetcherProvider } from "./trace-waterfall"
+import { TraceList } from "./renderers/trace-list"
 import type { Dashboard, QueryResult } from "./schema"
 import styles from "./trace-waterfall.module.css"
 
 export function CapturedTrace({ capture }: { capture: NonNullable<Dashboard["traceCapture"]> }) {
-  const fetchTrace = useCallback(async (): Promise<QueryResult> => ({
-    spans: capture.spans.map(({ httpStatus, processId, ...span }) => ({
-      ...span,
-      attributes: [
+  const captures = useMemo(() => Array.isArray(capture) ? capture : [capture], [capture])
+  const traces = useMemo(() => captures.map(item => {
+    const startTime = Math.min(...item.spans.map(span => span.startTime))
+    const end = Math.max(...item.spans.map(span => span.startTime + span.durationMs))
+    return { traceId: item.traceId, service: item.source, operation: item.title, durationMs: end - startTime, startTime, status: "" }
+  }).sort((a, b) => b.startTime - a.startTime), [captures])
+  const fetchTrace = useCallback(async (id: string): Promise<QueryResult> => {
+    const item = captures.find(candidate => candidate.traceId === id)
+    if (!item) throw new Error("This recorded trace is unavailable.")
+    return { spans: item.spans.map(({ httpStatus, processId, ...span }) => ({
+      ...span, attributes: [
         ...(httpStatus === undefined ? [] : [{ key: "http.response.status_code", value: String(httpStatus) }]),
         ...(processId === undefined ? [] : [{ key: "process.pid", value: String(processId) }]),
       ],
-    })),
-  }), [capture])
-  const started = new Date(Math.min(...capture.spans.map(span => span.startTime)))
-  return <section aria-label={capture.title} className={styles.capture}>
-    <h2>{capture.title}</h2>
-    <p>Captured on <time dateTime={started.toISOString()}>{started.toLocaleString()}</time> · {capture.source}</p>
-    <p>{capture.description}</p>
-    <TraceFetcherProvider fetchTrace={fetchTrace}><TraceWaterfall traceId={capture.traceId} /></TraceFetcherProvider>
+    })) }
+  }, [captures])
+  return <section aria-label="Recorded traces" className={styles.capture}>
+    <h2>Recorded traces</h2>
+    <TraceFetcherProvider fetchTrace={fetchTrace}>
+      <TraceList widget={{ title: "Recorded sandbox runs" }} traces={traces} />
+    </TraceFetcherProvider>
   </section>
 }

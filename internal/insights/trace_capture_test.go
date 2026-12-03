@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"bytes"
 	"encoding/json"
 	"testing"
 
@@ -42,4 +43,17 @@ func TestCapturedDashboardSurvivesSaveAndRestart(t *testing.T) {
 	saved, _, err := reopened.Get("capture")
 	require.NoError(t, err)
 	require.JSONEq(t, string(document), string(saved))
+}
+
+func TestTraceCaptureCollection(t *testing.T) {
+	first := json.RawMessage(`{"traceId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"one","source":"test","description":"run","spans":[{"spanId":"1111111111111111","service":"client","operation":"apply","status":"ok","startTime":1,"durationMs":1}]}`)
+	second := bytes.Replace(first, []byte("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), []byte("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), 1)
+	check := func(items ...json.RawMessage) error {
+		raw, err := json.Marshal(items)
+		require.NoError(t, err)
+		return validateTraceCapture(raw)
+	}
+	require.NoError(t, check(first, second))
+	require.Error(t, check(first, first))
+	require.Error(t, validateTraceCapture(json.RawMessage("[]")))
 }

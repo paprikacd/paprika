@@ -845,7 +845,8 @@ export const dashboardSchema = z
     /** The zone of the calendar axis, observation inspector and window labels. Omitted, they use the viewer's zone. */
     timeZone: timeZoneSchema.optional(),
     covers: coverageSchema.optional(),
-    traceCapture: traceCaptureSchema.optional(),
+    traceCapture: z.union([traceCaptureSchema, z.array(traceCaptureSchema).min(1).max(12)
+      .refine(items => new Set(items.map(item => item.traceId)).size === items.length, "Trace IDs must be unique")]).optional(),
     /** Recorded events for every time-based widget that does not declare its own source (see showEvents). */
     annotationSource: annotationSourceSchema.optional(),
     variables: z.array(dashboardVariableSchema).max(MAX_DASHBOARD_VARIABLES).optional().superRefine(checkVariableSourceGraph),
