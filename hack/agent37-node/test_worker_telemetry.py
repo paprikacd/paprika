@@ -67,6 +67,39 @@ class GuestCounters(unittest.TestCase):
                     guest_metrics.docker_samples([cid], root / "proc", root / "cgroups")
                 )
 
+    def test_direct_pod_handoff_requires_the_same_release_and_trace(self):
+        root = "00-" + "a" * 32 + "-" + "b" * 16 + "-01"
+        handoff = root.replace("b" * 16, "c" * 16)
+        meta = {
+            "labels": {
+                "app.paprika.io/managed-by": "paprika",
+                "app.paprika.io/release": "r",
+                "app.paprika.io/name": "web",
+            },
+            "annotations": {telemetry.APPLY_ANNOTATION: handoff},
+        }
+        release = {
+            "metadata": {
+                "name": "r",
+                "labels": {"app.paprika.io/name": "web"},
+                "annotations": {telemetry.ANNOTATION: root},
+            }
+        }
+
+        def resolve():
+            return telemetry.release_parents(
+                lambda *_: json.dumps(release), "ns", {"uid": {"metadata": meta}}
+            )
+
+        self.assertEqual(resolve(), {"uid": handoff})
+        meta["annotations"][telemetry.APPLY_ANNOTATION] = handoff.replace(
+            "a" * 32, "e" * 32
+        )
+        self.assertFalse(resolve())
+        meta["annotations"][telemetry.APPLY_ANNOTATION] = handoff
+        release["metadata"]["labels"]["app.paprika.io/name"] = "other"
+        self.assertFalse(resolve())
+
     def test_release_parent_requires_matching_owner_and_template(self):
         def owner(kind, name, uid):
             return {
@@ -118,7 +151,7 @@ class GuestCounters(unittest.TestCase):
         def fetch(*args):
             return json.dumps(raw[args[3]])
 
-        self.assertEqual(telemetry.release_parents(fetch, "ns", pods), {"parent"})
+        self.assertEqual(telemetry.release_parents(fetch, "ns", pods), {"p": "parent"})
         raw["deploy"]["spec"]["template"]["metadata"]["labels"]["app"] = "different"
         self.assertFalse(telemetry.release_parents(fetch, "ns", pods))
         raw["rs"]["metadata"]["uid"] = "recreated"
@@ -127,6 +160,48 @@ class GuestCounters(unittest.TestCase):
 
 @unittest.skipUnless(requests, "install the optional OTLP requirements")
 class WireTest(unittest.TestCase):
+    def test_mixed_rollouts_only_pass_each_pod_its_own_trace(self):
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+            InMemorySpanExporter,
+        )
+
+        spans = InMemorySpanExporter()
+        # Only trace export is exercised. The bridge's metrics stay in process.
+        from opentelemetry.sdk.metrics.export import ConsoleMetricExporter
+
+        tel = telemetry.Telemetry(
+            "node",
+            "local",
+            "node",
+            "ns",
+            spans,
+            ConsoleMetricExporter(out=io.StringIO()),
+        )
+        self.addCleanup(tel.close)
+        ctl = controller.Controller.__new__(controller.Controller)
+        ctl.telemetry = tel
+        ctl.dispatch = Mock(return_value={})
+        parents = {
+            uid: "00-" + digit * 32 + "-" + "b" * 16 + "-01"
+            for uid, digit in [("one", "1"), ("two", "2")]
+        }
+        desired = {"one": {}, "two": {}, "steady": {}}
+        ctl.observe(desired, parents)
+        _, probes = ctl.dispatch.call_args.args
+        self.assertEqual(probes.keys(), parents.keys())
+        tel.traces.force_flush()
+        handoffs = {
+            format(s.context.span_id, "016x"): s
+            for s in spans.get_finished_spans()
+            if s.name == "node.dispatch"
+        }
+        for uid, value in probes.items():
+            _, trace_id, span_id, _ = value.split("-")
+            self.assertEqual(trace_id, parents[uid].split("-")[1])
+            self.assertEqual(format(handoffs[span_id].parent.span_id, "016x"), "b" * 16)
+        ctl.observe(desired)
+        self.assertEqual(ctl.dispatch.call_args.args[1], {})
+
     def test_guest_runtime_spans_and_metrics_reach_otlp_receiver(self):
         # A real HTTP exchange over connected sockets needs no listening port.
         frames = []
@@ -280,7 +355,7 @@ class WireTest(unittest.TestCase):
                     str(guest),
                 )
                 with patch.object(api, "_open", side_effect=exchange):
-                    ctl.observe({}, [traceparent])
+                    ctl.observe({}, {"fixture": traceparent})
                 self.assertNotIn(
                     "traceparent", json.loads((directory / (uid + ".json")).read_text())
                 )

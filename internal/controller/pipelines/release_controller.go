@@ -2421,6 +2421,18 @@ func (r *ReleaseReconciler) applyDocument(ctx context.Context, log logr.Logger, 
 		}
 	}
 
+	if (group == "" && kind == "Pod") || (group == "apps" && kind == "Deployment") {
+		annotations := unstructuredObj.GetAnnotations()
+		delete(annotations, observability.WorkloadTraceParent)
+		if parent := observability.WorkloadTraceContext(ctx); parent != "" {
+			if annotations == nil {
+				annotations = make(map[string]string)
+			}
+			annotations[observability.WorkloadTraceParent] = parent
+		}
+		unstructuredObj.SetAnnotations(annotations)
+	}
+
 	if opts != nil && opts.Replace {
 		return r.replaceDocument(ctx, log, ri, unstructuredObj, kind, name), nil
 	}

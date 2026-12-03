@@ -11,7 +11,7 @@ import signal
 import subprocess
 import threading
 import time
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 
 import node_metrics
@@ -210,6 +210,7 @@ class Controller:
             "--request-timeout=15s",
         ]
         self.uid = None
+        self.pending_trace_parents = {}
         self.telemetry = worker_telemetry.configure(
             "paprika-node", api.name, self.node, self.ns
         )
@@ -327,38 +328,71 @@ class Controller:
             json.dumps(patch),
         )
 
-    def observe(self, desired, parents=()):
+    def observe(self, desired, origins=None):
         telemetry = self.telemetry
         if not telemetry:
             return self.dispatch(desired)
         from opentelemetry import trace
 
-        contexts = [
-            telemetry.propagator.extract({"traceparent": p}) for p in sorted(parents)
-        ]
-        contexts = [
-            c for c in contexts if trace.get_current_span(c).get_span_context().is_valid
-        ]
+        origins = origins or {}
+        contexts = {}
+        for parent in sorted(set(origins.values())):
+            ctx = telemetry.propagator.extract({"traceparent": parent})
+            if trace.get_current_span(ctx).get_span_context().is_valid:
+                contexts[parent] = ctx
         links = (
-            [trace.Link(trace.get_current_span(c).get_span_context()) for c in contexts]
+            [
+                trace.Link(trace.get_current_span(ctx).get_span_context())
+                for ctx in contexts.values()
+            ]
             if len(contexts) > 1
             else []
         )
         current = trace.get_current_span().get_span_context()
         if len(contexts) == 1 and current.is_valid:
             links.append(trace.Link(current))
-        with telemetry.operation(
-            "provider.exec",
-            context=contexts[0] if len(contexts) == 1 else None,
-            links=links,
-            attributes={"paprika.pods.desired": len(desired)},
+        with (
+            telemetry.operation(
+                "provider.exec",
+                context=next(iter(contexts.values())) if len(contexts) == 1 else None,
+                links=links,
+                attributes={"paprika.pods.desired": len(desired)},
+            ) as dispatch,
+            ExitStack() as handoffs,
         ):
-            return self.dispatch(desired)
+            carriers = {}
+            for parent, ctx in contexts.items():
+                if len(contexts) == 1:
+                    carriers[parent] = telemetry.headers().get("traceparent")
+                else:
+                    # A mixed snapshot needs separate node spans for each originating rollout.
+                    span = telemetry.tracer.start_span(
+                        "node.dispatch",
+                        context=ctx,
+                        links=[trace.Link(dispatch.get_span_context())],
+                        attributes=telemetry.scope,
+                    )
+                    handoffs.callback(span.end)
+                    carrier = {}
+                    telemetry.propagator.inject(
+                        carrier, context=trace.set_span_in_context(span)
+                    )
+                    carriers[parent] = carrier.get("traceparent")
+            return self.dispatch(
+                desired,
+                {
+                    uid: carriers[parent]
+                    for uid, parent in origins.items()
+                    if uid in desired and carriers.get(parent)
+                },
+            )
 
-    def dispatch(self, desired):
+    def dispatch(self, desired, probes=None):
         snapshot = {"pool": self.uid, "sequence": time.time_ns(), "pods": desired}
         if self.telemetry:
             snapshot.update(self.telemetry.headers())
+            if probes:
+                snapshot["probeTraceparents"] = probes
         payload = base64.b64encode(json.dumps(snapshot).encode()).decode()
         result = json.loads(
             self.api.execute(
@@ -418,12 +452,33 @@ class Controller:
                     )
                 continue
             objects[pod["metadata"]["uid"]] = pod
-        parents = ()
         if self.telemetry:
-            new = self.telemetry.track_schedule(objects)
+            new = {
+                uid: pod
+                for uid, pod in self.telemetry.track_schedule(objects).items()
+                if uid not in self.pending_trace_parents
+                and not any(
+                    c.get("ready")
+                    for c in pod.get("status", {}).get("containerStatuses", [])
+                )
+            }
             if new:
-                parents = worker_telemetry.release_parents(self.k, self.ns, new)
-        reply = self.observe(desired, parents)
+                self.pending_trace_parents.update(
+                    worker_telemetry.release_parents(self.k, self.ns, new)
+                )
+            origins = {
+                uid: parent
+                for uid, parent in self.pending_trace_parents.items()
+                if uid in objects
+            }
+            reply = self.observe(desired, origins)
+            self.pending_trace_parents = {
+                uid: parent
+                for uid, parent in origins.items()
+                if not reply["pods"][uid]["ready"]
+            }
+        else:
+            reply = self.observe(desired)
         self.metrics.bind(objects, reply["pods"])
         # A kubelet normally completes graceful Pod deletion. Here the worker's empty inventory is the fence.
         for meta in terminating:

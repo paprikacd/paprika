@@ -50,6 +50,40 @@ class IdleReconcileTests(unittest.TestCase):
             return json.dumps([self.rows[cid] for cid in args])
         self.fail(f"unexpected runtime mutation: {op}")
 
+    def test_readiness_only_forwards_a_valid_sampled_dispatch_parent(self):
+        uid = next(iter(self.desired))
+        self.desired[uid]["probe"] = 8080
+        sampled = "00-" + "a" * 32 + "-" + "b" * 16 + "-01"
+        with (
+            tempfile.TemporaryDirectory() as state,
+            patch.object(worker, "docker", self.runtime),
+            patch.object(
+                worker.subprocess, "run", return_value=Mock(returncode=0)
+            ) as run,
+        ):
+            for parent in (
+                sampled,
+                "",
+                sampled[:-2] + "00",
+                sampled.replace("b", "0"),
+                sampled + "\r\n",
+            ):
+                run.reset_mock()
+                worker.reconcile(
+                    dict(
+                        self.snapshot,
+                        traceparent=sampled,
+                        probeTraceparents={uid: parent},
+                    ),
+                    state,
+                )
+                args = run.call_args.args[0]
+                self.assertEqual("--header" in args, parent == sampled)
+                if parent == sampled:
+                    self.assertEqual(
+                        args[args.index("--header") + 1], "traceparent: " + sampled
+                    )
+
     def test_stable_inventory(self):
         with (
             tempfile.TemporaryDirectory() as state,

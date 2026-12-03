@@ -1,12 +1,14 @@
 """Optional management-host OTLP. Guest code receives only W3C trace context."""
 
 import os
+import re
 import subprocess
 import time
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
 ANNOTATION = "observability.paprika.io/traceparent"
+APPLY_ANNOTATION = "observability.paprika.io/apply-traceparent"
 
 
 def configure(service, provider, node, namespace):
@@ -329,29 +331,60 @@ def release_parents(k, namespace, pods):
             for d in fetch("deploy", owners)
             if owners.get(d["metadata"]["name"]) == d["metadata"]["uid"]
         ]
-        # A rolling update may leave both templates present. Only correlate a matching template.
-        templates = {}
+        by_dep = {d["metadata"]["uid"]: d for d in deps}
+        by_rs = {}
         for rs in replicas:
-            labels = rs["spec"]["template"]["metadata"].get("labels", {})
-            labels.pop("pod-template-hash", None)
+            template = rs["spec"]["template"]
+            template["metadata"].get("labels", {}).pop("pod-template-hash", None)
             for uid in refs([rs], "Deployment").values():
-                templates.setdefault(uid, []).append(rs["spec"]["template"])
-        releases = {}
-        for dep in deps:
-            labels = dep["metadata"].get("labels", {})
-            if dep["spec"]["template"] in templates.get(
-                dep["metadata"]["uid"], []
-            ) and labels.get("app.paprika.io/release"):
-                releases[labels["app.paprika.io/release"]] = labels.get(
-                    "app.paprika.io/name"
+                dep = by_dep.get(uid)
+                if dep and dep["spec"]["template"] == template:
+                    by_rs[rs["metadata"]["uid"]] = dep
+
+        origins = {}
+        for uid, pod in pods.items():
+            meta = pod["metadata"]
+            if meta.get("ownerReferences"):
+                workload = next(
+                    (
+                        by_rs[r]
+                        for r in refs([pod], "ReplicaSet").values()
+                        if r in by_rs
+                    ),
+                    None,
                 )
-        return {
-            r["metadata"]["annotations"][ANNOTATION]
-            for r in fetch("releases.pipelines.paprika.io", releases)
-            if r["metadata"].get("annotations", {}).get(ANNOTATION)
-            and releases.get(r["metadata"]["name"])
-            and releases[r["metadata"]["name"]]
-            == r["metadata"].get("labels", {}).get("app.paprika.io/name")
-        }
+                if not workload:
+                    continue
+                meta = workload["metadata"]
+            elif meta.get("labels", {}).get(
+                "app.paprika.io/managed-by"
+            ) != "paprika" or not meta.get("annotations", {}).get(APPLY_ANNOTATION):
+                continue
+            labels = meta.get("labels", {})
+            if labels.get("app.paprika.io/release") and labels.get(
+                "app.paprika.io/name"
+            ):
+                key = (labels["app.paprika.io/release"], labels["app.paprika.io/name"])
+                origins.setdefault(key, {})[uid] = meta.get("annotations", {}).get(
+                    APPLY_ANNOTATION, ""
+                )
+        parents = {}
+        for release in fetch("releases.pipelines.paprika.io", {k[0] for k in origins}):
+            meta = release["metadata"]
+            root = meta.get("annotations", {}).get(ANNOTATION)
+            if not root:
+                continue
+            key = (meta["name"], meta.get("labels", {}).get("app.paprika.io/name"))
+            for uid, handoff in origins.get(key, {}).items():
+                if not handoff:
+                    parents[uid] = root
+                elif (
+                    re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-0[13]", handoff)
+                    and handoff[:35] == root[:35]
+                    and int(handoff[3:35], 16)
+                    and int(handoff[36:52], 16)
+                ):
+                    parents[uid] = handoff
+        return parents
     except (ValueError, KeyError, TypeError, subprocess.SubprocessError, OSError):
-        return set()
+        return {}

@@ -13,6 +13,16 @@ import (
 // changing the Deployment pod-template hash or storing baggage in Kubernetes.
 const ReleaseTraceParent = "observability.paprika.io/traceparent"
 
+// WorkloadTraceParent belongs on the applied workload, outside its PodTemplate.
+const WorkloadTraceParent = "observability.paprika.io/apply-traceparent"
+
+type releaseProcessKey struct{}
+
+func WorkloadTraceContext(ctx context.Context) string {
+	parent, _ := ctx.Value(releaseProcessKey{}).(string)
+	return parent
+}
+
 func StampReleaseTrace(ctx context.Context, annotations map[string]string) {
 	delete(annotations, ReleaseTraceParent)
 	if !trace.SpanFromContext(ctx).IsRecording() {
@@ -37,6 +47,11 @@ func ReleaseProcessSpan(ctx context.Context, annotations map[string]string, name
 	ctx, span := tracer.Start(trace.ContextWithRemoteSpanContext(ctx, sc), "Release.process",
 		trace.WithLinks(trace.Link{SpanContext: queueSpan.SpanContext()}),
 		trace.WithAttributes(attribute.String("k8s.namespace.name", namespace), attribute.String("paprika.release", release)))
+	if span.IsRecording() {
+		carrier := propagation.MapCarrier{}
+		propagation.TraceContext{}.Inject(ctx, carrier)
+		ctx = context.WithValue(ctx, releaseProcessKey{}, carrier.Get("traceparent"))
+	}
 	return ctx, func(err error) {
 		if err != nil {
 			span.SetStatus(codes.Error, "release reconciliation failed")

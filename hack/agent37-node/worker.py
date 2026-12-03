@@ -60,6 +60,7 @@ def valid_pod(pod):
 
 _events = ContextVar("runtime_events", default=None)
 _pod = ContextVar("pod", default="")
+_probe_parents = ContextVar("probe_parents", default=None)
 
 
 @contextmanager
@@ -151,12 +152,14 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
     if ready and pod["probe"]:
         try:
             with timing("ready") as event:
+                parent = (_probe_parents.get() or {}).get(uid)
                 probe = subprocess.run(
                     [
                         "docker",
                         "exec",
                         cid,
                         "wget",
+                        *(["--header", "traceparent: " + parent] if parent else []),
                         "-T",
                         "2",
                         "-qO",
@@ -201,9 +204,23 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
     traced = isinstance(parent, str) and re.fullmatch(
         r"00-[0-9a-f]{32}-[0-9a-f]{16}-0[0-3]", parent
     )
+    # Only the dispatch span context crosses into the workload. Keep credentials,
+    # baggage and guest environment out of the loopback readiness request.
+    probes = snapshot.pop("probeTraceparents", {})
+    sampled = {}
+    if traced and isinstance(probes, dict) and len(probes) <= 12:
+        for uid, value in probes.items():
+            if (
+                isinstance(value, str)
+                and re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-0[13]", value)
+                and int(value[3:35], 16)
+                and int(value[36:52], 16)
+            ):
+                sampled[uid] = value
     events = [] if traced else None
     token = _events.set(events)
     pod_token = _pod.set("")
+    probe_token = _probe_parents.set(sampled)
     try:
         result = reconcile_inventory(snapshot, directory)
         if traced:
@@ -212,6 +229,7 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
     finally:
         _events.reset(token)
         _pod.reset(pod_token)
+        _probe_parents.reset(probe_token)
 
 
 def reconcile_inventory(snapshot, directory):

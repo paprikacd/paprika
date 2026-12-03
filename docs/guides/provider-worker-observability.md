@@ -48,6 +48,12 @@ In **Console, control plane and agent traces**, open a console request to see th
 4. Inspect `provider.exec`, then guest-timed `runtime.create`, `runtime.start` and `runtime.ready`. Runtime spans carry the Pod UID where known. A failing provider transport can prevent the guest from returning timings. The failed outer span remains. Credentials, workload commands, environment values and provider response bodies are excluded from worker telemetry. These spans cover orchestration. Application request traces require instrumentation in the workload.
 5. Inspect node CPU and memory alongside per-Pod CPU and working set. Docker cgroup v2 CPU needs two fresh samples from the same process. Micropod supplies its native samples. Drained Pods disappear from fresh gauges. Check the lifecycle journal for provider termination after a managed run.
 
+## Follow a rollout into its application
+
+In the trace waterfall, start at the client request and expand `ApplyBundle`, `Release.process` and `provider.exec`. The release controller places its span context on the applied Deployment or standalone Pod's top-level metadata. The bridge checks that context against the Release and workload identity. It sends a sampled W3C `traceparent` on the Pod's loopback HTTP readiness probe until the Pod reports ready. For a batch with several originating traces, each origin gets a `node.dispatch` span linked to the batch. Workloads with no resolved origin receive the ordinary readiness request.
+
+An instrumented handler extracts the header and starts its own HTTP server span. The handler and `runtime.ready` can be siblings under node dispatch. Use the recorded parent IDs to follow the request when guest and bridge clocks differ. The [captured local Micropod trace](../../hack/agent37-node/client-container-trace-2026-12-03.json) includes the client, combined API/operator, node bridge, and container PID 1. Its Pod was pre-bound for the run.
+
 ## Worker metrics
 
 | Exported name | Instrument | Kind | Labels | Reading |
