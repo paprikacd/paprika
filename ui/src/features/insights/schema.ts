@@ -795,6 +795,26 @@ export const coverageSchema = z
   .describe("The applications this dashboard is for. Application pages list the dashboards whose coverage matches.")
 export type DashboardCoverage = z.infer<typeof coverageSchema>
 
+const spanIdSchema = z.string().regex(/^[0-9a-f]{16}$/)
+const capturedSpanSchema = z.strictObject({
+  spanId: spanIdSchema,
+  parentSpanId: spanIdSchema.optional(),
+  service: z.string().min(1).max(128),
+  operation: z.string().min(1).max(256),
+  startTime: z.number().min(0).max(8640000000000000),
+  durationMs: z.number().min(0).max(8640000000000000),
+  status: z.enum(["ok", "error", "unknown"]),
+  httpStatus: z.number().int().min(100).max(599).optional(),
+  processId: z.number().int().min(1).max(2147483647).optional(),
+})
+const traceCaptureSchema = z.strictObject({
+  traceId: z.string().regex(/^[0-9a-f]{32}$/),
+  source: z.string().min(1).max(120),
+  title: z.string().min(1).max(120),
+  description: z.string().min(1).max(500),
+  spans: z.array(capturedSpanSchema).min(1).max(500),
+}).refine(capture => new Set(capture.spans.map(span => span.spanId)).size === capture.spans.length, "A captured span ID must be unique")
+
 export const dashboardSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
@@ -825,6 +845,7 @@ export const dashboardSchema = z
     /** The zone of the calendar axis, observation inspector and window labels. Omitted, they use the viewer's zone. */
     timeZone: timeZoneSchema.optional(),
     covers: coverageSchema.optional(),
+    traceCapture: traceCaptureSchema.optional(),
     /** Recorded events for every time-based widget that does not declare its own source (see showEvents). */
     annotationSource: annotationSourceSchema.optional(),
     variables: z.array(dashboardVariableSchema).max(MAX_DASHBOARD_VARIABLES).optional().superRefine(checkVariableSourceGraph),

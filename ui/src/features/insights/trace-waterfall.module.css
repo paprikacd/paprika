@@ -48,3 +48,7 @@
   .panel .scrollHint { display: block; }
   .axisIntermediate:nth-child(even) { display: none; }
 }
+
+.capture { margin: 0 0 16px; min-width: 0; }
+.capture h2 { margin: 0 0 4px; font-size: 18px; }
+.capture > p { margin: 4px 0 8px; font-size: 13px; color: var(--gamma-muted); }

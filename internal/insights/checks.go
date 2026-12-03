@@ -40,7 +40,7 @@ const (
 )
 
 var dashboardRequiredFields = []string{"schemaVersion", "id", "title", "timeRange", "refreshInterval", "widgets"}
-var dashboardOptionalFields = []string{"description", "folder", "customTimeRange", "timeZone", "variables", "covers", "annotationSource"}
+var dashboardOptionalFields = []string{"description", "folder", "customTimeRange", "timeZone", "variables", "covers", "annotationSource", "traceCapture"}
 
 // checkFixes gives agents the allowed values for the most common rule
 // violations. Rules without an entry have a message that already says enough.

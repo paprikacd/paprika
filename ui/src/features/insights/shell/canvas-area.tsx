@@ -6,6 +6,7 @@ import { LazyPanelBoundary, MountSignal } from "../lazy-panel"
 import { WidgetEditorSkeleton } from "../widget-editor-skeleton"
 import { queryConnectionKey } from "../query-connections"
 import { DashboardCanvas } from "../canvas"
+import { CapturedTrace } from "../trace-capture"
 import { refreshStaggerSpread } from "../refresh-stagger"
 import { applyChartToDashboard } from "../chart-apply"
 import styles from "../insights.module.css"
@@ -110,6 +111,7 @@ export function renderCanvasArea(
           </GammaButton>
         </div>
       )}
+      {dashboard.traceCapture && !focusedWidget && <CapturedTrace capture={dashboard.traceCapture} />}
       {dashboard.widgets.length ? (
         <DashboardCanvas
           dashboard={viewDashboard}
@@ -236,7 +238,7 @@ export function renderCanvasArea(
           onQueryFields={setQueryFieldSnapshot}
           onQueryResult={setQueryResultSnapshot}
         />
-      ) : (
+      ) : (!dashboard.traceCapture || editing) && (
         <div className={styles.emptyCanvas}>
           <LayoutDashboard size={38} strokeWidth={1} />
           <h2>Start with a signal.</h2>
