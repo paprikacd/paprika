@@ -27,12 +27,12 @@
 .name .treeBranch[data-last] { bottom: 50%; }
 .name .treeBranch[data-last]::after { top: 100%; }
 .name .treeStem { position: absolute; top: 50%; bottom: 0; width: 1px; background: var(--gamma-muted); }
-.name .treeNode { position: absolute; top: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: var(--gamma-muted); }
+.name .treeNode { position: absolute; top: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: var(--trace-service-color); }
 .track { position: relative; height: 16px; background: var(--gamma-surface, #fff); border-radius: 3px; }
 .track::before { content: ""; position: absolute; inset: -12px 0; pointer-events: none; background: repeating-linear-gradient(to right, var(--gamma-border) 0 1px, transparent 1px 25%); opacity: .7; }
-.bar { position: absolute; top: 2px; height: 12px; border-radius: 2px; background: var(--gamma-series-1, #0c8d9e); }
-.bar[data-instant]::after { content: ""; position: absolute; left: -1px; top: 0; width: 2px; height: 100%; background: var(--gamma-series-1, #0c8d9e); }
-.bar[data-instant][data-span-status="error"]::after { background: var(--gamma-danger, #ce4a51); }
+.bar { position: absolute; top: 2px; height: 12px; border-radius: 2px; background: var(--trace-service-color); }
+/* Mark the start even when the measured duration occupies less than one pixel. */
+.bar::after { content: ""; position: absolute; left: -1px; top: 0; width: 2px; height: 100%; background: inherit; }
 .bar[data-span-status="error"] { background: var(--gamma-danger, #ce4a51); }
 .duration { display: flex; flex-direction: column; gap: 2px; text-align: right; white-space: nowrap; }
 .duration strong { color: var(--widget-text, var(--gamma-ink)); font-weight: 600; }
