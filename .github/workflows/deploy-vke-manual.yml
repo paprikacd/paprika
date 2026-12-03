@@ -1,6 +1,9 @@
 name: Deploy VKE Manual
 
 on:
+  push:
+    branches: [master]
+    paths: [deploy/omega-image.txt]
   repository_dispatch:
     types: [deploy-vke]
 
@@ -9,14 +12,50 @@ permissions:
   id-token: write
 
 jobs:
+  resolve-image:
+    name: Resolve requested image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      image_ref: ${{ steps.resolve.outputs.image_ref }}
+    steps:
+      - name: Read the pin at the triggering revision
+        if: github.event_name == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: deploy/omega-image.txt
+          sparse-checkout-cone-mode: false
+
+      - name: Resolve immutable image reference
+        id: resolve
+        env:
+          DISPATCH_IMAGE: ${{ github.event.client_payload.image_ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            image_ref="$(cat deploy/omega-image.txt)"
+          else
+            image_ref="$DISPATCH_IMAGE"
+          fi
+          if [[ ! "$image_ref" =~ ^ghcr\.io/paprikacd/paprika@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Expected a Paprika image pinned by SHA-256 digest"
+            exit 1
+          fi
+          printf 'image_ref=%s\n' "$image_ref" >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: resolve-image
     name: Deploy requested image to VKE
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/deploy-vke.yml
     with:
-      image_ref: ${{ github.event.client_payload.image_ref }}
+      image_ref: ${{ needs.resolve-image.outputs.image_ref }}
     secrets:
       VKE_AUTH_TOKEN_SECRET: ${{ secrets.VKE_AUTH_TOKEN_SECRET }}
       VKE_BASIC_PASSWORD_HASH: ${{ secrets.VKE_BASIC_PASSWORD_HASH }}

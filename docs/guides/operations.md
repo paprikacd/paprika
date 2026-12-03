@@ -119,11 +119,17 @@ commit + timestamp automatically.
 
 ### GitHub Actions promotion gate
 
-Merges to `master` continue to run CI and publish the tested image. The reusable
-VKE deployment job runs only when the repository variable
-`VKE_AUTODEPLOY_ENABLED` is set to `true`, in addition to its existing event and
-`master` checks. An unset variable leaves cluster promotion disabled. This gate
-also covers the `deploy-vke` repository-dispatch workflow.
+To promote a published Paprika image, open a pull request changing only
+`deploy/omega-image.txt` to its full `ghcr.io/paprikacd/paprika@sha256:…`
+reference. Include the image build link in the pull request. Merging the pin
+to `master` starts **Deploy VKE Manual**. Follow that run for the Helm revision
+and health checks. To roll back the application image, review and merge a pin
+to the previous digest. Each promotion uses the chart at its triggering commit.
+
+The existing `deploy-vke` repository dispatch also accepts an immutable image
+reference. Both routes use the same `vke-production` environment, `master`
+restriction and `VKE_AUTODEPLOY_ENABLED` gate. An unset or false gate skips
+the cluster deployment.
 
 Keep the variable unset or `false` while the installed Helm release contains
 recovery settings that the checked-in chart and `deploy/test-values.yaml` do not
