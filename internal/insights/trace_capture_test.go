@@ -24,3 +24,22 @@ func TestValidateTraceCapture(t *testing.T) {
 	leaf["attributes"] = map[string]string{"unreviewed": "value"}
 	require.Error(t, check(root, leaf))
 }
+
+func TestCapturedDashboardSurvivesSaveAndRestart(t *testing.T) {
+	service, store := testService(t)
+	document := []byte(`{
+		"schemaVersion":1,"id":"capture","title":"Trace","timeRange":"1h","refreshInterval":0,"widgets":[],
+		"traceCapture":{"traceId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"Apply","source":"Test",
+			"description":"Recorded request","spans":[
+				{"spanId":"1111111111111111","service":"client","operation":"apply","status":"ok","startTime":10,"durationMs":5},
+				{"spanId":"2222222222222222","parentSpanId":"1111111111111111","service":"container","operation":"GET /","status":"ok","startTime":450,"durationMs":0.06,"httpStatus":200,"processId":1}
+			]}
+	}`)
+	response := request(t, service.Handler(), "PUT", "/api/dashboards/capture", document, map[string]string{"If-None-Match": "*"})
+	require.Equal(t, 200, response.Code, response.Body.String())
+	reopened, err := OpenStore(store.dir)
+	require.NoError(t, err)
+	saved, _, err := reopened.Get("capture")
+	require.NoError(t, err)
+	require.JSONEq(t, string(document), string(saved))
+}
