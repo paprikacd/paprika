@@ -72,6 +72,18 @@ In the trace waterfall, start at the client request and expand `ApplyBundle`, `R
 
 An instrumented handler extracts the header and starts its own HTTP server span. The handler and `runtime.ready` can be siblings under node dispatch. Use the recorded parent IDs to follow the request when guest and bridge clocks differ. The [captured local Micropod trace](../../hack/agent37-node/client-container-trace-2026-12-03.json) includes the client, combined API/operator, node bridge, and container PID 1. Its Pod was pre-bound for the run.
 
+### Recorded sandbox validation on 3 December 2026
+
+[Open the three captured waterfalls and resource samples](../design/insights/receipts/omega-paprika-2026-12-03/sandbox-validation/validation.html) or inspect the [JSON receipts](../design/insights/receipts/omega-paprika-2026-12-03/sandbox-validation/receipts.json). Each run applied a pre-bound Pod to a real Kubernetes API through Paprika. Its Micropod container answered the readiness request as PID 1, the test adapter published the observed Ready condition to Kubernetes, and the driver read it back.
+
+| Bridge at request time | Request to HTTP 200 | Request to Ready readback |
+| --- | ---: | ---: |
+| Attached late | 32.56 s | 33.12 s |
+| Waiting for Pod | 1.65 s | 2.16 s |
+| Waiting for Pod | 3.65 s | 4.28 s |
+
+Both intervals use the guest clock. The resource table retains unique stream samples and removes repeated heartbeat frames. All three runs ended with zero owned containers and deletion of the Pod and logical Node. The shared test VM then powered off. The [OTLP capture](../design/insights/receipts/omega-paprika-2026-12-03/sandbox-validation/otlp-capture.zip) contains the three traces and worker metrics with original timestamps and the resource attribute `deployment.environment.name=local-validation`. The production dashboard records the validation summary in its descriptions, while its live widgets query Omega.
+
 ## Worker metrics
 
 All worker instruments include the `node_type` label. The table lists the other dimensions.
