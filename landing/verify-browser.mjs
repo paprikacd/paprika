@@ -590,6 +590,15 @@ async function run() {
 
   const noJS = await newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
+    await visit(noJS.page, 'charts/');
+    const galleryLinks = noJS.page.getByRole('main').getByRole('link');
+    const guideURLs = await galleryLinks.evaluateAll(links => links.map(link => link.href));
+    for (const section of ['docs/', 'blog/']) {
+      const guide = guideURLs.find(href => href.startsWith(CANONICAL + section));
+      assert(guide, `The static chart gallery needs a link to ${section}`);
+      assert.equal(await rawStatus(new URL(guide).pathname), 200, `Missing published guide: ${guide}`);
+    }
+    await noJS.page.screenshot({ path: resolve(artifacts, 'mobile-chart-gallery-no-js.png') });
     await visit(noJS.page, '');
     await deploymentImage(noJS.page, 'deployment-mobile.svg');
     await visit(noJS.page, 'docs/');
@@ -643,6 +652,8 @@ async function run() {
     }
     console.log(`PASS structured data: ${schemaRoutes.length} pages, rendered breadcrumbs, authors, dates, directory entries and mobile layout with JavaScript disabled`);
     await noJS.page.setViewportSize({ width: 1440, height: 1000 });
+    await visit(noJS.page, 'charts/');
+    await noJS.page.screenshot({ path: resolve(artifacts, 'desktop-chart-gallery-no-js.png') });
     for (const item of [...manifest.docs, ...manifest.posts]) {
       await visit(noJS.page, item.route);
       await structuredDataMatchesPage(noJS.page, item.route);
@@ -682,6 +693,7 @@ async function run() {
   try {
     await gallery.page.goto(url('charts/#charts'), { waitUntil: 'load' });
     await gallery.page.getByText(/\d+ working examples/).first().waitFor({ state: 'visible' });
+    assert.equal(await gallery.page.locator('.gallery-intro').count(), 0, 'The running gallery replaces the static introduction');
     assertions += 1;
     for (const route of showcaseRoutes) {
       // Hash-only navigation stays in the loaded document, so it has no response to inspect.
