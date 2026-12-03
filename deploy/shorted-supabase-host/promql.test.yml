@@ -1,0 +1,45 @@
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="shorted-supabase-host"}'
+        values: '1+0x6'
+      - series: 'node_cpu_seconds_total{job="shorted-supabase-host",mode="idle",cpu="0"}'
+        values: '0+45x6'
+      - series: 'node_cpu_seconds_total{job="shorted-supabase-host",mode="user",cpu="0"}'
+        values: '0+15x6'
+      - series: 'node_memory_MemAvailable_bytes{job="shorted-supabase-host"}'
+        values: '25+0x6'
+      - series: 'node_memory_MemTotal_bytes{job="shorted-supabase-host"}'
+        values: '100+0x6'
+      - series: 'node_filesystem_avail_bytes{job="shorted-supabase-host",mountpoint="/data"}'
+        values: '60+0x6'
+      - series: 'node_filesystem_size_bytes{job="shorted-supabase-host",mountpoint="/data"}'
+        values: '100+0x6'
+      - series: 'node_disk_read_bytes_total{job="shorted-supabase-host",device="data"}'
+        values: '0+600x6'
+      - series: 'node_disk_written_bytes_total{job="shorted-supabase-host",device="data"}'
+        values: '0+300x6'
+    promql_expr_test:
+      - expr: '(100 * (1 - sum(rate(node_cpu_seconds_total{job="shorted-supabase-host",mode="idle"}[5m])) / (sum(rate(node_cpu_seconds_total{job="shorted-supabase-host"}[5m])) > 0))) and on() (up{job="shorted-supabase-host"} == 1)'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{}'
+            value: 25
+      - expr: '(100 * (1 - sum(node_memory_MemAvailable_bytes{job="shorted-supabase-host"}) / (sum(node_memory_MemTotal_bytes{job="shorted-supabase-host"}) > 0))) and on() (up{job="shorted-supabase-host"} == 1)'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{}'
+            value: 75
+      - expr: '(100 * (1 - sum(node_filesystem_avail_bytes{job="shorted-supabase-host",mountpoint="/data"}) / (sum(node_filesystem_size_bytes{job="shorted-supabase-host",mountpoint="/data"}) > 0))) and on() (up{job="shorted-supabase-host"} == 1)'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{}'
+            value: 40
+      - expr: '(label_replace(sum(rate(node_disk_read_bytes_total{job="shorted-supabase-host"}[5m])), "direction", "read", "", "") or label_replace(sum(rate(node_disk_written_bytes_total{job="shorted-supabase-host"}[5m])), "direction", "write", "", "")) and on() (up{job="shorted-supabase-host"} == 1)'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{direction="read"}'
+            value: 10
+          - labels: '{direction="write"}'
+            value: 5

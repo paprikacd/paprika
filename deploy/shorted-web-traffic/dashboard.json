@@ -1,0 +1,292 @@
+{
+  "description": "Cloudflare edge responses for shorted.com.au and www.shorted.com.au. Quarter-hour counts include end-user traffic to both frontend hosts. API-host traffic and Early Hints probes are excluded.",
+  "folder": "Shorted",
+  "id": "shorted-web-tier",
+  "refreshInterval": 60,
+  "schemaVersion": 1,
+  "timeRange": "24h",
+  "timeZone": "UTC",
+  "title": "Shorted / Web traffic and caching",
+  "widgets": [
+    {
+      "id": "traffic",
+      "title": "Web requests",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum(last_over_time(shorted_cloud_web_responses[15m]))",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "End-user requests in the latest measured 15 minutes.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "success",
+      "title": "Successful responses",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_responses{class=\"2xx\"}[15m])) / (sum(last_over_time(shorted_cloud_web_responses[15m])) > 0)",
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "2xx responses as a share of all frontend requests.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "client-errors",
+      "title": "Client errors",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_responses{class=\"4xx\"}[15m])) / (sum(last_over_time(shorted_cloud_web_responses[15m])) > 0)",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "4xx responses as a share of all frontend requests.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "server-errors",
+      "title": "Server errors",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_responses{class=\"5xx\"}[15m])) / (sum(last_over_time(shorted_cloud_web_responses[15m])) > 0)",
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "description": "5xx responses as a share of all frontend requests.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "status",
+      "title": "Requests by HTTP class",
+      "type": "timeseries",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum by (class) (last_over_time(shorted_cloud_web_responses[15m])) > 0",
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Counts in each measured quarter hour. Redirects and unclassified responses have their own series.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "cache",
+      "title": "Requests by cache status",
+      "type": "timeseries",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum by (status) (last_over_time(shorted_cloud_web_cache_requests[15m])) > 0",
+      "layout": {
+        "x": 6,
+        "y": 2,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Traffic by Cloudflare CDN cache outcome. Only outcomes with traffic appear.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "hits",
+      "title": "Cache-hit requests",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_cache_requests{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_responses[15m])) > 0)",
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Share of all frontend requests classified HIT.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "hit-bytes",
+      "title": "Cache-hit bytes",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_cache_bytes{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_cache_bytes[15m])) > 0)",
+      "layout": {
+        "x": 3,
+        "y": 6,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Share of frontend response bytes served on HIT requests.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "redirects",
+      "title": "Redirects",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum(last_over_time(shorted_cloud_web_responses{class=\"3xx\"}[15m]))",
+      "layout": {
+        "x": 6,
+        "y": 6,
+        "w": 3,
+        "h": 2
+      },
+      "description": "3xx responses in the most recently observed quarter hour.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 0
+      }
+    },
+    {
+      "description": "Minutes since the last measured window ended. Collection allows five minutes for ingestion.",
+      "id": "age",
+      "layout": {
+        "x": 9,
+        "y": 6,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "query": "(time() - max(last_over_time(shorted_cloud_web_window_end_seconds[15m]))) / 60",
+      "title": "Window age",
+      "type": "stat",
+      "unit": "min"
+    },
+    {
+      "id": "error-counts",
+      "title": "Client and server errors",
+      "type": "timeseries",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum by (class) (last_over_time(shorted_cloud_web_responses{class=~\"4xx|5xx\"}[15m]))",
+      "layout": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Separate error counts per quarter hour on a scale that makes smaller bursts visible.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "bandwidth",
+      "title": "Response bytes by cache status",
+      "type": "timeseries",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "bytes",
+      "query": "sum by (status) (last_over_time(shorted_cloud_web_cache_bytes[15m])) > 0",
+      "layout": {
+        "x": 6,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Bytes delivered to frontend visitors during each measured quarter hour.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "static-hit-rate",
+      "title": "Static asset hit rate",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "100 * sum(last_over_time(shorted_cloud_web_static_cache_requests{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_static_cache_requests[15m])) > 0)",
+      "layout": {
+        "x": 0,
+        "y": 12,
+        "w": 6,
+        "h": 2
+      },
+      "description": "Share of successful static asset requests served as CDN hits.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 2
+      }
+    },
+    {
+      "id": "static-misses",
+      "title": "Static asset misses",
+      "type": "stat",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "requests",
+      "query": "sum(last_over_time(shorted_cloud_web_static_cache_requests{status=\"miss\"}[15m]))",
+      "layout": {
+        "x": 6,
+        "y": 12,
+        "w": 6,
+        "h": 2
+      },
+      "description": "Successful static asset requests classified as misses in the latest quarter hour.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 0
+      }
+    }
+  ]
+}
