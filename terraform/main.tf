@@ -41,9 +41,12 @@ variable "vke_node_count" {
 }
 
 variable "vke_core_max_nodes" {
+  # One node of headroom above the baseline (vke_node_count = 4). With max == min the
+  # cluster-autoscaler can never add a node ("max node group size reached"), so a pod
+  # whose requests fit no existing node stays Pending (2026-12-02 Greenveil release).
   description = "Maximum autoscaled node count for the VKE core node pool"
   type        = number
-  default     = 4
+  default     = 5
 }
 
 variable "vke_core_large_node_plan" {

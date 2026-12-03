@@ -5,6 +5,13 @@ The canonical local state and variables were missing from
 from that directory returned exit code **0**, with all eight resources and all
 outputs unchanged. No remote infrastructure operation was applied.
 
+> **Update 2 December 2026:** the core pool's autoscaler upper bound
+> (`vke_core_max_nodes`) was raised from 4 to 5 (min stays 4, plan `vc2-2c-4gb`).
+> With max == min the cluster-autoscaler reported "max node group size reached"
+> and a Greenveil release stalled on a pod that fit no node. The baseline stays
+> four nodes; a fifth is added only while a pod is unschedulable. The rest of
+> this page describes the 26 October recovery as it was.
+
 The user has explicitly ruled out new nodes. This change is limited to state
 recovery, credential inputs, preserved repository metadata and regression tests.
 Larger Cuttlefish jobs must use existing omega-ha capacity. No new pool, node
@@ -141,8 +148,9 @@ CI pins Terraform 1.14.6 and disables the setup action's executable wrapper.
 
 The tests cover default/scoped-token/legacy-key inputs, preserved GitHub metadata
 and DNS destinations, and the existing Sydney HA topology: four core nodes,
-two core-large nodes and one search node, unchanged plans/autoscaler bounds and
-the search pool's exact taint. These are configuration regressions, not evidence
+two core-large nodes and one search node, unchanged plans, the core pool's
+4-to-5 autoscaler bounds (max must stay above min), fixed core-large/search
+bounds and the search pool's exact taint. These are configuration regressions, not evidence
 of live node fit or a live no-change plan. Mocks do not verify authentication;
 the real Cloudflare provider owns credential validation. Database/UI tests do
 not apply to this Terraform recovery; the full normal plan verifies its live

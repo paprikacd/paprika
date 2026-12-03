@@ -91,7 +91,7 @@ run "existing_pool_topology_and_capacity_are_preserved" {
       one(vultr_kubernetes.omega_ha.node_pools).node_quantity == 4 &&
       one(vultr_kubernetes.omega_ha.node_pools).auto_scaler &&
       one(vultr_kubernetes.omega_ha.node_pools).min_nodes == 4 &&
-      one(vultr_kubernetes.omega_ha.node_pools).max_nodes == 4 &&
+      one(vultr_kubernetes.omega_ha.node_pools).max_nodes == 5 &&
       vultr_kubernetes_node_pools.omega_ha_core_large.label == "core-large" &&
       vultr_kubernetes_node_pools.omega_ha_core_large.plan == "vc2-4c-8gb" &&
       vultr_kubernetes_node_pools.omega_ha_core_large.node_quantity == 2 &&
@@ -103,7 +103,12 @@ run "existing_pool_topology_and_capacity_are_preserved" {
       vultr_kubernetes_node_pools.omega_ha_search.min_nodes == 1 &&
       vultr_kubernetes_node_pools.omega_ha_search.max_nodes == 1
     )
-    error_message = "Recovery must preserve existing pool sizes, node quantities and autoscaler bounds: core=4, core-large=2, search=1."
+    error_message = "Recovery must preserve existing pool sizes, node quantities and autoscaler bounds: core=4 (autoscale up to 5), core-large=2, search=1."
+  }
+
+  assert {
+    condition     = one(vultr_kubernetes.omega_ha.node_pools).max_nodes > one(vultr_kubernetes.omega_ha.node_pools).min_nodes
+    error_message = "The core pool autoscaler needs headroom: max_nodes == min_nodes means it can never add a node for a Pending pod."
   }
 
   assert {
