@@ -394,6 +394,20 @@ describe("dashboard variable value sources", () => {
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ cluster: "delta" }));
   });
 
+  it("clears the selected hosts when the user switches to the sandbox inventory", async () => {
+    const onApply = vi.fn();
+    const variables: Dashboard["variables"] = [
+      { name: "type", label: "Node type", options: ["sandbox", "host"], defaultValue: "sandbox" },
+      { name: "node", label: "Node", multi: true, allowAll: true, defaultValue: [],
+        source: { type: "savedQuery", field: "node", queryRef: { id: "inventory",
+          bindings: [{ parameter: "type", source: "variable", variable: "type" }] } } },
+    ];
+    render(<VariableBar dashboard={{ ...dashboard, variables }} values={{ type: "host", node: ["core-1"] }} onApply={onApply} />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Node type" }));
+    fireEvent.click(await screen.findByRole("option", { name: "sandbox" }));
+    expect(onApply).toHaveBeenCalledWith({ type: "sandbox", node: [] });
+  });
+
   it("accepts a typed value next to a saved fallback list and stages it until Update view", async () => {
     const onApply = vi.fn();
     const loaders = loaderFor({ cluster: new Error("provider down") });

@@ -58,7 +58,7 @@ def read(origin, path, token, tenant=None):
     return json.loads(data)
 
 
-def check_trace(document, pods):
+def check_trace(document, pods, sandbox=None):
     spans = [
         sp
         for batch in document.get("batches", document.get("resourceSpans", []))
@@ -83,11 +83,33 @@ def check_trace(document, pods):
         found.add("ApplyBundle")
     if any(name.endswith("/RollbackRelease") for name in names):
         found.add("RollbackRelease")
-    dispatch = {s.get("spanId") for s in spans if s["name"] == "provider.exec"}
+
+    def on_worker(span):
+        if sandbox is None:
+            return True
+        attrs = {
+            a["key"]: a.get("value", {}).get("stringValue")
+            for a in span.get("attributes", [])
+        }
+        return (
+            attrs.get("node_type") == "sandbox"
+            and attrs.get("provider") == sandbox["provider"]
+            and attrs.get("node") == sandbox["node"]
+        )
+
+    dispatch = {
+        s["spanId"]
+        for s in spans
+        if s["name"] in ("provider.exec", "node.dispatch")
+        and s.get("spanId")
+        and on_worker(s)
+    }
     owned = {
         a.get("value", {}).get("stringValue")
         for s in spans
-        if s["name"] == "runtime.create" and s.get("parentSpanId") in dispatch
+        if s["name"] == "runtime.create"
+        and s.get("parentSpanId") in dispatch
+        and on_worker(s)
         for a in s.get("attributes", [])
         if a.get("key") == "k8s.pod.uid"
     } & pods
@@ -122,6 +144,7 @@ def verify(receipt, prometheus, tempo):
     trace_id = match[1]
     pods = {p["name"]: p["uid"] for step in receipt["steps"] for p in step["pods"]}
     scope = receipt["worker"]
+    sandbox = scope if scope.get("nodeType") == "sandbox" else None
     series = (
         '{__name__=~"paprika_worker_(pod_cpu|pod_memory_bytes|node_cpu|node_memory_bytes|operations_total|scheduling_duration_seconds_count)",provider='
         + json.dumps(scope["provider"])
@@ -129,6 +152,7 @@ def verify(receipt, prometheus, tempo):
         + json.dumps(scope["node"])
         + ",namespace="
         + json.dumps(receipt["namespace"])
+        + (',node_type="sandbox"' if sandbox else "")
         + "}"
     )
     start = receipt["observationWindow"]["start"]
@@ -157,6 +181,7 @@ def verify(receipt, prometheus, tempo):
                     os.getenv("PAPRIKA_TEMPO_TENANT"),
                 ),
                 set(pods.values()),
+                sandbox,
             )
             present, both = check_metrics(query(series), pods)
             correlated = {name: pods[name] for name in both if pods[name] in owned}
@@ -188,6 +213,15 @@ def verify(receipt, prometheus, tempo):
             ):
                 return {
                     "traceID": trace_id,
+                    **(
+                        {
+                            "nodeType": "sandbox",
+                            "provider": scope["provider"],
+                            "node": scope["node"],
+                        }
+                        if sandbox
+                        else {}
+                    ),
                     **(
                         {"tempoTenant": os.environ["PAPRIKA_TEMPO_TENANT"]}
                         if os.getenv("PAPRIKA_TEMPO_TENANT")

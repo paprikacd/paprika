@@ -50,6 +50,33 @@ class BackendChecks(unittest.TestCase):
         rows[1]["values"] = [[1, "NaN"]]
         self.assertFalse(verification.check_metrics(rows, {"old"})[1])
 
+    def test_sandbox_correlation_checks_type_provider_and_name_on_both_spans(self):
+        identity = {"node_type": "sandbox", "provider": "sail", "node": "shared-name"}
+
+        def span(name, span_id, parent, attrs):
+            return {
+                "name": name,
+                "spanId": span_id,
+                "parentSpanId": parent,
+                "attributes": [
+                    {"key": k, "value": {"stringValue": v}} for k, v in attrs.items()
+                ],
+            }
+
+        dispatch = span("node.dispatch", "d", "p", identity)
+        create = span("runtime.create", "c", "d", {**identity, "k8s.pod.uid": "uid"})
+        doc = {"batches": [{"scopeSpans": [{"spans": [dispatch, create]}]}]}
+        self.assertEqual(verification.check_trace(doc, {"uid"}, identity)[1], ["uid"])
+        for target in (dispatch, create):
+            for attr in target["attributes"][:3]:
+                with self.subTest(span=target["name"], key=attr["key"]):
+                    previous = attr["value"]
+                    attr["value"] = {"stringValue": "other"}
+                    self.assertEqual(
+                        verification.check_trace(doc, {"uid"}, identity)[1], []
+                    )
+                    attr["value"] = previous
+
     def test_accepted_receipt_ties_trace_and_backend_samples_to_the_same_pod(self):
         trace_id = "a" * 32
         receipt = {

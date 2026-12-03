@@ -67,7 +67,7 @@ class MetricsTests(unittest.TestCase):
         (proc / "meminfo").write_text(
             "MemTotal: 100 kB\nMemFree: 10 kB\nMemAvailable: 30 kB\n"
         )
-        self.feed = metrics.NodeMetrics("node", socket.gethostname())
+        self.feed = metrics.NodeMetrics("node", socket.gethostname(), "sail")
         self.addCleanup(self.feed.close)
         self.objects = {
             "uid": {
@@ -109,6 +109,11 @@ class MetricsTests(unittest.TestCase):
             raw["node"]["cpuNs"], 20 * 1_000_000_000 // guest.os.sysconf("SC_CLK_TCK")
         )
         self.feed.publish(raw)
+        frame = self.feed.frame()
+        self.assertEqual(
+            (frame["nodeType"], frame["node"], frame["provider"]),
+            ("sandbox", "node", "sail"),
+        )
         self.assertEqual(
             self.feed.frame()["nodeCapacity"],
             {

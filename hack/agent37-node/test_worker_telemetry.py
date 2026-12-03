@@ -380,6 +380,19 @@ class WireTest(unittest.TestCase):
             spans["runtime.ps"].parent_span_id, spans["provider.exec"].span_id
         )
         self.assertEqual(spans["runtime.ps"].trace_id.hex(), "a" * 32)
+        for span in spans.values():
+            attrs = {a.key: a.value.string_value for a in span.attributes}
+            self.assertEqual(
+                (attrs["node_type"], attrs["provider"], attrs["node"]),
+                ("sandbox", "sail", "fixture"),
+            )
+        for path, msg in frames:
+            batches = (
+                msg.resource_spans if path == "/v1/traces" else msg.resource_metrics
+            )
+            for batch in batches:
+                attrs = {a.key: a.value.string_value for a in batch.resource.attributes}
+                self.assertEqual(attrs["paprika.node.type"], "sandbox")
         exported = {
             m.name: m
             for path, msg in frames
@@ -391,6 +404,13 @@ class WireTest(unittest.TestCase):
         self.assertEqual(
             exported["paprika.worker.pod_cpu"].gauge.data_points[0].as_double, 0.1
         )
+        for metric in exported.values():
+            for point in getattr(metric, metric.WhichOneof("data")).data_points:
+                attrs = {a.key: a.value.string_value for a in point.attributes}
+                self.assertEqual(
+                    (attrs["node_type"], attrs["provider"], attrs["node"]),
+                    ("sandbox", "sail", "fixture"),
+                )
         self.assertEqual(
             exported["paprika.worker.node_memory"].gauge.data_points[0].as_int, 8192
         )

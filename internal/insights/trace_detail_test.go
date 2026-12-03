@@ -42,6 +42,14 @@ func TestTempoTraceDetailThroughQuery(t *testing.T) {
 	}
 }
 
+func TestSandboxTraceDimensions(t *testing.T) {
+	for key, accepted := range map[string]string{"node_type": "sandbox", "provider": "sail"} {
+		if !safeSpanDimensions[key] || !safeDimensionText(key, accepted) || safeDimensionText(key, "unrecognized") {
+			t.Fatalf("unexpected allowlist for %s", key)
+		}
+	}
+}
+
 func TestTempoSpanAttributesAreBoundedAndSensitiveFieldsAreWithheld(t *testing.T) {
 	var attributes []tempoAttribute
 	data := `[

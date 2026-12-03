@@ -27,8 +27,9 @@ def milliseconds(stamp):
 
 
 class NodeMetrics:
-    def __init__(self, node, instance):
+    def __init__(self, node, instance, provider=None):
         self.node, self.instance = node, instance
+        self.provider = provider
         self.changed = threading.Condition()
         self.inventory = None
         self.raw = None
@@ -130,7 +131,15 @@ class NodeMetrics:
                 return None
             raw, inventory, seq = self.raw, self.inventory, self.sequence
         now = time.time_ns() // 1_000_000
-        frame = {"sequence": seq, "status": "unavailable", "summary": None}
+        frame = {
+            "sequence": seq,
+            "nodeType": "sandbox",
+            "node": self.node,
+            "status": "unavailable",
+            "summary": None,
+        }
+        if self.provider:
+            frame["provider"] = self.provider
         if (
             raw is None
             or not -CLOCK_SKEW_MS <= now - raw["node"]["timeMs"] <= MAX_AGE_MS

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "omega-paprika-nodes-by-type",
+  "name": "Paprika nodes by type",
+  "description": "Sandbox bridge identities or native Omega kubelet hosts observed in the selected interval.",
+  "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+  "kind": "metrics",
+  "query": "((max by (node) (paprika_worker_sample_available{node_type=~\"sandbox|\",provider!=\"\",node!=\"\"})) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) or ((max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\"})) and on() (label_replace((vector(1)), \"node_type\", \"kubernetes-host\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))",
+  "parameters": [
+    {
+      "name": "node_type",
+      "type": "string",
+      "defaultValue": "sandbox"
+    }
+  ]
+}

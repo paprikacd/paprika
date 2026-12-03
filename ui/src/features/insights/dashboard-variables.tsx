@@ -18,6 +18,7 @@ import { GammaSelect } from "./gamma/select";
 import { lockBodyScroll } from "./gamma/scroll-lock";
 import {
   MAX_VARIABLE_VALUE_LENGTH,
+  variableSourceDependencies,
   type Dashboard,
   type DashboardVariable,
 } from "./schema";
@@ -108,9 +109,20 @@ function VariableBarDraft({ dashboard, values, onApply, loaders, range, layout =
   // Inside the sheet the dialog is already named "Dashboard variables", so the form is not named a second time.
   const sheet = layout === "sheet";
   function choose(name: string, value: VariableValue) {
-    const next = { ...initial, [name]: value };
+    const changed: VariableValues = { [name]: value };
+    // A new parent scope starts its dependent, All-by-default pickers at All.
+    // Explicit deep links and unrelated drafts keep their selections.
+    if (!sameChoice(initial[name], value)) {
+      for (const variable of dashboard.variables ?? []) {
+        if (variable.allowAll && Array.isArray(variable.defaultValue) && !variable.defaultValue.length &&
+            variable.source && variableSourceDependencies(variable.source).includes(name)) {
+          changed[variable.name] = [];
+        }
+      }
+    }
+    const next = { ...initial, ...changed };
     publishing.current = JSON.stringify(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)));
-    setDraft((previous) => ({ ...previous, [name]: value }));
+    setDraft((previous) => ({ ...previous, ...changed }));
     apply(next);
   }
   return (

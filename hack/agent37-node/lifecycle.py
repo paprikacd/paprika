@@ -410,6 +410,7 @@ def run_steps(config, context, port, instance, metrics_url, provider, node, tele
             )
     return {
         "worker": {
+            "nodeType": "sandbox",
             "provider": provider,
             "node": node,
             "instanceID": instance,

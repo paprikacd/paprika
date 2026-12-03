@@ -43,6 +43,7 @@ type tempoBatch struct {
 // authorization headers, SQL literals, user identifiers and other secrets;
 // neither arbitrary keys nor unbounded values belong in the dashboard API.
 var safeSpanDimensions = map[string]bool{
+	"node_type": true, "provider": true,
 	"http.request.method": true, "http.method": true,
 	"http.response.status_code": true, "http.status_code": true,
 	"http.flavor": true, "network.protocol.version": true,
@@ -58,6 +59,10 @@ func safeDimensionText(key, value string) bool {
 	// into a normally safe key. Unknown values are omitted rather than guessed.
 	var allowed []string
 	switch key {
+	case "node_type":
+		allowed = []string{"sandbox", "kubernetes-host"}
+	case "provider":
+		allowed = []string{"agent37", "sail", "micropod-local"}
 	case "http.request.method", "http.method":
 		allowed = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT", "_OTHER"}
 	case "db.system", "db.system.name":

@@ -66,8 +66,15 @@ class Telemetry:
             TraceContextTextMapPropagator,
         )
 
-        self.scope = {"provider": provider, "node": node, "namespace": namespace}
-        resource = Resource.create({"service.name": service})
+        self.scope = {
+            "node_type": "sandbox",
+            "provider": provider,
+            "node": node,
+            "namespace": namespace,
+        }
+        resource = Resource.create(
+            {"service.name": service, "paprika.node.type": "sandbox"}
+        )
         self.traces = TracerProvider(resource=resource, shutdown_on_exit=False)
         self.traces.add_span_processor(BatchSpanProcessor(spans))
         self.tracer = self.traces.get_tracer("paprika.worker")

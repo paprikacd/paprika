@@ -249,7 +249,7 @@ class Controller:
 
     def setup(self):
         self.hostname = self.api.node_hostname(self.instance)
-        self.metrics = node_metrics.NodeMetrics(self.node, self.hostname)
+        self.metrics = node_metrics.NodeMetrics(self.node, self.hostname, self.api.name)
         if self.telemetry:
             self.telemetry.observe_resources(self.metrics)
         self.ns_uid = json.loads(self.k("get", "ns", self.ns, "-o", "json"))[

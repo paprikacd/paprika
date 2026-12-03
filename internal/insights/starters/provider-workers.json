@@ -17,7 +17,7 @@
     },
     {
       "name": "node",
-      "label": "Node filter",
+      "label": "Sandbox node",
       "defaultValue": ".*"
     }
   ],
@@ -129,11 +129,11 @@
     },
     {
       "id": "traces",
-      "title": "Worker traces and span waterfall",
+      "title": "Sandbox traces and span waterfall",
       "type": "traces",
       "providerId": "traces-provider-id",
-      "query": "{ resource.service.name = \"paprika-node\" && span.provider = {{provider}} && span.node =~ {{node}} }",
-      "description": "Open a trace to inspect Release processing, provider dispatch and guest runtime operations, with Pod UID on runtime spans.",
+      "query": "{ resource.service.name =~ \"paprika-(node|node-bridge|deployment|provisioner)\" && (span.node_type = \"sandbox\" || span.node_type = nil) && span.provider = {{provider}} && span.node =~ {{node}} }",
+      "description": "Choose a sandbox and open a trace to follow its provider dispatch and guest runtime. Older worker exporters are identified by their service and provider.",
       "layout": {
         "x": 6,
         "y": 12,

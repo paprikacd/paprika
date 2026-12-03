@@ -2,21 +2,40 @@
   "schemaVersion": 1,
   "id": "dashboard-d23021b4-234d-46a5-a86e-fd070ea51487",
   "title": "Paprika / Omega control plane",
-  "description": "Omega HA · Provisioning for provider workloads, capacity on the selected node, and resource use across the Paprika control plane.",
+  "description": "Inspect sandbox provisioning, capacity and traces. Switch node type for Omega Kubernetes hosts. Control-plane charts cover all Paprika replicas.",
   "folder": "Operations/Observability",
   "timeRange": "1h",
   "refreshInterval": 60,
   "widgets": [
     {
-      "id": "request_to_serving",
-      "title": "Request → serving",
+      "id": "reporting-nodes",
+      "title": "Reporting nodes",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "max(last_over_time(paprika_worker_provisioning_last_seconds{milestone=\"request_to_serving\"}[1h]) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"request_to_serving\"}[1h]) == scalar(max(last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"request_to_serving\"}[1h])))) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"request_to_serving\"}[1h]) >= time() - 3600) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"request_to_serving\"}[1h]) <= time()))",
-      "unit": "s",
-      "description": "Local pre-bound Micropod: 2.95 s to HTTP 200. Live value covers all requested replicas.",
+      "query": "((count(max by (provider,node) (paprika_worker_sample_available{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or vector(0)) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) or ((count(max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node=~{{node_name}}})) or vector(0)) and on() (label_replace((vector(1)), \"node_type\", \"kubernetes-host\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))",
+      "unit": "",
+      "description": "Sandbox mode counts worker bridges that exported a sample. Host mode counts reporting Omega kubelets.",
       "layout": {
         "x": 0,
+        "y": 0,
+        "w": 2,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false
+      }
+    },
+    {
+      "id": "request_to_serving",
+      "title": "Sandbox request → serving",
+      "type": "stat",
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "((max(last_over_time(paprika_worker_provisioning_last_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"request_to_serving\"}[1h]) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"request_to_serving\"}[1h]) == scalar(max(last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"request_to_serving\"}[1h])))) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"request_to_serving\"}[1h]) >= time() - 3600) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"request_to_serving\"}[1h]) <= time()))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))",
+      "unit": "s",
+      "description": "Latest completed rollout for the selected sandboxes. Ends when every requested replica serves the expected HTTP response.",
+      "layout": {
+        "x": 2,
         "y": 0,
         "w": 3,
         "h": 2
@@ -28,14 +47,14 @@
     },
     {
       "id": "pod_created_to_ready",
-      "title": "Pod creation → Ready",
+      "title": "Sandbox Pod creation → Ready",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "max(last_over_time(paprika_worker_provisioning_last_seconds{milestone=\"pod_created_to_ready\"}[1h]) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"pod_created_to_ready\"}[1h]) == scalar(max(last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"pod_created_to_ready\"}[1h])))) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"pod_created_to_ready\"}[1h]) >= time() - 3600) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{milestone=\"pod_created_to_ready\"}[1h]) <= time()))",
+      "query": "((max(last_over_time(paprika_worker_provisioning_last_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"pod_created_to_ready\"}[1h]) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"pod_created_to_ready\"}[1h]) == scalar(max(last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"pod_created_to_ready\"}[1h])))) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"pod_created_to_ready\"}[1h]) >= time() - 3600) and (last_over_time(paprika_worker_provisioning_observed_at_seconds{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}},milestone=\"pod_created_to_ready\"}[1h]) <= time()))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))",
       "unit": "s",
-      "description": "Latest first Ready transition on a provider Pod, measured from Kubernetes creation time.",
+      "description": "Latest first Ready transition for the selected sandboxes, timed from Kubernetes Pod creation.",
       "layout": {
-        "x": 3,
+        "x": 5,
         "y": 0,
         "w": 3,
         "h": 2
@@ -50,13 +69,13 @@
       "title": "Node CPU headroom",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "((clamp_min(max(k8s_node_allocatable_cpu{cluster=\"omega\",node={{node}}}) - max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])), 0)) or ((clamp_min(max(paprika_worker_node_cpu_capacity{node={{node}}}) - max(paprika_worker_node_cpu{node={{node}}}), 0)) and (count(paprika_worker_node_cpu_capacity{node={{node}}}) == 1) unless max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))) / 1",
+      "query": "(((sum(clamp_min((max by (provider,namespace,node) (paprika_worker_node_cpu_capacity{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - (max by (provider,namespace,node) (paprika_worker_node_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})), 0))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) or ((sum(clamp_min((max by (node) (k8s_node_allocatable_cpu{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))), 0))) and on() (label_replace((vector(1)), \"node_type\", \"kubernetes-host\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))))",
       "unit": "cores",
-      "description": "Spare CPU against Omega allocatable cores, or online cores on a provider VM.",
+      "description": "Sum across reporting nodes. Sandboxes use online guest cores. Kubernetes hosts use Omega allocatable CPU.",
       "layout": {
-        "x": 6,
+        "x": 8,
         "y": 0,
-        "w": 3,
+        "w": 2,
         "h": 2
       },
       "options": {
@@ -69,13 +88,13 @@
       "title": "Node memory headroom",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "((clamp_min(max(k8s_node_allocatable_memory_bytes{cluster=\"omega\",node={{node}}}) - max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}), 0)) or ((max(paprika_worker_node_memory_available_bytes{node={{node}}})) and (count(paprika_worker_node_cpu_capacity{node={{node}}}) == 1) unless max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))) / 1073741824",
+      "query": "(((sum(max by (provider,namespace,node) (paprika_worker_node_memory_available_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) or ((sum(clamp_min((max by (node) (k8s_node_allocatable_memory_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})), 0))) and on() (label_replace((vector(1)), \"node_type\", \"kubernetes-host\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))) / 1073741824",
       "unit": "GiB",
-      "description": "Omega allocatable minus node working set. Provider VMs report Linux MemAvailable.",
+      "description": "Sum across reporting nodes. Sandboxes report Linux MemAvailable. Kubernetes hosts use allocatable memory less working set.",
       "layout": {
-        "x": 9,
+        "x": 10,
         "y": 0,
-        "w": 3,
+        "w": 2,
         "h": 2
       },
       "options": {
@@ -88,9 +107,9 @@
       "title": "Node CPU allocation",
       "type": "plugin",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "(((label_replace((sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m]))) - sum(max by (pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m])))), \"layer\", \"Other Pods\", \"\", \"\") or label_replace((sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m]))) unless sum(max by (pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m])))), \"layer\", \"All Pods\", \"\", \"\") or label_replace((sum(max by (pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m])))), \"layer\", \"Network agent\", \"\", \"\") or label_replace(((max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])) - sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))) unless (max(rate(process_cpu_seconds_total{cluster=\"omega\",node={{node}},job=\"kubelet\"}[5m])) <= (max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])) - sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))))), \"layer\", \"Host incl. kubelet\", \"\", \"\") or label_replace(((max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])) - sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))) - (max(rate(process_cpu_seconds_total{cluster=\"omega\",node={{node}},job=\"kubelet\"}[5m])) <= (max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])) - sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))))), \"layer\", \"Other host\", \"\", \"\") or label_replace(((max(rate(process_cpu_seconds_total{cluster=\"omega\",node={{node}},job=\"kubelet\"}[5m])) <= (max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])) - sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))))), \"layer\", \"Kubelet\", \"\", \"\") or label_replace((clamp_min(max(k8s_node_allocatable_cpu{cluster=\"omega\",node={{node}}}) - max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])), 0)), \"layer\", \"Unused headroom\", \"\", \"\")) and on() ((sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m]))) <= max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m]))) and max(k8s_node_allocatable_cpu{cluster=\"omega\",node={{node}}}) unless (sum(max by (pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m]))) > sum(max by (namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))))) or ((label_replace(((sum(paprika_worker_pod_cpu{node={{node}}}) or (max(paprika_worker_running_pods{node={{node}}}) == 0))), \"layer\", \"App Pods\", \"\", \"\") or label_replace((max(paprika_worker_node_cpu{node={{node}}}) - (sum(paprika_worker_pod_cpu{node={{node}}}) or (max(paprika_worker_running_pods{node={{node}}}) == 0))), \"layer\", \"Guest host and runtime\", \"\", \"\") or label_replace((clamp_min(max(paprika_worker_node_cpu_capacity{node={{node}}}) - max(paprika_worker_node_cpu{node={{node}}}), 0)), \"layer\", \"Unused headroom\", \"\", \"\")) and on() ((max(paprika_worker_measured_pods{node={{node}}}) == max(paprika_worker_running_pods{node={{node}}})) and ((sum(paprika_worker_pod_cpu{node={{node}}}) or (max(paprika_worker_running_pods{node={{node}}}) == 0)) <= max(paprika_worker_node_cpu{node={{node}}})) and (max(paprika_worker_node_cpu{node={{node}}}) <= max(paprika_worker_node_cpu_capacity{node={{node}}})) and (count(paprika_worker_node_cpu_capacity{node={{node}}}) == 1)) unless on() max(rate(node_cpu_usage_seconds_total{cluster=\"omega\",node={{node}}}[5m])))) * 1000",
+      "query": "(((sum by (layer) ((label_replace(((sum by (provider,namespace,node) (max by (provider,namespace,node,pod) (paprika_worker_pod_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or (max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == 0))), \"layer\", \"App Pods\", \"\", \"\") or label_replace(((max by (provider,namespace,node) (paprika_worker_node_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - ((sum by (provider,namespace,node) (max by (provider,namespace,node,pod) (paprika_worker_pod_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or (max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == 0)))), \"layer\", \"Guest host and runtime\", \"\", \"\") or label_replace((clamp_min((max by (provider,namespace,node) (paprika_worker_node_cpu_capacity{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - (max by (provider,namespace,node) (paprika_worker_node_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})), 0)), \"layer\", \"Unused headroom\", \"\", \"\")) and on(provider,namespace,node) ((max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == max by (provider,namespace,node) (paprika_worker_measured_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) and (((sum by (provider,namespace,node) (max by (provider,namespace,node,pod) (paprika_worker_pod_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or (max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == 0))) <= (max by (provider,namespace,node) (paprika_worker_node_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}))) and ((max by (provider,namespace,node) (paprika_worker_node_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) <= (max by (provider,namespace,node) (paprika_worker_node_cpu_capacity{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}))) and ((max by (provider,namespace,node) (paprika_worker_node_cpu{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) >= 0)))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) or ((sum by (layer) ((label_replace(((sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))) - (sum by (node) (max by (node,pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m]))))), \"layer\", \"Other Pods\", \"\", \"\") or label_replace(((sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))) unless (sum by (node) (max by (node,pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m]))))), \"layer\", \"All Pods\", \"\", \"\") or label_replace((sum by (node) (max by (node,pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m])))), \"layer\", \"Network agent\", \"\", \"\") or label_replace((((max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))) - (sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))))) unless ((max by (node) (rate(process_cpu_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},job=\"kubelet\"}[5m]))) <= (((max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))) - (sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))))))), \"layer\", \"Host incl. kubelet\", \"\", \"\") or label_replace((((max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))) - (sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))))) - ((max by (node) (rate(process_cpu_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},job=\"kubelet\"}[5m]))) <= (((max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))) - (sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))))))), \"layer\", \"Other host\", \"\", \"\") or label_replace((((max by (node) (rate(process_cpu_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},job=\"kubelet\"}[5m]))) <= (((max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))) - (sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))))))), \"layer\", \"Kubelet\", \"\", \"\") or label_replace((clamp_min((max by (node) (k8s_node_allocatable_cpu{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m]))), 0)), \"layer\", \"Unused headroom\", \"\", \"\")) and on(node) (((sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))) <= (max by (node) (rate(node_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))) and (max by (node) (k8s_node_allocatable_cpu{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) unless ((sum by (node) (max by (node,pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"}[5m])))) > (sum by (node) (max by (node,namespace,pod) (rate(pod_cpu_usage_seconds_total{cluster=\"omega\",node!=\"\",node=~{{node_name}}}[5m])))))))) and on() (label_replace((vector(1)), \"node_type\", \"kubernetes-host\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))) * 1000",
       "unit": "mCPU",
-      "description": "Five-minute CPU use plus headroom. Host includes kubelet until its process is measured.",
+      "description": "Usage and headroom summed across nodes with complete measurements. Sandboxes show app Pods and guest runtime. Omega hosts include kubelet and system Pods.",
       "layout": {
         "x": 0,
         "y": 2,
@@ -159,9 +178,9 @@
       "title": "Node memory allocation",
       "type": "plugin",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "(((label_replace((sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}})) - sum(max by (pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}))), \"layer\", \"Other Pods\", \"\", \"\") or label_replace((sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}})) unless sum(max by (pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}))), \"layer\", \"All Pods\", \"\", \"\") or label_replace((sum(max by (pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"}))), \"layer\", \"Network agent\", \"\", \"\") or label_replace(((max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}) - sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))) unless (max(process_resident_memory_bytes{cluster=\"omega\",node={{node}},job=\"kubelet\"}) <= (max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}) - sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))))), \"layer\", \"Host incl. kubelet\", \"\", \"\") or label_replace(((max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}) - sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))) - (max(process_resident_memory_bytes{cluster=\"omega\",node={{node}},job=\"kubelet\"}) <= (max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}) - sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))))), \"layer\", \"Other host\", \"\", \"\") or label_replace(((max(process_resident_memory_bytes{cluster=\"omega\",node={{node}},job=\"kubelet\"}) <= (max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}) - sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))))), \"layer\", \"Kubelet\", \"\", \"\") or label_replace((clamp_min(max(k8s_node_allocatable_memory_bytes{cluster=\"omega\",node={{node}}}) - max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}), 0)), \"layer\", \"Unused headroom\", \"\", \"\")) and on() ((sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}})) <= max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}})) and max(k8s_node_allocatable_memory_bytes{cluster=\"omega\",node={{node}}}) unless (sum(max by (pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node={{node}},namespace=\"kube-system\",container=\"konnectivity-agent\"})) > sum(max by (namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))))) or ((label_replace(((sum(paprika_worker_pod_memory_bytes{node={{node}}}) or (max(paprika_worker_running_pods{node={{node}}}) == 0))), \"layer\", \"App Pods\", \"\", \"\") or label_replace(((max(paprika_worker_node_memory_capacity_bytes{node={{node}}}) - max(paprika_worker_node_memory_available_bytes{node={{node}}})) - (sum(paprika_worker_pod_memory_bytes{node={{node}}}) or (max(paprika_worker_running_pods{node={{node}}}) == 0))), \"layer\", \"Guest host and runtime\", \"\", \"\") or label_replace((max(paprika_worker_node_memory_available_bytes{node={{node}}})), \"layer\", \"Unused headroom\", \"\", \"\")) and on() ((max(paprika_worker_measured_pods{node={{node}}}) == max(paprika_worker_running_pods{node={{node}}})) and ((sum(paprika_worker_pod_memory_bytes{node={{node}}}) or (max(paprika_worker_running_pods{node={{node}}}) == 0)) <= (max(paprika_worker_node_memory_capacity_bytes{node={{node}}}) - max(paprika_worker_node_memory_available_bytes{node={{node}}}))) and ((max(paprika_worker_node_memory_capacity_bytes{node={{node}}}) - max(paprika_worker_node_memory_available_bytes{node={{node}}})) <= max(paprika_worker_node_memory_capacity_bytes{node={{node}}})) and (count(paprika_worker_node_cpu_capacity{node={{node}}}) == 1)) unless on() max(node_memory_working_set_bytes{cluster=\"omega\",node={{node}}}))) / 1073741824",
+      "query": "(((sum by (layer) ((label_replace(((sum by (provider,namespace,node) (max by (provider,namespace,node,pod) (paprika_worker_pod_memory_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or (max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == 0))), \"layer\", \"App Pods\", \"\", \"\") or label_replace(((((max by (provider,namespace,node) (paprika_worker_node_memory_capacity_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - (max by (provider,namespace,node) (paprika_worker_node_memory_available_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})))) - ((sum by (provider,namespace,node) (max by (provider,namespace,node,pod) (paprika_worker_pod_memory_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or (max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == 0)))), \"layer\", \"Guest host and runtime\", \"\", \"\") or label_replace((max by (provider,namespace,node) (paprika_worker_node_memory_available_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})), \"layer\", \"Unused headroom\", \"\", \"\")) and on(provider,namespace,node) ((max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == max by (provider,namespace,node) (paprika_worker_measured_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) and (((sum by (provider,namespace,node) (max by (provider,namespace,node,pod) (paprika_worker_pod_memory_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) or (max by (provider,namespace,node) (paprika_worker_running_pods{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}) == 0))) <= (((max by (provider,namespace,node) (paprika_worker_node_memory_capacity_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - (max by (provider,namespace,node) (paprika_worker_node_memory_available_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}))))) and ((((max by (provider,namespace,node) (paprika_worker_node_memory_capacity_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - (max by (provider,namespace,node) (paprika_worker_node_memory_available_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})))) <= (max by (provider,namespace,node) (paprika_worker_node_memory_capacity_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}))) and ((((max by (provider,namespace,node) (paprika_worker_node_memory_capacity_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})) - (max by (provider,namespace,node) (paprika_worker_node_memory_available_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}})))) >= 0)))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) or ((sum by (layer) ((label_replace(((sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))) - (sum by (node) (max by (node,pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"})))), \"layer\", \"Other Pods\", \"\", \"\") or label_replace(((sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))) unless (sum by (node) (max by (node,pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"})))), \"layer\", \"All Pods\", \"\", \"\") or label_replace((sum by (node) (max by (node,pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"}))), \"layer\", \"Network agent\", \"\", \"\") or label_replace((((max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})))) unless ((max by (node) (process_resident_memory_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},job=\"kubelet\"})) <= (((max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))))))), \"layer\", \"Host incl. kubelet\", \"\", \"\") or label_replace((((max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})))) - ((max by (node) (process_resident_memory_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},job=\"kubelet\"})) <= (((max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))))))), \"layer\", \"Other host\", \"\", \"\") or label_replace((((max by (node) (process_resident_memory_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},job=\"kubelet\"})) <= (((max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))))))), \"layer\", \"Kubelet\", \"\", \"\") or label_replace((clamp_min((max by (node) (k8s_node_allocatable_memory_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) - (max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})), 0)), \"layer\", \"Unused headroom\", \"\", \"\")) and on(node) (((sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))) <= (max by (node) (node_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))) and (max by (node) (k8s_node_allocatable_memory_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}})) unless ((sum by (node) (max by (node,pod,container) (container_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}},namespace=\"kube-system\",container=\"konnectivity-agent\"}))) > (sum by (node) (max by (node,namespace,pod) (pod_memory_working_set_bytes{cluster=\"omega\",node!=\"\",node=~{{node_name}}}))))))) and on() (label_replace((vector(1)), \"node_type\", \"kubernetes-host\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\")))) / 1073741824",
       "unit": "GiB",
-      "description": "Working set and headroom. Network agent is konnectivity-agent. Provider VMs use guest capacity.",
+      "description": "Usage and headroom summed across nodes with complete measurements. Sandboxes show app Pods and guest runtime. Omega hosts include kubelet and system Pods.",
       "layout": {
         "x": 6,
         "y": 2,
@@ -226,6 +245,21 @@
       }
     },
     {
+      "id": "sandbox-traces",
+      "type": "traces",
+      "providerId": "observe-5512034a40260219a4e0a3c992cdcb2deaeecd9d067b71b91159934572e218cf",
+      "title": "Sandbox traces",
+      "query": "{ resource.service.name =~ \"paprika-(node|node-bridge|deployment|provisioner)\" && span.node_type = \"sandbox\" && span.node_type = {{node_type}} && span.node =~ {{node_name}} }",
+      "description": "Requires the paprika Tempo reader in Omega. Open a matching trace to follow the client, control plane, sandbox bridge and container.",
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 4
+      },
+      "unit": ""
+    },
+    {
       "id": "total-cpu",
       "title": "Control-plane CPU now",
       "type": "stat",
@@ -235,7 +269,7 @@
       "description": "All Paprika components across Omega, averaged over five minutes.",
       "layout": {
         "x": 0,
-        "y": 6,
+        "y": 10,
         "w": 3,
         "h": 2
       },
@@ -255,7 +289,7 @@
       "description": "Combined working set of the Paprika control-plane containers.",
       "layout": {
         "x": 3,
-        "y": 6,
+        "y": 10,
         "w": 3,
         "h": 2
       },
@@ -291,7 +325,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 6,
+        "y": 10,
         "w": 3,
         "h": 2
       }
@@ -322,7 +356,7 @@
       },
       "layout": {
         "x": 9,
-        "y": 6,
+        "y": 10,
         "w": 3,
         "h": 2
       }
@@ -337,7 +371,7 @@
       "description": "All Paprika replicas by component, across all nodes. Five-minute CPU average in millicores.",
       "layout": {
         "x": 0,
-        "y": 8,
+        "y": 12,
         "w": 6,
         "h": 4
       },
@@ -361,7 +395,7 @@
       "description": "All Paprika replicas by component, across all nodes. Container working set in MiB.",
       "layout": {
         "x": 6,
-        "y": 8,
+        "y": 12,
         "w": 6,
         "h": 4
       },
@@ -380,9 +414,9 @@
       "title": "Rollout telemetry by stage",
       "type": "plugin",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "label_replace((max(present_over_time(paprika_console_request_duration_seconds_count[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"1 Client\", \"\", \"\") or label_replace((max(present_over_time(paprika_api_request_duration_seconds_count{path=~\".*/(ApplyBundle|RollbackRelease)\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"2 Control API\", \"\", \"\") or label_replace((max(present_over_time(paprika_reconcile_total{controller=\"release\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"3 Release\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_node_cpu[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"4 Worker node\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_pod_memory_bytes[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"5 Pod memory\", \"\", \"\")",
+      "query": "label_replace((max(present_over_time(paprika_console_request_duration_seconds_count[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"1 Client\", \"\", \"\") or label_replace((max(present_over_time(paprika_api_request_duration_seconds_count{path=~\".*/(ApplyBundle|RollbackRelease)\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"2 Control API\", \"\", \"\") or label_replace((max(present_over_time(paprika_reconcile_total{controller=\"release\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"3 Release\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_node_cpu[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"4 Sandbox guest\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_pod_memory_bytes[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"5 Sandbox Pod memory\", \"\", \"\")",
       "unit": "",
-      "description": "Each lane shows whether the stage reported a metric in the preceding 15 minutes.",
+      "description": "Fleet-wide presence of client, control-plane, release, sandbox guest and workload Pod telemetry over 15 minutes.",
       "options": {
         "decimals": 0,
         "showLegend": true,
@@ -401,7 +435,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 12,
+        "y": 16,
         "w": 6,
         "h": 4
       },
@@ -438,7 +472,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 12,
+        "y": 16,
         "w": 6,
         "h": 4
       },
@@ -485,7 +519,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 16,
+        "y": 20,
         "w": 6,
         "h": 4
       },
@@ -515,9 +549,9 @@
       "title": "Rollout metric feeds · 15m",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "sum(label_replace((max(present_over_time(paprika_console_request_duration_seconds_count[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"1 Client\", \"\", \"\") or label_replace((max(present_over_time(paprika_api_request_duration_seconds_count{path=~\".*/(ApplyBundle|RollbackRelease)\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"2 Control API\", \"\", \"\") or label_replace((max(present_over_time(paprika_reconcile_total{controller=\"release\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"3 Release\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_node_cpu[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"4 Worker node\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_pod_memory_bytes[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"5 Pod memory\", \"\", \"\"))",
+      "query": "sum(label_replace((max(present_over_time(paprika_console_request_duration_seconds_count[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"1 Client\", \"\", \"\") or label_replace((max(present_over_time(paprika_api_request_duration_seconds_count{path=~\".*/(ApplyBundle|RollbackRelease)\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"2 Control API\", \"\", \"\") or label_replace((max(present_over_time(paprika_reconcile_total{controller=\"release\"}[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"3 Release\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_node_cpu[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"4 Sandbox guest\", \"\", \"\") or label_replace((max(present_over_time(paprika_worker_pod_memory_bytes[15m])) or (0 * max(k8s_deployment_desired{namespace=\"paprika-e2e\"}))), \"stage\", \"5 Sandbox Pod memory\", \"\", \"\"))",
       "unit": "/5",
-      "description": "Rollout stages with a recent metric sample. Idle stages can also be unobserved.",
+      "description": "Fleet-wide presence of client, control-plane, release, sandbox guest and workload Pod telemetry over 15 minutes.",
       "options": {
         "decimals": 0,
         "showSparkline": false,
@@ -536,7 +570,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 16,
+        "y": 20,
         "w": 3,
         "h": 2
       }
@@ -567,22 +601,22 @@
       },
       "layout": {
         "x": 9,
-        "y": 16,
+        "y": 20,
         "w": 3,
         "h": 2
       }
     },
     {
       "id": "bridge-0",
-      "title": "Provider bridge CPU",
+      "title": "Sandbox bridge CPU",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "1000 * max(rate(paprika_worker_bridge_cpu_seconds_total{node={{node}}}[5m]))",
+      "query": "((sum(max by (provider,namespace,node) (rate(paprika_worker_bridge_cpu_seconds_total{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}[5m])))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) * 1000",
       "unit": "mCPU",
-      "description": "Management-host process for the selected provider node. Accounted separately from guest resources.",
+      "description": "Management-host processes serving the selected sandboxes. Accounted separately from guest usage.",
       "layout": {
         "x": 6,
-        "y": 18,
+        "y": 22,
         "w": 3,
         "h": 2
       },
@@ -593,15 +627,15 @@
     },
     {
       "id": "bridge-1",
-      "title": "Provider bridge RSS",
+      "title": "Sandbox bridge RSS",
       "type": "stat",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-      "query": "max(paprika_worker_bridge_memory_bytes{node={{node}}}) / 1048576",
+      "query": "((sum(max by (provider,namespace,node) (paprika_worker_bridge_memory_bytes{node_type=~\"sandbox|\",provider!=\"\",node=~{{node_name}}}))) and on() (label_replace((vector(1)), \"node_type\", \"sandbox\", \"\", \"\") and on(node_type) label_replace(vector(1), \"node_type\", {{node_type}}, \"\", \"\"))) / 1048576",
       "unit": "MiB",
-      "description": "Management-host process for the selected provider node. Accounted separately from guest resources.",
+      "description": "Management-host processes serving the selected sandboxes. Accounted separately from guest usage.",
       "layout": {
         "x": 9,
-        "y": 18,
+        "y": 22,
         "w": 3,
         "h": 2
       },
@@ -613,17 +647,33 @@
   ],
   "variables": [
     {
-      "name": "node",
-      "label": "Capacity node",
-      "defaultValue": "core-77ee033805cc",
+      "name": "node_type",
+      "label": "Node type",
       "options": [
-        "core-77ee033805cc"
+        "sandbox",
+        "kubernetes-host"
       ],
+      "defaultValue": "sandbox"
+    },
+    {
+      "name": "node_name",
+      "label": "Node name",
+      "multi": true,
+      "allowAll": true,
+      "defaultValue": [],
       "source": {
-        "type": "labelValues",
-        "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
-        "label": "node",
-        "selector": "{__name__=~\"k8s_node_allocatable_cpu|paprika_worker_node_cpu_capacity\"}",
+        "type": "savedQuery",
+        "queryRef": {
+          "id": "omega-paprika-nodes-by-type",
+          "bindings": [
+            {
+              "parameter": "node_type",
+              "source": "variable",
+              "variable": "node_type"
+            }
+          ]
+        },
+        "field": "node",
         "limit": 100
       }
     }

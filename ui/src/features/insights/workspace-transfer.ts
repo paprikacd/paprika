@@ -73,6 +73,9 @@ function references(dashboards: readonly Dashboard[]) {
   }
   return result;
 }
+export function referencedQueries(dashboard: Dashboard): Set<string> {
+  return new Set(references([dashboard]).map(({ reference }) => reference.id));
+}
 function validateClosure(bundle: DashboardBundle): void {
   if (!bundle.savedQueries) return;
   const definitions = new Map(

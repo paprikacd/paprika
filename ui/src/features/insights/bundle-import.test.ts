@@ -67,6 +67,17 @@ function fixture(initialQueries: SavedQuery[] = []) {
 }
 
 describe("portable bundle persistence", () => {
+  it("persists an inventory query referenced only by a node picker", async () => {
+    const f = fixture()
+    const doc: Dashboard = {
+      ...dashboard, widgets: [],
+      variables: [{ name: "node", source: { type: "savedQuery", field: "node", queryRef: { id: query.id } } }],
+    }
+    const result = await f.run(request([doc]), f.environment)
+    expect(result).toMatchObject({ complete: true, queriesAdded: 1, added: 1, errors: [] })
+    expect([...f.dashboards.values()][0].variables).toEqual(doc.variables)
+  })
+
   it("creates a shared dependency once before its dashboard, preserving typed templates and both bindings", async () => {
     const f = fixture()
     const result = await f.run(request(), f.environment)

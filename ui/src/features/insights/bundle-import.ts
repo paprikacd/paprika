@@ -5,7 +5,7 @@ import { compactDashboardLayout } from "./layout-compaction"
 import { dashboardSchema, isApplicationLink, type Dashboard, type Provider, type SavedQuery, type SavedQueryEntry } from "./schema"
 import {
   buildDashboardBundle, parseDashboardBundle, queryImportStatus,
-  remapBundleQueryReferences, savedQueryFingerprint, selectBundleDashboards,
+  remapBundleQueryReferences, referencedQueries, savedQueryFingerprint, selectBundleDashboards,
   serializeDashboardBundle, type DashboardBundle,
 } from "./workspace-transfer"
 import {
@@ -68,16 +68,6 @@ interface ImportSession {
   targetsLocked: boolean
 }
 function message(error: unknown) { return error instanceof Error ? error.message : "Import failed." }
-function referencedQueries(dashboard: Dashboard): Set<string> {
-  return new Set([
-    ...(dashboard.annotationSource ? [dashboard.annotationSource.queryRef.id] : []),
-    ...dashboard.widgets.flatMap(widget => [
-      ...(widget.queryRef ? [widget.queryRef.id] : []),
-      ...(widget.annotationSource ? [widget.annotationSource.queryRef.id] : []),
-      ...(widget.options?.tooltipView?.source?.type === "saved" ? [widget.options.tooltipView.source.ref.id] : []),
-    ]),
-  ])
-}
 function checkBaseline(name: string, fingerprint: string, etag: string | undefined, baseline: ImportBaseline | undefined, replacing = false) {
   if (!baseline || baseline.fingerprint !== fingerprint || (baseline.etag !== undefined && baseline.etag !== etag))
     throw new Error(`${name} changed after review. Refresh the comparison and choose again.`)
