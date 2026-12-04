@@ -8,8 +8,8 @@ import { getSessionSnapshot } from "@/lib/browser-session"
 // client. Only fetch, Next's routing and Next's dynamic import are replaced.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("next/dynamic", async () => {
-  const mod = await import("@paprika/insights-ui")
-  return { default: () => mod.InsightsApp }
+  const mod = await import("@paprika/insights-ui/app")
+  return { default: () => mod.default }
 })
 
 const dashboard = {

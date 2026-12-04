@@ -5,7 +5,15 @@
   "type": "module",
   "sideEffects": [
     "*.css",
-    "./src/*/**",
+    "./src/[!p]*/**",
+    "./src/p[!l]*/**",
+    "./src/pl[!a]*/**",
+    "./src/pla[!t]*/**",
+    "./src/plat[!f]*/**",
+    "./src/platf[!o]*/**",
+    "./src/platfo[!r]*/**",
+    "./src/platfor[!m]*/**",
+    "./src/platform?*/**",
     "./src/*.tsx",
     "./src/[!ci]*.ts",
     "./src/c[!o]*.ts",
@@ -21,6 +29,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./core": "./src/core.ts",
+    "./app": "./src/app.ts",
     "./mock": "./src/mock/index.ts",
     "./embed": "./src/embed/index.ts",
     "./testing": "./src/testing.ts"

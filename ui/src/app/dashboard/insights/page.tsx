@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation"
 import { applicationURL } from "@/lib/application-url"
 import { consoleInsightsClient as client } from "@/lib/insights-console-client"
 import { getServerSessionSnapshot, getSessionSnapshot, subscribeSession } from "@/lib/browser-session"
-// Only the dependency-light entry is imported statically: the root entry carries the workspace, which loads below.
+// Only the dependency-light entry is imported statically. The workspace loads below from ./app, not the root entry,
+// whose export table would otherwise join the first view.
 import {
   HostBridgeProvider,
   readEmbedRequest,
@@ -16,7 +17,7 @@ import {
   type InsightsHostBridge,
 } from "@paprika/insights-ui/core"
 
-const InsightsApp = dynamic(() => import("@paprika/insights-ui").then((module) => module.InsightsApp), {
+const InsightsApp = dynamic(() => import("@paprika/insights-ui/app"), {
   ssr: false,
   loading: () => <p className="p-10 text-sm text-muted-foreground">Opening Insights…</p>,
 })
@@ -55,7 +56,8 @@ export default function InsightsPage() {
       basePath: `${base}/dashboard/insights/`,
       observabilityPath: `${base}/dashboard/observability/`,
       demoHome,
-      LinkComponent: ConsoleLink,
+      // Without a base path, next/link takes the bridge's paths as they are.
+      LinkComponent: base ? ConsoleLink : Link,
       onNavigate: (href) => router.push(routerPath(href)),
     }
   }, [demoHome, router])
