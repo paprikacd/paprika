@@ -1,5 +1,7 @@
 import copy
+import csv
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -11,6 +13,21 @@ import worker
 
 
 class NodeContractTests(unittest.TestCase):
+    def test_runtime_create_forwards_parent_and_preserves_docker_headers(self):
+        parent = "00-" + "12" * 16 + "-" + "34" * 8 + "-01"
+        env = {"DOCKER_CUSTOM_HEADERS": '"X-Worker=one,two",Traceparent=stale'}
+        with patch.dict(os.environ, env), patch("worker.subprocess.check_output", return_value="ok") as cmd:
+            token = worker._runtime_parent.set(parent)
+            try:
+                worker.docker("create", "image")
+                injected = cmd.call_args.kwargs["env"]["DOCKER_CUSTOM_HEADERS"]
+                self.assertEqual(next(csv.reader([injected])), ["X-Worker=one,two", "traceparent=" + parent])
+                worker.docker("ps", "-q")
+                self.assertNotIn("env", cmd.call_args.kwargs)
+                self.assertEqual(os.environ["DOCKER_CUSTOM_HEADERS"], env["DOCKER_CUSTOM_HEADERS"])
+            finally:
+                worker._runtime_parent.reset(token)
+
     def test_first_readiness_survives_flaps_and_bridge_restarts(self):
         created = "2026-12-03T00:00:00Z"
         ready = "2026-12-03T00:00:07Z"

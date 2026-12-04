@@ -1,6 +1,8 @@
 """Reconcile one validated controller snapshot against the local Docker daemon."""
 
+import csv
 import fcntl
+import io
 import json
 import os
 import re
@@ -60,6 +62,7 @@ def valid_pod(pod):
 
 _events = ContextVar("runtime_events", default=None)
 _pod = ContextVar("pod", default="")
+_runtime_parent = ContextVar("runtime_parent", default="")
 _probe_parents = ContextVar("probe_parents", default=None)
 
 
@@ -81,7 +84,16 @@ def timing(op):
 
 def docker(*args):
     with timing(args[0]):
-        return subprocess.check_output(["docker", *args], text=True, timeout=65).strip()
+        options = {}
+        parent = _runtime_parent.get()
+        if parent and args[0] in ("create", "start"):
+            headers = os.environ.get("DOCKER_CUSTOM_HEADERS", "")
+            fields = next(csv.reader([headers]))
+            fields = [h for h in fields if h.partition("=")[0].lower() != "traceparent"]
+            buf = io.StringIO()
+            csv.writer(buf).writerow([*fields, "traceparent=" + parent])
+            options["env"] = {**os.environ, "DOCKER_CUSTOM_HEADERS": buf.getvalue().rstrip("\r\n")}
+        return subprocess.check_output(["docker", *args], text=True, timeout=65, **options).strip()
 
 
 def waiting(reason, inspected=None):
@@ -201,8 +213,11 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
 def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
     snapshot = dict(snapshot)
     parent = snapshot.pop("traceparent", "")
-    traced = isinstance(parent, str) and re.fullmatch(
-        r"00-[0-9a-f]{32}-[0-9a-f]{16}-0[0-3]", parent
+    traced = (
+        isinstance(parent, str)
+        and re.fullmatch(r"00-[0-9a-f]{32}-[0-9a-f]{16}-0[0-3]", parent)
+        and int(parent[3:35], 16) != 0
+        and int(parent[36:52], 16) != 0
     )
     # Only the dispatch span context crosses into the workload. Keep credentials,
     # baggage and guest environment out of the loopback readiness request.
@@ -221,12 +236,14 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
     token = _events.set(events)
     pod_token = _pod.set("")
     probe_token = _probe_parents.set(sampled)
+    runtime_token = _runtime_parent.set(parent if traced else "")
     try:
         result = reconcile_inventory(snapshot, directory)
         if traced:
             result.update(traceparent=parent, runtimeEvents=events)
         return result
     finally:
+        _runtime_parent.reset(runtime_token)
         _events.reset(token)
         _pod.reset(pod_token)
         _probe_parents.reset(probe_token)
