@@ -1,1 +1,1 @@
-ghcr.io/paprikacd/paprika@sha256:36c0d0b1773efb2dbbbb25793cd8a2e53d81c9c5aaf757eb08ef4ad10bea3c18
+ghcr.io/paprikacd/paprika@sha256:f59ffa35097de7de4d326b5a097432dd374d9e71e89fc344fb3aac8d564cd942
