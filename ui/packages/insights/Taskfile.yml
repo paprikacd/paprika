@@ -7,10 +7,9 @@ tasks:
   setup:
     desc: Install the workspace dependencies, then the widget lab's own.
     cmds:
-      - cmd: npm ci
-        dir: '{{.TASKFILE_DIR}}/../..'
-      - cmd: npm ci
-        dir: '{{.TASKFILE_DIR}}/lab'
+      # Task honours `dir` per task, not per command, so each install changes directory itself.
+      - cd '{{.TASKFILE_DIR}}/../..' && npm ci
+      - cd '{{.TASKFILE_DIR}}/lab' && npm ci
 
   dev:
     desc: Run the package dev server (not yet available).

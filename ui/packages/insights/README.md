@@ -75,7 +75,9 @@ design docs). They are the only code that needs the surrounding repository, and 
 `lab/` is the package's own tooling and may import `src/` internals.
 
 To check extraction for real, copy this folder (without `node_modules` and `lab/node_modules`) somewhere else, run
-`npm install` there, then `npm run test:unit && npm run typecheck && npm run lint`.
+`npm install` there (its postinstall, `scripts/apply-patch.mjs`, applies the react-grid-layout patch when the package is
+installed on its own), then `npm run test:unit && npm run typecheck && npm run lint`. Contract tests need the
+repository and are skipped in a copy.
 
 ## Generated files
 
@@ -88,4 +90,4 @@ To check extraction for real, copy this folder (without `node_modules` and `lab/
 
 `patches/react-grid-layout+2.3.0.patch` forwards `enableUserSelectHack` through the grid's drag and resize
 config. `ui/`'s postinstall (`--patch-dir packages/insights/patches`) and the lab's (`--patch-dir ../patches`)
-apply it, and installation fails on a mismatch. Details and the upgrade rule are in `patches/README.md`.
+apply it, and installation fails on a mismatch. A standalone copy applies it through its own postinstall. Details and the upgrade rule are in `patches/README.md`.
