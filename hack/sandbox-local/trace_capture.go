@@ -7,12 +7,13 @@ import (
 	"sync"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	sdk "go.opentelemetry.io/otel/sdk/trace"
 )
 
 // The browser reads only completed spans. Synchronous export here is confined
-// to the disposable acceptance lab and records neither payloads nor attributes.
+// to the disposable acceptance lab. Only the numeric HTTP response code is copied.
 type captureExporter struct {
 	mu   sync.Mutex
 	file *os.File
@@ -27,10 +28,18 @@ func (e *captureExporter) ExportSpans(_ context.Context, spans []sdk.ReadOnlySpa
 		if s.Status().Code == codes.Error {
 			status = "error"
 		}
-		err := enc.Encode(map[string]any{"traceId": s.SpanContext().TraceID().String(), "spanId": s.SpanContext().SpanID().String(),
+		row := map[string]any{
+			"traceId": s.SpanContext().TraceID().String(), "spanId": s.SpanContext().SpanID().String(),
 			"parentSpanId": s.Parent().SpanID().String(), "operation": s.Name(), "service": s.InstrumentationScope().Name,
-			"startTime": float64(s.StartTime().UnixNano()) / 1e6, "durationMs": float64(s.EndTime().Sub(s.StartTime()).Nanoseconds()) / 1e6, "status": status})
-		if err != nil {
+			"startTime":  float64(s.StartTime().UnixNano()) / 1e6,
+			"durationMs": float64(s.EndTime().Sub(s.StartTime()).Nanoseconds()) / 1e6, "status": status,
+		}
+		for _, a := range s.Attributes() {
+			if a.Key == "http.response.status_code" && a.Value.Type() == attribute.INT64 {
+				row["httpStatus"] = a.Value.AsInt64()
+			}
+		}
+		if err := enc.Encode(row); err != nil {
 			return err
 		}
 	}

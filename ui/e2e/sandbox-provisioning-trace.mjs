@@ -15,12 +15,12 @@ export function provisioningDashboard({ request, runRequest, sandbox, pod, conta
   }
   const root = span("Acceptance client", "Create sandbox to verified workload output", started, verifiedAt - started)
   span("Browser", "Submit sandbox", started, request.responseEnd, root, { spanId: rpcSpans.get("CreateWorkload"), httpStatus: 200 })
-  span("Browser", "Submit verification command", runRequest.startTime, runRequest.responseEnd, root, {spanId: rpcSpans.get("CreateWorkloadRun"), httpStatus: 200})
+  span("Browser", "Submit verification command", runRequest.startTime, runRequest.responseEnd, root, { spanId: rpcSpans.get("CreateWorkloadRun"), httpStatus: 200 })
   for (const op of ["sandbox.provider.apply", "sandbox.provider.exec"]) {
     assert.ok(measured.some(s => s.operation === op && s.status === "ok"), "missing successful " + op)
   }
   for (const { traceId: _, ...s } of measured) {
-    spans.push({...s, service: s.service === "paprika.agentclient" ? "Paprika provider client" : "Paprika Connect API"})
+    spans.push({ ...s, service: s.service === "paprika.agentclient" ? "Paprika provider client" : "Paprika Connect API" })
   }
   for (const s of measured) assert.ok(spans.some(p => p.spanId === s.parentSpanId), "missing parent for " + s.operation)
   const event = (service, name, timestamp) => span(service, name, Date.parse(timestamp), 0, root)
@@ -34,6 +34,8 @@ export function provisioningDashboard({ request, runRequest, sandbox, pod, conta
   event("Container runtime", "BusyBox workload container running", container.state.running.startedAt)
   span("Browser", "Prepare verification request", command, Math.max(0, runRequest.startTime - command), root)
   const exec = measured.find(s => s.operation === "sandbox.provider.exec" && s.status === "ok")
+  const runAccepted = runRequest.startTime + runRequest.responseEnd
+  if (exec.startTime > runAccepted) span("Acceptance client", "Command accepted to provider exec", runAccepted, exec.startTime - runAccepted, root)
   const execEnd = exec.startTime + exec.durationMs
   if (execEnd <= verifiedAt) span("Browser", "Observe and verify completed run", execEnd, verifiedAt - execEnd, root)
   return {

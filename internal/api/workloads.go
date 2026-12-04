@@ -7,10 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/benebsworth/paprika/internal/observability"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/benebsworth/paprika/internal/observability"
 
 	"connectrpc.com/connect"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"

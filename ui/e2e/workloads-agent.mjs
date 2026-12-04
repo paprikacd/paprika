@@ -37,7 +37,9 @@ export function observeAgent(config, namespace, workload) {
       const sandbox = JSON.parse(get(namespace, "sandbox", workload.name, "-o", "json"))
       assert.equal(sandbox.metadata.uid, workload.uid)
       assert.ok(proof.runs.some(run => run.surface === "ui" && run.command[0] === "/bin/echo" && run.exitCode === 0))
-      const measured = readFileSync(process.env.PAPRIKA_AGENT_SPAN_FILE, "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line)).filter(s => s.traceId === capture.traceId)
+      // The lab can still be writing a span from a later reconcile.
+      const lines = readFileSync(process.env.PAPRIKA_AGENT_SPAN_FILE, "utf8").split("\n")
+      const measured = lines.slice(0, -1).map(line => JSON.parse(line)).filter(s => s.traceId === capture.traceId)
       return provisioningDashboard({ ...capture, measured, sandbox, pod: instance, container: running })
     },
     checkRun(name, command, expectedOutput, run, surface) {
