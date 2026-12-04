@@ -105,7 +105,7 @@ Extend the lab's single-profile model into a compatible A/B comparison with reco
 #### Implementation evidence
 
 - [Profile model](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/labs/widget-lab/src/charts/profiling/profile-model.ts)
-- [Registry](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/widget-registry.tsx)
+- [Registry](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/widget-registry.tsx)
 
 Suggested order: **Next performance slice**. Status: proposed feature; the synthetic wireframe is design evidence, not a deployed capability. Implementation sources were inspected at master `17a651ab8edf20337ac5319af93ae7fb2c389b47` on 10 November 2026.
 
@@ -135,7 +135,7 @@ A working imported-profile comparison does not supply live profiling. Add a boun
 
 - [Pyroscope API](https://grafana.com/docs/pyroscope/latest/reference-server-api/)
 - [OTel Profiles status](https://opentelemetry.io/docs/specs/otel/profiles/)
-- [Current query host](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/query.ts)
+- [Current query host](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/query.ts)
 
 Suggested order: **After imported profile comparison**. Status: proposed feature; the synthetic wireframe is design evidence, not a deployed capability. Implementation sources were inspected at master `17a651ab8edf20337ac5319af93ae7fb2c389b47` on 10 November 2026.
 

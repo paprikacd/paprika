@@ -181,7 +181,7 @@ The documentation defines a proposed shared presentation. It does not install a 
 | --- | --- |
 | [ui/src/app/globals.css](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/app/globals.css) | Main-console light palette, semantic roles, square panel geometry and density |
 | [ui/src/app/layout.tsx](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/app/layout.tsx) | Barlow and Barlow Condensed font ownership |
-| [ui/packages/insights/src/gamma/gamma-theme.module.css](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/gamma/gamma-theme.module.css) | Scoped Insights light, dark and compact theme adapter |
+| [ui/src/features/insights/gamma/gamma-theme.module.css](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/gamma/gamma-theme.module.css) | Scoped Insights light, dark and compact theme adapter |
 | [docs/design/insights/UX-CONTRACT.md](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/docs/design/insights/UX-CONTRACT.md) | Canonical controls, draft state, interaction, query and conditional-write contracts |
 | [DESIGN.md](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/DESIGN.md) | Insights-specific design rules and contrast targets |
 | [AGENTS.md](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/AGENTS.md) | Main-console and Insights boundaries and implementation verification requirements |

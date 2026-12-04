@@ -72,7 +72,7 @@ describe("application Insights links", () => {
   it("imports no Insights code into the application page", () => {
     for (const file of ["application-insights.tsx", "application-insights-widget.tsx"]) {
       const source = readFileSync(join(process.cwd(), "src/components/dashboard", file), "utf8")
-      expect(source).not.toMatch(/insights-console-client|features\/insights|next\/dynamic/)
+      expect(source).not.toMatch(/insights-console-client|features\/insights|@paprika\/insights-ui|packages\/insights|next\/dynamic/)
     }
   })
 })

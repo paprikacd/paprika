@@ -127,7 +127,7 @@ Source baseline: `17a651ab8edf20337ac5319af93ae7fb2c389b47`, reviewed 10 Novembe
 - [HTTP probe evidence](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/internal/health/evidence.go)
 - [Uptime records adapter](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/internal/observabilitygateway/connector/uptime/records.go)
 - [Uptime source semantics](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/docs/guides/uptime-provider.md)
-- [Recorded observation views](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/plugins/uptime-views.tsx)
+- [Recorded observation views](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/plugins/uptime-views.tsx)
 
 ### Technology reference
 
