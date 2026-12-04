@@ -1,6 +1,6 @@
 # Insights as a package: design
 
-Date: 2026-12-04. Status: draft for approval (owner answers folded in: port everything; embed = dashboard viewer).
+Date: 2026-12-04. Status: approved 2026-12-04 (port everything; embed = dashboard viewer; Taskfile, README and agent instructions in the package).
 
 ## Intent
 
@@ -183,6 +183,35 @@ The package must stand alone, as if it already lived in its own repo:
 - What stays in the console: the `/dashboard/insights` route, the console's `InsightsClient` implementation
   (`insights-console-client.ts`, session and auth), and the Insights e2e suites in `ui/e2e`, which test the console
   using the package. The package's own unit tests, and the embed sandbox check, live in the package.
+
+### Running it in isolation: Taskfile, README, agent instructions
+
+The owner asked that the package "can all be run in isolation easily via taskfile and documented in readme and
+agent instructions so it can be stood up and tested". All three live **in the package**, so they leave with it:
+
+- `ui/packages/insights/Taskfile.yml`, runnable from the package folder (`task <name>`) and included from the root
+  Taskfile under the `insights` namespace (`task insights:<name>`). Tasks:
+  - `setup`: install the workspace and apply the patch. Idempotent, so a fresh clone works with one command.
+  - `dev`: the mock-engine dev host on a fixed port, printing its URL.
+  - `test` (unit), `test:contract` (the repo-contract project), `typecheck`, `lint`, `boundary` (the extraction check).
+  - `build` (library type-check plus embed bundle), `pack` (versioned tarball).
+  - `embed:sandbox` (serve the embed beside hostile host CSS), `embed:check` (the Playwright isolation check).
+  - `lab:dev`, `lab:build`, `lab:test` (the moved widget lab).
+  - `check`: everything above that needs no browser or server, the gate the root `task ci` calls.
+  - `verify`: `check` plus `embed:check` and the lab build, which is the full stand-up-and-test run.
+  The existing root `insights:lab` task (the console e2e lab) keeps its name and behaviour. Servers the tasks start
+  print their LISTEN pid and port, and refuse to start on an occupied port rather than test against a stale process.
+- `ui/packages/insights/README.md`: what the package is; quick start (`task setup && task dev`); the public API
+  (`exports`, `InsightsClient`, host bridge, `mount`/`<paprika-insights>`); the mock engine (scenarios, faults);
+  embedding the viewer (a minimal host snippet, no URL writes); the task table; the extraction boundary and its
+  check; how to cut a version and `pack`.
+- `ui/packages/insights/AGENTS.md` (with a `CLAUDE.md` containing `@AGENTS.md`, as `ui/` does): the rules an agent
+  must keep. These are the boundary rules, which tasks to run before claiming done (`task check`, plus
+  `task verify` for embed or shell changes), contract paths only through `contract-paths.ts`, never hand-editing
+  the generated example JSON or protos, the visual-check widths and themes, and the patch's upgrade rule. The root
+  `AGENTS.md` and `ui/AGENTS.md` get one line each pointing to it.
+- Acceptance: a fresh clone runs `task insights:setup && task insights:verify` green with no other steps, and a
+  copy of the package folder alone, with the repo-contract project skipped, passes `task check`.
 
 ### Console wiring
 
