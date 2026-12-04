@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest"
 // of its exports is used. Only the two entry barrels and the host platform modules are meant to be skippable:
 // - a host that imports one name from ./core (the console's sign-out imports deleteInsightsSnapshots on every page)
 //   must not load the client and schema behind the other names;
-// - host-bridge re-exports HostLink from its own module, which only lazy panels use, so the first view drops it.
+// - the host platform modules hold no import-time effects, so a bundler keeps only the exports a chunk uses.
 // Every other module, CSS included, keeps its side effects, so a registration or stylesheet import is never dropped.
 const root = fileURLToPath(new URL("..", import.meta.url))
 const patterns = (JSON.parse(readFileSync(`${root}/package.json`, "utf8")) as { sideEffects: string[] }).sideEffects

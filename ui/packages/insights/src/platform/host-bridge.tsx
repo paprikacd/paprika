@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from "react"
+import React, { createContext, useContext, useEffect } from "react"
 
 export interface HostLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string
@@ -65,9 +65,12 @@ export function HostBridgeProvider({
   children: React.ReactNode
 }) {
   // Synchronously register runtime bridge config so non-React modules (e.g. URL serialisers)
-  // read the active host basePath during first render as well as after mount. Every render registers it, so no
-  // effect repeats the call after commit.
+  // read the active host basePath during first render as well as after mount.
   setActiveHostBridge(bridge)
+
+  useEffect(() => {
+    setActiveHostBridge(bridge)
+  }, [bridge])
 
   return <HostBridgeContext.Provider value={bridge}>{children}</HostBridgeContext.Provider>
 }
@@ -76,7 +79,37 @@ export function useHostBridge(): InsightsHostBridge {
   return useContext(HostBridgeContext)
 }
 
-// HostLink is its own module so a host's first view, which needs only the provider and the paths, does not carry it:
-// only lazily loaded panels render host-owned links. The platform modules have no side effects, so a bundler drops
-// this re-export where nothing uses it (package.json sideEffects).
-export { HostLink } from "./host-link"
+export function HostLink({ href, onClick, children, ...rest }: HostLinkProps) {
+  const bridge = useHostBridge()
+  const resolvedHref = resolveHostPath(href, bridge)
+
+  if (bridge.LinkComponent) {
+    const CustomLink = bridge.LinkComponent
+    return (
+      <CustomLink href={resolvedHref} onClick={onClick} {...rest}>
+        {children}
+      </CustomLink>
+    )
+  }
+
+  return (
+    <a
+      href={resolvedHref}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!event.defaultPrevented && bridge.onNavigate) {
+          event.preventDefault()
+          bridge.onNavigate(resolvedHref)
+          bridge.onEvent?.({
+            type: "navigate",
+            payload: { href: resolvedHref },
+            timestamp: Date.now(),
+          })
+        }
+      }}
+      {...rest}
+    >
+      {children}
+    </a>
+  )
+}

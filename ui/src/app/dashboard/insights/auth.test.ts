@@ -25,7 +25,7 @@ describe("Insights login handoff", () => {
       dashboardId: "service-overview", variables: { service: "brandbrain-api" },
       customTimeRange: { from: "2026-10-26T10:00:00Z", to: "2026-10-26T11:00:00Z" },
     }
-    const destination = buildDashboardURL(navigation) + "#traces"
+    const destination = buildDashboardURL(navigation, "/dashboard/insights/") + "#traces"
     const url = new URL(destination, "https://paprika.example.test")
     location(url.pathname, url.search, url.hash)
     localStorage.setItem("paprika_id_token", "expired-or-revoked-token")
