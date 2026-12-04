@@ -272,7 +272,7 @@ agent instructions so it can be stood up and tested". All three live **in the pa
    menus, tooltips and the trace/data dialogs open inside the shadow root, and that using the viewer (variables, time
    range, drilldown) leaves the host's `location` and `history.length` unchanged while `onNavigate` receives links.
 
-The PRs follow that order: steps 1, 2–4 and 5–6 are natural PR boundaries.
+All of it ships as one PR (owner's call). Steps 1, 2–4 and 5–6 are milestones inside it, and each ends green.
 
 ## Verification
 

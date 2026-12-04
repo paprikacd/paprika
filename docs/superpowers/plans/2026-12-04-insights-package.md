@@ -42,7 +42,7 @@ micropod only. Never start Docker Desktop or switch the Docker context.
   Inside the package, `lab/` may import `src/` internals.
 - No `next/*` import and no `process.env` in package source, apart from `vite.config.ts` and scripts.
 - The first-view budget in `ui/scripts/check-insights-budget.mjs` is not raised.
-- No test is deleted to get green. A test changed in PR2 must trace to a paprika-charts change and be listed in the
+- No test is deleted to get green. A test changed in Part 2 must trace to a paprika-charts change and be listed in the
   PR body.
 - No Gemini or AI Studio code or dependencies (`@google/genai`, `express`, `dotenv`, `DISABLE_HMR`, `metadata.json`).
 - Do not hand-edit generated files: the protos, the example `catalog.json`, `fixtures.json` and `catalog-meta.json`,
@@ -50,7 +50,7 @@ micropod only. Never start Docker Desktop or switch the Docker context.
   Regenerate them instead.
 - Visual checks use 1512, 1024, 768 and 390 px, in light and dark.
 - Before trusting a running server, confirm its LISTEN pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN`.
-- Three PRs: **PR1** = Tasks 1–6, **PR2** = Tasks 7–9, **PR3** = Tasks 10–14.
+- One PR for all 14 tasks (owner's call, 2026-12-04). The three parts below are milestones inside it, and each ends green.
 
 ## Review Focus
 
@@ -71,9 +71,9 @@ micropod only. Never start Docker Desktop or switch the Docker context.
 
 ---
 
-## PR1: package, pure move, boundary, isolation (Tasks 1–6)
+## Part 1: package, pure move, boundary, isolation (Tasks 1–6)
 
-PR1 makes no visible change: the console renders exactly as on master. Every gate that passes on master passes here.
+Part 1 makes no visible change: the console renders exactly as on master. Every gate that passes on master passes here.
 
 ### Task 1: Workspace and package skeleton
 
@@ -161,7 +161,7 @@ The package stops depending on Next and on the console. The console imports Insi
   (`process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME` → bridge `demoHome`), `dashboard-view.ts` (hard-coded
   `/dashboard/insights/` → bridge `basePath`), and the two `@/lib/{clipboard,insights-storage}` importers →
   `./platform/*`. For each of these files, copy paprika-charts' engine version. The only edits allowed are import paths
-  (`../platform/` → `./platform/` at the top level), so that PR2's patch applies cleanly.
+  (`../platform/` → `./platform/` at the top level), so that Part 2's patch applies cleanly.
 - Modify `src/index.ts` to export the public API: the default `InsightsApp` and `InsightsAppProps`,
   `readEmbedRequest` and `EmbedRequest`, `HostBridgeProvider`, `InsightsHostBridge`, `HostLink`, `deleteInsightsSnapshots`,
   `snapshotRevocation`, and the client types and errors `paprika-charts/src/mfe/insights/index.ts` lists from
@@ -285,7 +285,7 @@ of moving. Once listening, they print the URL and the `lsof -nP -iTCP:<port> -sT
   installs in the image.
 - [ ] **Step 4: Commit:** `build(insights): package Taskfile, CI and image wiring`.
 
-### Task 6: README and agent instructions (PR1 edition)
+### Task 6: README and agent instructions (Part 1 edition)
 
 **Files:**
 - Create `ui/packages/insights/README.md`, `ui/packages/insights/AGENTS.md`, and `ui/packages/insights/CLAUDE.md`
@@ -293,7 +293,7 @@ of moving. Once listening, they print the URL and the `lsof -nP -iTCP:<port> -sT
 - Modify the root `AGENTS.md` (the Insights section) and `ui/AGENTS.md`: one line each pointing to the package's
   `AGENTS.md`. Move the root Insights lines about unit tests and lint there if they are package-only.
 
-Content is in the spec's "Running it in isolation" section. Sections the PR1 code does not yet back (the mock engine,
+Content is in the spec's "Running it in isolation" section. Sections the Part 1 code does not yet back (the mock engine,
 embedding) are written in Tasks 10 and 13, not here. Do not document tasks that do not exist yet.
 
 - [ ] **Step 1: Write the three files.**
@@ -304,11 +304,11 @@ embedding) are written in Tasks 10 and 13, not here. Do not document tasks that 
   (without workspaces), then `npm run test:unit && npm run typecheck && npm run lint`. Expected: PASS. If it fails, the
   cause is a dependency the package relies on through hoisting, so add it to the package's `package.json`.
 - [ ] **Step 4: Commit:** `docs(insights): package README and agent instructions`.
-- [ ] **Step 5: Open PR1.** Before opening, run `superpowers:requesting-code-review`.
+- [ ] **Step 5: Push the branch** (no PR yet). Part 1 is a checkpoint, and every gate must be green before Part 2.
 
 ---
 
-## PR2: port paprika-charts (Tasks 7–9)
+## Part 2: port paprika-charts (Tasks 7–9)
 
 ### Task 7: Apply the chart and shell changes
 
@@ -369,12 +369,11 @@ the spec.
   under `artifacts/insights-package/{before,after}/`, which is gitignored.
 - [ ] **Step 2: Review in pairs.** Every difference must trace to a paprika-charts change. Fix anything that doesn't,
   and check the 390 px widths and narrow tiles for clipping or overflow.
-- [ ] **Step 3: Publish a private before/after artifact page** for the owner and link it in the PR body. Then open PR2,
-  after `superpowers:requesting-code-review`.
+- [ ] **Step 3: Publish a private before/after artifact page** for the owner and link it in the PR body. Push the branch.
 
 ---
 
-## PR3: mock dev host and embeddable viewer (Tasks 10–14)
+## Part 3: mock dev host and embeddable viewer (Tasks 10–14)
 
 ### Task 10: Mock engine and dev host
 
@@ -530,5 +529,5 @@ In `AGENTS.md`, `task verify` becomes the gate for embed and shell changes.
 - [ ] **Step 3: Extraction rehearsal (full).** Copy the package folder alone and run `npm install`, then
   `npm run test:unit && npm run typecheck && npm run lint && npm run build`. Expected: PASS, with only `test:contract`
   needing the repo.
-- [ ] **Step 4: Commit and open PR3** after `superpowers:requesting-code-review`. Deploying the console follows the
+- [ ] **Step 4: Commit, run `superpowers:requesting-code-review` on the whole branch, and open the one PR.** Its body has three sections (Part 1–3), the changed-tests list, the before/after artifact link, and the budget numbers. Deploying the console follows the
   usual path (the `task ci` stamp, then the deploy from the main checkout on master) and only on the owner's word.
