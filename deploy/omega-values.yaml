@@ -80,6 +80,8 @@ apiServer:
         secretKeyRef:
           name: paprika-auth-token
           key: token-secret
+    - name: PAPRIKA_TAUTAU_DASHBOARD_URL
+      value: http://tautau-usage-dashboard.tautau.svc.cluster.local:8080/snapshot
 
 # Split-plane durable execution journal mirrored to a gzip-compressed ConfigMap
 # in paprika-e2e (matching Insights' kubernetesStore pattern so Omega gets
