@@ -66,7 +66,10 @@ Insights commit, so there is no upstream drift. Measured against that base, igno
 
 ## Goals
 
-- `ui/packages/insights` is an npm workspace package, `@paprika/insights`, holding all of today's Insights source and
+- Package name: `@paprika/insights-ui`. (`@paprika/insights` is already the TypeScript dashboards-as-code SDK in
+  `sdk/typescript`, and chart sources print `import … from "@paprika/insights"`, so that name stays the SDK's.)
+
+- `ui/packages/insights` is an npm workspace package, `@paprika/insights-ui`, holding all of today's Insights source and
   tests, with a public entry (`index.ts`) and explicit `exports`.
 - The console imports the package from source at build time. The Insights page, the public demo build and the Go
   embed behave as today, apart from the intended chart changes.
@@ -74,7 +77,7 @@ Insights commit, so there is no upstream drift. Measured against that base, igno
   only where a chart change intentionally changes behaviour, each such update called out in the PR.
 - The package builds a standalone **embed bundle**: `mount()` and `<paprika-insights>`, React and all CSS included,
   rendered in a shadow root so neither the host's CSS nor Insights' CSS leaks across. It carries a version.
-- The package runs on its own: `npm run dev -w @paprika/insights` opens the dev host on the mock engine.
+- The package runs on its own: `npm run dev -w @paprika/insights-ui` opens the dev host on the mock engine.
 - `generate.py` produces `paprika-showcase`, so the example library regenerates to what was ported.
 - **Easy to take out later.** The owner asked for it to be "nicely modularised so it can be easily taken out later":
   moving `ui/packages/insights` to its own repo should be a copy plus a dependency change in the console, with no
@@ -131,7 +134,7 @@ Insights commit, so there is no upstream drift. Measured against that base, igno
 
 ```
 ui/packages/insights/
-  package.json            @paprika/insights; exports ".", "./mock", "./embed"; peer react/react-dom
+  package.json            @paprika/insights-ui; exports ".", "./mock", "./embed", "./testing"; peer react/react-dom
   src/                    today's ui/src/features/insights, moved (git mv), plus:
     platform/             host-bridge, clipboard, insights-storage (from paprika-charts)
     mount.tsx manifest.ts index.ts
@@ -148,7 +151,7 @@ The package must stand alone, as if it already lived in its own repo:
 
 - **No imports out.** Nothing in `ui/packages/insights` imports from `ui/src`, uses the console's `@/` alias, or
   reaches outside its own folder by a relative path. Its own alias, if it wants one, is local to its own tsconfig.
-- **No imports in past the front door.** The console imports only `@paprika/insights` and the subpaths declared in
+- **No imports in past the front door.** The console imports only `@paprika/insights-ui` and the subpaths declared in
   `exports` (`.`, `./mock`, `./embed`, plus any type-only entry that is needed). No deep imports.
 - **Own manifests and config.** It has its own `package.json` listing every runtime dependency it uses (not relying
   on hoisting from `ui/package.json`), its own `tsconfig.json`, `vitest.config.mts`, `vite.config.ts` and lint config,
@@ -215,9 +218,9 @@ agent instructions so it can be stood up and tested". All three live **in the pa
 
 ### Console wiring
 
-- `ui/package.json` gains `"workspaces": ["packages/*"]` and a dependency on `@paprika/insights`.
-  `next.config.ts` gains `transpilePackages: ["@paprika/insights"]`.
-- `app/dashboard/insights/page.tsx` imports only from `@paprika/insights`. It keeps `next/dynamic` with
+- `ui/package.json` gains `"workspaces": ["packages/*"]` and a dependency on `@paprika/insights-ui`.
+  `next.config.ts` gains `transpilePackages: ["@paprika/insights-ui"]`.
+- `app/dashboard/insights/page.tsx` imports only from `@paprika/insights-ui`. It keeps `next/dynamic` with
   `ssr: false`, so the lazy chunking and the budget script still see the same page.
 - The page passes a host bridge: `basePath` (`/dashboard/insights/` under `NEXT_PUBLIC_BASE_PATH`),
   `observabilityPath`, `demoHome` from `NEXT_PUBLIC_PAPRIKA_DEMO_HOME`, and `onNavigate` → Next router.
