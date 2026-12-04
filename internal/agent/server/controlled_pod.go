@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 	"slices"
 
 	corev1 "k8s.io/api/core/v1"
@@ -54,7 +57,12 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 	err := retry.OnError(retry.DefaultBackoff, retryable, func() error {
 		live, err := pods.Get(ctx, name, metav1.GetOptions{})
 		if apierrors.IsNotFound(err) && uid == "" && version == "" {
-			live, err = pods.Create(ctx, desired, metav1.CreateOptions{FieldManager: podCreateManager})
+			createCtx, span := otel.Tracer("paprika.agent").Start(ctx, "k8s.pod.create", trace.WithSpanKind(trace.SpanKindClient))
+			live, err = pods.Create(createCtx, desired, metav1.CreateOptions{FieldManager: podCreateManager})
+			if err != nil {
+				span.SetStatus(codes.Error, "")
+			}
+			span.End()
 		}
 		if err != nil {
 			return fmt.Errorf("get or create: %w", err)
@@ -70,7 +78,12 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 		patch := desired.DeepCopy()
 		patch.SetUID(uid)
 		patch.SetResourceVersion(live.GetResourceVersion())
-		_, err = pods.Apply(ctx, name, patch, metav1.ApplyOptions{FieldManager: "paprika", Force: true})
+		applyCtx, span := otel.Tracer("paprika.agent").Start(ctx, "k8s.pod.apply", trace.WithSpanKind(trace.SpanKindClient))
+		_, err = pods.Apply(applyCtx, name, patch, metav1.ApplyOptions{FieldManager: "paprika", Force: true})
+		if err != nil {
+			span.SetStatus(codes.Error, "")
+		}
+		span.End()
 		return podOperationError("patch", err)
 	})
 	return podOperationError("reconcile controlled pod", err)

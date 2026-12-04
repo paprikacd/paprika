@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/propagation"
 	"io"
 	"net/http"
 	"strings"
@@ -554,7 +556,7 @@ func (s *Server) Handler() http.Handler {
 			log.FromContext(r.Context()).Error(err, "Failed to write healthz response")
 		}
 	})
-	mux.HandleFunc("/apply", s.handleApply)
+	mux.Handle("/apply", otelhttp.NewHandler(http.HandlerFunc(s.handleApply), "agent.apply", otelhttp.WithPropagators(propagation.TraceContext{})))
 	return mux
 }
 

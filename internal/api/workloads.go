@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/benebsworth/paprika/internal/observability"
 	"slices"
 	"strings"
 	"time"
@@ -223,7 +224,7 @@ func (s *PaprikaServer) CreateWorkload(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	item := &sandbox.Sandbox{ObjectMeta: metav1.ObjectMeta{Name: m.Name, Namespace: m.Namespace}, Spec: *spec}
+	item := &sandbox.Sandbox{ObjectMeta: metav1.ObjectMeta{Name: m.Name, Namespace: m.Namespace, Annotations: observability.WorkloadTraceAnnotations(ctx)}, Spec: *spec}
 	if err := s.client.Create(ctx, item); err != nil {
 		return nil, fmt.Errorf("create sandbox: %w", err)
 	}
@@ -271,7 +272,7 @@ func (s *PaprikaServer) CreateWorkloadRun(ctx context.Context, req *connect.Requ
 	if len(validation.IsDNS1123Subdomain(m.RunName)) > 0 || len(m.Command) == 0 || m.Command[0] == "" || m.TimeoutSeconds < 1 || m.TimeoutSeconds > 86400 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("valid run name, executable and timeout of 1–86400 seconds are required"))
 	}
-	run := &sandbox.SandboxRun{ObjectMeta: metav1.ObjectMeta{Name: m.RunName, Namespace: item.Namespace},
+	run := &sandbox.SandboxRun{ObjectMeta: metav1.ObjectMeta{Name: m.RunName, Namespace: item.Namespace, Annotations: observability.WorkloadTraceAnnotations(ctx)},
 		Spec: sandbox.SandboxRunSpec{SandboxRef: sandbox.SandboxReference{Name: sandbox.LocalResourceName(item.Name), UID: item.UID},
 			Command: m.Command, TimeoutSeconds: m.TimeoutSeconds}}
 	if err := s.client.Create(ctx, run); err != nil {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/propagation"
 	"io"
 	"net"
 	"net/http"
@@ -31,7 +33,7 @@ func (s *smoke) serveConsole(ctx context.Context, dir string, info io.Writer, st
 	mux := http.NewServeMux()
 	for _, path := range []string{v1connect.PaprikaServiceListWorkloadsProcedure, v1connect.PaprikaServiceGetWorkloadProcedure,
 		v1connect.PaprikaServiceCreateWorkloadProcedure, v1connect.PaprikaServiceCreateWorkloadRunProcedure, v1connect.PaprikaServiceTerminateWorkloadProcedure} {
-		mux.Handle(path, rpc)
+		mux.Handle(path, otelhttp.NewHandler(rpc, path, otelhttp.WithPropagators(propagation.TraceContext{})))
 	}
 	mux.HandleFunc("/paprika.v1.PaprikaService/", http.NotFound)
 	mux.HandleFunc("GET /auth/config", func(w http.ResponseWriter, _ *http.Request) {

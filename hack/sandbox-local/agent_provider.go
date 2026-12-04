@@ -6,6 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/benebsworth/paprika/internal/observability"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -314,6 +318,7 @@ func (p *agentProvider) applyPod(ctx context.Context, box *api.Sandbox) error {
 	if err != nil {
 		return fmt.Errorf("encode agent Pod: %w", err)
 	}
+	ctx = observability.WorkloadTraceContext(ctx, box.Annotations)
 	applyCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	reply, err := p.agent.Apply(applyCtx, &agentserver.ApplyRequest{Namespace: key.Namespace, AppName: box.Name, Manifests: raw})
@@ -421,7 +426,12 @@ func (p *agentProvider) dispatch(ctx context.Context, run *api.SandboxRun, box *
 func (p *agentProvider) collectRun(ctx context.Context, run *api.SandboxRun, box *api.Sandbox, pod *corev1.Pod, deadline time.Time) error {
 	execCtx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
+	execCtx, span := otel.Tracer("paprika.agentclient").Start(observability.WorkloadTraceContext(execCtx, run.Annotations), "sandbox.provider.exec", trace.WithSpanKind(trace.SpanKindClient))
 	output, code, execErr := p.exec(execCtx, pod, run.Spec.Command)
+	if execErr != nil || code != 0 {
+		span.SetStatus(codes.Error, "")
+	}
+	span.End()
 	after, err := p.pod(ctx, box)
 	if err != nil && !errors.Is(err, errPodOwnership) {
 		return err

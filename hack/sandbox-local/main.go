@@ -35,6 +35,13 @@ func main() {
 }
 
 func runLab(ctx context.Context, o options, out, info io.Writer) (result error) {
+	if path := os.Getenv("PAPRIKA_AGENT_SPAN_FILE"); path != "" {
+		tp, err := startTraceCapture(path)
+		if err != nil {
+			return err
+		}
+		defer func() { result = errors.Join(result, tp.Shutdown(context.Background())) }()
+	}
 	root, err := filepath.Abs(o.root)
 	if err != nil {
 		return fmt.Errorf("resolve repository: %w", err)

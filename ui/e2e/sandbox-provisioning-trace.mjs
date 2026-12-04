@@ -4,17 +4,25 @@
 import assert from "node:assert/strict"
 import { randomBytes } from "node:crypto"
 
-export function provisioningDashboard({ request, sandbox, pod, container, command, verifiedAt }) {
+export function provisioningDashboard({ request, runRequest, sandbox, pod, container, command, verifiedAt, traceId, rpcSpans, measured }) {
   const started = request.startTime
   const spans = []
   function span(service, operation, startTime, durationMs, parentSpanId, extra = {}) {
     assert.ok(Number.isFinite(startTime) && Number.isFinite(durationMs) && durationMs >= 0, operation)
-    const spanId = randomBytes(8).toString("hex")
+    const spanId = extra.spanId ?? randomBytes(8).toString("hex")
     spans.push({ spanId, ...(parentSpanId && { parentSpanId }), service, operation, startTime, durationMs, status: "ok", ...extra })
     return spanId
   }
   const root = span("Acceptance client", "Create sandbox to verified workload output", started, verifiedAt - started)
-  span("Paprika Connect API", "CreateWorkload", started, request.responseEnd, root, { httpStatus: 200 })
+  span("Browser", "Submit sandbox", started, request.responseEnd, root, { spanId: rpcSpans.get("CreateWorkload"), httpStatus: 200 })
+  span("Browser", "Submit verification command", runRequest.startTime, runRequest.responseEnd, root, {spanId: rpcSpans.get("CreateWorkloadRun"), httpStatus: 200})
+  for (const op of ["sandbox.provider.apply", "sandbox.provider.exec"]) {
+    assert.ok(measured.some(s => s.operation === op && s.status === "ok"), "missing successful " + op)
+  }
+  for (const { traceId: _, ...s } of measured) {
+    spans.push({...s, service: s.service === "paprika.agentclient" ? "Paprika provider client" : "Paprika Connect API"})
+  }
+  for (const s of measured) assert.ok(spans.some(p => p.spanId === s.parentSpanId), "missing parent for " + s.operation)
   const event = (service, name, timestamp) => span(service, name, Date.parse(timestamp), 0, root)
   event("Kubernetes API", "Sandbox created", sandbox.metadata.creationTimestamp)
   event("Paprika agent", "Workload Pod created", pod.metadata.creationTimestamp)
@@ -24,11 +32,13 @@ export function provisioningDashboard({ request, sandbox, pod, container, comman
     event(service, label, condition.lastTransitionTime)
   }
   event("Container runtime", "BusyBox workload container running", container.state.running.startedAt)
-  span("Acceptance client", "Run /bin/echo and verify its output", command, verifiedAt - command, root)
-  const traceId = randomBytes(16).toString("hex")
+  span("Browser", "Prepare verification request", command, Math.max(0, runRequest.startTime - command), root)
+  const exec = measured.find(s => s.operation === "sandbox.provider.exec" && s.status === "ok")
+  const execEnd = exec.startTime + exec.durationMs
+  if (execEnd <= verifiedAt) span("Browser", "Observe and verify completed run", execEnd, verifiedAt - execEnd, root)
   return {
     schemaVersion: 1, id: "sandbox-provision-" + traceId, title: "Sandbox provisioning", timeRange: "1h", refreshInterval: 0, widgets: [],
     traceCapture: { traceId, openOnLoad: true, title: "Create sandbox → verified BusyBox response", source: "Paprika agent on Kubernetes",
-      description: "A browser CreateWorkload request, a scheduler-assigned Pod and a nonce echoed by that same container. Kubernetes timestamps are second-resolution milestones. The client intervals include observed wait time.", spans },
+      description: "A browser CreateWorkload request, a scheduler-assigned Pod and a nonce echoed by that same container. Kubernetes timestamps are second-resolution milestones. Provider spans time the agent HTTP submission and Kubernetes exec round trip. Browser observation includes UI polling.", spans },
   }
 }

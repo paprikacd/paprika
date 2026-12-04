@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { provisioningDashboard } from "./sandbox-provisioning-trace.mjs"
 import { execFileSync } from "node:child_process"
 
@@ -32,11 +33,12 @@ export function observeAgent(config, namespace, workload) {
   }
   return {
     podName, proof,
-    provisioningTrace(request, command, verifiedAt) {
+    provisioningTrace(capture) {
       const sandbox = JSON.parse(get(namespace, "sandbox", workload.name, "-o", "json"))
       assert.equal(sandbox.metadata.uid, workload.uid)
       assert.ok(proof.runs.some(run => run.surface === "ui" && run.command[0] === "/bin/echo" && run.exitCode === 0))
-      return provisioningDashboard({ request, command, verifiedAt, sandbox, pod: instance, container: running })
+      const measured = readFileSync(process.env.PAPRIKA_AGENT_SPAN_FILE, "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line)).filter(s => s.traceId === capture.traceId)
+      return provisioningDashboard({ ...capture, measured, sandbox, pod: instance, container: running })
     },
     checkRun(name, command, expectedOutput, run, surface) {
       const cr = JSON.parse(get(namespace, "sandboxrun", name, "-o", "json"))
