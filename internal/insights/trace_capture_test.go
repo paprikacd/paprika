@@ -54,6 +54,13 @@ func TestTraceCaptureCollection(t *testing.T) {
 		return validateTraceCapture(raw)
 	}
 	require.NoError(t, check(first, second))
+	open := func(item json.RawMessage, flag string) json.RawMessage {
+		return bytes.Replace(item, []byte(`"title"`), []byte(`"openOnLoad":`+flag+`,"title"`), 1)
+	}
+	require.NoError(t, check(open(first, "false"), open(second, "true")))
+	require.Error(t, check(open(first, "true"), open(second, "true")))
+	require.Error(t, check(open(first, "null")))
+	require.Error(t, check(open(first, `"true"`)))
 	require.Error(t, check(first, first))
 	require.Error(t, validateTraceCapture(json.RawMessage("[]")))
 }

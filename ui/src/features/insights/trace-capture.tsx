@@ -11,7 +11,7 @@ import type { Dashboard, QueryResult } from "./schema"
 import styles from "./trace-waterfall.module.css"
 import searchStyles from "./trace-search.module.css"
 
-export function CapturedTrace({ capture }: { capture: NonNullable<Dashboard["traceCapture"]> }) {
+export function CapturedTrace({ capture, editing = false }: { capture: NonNullable<Dashboard["traceCapture"]>; editing?: boolean }) {
   const captures = useMemo(() => Array.isArray(capture) ? capture : [capture], [capture])
   const rows = useMemo(() => captures.map(item => ({ item, summary: recordingSummary(item) }))
     .sort((a, b) => b.summary.startTime - a.summary.startTime), [captures])
@@ -57,8 +57,10 @@ export function CapturedTrace({ capture }: { capture: NonNullable<Dashboard["tra
         <label>Started before (local time)<GammaInput size="sm" type="datetime-local" step="1" value={before} onChange={e => setBefore(e.target.value)} /></label>
       </div>
     </details>
-    {error ? <p role="alert">{error}</p> : traces.length ? <TraceFetcherProvider fetchTrace={fetchTrace}>
-      <TraceList widget={{ title: "Recorded sandbox runs" }} traces={traces} />
-    </TraceFetcherProvider> : <p>No recorded traces match these filters.</p>}
+    <TraceFetcherProvider fetchTrace={fetchTrace}>
+      <TraceList widget={{ title: "Recorded sandbox runs" }} traces={traces}
+        initialTraceId={editing ? undefined : captures.find(item => item.openOnLoad)?.traceId}
+        emptyState={error ? <p role="alert">{error}</p> : <p>No recorded traces match these filters.</p>} />
+    </TraceFetcherProvider>
   </section>
 }

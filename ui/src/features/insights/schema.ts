@@ -809,6 +809,7 @@ const capturedSpanSchema = z.strictObject({
 })
 const traceCaptureSchema = z.strictObject({
   traceId: z.string().regex(/^[0-9a-f]{32}$/),
+  openOnLoad: z.boolean().optional().describe("Open this recording's waterfall when viewing the dashboard. Only one recording can open on load."),
   source: z.string().min(1).max(120),
   title: z.string().min(1).max(120),
   description: z.string().min(1).max(500),
@@ -846,7 +847,8 @@ export const dashboardSchema = z
     timeZone: timeZoneSchema.optional(),
     covers: coverageSchema.optional(),
     traceCapture: z.union([traceCaptureSchema, z.array(traceCaptureSchema).min(1).max(12)
-      .refine(items => new Set(items.map(item => item.traceId)).size === items.length, "Trace IDs must be unique")]).optional(),
+      .refine(items => new Set(items.map(item => item.traceId)).size === items.length, "Trace IDs must be unique")
+      .refine(items => items.filter(item => item.openOnLoad).length <= 1, "Only one recording can open on load")]).optional(),
     /** Recorded events for every time-based widget that does not declare its own source (see showEvents). */
     annotationSource: annotationSourceSchema.optional(),
     variables: z.array(dashboardVariableSchema).max(MAX_DASHBOARD_VARIABLES).optional().superRefine(checkVariableSourceGraph),

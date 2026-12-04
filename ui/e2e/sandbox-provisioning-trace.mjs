@@ -28,7 +28,7 @@ export function provisioningDashboard({ request, sandbox, pod, container, comman
   const traceId = randomBytes(16).toString("hex")
   return {
     schemaVersion: 1, id: "sandbox-provision-" + traceId, title: "Sandbox provisioning", timeRange: "1h", refreshInterval: 0, widgets: [],
-    traceCapture: { traceId, title: "Create sandbox → verified BusyBox response", source: "Paprika agent on Kubernetes",
+    traceCapture: { traceId, openOnLoad: true, title: "Create sandbox → verified BusyBox response", source: "Paprika agent on Kubernetes",
       description: "A browser CreateWorkload request, a scheduler-assigned Pod and a nonce echoed by that same container. Kubernetes timestamps are second-resolution milestones. The client intervals include observed wait time.", spans },
   }
 }

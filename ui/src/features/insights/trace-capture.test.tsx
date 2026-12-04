@@ -8,6 +8,28 @@ const leaf = { ...root, spanId: "2222222222222222", parentSpanId: root.spanId, s
 const dashboard = { schemaVersion: 1, id: "trace", title: "Capture", timeRange: "1h", refreshInterval: 0, widgets: [], traceCapture: { traceId: "a".repeat(32), title: "Create to live", source: "Local sandbox", description: "One recorded request", spans: [root, leaf] } }
 
 describe("captured dashboard traces", () => {
+  it("opens the designated run on entry and keeps it dismissed across filters and refresh", async () => {
+    const selected = { ...dashboard.traceCapture, openOnLoad: true }
+    const recent = { ...dashboard.traceCapture, traceId: "b".repeat(32), title: "Newer run", spans: [{ ...root, startTime: 9000 }] }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: [recent, selected] }).traceCapture!
+    const { rerender } = render(<CapturedTrace capture={capture} />)
+    expect(await screen.findByRole("region", { name: `Trace ${selected.traceId} waterfall` })).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "Close trace detail" }))
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no match" } })
+    expect(screen.getByText("No recorded traces match these filters.")).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+    rerender(<CapturedTrace capture={structuredClone(capture)} />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(screen.getByRole("row", { name: /Newer run/ }))
+    expect(await screen.findByRole("region", { name: `Trace ${recent.traceId} waterfall` })).toBeVisible()
+  })
+  it("leaves the dashboard unobstructed in edit mode and rejects two opening recordings", () => {
+    const selected = { ...dashboard.traceCapture, openOnLoad: true }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: selected }).traceCapture!
+    render(<CapturedTrace capture={capture} editing />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(dashboardSchema.safeParse({ ...dashboard, traceCapture: [selected, { ...selected, traceId: "b".repeat(32) }] }).success).toBe(false)
+  })
   it("renders a linked waterfall and container evidence with no connected provider", async () => {
     const capture = dashboardSchema.parse(dashboard).traceCapture!
     render(<CapturedTrace capture={capture} />)

@@ -44,6 +44,10 @@ maximum duration apply to the entire recording. Start-time bounds use your
 local time, inclusive at the start and exclusive at the end. Clear filters
 to restore every recording. Open a match to inspect all of its spans.
 
+To open a particular waterfall from the dashboard URL, set `openOnLoad: true`
+on that recording in `traceCapture`. Closing the waterfall returns to the
+searchable list. Opening the dashboard link again opens the chosen recording.
+
 For a live Tempo source, open **Build a trace search** in Explore. Set the
 service, span name, HTTP code, span status or total duration, choose **Use
 generated TraceQL**, then run the query for the selected time range. This
