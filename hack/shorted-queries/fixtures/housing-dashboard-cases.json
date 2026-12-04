@@ -1,0 +1,726 @@
+{
+  "synthetic": true,
+  "liveHealth": false,
+  "description": "Deterministic normalized-record inputs for dashboard contract and isolated rendering only. They are not observations of live Shorted health.",
+  "cases": [
+    {
+      "id": "fresh",
+      "description": "Fresh catalog evidence with a real zero stale count and a recent accepted receipt.",
+      "widgets": {
+        "housing-source-warnings": [
+          {"source":"brandbrain_rigs","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"brandbrain_queue","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"shorted_db","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"house_price_collector_schedules","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-source-read": [
+          {"source":"brandbrain_rigs","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"brandbrain_queue","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"shorted_db","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"house_price_collector_schedules","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-catalog-coverage": [
+          {"scope":"overall","state":null,"catalog_total":12,"observed":10,"fresh":10,"stale":0,"never_observed":2,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"NSW","catalog_total":3,"observed":3,"fresh":3,"never_observed":0,"scope":"state","stale":0},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"VIC","catalog_total":3,"observed":3,"fresh":3,"never_observed":0,"scope":"state","stale":0},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"QLD","catalog_total":3,"observed":3,"fresh":3,"never_observed":0,"scope":"state","stale":0},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"WA","catalog_total":3,"observed":1,"fresh":1,"never_observed":2,"scope":"state","stale":0}
+        ],
+        "housing-catalog-freshness": [
+          {"scope":"overall","state":null,"catalog_total":12,"observed":10,"fresh":10,"stale":0,"never_observed":2,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"NSW","catalog_total":3,"observed":3,"fresh":3,"never_observed":0,"scope":"state","stale":0},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"VIC","catalog_total":3,"observed":3,"fresh":3,"never_observed":0,"scope":"state","stale":0},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"QLD","catalog_total":3,"observed":3,"fresh":3,"never_observed":0,"scope":"state","stale":0},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","state":"WA","catalog_total":3,"observed":1,"fresh":1,"never_observed":2,"scope":"state","stale":0}
+        ],
+        "housing-catalog-observed-at": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":0,"median_age_seconds":900,"oldest_age_seconds":7200,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"NSW","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"VIC","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"QLD","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"WA","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null}
+        ],
+        "housing-catalog-freshest-age": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":0,"median_age_seconds":900,"oldest_age_seconds":7200,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"NSW","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"VIC","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"QLD","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"WA","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null}
+        ],
+        "housing-catalog-median-age": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":0,"median_age_seconds":900,"oldest_age_seconds":7200,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"NSW","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"VIC","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"QLD","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"WA","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null}
+        ],
+        "housing-catalog-oldest-age": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":0,"median_age_seconds":900,"oldest_age_seconds":7200,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"NSW","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"VIC","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"QLD","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","scope":"state","state":"WA","observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null}
+        ],
+        "housing-queue-rows": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","status":"succeeded","source":"rea","count":7,"measure":"queue_rows","current_catalog":false}
+        ],
+        "housing-dispatch-open": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null}
+        ],
+        "housing-dispatch-expiring": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null}
+        ],
+        "housing-dispatch-expiry": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null}
+        ],
+        "housing-ingest-evidence": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h reiq complete"}
+        ],
+        "housing-quarantine": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h reiq complete"}
+        ],
+        "housing-latest-accepted": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h reiq complete"}
+        ],
+        "housing-finalizer-freshness": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h reiq complete"}
+        ],
+        "housing-finalizer-updated": [
+          {"record_type":"summary","latest_accepted_receipt_at":"2026-12-05T04:02:02Z","finalize_watermark":"2026-12-05T04:00:02Z","finalize_updated_at":"2026-12-05T04:01:02Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":"reiq","applied_status":"complete","receipt_count":8,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h reiq complete"}
+        ],
+        "housing-source-generated": [
+          {"source":"brandbrain_rigs","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"brandbrain_queue","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"shorted_db","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"},
+          {"source":"house_price_collector_schedules","source_status":"available","complete":true,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-catalog-coverage","match":{"state":null},"values":{"observed":10}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"fresh":10}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"stale":0}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"never_observed":2}},
+        {"widget":"housing-catalog-observed-at","match":{"state":null},"values":{"ttl_hours":24}},
+        {"widget":"housing-catalog-freshest-age","match":{"state":null},"values":{"freshest_age_seconds":0}},
+        {"widget":"housing-catalog-oldest-age","match":{"state":null},"values":{"oldest_age_seconds":7200}},
+        {"widget":"housing-latest-accepted","match":{"record_type":"summary"},"values":{"latest_accepted_receipt_at":"2026-12-05T04:02:02Z"}},
+        {"widget":"housing-catalog-coverage","match":{"state":"WA"},"values":{"observed":1}},
+        {"widget":"housing-catalog-freshness","match":{"state":"WA"},"values":{"never_observed":2}},
+        {"widget":"housing-ingest-evidence","match":{"window":"24h","receipt_source":"reiq"},"values":{"evidence":"24h reiq complete","receipt_count":8}}
+      ]
+    },
+    {
+      "id": "stale",
+      "description": "Observed listings can be stale; run age is exact seconds and is not a coverage percentage.",
+      "widgets": {
+        "housing-catalog-coverage": [
+          {"scope":"overall","state":null,"catalog_total":5,"observed":5,"fresh":1,"stale":4,"never_observed":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-catalog-freshness": [
+          {"scope":"overall","state":null,"catalog_total":5,"observed":5,"fresh":1,"stale":4,"never_observed":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-catalog-observed-at": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":3600,"median_age_seconds":100000,"oldest_age_seconds":172800,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-catalog-freshest-age": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":3600,"median_age_seconds":100000,"oldest_age_seconds":172800,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-catalog-median-age": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":3600,"median_age_seconds":100000,"oldest_age_seconds":172800,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-catalog-oldest-age": [
+          {"scope":"overall","state":null,"observed_at":"2026-12-05T04:03:02Z","ttl_hours":24,"freshest_age_seconds":3600,"median_age_seconds":100000,"oldest_age_seconds":172800,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"fresh":1}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"stale":4}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"never_observed":0}},
+        {"widget":"housing-catalog-median-age","match":{"state":null},"values":{"median_age_seconds":100000}},
+        {"widget":"housing-catalog-oldest-age","match":{"state":null},"values":{"oldest_age_seconds":172800}}
+      ]
+    },
+    {
+      "id": "active",
+      "description": "An active dry-run drain has current operation, progress and portal evidence; activity is not catalog completion.",
+      "widgets": {
+        "housing-rig-state": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-rig-drain": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-current-operation": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-last-progress": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-rig-ingest": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-portals": [
+          {"rig_id":"rig-active","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"},
+          {"rig_id":"rig-active","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"}
+        ],
+        "housing-portal-blocks": [
+          {"rig_id":"rig-active","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"},
+          {"rig_id":"rig-active","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"}
+        ],
+        "housing-portal-reopen": [
+          {"rig_id":"rig-active","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"},
+          {"rig_id":"rig-active","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"}
+        ],
+        "housing-queue-rows": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","status":"in_progress","source":"domain","count":2,"measure":"queue_rows","current_catalog":false}
+        ],
+        "housing-dispatch-open": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2}
+        ],
+        "housing-dispatch-expiring": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2}
+        ],
+        "housing-dispatch-expiry": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2}
+        ],
+        "housing-ingest-evidence": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h rea complete"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2,"evidence":"poisoned"}
+        ],
+        "housing-quarantine": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h rea complete"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2,"evidence":"poisoned"}
+        ],
+        "housing-latest-accepted": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h rea complete"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2,"evidence":"poisoned"}
+        ],
+        "housing-finalizer-freshness": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h rea complete"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2,"evidence":"poisoned"}
+        ],
+        "housing-finalizer-updated": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"rea","applied_status":"complete","receipt_count":4,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h rea complete"},
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"quarantine","window":"24h","dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"poisoned","quarantine_count":2,"evidence":"poisoned"}
+        ],
+        "housing-rig-dry-run": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-rig-ingest-ok": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-rig-section": [
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline"},
+          {"rig_id":"rig-active","liveness":"online","state":"running","last_drain_outcome":"budget","last_drain_dry_run":true,"in_flight_job":"drain","in_flight_phase":"round","last_progress_at":"2026-12-05T04:02:59Z","ingest_probe":"ok","ingest_last_ok_at":"2026-12-05T03:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null}
+        ],
+        "housing-portal-block-count": [
+          {"rig_id":"rig-active","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"},
+          {"rig_id":"rig-active","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"}
+        ],
+        "housing-portal-backoff": [
+          {"rig_id":"rig-active","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"},
+          {"rig_id":"rig-active","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"}
+        ],
+        "housing-portal-status": [
+          {"rig_id":"rig-active","portal_source":"rea","portal_state":"open","portal_status":"open_without_deadline","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"},
+          {"rig_id":"rig-active","portal_source":"domain","portal_state":"closed","portal_status":"closed","portal_blocked":false,"portal_consecutive_blocked":0,"portal_backoff_seconds":0,"portal_open_until":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","last_drain_outcome":"budget"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-rig-state","match":{"rig_id":"rig-active"},"values":{"state":"running"}},
+        {"widget":"housing-rig-dry-run","match":{"rig_id":"rig-active"},"values":{"last_drain_dry_run":true}},
+        {"widget":"housing-current-operation","match":{"rig_id":"rig-active"},"values":{"in_flight_job":"drain"}},
+        {"widget":"housing-current-operation","match":{"rig_id":"rig-active"},"values":{"in_flight_phase":"round"}},
+        {"widget":"housing-portal-blocks","match":{"rig_id":"rig-active"},"values":{"portal_blocked":false}},
+        {"widget":"housing-portal-block-count","match":{"rig_id":"rig-active"},"values":{"portal_consecutive_blocked":0}},
+        {"widget":"housing-ingest-evidence","match":{"receipt_source":"rea"},"values":{"evidence":"24h rea complete"}},
+        {"widget":"housing-ingest-evidence","match":{"receipt_source":"rea"},"values":{"receipt_count":4}},
+        {"widget":"housing-quarantine","match":{"quarantine_reason":"poisoned"},"values":{"quarantine_count":2}},
+        {"widget":"housing-portals","match":{"rig_id":"rig-active","portal_source":"domain"},"values":{"portal_state":"closed"}},
+        {"widget":"housing-portal-status","match":{"rig_id":"rig-active","portal_source":"domain"},"values":{"portal_status":"closed"}}
+      ]
+    },
+    {
+      "id": "failed",
+      "description": "Failed queue rows and a failed drain remain visible without being relabeled as failed catalog coverage.",
+      "widgets": {
+        "housing-rig-state": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-rig-drain": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-current-operation": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-last-progress": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-rig-ingest": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-queue-rows": [
+          {"status":"failed","source":"domain","count":3,"measure":"queue_rows","current_catalog":false,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-dispatch-open": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null}
+        ],
+        "housing-dispatch-expiring": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null}
+        ],
+        "housing-dispatch-expiry": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null}
+        ],
+        "housing-ingest-evidence": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h domain blocked"}
+        ],
+        "housing-quarantine": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h domain blocked"}
+        ],
+        "housing-latest-accepted": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h domain blocked"}
+        ],
+        "housing-finalizer-freshness": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h domain blocked"}
+        ],
+        "housing-finalizer-updated": [
+          {"generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","section_status":"available","record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"blocked","receipt_count":1,"quarantine_reason":null,"quarantine_count":null,"evidence":"24h domain blocked"}
+        ],
+        "housing-rig-dry-run": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-rig-ingest-ok": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-rig-section": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-portals": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-portal-blocks": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-portal-block-count": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-portal-backoff": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-portal-reopen": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ],
+        "housing-portal-status": [
+          {"rig_id":"rig-failed","liveness":"offline","state":"idle","last_drain_outcome":"preflight_failed","last_drain_dry_run":false,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":"error","ingest_last_ok_at":"2026-12-05T01:55:01Z","section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","portal_source":"rea","portal_state":"open","portal_status":"blocked","portal_blocked":true,"portal_consecutive_blocked":2,"portal_backoff_seconds":60,"portal_open_until":"2026-12-05T05:03:01Z"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-rig-drain","match":{"rig_id":"rig-failed"},"values":{"last_drain_outcome":"preflight_failed"}},
+        {"widget":"housing-rig-dry-run","match":{"rig_id":"rig-failed"},"values":{"last_drain_dry_run":false}},
+        {"widget":"housing-current-operation","match":{"rig_id":"rig-failed"},"values":{"in_flight_job":null}},
+        {"widget":"housing-queue-rows","match":{"status":"failed","source":"domain"},"values":{"count":3}},
+        {"widget":"housing-ingest-evidence","match":{"receipt_source":"domain"},"values":{"evidence":"24h domain blocked"}},
+        {"widget":"housing-ingest-evidence","match":{"receipt_source":"domain"},"values":{"receipt_count":1}}
+      ]
+    },
+    {
+      "id": "expired",
+      "description": "Expired dispatch work is explicit and is not called a rejected ingest receipt.",
+      "widgets": {
+        "housing-dispatch-open": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-dispatch-expiring": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-dispatch-expiry": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-ingest-evidence": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"}
+        ],
+        "housing-quarantine": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"}
+        ],
+        "housing-latest-accepted": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"}
+        ],
+        "housing-finalizer-freshness": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"}
+        ],
+        "housing-finalizer-updated": [
+          {"record_type":"summary","dispatch_open":4,"dispatch_expiring_within_24h":2,"dispatch_expired":3,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-dispatch-open","match":{"record_type":"summary"},"values":{"dispatch_open":4}},
+        {"widget":"housing-dispatch-expiring","match":{"record_type":"summary"},"values":{"dispatch_expiring_within_24h":2}},
+        {"widget":"housing-dispatch-expiry","match":{"record_type":"summary"},"values":{"dispatch_expired":3}}
+      ]
+    },
+    {
+      "id": "partial",
+      "description": "A complete:false response and degraded source remain successful evidence reads; PARTIAL is a persisted receipt outcome.",
+      "widgets": {
+        "housing-source-warnings": [
+          {"source":"shorted_db","source_status":"degraded","complete":false,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-source-read": [
+          {"source":"shorted_db","source_status":"degraded","complete":false,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-dispatch-open": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-expiring": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-expiry": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-ingest-evidence": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"24h domain partial"}
+        ],
+        "housing-quarantine": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"24h domain partial"}
+        ],
+        "housing-latest-accepted": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"24h domain partial"}
+        ],
+        "housing-finalizer-freshness": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"24h domain partial"}
+        ],
+        "housing-finalizer-updated": [
+          {"record_type":"receipt","window":"24h","receipt_source":"domain","applied_status":"partial","receipt_count":2,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"24h domain partial"}
+        ],
+        "housing-source-generated": [
+          {"source":"shorted_db","source_status":"degraded","complete":false,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-source-read","match":{},"values":{"complete":false}},
+        {"widget":"housing-source-warnings","match":{"source":"shorted_db"},"values":{"source_status":"degraded"}},
+        {"widget":"housing-ingest-evidence","match":{"window":"24h","receipt_source":"domain"},"values":{"evidence":"24h domain partial"}},
+        {"widget":"housing-ingest-evidence","match":{"window":"24h","receipt_source":"domain"},"values":{"receipt_count":2}}
+      ]
+    },
+    {
+      "id": "unknown",
+      "description": "Unavailable sections and sources emit unknown rows with null measurements, never fabricated zeroes.",
+      "widgets": {
+        "housing-source-warnings": [
+          {"source":"shorted_db","source_status":"unknown","complete":false,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-source-read": [
+          {"source":"shorted_db","source_status":"unknown","complete":false,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-catalog-coverage": [
+          {"scope":null,"state":null,"catalog_total":null,"observed":null,"fresh":null,"stale":null,"never_observed":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-freshness": [
+          {"scope":null,"state":null,"catalog_total":null,"observed":null,"fresh":null,"stale":null,"never_observed":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-observed-at": [
+          {"scope":null,"state":null,"observed_at":null,"ttl_hours":null,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-freshest-age": [
+          {"scope":null,"state":null,"observed_at":null,"ttl_hours":null,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-median-age": [
+          {"scope":null,"state":null,"observed_at":null,"ttl_hours":null,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-oldest-age": [
+          {"scope":null,"state":null,"observed_at":null,"ttl_hours":null,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-rig-state": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-rig-drain": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-current-operation": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-last-progress": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-rig-ingest": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-portals": [
+          {"rig_id":null,"portal_source":null,"portal_state":null,"portal_status":null,"portal_blocked":null,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-portal-blocks": [
+          {"rig_id":null,"portal_source":null,"portal_state":null,"portal_status":null,"portal_blocked":null,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-portal-reopen": [
+          {"rig_id":null,"portal_source":null,"portal_state":null,"portal_status":null,"portal_blocked":null,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-queue-rows": [
+          {"status":null,"source":null,"count":null,"measure":null,"current_catalog":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-open": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-expiring": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-expiry": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-ingest-evidence": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Ingest unavailable"}
+        ],
+        "housing-quarantine": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Ingest unavailable"}
+        ],
+        "housing-latest-accepted": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Ingest unavailable"}
+        ],
+        "housing-finalizer-freshness": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Ingest unavailable"}
+        ],
+        "housing-finalizer-updated": [
+          {"record_type":null,"window":null,"dispatch_open":null,"dispatch_expiring_within_24h":null,"dispatch_expired":null,"receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"latest_accepted_receipt_at":null,"finalize_watermark":null,"finalize_updated_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Ingest unavailable"}
+        ],
+        "housing-rig-dry-run": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-rig-ingest-ok": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-rig-section": [
+          {"rig_id":null,"liveness":null,"state":null,"last_drain_outcome":null,"last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-portal-block-count": [
+          {"rig_id":null,"portal_source":null,"portal_state":null,"portal_status":null,"portal_blocked":null,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-portal-backoff": [
+          {"rig_id":null,"portal_source":null,"portal_state":null,"portal_status":null,"portal_blocked":null,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ],
+        "housing-source-generated": [
+          {"source":"shorted_db","source_status":"unknown","complete":false,"generated_at":"2026-12-05T04:03:02Z","section_status":"available"}
+        ],
+        "housing-portal-status": [
+          {"rig_id":null,"portal_source":null,"portal_state":null,"portal_status":null,"portal_blocked":null,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"unconfigured"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-source-warnings","match":{"source":"shorted_db"},"values":{"source_status":"unknown"}},
+        {"widget":"housing-source-read","match":{},"values":{"complete":false}},
+        {"widget":"housing-catalog-coverage","match":{},"values":{"observed":null}},
+        {"widget":"housing-catalog-freshness","match":{},"values":{"fresh":null}},
+        {"widget":"housing-catalog-freshness","match":{},"values":{"stale":null}},
+        {"widget":"housing-rig-state","match":{"section_status":"unknown"},"values":{"rig_id":null}},
+        {"widget":"housing-rig-dry-run","match":{},"values":{"last_drain_dry_run":null}},
+        {"widget":"housing-dispatch-expiry","match":{},"values":{"dispatch_expired":null}},
+        {"widget":"housing-ingest-evidence","match":{},"values":{"receipt_count":null}},
+        {"widget":"housing-quarantine","match":{},"values":{"quarantine_count":null}}
+      ]
+    },
+    {
+      "id": "true-zero",
+      "description": "Available empty work and receipt cells retain numeric zero; an empty queue is not unhealthy or incomplete coverage.",
+      "widgets": {
+        "housing-catalog-coverage": [
+          {"scope":"overall","state":null,"catalog_total":0,"observed":0,"fresh":0,"stale":0,"never_observed":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-catalog-freshness": [
+          {"scope":"overall","state":null,"catalog_total":0,"observed":0,"fresh":0,"stale":0,"never_observed":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-queue-rows": [
+          {"status":"pending","source":"rea","count":0,"measure":"queue_rows","current_catalog":false,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-dispatch-open": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-dispatch-expiring": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-dispatch-expiry": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available"}
+        ],
+        "housing-ingest-evidence": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"1h rea complete"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"mass_delist"}
+        ],
+        "housing-quarantine": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"1h rea complete"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"mass_delist"}
+        ],
+        "housing-latest-accepted": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"1h rea complete"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"mass_delist"}
+        ],
+        "housing-finalizer-freshness": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"1h rea complete"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"mass_delist"}
+        ],
+        "housing-finalizer-updated": [
+          {"record_type":"summary","dispatch_open":0,"dispatch_expiring_within_24h":0,"dispatch_expired":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":"rea","applied_status":"complete","receipt_count":0,"quarantine_reason":null,"quarantine_count":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"1h rea complete"},
+          {"record_type":"quarantine","window":"24h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":"mass_delist","quarantine_count":0,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":true,"source_status":"available","evidence":"mass_delist"}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-catalog-coverage","match":{"state":null},"values":{"catalog_total":0}},
+        {"widget":"housing-catalog-coverage","match":{"state":null},"values":{"observed":0}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"fresh":0}},
+        {"widget":"housing-catalog-freshness","match":{"state":null},"values":{"stale":0}},
+        {"widget":"housing-queue-rows","match":{"status":"pending"},"values":{"count":0}},
+        {"widget":"housing-dispatch-expiry","match":{"record_type":"summary"},"values":{"dispatch_expired":0}},
+        {"widget":"housing-ingest-evidence","match":{"window":"1h","receipt_source":"rea"},"values":{"evidence":"1h rea complete"}},
+        {"widget":"housing-ingest-evidence","match":{"window":"1h","receipt_source":"rea"},"values":{"receipt_count":0}},
+        {"widget":"housing-quarantine","match":{"quarantine_reason":"mass_delist"},"values":{"quarantine_count":0}}
+      ]
+    },
+    {
+      "id": "null",
+      "description": "Available sections can still have unknown individual values; null dry-run, counts, ages and timestamps stay null.",
+      "widgets": {
+        "housing-catalog-observed-at": [
+          {"scope":"overall","state":null,"observed_at":null,"ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-freshest-age": [
+          {"scope":"overall","state":null,"observed_at":null,"ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-median-age": [
+          {"scope":"overall","state":null,"observed_at":null,"ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-catalog-oldest-age": [
+          {"scope":"overall","state":null,"observed_at":null,"ttl_hours":24,"freshest_age_seconds":null,"median_age_seconds":null,"oldest_age_seconds":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-rig-state": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-rig-drain": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-current-operation": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-last-progress": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-rig-ingest": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-queue-rows": [
+          {"status":"pending","source":"rea","count":null,"measure":"queue_rows","current_catalog":false,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-open": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-expiring": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-dispatch-expiry": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded"}
+        ],
+        "housing-ingest-evidence": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"1h unavailable"}
+        ],
+        "housing-quarantine": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"1h unavailable"}
+        ],
+        "housing-latest-accepted": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"1h unavailable"}
+        ],
+        "housing-finalizer-freshness": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"1h unavailable"}
+        ],
+        "housing-finalizer-updated": [
+          {"record_type":"summary","latest_accepted_receipt_at":null,"finalize_watermark":"2026-12-05T02:03:02Z","finalize_updated_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"Summary"},
+          {"record_type":"receipt","window":"1h","receipt_source":null,"applied_status":null,"receipt_count":null,"quarantine_reason":null,"quarantine_count":null,"section_status":"unknown","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","evidence":"1h unavailable"}
+        ],
+        "housing-rig-dry-run": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-rig-ingest-ok": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-rig-section": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-portals": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-portal-blocks": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-portal-block-count": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-portal-backoff": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-portal-reopen": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ],
+        "housing-portal-status": [
+          {"rig_id":"rig-null","liveness":"online","state":"idle","last_drain_outcome":"no_progress","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"domain","portal_state":"open","portal_status":"cooldown_over_probing_next","portal_blocked":true},
+          {"rig_id":"rig-clock","liveness":"stale","state":"idle","last_drain_outcome":"cancelled","last_drain_dry_run":null,"in_flight_job":null,"in_flight_phase":null,"last_progress_at":null,"ingest_probe":null,"ingest_last_ok_at":null,"section_status":"available","generated_at":"2026-12-05T04:03:02Z","complete":false,"source_status":"degraded","portal_source":"rea","portal_state":"open","portal_status":"unknown_clock","portal_blocked":false,"portal_consecutive_blocked":null,"portal_backoff_seconds":null,"portal_open_until":null}
+        ]
+      },
+      "expected": [
+        {"widget":"housing-catalog-observed-at","match":{"state":null},"values":{"ttl_hours":24}},
+        {"widget":"housing-catalog-median-age","match":{"state":null},"values":{"median_age_seconds":null}},
+        {"widget":"housing-rig-dry-run","match":{"rig_id":"rig-null"},"values":{"last_drain_dry_run":null}},
+        {"widget":"housing-rig-state","match":{"rig_id":"rig-null"},"values":{"liveness":"online"}},
+        {"widget":"housing-queue-rows","match":{"status":"pending"},"values":{"count":null}},
+        {"widget":"housing-latest-accepted","match":{"record_type":"summary"},"values":{"latest_accepted_receipt_at":null}},
+        {"widget":"housing-finalizer-freshness","match":{},"values":{"finalize_watermark":"2026-12-05T02:03:02Z"}},
+        {"widget":"housing-finalizer-updated","match":{},"values":{"finalize_updated_at":null}},
+        {"widget":"housing-quarantine","match":{"evidence":"1h unavailable"},"values":{"section_status":"unknown"}},
+        {"widget":"housing-ingest-evidence","match":{"window":"1h"},"values":{"receipt_count":null}}
+      ]
+    }
+  ]
+}

@@ -261,7 +261,7 @@ func addHousingOperations(ops map[string]operation) {
 			op.fields = housingFields(
 				"record_type:string", "window:string", "dispatch_open:number", "dispatch_expiring_within_24h:number", "dispatch_expired:number",
 				"latest_accepted_receipt_at:timestamp", "finalize_watermark:timestamp", "finalize_updated_at:timestamp",
-				"receipt_source:string", "applied_status:string", "receipt_count:number", "quarantine_reason:string", "quarantine_count:number",
+				"receipt_source:string", "applied_status:string", "receipt_count:number", "quarantine_reason:string", "quarantine_count:number", "evidence:string",
 			)
 		case "admin_housing_sources":
 			op.fields = housingFields("source:string")
@@ -705,11 +705,14 @@ func (b *frameBuilder) housingCoverage(response *housingResponse) error {
 
 func (b *frameBuilder) housingIngest(response *housingResponse) error {
 	if response.Ingest == nil {
-		return b.add(b.housingBase(response, "unknown", "shorted_db"))
+		row := b.housingBase(response, "unknown", "shorted_db")
+		row["evidence"] = "Ingest unavailable"
+		return b.add(row)
 	}
 	ingest := response.Ingest
 	summary := b.housingBase(response, "available", "shorted_db")
 	summary["record_type"] = "summary"
+	summary["evidence"] = "Summary"
 	summary["dispatch_open"] = housingInt(ingest.DispatchOpen)
 	summary["dispatch_expiring_within_24h"] = housingInt(ingest.DispatchExpiringWithin24h)
 	summary["dispatch_expired"] = housingInt(ingest.DispatchExpired)
@@ -741,11 +744,16 @@ func (b *frameBuilder) housingReceiptWindow(response *housingResponse, window st
 	base := b.housingBase(response, status, "shorted_db")
 	base["record_type"] = "receipt"
 	base["window"] = window
+	base["evidence"] = window + " empty"
+	if receipts == nil {
+		base["evidence"] = window + " unavailable"
+	}
 	if receipts == nil || len(*receipts) == 0 {
 		return b.add(base)
 	}
 	for _, receipt := range *receipts {
 		row := maps.Clone(base)
+		row["evidence"] = window + " " + receipt.Source + " " + receipt.AppliedStatus
 		row["receipt_source"] = receipt.Source
 		row["applied_status"] = receipt.AppliedStatus
 		row["receipt_count"] = housingInt(receipt.Count)
@@ -764,11 +772,16 @@ func (b *frameBuilder) housingQuarantine(response *housingResponse, quarantine *
 	base := b.housingBase(response, status, "shorted_db")
 	base["record_type"] = "quarantine"
 	base["window"] = "24h"
+	base["evidence"] = "No quarantine"
+	if quarantine == nil {
+		base["evidence"] = "Quarantine unknown"
+	}
 	if quarantine == nil || len(*quarantine) == 0 {
 		return b.add(base)
 	}
 	for _, reason := range *quarantine {
 		row := maps.Clone(base)
+		row["evidence"] = reason.Reason
 		row["quarantine_reason"] = reason.Reason
 		row["quarantine_count"] = housingInt(reason.Count)
 		if err := b.add(row); err != nil {

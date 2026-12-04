@@ -721,6 +721,1160 @@
         "w": 6,
         "h": 4
       }
+    },
+    {
+      "id": "housing-source-warnings",
+      "title": "Housing source warnings",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_sources\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": true,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "source",
+          "source_status"
+        ],
+        "cellStyles": [
+          {
+            "column": "source_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "available",
+                "status": "ok"
+              },
+              {
+                "value": "degraded",
+                "status": "warning"
+              },
+              {
+                "value": "unconfigured",
+                "status": "warning"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 34,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-source-read",
+      "title": "Housing read completeness",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_sources\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": true,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "source",
+          "complete"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 34,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-source-generated",
+      "title": "Housing read generated at",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_sources\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": true,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "source",
+          "generated_at"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 34,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-catalog-coverage",
+      "title": "Catalog totals · — is overall",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_coverage\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "state",
+          "catalog_total",
+          "observed",
+          "section_status"
+        ],
+        "cellStyles": [
+          {
+            "column": "section_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "available",
+                "status": "ok"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 38,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-catalog-freshness",
+      "title": "Catalog freshness",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_coverage\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "state",
+          "fresh",
+          "stale",
+          "never_observed"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 38,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-catalog-observed-at",
+      "title": "Coverage observation & TTL",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_coverage\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 2
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "state",
+          "observed_at",
+          "ttl_hours"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 38,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-catalog-freshest-age",
+      "title": "Freshest run age",
+      "type": "stat",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_coverage\",\"projection\":{\"value\":\"freshest_age_seconds\",\"labels\":[\"scope\",\"state\"],\"time\":\"generated_at\"}}",
+      "unit": "s",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "layout": {
+        "x": 0,
+        "y": 42,
+        "w": 4,
+        "h": 2
+      }
+    },
+    {
+      "id": "housing-catalog-median-age",
+      "title": "Median run age",
+      "type": "stat",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_coverage\",\"projection\":{\"value\":\"median_age_seconds\",\"labels\":[\"scope\",\"state\"],\"time\":\"generated_at\"}}",
+      "unit": "s",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "layout": {
+        "x": 4,
+        "y": 42,
+        "w": 4,
+        "h": 2
+      }
+    },
+    {
+      "id": "housing-catalog-oldest-age",
+      "title": "Oldest run age",
+      "type": "stat",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_coverage\",\"projection\":{\"value\":\"oldest_age_seconds\",\"labels\":[\"scope\",\"state\"],\"time\":\"generated_at\"}}",
+      "unit": "s",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "layout": {
+        "x": 8,
+        "y": 42,
+        "w": 4,
+        "h": 2
+      }
+    },
+    {
+      "id": "housing-rig-state",
+      "title": "Rig state",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "liveness",
+          "state"
+        ],
+        "cellStyles": [
+          {
+            "column": "liveness",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "online",
+                "status": "ok"
+              },
+              {
+                "value": "stale",
+                "status": "warning"
+              },
+              {
+                "value": "offline",
+                "status": "critical"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 44,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-rig-dry-run",
+      "title": "Last drain dry-run · rig / portal",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "last_drain_dry_run"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 44,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-current-operation",
+      "title": "Current operation",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "in_flight_job",
+          "in_flight_phase"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 44,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-last-progress",
+      "title": "Last crawl progress",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "last_progress_at"
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 48,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-rig-ingest",
+      "title": "Rig ingest probe",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "ingest_probe"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 48,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-rig-ingest-ok",
+      "title": "Last successful rig ingest",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "ingest_last_ok_at"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 48,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-rig-section",
+      "title": "Rig / portal section status",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "section_status"
+        ],
+        "cellStyles": [
+          {
+            "column": "section_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "available",
+                "status": "ok"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 52,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-portals",
+      "title": "Portal state",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "portal_state"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 52,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-portal-blocks",
+      "title": "Portal blocks",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "portal_blocked"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 52,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-portal-block-count",
+      "title": "Consecutive portal blocks",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "portal_consecutive_blocked"
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 56,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-portal-backoff",
+      "title": "Portal backoff",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "portal_backoff_seconds"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 56,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-portal-reopen",
+      "title": "Portal backoff & reopening",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "portal_open_until"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 56,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-portal-status",
+      "title": "Portal status · rig / portal",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "portal_status"
+        ],
+        "cellStyles": [
+          {
+            "column": "portal_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "blocked",
+                "status": "critical"
+              },
+              {
+                "value": "closed",
+                "status": "ok"
+              },
+              {
+                "value": "open_without_deadline",
+                "status": "warning"
+              },
+              {
+                "value": "unknown_clock",
+                "status": "unknown"
+              },
+              {
+                "value": "cooldown_over_probing_next",
+                "status": "warning"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 60,
+        "w": 12,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-queue-rows",
+      "title": "Housing queue rows",
+      "description": "queue_rows only, not current catalog; never coverage or completion. Empty is neutral.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_queue\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "status",
+          "source",
+          "count",
+          "section_status"
+        ],
+        "cellStyles": [
+          {
+            "column": "status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "pending",
+                "status": "info"
+              },
+              {
+                "value": "in_progress",
+                "status": "info"
+              },
+              {
+                "value": "succeeded",
+                "status": "ok"
+              },
+              {
+                "value": "failed",
+                "status": "critical"
+              },
+              {
+                "value": "other",
+                "status": "unknown"
+              }
+            ]
+          },
+          {
+            "column": "section_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "available",
+                "status": "ok"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 64,
+        "w": 12,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-dispatch-open",
+      "title": "Open dispatch",
+      "type": "stat",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\",\"projection\":{\"value\":\"dispatch_open\",\"labels\":[\"record_type\",\"window\",\"receipt_source\",\"applied_status\",\"quarantine_reason\"],\"time\":\"generated_at\"}}",
+      "unit": "",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "layout": {
+        "x": 0,
+        "y": 68,
+        "w": 4,
+        "h": 2
+      }
+    },
+    {
+      "id": "housing-dispatch-expiring",
+      "title": "Dispatch expiring · 24h",
+      "type": "stat",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\",\"projection\":{\"value\":\"dispatch_expiring_within_24h\",\"labels\":[\"record_type\",\"window\",\"receipt_source\",\"applied_status\",\"quarantine_reason\"],\"time\":\"generated_at\"}}",
+      "unit": "",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "layout": {
+        "x": 4,
+        "y": 68,
+        "w": 4,
+        "h": 2
+      }
+    },
+    {
+      "id": "housing-dispatch-expiry",
+      "title": "Expired dispatch",
+      "type": "stat",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\",\"projection\":{\"value\":\"dispatch_expired\",\"labels\":[\"record_type\",\"window\",\"receipt_source\",\"applied_status\",\"quarantine_reason\"],\"time\":\"generated_at\"}}",
+      "unit": "",
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side"
+      },
+      "layout": {
+        "x": 8,
+        "y": 68,
+        "w": 4,
+        "h": 2
+      }
+    },
+    {
+      "id": "housing-latest-accepted",
+      "title": "Latest accepted receipt",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "evidence",
+          "latest_accepted_receipt_at"
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 70,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-finalizer-freshness",
+      "title": "Finalizer watermark",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "evidence",
+          "finalize_watermark"
+        ]
+      },
+      "layout": {
+        "x": 4,
+        "y": 70,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-finalizer-updated",
+      "title": "Finalizer updated",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "evidence",
+          "finalize_updated_at"
+        ]
+      },
+      "layout": {
+        "x": 8,
+        "y": 70,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-rig-drain",
+      "title": "Last drain",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_rigs\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "rig_id",
+          "portal_source",
+          "last_drain_outcome"
+        ],
+        "cellStyles": [
+          {
+            "column": "last_drain_outcome",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "queue_empty",
+                "status": "ok"
+              },
+              {
+                "value": "budget",
+                "status": "ok"
+              },
+              {
+                "value": "no_progress",
+                "status": "warning"
+              },
+              {
+                "value": "max_rounds",
+                "status": "warning"
+              },
+              {
+                "value": "lock_held",
+                "status": "warning"
+              },
+              {
+                "value": "cancelled",
+                "status": "unknown"
+              },
+              {
+                "value": "stopped",
+                "status": "unknown"
+              },
+              {
+                "value": "preflight_failed",
+                "status": "critical"
+              },
+              {
+                "value": "hung",
+                "status": "critical"
+              },
+              {
+                "value": "internal_error",
+                "status": "critical"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ],
+        "rank": {
+          "status": "last_drain_outcome",
+          "order": "descending",
+          "rail": false
+        },
+        "showRowNumbers": false
+      },
+      "layout": {
+        "x": 0,
+        "y": 74,
+        "w": 12,
+        "h": 4
+      }
+    },
+    {
+      "id": "housing-ingest-evidence",
+      "title": "Accepted receipts · 1h/24h",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 6,
+        "showSearch": false,
+        "columns": [
+          "evidence",
+          "receipt_count",
+          "applied_status"
+        ],
+        "rank": {
+          "status": "applied_status",
+          "value": "receipt_count",
+          "order": "descending",
+          "limit": 5,
+          "rail": false
+        },
+        "showRowNumbers": false,
+        "cellStyles": [
+          {
+            "column": "applied_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "complete",
+                "status": "ok"
+              },
+              {
+                "value": "partial",
+                "status": "warning"
+              },
+              {
+                "value": "blocked",
+                "status": "critical"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 78,
+        "w": 6,
+        "h": 5
+      }
+    },
+    {
+      "id": "housing-quarantine",
+      "title": "Quarantine · 24h",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
+      "query": "{\"operation\":\"admin_housing_ingest\"}",
+      "unit": "",
+      "options": {
+        "showTooltip": false,
+        "decimals": 0
+      },
+      "config": {
+        "density": "compact",
+        "pageSize": 5,
+        "showSearch": false,
+        "columns": [
+          "evidence",
+          "quarantine_count",
+          "section_status"
+        ],
+        "showRowNumbers": false,
+        "rank": {
+          "status": "section_status",
+          "value": "quarantine_count",
+          "order": "descending",
+          "limit": 2,
+          "rail": false
+        },
+        "cellStyles": [
+          {
+            "column": "section_status",
+            "display": "status-badge",
+            "mappings": [
+              {
+                "value": "available",
+                "status": "ok"
+              },
+              {
+                "value": "unknown",
+                "status": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "layout": {
+        "x": 6,
+        "y": 78,
+        "w": 6,
+        "h": 4
+      }
     }
   ]
 }

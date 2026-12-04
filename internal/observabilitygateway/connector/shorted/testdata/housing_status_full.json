@@ -48,7 +48,7 @@
       "drain_next_run_at": "2026-12-05T05:00:00Z",
       "drain_retry_at": "2026-12-05T04:30:00Z",
       "last_drain": {
-        "outcome": "complete",
+        "outcome": "queue_empty",
         "exit_code": 0,
         "finished_at": "2026-12-05T03:55:00Z",
         "dry_run": true,
@@ -121,7 +121,7 @@
       "drain_next_run_at": "",
       "drain_retry_at": "",
       "last_drain": {
-        "outcome": "partial",
+        "outcome": "no_progress",
         "exit_code": 1,
         "finished_at": "2026-12-05T02:00:00Z",
         "dry_run": false,

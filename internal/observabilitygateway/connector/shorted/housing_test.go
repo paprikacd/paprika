@@ -209,6 +209,59 @@ func TestAdminHousingIngestFull(t *testing.T) {
 	require.Equal(t, "poisoned", cell(t, f, 7, "quarantine_reason"))
 }
 
+func TestAdminHousingEvidenceLabelsAreCanonicalAndUnique(t *testing.T) {
+	t.Parallel()
+	f, _ := queryHousing(t, housingFixture(t, "housing_status_full.json"), "admin_housing_ingest", 0)
+	labels := make([]string, len(f.Rows))
+	for row := range f.Rows {
+		label, ok := cell(t, f, row, "evidence").(string)
+		require.True(t, ok)
+		labels[row] = label
+	}
+	require.Equal(t, []string{
+		"Summary",
+		"1h rea complete",
+		"1h domain blocked",
+		"24h rea complete",
+		"24h domain partial",
+		"24h domain blocked",
+		"mass_delist",
+		"poisoned",
+	}, labels)
+	require.Len(t, labels, 8)
+	seen := make(map[string]bool, len(labels))
+	for _, label := range labels {
+		require.NotEmpty(t, label)
+		require.False(t, seen[label], "duplicate evidence label %q", label)
+		seen[label] = true
+	}
+
+	partial, _ := queryHousing(t, housingFixture(t, "housing_status_partial.json"), "admin_housing_ingest", 0)
+	require.Equal(t, "Summary", cell(t, partial, 0, "evidence"))
+	require.Equal(t, "1h unavailable", cell(t, partial, 1, "evidence"))
+	require.Equal(t, "24h empty", cell(t, partial, 2, "evidence"))
+	require.Equal(t, "Quarantine unknown", cell(t, partial, 3, "evidence"))
+}
+
+func TestAdminHousingDrainOutcomesPreserveCanonicalValues(t *testing.T) {
+	t.Parallel()
+	for _, outcome := range []string{"queue_empty", "budget", "no_progress", "max_rounds", "cancelled", "lock_held", "preflight_failed", "stopped", "hung", "internal_error"} {
+		t.Run(outcome, func(t *testing.T) {
+			fixture := mutateHousingFixture(t, housingFixture(t, "housing_status_full.json"), func(response map[string]any) {
+				rigs, ok := response["rigs"].([]any)
+				require.True(t, ok)
+				rig, ok := rigs[0].(map[string]any)
+				require.True(t, ok)
+				drain, ok := rig["last_drain"].(map[string]any)
+				require.True(t, ok)
+				drain["outcome"] = outcome
+			})
+			f, _ := queryHousing(t, fixture, "admin_housing_rigs", 0)
+			require.Equal(t, outcome, cell(t, f, 0, "last_drain_outcome"))
+		})
+	}
+}
+
 func TestAdminHousingSourcesFull(t *testing.T) {
 	t.Parallel()
 	f, _ := queryHousing(t, housingFixture(t, "housing_status_full.json"), "admin_housing_sources", 0)
@@ -308,8 +361,9 @@ func TestAdminHousingAvailableEmptySectionsStayVisible(t *testing.T) {
 		f, _ := queryHousing(t, fixture, "admin_housing_ingest", 0)
 		require.Len(t, f.Rows, 1)
 		requireHousingBase(t, f, 0, true, "unknown", "available")
+		require.Equal(t, "Ingest unavailable", cell(t, f, 0, "evidence"))
 		for i, column := range f.Columns {
-			if i >= 4 {
+			if i >= 4 && column.Key != "evidence" {
 				require.Nil(t, f.Rows[0][i], column.Key)
 			}
 		}
