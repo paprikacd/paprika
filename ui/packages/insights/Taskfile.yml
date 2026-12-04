@@ -1,0 +1,114 @@
+version: '3'
+
+# Insights package tasks. Included from the root Taskfile as `insights:*`, with dir ui/packages/insights.
+# Each task wraps one npm script. dev, build, pack and the embed scripts arrive in Tasks 10 and 13.
+
+tasks:
+  setup:
+    desc: Install the workspace dependencies, then the widget lab's own.
+    cmds:
+      - cmd: npm ci
+        dir: '{{.TASKFILE_DIR}}/../..'
+      - cmd: npm ci
+        dir: '{{.TASKFILE_DIR}}/lab'
+
+  dev:
+    desc: Run the package dev server (not yet available).
+    cmds:
+      - echo "not yet available"
+      - exit 1
+
+  test:
+    desc: Run both vitest projects.
+    cmds:
+      - npm run test
+
+  test:unit:
+    desc: Run the unit project.
+    cmds:
+      - npm run test:unit
+
+  test:contract:
+    desc: Run the contract project.
+    cmds:
+      - npm run test:contract
+
+  test:scripts:
+    desc: Run the boundary-script and ./testing loadability tests.
+    cmds:
+      - npm run test:scripts
+
+  typecheck:
+    desc: Typecheck the package.
+    cmds:
+      - npm run typecheck
+
+  lint:
+    desc: Lint the package.
+    cmds:
+      - npm run lint
+
+  boundary:
+    desc: Check the package import boundary.
+    cmds:
+      - npm run boundary
+
+  build:
+    desc: Build the package (not yet available).
+    cmds:
+      - echo "not yet available"
+      - exit 1
+
+  pack:
+    desc: Pack the package (not yet available).
+    cmds:
+      - echo "not yet available"
+      - exit 1
+
+  embed:sandbox:
+    desc: Run the embed sandbox (not yet available).
+    cmds:
+      - echo "not yet available"
+      - exit 1
+
+  embed:check:
+    desc: Check the embed bundle (not yet available).
+    cmds:
+      - echo "not yet available"
+      - exit 1
+
+  lab:dev:
+    desc: Run the widget lab dev server.
+    dir: '{{.TASKFILE_DIR}}/lab'
+    cmds:
+      - npm run dev
+
+  lab:build:
+    desc: Build the widget lab gallery.
+    dir: '{{.TASKFILE_DIR}}/lab'
+    cmds:
+      - npm run build
+
+  lab:test:
+    desc: Run the widget lab tests.
+    dir: '{{.TASKFILE_DIR}}/lab'
+    cmds:
+      - npm test -- --maxWorkers=2
+
+  check:
+    desc: Typecheck, lint, boundary, script tests and unit/contract tests (no browser, no server).
+    cmds:
+      - task: typecheck
+      - task: lint
+      - task: boundary
+      - task: test:scripts
+      - task: test
+
+  verify:
+    desc: check, then the lab tests and build, the package build and the embed check.
+    cmds:
+      - task: check
+      - task: lab:test
+      - task: lab:build
+      - task: build
+      - task: embed:check

@@ -12,6 +12,9 @@ ci_job_init ui
 # ci.yml: Install dependencies
 ci_npm_ci ui
 
+# ci.yml: Insights package checks
+(cd ui/packages/insights && npm run test && npm run typecheck && npm run lint && npm run boundary && npm run test:scripts)
+
 # ci.yml: Install widget lab dependencies
 ci_npm_ci ui/packages/insights/lab
 
