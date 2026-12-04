@@ -4,6 +4,8 @@
 
 [Users and paying customers](https://paprika.benebsworth.com/dashboard/insights/?dashboard=shorted-customers) reads Firebase's account summary and the Shorted web app's Stripe subscription read every 15 minutes. A paid customer is a distinct Stripe customer with an active subscription on a recognized paid price. This measures plan status, not cash received. A customer can appear in more than one billing group. A failed, malformed or truncated source read suppresses its counts. The collection panel reports the outcome independently. Customer and account counts use different identities.
 
+For an incident, follow the [Shorted health runbook](../../docs/guides/shorted-health.md) for dashboard queries, cache denominators and checks against the affected workload.
+
 ## Access and retention
 
 The collector lives in the existing Shorted workload namespace. Only its container mounts the internal service credential that Shorted already uses for its server-to-server API. This upstream credential can authorize other internal actions. The collector has two fixed authenticated actions on the production web origin, refuses redirects, verifies HTTPS, bounds response size and drops individual records before publication. It has no request interface for selecting upstream actions. The probes run without credentials. The pod receives no Kubernetes API token. Its dependency installer uses hash-locked wheels and has no credential mount.
