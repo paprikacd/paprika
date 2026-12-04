@@ -21,7 +21,8 @@ import { gzipSync } from "node:zlib";
 export const BUDGET = {
   // Measured after the map land outline moved out of the first view.
   jsRaw: 2_557_000, // measured 2,323,640 bytes
-  jsGzip: 733_000, // measured 718,184 bytes on the integration branch (Node zlib, level 9)
+  // Measured 718,184 bytes on the integration branch (Node zlib, level 9).
+  jsGzip: 733_600, // +600 approved by the owner for the Insights package split: the host bridge that replaces next/link and process.env (measured 733,046 at 5594d541; base 732,593).
   // Insights-specific stylesheets only; the global root sheets are excluded.
   // Plugin renderer stylesheets (operational records, rich metrics) load with their widget type, not with the page.
   cssRaw: 289_000, // measured 262,927 bytes
