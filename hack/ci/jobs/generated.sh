@@ -36,7 +36,7 @@ command -v ui/node_modules/.bin/protoc-gen-es
 command -v ui/node_modules/.bin/protoc-gen-connect-es
 
 # ci.yml: Remove committed generated outputs
-rm -rf -- internal/api/paprika ui/src/gen
+rm -rf -- internal/api/paprika ui/src/gen ui/packages/insights/src/gen
 
 # ci.yml: Regenerate protobuf clients
 make generate-proto

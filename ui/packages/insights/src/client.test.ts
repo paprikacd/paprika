@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { checksFromError, createInsightsClient, InsightsHTTPError, type InsightsSession } from "./client"
-import { Severity } from "@/gen/paprika/insights/v1/checks_pb"
-import { RevisionSource } from "@/gen/paprika/insights/v1/revisions_pb"
+import { Severity } from "./gen/paprika/insights/v1/checks_pb"
+import { RevisionSource } from "./gen/paprika/insights/v1/revisions_pb"
 import type { Dashboard, SavedQuery } from "./schema"
 
 const dashboard: Dashboard = {

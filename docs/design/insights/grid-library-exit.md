@@ -5,7 +5,7 @@ the pixel geometry (row height, gaps, column width) that the canvas and its foot
 
 ## Why the patch exists
 
-The canvas pins `react-grid-layout` 2.3.0 and carries `ui/patches/react-grid-layout+2.3.0.patch`. The patch
+The canvas pins `react-grid-layout` 2.3.0 and carries `ui/packages/insights/patches/react-grid-layout+2.3.0.patch`. The patch
 forwards react-draggable's `enableUserSelectHack` option through `dragConfig` and `resizeConfig`, and Paprika
 sets it to off. With the hack on, every press adds a body class and a global `*::selection { all: inherit }`
 rule, which restyles thousands of chart descendants on each press and release. The canvas gesture surface

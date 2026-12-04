@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, RefreshCw } from "lucide-react";
 import type { Dashboard, DocumentFormat, Provider, SavedQuery } from "./schema";
-import type { CheckReport } from "@/gen/paprika/insights/v1/checks_pb";
+import type { CheckReport } from "./gen/paprika/insights/v1/checks_pb";
 import { ChecksList, hasErrors, type DocumentValidator } from "./checks-list";
 import { dashboardAsSent } from "./layout-compaction";
 import type {

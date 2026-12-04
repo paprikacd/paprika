@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
-import { validateDashboardPatch } from "../../ui/packages/insights/src/dashboard-patch.ts"
+import insights from "../insights-ui-testing.mjs"
 import { validatePatchSet } from "../insights-patch/apply.mjs"
+
+const { validateDashboardPatch } = insights
 
 const set = JSON.parse(await readFile(new URL("./patches.json", import.meta.url), "utf8"))
 

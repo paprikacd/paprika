@@ -13,23 +13,15 @@
 // Screenshots go to $REVIEW_REST_RESPONSIVE_OUTPUT (default artifacts/insights/review-rest-responsive).
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
-import { registerHooks } from "node:module"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import * as insights from "@paprika/insights-ui/testing"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
 
-// The Kubernetes fixtures are TypeScript with extensionless relative imports; resolve those to .ts files.
-registerHooks({
-  resolve(specifier, context, next) {
-    try { return next(specifier, context) } catch (error) {
-      if (/^\.\.?\//.test(specifier) && !/\.[a-z]+$/.test(specifier)) return next(`${specifier}.ts`, context)
-      throw error
-    }
-  },
-})
-const { kubernetesFixture } = await import("../packages/insights/src/plugins/kubernetes-fixtures.ts")
-const queries = await import("../packages/insights/src/plugins/kubernetes-queries.ts")
+// The Kubernetes fixtures and the queries their widgets carry.
+const queries = insights
+const { kubernetesFixture } = insights
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const output = resolve(process.env.REVIEW_REST_RESPONSIVE_OUTPUT || join(repository, "artifacts/insights/review-rest-responsive"))

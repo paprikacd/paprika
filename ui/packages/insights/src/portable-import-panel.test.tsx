@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PortableImportPanel } from "./portable-import-panel";
 import { parseCheckReport } from "./client";
-import { CheckReport } from "@/gen/paprika/insights/v1/checks_pb";
+import { CheckReport } from "./gen/paprika/insights/v1/checks_pb";
 import { SavedQueryLibraryProvider } from "./saved-query-context";
 import {
   serializeDashboardBundle,

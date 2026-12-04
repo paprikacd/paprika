@@ -63,7 +63,7 @@ function verifyGallery(chartsDir) {
 
 function verifyLanding(dest) {
   const landing = readFileSync(join(dest, 'index.html'), 'utf8');
-  const lenses = readFileSync(join(project, 'labs/widget-lab/src/lenses/lens-routes.ts'), 'utf8');
+  const lenses = readFileSync(join(project, 'ui/packages/insights/lab/src/lenses/lens-routes.ts'), 'utf8');
   const routes = new Set(['charts', 'edge', 'reliability']);
   for (const [, route] of lenses.matchAll(/\bid:'([a-z][a-z0-9-]+)'/g)) routes.add(route);
 

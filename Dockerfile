@@ -5,7 +5,9 @@ WORKDIR /ui
 # Install deps first (layer cached unless package.json changes)
 COPY ui/package*.json ui/tsconfig*.json ./
 COPY ui/next.config.* ./
-COPY ui/patches/ ./patches/
+# The Insights workspace package's manifest, and its react-grid-layout patch, which postinstall applies.
+COPY ui/packages/insights/package.json ./packages/insights/
+COPY ui/packages/insights/patches/ ./packages/insights/patches/
 RUN npm ci
 
 # Build the UI

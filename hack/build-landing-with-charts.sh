@@ -9,12 +9,12 @@ if [[ -z "$output" ]]; then
   exit 2
 fi
 output="$(node "$repo_root/landing/build-content.mjs" --validate-output "$output")"
-if [[ "$output" == "$repo_root" || "$output" == "$repo_root/landing" || "$output" == "$repo_root/labs/widget-lab" ]]; then
+if [[ "$output" == "$repo_root" || "$output" == "$repo_root/landing" || "$output" == "$repo_root/ui/packages/insights/lab" ]]; then
   echo "Refusing to overwrite a source directory: $output" >&2
   exit 2
 fi
 
-npm run build --prefix "$repo_root/labs/widget-lab"
+npm run build --prefix "$repo_root/ui/packages/insights/lab"
 mkdir -p "$output/charts"
 node --input-type=module - "$repo_root/landing" "$output" <<'NODE'
 import { cpSync } from 'node:fs';
@@ -31,7 +31,7 @@ cpSync(process.argv[2], process.argv[3], {
   filter: (source) => !excluded.has(basename(source)),
 });
 NODE
-cp -a "$repo_root/labs/widget-lab/dist/." "$output/charts/"
+cp -a "$repo_root/ui/packages/insights/lab/dist/." "$output/charts/"
 touch "$output/.nojekyll"
 # The demo console: the product's Insights app on its sample workspace, as static files under demo/.
 node "$repo_root/hack/build-landing-demo.mjs" "$output"

@@ -137,7 +137,7 @@ jobs:
 
       - name: Install widget lab dependencies
         run: npm ci
-        working-directory: labs/widget-lab
+        working-directory: ui/packages/insights/lab
 
       - name: Test
         run: npm test
@@ -145,14 +145,14 @@ jobs:
 
       - name: Widget lab tests
         run: npm test -- --maxWorkers=2
-        working-directory: labs/widget-lab
+        working-directory: ui/packages/insights/lab
 
       - name: Build widget lab gallery
         run: npm run build
-        working-directory: labs/widget-lab
+        working-directory: ui/packages/insights/lab
 
       - name: Check gallery size budget
-        run: node hack/verify-landing-charts.mjs --gallery labs/widget-lab/dist
+        run: node hack/verify-landing-charts.mjs --gallery ui/packages/insights/lab/dist
 
       - name: Browser-render worker and visual probe tests
         run: node --test render-worker.test.mjs dashboard-probe.test.mjs e2e/fixtures/visual-matrix-diff.test.mjs
@@ -258,7 +258,7 @@ jobs:
           command -v ui/node_modules/.bin/protoc-gen-connect-es
 
       - name: Remove committed generated outputs
-        run: rm -rf -- internal/api/paprika ui/src/gen
+        run: rm -rf -- internal/api/paprika ui/src/gen ui/packages/insights/src/gen
 
       - name: Regenerate protobuf clients
         run: make generate-proto
@@ -436,7 +436,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: labs/widget-lab/package-lock.json
+          cache-dependency-path: ui/packages/insights/lab/package-lock.json
 
       - name: Verify distribution entrypoints
         run: |

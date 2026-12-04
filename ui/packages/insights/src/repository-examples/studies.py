@@ -1,5 +1,5 @@
 """Domain studies: three dashboards outside web operations, after the widget lab's concept references
-(labs/widget-lab/docs/references): grid operations, an inference fleet and market risk.
+(ui/packages/insights/lab/docs/references): grid operations, an inference fleet and market risk.
 
 They show that the same widgets read energy, compute and finance as well as request rates. Every figure is invented, and
 so are the places, assets, models and companies: a public demo must not seem to report on a real one. Numbers that one

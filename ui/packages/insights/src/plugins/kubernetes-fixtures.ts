@@ -1,5 +1,5 @@
 import type { QueryResult, Widget } from "../schema";
-import { KUBERNETES_PLUGIN_IDS, type KubernetesPluginId } from "./kubernetes-queries";
+import { KUBERNETES_PLUGIN_IDS, type KubernetesPluginId } from "./kubernetes-queries.ts";
 
 /**
  * Synthetic fleet data for tests, the widget lab and the gallery. It encodes one fleet into the series each Kubernetes

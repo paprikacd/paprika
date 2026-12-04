@@ -1,11 +1,13 @@
 // Plans and applies reviewed dashboard and saved-query patches through an authenticated Observe MCP client.
-// The merge and the diff are the ones the UI uses (ui/packages/insights/src/dashboard-patch.ts), so a plan shows exactly what
+// The merge and the diff are the ones the UI uses (@paprika/insights-ui/testing, from ui/packages/insights/src/dashboard-patch.ts), so a plan shows exactly what
 // the canvas would hold. Plans read every target and validate every merged dashboard before the first write.
 // A conflict or failure stops the run; nothing is retried.
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { isDeepStrictEqual } from "node:util"
-import { applyDashboardPatch, mergePatch, validateDashboardPatch } from "../../ui/packages/insights/src/dashboard-patch.ts"
+import insights from "../insights-ui-testing.mjs"
+
+const { applyDashboardPatch, mergePatch, validateDashboardPatch } = insights
 
 const ITEM_FIELDS = { dashboards: ["id", "message", "patch", "widget_edits", "expect"], savedQueries: ["id", "patch", "expect"] }
 // patch_saved_query refuses these members and patches over 32 KiB (internal/observabilitygateway/insights_patch.go).

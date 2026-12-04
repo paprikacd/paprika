@@ -1,12 +1,12 @@
 // Local gallery compositions. Documents are seeded into an isolated Insights
 // store; telemetry comes from the real local Prometheus/Tempo/PostgreSQL stack.
-import { chartFixtureCollections } from "../../ui/packages/insights/src/testing/fixtures/rich-chart-data.ts";
+import insights from "../../hack/insights-ui-testing.mjs";
 // The first-party control-plane starter. The gallery copy keeps its widgets and
 // queries, so it renders the same panels against the synthetic paprika_* series.
 import controlPlaneStarter from "../../internal/insights/starters/paprika-control-plane.json" with { type: "json" };
 // The slo-summary query is compiled from its config by the same function the editor and the server mirror, so the
 // stored text of a gallery card is exactly the text that runs.
-import { compileSloQuery } from "../../ui/packages/insights/src/slo.ts";
+const { chartFixtureCollections, compileSloQuery } = insights;
 
 const sql = (statement, variable) => JSON.stringify({ sql: statement, parameters: ["__PAPRIKA_PARAMETER__"] }).replace('"__PAPRIKA_PARAMETER__"', `{{${variable}}}`);
 // Range values are prepared timestamp parameters, not SQL text substitutions.

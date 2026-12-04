@@ -1,5 +1,5 @@
 import { checksFromError, type InsightsClient } from "./client"
-import type { CheckReport } from "@/gen/paprika/insights/v1/checks_pb"
+import type { CheckReport } from "./gen/paprika/insights/v1/checks_pb"
 import { documentFingerprint } from "./fingerprint"
 import { compactDashboardLayout } from "./layout-compaction"
 import { dashboardSchema, isApplicationLink, type Dashboard, type Provider, type SavedQuery, type SavedQueryEntry } from "./schema"

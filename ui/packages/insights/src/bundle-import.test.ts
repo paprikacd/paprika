@@ -4,7 +4,7 @@ import { buildDashboardBundle, savedQueryFingerprint } from "./workspace-transfe
 import { documentFingerprint } from "./fingerprint"
 import type { Dashboard, Provider, SavedQuery } from "./schema"
 import { InsightsHTTPError } from "./client"
-import { CheckFinding, CheckReport, Severity, Source } from "@/gen/paprika/insights/v1/checks_pb"
+import { CheckFinding, CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb"
 
 const providers: Provider[] = [
   { id: "prom", name: "Metrics", type: "prometheus", capabilities: ["metrics"] },

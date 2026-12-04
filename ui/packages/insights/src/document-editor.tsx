@@ -32,7 +32,7 @@ import {
 const DraftChangeReview = lazy(() =>
   import("./change-review").then((module) => ({ default: module.DraftChangeReview })),
 );
-import type { CheckReport } from "@/gen/paprika/insights/v1/checks_pb";
+import type { CheckReport } from "./gen/paprika/insights/v1/checks_pb";
 import styles from "./insights.module.css";
 import { GammaButton } from "./gamma/button";
 import { GammaInput, GammaTextarea } from "./gamma/input";

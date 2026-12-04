@@ -13,12 +13,6 @@ const shared = {
 }
 
 export default defineConfig({
-  resolve: {
-    // TEMPORARY until Task 4: the console's generated protos (see tsconfig.json paths).
-    alias: [
-      { find: /^@\/gen\//, replacement: fileURLToPath(new URL("../../src/gen/", import.meta.url)) },
-    ],
-  },
   test: {
     projects: [
       {
@@ -27,7 +21,7 @@ export default defineConfig({
           ...shared,
           name: "unit",
           include: ["src/**/*.test.{ts,tsx}"],
-          exclude: ["**/node_modules/**", "**/*.contract.test.*"],
+          exclude: ["**/node_modules/**", "lab/**", "**/*.contract.test.*"],
         },
       },
       {
@@ -38,6 +32,7 @@ export default defineConfig({
           ...shared,
           name: "contract",
           include: ["src/**/*.contract.test.{ts,tsx}"],
+          exclude: ["**/node_modules/**", "lab/**"],
         },
       },
     ],

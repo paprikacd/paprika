@@ -16,7 +16,8 @@ const hexListRule = {
 };
 
 export default defineConfig([
-  globalIgnores(["node_modules/**", "dist/**"]),
+  // lab/ is the widget lab (its own npm project); src/gen is buf output (buf.gen.insights-ui.yaml).
+  globalIgnores(["node_modules/**", "dist/**", "lab/**", "src/gen/**"]),
   ...tseslint.configs.recommended,
   react.configs.flat.recommended,
   react.configs.flat["jsx-runtime"],

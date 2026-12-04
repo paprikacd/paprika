@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CheckFinding, CheckReport, Severity, Source } from "@/gen/paprika/insights/v1/checks_pb";
+import { CheckFinding, CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb";
 import { ChecksList, checkCountsText, hasErrors } from "./checks-list";
 import { parseCheckReport } from "./client";
 import type { Dashboard } from "./schema";

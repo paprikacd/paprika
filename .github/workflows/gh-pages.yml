@@ -7,11 +7,11 @@ on:
       - "landing/**"
       - "docs/**"
       - "plugins/paprika-observe/README.md"
-      - "labs/widget-lab/**"
+      - "ui/packages/insights/lab/**"
       - "ui/src/**"
       - "ui/package-lock.json"
       - "ui/next.config.ts"
-      - "ui/patches/**"
+      - "ui/packages/insights/**"
       - "hack/build-landing-with-charts.sh"
       - "hack/build-landing-demo.mjs"
       - "hack/verify-landing-charts.mjs"
@@ -25,11 +25,11 @@ on:
       - "landing/**"
       - "docs/**"
       - "plugins/paprika-observe/README.md"
-      - "labs/widget-lab/**"
+      - "ui/packages/insights/lab/**"
       - "ui/src/**"
       - "ui/package-lock.json"
       - "ui/next.config.ts"
-      - "ui/patches/**"
+      - "ui/packages/insights/**"
       - "hack/build-landing-with-charts.sh"
       - "hack/build-landing-demo.mjs"
       - "hack/verify-landing-charts.mjs"
@@ -63,12 +63,12 @@ jobs:
           cache: npm
           cache-dependency-path: |
             landing/package-lock.json
-            labs/widget-lab/package-lock.json
+            ui/packages/insights/lab/package-lock.json
             ui/package-lock.json
       - name: Install content builder dependencies
         run: npm ci --prefix landing --no-audit --no-fund
       - name: Install chart gallery dependencies
-        run: npm ci --prefix labs/widget-lab --no-audit --no-fund
+        run: npm ci --prefix ui/packages/insights/lab --no-audit --no-fund
       - name: Install console dependencies for the demo build
         run: npm ci --prefix ui --no-audit --no-fund
       - name: Verify Markdown rendering and links

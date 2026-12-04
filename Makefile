@@ -65,10 +65,11 @@ manifests: controller-gen ## Generate WebhookConfiguration, ClusterRole and Cust
 	"$(CONTROLLER_GEN)" rbac:roleName=manager-role crd:allowDangerousTypes=true webhook paths="$(CONTROLLER_GEN_PATHS)" output:crd:artifacts:config=config/crd/bases
 
 .PHONY: generate-proto
-generate-proto: ## Generate protobuf Go and TypeScript clients from proto definitions.
+generate-proto: ## Generate protobuf Go and TypeScript clients from proto definitions (the Insights UI package keeps its own copy).
 	@echo "Generating protobuf clients..."
 	@if command -v protoc-gen-go >/dev/null 2>&1 && command -v protoc-gen-connect-go >/dev/null 2>&1 && [ -x ui/node_modules/.bin/protoc-gen-es ]; then \
-		go tool buf generate; \
+		go tool buf generate && \
+		go tool buf generate --template buf.gen.insights-ui.yaml; \
 	else \
 		echo "generate-proto: protoc plugins not installed; keeping committed generated files."; \
 		echo "  To enable: go install google.golang.org/protobuf/cmd/protoc-gen-go@latest"; \

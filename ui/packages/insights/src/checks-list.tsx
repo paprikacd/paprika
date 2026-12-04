@@ -1,7 +1,7 @@
 import type { Ref } from "react";
 import { OctagonAlert, Info, TriangleAlert } from "lucide-react";
-import type { CheckFinding, CheckReport } from "@/gen/paprika/insights/v1/checks_pb";
-import { Severity } from "@/gen/paprika/insights/v1/checks_pb";
+import type { CheckFinding, CheckReport } from "./gen/paprika/insights/v1/checks_pb";
+import { Severity } from "./gen/paprika/insights/v1/checks_pb";
 import type { Dashboard } from "./schema";
 import { GammaButton } from "./gamma/button";
 import "./lazy-style-boundary.css?checks-list";

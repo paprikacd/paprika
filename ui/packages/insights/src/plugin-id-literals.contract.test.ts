@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { repoPath } from "./contract-paths"
 
 // Host code must read what a plugin declares (capabilities, sizing, configEditors), not name the plugin. Plugin
-// modules under plugins/ register and name their own ids, and the test fixtures under testing/ build plugin widgets,
+// modules under plugins/ register and name their own ids, and the test fixtures under testing/fixtures/ build plugin widgets,
 // so both are out of scope. Any other source file that
 // names a built-in plugin id must be listed below with the reason it needs the id.
 const root = join(process.cwd(), "src");
@@ -55,7 +55,10 @@ const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) return entry.name === "plugins" || entry.name === "testdata" || entry.name === "testing" ? [] : sourceFiles(path);
+    if (entry.isDirectory()) {
+      const local = relative(root, path);
+      return entry.name === "plugins" || entry.name === "testdata" || local === join("testing", "fixtures") ? [] : sourceFiles(path);
+    }
     if (!/\.tsx?$/.test(entry.name) || /\.test\./.test(entry.name)) return [];
     return [path];
   });

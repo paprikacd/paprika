@@ -12,7 +12,7 @@
     "postgres": "Docker PostgreSQL container (application records).",
     "uptime": "Uptime platform reachable through UPTIME_* variables.",
     "credentials": "Reads a provider or connection configuration file from the environment.",
-    "lab": "Widget lab dependencies (npm ci --prefix labs/widget-lab). The suite starts the lab's Vite dev server itself."
+    "lab": "Widget lab dependencies (npm ci --prefix ui/packages/insights/lab). The suite starts the lab's Vite dev server itself."
   },
   "smokeSkipPaths": [
     "**/*.md",

@@ -45,7 +45,7 @@ import { chromium } from "playwright"
 import { dashboardProbe } from "../dashboard-probe.mjs"
 import { tileNotReadySelector } from "../render-worker.mjs"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
-import { referenceDashboards, resultForReferenceQuery } from "../packages/insights/src/testing/fixtures/reference-dashboard-data.ts"
+import { referenceDashboards, resultForReferenceQuery } from "@paprika/insights-ui/testing"
 import { compareMatrix, errorRenders, formatReport, serializeBaseline } from "./fixtures/visual-matrix-diff.mjs"
 import { selectGammaOption, openDashboardEditor } from "./gamma-controls.mjs"
 

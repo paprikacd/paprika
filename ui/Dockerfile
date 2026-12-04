@@ -1,8 +1,9 @@
 FROM node:26.13.1-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
-COPY patches/ ./patches/
+# The Insights package owns the react-grid-layout patch; postinstall (npm ci) applies it from there.
 COPY packages/insights/package.json ./packages/insights/
+COPY packages/insights/patches/ ./packages/insights/patches/
 RUN npm ci
 COPY . .
 RUN npm run build

@@ -40,7 +40,9 @@
     "test:contract": "vitest run --project contract",
     "schema:generate": "UPDATE_INSIGHTS_CONTRACT=1 vitest run --project contract src/schema-artifacts.contract.test.ts src/widget-plugin-configs.contract.test.ts src/contract-differential.contract.test.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "boundary": "node scripts/check-boundary.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.1",

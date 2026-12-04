@@ -13,13 +13,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "types": ["node", "vitest/globals"],
-    // TEMPORARY until Task 4: the console's generated protos. Task 4 generates them into the package, after which
-    // this alias goes.
-    "paths": {
-      "@/gen/*": ["../../src/gen/*"]
-    }
+    "types": ["node", "vitest/globals"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "*.mts"],
-  "exclude": ["node_modules"]
+  // lab/ is the widget lab, its own npm project with its own tsconfig.
+  "exclude": ["node_modules", "lab"]
 }

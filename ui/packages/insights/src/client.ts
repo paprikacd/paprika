@@ -11,8 +11,8 @@ import {
   type SavedQueryEntry,
 } from "./schema"
 import type { JsonValue } from "@bufbuild/protobuf"
-import { CheckFinding, CheckReport, Severity, Source } from "@/gen/paprika/insights/v1/checks_pb"
-import { DashboardRevisionList } from "@/gen/paprika/insights/v1/revisions_pb"
+import { CheckFinding, CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb"
+import { DashboardRevisionList } from "./gen/paprika/insights/v1/revisions_pb"
 import { jitter, REPLAY_DELAY_CAP_MS } from "./replay-timing"
 import { dashboardAsSent } from "./layout-compaction"
 import { validateSavedQueryTemplate } from "./saved-queries"

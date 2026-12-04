@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { chartFixtureCollections, chartFixtures } from "../../packages/insights/src/testing/fixtures/rich-chart-data.ts"
+import { chartFixtureCollections, chartFixtures } from "@paprika/insights-ui/testing"
 import { routeAnonymousAuthConfiguration } from "../anonymous-auth-fixture.mjs"
 
 const providers = [

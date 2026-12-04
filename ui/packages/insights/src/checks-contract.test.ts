@@ -4,7 +4,7 @@ import { join } from "node:path"
 import type { JsonValue } from "@bufbuild/protobuf"
 import { describe, expect, it } from "vitest"
 
-import { CheckReport, Severity, Source } from "@/gen/paprika/insights/v1/checks_pb"
+import { CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb"
 
 import { dashboardSchema } from "./schema"
 

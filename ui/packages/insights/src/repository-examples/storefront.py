@@ -1,6 +1,6 @@
 """The Storefront example: three dashboards for a synthetic online shop.
 
-The layouts follow the widget lab's reference studies (labs/widget-lab/docs/reference): Edge Watch, Reliability Room
+The layouts follow the widget lab's reference studies (ui/packages/insights/lab/docs/reference): Edge Watch, Reliability Room
 and the incident room concept. Every moving series has a shape (see ../example-shapes.ts). Series of one service share
 its scenario, and every series of the shop shares its site, so an incident, a release or a rush shows on every chart
 it touches at the same moment, as a marker on those charts and as a row in the tables. generate.py appends the entry

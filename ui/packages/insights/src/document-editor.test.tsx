@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DocumentEditor } from "./document-editor";
 import { parseCheckReport } from "./client";
-import { CheckFinding, CheckReport, Severity, Source } from "@/gen/paprika/insights/v1/checks_pb";
+import { CheckFinding, CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb";
 import {
   serializeDashboard,
   type Dashboard,

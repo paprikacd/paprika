@@ -1,6 +1,6 @@
 import { History, X } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { RevisionSource, type DashboardRevision, type DashboardRevisionList } from "@/gen/paprika/insights/v1/revisions_pb"
+import { RevisionSource, type DashboardRevision, type DashboardRevisionList } from "./gen/paprika/insights/v1/revisions_pb"
 import { InsightsHTTPError, type InsightsClient } from "./client"
 import { GammaButton } from "./gamma/button"
 import shared from "./insights.module.css"

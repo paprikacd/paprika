@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { DashboardRevisionList } from "@/gen/paprika/insights/v1/revisions_pb"
+import { DashboardRevisionList } from "./gen/paprika/insights/v1/revisions_pb"
 import { InsightsHTTPError } from "./client"
 import { DashboardHistory, revisionChanges, type HistoryClient } from "./dashboard-history"
 import { liveDashboard } from "./lazy-panels-shared"
