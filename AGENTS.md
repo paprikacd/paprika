@@ -25,6 +25,7 @@ are served by `get_insights_schema` and the observe server instructions; this fi
 - Dev loop (unit tests, lint, browser suites and tags, visual matrix): `docs/guides/insights-dev-loop.md`.
 - Local loop: `docs/guides/local-dashboard-polish.md`. `render_dashboard` needs
   `PAPRIKA_OBSERVE_RENDER_URL` and `PAPRIKA_OBSERVE_RENDER_SECRET`; see `docs/guides/observe-browser-renderer.md`.
+- Package rules, tasks and setup: `ui/packages/insights/AGENTS.md` and `README.md`.
 - Contracts, guides and dated evidence are indexed in `docs/design/insights/README.md`. Dated evidence lives in
   `docs/design/insights/receipts/`, not here.
 
