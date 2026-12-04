@@ -3,6 +3,11 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'hack/sandbox-local/**'
+      - 'hack/sandbox-agent-e2e.sh'
+      - 'internal/agentclient/**'
+      - 'internal/agent/server/controlled_pod.go'
+      - 'internal/api/workloads.go'
       - 'ui/e2e/sandbox-provisioning-trace.mjs'
       - 'ui/e2e/workloads-agent.mjs'
       - 'ui/e2e/workloads-console.e2e.mjs'

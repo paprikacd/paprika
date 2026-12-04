@@ -14,6 +14,9 @@ import (
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/propagation"
+
 	"connectrpc.com/connect"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
@@ -554,7 +557,7 @@ func (s *Server) Handler() http.Handler {
 			log.FromContext(r.Context()).Error(err, "Failed to write healthz response")
 		}
 	})
-	mux.HandleFunc("/apply", s.handleApply)
+	mux.Handle("/apply", otelhttp.NewHandler(http.HandlerFunc(s.handleApply), "agent.apply", otelhttp.WithPropagators(propagation.TraceContext{})))
 	return mux
 }
 

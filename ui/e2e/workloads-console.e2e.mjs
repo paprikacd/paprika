@@ -1,7 +1,7 @@
 // Run against the loopback URL printed by sandbox:local -serve -console-dir.
 // The browser uses the same exported route, Connect service and configured provider as a user.
 import assert from "node:assert/strict"
-import { randomUUID } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { chromium } from "playwright"
@@ -20,6 +20,12 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 960 } })
 page.setDefaultTimeout(30_000)
 const name = `browser-${randomUUID().slice(0, 8)}`
 const rpc = method => `${url.origin}/paprika.v1.PaprikaService/${method}`
+// Give both browser RPCs an actual client span identity before sending them.
+const traceId = randomBytes(16).toString("hex")
+const rpcSpans = new Map(["CreateWorkload", "CreateWorkloadRun"].map(method => [method, randomBytes(8).toString("hex")]))
+for (const [method, id] of rpcSpans) {
+  await page.route(rpc(method), route => route.continue({ headers: { ...route.request().headers(), traceparent: `00-${traceId}-${id}-01` } }), { times: 1 })
+}
 let uid
 let witness
 async function detail() {
@@ -70,9 +76,10 @@ try {
   }
   const nonce = "paprika-" + randomUUID()
   const commandStart = Date.now()
+  const runResponse = page.waitForResponse(r => r.url() === rpc("CreateWorkloadRun"))
   const uiRunName = await submit(["/bin/echo", nonce], 0, nonce + "\n")
   if (witness) {
-    const trace = witness.provisioningTrace(response.request().timing(), commandStart, Date.now())
+    const trace = witness.provisioningTrace({request: response.request().timing(), runRequest: (await runResponse).request().timing(), command: commandStart, verifiedAt: Date.now(), traceId, rpcSpans})
     if (artifactDir) {
       await mkdir(artifactDir, { recursive: true })
       await writeFile(path.join(artifactDir, "sandbox-provisioning.json"), JSON.stringify(trace, null, 2) + "\n")

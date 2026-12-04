@@ -8,6 +8,12 @@ import (
 	"io"
 	"net/http"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
+
 	"connectrpc.com/connect"
 
 	agentserver "github.com/benebsworth/paprika/internal/agent/server"
@@ -47,7 +53,14 @@ func (c *ControllerClient) Health(ctx context.Context) error {
 }
 
 // Apply sends manifests to the agent for server-side application.
-func (c *ControllerClient) Apply(ctx context.Context, req *agentserver.ApplyRequest) (*agentserver.ApplyResponse, error) {
+func (c *ControllerClient) Apply(ctx context.Context, req *agentserver.ApplyRequest) (reply *agentserver.ApplyResponse, callErr error) {
+	ctx, span := otel.Tracer("paprika.agentclient").Start(ctx, "sandbox.provider.apply", trace.WithSpanKind(trace.SpanKindClient))
+	defer func() {
+		if callErr != nil || (reply != nil && len(reply.Errors) > 0) {
+			span.SetStatus(codes.Error, "")
+		}
+		span.End()
+	}()
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, fmt.Errorf("marshal apply request: %w", err)
@@ -59,12 +72,14 @@ func (c *ControllerClient) Apply(ctx context.Context, req *agentserver.ApplyRequ
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
+	propagation.TraceContext{}.Inject(ctx, propagation.HeaderCarrier(httpReq.Header))
 	resp, err := c.client.Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("apply request failed: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // best-effort body close
 
+	span.SetAttributes(attribute.Int("http.response.status_code", resp.StatusCode))
 	if resp.StatusCode != http.StatusOK {
 		data, err := io.ReadAll(resp.Body)
 		if err != nil {

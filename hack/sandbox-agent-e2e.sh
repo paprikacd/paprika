@@ -9,6 +9,7 @@ if [[ -z "${PAPRIKA_SCREENSHOTS:-}" ]]; then
   PAPRIKA_SCREENSHOTS=$(mktemp -d "${TMPDIR:-/tmp}/paprika-agent-evidence.XXXXXXXX")
 fi
 export PAPRIKA_SCREENSHOTS
+export PAPRIKA_AGENT_SPAN_FILE="$scratch/provider-spans.ndjson"
 export PAPRIKA_AGENT_MCP_TOKEN_FILE="$scratch/mcp-credentials.json"
 lab_pid=
 cleanup() {
