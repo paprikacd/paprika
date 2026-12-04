@@ -69,8 +69,14 @@ try {
     witness = observeAgent(process.env.PAPRIKA_AGENT_KUBECONFIG, namespace, (await detail()).workload)
   }
   const nonce = "paprika-" + randomUUID()
+  const commandStart = Date.now()
   const uiRunName = await submit(["/bin/echo", nonce], 0, nonce + "\n")
   if (witness) {
+    const trace = witness.provisioningTrace(response.request().timing(), commandStart, Date.now())
+    if (artifactDir) {
+      await mkdir(artifactDir, { recursive: true })
+      await writeFile(path.join(artifactDir, "sandbox-provisioning.json"), JSON.stringify(trace, null, 2) + "\n")
+    }
     await submit(["/bin/hostname"], 0, witness.podName + "\n")
     await submit(["/bin/false"], 1, null)
     await exerciseInterfaces(page, url.origin, { namespace, name, uid }, witness, uiRunName)

@@ -215,6 +215,20 @@ describe("query editor", () => {
     expect(screen.getByRole("button", { name: "Use generated query" })).toHaveTextContent(/^Use$/)
   })
 
+  it("applies a Tempo search to the query editor without silently replacing an existing expression", () => {
+    const onChange = vi.fn()
+    render(<QueryBuilder widget={{ ...widget, type: "traces", query: "{ status = error }" }}
+      provider={{ id: "tempo", name: "Tempo", type: "tempo", capabilities: ["traces"] }} onChange={onChange} />)
+    fireEvent.click(screen.getByText("Build a trace search"))
+    fireEvent.change(screen.getByLabelText("Service name"), { target: { value: "sandbox-agent" } })
+    fireEvent.change(screen.getByLabelText("HTTP code"), { target: { value: "5xx" } })
+    fireEvent.change(screen.getByLabelText("Min trace duration (ms)"), { target: { value: "500" } })
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Use generated TraceQL" }))
+    expect(onChange).toHaveBeenCalledWith('{ resource.service.name = "sandbox-agent" && span.http.response.status_code >= 500 && span.http.response.status_code <= 599 && trace:duration >= 500ms }')
+    fireEvent.change(screen.getByLabelText("Max trace duration (ms)"), { target: { value: "200" } })
+    expect(screen.getByRole("button", { name: "Use generated TraceQL" })).toBeDisabled()
+  })
   it("keeps compact TraceQL editing available without a PromQL builder tab", () => {
     render(<QueryBuilder widget={{ ...widget, type: "traces", query: "{}" }} compact defaultExpanded onChange={vi.fn()} />)
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument()

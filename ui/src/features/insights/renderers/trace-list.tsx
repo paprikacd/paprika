@@ -22,7 +22,7 @@ export function TraceList({
   onActivate,
 }: {
   widget: Pick<Widget, "title" | "options">;
-  traces: Trace[];
+  traces: (Trace & { httpCodes?: number[] })[];
   onContextChange?: (context: DrilldownContext) => void;
   onActivate?: (context: DrilldownContext) => void;
 }) {
@@ -62,6 +62,7 @@ export function TraceList({
   };
   // Search results carry no trace status, so the column is shown only when a row reports one.
   const reportsStatus = traces.some((trace) => statusReported(trace.status));
+  const reportsHttp = traces.some(trace => trace.httpCodes?.length);
   const maximum = Math.max(
     1,
     ...traces
@@ -85,6 +86,7 @@ export function TraceList({
           <tr>
             <th scope="col">Service / operation</th>
             <th scope="col">Duration</th>
+            {reportsHttp && <th scope="col">HTTP</th>}
             {reportsStatus && <th scope="col">Status</th>}
             <th scope="col" className={styles.numeric}>
               Started
@@ -236,6 +238,7 @@ export function TraceList({
                     />
                   </div>
                 </td>
+                {reportsHttp && <td>{trace.httpCodes?.join(", ") || "—"}</td>}
                 {reportsStatus && (
                   <td>
                     <span
