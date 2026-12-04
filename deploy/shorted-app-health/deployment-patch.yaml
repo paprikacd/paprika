@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shorted-observe}
+spec:
+  selector:
+    matchLabels: {app: shorted-app-health}
+  template:
+    metadata:
+      labels: {app: shorted-app-health}
+    spec:
+      containers:
+        - name: collector
+          command: [python, -B, -u, /health/health.py]
+          volumeMounts:
+            - {name: health, mountPath: /health, readOnly: true}
+            - {mountPath: /app, $patch: delete}
+            - {mountPath: /var/run/shorted, $patch: delete}
+            - {name: telesis, mountPath: /var/run/telesis, readOnly: true}
+        - name: prometheus
+          volumeMounts:
+            - {mountPath: /app, name: health, readOnly: true}
+      volumes:
+        - {name: credential, $patch: delete}
+        - {name: health, configMap: {name: app-health-code}}
+        - name: telesis
+          secret:
+            secretName: shorted-app-health-telesis-read
+            defaultMode: 0440
+            items: [{key: token, path: token}]
