@@ -1,10 +1,12 @@
 """Read public stock charts and the five service-scoped Telesis paid-feature monitors."""
 import json
 import math
+import re
 import threading
 import time
 import urllib.request
 from datetime import datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 STOCKS = ("BHP", "CBA")
@@ -70,6 +72,58 @@ def stock_observation(code):
     return {"stock_serving_ok": {code: 1}, "stock_observation_timestamp_seconds": {code: latest}}
 
 
+class StockPage(HTMLParser):
+    """Check user-facing markup, ignoring metadata, scripts and dehydrated data."""
+    hidden = {"head", "script", "style", "template", "noscript"}
+
+    def __init__(self):
+        super().__init__()
+        self.skip = 0
+        self.in_heading = False
+        self.heading = []
+        self.visible = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.hidden:
+            self.skip += 1
+        if tag == "h1" and not self.skip:
+            self.in_heading = True
+
+    def handle_endtag(self, tag):
+        if tag in self.hidden:
+            self.skip = max(self.skip - 1, 0)
+        if tag == "h1":
+            self.in_heading = False
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.visible.append(data)
+            if self.in_heading:
+                self.heading.append(data)
+
+    def serves_bhp(self):
+        heading = " ".join(" ".join(self.heading).split())
+        visible = " ".join(" ".join(self.visible).split())
+        position = re.search(r"\bShort interest\s+(\d+(?:\.\d+)?)\s*%", visible, re.I)
+        return bool(re.search(r"\bBHP Group\s*\(\s*BHP\s*\)\s*Short Interest", heading, re.I)
+                    and position and 0 <= float(position[1]) <= 100)
+
+
+def stock_page_observation():
+    req = urllib.request.Request("https://shorted.com.au/shorts/BHP", headers={
+        "User-Agent": "Paprika-Shorted-Health/1", "Accept": "text/html"})
+    with client.open(req, timeout=12) as response:
+        if response.status != 200 or response.headers.get_content_type() != "text/html":
+            raise ValueError("expected stock HTML")
+        data = response.read(LIMIT + 1)
+    if len(data) > LIMIT:
+        raise ValueError("oversized stock page")
+    page = StockPage()
+    page.feed(data.decode("utf-8"))
+    page.close()
+    return {"stock_page_ok": {"BHP page": int(page.serves_bhp())}}
+
+
 def monitor_page(cursor):
     body = {"orgId": ORG, "serviceId": SERVICE, "page": {"pageSize": 100, "pageToken": cursor}}
     req = urllib.request.Request(MONITORS, json.dumps(body).encode(), headers={
@@ -131,12 +185,12 @@ def serve():
         def callback(_options):
             with lock:
                 values = list(snapshots.values())
-            return [Observation(value, {label_key: label}) for updated, sample in values
-                    if time.monotonic() - updated <= 2 * INTERVAL
+            return [Observation(value, {label_key: label}) for updated, cadence, sample in values
+                    if time.monotonic() - updated <= 2 * cadence
                     for label, value in sample.get(metric, {}).items()]
         return callback
 
-    def poll(source, read, failed):
+    def poll(source, read, failed, cadence=INTERVAL):
         while True:
             try:
                 sample = read()
@@ -144,13 +198,15 @@ def serve():
                 print(f"{source} read failed ({type(exc).__name__})", flush=True)
                 sample = failed
             with lock:
-                snapshots[source] = (time.monotonic(), sample)
-            time.sleep(INTERVAL)
+                snapshots[source] = (time.monotonic(), cadence, sample)
+            time.sleep(cadence)
 
-    for metric, label in (("stock_serving_ok", "stock"), ("stock_observation_timestamp_seconds", "stock"),
+    for metric, label in (("stock_page_ok", "page"), ("stock_serving_ok", "stock"), ("stock_observation_timestamp_seconds", "stock"),
                           ("telesis_monitor_ok", "check"), ("telesis_last_run_timestamp_seconds", "check"),
                           ("telesis_read_ok", "source")):
         meter.create_observable_gauge("shorted_app_" + metric, callbacks=[observe(metric, label)])
+    threading.Thread(target=poll, args=("Stock page", stock_page_observation,
+                     {"stock_page_ok": {"BHP page": 0}}, 300), daemon=True).start()
     for code in STOCKS:
         threading.Thread(target=poll, args=(code, lambda code=code: stock_observation(code),
                          {"stock_serving_ok": {code: 0}}), daemon=True).start()

@@ -7,5 +7,5 @@ scrape_configs:
       - targets: ["127.0.0.1:9464"]
     metric_relabel_configs:
       - source_labels: [__name__]
-        regex: "shorted_app_(stock_serving_ok|stock_observation_timestamp_seconds|telesis_monitor_ok|telesis_last_run_timestamp_seconds|telesis_read_ok)"
+        regex: "shorted_app_(stock_serving_ok|stock_page_ok|stock_observation_timestamp_seconds|telesis_monitor_ok|telesis_last_run_timestamp_seconds|telesis_read_ok)"
         action: keep

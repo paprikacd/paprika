@@ -35,6 +35,20 @@ class StockTests(unittest.TestCase):
             "timestamp": iso(1000), "totalProductInIssue": 100}]}, 1300), 1000)
 
 
+class PageTests(unittest.TestCase):
+    def test_requires_visible_stock_heading_and_percentage(self):
+        heading = "<h1>BHP Group (<span>BHP</span>) Short Interest</h1>"
+        position = "<span>Short interest</span><b>1.63%</b>"
+        for html, expected in [(heading + position, True), (heading + position.replace("1.63", "0"), True),
+                               (heading + "<script>" + position + "</script>", False),
+                               ("<h1>Not found</h1>" + position, False),
+                               (heading + position.replace("1.63", "101"), False)]:
+            with self.subTest(html=html):
+                page = health.StockPage()
+                page.feed(html)
+                self.assertEqual(page.serves_bhp(), expected)
+
+
 class MonitorTests(unittest.TestCase):
     def test_failed_and_late_and_deadline(self):
         self.assertEqual(results(monitor())["telesis_monitor_ok"], {"Paid BHP API": 1})
