@@ -31,10 +31,10 @@ const SPECIFIER_PATTERNS = [
   /\b(?:import|export)\s[^;"'`]*?\bfrom\s*(["'])([^"'\n]+)\1/g,
   // import "x"
   /\bimport\s*(["'])([^"'\n]+)\1/g,
-  // import("x")
-  /\bimport\s*\(\s*(["'])([^"'\n]+)\1\s*[,)]/g,
-  // require("x")
-  /\brequire\s*\(\s*(["'])([^"'\n]+)\1\s*\)/g,
+  // import("x"), or a template literal: import(`x`)
+  /\bimport\s*\(\s*(["'`])([^"'`\n]+)\1\s*[,)]/g,
+  // require("x"), or a template literal: require(`x`)
+  /\brequire\s*\(\s*(["'`])([^"'`\n]+)\1\s*\)/g,
 ]
 
 // Drops whole-line // comments and /* … */ comments that open a line, so commented-out code is not read as an import.
@@ -46,7 +46,11 @@ function withoutComments(text) {
 export function importSpecifiers(text) {
   const code = withoutComments(text)
   const specifiers = new Set()
-  for (const pattern of SPECIFIER_PATTERNS) for (const match of code.matchAll(pattern)) specifiers.add(match[2])
+  for (const pattern of SPECIFIER_PATTERNS)
+    for (const match of code.matchAll(pattern)) {
+      // A template literal with a substitution is computed at run time, so it cannot be resolved here.
+      if (!match[2].includes("${")) specifiers.add(match[2])
+    }
   return [...specifiers]
 }
 

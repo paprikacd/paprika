@@ -9,6 +9,10 @@ import { checkBoundary } from "./check-boundary.mjs"
 const importFrom = (specifier) => `import { x } ${"from"} ${JSON.stringify(specifier)}\nexport const y = x\n`
 const dynamicImport = (specifier) => `export const load = () => ${"import"}(${JSON.stringify(specifier)})\n`
 const requireOf = (specifier) => `const m = ${"require"}(${JSON.stringify(specifier)})\nmodule.exports = m\n`
+// A template literal with no substitution is a static specifier too.
+const tick = "`"
+const templateImport = (specifier) => `export const load = () => ${"import"}(${tick}${specifier}${tick})\n`
+const templateRequire = (specifier) => `const m = ${"require"}(${tick}${specifier}${tick})\nmodule.exports = m\n`
 
 // Writes a fixture repository (path → text) and returns the violations checkBoundary reports for it.
 function violationsFor(files) {
@@ -146,6 +150,29 @@ test("node_modules is skipped", () => {
 test("an import in a comment is not an import", () => {
   assert.deepEqual(
     violationsFor({ "ui/src/lib/a.ts": `// ${importFrom("../../packages/insights/src/x").split("\n")[0]}\n/*\n ${requireOf("../../packages/insights/src/y").split("\n")[0]}\n*/\n` }),
+    [],
+  )
+})
+
+test("in: a template-literal import() reaching into the package is reported", () => {
+  assert.deepEqual(violationsFor({ "hack/x/a.mjs": templateImport("../../ui/packages/insights/src/e.ts") }), [
+    { file: "hack/x/a.mjs", specifier: "../../ui/packages/insights/src/e.ts", rule: "in" },
+  ])
+})
+
+test("in: a template-literal require() reaching into the package is reported", () => {
+  assert.deepEqual(violationsFor({ "ui/e2e/b.cjs": templateRequire("../packages/insights/src/f") }), [
+    { file: "ui/e2e/b.cjs", specifier: "../packages/insights/src/f", rule: "in" },
+  ])
+})
+
+test("a template literal with a substitution cannot be resolved statically and is not reported", () => {
+  const dollar = "$"
+  assert.deepEqual(
+    violationsFor({
+      "ui/e2e/c.mjs": templateImport(`../packages/insights/src/${dollar}{name}.ts`),
+      "ui/packages/insights/src/d.ts": templateRequire(`../../../src/${dollar}{name}`),
+    }),
     [],
   )
 })
