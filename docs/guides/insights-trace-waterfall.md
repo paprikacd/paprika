@@ -33,3 +33,32 @@ attributes are withheld and counted; headers, query text, arbitrary strings and
 resource attributes other than the existing service name are not returned. There is no
 critical-path calculation or inferred missing span. The local gallery generates
 synthetic four-span distributed traces, not production telemetry.
+
+
+## Find a run
+
+On a dashboard with recordings, search by run name, trace ID, service or span.
+**Filter recorded traces** accepts codes such as `503` and classes such as
+`5xx`. Span status and HTTP code must match the same span. Minimum and
+maximum duration apply to the entire recording. Start-time bounds use your
+local time, inclusive at the start and exclusive at the end. Clear filters
+to restore every recording. Open a match to inspect all of its spans.
+
+To open a particular waterfall from the dashboard URL, set `openOnLoad: true`
+on that recording in `traceCapture`. Closing the waterfall returns to the
+searchable list. Opening the dashboard link again opens the chosen recording.
+
+For a live Tempo source, open **Build a trace search** in Explore. Set the
+service, span name, HTTP code, span status or total duration, choose **Use
+generated TraceQL**, then run the query for the selected time range. This
+search runs at the provider before its result limit applies.
+
+## View a sandbox provisioning run
+
+The **Sandbox provisioning trace** acceptance workflow starts a disposable
+Kind cluster and creates a workload through the console. Download its
+`sandbox-provisioning-trace` artifact and import `sandbox-provisioning.json`
+as a dashboard in Insights. The waterfall includes the CreateWorkload HTTP
+response, Sandbox and Pod creation, PodScheduled, the container start, Pod
+readiness and a checked echo from that container. Kubernetes milestones have
+one-second timestamp precision. The client spans measure elapsed time.

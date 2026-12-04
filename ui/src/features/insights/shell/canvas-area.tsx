@@ -111,7 +111,7 @@ export function renderCanvasArea(
           </GammaButton>
         </div>
       )}
-      {dashboard.traceCapture && !focusedWidget && <CapturedTrace capture={dashboard.traceCapture} />}
+      {dashboard.traceCapture && !focusedWidget && <CapturedTrace key={dashboard.id} capture={dashboard.traceCapture} editing={editing} />}
       {dashboard.widgets.length ? (
         <DashboardCanvas
           dashboard={viewDashboard}

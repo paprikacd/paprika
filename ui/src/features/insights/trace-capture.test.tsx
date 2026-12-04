@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { dashboardSchema } from "./schema"
 import { CapturedTrace } from "./trace-capture"
@@ -8,6 +8,28 @@ const leaf = { ...root, spanId: "2222222222222222", parentSpanId: root.spanId, s
 const dashboard = { schemaVersion: 1, id: "trace", title: "Capture", timeRange: "1h", refreshInterval: 0, widgets: [], traceCapture: { traceId: "a".repeat(32), title: "Create to live", source: "Local sandbox", description: "One recorded request", spans: [root, leaf] } }
 
 describe("captured dashboard traces", () => {
+  it("opens the designated run on entry and keeps it dismissed across filters and refresh", async () => {
+    const selected = { ...dashboard.traceCapture, openOnLoad: true }
+    const recent = { ...dashboard.traceCapture, traceId: "b".repeat(32), title: "Newer run", spans: [{ ...root, startTime: 9000 }] }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: [recent, selected] }).traceCapture!
+    const { rerender } = render(<CapturedTrace capture={capture} />)
+    expect(await screen.findByRole("region", { name: `Trace ${selected.traceId} waterfall` })).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "Close trace detail" }))
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no match" } })
+    expect(screen.getByText("No recorded traces match these filters.")).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+    rerender(<CapturedTrace capture={structuredClone(capture)} />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    fireEvent.click(screen.getByRole("row", { name: /Newer run/ }))
+    expect(await screen.findByRole("region", { name: `Trace ${recent.traceId} waterfall` })).toBeVisible()
+  })
+  it("leaves the dashboard unobstructed in edit mode and rejects two opening recordings", () => {
+    const selected = { ...dashboard.traceCapture, openOnLoad: true }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: selected }).traceCapture!
+    render(<CapturedTrace capture={capture} editing />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(dashboardSchema.safeParse({ ...dashboard, traceCapture: [selected, { ...selected, traceId: "b".repeat(32) }] }).success).toBe(false)
+  })
   it("renders a linked waterfall and container evidence with no connected provider", async () => {
     const capture = dashboardSchema.parse(dashboard).traceCapture!
     render(<CapturedTrace capture={capture} />)
@@ -15,7 +37,7 @@ describe("captured dashboard traces", () => {
     const show = await screen.findByRole("button", { name: /Span details for container GET/ })
     fireEvent.click(show)
     expect(screen.getByText("http.response.status_code")).toBeTruthy()
-    expect(screen.getByText("200")).toBeTruthy()
+    expect(within(screen.getByRole("dialog")).getByText("200")).toBeTruthy()
     expect(screen.getByText("process.pid")).toBeTruthy()
     expect(screen.getByText(root.spanId)).toBeTruthy()
   })
@@ -32,6 +54,31 @@ describe("captured dashboard traces", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close trace detail" }))
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(row).toHaveFocus()
+  })
+  it("filters historical captures by span, HTTP code, elapsed duration and local start time, then opens their full waterfall", async () => {
+    const slow = { ...dashboard.traceCapture, title: "Provision sandbox", spans: [root, leaf] }
+    const retry = { ...dashboard.traceCapture, title: "Retry", traceId: "b".repeat(32),
+      spans: [{ ...root, httpStatus: 503, status: "error", startTime: 9000 }] }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: [slow, retry] }).traceCapture!
+    render(<CapturedTrace capture={capture} />)
+    fireEvent.click(screen.getByText("Filter recorded traces"))
+    const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
+    change("Search recorded traces", "container")
+    change("HTTP code", "2xx")
+    change("Min trace duration (ms)", "5000")
+    change("Max trace duration (ms)", "5100")
+    expect(screen.getByText("1 of 2 traces")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("row", { name: /Provision sandbox/ }))
+    expect(await screen.findByRole("button", { name: /Span details for client Apply workload/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Close trace detail" }))
+    change("Started from (local time)", "2026-12-02T00:00")
+    expect(screen.getByText("No recorded traces match these filters.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+    change("HTTP code", "503")
+    expect(screen.getByRole("row", { name: /Retry/ })).toBeInTheDocument()
+    expect(screen.queryByRole("row", { name: /Provision sandbox/ })).toBeNull()
+    change("HTTP code", "50")
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter an HTTP code")
   })
   it("rejects duplicate span IDs and unreviewed attribute fields", () => {
     for (const spans of [[root, root], [{ ...leaf, attributes: [{ key: "unreviewed", value: "value" }] }]]) {

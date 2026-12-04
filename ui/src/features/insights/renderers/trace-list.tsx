@@ -1,6 +1,6 @@
 import { NO_DATA } from "../benign-states";
 import { ChartTable } from "../chart-table";
-import { Fragment, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTraceFetcher } from "../trace-waterfall";
 import { TraceDialog } from "../trace-dialog";
 import { formatMetric, formatMetricDetails, fullDateTimeFormat, timeFormat } from "../chart-data";
@@ -18,17 +18,21 @@ import { Trace, MAX_ROWS, statusReported } from "./shared";
 export function TraceList({
   widget,
   traces,
+  initialTraceId,
+  emptyState,
   onContextChange,
   onActivate,
 }: {
   widget: Pick<Widget, "title" | "options">;
-  traces: Trace[];
+  traces: (Trace & { httpCodes?: number[] })[];
+  initialTraceId?: string;
+  emptyState?: ReactNode;
   onContextChange?: (context: DrilldownContext) => void;
   onActivate?: (context: DrilldownContext) => void;
 }) {
   const embedded = useEmbeddedWidget();
   const isApplied = useAppliedFilter();
-  const [expandedTrace, setExpandedTrace] = useState<string>();
+  const [expandedTrace, setExpandedTrace] = useState(initialTraceId);
   const fetchTrace = useTraceFetcher();
   const list = useRef<HTMLDivElement>(null);
   const hintElement = useRef<HTMLParagraphElement>(null);
@@ -52,6 +56,7 @@ export function TraceList({
     void document.fonts?.ready.then(measure);
     return () => { cancelled = true; observer?.disconnect(); };
   }, [traces, expandedTrace]);
+  if (!traces.length && emptyState) return emptyState;
   // Focus only sets the drilldown context. A trace row is the applied filter when the dashboard's variables hold its selection.
   const activate = onActivate ?? onContextChange;
   const focusTrace = (trace: Trace) => onContextChange?.(traceContext(trace));
@@ -62,6 +67,7 @@ export function TraceList({
   };
   // Search results carry no trace status, so the column is shown only when a row reports one.
   const reportsStatus = traces.some((trace) => statusReported(trace.status));
+  const reportsHttp = traces.some(trace => trace.httpCodes?.length);
   const maximum = Math.max(
     1,
     ...traces
@@ -85,6 +91,7 @@ export function TraceList({
           <tr>
             <th scope="col">Service / operation</th>
             <th scope="col">Duration</th>
+            {reportsHttp && <th scope="col">HTTP</th>}
             {reportsStatus && <th scope="col">Status</th>}
             <th scope="col" className={styles.numeric}>
               Started
@@ -236,6 +243,7 @@ export function TraceList({
                     />
                   </div>
                 </td>
+                {reportsHttp && <td>{trace.httpCodes?.join(", ") || "—"}</td>}
                 {reportsStatus && (
                   <td>
                     <span

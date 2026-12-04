@@ -16,6 +16,7 @@ import { GammaSelect } from "./gamma/select"
 import { GammaTabs } from "./gamma/tabs"
 import { ObserveQueryBinding } from "./observe-query-binding"
 import { MetricInspector } from "./metric-inspector"
+import { TempoTraceSearch } from "./trace-search-controls"
 import { QueryCodeEditor } from "./query-code-editor"
 import { providerQueryLanguage, queryLanguageNames, type QueryEditorParameter } from "./query-editor-language"
 import { assertProviderQueryTemplate } from "./provider-query-template"
@@ -624,6 +625,7 @@ export function QueryBuilder({
   return (
     <div className={`${styles.query} ${compact ? styles.compact : ""}`}>
       <ObserveQueryBinding provider={provider} kind={widgetKind(widget)} />
+      {provider?.type === "tempo" && widgetKind(widget) === "traces" && <TempoTraceSearch key={widget.providerId} onChange={onChange} />}
       {compact && (language === "promql" ? (
         <GammaTabs
           label="Query editor mode"

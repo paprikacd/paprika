@@ -21,11 +21,15 @@ func validateTraceCapture(raw json.RawMessage) error {
 		return errors.New("expected 1 to 12 captured traces")
 	}
 	seen := map[string]bool{}
+	hasOpeningTrace := false
 	for i, item := range items {
 		if err := validateSingleTraceCapture(item); err != nil {
 			return in(strconv.Itoa(i), err)
 		}
-		var identity struct{ TraceID string }
+		var identity struct {
+			TraceID    string
+			OpenOnLoad bool
+		}
 		if err := json.Unmarshal(item, &identity); err != nil {
 			return err
 		}
@@ -33,14 +37,23 @@ func validateTraceCapture(raw json.RawMessage) error {
 			return in(strconv.Itoa(i), errors.New("duplicate trace ID"))
 		}
 		seen[identity.TraceID] = true
+		if identity.OpenOnLoad {
+			if hasOpeningTrace {
+				return in(strconv.Itoa(i), errors.New("only one recording can open on load"))
+			}
+			hasOpeningTrace = true
+		}
 	}
 	return nil
 }
 
 func validateSingleTraceCapture(raw json.RawMessage) error {
-	_, err := requireObjectShape(raw, []string{"traceId", "source", "title", "description", "spans"}, nil)
+	fields, err := requireObjectShape(raw, []string{"traceId", "source", "title", "description", "spans"}, []string{"openOnLoad"})
 	if err != nil {
 		return err
+	}
+	if flag, ok := fields["openOnLoad"]; ok && string(flag) != "true" && string(flag) != "false" {
+		return fieldErr("openOnLoad", "expected a boolean")
 	}
 	var capture struct {
 		TraceID     string

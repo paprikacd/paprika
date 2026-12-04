@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { provisioningDashboard } from "./sandbox-provisioning-trace.mjs"
 import { execFileSync } from "node:child_process"
 
 // An independent, read-only observer of the disposable cluster created by the lab.
@@ -31,6 +32,12 @@ export function observeAgent(config, namespace, workload) {
   }
   return {
     podName, proof,
+    provisioningTrace(request, command, verifiedAt) {
+      const sandbox = JSON.parse(get(namespace, "sandbox", workload.name, "-o", "json"))
+      assert.equal(sandbox.metadata.uid, workload.uid)
+      assert.ok(proof.runs.some(run => run.surface === "ui" && run.command[0] === "/bin/echo" && run.exitCode === 0))
+      return provisioningDashboard({ request, command, verifiedAt, sandbox, pod: instance, container: running })
+    },
     checkRun(name, command, expectedOutput, run, surface) {
       const cr = JSON.parse(get(namespace, "sandboxrun", name, "-o", "json"))
       assert.equal(cr.spec.sandboxRef.uid, workload.uid)

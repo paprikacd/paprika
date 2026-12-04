@@ -26,8 +26,8 @@ const queryETag = querySaved.headers.get("x-paprika-document-etag") ?? querySave
 assert.ok(queryETag, "Created saved query must have a revision for safe cleanup")
 const capture = {
   title: "Recorded checkout", source: "Test client", description: "Recorded UI fixture",
-  traceId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  spans: [{ spanId: "1111111111111111", operation: "checkout", service: "test-client", startTime: 1000, durationMs: 5, status: "ok" }],
+  traceId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", openOnLoad: true,
+  spans: [{ spanId: "1111111111111111", operation: "checkout", service: "test-client", startTime: 1000, durationMs: 5, status: "ok", httpStatus: 200 }],
 }
 const document = { schemaVersion: 1, id, traceCapture: capture, title: "Trace waterfall validation", timeRange: "1h", refreshInterval: 0, variables: [{ name: "service", label: "Service", defaultValue: "checkout", options: ["checkout", "payments"] }], widgets: [{ id: "traces", title: "Checkout traces", type: "traces", providerId: provider.id, query, queryRef: { id, bindings: [{ parameter: "service", source: "variable", variable: "service" }] }, unit: "", layout: { x: 0, y: 0, w: 4, h: 9 }, options: { showTooltip: true, decimals: 2 } }] }
 const saved = await fetch(new URL(`/api/insights/dashboards/${id}`, base), { method: "PUT", headers: { ...headers, "If-None-Match": "*" }, body: JSON.stringify(document) })
@@ -49,11 +49,20 @@ try {
     })
     try {
       await page.goto(`${base.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" })
+      const entry = page.getByRole("dialog", { name: "Trace detail" })
+      await entry.getByRole("region", { name: `Trace ${capture.traceId} waterfall` }).waitFor()
+      await entry.getByRole("button", { name: "Close trace detail" }).click()
       const recorded = page.getByRole("region", { name: "Recorded traces", exact: true })
       const recordedRow = recorded.getByRole("row").filter({ hasText: capture.title })
       const recordedList = recorded.getByRole("region")
       await recordedRow.waitFor({ state: "attached" })
       assert.ok(await recordedList.evaluate(node => node.clientHeight) > 0, "Recorded trace rows must have a visible scroll area")
+      await recorded.getByText("Filter recorded traces", { exact: true }).click()
+      await recorded.getByLabel("HTTP code", { exact: true }).fill("5xx")
+      await recorded.getByText("No recorded traces match these filters.").waitFor()
+      await recorded.getByLabel("HTTP code", { exact: true }).fill("200")
+      await recorded.getByLabel("Min trace duration (ms)", { exact: true }).fill("5")
+      await recorded.getByLabel("Search recorded traces").fill("test-client")
       await recordedRow.getByRole("button", { name: "View waterfall" }).click()
       const recordedDialog = page.getByRole("dialog", { name: "Trace detail" })
       await recordedDialog.getByRole("button", { name: /Span details for test-client checkout/ }).waitFor()
