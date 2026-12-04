@@ -13,20 +13,48 @@ import worker
 
 
 class NodeContractTests(unittest.TestCase):
-    def test_runtime_create_forwards_parent_and_preserves_docker_headers(self):
-        parent = "00-" + "12" * 16 + "-" + "34" * 8 + "-01"
-        env = {"DOCKER_CUSTOM_HEADERS": '"X-Worker=one,two",Traceparent=stale'}
-        with patch.dict(os.environ, env), patch("worker.subprocess.check_output", return_value="ok") as cmd:
-            token = worker._runtime_parent.set(parent)
-            try:
-                worker.docker("create", "image")
-                injected = cmd.call_args.kwargs["env"]["DOCKER_CUSTOM_HEADERS"]
-                self.assertEqual(next(csv.reader([injected])), ["X-Worker=one,two", "traceparent=" + parent])
-                worker.docker("ps", "-q")
-                self.assertNotIn("env", cmd.call_args.kwargs)
-                self.assertEqual(os.environ["DOCKER_CUSTOM_HEADERS"], env["DOCKER_CUSTOM_HEADERS"])
-            finally:
-                worker._runtime_parent.reset(token)
+    def test_runtime_forwards_compatible_parent_and_preserves_docker_headers(self):
+        prefix = "00-" + "12" * 16 + "-" + "34" * 8 + "-"
+        headers = '"X-Worker=one,two",Traceparent=stale'
+        for operation, flags, expected in (
+            ("create", "01", "01"),
+            ("start", "03", "01"),
+            ("create", "02", "00"),
+        ):
+            with (
+                self.subTest(operation=operation, flags=flags),
+                patch.dict(os.environ, {"DOCKER_CUSTOM_HEADERS": headers}),
+                patch("worker.subprocess.check_output", return_value="ok") as cmd,
+            ):
+                token = worker._runtime_parent.set(prefix + flags)
+                try:
+                    worker.docker(operation, "fixture")
+                    injected = cmd.call_args.kwargs["env"]["DOCKER_CUSTOM_HEADERS"]
+                    self.assertEqual(
+                        next(csv.reader([injected])),
+                        ["X-Worker=one,two", "traceparent=" + prefix + expected],
+                    )
+                    worker.docker("ps", "-q")
+                    self.assertNotIn("env", cmd.call_args.kwargs)
+                    self.assertEqual(os.environ["DOCKER_CUSTOM_HEADERS"], headers)
+                finally:
+                    worker._runtime_parent.reset(token)
+
+    def test_probe_records_a_bounded_outcome_and_discards_diagnostic_text(self):
+        diagnostics = (
+            (b"", 0, {"probeOutcome": "ready", "probeExitCode": 0, "success": True}),
+            (b"wget: can't connect to remote host: Connection refused", 1,
+             {"probeOutcome": "connection_refused", "probeExitCode": 1, "success": False}),
+            (b"wget: server returned error: HTTP/1.1 503 private diagnostic", 1,
+             {"probeOutcome": "http_error", "httpStatus": 503, "probeExitCode": 1, "success": False}),
+            (b"unrecognized diagnostic", 1,
+             {"probeOutcome": "command_failed", "probeExitCode": 1, "success": False}),
+        )
+        for stderr, exit_code, expected in diagnostics:
+            with self.subTest(outcome=expected["probeOutcome"]):
+                event = {}
+                worker.record_probe_result(event, subprocess.CompletedProcess([], exit_code, stderr=stderr))
+                self.assertEqual(event, expected)
 
     def test_first_readiness_survives_flaps_and_bridge_restarts(self):
         created = "2026-12-03T00:00:00Z"

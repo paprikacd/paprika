@@ -304,6 +304,7 @@ class Telemetry:
 
     def runtime_events(self, events, parent):
         from opentelemetry.trace import Status, StatusCode
+        from worker import PROBE_OUTCOMES
 
         ctx = self.propagator.extract({"traceparent": parent})
         for event in events[:120]:
@@ -312,6 +313,7 @@ class Telemetry:
             if (
                 op
                 not in {
+                    "command",
                     "create",
                     "inspect",
                     "start",
@@ -330,11 +332,23 @@ class Telemetry:
             attrs = dict(self.scope, operation="runtime." + op, outcome=outcome)
             self.operations.add(1, attrs)
             self.duration.record((end - start) / 1e9, attrs)
+            dimensions = {}
+            if op == "ready":
+                probe_outcome = event.get("probeOutcome")
+                if isinstance(probe_outcome, str) and probe_outcome in PROBE_OUTCOMES:
+                    dimensions["paprika.probe.outcome"] = probe_outcome
+                for field, key, low, high in (
+                    ("probeExitCode", "process.exit.code", -64, 255),
+                    ("httpStatus", "http.response.status_code", 400, 599),
+                ):
+                    value = event.get(field)
+                    if type(value) is int and low <= value <= high:
+                        dimensions[key] = value
             span = self.tracer.start_span(
                 "runtime." + op,
                 context=ctx,
                 start_time=start,
-                attributes={**attrs, "k8s.pod.uid": event.get("pod", "")},
+                attributes={**attrs, **dimensions, "k8s.pod.uid": event.get("pod", "")},
             )
             if outcome == "error":
                 span.set_status(Status(StatusCode.ERROR))

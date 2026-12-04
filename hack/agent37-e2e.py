@@ -206,7 +206,9 @@ def acceptance(api, commit, dest, suite="node"):
 def verify_instance(api, commit, dest, suite, telemetry):
     marker = uuid.uuid4().hex
     name = "paprika-e2e-" + marker[:12]
-    journal = {"suite": suite, "name": name, "ownershipMarker": marker, "commit": commit, "provider": "agent37", "vmDeleted": False}
+    template = os.environ.get("PAPRIKA_AGENT37_TEMPLATE") if suite == "node" else None
+    template = template or "agent37-ubuntu"
+    journal = {"template": template, "suite": suite, "name": name, "ownershipMarker": marker, "commit": commit, "provider": "agent37", "vmDeleted": False}
 
     if telemetry:
         journal["traceparent"] = telemetry.headers().get("traceparent")
@@ -219,10 +221,11 @@ def verify_instance(api, commit, dest, suite, telemetry):
     save()
     instance_id = None
     may_have_created = True
+    create_started = time.monotonic()
     try:
         try:
             with telemetry.operation("provider.create") if telemetry else nullcontext():
-                item = api.request("POST", payload={"name": name, "type": "vm", "template": "agent37-ubuntu",
+                item = api.request("POST", payload={"name": name, "type": "vm", "template": template,
                     "resources": {"cpu": 4, "memory": 16, "disk": 40 if suite == "node" else 56}, "auto_sleep": True,
                     "idle_timeout_seconds": 1800, "metadata": {"paprika_test": marker}})
         except ProviderError as error:
@@ -241,11 +244,54 @@ def verify_instance(api, commit, dest, suite, telemetry):
             if owned_id(inspected, name, marker) != instance_id:
                 raise RuntimeError("The VM ownership changed during startup")
             if inspected.get("status") == "running":
+                journal["vmCreateToRunningMs"] = (time.monotonic() - create_started) * 1000
+                save()
                 break
             if inspected.get("status") in ("failed", "deleted", "error") or time.monotonic() >= deadline:
                 raise RuntimeError(f"The owned VM did not start: {inspected.get('status')}")
             time.sleep(3)
         if suite == "node":
+            if template != "agent37-ubuntu" and (
+                os.environ.get("PAPRIKA_NODE_RUNTIME")
+                or os.environ.get("PAPRIKA_AGENT37_RUNTIME")
+            ) == "micropod":
+                with telemetry.operation("provider.bootstrap") if telemetry else nullcontext():
+                    since = time.monotonic()
+                    last_exec_error = ""
+                    while True:
+                        try:
+                            reply = api.request(
+                                "POST", "/" + instance_id + "/exec",
+                                {"user": "root", "command": "test ! -f /run/paprika-worker-ready || echo ready"},
+                                guest=True, timeout=10,
+                            )
+                            if (reply.get("exit_code") == 0 and reply.get("truncated") is False
+                                    and reply.get("stdout", "").strip() == "ready"):
+                                break
+                            if reply.get("exit_code") != 0:
+                                last_exec_error = str(reply.get("stderr", ""))[-1024:]
+                        except ProviderError as error:
+                            if error.status not in (404, 409, 425, 429, 502, 503, 504):
+                                raise
+                        info = api.request("GET", "/" + instance_id)
+                        if owned_id(info, name, marker) != instance_id:
+                            raise RuntimeError("VM ownership changed during worker startup")
+                        if info.get("status") in ("failed", "deleted", "error", "stopped") or time.monotonic() - since >= 90:
+                            details = {"status": info.get("status"), "reason": info.get("status_reason"),
+                                       "execError": last_exec_error}
+                            try:
+                                details["logs"] = api.request("GET", "/" + instance_id + "/logs?tail=40", guest=True, timeout=10)
+                            except (ProviderError, URLError, TimeoutError):
+                                pass
+                            (dest / "template-startup.json").write_text(
+                                json.dumps(details, indent=2).replace(api.key, "[redacted]") + "\n"
+                            )
+                            raise TimeoutError("Micropod template did not become ready. See template-startup.json.")
+                        time.sleep(0.5)
+                    ready = time.monotonic()
+                    journal["templateReadinessMs"] = (ready - since) * 1000
+                    journal["vmCreateToReadyMs"] = (ready - create_started) * 1000
+                    save()
             journal["workload"] = run_node(instance_id, commit, dest, journal["traceparent"]) if telemetry else run_node(instance_id, commit, dest)
         else:
             journal["workload"] = run_guest(api, instance_id, commit, dest)

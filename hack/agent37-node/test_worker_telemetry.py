@@ -380,6 +380,9 @@ class WireTest(unittest.TestCase):
             spans["runtime.ps"].parent_span_id, spans["provider.exec"].span_id
         )
         self.assertEqual(spans["runtime.ps"].trace_id.hex(), "a" * 32)
+        for op in ("provider.exec.http", "provider.exec.decode", "runtime.command"):
+            self.assertEqual(spans[op].parent_span_id, spans["provider.exec"].span_id)
+            self.assertLess(spans[op].start_time_unix_nano, spans[op].end_time_unix_nano)
         for span in spans.values():
             attrs = {a.key: a.value.string_value for a in span.attributes}
             self.assertEqual(
@@ -453,9 +456,8 @@ class WireTest(unittest.TestCase):
         self.assertEqual(
             exported["paprika.worker.pod_memory"].gauge.data_points[0].as_int, 1024
         )
-        self.assertEqual(
-            sum(
-                p.as_int for p in exported["paprika.worker.operations"].sum.data_points
-            ),
-            2,
-        )
+        operations = {
+            next(a.value.string_value for a in point.attributes if a.key == "operation")
+            for point in exported["paprika.worker.operations"].sum.data_points
+        }
+        self.assertTrue({"provider.exec", "provider.exec.http", "provider.exec.decode"} <= operations)

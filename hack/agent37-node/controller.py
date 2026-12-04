@@ -13,6 +13,7 @@ import threading
 import time
 from contextlib import ExitStack, nullcontext
 from pathlib import Path
+from urllib.parse import urlencode
 
 import node_metrics
 import worker
@@ -218,6 +219,25 @@ def observed_restart_count(previous, observation):
     return max(count, observation["restartCount"])
 
 
+def pod_event_changed(seen, event):
+    event_type = event["type"]
+    if event_type not in ("ADDED", "MODIFIED", "DELETED"):
+        return False
+    pod = event["object"]
+    meta = pod["metadata"]
+    uid = meta["uid"]
+    if event_type == "DELETED":
+        seen.pop(uid, None)
+        return True
+    state = (
+        meta.get("generation", pod.get("spec")), meta.get("deletionTimestamp"),
+        pod.get("status", {}).get("phase") in ("Failed", "Succeeded"),
+    )
+    previous = seen.get(uid)
+    seen[uid] = state
+    return previous != state
+
+
 class Controller:
     def __init__(self, args, api):
         self.api, self.instance, self.node, self.ns = (
@@ -235,6 +255,8 @@ class Controller:
             "--request-timeout=15s",
         ]
         self.uid = None
+        self.pod_watch_lock = threading.Lock()
+        self.pod_watch_process = None
         self.pending_trace_parents = {}
         self.telemetry = worker_telemetry.configure(
             "paprika-node", api.name, self.node, self.ns
@@ -419,12 +441,13 @@ class Controller:
             if probes:
                 snapshot["probeTraceparents"] = probes
         payload = base64.b64encode(json.dumps(snapshot).encode()).decode()
-        result = json.loads(
-            self.api.execute(
+        with self.telemetry.operation("provider.exec.http") if self.telemetry else nullcontext():
+            response = self.api.execute(
                 self.instance,
                 f"echo {payload} | base64 -d | {engine_env(self.api.name)}python3 {self.worker}",
             )
-        )
+        with self.telemetry.operation("provider.exec.decode") if self.telemetry else nullcontext():
+            result = json.loads(response)
         if (
             result.get("hostname") != self.hostname
             or result.get("sequence") != snapshot["sequence"]
@@ -435,6 +458,74 @@ class Controller:
         if parent and result.get("traceparent") == parent:
             self.telemetry.runtime_events(result.get("runtimeEvents", []), parent)
         return result
+
+    def watch_pods(self, stopped, changed):
+        # Watches only wake reconciliation. The full list in sync remains the
+        # inventory fence for destructive operations, including after reconnect.
+        query = urlencode({
+            "fieldSelector": "spec.nodeName=" + self.node,
+            "watch": "true", "resourceVersion": "0", "timeoutSeconds": "55",
+        })
+        path = f"/api/v1/namespaces/{self.ns}/pods?{query}"
+        while not stopped.is_set():
+            try:
+                with subprocess.Popen(
+                    [*self.kube[:-1], "--request-timeout=60s", "get", "--raw", path],
+                    stdout=subprocess.PIPE, text=True,
+                ) as watch:
+                    with self.pod_watch_lock:
+                        self.pod_watch_process = watch
+                    seen = {}
+                    try:
+                        while not stopped.is_set():
+                            line = watch.stdout.readline()
+                            if not line:
+                                break
+                            event = json.loads(line)
+                            if event["type"] == "ERROR":
+                                break
+                            if pod_event_changed(seen, event):
+                                changed.set()
+                    finally:
+                        with self.pod_watch_lock:
+                            self.pod_watch_process = None
+                            if watch.poll() is None:
+                                watch.terminate()
+            except (OSError, ValueError, KeyError) as err:
+                print(f"Pod watch restarted: {type(err).__name__}", flush=True)
+            stopped.wait(1)
+
+    def stop_pod_watch(self):
+        with self.pod_watch_lock:
+            if self.pod_watch_process is not None:
+                self.pod_watch_process.terminate()
+
+    def reconcile_until_stopped(self, stopped):
+        changed = threading.Event()
+        watcher = threading.Thread(target=self.watch_pods, args=(stopped, changed), daemon=True)
+        watcher.start()
+        try:
+            while not stopped.is_set():
+                changed.clear()
+                try:
+                    with (
+                        self.telemetry.operation("node.reconcile")
+                        if self.telemetry
+                        else nullcontext()
+                    ):
+                        self.sync()
+                except (
+                    subprocess.CalledProcessError,
+                    OSError,
+                    hosted.ProviderError,
+                    RuntimeError,
+                ) as err:
+                    print("Reconcile failed:", err, flush=True)
+                changed.wait(3)
+        finally:
+            stopped.set()
+            self.stop_pod_watch()
+            watcher.join(timeout=2)
 
     def sync(self):
         node = json.loads(self.k("get", "node", self.node, "-o", "json"))
@@ -477,6 +568,7 @@ class Controller:
                     )
                 continue
             objects[pod["metadata"]["uid"]] = pod
+        origins = {}
         if self.telemetry:
             new = {
                 uid: pod
@@ -628,16 +720,26 @@ class Controller:
                         1, {**self.telemetry.scope, "decision": "unchanged"}
                     )
                 continue
-            self.status(
-                "pod",
-                pod,
-                {
-                    "phase": phase,
-                    "startTime": old.get("startTime", stamp),
-                    "containerStatuses": states,
-                    "conditions": conditions,
-                },
-            )
+            origin = origins.get(uid)
+            with (
+                self.telemetry.operation(
+                    "node.pod.publish_status",
+                    context=self.telemetry.propagator.extract({"traceparent": origin}) if origin else None,
+                    attributes={"k8s.pod.uid": uid, "paprika.pod.ready": obs["ready"]},
+                )
+                if self.telemetry
+                else nullcontext()
+            ):
+                self.status(
+                    "pod",
+                    pod,
+                    {
+                        "phase": phase,
+                        "startTime": old.get("startTime", stamp),
+                        "containerStatuses": states,
+                        "conditions": conditions,
+                    },
+                )
             if self.telemetry:
                 if provisioning_seconds is not None:
                     self.telemetry.record_provisioning(
@@ -693,22 +795,7 @@ if __name__ == "__main__":
         if args.metrics_url_file:
             args.metrics_url_file.write_text(url + "\n")
         print(f"Node metrics {url}/stats/stream", flush=True)
-        while True:
-            try:
-                with (
-                    ctl.telemetry.operation("node.reconcile")
-                    if ctl.telemetry
-                    else nullcontext()
-                ):
-                    ctl.sync()
-            except (
-                subprocess.CalledProcessError,
-                OSError,
-                hosted.ProviderError,
-                RuntimeError,
-            ) as err:
-                print("Reconcile failed:", err, flush=True)
-            time.sleep(3)
+        ctl.reconcile_until_stopped(stopped)
     except KeyboardInterrupt:
         pass
     finally:

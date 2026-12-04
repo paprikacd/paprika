@@ -178,3 +178,22 @@ class IdleReconcileTests(unittest.TestCase):
         writes = sync()
         self.assertEqual(len(writes), 1)
         self.assertFalse(writes[0].args[2]["containerStatuses"][0]["ready"])
+
+
+class PodWatchTests(unittest.TestCase):
+    def test_wakes_on_spec_updates_and_deletion_but_not_our_status_writes(self):
+        seen = {}
+        pod = {"metadata": {"uid": "uid", "generation": 1}, "status": {"phase": "Pending"}}
+
+        def change(event_type):
+            return controller.pod_event_changed(seen, {"type": event_type, "object": pod})
+
+        self.assertTrue(change("ADDED"))
+        pod["status"].update(phase="Running", conditions=[{"type": "Ready", "status": "True"}])
+        self.assertFalse(change("MODIFIED"))
+        pod["metadata"]["generation"] = 2
+        self.assertTrue(change("MODIFIED"))
+        pod["metadata"]["deletionTimestamp"] = "2026-12-04T00:00:00Z"
+        self.assertTrue(change("MODIFIED"))
+        self.assertTrue(change("DELETED"))
+        self.assertEqual(seen, {})

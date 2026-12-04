@@ -12,6 +12,8 @@ import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+COMMAND_STARTED_NS = time.time_ns() if __name__ == "__main__" else None
+
 SAMPLE_IMAGE = "docker.io/library/busybox@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e"
 LABEL = "io.paprika.node-pool"
 POD = "io.paprika.pod-uid"
@@ -22,6 +24,28 @@ IMAGE_REF = re.compile(
     r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@sha256:[a-f0-9]{64}"
 )
 PULL_POLICIES = {"IfNotPresent": "missing", "Always": "always", "Never": "never"}
+PROBE_OUTCOMES = frozenset({"ready", "connection_refused", "http_error", "timeout", "command_failed"})
+
+
+def record_probe_result(event, probe):
+    event["success"] = probe.returncode == 0
+    event["probeExitCode"] = probe.returncode
+    outcome = "ready"
+    if probe.returncode != 0:
+        # Keep only a known outcome and the status code. The actual diagnostic
+        # can contain workload response text, URLs or addresses.
+        diagnostic = probe.stderr[:2048].lower()
+        status = re.search(rb"server returned error: http/\d(?:\.\d)? ([45]\d\d)(?=\s|$)", diagnostic)
+        if status:
+            event["httpStatus"] = int(status[1])
+            outcome = "http_error"
+        elif b"connection refused" in diagnostic:
+            outcome = "connection_refused"
+        elif b"timed out" in diagnostic:
+            outcome = "timeout"
+        else:
+            outcome = "command_failed"
+    event["probeOutcome"] = outcome
 
 
 def valid_argv(values):
@@ -67,12 +91,12 @@ _probe_parents = ContextVar("probe_parents", default=None)
 
 
 @contextmanager
-def timing(op):
+def timing(op, started_ns=None):
     events = _events.get()
     if events is None or len(events) >= 120:
         yield None
         return
-    event = {"op": op, "pod": _pod.get(), "start": time.time_ns(), "ok": False}
+    event = {"op": op, "pod": _pod.get(), "start": started_ns or time.time_ns(), "ok": False}
     try:
         yield event
         event.setdefault("success", True)
@@ -91,7 +115,10 @@ def docker(*args):
             fields = next(csv.reader([headers]))
             fields = [h for h in fields if h.partition("=")[0].lower() != "traceparent"]
             buf = io.StringIO()
-            csv.writer(buf).writerow([*fields, "traceparent=" + parent])
+            # Micropod v0.14.6 rejects version-00 headers carrying both the
+            # sampled and random flags. Keep the IDs and the sampling decision.
+            compatible_parent = parent[:-2] + f"{int(parent[-2:], 16) & 1:02x}"
+            csv.writer(buf).writerow([*fields, "traceparent=" + compatible_parent])
             options["env"] = {**os.environ, "DOCKER_CUSTOM_HEADERS": buf.getvalue().rstrip("\r\n")}
         return subprocess.check_output(["docker", *args], text=True, timeout=65, **options).strip()
 
@@ -162,9 +189,9 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
     info = inspected
     ready = info["State"]["Running"]
     if ready and pod["probe"]:
-        try:
-            with timing("ready") as event:
-                parent = (_probe_parents.get() or {}).get(uid)
+        with timing("ready") as event:
+            parent = (_probe_parents.get() or {}).get(uid)
+            try:
                 probe = subprocess.run(
                     [
                         "docker",
@@ -182,11 +209,14 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
                     timeout=8,
                     check=False,
                 )
+            except subprocess.TimeoutExpired:
+                ready = False
+                if event is not None:
+                    event.update(success=False, probeOutcome="timeout")
+            else:
                 ready = probe.returncode == 0
                 if event is not None:
-                    event["success"] = ready
-        except subprocess.TimeoutExpired:
-            ready = False
+                    record_probe_result(event, probe)
     state = info["State"]
     runtime_state = (
         {"running": {"startedAt": state["StartedAt"]}}
@@ -238,7 +268,8 @@ def reconcile(snapshot, directory="/var/lib/paprika-docker-worker"):
     probe_token = _probe_parents.set(sampled)
     runtime_token = _runtime_parent.set(parent if traced else "")
     try:
-        result = reconcile_inventory(snapshot, directory)
+        with timing("command", COMMAND_STARTED_NS):
+            result = reconcile_inventory(snapshot, directory)
         if traced:
             result.update(traceparent=parent, runtimeEvents=events)
         return result
