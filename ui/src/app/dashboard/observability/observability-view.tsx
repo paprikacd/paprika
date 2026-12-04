@@ -2,6 +2,7 @@
 
 import type { PromiseClient } from "@connectrpc/connect"
 import { useQuery } from "@tanstack/react-query"
+import Link from "next/link"
 import { useMemo, useSyncExternalStore } from "react"
 
 import { ProviderLibrary } from "@/app/dashboard/observability/provider-library"
@@ -92,6 +93,11 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
         <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
           Observability
         </h1>
+        {items.some((item) => item.namespace === "tautau" && item.name === "tautau-podcast-prometheus") && (
+          <Link href="/dashboard/observability/tautau/" className="mt-3 inline-flex min-h-10 items-center rounded-md border border-rule px-3 text-note font-semibold hover:bg-muted">
+            tautau usage and health
+          </Link>
+        )}
       </header>
 
       <ProviderLibrary client={resolved} />

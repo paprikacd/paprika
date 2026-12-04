@@ -1273,6 +1273,11 @@ func buildAPIExtraMuxHandlers(
 		return nil, nil, err
 	}
 	extraMuxHandlers = append(extraMuxHandlers, githubExchangeHandlers...)
+	dashboard, err := buildTautauDashboardHandler(apiCtx, clients.authCfg, clients.authzReader)
+	if err != nil {
+		return nil, nil, err
+	}
+	extraMuxHandlers = append(extraMuxHandlers, dashboard...)
 	satelliteRegistrar, err := satelliteMuxRegistrar(clients.restConfig, clients.client.Scheme(), hub, observationStore)
 	if err != nil {
 		return nil, nil, err
@@ -1556,6 +1561,20 @@ func buildCapacityRegistry(apiClient client.Client) (*dataprovider.Registry, err
 	}
 
 	return registry, nil
+}
+
+func buildTautauDashboardHandler(ctx context.Context, cfg auth.Config, reader client.Reader) ([]func(*http.ServeMux), error) {
+	address := os.Getenv("PAPRIKA_TAUTAU_DASHBOARD_URL")
+	if address == "" {
+		return nil, nil
+	}
+	handler, err := apiserver.NewUsageDashboardHandler(ctx, cfg, reader, address, "tautau")
+	if err != nil {
+		return nil, fmt.Errorf("configure tautau dashboard: %w", err)
+	}
+	return []func(*http.ServeMux){func(mux *http.ServeMux) {
+		mux.Handle(apiserver.TautauDashboardPath, handler)
+	}}, nil
 }
 
 func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig) ([]func(*http.ServeMux), error) {
