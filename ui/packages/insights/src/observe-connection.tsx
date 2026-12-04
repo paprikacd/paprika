@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import { HostLink as Link } from "./platform/host-bridge"
 import { CheckCircle2, Network, RefreshCw } from "lucide-react"
 import { loadProviderCatalog, type InsightsClient, type ObserveConnection, type ProviderCatalog } from "./client"
 import { GammaButton } from "./gamma/button"

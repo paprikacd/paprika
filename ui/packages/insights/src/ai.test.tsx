@@ -5,7 +5,7 @@ import { dashboardToOpenUI } from "./openui"
 import type { Dashboard, Provider, SavedQueryEntry } from "./schema"
 import { SavedQueryLibraryProvider } from "./saved-query-context"
 
-vi.mock("@/lib/clipboard", () => ({ copyToClipboard: vi.fn().mockResolvedValue(undefined) }))
+vi.mock("./platform/clipboard", () => ({ copyToClipboard: vi.fn().mockResolvedValue(undefined) }))
 
 const dashboard: Dashboard = {
   schemaVersion: 1,

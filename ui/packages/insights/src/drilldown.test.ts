@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { setActiveHostBridge } from "./platform/host-bridge"
 import { linkBindings, resolveApplicationLink } from "./drilldown"
 import { widgetLinkSchema, type ApplicationLink } from "./schema"
 import {
@@ -313,6 +314,9 @@ describe("shareable same-route dashboard navigation", () => {
 
 describe("view time range and refresh in the link", () => {
   const range = { from: "2026-10-01T12:00:00.000Z", to: "2026-10-01T13:00:00.000Z" }
+  // Links default to the host's Insights route, which the console's host bridge names.
+  beforeEach(() => setActiveHostBridge({ basePath: "/dashboard/insights/" }))
+  afterEach(() => setActiveHostBridge({}))
 
   it.each(["15m", "30m", "1h", "6h", "24h", "7d", "30d"] as const)("round trips the %s preset", (preset) => {
     const url = buildDashboardURL({ dashboardId: "ops", range: preset })

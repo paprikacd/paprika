@@ -4,10 +4,13 @@ import InsightsPage from "./page"
 
 const state = vi.hoisted(() => ({
   snapshot: { status: "authenticated", identityKey: "account-a", identityEpoch: 1, idToken: "first", revision: 1 },
-  listeners: new Set<() => void>(), mounts: 0,
+  listeners: new Set<() => void>(), mounts: 0, push: vi.fn(),
 }))
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
-vi.mock("@/features/insights/client", () => ({ createInsightsClient: vi.fn(() => ({ validate: vi.fn() })) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }))
+vi.mock("@paprika/insights-ui/core", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@paprika/insights-ui/core")>(),
+  createInsightsClient: vi.fn(() => ({ validate: vi.fn() })),
+}))
 vi.mock("@/lib/browser-session", () => ({
   getSessionSnapshot: () => state.snapshot,
   getServerSessionSnapshot: () => state.snapshot,
@@ -16,9 +19,18 @@ vi.mock("@/lib/browser-session", () => ({
 }))
 vi.mock("next/dynamic", async () => {
   const React = await import("react")
+  const { HostLink, useHostBridge } = await import("@paprika/insights-ui/core")
+  // The workspace's view of the host: its routes, and one host-owned link and navigation.
+  function Host() {
+    const bridge = useHostBridge()
+    return <span data-testid="host" data-base={bridge.basePath} data-observability={bridge.observabilityPath} data-demo={bridge.demoHome}>
+      <HostLink href={bridge.observabilityPath ?? ""}>Manage providers</HostLink>
+      <button type="button" onClick={() => bridge.onNavigate?.(`${bridge.basePath}?dashboard=next`)}>Navigate</button>
+    </span>
+  }
   return { default: () => function Workspace({ initialExample, embed, view, cache, onBack, client }: { client: { validate?: unknown }; initialExample: boolean; embed?: { widgetId: string; theme?: string } | null; view?: string; cache?: { snapshotOwner?: string }; onBack?: () => void }) {
     const [mount] = React.useState(() => ++state.mounts)
-    return <p data-owner={cache?.snapshotOwner ?? ""} data-server-checks={client.validate ? "yes" : "no"}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}{view ? ` view ${view}` : ""}<button type="button" onClick={onBack}>Back</button></p>
+    return <p data-owner={cache?.snapshotOwner ?? ""} data-server-checks={client.validate ? "yes" : "no"}>Workspace {mount} {initialExample ? "example" : "live"}{embed ? ` embed ${embed.widgetId} ${embed.theme ?? "preference"}` : ""}{view ? ` view ${view}` : ""}<button type="button" onClick={onBack}>Back</button><Host /></p>
   } }
 })
 beforeEach(() => {
@@ -91,5 +103,32 @@ describe("public demo build", () => {
   it("leaves an ordinary build live and on the console", async () => {
     render(<InsightsPage />)
     expect(await screen.findByText(/Workspace 1 live/)).toHaveAttribute("data-server-checks", "yes")
+  })
+})
+
+describe("host bridge", () => {
+  it("names the console's Insights and Observability routes, with no demo home in an ordinary build", async () => {
+    render(<InsightsPage />)
+    const host = await screen.findByTestId("host")
+    expect(host).toHaveAttribute("data-base", "/dashboard/insights/")
+    expect(host).toHaveAttribute("data-observability", "/dashboard/observability/")
+    expect(host).toHaveAttribute("data-demo", "")
+    // Outside a Next build, next/link drops the trailing slash that trailingSlash: true keeps.
+    expect(screen.getByRole("link", { name: "Manage providers" }).getAttribute("href")).toMatch(/^\/dashboard\/observability\/?$/)
+  })
+  it("carries the build's base path, and hands next/link and the router the path without it", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/paprika")
+    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "https://example.test")
+    state.push.mockClear()
+    render(<InsightsPage />)
+    const host = await screen.findByTestId("host")
+    expect(host).toHaveAttribute("data-base", "/paprika/dashboard/insights/")
+    expect(host).toHaveAttribute("data-observability", "/paprika/dashboard/observability/")
+    expect(host).toHaveAttribute("data-demo", "https://example.test")
+    // next/link adds the base path itself; this test build has none, so the href shows what the link was given.
+    // Outside a Next build, next/link drops the trailing slash that trailingSlash: true keeps.
+    expect(screen.getByRole("link", { name: "Manage providers" }).getAttribute("href")).toMatch(/^\/dashboard\/observability\/?$/)
+    screen.getByRole("button", { name: "Navigate" }).click()
+    expect(state.push).toHaveBeenCalledWith("/dashboard/insights/?dashboard=next")
   })
 })

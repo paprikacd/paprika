@@ -87,7 +87,7 @@ describe("provider management", () => {
     await screen.findByRole("button", { name: "Add standalone data source" })
     const card = screen.getByRole("article")
     expect(within(card).getByText(/Shared with Observability MCP/)).toBeInTheDocument()
-    expect(within(card).getByRole("link", { name: "Manage in Observability" })).toHaveAttribute("href", "/dashboard/observability")
+    expect(within(card).getByRole("link", { name: "Manage in Observability" })).toHaveAttribute("href", "/dashboard/observability/")
     expect(within(card).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
     expect(within(card).queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument()
     expect(within(card).queryByText(config.url)).not.toBeInTheDocument()

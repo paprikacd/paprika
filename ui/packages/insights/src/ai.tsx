@@ -3,7 +3,7 @@
 import { useId, useMemo, useRef, useState } from "react"
 import { Check, Copy, Sparkles, X } from "lucide-react"
 import { parseDocument } from "yaml"
-import { copyToClipboard } from "@/lib/clipboard"
+import { copyToClipboard } from "./platform/clipboard"
 import type { CheckReport } from "@/gen/paprika/insights/v1/checks_pb"
 import { MAX_DOCUMENT_BYTES, dashboardSchema, parseDashboard, type Dashboard, type Provider } from "./schema"
 import { buildAIContext, parseOpenUIDashboard, validateAIProviders } from "./openui"

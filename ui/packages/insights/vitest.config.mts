@@ -14,10 +14,9 @@ const shared = {
 
 export default defineConfig({
   resolve: {
-    // TEMPORARY until Task 3/4: the console's generated protos and two console helpers (see tsconfig.json paths).
+    // TEMPORARY until Task 4: the console's generated protos (see tsconfig.json paths).
     alias: [
       { find: /^@\/gen\//, replacement: fileURLToPath(new URL("../../src/gen/", import.meta.url)) },
-      { find: /^@\/lib\//, replacement: fileURLToPath(new URL("../../src/lib/", import.meta.url)) },
     ],
   },
   test: {

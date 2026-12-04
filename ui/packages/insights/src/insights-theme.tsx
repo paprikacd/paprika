@@ -4,12 +4,13 @@ import { useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { GammaButton } from "./gamma/button";
 import { GammaSelect } from "./gamma/select";
+import { getDemoHome } from "./platform/host-bridge";
 
 export type InsightsTheme = "system" | "light" | "dark";
 export const INSIGHTS_THEME_KEY = "paprika-insights-theme";
 const themeEvent = "paprika-insights-theme-change";
 /** A public demo build is the landing site's copy of the console: it names the page a visitor goes back to. */
-export const isPublicDemo = () => (process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME ?? "") !== "";
+export const isPublicDemo = () => getDemoHome() !== "";
 /**
  * What a browser with no stored choice gets. The product follows the system. The public demo opens dark, as the
  * site around it is; a visitor's own choice, "system" included, is stored and wins from then on.

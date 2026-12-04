@@ -1,13 +1,36 @@
-export { default as InsightsApp } from "./insights-app"
+export { default as InsightsApp, type InsightsAppProps } from "./insights-app"
+// The client, embed reader, host bridge and snapshot deletion are also the ./core entry, which a host page can
+// import statically without loading the workspace.
 export {
   createInsightsClient,
+  InsightsHTTPError,
+  InsightsManagedError,
+  InsightsQueryError,
   type InsightsClient,
+  type ManagedRecord,
+  type ProviderCatalog,
   type ProviderConfig,
   type ProviderMetadata,
   type ObserveConnection,
+  type QueryCallOptions,
+  type StarterSummary,
 } from "./client"
+export { readEmbedRequest, type EmbedRequest } from "./embed-request"
+export {
+  HostBridgeProvider,
+  HostLink,
+  useHostBridge,
+  type HostLinkProps,
+  type InsightsHostBridge,
+  type InsightsHostEvent,
+} from "./platform/host-bridge"
+export { deleteInsightsSnapshots, snapshotRevocation } from "./platform/insights-storage"
+// The dashboard link format, which the console's own link builders (ui/src/lib/insights-link.ts) and its sign-in
+// return path must match.
+export { buildDashboardURL, parseDashboardLink, parseDashboardURL, type DashboardNavigation } from "./drilldown"
 export {
   dashboardSchema,
+  variableNameSchema,
   parseDashboard,
   serializeDashboard,
   type Dashboard,

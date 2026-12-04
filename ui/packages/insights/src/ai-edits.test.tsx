@@ -4,7 +4,7 @@ import { AIBuilder } from "./ai"
 import { CheckFinding, CheckReport, Severity } from "@/gen/paprika/insights/v1/checks_pb"
 import type { Dashboard, Provider } from "./schema"
 
-vi.mock("@/lib/clipboard", () => ({ copyToClipboard: vi.fn().mockResolvedValue(undefined) }))
+vi.mock("./platform/clipboard", () => ({ copyToClipboard: vi.fn().mockResolvedValue(undefined) }))
 
 const widget = (id: string, title: string) => ({
   id,

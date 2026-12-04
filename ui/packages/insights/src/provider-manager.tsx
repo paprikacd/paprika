@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import { HostLink as Link } from "./platform/host-bridge"
 import { CheckCircle2, Compass, Plus, Trash2, X } from "lucide-react"
 import { ProviderIcon, ProviderStateMarker, providerTypeLabel } from "./source-identity"
 import { ObserveConnectionCard } from "./observe-connection"

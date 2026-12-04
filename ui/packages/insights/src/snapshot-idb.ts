@@ -1,4 +1,4 @@
-import { INSIGHTS_SNAPSHOT_DB, INSIGHTS_SNAPSHOT_META_STORE, INSIGHTS_SNAPSHOT_STORE, snapshotRevocation } from "@/lib/insights-storage"
+import { INSIGHTS_SNAPSHOT_DB, INSIGHTS_SNAPSHOT_META_STORE, INSIGHTS_SNAPSHOT_STORE, snapshotRevocation } from "./platform/insights-storage"
 import type { SnapshotBackend, SnapshotKey, SnapshotRecord } from "./snapshot-store"
 
 const DATABASE_VERSION = 1

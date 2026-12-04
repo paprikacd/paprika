@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { copyToClipboard } from "@/lib/clipboard"
+import { copyToClipboard } from "./platform/clipboard"
 import { AIBuilder } from "./ai"
 import type { Dashboard, Provider } from "./schema"
 
-vi.mock("@/lib/clipboard", () => ({ copyToClipboard: vi.fn().mockResolvedValue(undefined) }))
+vi.mock("./platform/clipboard", () => ({ copyToClipboard: vi.fn().mockResolvedValue(undefined) }))
 
 const dashboard = { schemaVersion: 1, id: "svc", title: "Service", timeRange: "1h", refreshInterval: 0, widgets: [] } as unknown as Dashboard
 const providers: Provider[] = [{ id: "metrics", name: "Metrics", type: "prometheus", capabilities: ["metrics"] }]

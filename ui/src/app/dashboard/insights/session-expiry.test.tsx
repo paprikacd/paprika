@@ -8,8 +8,8 @@ import { getSessionSnapshot } from "@/lib/browser-session"
 // client. Only fetch, Next's routing and Next's dynamic import are replaced.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("next/dynamic", async () => {
-  const mod = await import("@/features/insights/insights-app")
-  return { default: () => mod.default }
+  const mod = await import("@paprika/insights-ui")
+  return { default: () => mod.InsightsApp }
 })
 
 const dashboard = {
@@ -107,5 +107,6 @@ describe("a catalog 401 in the real console host", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in again" }))
     await waitFor(() => expect(href).toBe("/login/"))
     expect(readAuthReturnTo()).toContain("/dashboard/insights/")
-  })
+    // A cold run transforms the whole workspace before the first render, so the default 5 s is too tight.
+  }, 30_000)
 })

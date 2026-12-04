@@ -14,11 +14,10 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "types": ["node", "vitest/globals"],
-    // TEMPORARY until Task 3/4: the console's generated protos and two console helpers. Task 4 generates the protos
-    // into the package and Task 3 moves the helpers behind ./platform, after which these aliases go.
+    // TEMPORARY until Task 4: the console's generated protos. Task 4 generates them into the package, after which
+    // this alias goes.
     "paths": {
-      "@/gen/*": ["../../src/gen/*"],
-      "@/lib/*": ["../../src/lib/*"]
+      "@/gen/*": ["../../src/gen/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "*.mts"],

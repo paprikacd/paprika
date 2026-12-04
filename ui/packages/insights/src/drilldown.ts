@@ -1,3 +1,4 @@
+import { getActiveBasePath } from "./platform/host-bridge"
 import {
   customTimeRangeSchema,
   dashboardSchema,
@@ -333,9 +334,14 @@ function checkedRefresh(value: unknown): ViewRefresh {
 
 export function buildDashboardURL(
   input: DashboardNavigation,
-  basePath = "/dashboard/insights/",
+  basePath = getActiveBasePath(),
 ): string {
   const parts = basePath.split("/")
+  const activeBase = getActiveBasePath()
+  const isAllowedRoute =
+    basePath === activeBase ||
+    basePath === `${activeBase.replace(/\/$/, "")}/` ||
+    /\/dashboard\/insights\/?$/.test(basePath)
   if (
     !basePath.startsWith("/") ||
     basePath.startsWith("//") ||
@@ -343,7 +349,7 @@ export function buildDashboardURL(
     parts
       .slice(1, basePath.endsWith("/") ? -1 : undefined)
       .some((part) => !/^[A-Za-z0-9._~-]+$/.test(part) || part === "." || part === "..") ||
-    !/\/dashboard\/insights\/?$/.test(basePath)
+    !isAllowedRoute
   )
     throw new Error("Dashboard links must use a local Insights route")
   const state = checkedNavigation(input)

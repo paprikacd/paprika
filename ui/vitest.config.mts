@@ -4,8 +4,6 @@ import path from "path"
 export default defineConfig({
   resolve: {
     alias: [
-      // TEMPORARY until Task 3: console files still import Insights as @/features/insights/*, now the package source.
-      { find: /^@\/features\/insights\//, replacement: path.resolve(__dirname, "./packages/insights/src") + "/" },
       { find: "@", replacement: path.resolve(__dirname, "./src") },
     ],
   },

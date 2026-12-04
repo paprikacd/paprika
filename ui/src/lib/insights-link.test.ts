@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseDashboardLink } from "@/features/insights/drilldown"
-import { readEmbedRequest } from "@/features/insights/embed-request"
-import { dashboardSchema, variableNameSchema } from "@/features/insights/schema"
+import { dashboardSchema, parseDashboardLink, readEmbedRequest, variableNameSchema } from "@paprika/insights-ui"
 import { insightsDashboardHref, insightsEmbedHref } from "./insights-link"
 
 describe("insightsDashboardHref", () => {

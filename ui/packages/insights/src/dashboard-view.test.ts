@@ -6,6 +6,7 @@ import {
   readDashboardLink, readDashboardView, serialiseDashboardView, useDashboardView, VIEW_HISTORY,
   viewDiffersFromDefaults, viewedDashboard, type ViewAction,
 } from "./dashboard-view"
+import { setActiveHostBridge } from "./platform/host-bridge"
 
 const ROUTE = "/dashboard/insights/"
 const range = { from: "2026-01-01T00:00:00.000Z", to: "2026-01-01T01:00:00.000Z" }
@@ -126,11 +127,17 @@ describe("serialiseDashboardView", () => {
     expect(serialiseDashboardView({ dashboardId: "ops", variables: { env: "prod" } }, { example: true })).toBe(`${ROUTE}?dashboard=ops&vars=%7B%22env%22%3A%22prod%22%7D&example=1`)
   })
 
-  it("keeps the current Insights path and falls back to the canonical route elsewhere", () => {
+  it("writes under the host's Insights route wherever the address is, and the current path without a host", () => {
     window.history.replaceState(null, "", "/dashboard/insights")
     expect(serialiseDashboardView({ dashboardId: "ops" })).toBe("/dashboard/insights/?dashboard=ops")
-    window.history.replaceState(null, "", "/somewhere/else")
-    expect(serialiseDashboardView({ dashboardId: "ops" })).toBe(`${ROUTE}?dashboard=ops`)
+    setActiveHostBridge({ basePath: ROUTE })
+    try {
+      expect(serialiseDashboardView({ dashboardId: "ops" })).toBe(`${ROUTE}?dashboard=ops`)
+      window.history.replaceState(null, "", "/somewhere/else")
+      expect(serialiseDashboardView({ dashboardId: "ops" })).toBe(`${ROUTE}?dashboard=ops`)
+    } finally {
+      setActiveHostBridge({})
+    }
   })
 
   it("refuses a view that the parser would not accept", () => {

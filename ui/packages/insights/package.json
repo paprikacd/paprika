@@ -3,8 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./src/*/**",
+    "./src/*.tsx",
+    "./src/[!ci]*.ts",
+    "./src/c[!o]*.ts",
+    "./src/co[!r]*.ts",
+    "./src/cor[!e]*.ts",
+    "./src/core?*.ts",
+    "./src/i[!n]*.ts",
+    "./src/in[!d]*.ts",
+    "./src/ind[!e]*.ts",
+    "./src/inde[!x]*.ts",
+    "./src/index?*.ts"
+  ],
   "exports": {
     ".": "./src/index.ts",
+    "./core": "./src/core.ts",
     "./mock": "./src/mock/index.ts",
     "./embed": "./src/embed/index.ts",
     "./testing": "./src/testing.ts"

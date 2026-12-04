@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { contrastRatio } from "./appearance";
 import { SERIES_HEX, SERIES_PALETTE, SERIES_ROLES, SERIES_ROLE_SLOT, seriesSlot } from "./series-palette";
 import { repoPath } from "./contract-paths"
+import { setActiveHostBridge } from "./platform/host-bridge";
 
 function Harness() {
   const { theme, resolvedTheme, setTheme } = useInsightsTheme();
@@ -101,7 +102,7 @@ function tintOf(hex: string, share: number): string {
 }
 
 
-afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); setActiveHostBridge({}); });
 
 describe("dashboard appearance", () => {
   it("follows system changes, persists explicit choices and follows system again when requested", () => {
@@ -235,7 +236,7 @@ describe("the public demo's appearance", () => {
   const lightSystem = () => vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
   it("opens dark on a light system when the visitor has chosen nothing, and one click switches it", () => {
-    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/");
+    setActiveHostBridge({ demoHome: "/paprika/" });
     lightSystem();
     render(<Demo />);
     const scope = screen.getByTestId("scope");
@@ -249,7 +250,7 @@ describe("the public demo's appearance", () => {
   });
 
   it("keeps a visitor's stored choice, a choice of the system's own setting included", () => {
-    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/");
+    setActiveHostBridge({ demoHome: "/paprika/" });
     lightSystem();
     localStorage.setItem(INSIGHTS_THEME_KEY, "system");
     render(<Demo />);

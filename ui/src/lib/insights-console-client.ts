@@ -1,4 +1,4 @@
-import { createInsightsClient } from "@/features/insights/client"
+import { createInsightsClient } from "@paprika/insights-ui/core"
 import { redirectInsightsToLogin } from "@/app/dashboard/insights/auth"
 import { clearRejectedSession, ensureValidSession, getSessionSnapshot, recoverUnauthorized } from "@/lib/browser-session"
 

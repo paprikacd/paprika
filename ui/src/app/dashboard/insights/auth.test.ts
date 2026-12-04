@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { redirectInsightsToLogin } from "./auth"
 import { consumeReturnTo } from "@/lib/auth-context"
 import { authReturnDestination } from "@/lib/auth-return-to"
-import { buildDashboardURL, parseDashboardURL } from "@/features/insights/drilldown"
+import { buildDashboardURL, parseDashboardURL } from "@paprika/insights-ui"
 
 const originalLocation = window.location
 beforeEach(() => { localStorage.clear(); sessionStorage.clear() })

@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
+import { getActiveBasePath } from "./platform/host-bridge"
 import { buildDashboardURL, parseDashboardLink, type DashboardNavigation, type ParsedDashboardLink } from "./drilldown"
 import type { Dashboard } from "./schema"
 
@@ -95,7 +96,7 @@ export function viewTimeDiffers(dashboard: Dashboard, viewed: Dashboard): boolea
 
 /** Serialises a view for the current Insights route. Throws when the view cannot be linked. */
 export function serialiseDashboardView(state: DashboardNavigation, options: { example?: boolean } = {}): string {
-  const path = /\/dashboard\/insights\/?$/.test(location.pathname) ? location.pathname : "/dashboard/insights/"
+  const path = getActiveBasePath()
   // The cache switch is read from the address as it is now, before this write replaces it, so every address the
   // app writes keeps it and a reload stays switched off.
   const cacheOff = new URLSearchParams(location.search).get("insightsCache") === "off"
