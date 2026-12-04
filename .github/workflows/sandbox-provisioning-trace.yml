@@ -1,12 +1,7 @@
 name: Sandbox provisioning trace
 on:
-  workflow_dispatch:
-  pull_request:
-    paths:
-      - 'ui/e2e/sandbox-provisioning-trace.mjs'
-      - 'ui/e2e/workloads-agent.mjs'
-      - 'ui/e2e/workloads-console.e2e.mjs'
-      - '.github/workflows/sandbox-provisioning-trace.yml'
+  push:
+    branches: [qa/sandbox-provisioning-trace]
 permissions:
   contents: read
 jobs:
