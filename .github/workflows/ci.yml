@@ -283,7 +283,7 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
           node --experimental-strip-types demo/insights-gallery/export-documents.mjs "$work/gallery"
           node --experimental-strip-types ui/e2e/fixtures/export-reference-documents.mjs "$work/reference"
-          go run ./cmd/paprika-insights lint --served-schema-examples ui/src/features/insights/repository-examples/catalog.json internal/insights/starters "$work/gallery" "$work/reference"
+          go run ./cmd/paprika-insights lint --served-schema-examples ui/packages/insights/src/repository-examples/catalog.json internal/insights/starters "$work/gallery" "$work/reference"
 
   chart:
     name: Helm chart

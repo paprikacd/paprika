@@ -8,7 +8,7 @@ import { chromium } from "playwright"
 const root=resolve(fileURLToPath(new URL("../../",import.meta.url)))
 const base=process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output=join(root,"artifacts/insights/record-charts")
-const catalog=JSON.parse(await readFile(join(root,"ui/src/features/insights/repository-examples/catalog.json"),"utf8"))
+const catalog=JSON.parse(await readFile(join(root,"ui/packages/insights/src/repository-examples/catalog.json"),"utf8"))
 const dashboard={schemaVersion:1,id:"record-chart-validation",title:"Record chart validation",timeRange:"1h",refreshInterval:0,variables:[{name:"selected",label:"Selected signal",defaultValue:""}],widgets:[]}
 function source(entryId,widgetId){
   const board=catalog.find(entry=>entry.id===entryId).sample.dashboards[0]

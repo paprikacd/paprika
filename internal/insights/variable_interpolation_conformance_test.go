@@ -13,7 +13,7 @@ import (
 )
 
 // interpolationConformance mirrors docs/design/insights/conformance/variable-interpolation.json. The console
-// runs the same file (variable-interpolation-conformance.test.ts), and both must give the same text or refuse.
+// runs the same file (variable-interpolation-conformance.contract.test.ts), and both must give the same text or refuse.
 type interpolationConformance struct {
 	Interpolate []struct {
 		Name     string            `json:"name"`

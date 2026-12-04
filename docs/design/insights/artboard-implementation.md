@@ -18,7 +18,7 @@ Histogram inputs must already be rates when a per-second density unit is configu
 
 ## Validation fixtures
 
-`ui/e2e/fixtures/rich-chart-data.ts` contains six test-only compositions covering services, fleet capacity, edge traffic, application records, reliability and ingestion. These deterministic fixtures are not registered in the public gallery, imported by application code or represented as production telemetry.
+`ui/packages/insights/src/testing/fixtures/rich-chart-data.ts` contains six test-only compositions covering services, fleet capacity, edge traffic, application records, reliability and ingestion. These deterministic fixtures are not registered in the public gallery, imported by application code or represented as production telemetry.
 
 The dedicated chart E2E intercepts only the local test host's Insights API. It supplies normalized metric/trace/record responses, stores authored dashboard documents with ETags, and drives the real renderer, saved-query resolution, shared filters and editor. It exercises light/dark at desktop and mobile widths, hover/keyboard/pinning, guided configuration, persistence and JSON/YAML conversion. This is UI integration coverage; the separate Go-backed suites validate real provider adapters and service persistence.
 

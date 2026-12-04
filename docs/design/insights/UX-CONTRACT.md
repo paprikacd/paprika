@@ -4,7 +4,7 @@ Scope: the Insights microfrontend and its widget authoring workflow. This record
 
 ## Canonical UI Map
 
-Paths are relative to `ui/src/features/insights/` unless stated otherwise.
+Paths are relative to `ui/packages/insights/src/` unless stated otherwise.
 
 | Capability | Canonical owner | Source of truth | Allowed variants | Verification |
 | --- | --- | --- | --- | --- |

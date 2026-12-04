@@ -2,7 +2,7 @@
 
 Four product widgets show workload placement, per-group resource use, CPU throttling and namespace resource trends.
 They are metrics plugins: each query returns series with a `signal` label, and the widget reads that label. The default
-PromQL lives in `ui/src/features/insights/plugins/kubernetes-queries.ts`. The starters use those strings.
+PromQL lives in `ui/packages/insights/src/plugins/kubernetes-queries.ts`. The starters use those strings.
 
 | Widget (plugin id) | Config | Signals |
 | --- | --- | --- |

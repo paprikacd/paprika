@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Agent text follows the UI's unit rule (ui/src/features/insights/units.ts): a value with a scalable unit picks one
+// Agent text follows the UI's unit rule (ui/packages/insights/src/units.ts): a value with a scalable unit picks one
 // step first, from its own magnitude, and the widget's decimals (or Auto's three significant figures) apply to the
 // scaled number. "296303060975000 bytes" reads "269.486 TiB" at three decimals and "269 TiB" in Auto.
 

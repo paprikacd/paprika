@@ -5,7 +5,7 @@ import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
-import { chartFixtures } from "./fixtures/rich-chart-data.ts"
+import { chartFixtures } from "../packages/insights/src/testing/fixtures/rich-chart-data.ts"
 import { selectGammaOption } from "./gamma-controls.mjs"
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"

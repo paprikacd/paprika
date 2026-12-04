@@ -105,7 +105,7 @@ Suggested sequence: Next diagnostics slice. Related issue references are not aut
 Source baseline: `17a651ab8edf20337ac5319af93ae7fb2c389b47`, reviewed 10 November 2026.
 
 - [Bounded metadata reader](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/internal/insights/provider_metric_series.go)
-- [Metric Inspector](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/metric-inspector.tsx)
+- [Metric Inspector](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/metric-inspector.tsx)
 
 ### Technology reference
 

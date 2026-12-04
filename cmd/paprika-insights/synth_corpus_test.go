@@ -102,7 +102,7 @@ func corpusDocuments(t *testing.T) []corpusDocument {
 		}
 		docs = append(docs, corpusDocument{name: path, doc: compactCorpus(t, data), query: isSavedQuery(t, data)})
 	}
-	data, err := os.ReadFile("../../ui/src/features/insights/repository-examples/catalog.json")
+	data, err := os.ReadFile("../../ui/packages/insights/src/repository-examples/catalog.json")
 	if err != nil {
 		t.Fatal(err)
 	}

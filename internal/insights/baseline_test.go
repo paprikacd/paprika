@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The shared baseline cases also run in ui/src/features/insights/baseline.test.ts.
+// The shared baseline cases also run in ui/packages/insights/src/baseline.contract.test.ts.
 const baselineFixturePath = "../../docs/design/insights/conformance/baseline.json"
 
 type baselineFixtureRun struct {

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs"
 import { afterEach, describe, expect, it } from "vitest"
-import { repoPath } from "./contract-paths"
+import { repoPath, repoRootDir } from "./contract-paths"
 
 describe("contract-paths", () => {
   const original = process.env.PAPRIKA_REPO_ROOT
@@ -22,5 +22,6 @@ describe("contract-paths", () => {
   it("honours PAPRIKA_REPO_ROOT", () => {
     process.env.PAPRIKA_REPO_ROOT = "/x"
     expect(repoPath("a")).toBe("/x/a")
+    expect(repoRootDir()).toBe("/x")
   })
 })

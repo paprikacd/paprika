@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { selectGammaOption } from "./gamma-controls.mjs"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
-import { referenceDashboards, resultForReferenceQuery } from "./fixtures/reference-dashboard-data.ts"
+import { referenceDashboards, resultForReferenceQuery } from "../packages/insights/src/testing/fixtures/reference-dashboard-data.ts"
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const base = (process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015").replace(/\/+$/, "")

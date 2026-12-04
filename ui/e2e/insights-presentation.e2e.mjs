@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { installRichChartFixtureAPI } from './fixtures/rich-chart-api.mjs';
 
-import { applyDashboardPatch } from '../src/features/insights/dashboard-patch.ts';
+import { applyDashboardPatch } from '../packages/insights/src/dashboard-patch.ts';
 
 const patchSet = JSON.parse(await readFile(new URL('../../hack/dashboard-presentation/patches.json', import.meta.url), 'utf8'));
 const editsFor = id => patchSet.dashboards.find(item => item.id === id).widget_edits;

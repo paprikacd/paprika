@@ -10,7 +10,7 @@
 //     returns a document for review and applies nothing, so it must not receive
 //     these rules.
 //
-// The Build with AI copy in ui/src/features/insights/authoring-guidance.ts is
+// The Build with AI copy in ui/packages/insights/src/authoring-guidance.ts is
 // generated from these lists. TestAuthoringGuidanceTypeScriptIsGenerated fails
 // when it is stale.
 package guidance

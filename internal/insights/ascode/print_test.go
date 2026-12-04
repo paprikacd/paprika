@@ -114,7 +114,7 @@ func TestPrintRoundTripsEveryDocument(t *testing.T) {
 // in both its sample and its live bundle.
 func catalogDocuments(t *testing.T) []json.RawMessage {
 	t.Helper()
-	data, err := os.ReadFile("../../../ui/src/features/insights/repository-examples/catalog.json")
+	data, err := os.ReadFile("../../../ui/packages/insights/src/repository-examples/catalog.json")
 	if err != nil {
 		t.Fatal(err)
 	}

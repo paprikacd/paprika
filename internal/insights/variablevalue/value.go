@@ -1,5 +1,5 @@
 // Package variablevalue holds the value of a dashboard variable: one string, or a list of strings for a
-// variable with several values. The list rules here mirror ui/src/features/insights/variable-values.ts.
+// variable with several values. The list rules here mirror ui/packages/insights/src/variable-values.ts.
 package variablevalue
 
 import (

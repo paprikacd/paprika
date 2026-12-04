@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { applyDashboardPatch, mergePatch } from "../../ui/src/features/insights/dashboard-patch.ts"
+import { applyDashboardPatch, mergePatch } from "../../ui/packages/insights/src/dashboard-patch.ts"
 import { apply, plan, validatePatchSet } from "./apply.mjs"
 import { runCli } from "./cli.mjs"
 

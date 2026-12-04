@@ -5,7 +5,7 @@ import (
 	"sort"
 )
 
-// This file ports ui/src/features/insights/breaches.ts. Both implementations run the
+// This file ports ui/packages/insights/src/breaches.ts. Both implementations run the
 // shared cases in docs/design/insights/conformance/breaches.json, so they cannot
 // silently diverge. Times are Unix milliseconds. A step of zero or less means unknown.
 

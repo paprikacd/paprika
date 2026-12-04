@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
-import { chartFixtures } from "./fixtures/rich-chart-data.ts"
+import { chartFixtures } from "../packages/insights/src/testing/fixtures/rich-chart-data.ts"
 import { widgetRendered } from "./widget-readiness.ts"
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))

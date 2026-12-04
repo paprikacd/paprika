@@ -10,7 +10,7 @@ import { selectGammaOption } from "./gamma-controls.mjs"
 import { until } from "./insights-portable-fixture.mjs"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
 import { textContrast } from "./fixtures/color-composite.mjs"
-import { referenceDashboards, resultForReferenceQuery } from "./fixtures/reference-dashboard-data.ts"
+import { referenceDashboards, resultForReferenceQuery } from "../packages/insights/src/testing/fixtures/reference-dashboard-data.ts"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const output = join(repository, "artifacts/insights/reference-dashboards")

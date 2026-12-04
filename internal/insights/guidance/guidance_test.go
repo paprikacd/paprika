@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const uiGuidancePath = "../../../ui/src/features/insights/authoring-guidance.ts"
+const uiGuidancePath = "../../../ui/packages/insights/src/authoring-guidance.ts"
 
 var updateUIGuidance = flag.Bool("update", false, "rewrite "+uiGuidancePath+" from the Go guidance lists")
 

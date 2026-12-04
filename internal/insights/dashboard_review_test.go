@@ -208,7 +208,7 @@ func TestBreachBudgetKeepsTheWorstCaseWellUnderTheResponseCap(t *testing.T) {
 // come from series the visualization never shows.
 func TestPluginSeriesCapsMatchTheUI(t *testing.T) {
 	read := func(path string) string {
-		raw, err := os.ReadFile("../../ui/src/features/insights/" + path) //nolint:gosec // Fixed repository paths named in this test.
+		raw, err := os.ReadFile("../../ui/packages/insights/src/" + path) //nolint:gosec // Fixed repository paths named in this test.
 		require.NoError(t, err)
 		return string(raw)
 	}

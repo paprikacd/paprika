@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The series colour rule fixtures are also run through Zod (ui series-rules-conformance.test.ts). Every case must
+// The series colour rule fixtures are also run through Zod (ui series-rules-conformance.contract.test.ts). Every case must
 // reach the same verdict on validateDashboard and on the embedded dashboard JSON Schema.
 func TestSeriesColorRuleConformanceFixtures(t *testing.T) {
 	raw, err := os.ReadFile("../../docs/design/insights/conformance/series-rules.json")
@@ -47,7 +47,7 @@ func TestSeriesColorRuleConformanceFixtures(t *testing.T) {
 }
 
 // The series colour mode cases in colors.json run through validateDashboard and the embedded dashboard JSON Schema,
-// with the same verdict as Zod (ui colors-conformance.test.ts). A document without the mode stays valid.
+// with the same verdict as Zod (ui colors-conformance.contract.test.ts). A document without the mode stays valid.
 func TestSeriesColorModeConformanceFixtures(t *testing.T) {
 	raw, err := os.ReadFile("../../docs/design/insights/conformance/colors.json")
 	require.NoError(t, err)

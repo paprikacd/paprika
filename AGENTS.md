@@ -18,7 +18,7 @@ current `DESIGN.md` and applicable directory instructions.
 skill procedure (`plugins/paprika-observe/skills/paprika-observe/SKILL.md`). Composition rules
 are served by `get_insights_schema` and the observe server instructions; this file does not restate them.
 
-- Lint: `go run ./cmd/paprika-insights lint --served-schema-examples ui/src/features/insights/repository-examples/catalog.json internal/insights/starters`.
+- Lint: `go run ./cmd/paprika-insights lint --served-schema-examples ui/packages/insights/src/repository-examples/catalog.json internal/insights/starters`.
   CI also lints the gallery export and the reference fixtures.
 - Visual matrix: `ui/e2e/insights-visual-matrix-linux.sh` (Docker; `--update` records the baseline).
 - Playground: `cd ui && npm run insights:lab` (hot-reloading, synthetic fixtures).

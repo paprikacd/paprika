@@ -75,8 +75,8 @@ Build on the active editor workbench and existing field validation/suggestions. 
 ### Implementation evidence
 
 - [Active workbench PR](https://github.com/paprikacd/paprika/pull/208)
-- [Existing validation](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/plugin-config-editor.tsx)
-- [Binding suggestions](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/query-connections.ts)
+- [Existing validation](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/plugin-config-editor.tsx)
+- [Binding suggestions](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/query-connections.ts)
 
 Suggested order: **Authoring follow-up to PR #208**. Status: proposed feature; the synthetic wireframe is design evidence, not a deployed capability. Implementation sources were inspected at master `17a651ab8edf20337ac5319af93ae7fb2c389b47` on 10 November 2026.
 

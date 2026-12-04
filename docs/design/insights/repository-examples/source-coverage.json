@@ -2937,7 +2937,7 @@
       "source": {
         "revision": "working-tree",
         "paths": [
-          "ui/src/features/insights/repository-examples/generate.py"
+          "ui/packages/insights/src/repository-examples/generate.py"
         ]
       },
       "liveStatus": "unavailable",
@@ -3017,7 +3017,7 @@
       "source": {
         "revision": "working-tree",
         "paths": [
-          "ui/src/features/insights/repository-examples/generate.py"
+          "ui/packages/insights/src/repository-examples/generate.py"
         ]
       },
       "liveStatus": "unavailable",
@@ -3463,7 +3463,7 @@
       "source": {
         "revision": "working-tree",
         "paths": [
-          "ui/src/features/insights/repository-examples/storefront.py"
+          "ui/packages/insights/src/repository-examples/storefront.py"
         ]
       },
       "liveStatus": "unavailable",
@@ -4091,7 +4091,7 @@
       "source": {
         "revision": "working-tree",
         "paths": [
-          "ui/src/features/insights/repository-examples/studies.py"
+          "ui/packages/insights/src/repository-examples/studies.py"
         ]
       },
       "liveStatus": "unavailable",

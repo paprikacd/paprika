@@ -1,6 +1,6 @@
 // The step an Insights range query plans, from the same policy the UI and the server share
-// (src/features/insights/query-step.ts). The e2e suites use it to predict the step a request carries.
-import { DEFAULT_TARGET_POINTS, queryStep } from "../src/features/insights/query-step.ts";
+// (packages/insights/src/query-step.ts). The e2e suites use it to predict the step a request carries.
+import { DEFAULT_TARGET_POINTS, queryStep } from "../packages/insights/src/query-step.ts";
 
 // A Prometheus provider without config.step has this minimum (the server default). No live provider sets one.
 export const PROMETHEUS_MINIMUM_STEP_SECONDS = 15;

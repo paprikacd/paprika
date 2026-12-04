@@ -11,7 +11,7 @@ import (
 )
 
 // uiTimeZoneFile is relative to this package, the directory `go test` runs in.
-const uiTimeZoneFile = "../../ui/src/features/insights/time-zones.generated.ts"
+const uiTimeZoneFile = "../../ui/packages/insights/src/time-zones.generated.ts"
 
 // uiTimeZoneEntry matches one name in the array that time-zones.generated.ts exports.
 var uiTimeZoneEntry = regexp.MustCompile(`(?m)^  "([^"]+)",$`)

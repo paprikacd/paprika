@@ -45,9 +45,9 @@ func TestStaleJudgementSetMatchesTheUI(t *testing.T) {
 	}
 
 	for path, marker := range map[string]string{
-		"../../ui/src/features/insights/widget-attention.ts":   `const explicit = widget.options?.staleAfterSeconds`,
-		"../../ui/src/features/insights/time-series-chart.tsx": `options.staleAfterSeconds`,
-		"../../ui/src/features/insights/widget-editor.tsx":     `widget.type === "stat" || widget.type === "timeseries"`,
+		"../../ui/packages/insights/src/widget-attention.ts":   `const explicit = widget.options?.staleAfterSeconds`,
+		"../../ui/packages/insights/src/time-series-chart.tsx": `options.staleAfterSeconds`,
+		"../../ui/packages/insights/src/widget-editor.tsx":     `widget.type === "stat" || widget.type === "timeseries"`,
 	} {
 		source, err := os.ReadFile(path) //nolint:gosec // Fixed repository paths listed above.
 		require.NoError(t, err)

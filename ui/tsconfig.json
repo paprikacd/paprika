@@ -24,6 +24,9 @@
       }
     ],
     "paths": {
+      "@/features/insights/*": [
+        "./packages/insights/src/*"
+      ],
       "@/*": [
         "./src/*"
       ]

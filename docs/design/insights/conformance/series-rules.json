@@ -1,5 +1,5 @@
 {
-  "description": "Shared series colour rule conformance cases. Each case is a widgets[].options.seriesColors value run through the Zod widget schema (ui series-rules-conformance.test.ts), the Go validateDashboard path and the embedded dashboard JSON Schema (internal/insights/series_conformance_test.go). All three must agree with valid on every case. roles lists the series-role vocabulary that the TypeScript, Go and published schema must each accept. A case with jsonSchemaGap names a rule the published JSON Schema cannot express (unique label and value pairs); the embedded schema must accept that case, which the Go test pins.",
+  "description": "Shared series colour rule conformance cases. Each case is a widgets[].options.seriesColors value run through the Zod widget schema (ui series-rules-conformance.contract.test.ts), the Go validateDashboard path and the embedded dashboard JSON Schema (internal/insights/series_conformance_test.go). All three must agree with valid on every case. roles lists the series-role vocabulary that the TypeScript, Go and published schema must each accept. A case with jsonSchemaGap names a rule the published JSON Schema cannot express (unique label and value pairs); the embedded schema must accept that case, which the Go test pins.",
   "roles": [
     "traffic",
     "success",

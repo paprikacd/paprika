@@ -1,5 +1,5 @@
 {
-  "description": "Shared record-table ranking cases. Each case runs rowStatus and rankRows (ui record-ranking-conformance.test.ts). Levels are declared statuses, or undeclared (a colour-only band or an unmapped value) and missing (no value). Order is worst first: status, then the rank value in its order with missing values last, then source position. Counts cover every loaded row; shown is what the limit keeps; hidden counts the rows it cut and their critical and warning levels.",
+  "description": "Shared record-table ranking cases. Each case runs rowStatus and rankRows (ui record-ranking-conformance.contract.test.ts). Levels are declared statuses, or undeclared (a colour-only band or an unmapped value) and missing (no value). Order is worst first: status, then the rank value in its order with missing values last, then source position. Counts cover every loaded row; shown is what the limit keeps; hidden counts the rows it cut and their critical and warning levels.",
   "cases": [
     {
       "name": "mapped statuses rank worst first and keep source order inside a status",

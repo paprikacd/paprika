@@ -28,8 +28,8 @@ registerHooks({
     }
   },
 })
-const { kubernetesFixture } = await import("../src/features/insights/plugins/kubernetes-fixtures.ts")
-const queries = await import("../src/features/insights/plugins/kubernetes-queries.ts")
+const { kubernetesFixture } = await import("../packages/insights/src/plugins/kubernetes-fixtures.ts")
+const queries = await import("../packages/insights/src/plugins/kubernetes-queries.ts")
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const output = resolve(process.env.REVIEW_REST_RESPONSIVE_OUTPUT || join(repository, "artifacts/insights/review-rest-responsive"))

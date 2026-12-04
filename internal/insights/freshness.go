@@ -24,13 +24,13 @@ const (
 // staleness. Only these two types judge it, and only these two get a stale mark or
 // hatch in the UI, which is the source of truth:
 //   - stat: the Single value warns when its displayed sample is older than the
-//     threshold (ui/src/features/insights/widget-attention.ts, the stat freshness fact).
+//     threshold (ui/packages/insights/src/widget-attention.ts, the stat freshness fact).
 //   - timeseries: the stale tail after the newest latest-valid sample is hatched
-//     (ui/src/features/insights/time-series-chart.tsx, staleTail).
+//     (ui/packages/insights/src/time-series-chart.tsx, staleTail).
 //
 // The widget editor offers the option for exactly these types
-// (ui/src/features/insights/widget-editor.tsx). Rich metrics read staleAfterSeconds
-// only as a track-end grace (ui/src/features/insights/plugins/rich-metrics-data.ts),
+// (ui/packages/insights/src/widget-editor.tsx). Rich metrics read staleAfterSeconds
+// only as a track-end grace (ui/packages/insights/src/plugins/rich-metrics-data.ts),
 // which is not a stale judgement, so they are not in the set. Every other metric
 // widget reports its age without a stale judgement.
 //

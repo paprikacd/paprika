@@ -82,7 +82,7 @@ Build replay on an explicit capture model with trustworthy availability timestam
 
 ### Implementation evidence
 
-- [Existing time window](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/time-window.ts)
+- [Existing time window](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/time-window.ts)
 - [OTel timestamp semantics](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
 Suggested order: **After immutable captures**. Status: proposed feature; the synthetic wireframe is design evidence, not a deployed capability. Implementation sources were inspected at master `17a651ab8edf20337ac5319af93ae7fb2c389b47` on 10 November 2026.

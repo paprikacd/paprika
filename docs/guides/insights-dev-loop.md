@@ -13,11 +13,13 @@ contracts these checks enforce are indexed in [docs/design/insights/README.md](.
 
 ## Unit tests and types
 
-Run from `ui/` with the Node.js version in `.nvmrc`.
+Run from `ui/packages/insights` with the Node.js version in `.nvmrc`. `test:unit` runs the package on its own;
+`test:contract` runs the tests that read the shared contract files in `docs/design/insights` and `internal/insights`.
 
 ```sh
-npx vitest run src/features/insights
-npx tsc --noEmit -p .
+npm run test:unit
+npm run test:contract
+npm run typecheck
 ```
 
 Service changes: `go test ./internal/insights/... ./internal/observabilitygateway/... ./docs/...`. The
@@ -27,7 +29,7 @@ and `widget-plugins.json`, so those files stay where they are.
 ## Lint dashboard documents
 
 ```sh
-go run ./cmd/paprika-insights lint --served-schema-examples ui/src/features/insights/repository-examples/catalog.json internal/insights/starters
+go run ./cmd/paprika-insights lint --served-schema-examples ui/packages/insights/src/repository-examples/catalog.json internal/insights/starters
 ```
 
 CI also lints the gallery export and the reference fixtures.

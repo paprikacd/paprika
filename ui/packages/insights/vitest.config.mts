@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
 const shared = {
@@ -12,6 +13,13 @@ const shared = {
 }
 
 export default defineConfig({
+  resolve: {
+    // TEMPORARY until Task 3/4: the console's generated protos and two console helpers (see tsconfig.json paths).
+    alias: [
+      { find: /^@\/gen\//, replacement: fileURLToPath(new URL("../../src/gen/", import.meta.url)) },
+      { find: /^@\/lib\//, replacement: fileURLToPath(new URL("../../src/lib/", import.meta.url)) },
+    ],
+  },
   test: {
     projects: [
       {
@@ -25,6 +33,8 @@ export default defineConfig({
       },
       {
         extends: true,
+        // Contract tests load shared repo files (the demo gallery, the console's e2e helpers) from outside the package.
+        server: { fs: { allow: [fileURLToPath(new URL("../../..", import.meta.url))] } },
         test: {
           ...shared,
           name: "contract",

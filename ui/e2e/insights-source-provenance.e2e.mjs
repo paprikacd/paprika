@@ -11,7 +11,7 @@ import { portableEnvironment, until } from "./insights-portable-fixture.mjs"
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output = join(root, "artifacts/insights/source-provenance")
-const catalog = JSON.parse(await readFile(join(root, "ui/src/features/insights/repository-examples/catalog.json"), "utf8"))
+const catalog = JSON.parse(await readFile(join(root, "ui/packages/insights/src/repository-examples/catalog.json"), "utf8"))
 const welcome = { schemaVersion: 1, id: "welcome", title: "Source requirements", timeRange: "1h", refreshInterval: 0, widgets: [] }
 const reports = [], errors = []
 let environment, destination, browser, context, page

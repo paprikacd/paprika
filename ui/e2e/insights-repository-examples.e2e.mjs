@@ -8,7 +8,7 @@ import { chromium } from "playwright"
 const root=resolve(fileURLToPath(new URL("../../",import.meta.url)))
 const base=process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output=join(root,"artifacts/insights/repository-examples/browser")
-const catalog=JSON.parse(await readFile(join(root,"ui/src/features/insights/repository-examples/catalog.json"),"utf8"))
+const catalog=JSON.parse(await readFile(join(root,"ui/packages/insights/src/repository-examples/catalog.json"),"utf8"))
 const reports=[],errors=[],liveRequests=[]
 await mkdir(output,{recursive:true})
 const browser=await chromium.launch({headless:true})

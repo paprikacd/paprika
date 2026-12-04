@@ -1,5 +1,5 @@
 {
-  "description": "Mirror of the --gamma-status-* tokens in ui/src/features/insights/gamma/gamma-theme.module.css for each block (light, dark, and dark compact at 1024px and wider). insights-theme.test.tsx fails when this file and the CSS disagree.",
+  "description": "Mirror of the --gamma-status-* tokens in ui/packages/insights/src/gamma/gamma-theme.module.css for each block (light, dark, and dark compact at 1024px and wider). insights-theme.contract.test.tsx fails when this file and the CSS disagree.",
   "levels": [
     "ok",
     "info",

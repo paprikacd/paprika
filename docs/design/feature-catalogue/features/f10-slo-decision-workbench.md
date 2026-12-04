@@ -107,7 +107,7 @@ Source baseline: `17a651ab8edf20337ac5319af93ae7fb2c389b47`, reviewed 10 Novembe
 
 - [Existing probe SLO accounting](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/internal/health/slo.go)
 - [Application SLO view](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/components/dashboard/application-slos.tsx)
-- [Insights query owner](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/query.ts)
+- [Insights query owner](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/query.ts)
 
 ### Technology reference
 

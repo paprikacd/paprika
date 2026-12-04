@@ -3,7 +3,7 @@
 // Usage: node --experimental-strip-types ui/e2e/fixtures/export-reference-documents.mjs OUT_DIR
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { referenceDashboardBundles } from "./reference-dashboard-data.ts";
+import { referenceDashboardBundles } from "../../packages/insights/src/testing/fixtures/reference-dashboard-data.ts";
 
 const outDir = process.argv[2];
 if (!outDir) {

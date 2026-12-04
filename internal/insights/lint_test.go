@@ -135,7 +135,7 @@ func TestLintSummariesAreComposed(t *testing.T) {
 }
 
 // The embedded list parses and holds the plugins the lint rules name in their
-// fixtures. The UI test widget-plugin-list.test.ts keeps it equal to the registry.
+// fixtures. The UI test widget-plugin-list.contract.test.ts keeps it equal to the registry.
 func TestBuiltInWidgetPluginListIsEmbedded(t *testing.T) {
 	ids, err := insightsschema.BuiltInWidgetPlugins()
 	if err != nil {

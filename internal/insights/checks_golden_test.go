@@ -10,9 +10,9 @@ import (
 )
 
 // checksContractGolden is the wire contract the UI reads. The Go side writes it
-// from the real handlers; ui/src/features/insights/checks-contract.test.ts reads
+// from the real handlers; ui/packages/insights/src/checks-contract.test.ts reads
 // it. Regenerate with UPDATE_CHECKS_GOLDEN=1 go test ./internal/insights -run CheckWireGolden.
-var checksContractGolden = filepath.Join("..", "..", "ui", "src", "features", "insights", "testdata", "checks-contract.golden.json")
+var checksContractGolden = filepath.Join("..", "..", "ui", "packages", "insights", "src", "testdata", "checks-contract.golden.json")
 
 func TestCheckWireGolden(t *testing.T) {
 	s, _ := testService(t)

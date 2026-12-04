@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// This file ports ui/src/features/insights/baseline.ts. Both implementations run the shared cases in
+// This file ports ui/packages/insights/src/baseline.ts. Both implementations run the shared cases in
 // docs/design/insights/conformance/baseline.json, so they cannot silently diverge. Times are Unix milliseconds.
 
 const (

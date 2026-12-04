@@ -28,7 +28,7 @@ Use [Paprika integration](paprika-integration.md) to locate the runtime owners. 
 
 ## Map the visual families
 
-Paths are relative to `ui/src/features/insights/` in Paprika, or its documented vendor root in the lab.
+Paths are relative to `ui/packages/insights/src/` in Paprika, or its documented vendor root in the lab.
 
 | Visual / question | Starting owner and ID | Required anatomy | Contract that must be explicit |
 | --- | --- | --- | --- |

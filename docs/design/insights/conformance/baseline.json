@@ -1,5 +1,5 @@
 {
-  "description": "Shared time-series baseline cases. Each case gives the window, band, the current series and optional prior series (epoch milliseconds, value null for a missing sample). The offset and step are the top-level offsetMs and stepMs. Each expectation gives, per current series, the evaluated and outside sample counts, the runs of two or more consecutive outside samples, and the reason when a series cannot be evaluated. The ui baseline.test.ts and the Go baseline port must both produce exactly these results.",
+  "description": "Shared time-series baseline cases. Each case gives the window, band, the current series and optional prior series (epoch milliseconds, value null for a missing sample). The offset and step are the top-level offsetMs and stepMs. Each expectation gives, per current series, the evaluated and outside sample counts, the runs of two or more consecutive outside samples, and the reason when a series cannot be evaluated. The ui baseline.contract.test.ts and the Go baseline port must both produce exactly these results.",
   "offsetMs": 3600000,
   "stepMs": 60000,
   "cases": [

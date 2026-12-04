@@ -11,7 +11,7 @@ const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output = join(root, "artifacts/insights/chart-browser")
 // One note for each chart type; the unit tests check the notes against the widget registry.
-const chartTypes = ((await readFile(join(root, "ui/src/features/insights/chart-browser/chart-types.ts"), "utf8")).match(/^    group: "/gm) ?? []).length
+const chartTypes = ((await readFile(join(root, "ui/packages/insights/src/chart-browser/chart-types.ts"), "utf8")).match(/^    group: "/gm) ?? []).length
 const errors = [], liveRequests = []
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })

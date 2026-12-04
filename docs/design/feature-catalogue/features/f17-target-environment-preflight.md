@@ -116,9 +116,9 @@ Suggested sequence: Next authoring slice. Related issue references are not autom
 
 Source baseline: `17a651ab8edf20337ac5319af93ae7fb2c389b47`, reviewed 10 November 2026.
 
-- [Portable import UI](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/portable-import-panel.tsx)
-- [Import orchestration](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/bundle-import.ts)
-- [Reviewed compatibility](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/import-review.ts)
+- [Portable import UI](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/portable-import-panel.tsx)
+- [Import orchestration](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/bundle-import.ts)
+- [Reviewed compatibility](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/import-review.ts)
 
 ## Related backlog
 

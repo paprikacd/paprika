@@ -137,6 +137,6 @@ for (const [label, actual, budget] of checks) {
 }
 
 if (failed && !report) {
-  console.error("\nInsights first-view budget exceeded. Check for a static import that pulls the examples catalog or CodeMirror into the Insights entry, a new eager dependency, or a lazy CSS module imported without its lazy-style-boundary import (src/features/insights/lazy-style-boundary.css).");
+  console.error("\nInsights first-view budget exceeded. Check for a static import that pulls the examples catalog or CodeMirror into the Insights entry, a new eager dependency, or a lazy CSS module imported without its lazy-style-boundary import (packages/insights/src/lazy-style-boundary.css).");
   process.exit(1);
 }

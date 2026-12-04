@@ -1,5 +1,5 @@
 {
-  "$comment": "Shared by the Go YAML reader (internal/insights/ascode) and the console's parseYamlValue (ui/src/features/insights/schema.ts). The console's reader is the reference: where an expected value here disagrees with it, the fixture and the Go reader change, never the console. Each case is a YAML stream of one document. A case with refused: true must be rejected by both readers.",
+  "$comment": "Shared by the Go YAML reader (internal/insights/ascode) and the console's parseYamlValue (ui/packages/insights/src/schema.ts). The console's reader is the reference: where an expected value here disagrees with it, the fixture and the Go reader change, never the console. Each case is a YAML stream of one document. A case with refused: true must be rejected by both readers.",
   "cases": [
     {
       "name": "plain scalars in a mapping",

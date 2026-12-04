@@ -140,8 +140,8 @@ Suggested sequence: Next investigation extension. Related issue references are n
 
 Source baseline: `17a651ab8edf20337ac5319af93ae7fb2c389b47`, reviewed 10 November 2026.
 
-- [Topology data and layout](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/plugins/operational-records-data.ts)
-- [Operational records renderers](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/src/features/insights/plugins/operational-records.tsx)
+- [Topology data and layout](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/plugins/operational-records-data.ts)
+- [Operational records renderers](https://github.com/paprikacd/paprika/blob/17a651ab8edf20337ac5319af93ae7fb2c389b47/ui/packages/insights/src/plugins/operational-records.tsx)
 
 ### Technology reference
 

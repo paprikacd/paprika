@@ -42,7 +42,7 @@ Import provenance: the initial import is source commit `29b22f4c919e7f821f18d64b
 
 ## Canonical integration boundary
 
-The evaluation app renders through Paprika's `WidgetVisualization`, `Widget` / `QueryResult` contracts, shared timestamp cursor and trusted widget registry. It imports production's `ui/src/features/insights` directly through `@insights/*`, with no copy of that renderer: every built-in and plugin chart family, the time-series and bar renderers, the tooltip owner and the widget registry come from production. The lab adds only the wrappers listed in `labs/widget-lab/src/renderer-extensions/README.md`, each with the production gap it covers. The upstream license and component provenance files are kept in `labs/widget-lab/attribution/`.
+The evaluation app renders through Paprika's `WidgetVisualization`, `Widget` / `QueryResult` contracts, shared timestamp cursor and trusted widget registry. It imports production's `ui/packages/insights/src` directly through `@insights/*`, with no copy of that renderer: every built-in and plugin chart family, the time-series and bar renderers, the tooltip owner and the widget registry come from production. The lab adds only the wrappers listed in `labs/widget-lab/src/renderer-extensions/README.md`, each with the production gap it covers. The upstream license and component provenance files are kept in `labs/widget-lab/attribution/`.
 
 The lab's remaining extensions are wrappers over production APIs, and one renderer production does not bundle: the zoomable connection map. Promoting one of them means adding the missing option or owner to `ui/`, then removing the wrapper. The zoomable map needs a product decision first, because production's connection map has no zoom or pan. Exact UTC start and end entry for lab window controls needs a series adapter for production's Compare window, which the lab does not yet supply.
 
@@ -50,8 +50,8 @@ Promotion is decided family by family; the decision below records the current an
 
 ## Boundary
 
-The lab renders production's `ui/src/features/insights` through `@insights/*`. The wrappers that remain are listed, with the production gap each covers, in [`labs/widget-lab/src/renderer-extensions/README.md`](../../labs/widget-lab/src/renderer-extensions/README.md). The lab keeps no copy of the renderer.
+The lab renders production's `ui/packages/insights/src` through `@insights/*`. The wrappers that remain are listed, with the production gap each covers, in [`labs/widget-lab/src/renderer-extensions/README.md`](../../labs/widget-lab/src/renderer-extensions/README.md). The lab keeps no copy of the renderer.
 
 ## Decision (2026-11-24)
 
-The four Kubernetes families (placement, resource bars, CPU throttle and resource trend) are promoted to product metrics plugins in `ui/src/features/insights/plugins/`. Every other lab family is a concept study: the chart library marks it "Concept" and it is not in the product. The Insights maintainer owns both. This replaces the four-step promotion path that used to be listed here.
+The four Kubernetes families (placement, resource bars, CPU throttle and resource trend) are promoted to product metrics plugins in `ui/packages/insights/src/plugins/`. Every other lab family is a concept study: the chart library marks it "Concept" and it is not in the product. The Insights maintainer owns both. This replaces the four-step promotion path that used to be listed here.
