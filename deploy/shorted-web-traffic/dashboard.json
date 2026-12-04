@@ -1,5 +1,5 @@
 {
-  "description": "Cloudflare edge responses for shorted.com.au and www.shorted.com.au. Quarter-hour counts include end-user traffic to both frontend hosts. API-host traffic and Early Hints probes are excluded.",
+  "description": "Cloudflare reports frontend CDN traffic for shorted.com.au and www.shorted.com.au in 15-minute UTC windows. Map document decisions and stock chart origin fetches cover the apex host. API-host traffic and Early Hints probes are excluded.",
   "folder": "Shorted",
   "id": "shorted-web-tier",
   "refreshInterval": 60,
@@ -130,7 +130,7 @@
     },
     {
       "id": "hits",
-      "title": "Cache-hit requests",
+      "title": "CDN request hit rate",
       "type": "stat",
       "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
       "unit": "%",
@@ -150,7 +150,7 @@
     },
     {
       "id": "hit-bytes",
-      "title": "Cache-hit bytes",
+      "title": "CDN byte hit rate",
       "type": "stat",
       "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
       "unit": "%",
@@ -258,7 +258,7 @@
       "layout": {
         "x": 0,
         "y": 12,
-        "w": 6,
+        "w": 3,
         "h": 2
       },
       "description": "Share of successful static asset requests served as CDN hits.",
@@ -276,15 +276,155 @@
       "unit": "requests",
       "query": "sum(last_over_time(shorted_cloud_web_static_cache_requests{status=\"miss\"}[15m]))",
       "layout": {
-        "x": 6,
+        "x": 3,
         "y": 12,
-        "w": 6,
+        "w": 3,
         "h": 2
       },
       "description": "Successful static asset requests classified as misses in the latest quarter hour.",
       "options": {
         "showSparkline": true,
         "sparklinePlacement": "side",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "map-eligible-hits",
+      "title": "Eligible map hit rate",
+      "type": "stat",
+      "providerId": "observe-963c0da670edf69a8458d05be5f8e14eb951843400bfe5cde26495dd920a7f16",
+      "unit": "%",
+      "query": "(100 * sum(last_over_time(shorted_cloud_cache_document_requests{outcome=~\"hit|kv-hit\"}[15m])) / (sum(last_over_time(shorted_cloud_cache_document_requests{outcome!=\"bypass\"}[15m])) > 0)) unless on() (max(shorted_cloud_read_ok{source=\"document\"}) == 0)",
+      "layout": {
+        "x": 6,
+        "y": 12,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Local cache and KV hits divided by eligible map requests. Target 95%.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "map-cache-coverage",
+      "title": "All-map cache coverage",
+      "type": "stat",
+      "providerId": "observe-963c0da670edf69a8458d05be5f8e14eb951843400bfe5cde26495dd920a7f16",
+      "unit": "%",
+      "query": "(100 * sum(last_over_time(shorted_cloud_cache_document_requests{outcome=~\"hit|kv-hit\"}[15m])) / (sum(last_over_time(shorted_cloud_cache_document_requests[15m])) > 0)) unless on() (max(shorted_cloud_read_ok{source=\"document\"}) == 0)",
+      "layout": {
+        "x": 9,
+        "y": 12,
+        "w": 3,
+        "h": 2
+      },
+      "description": "Local cache and KV hits divided by all measured map requests, including bypasses.",
+      "options": {
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "decimals": 1
+      }
+    },
+    {
+      "id": "cdn-hit-trend",
+      "title": "CDN hit rates",
+      "type": "timeseries",
+      "providerId": "observe-8ccca283e5f78742865a8a780dfd2eac3c92db037d4e37eab337af398b82f45a",
+      "unit": "%",
+      "query": "label_replace((100 * sum(last_over_time(shorted_cloud_web_cache_requests{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_responses[15m])) > 0)), \"series\", \"Requests\", \"\", \"\") or label_replace((100 * sum(last_over_time(shorted_cloud_web_cache_bytes{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_cache_bytes[15m])) > 0)), \"series\", \"Bytes\", \"\", \"\") or label_replace((100 * sum(last_over_time(shorted_cloud_web_static_cache_requests{status=\"hit\"}[15m])) / (sum(last_over_time(shorted_cloud_web_static_cache_requests[15m])) > 0)), \"series\", \"Static assets\", \"\", \"\")",
+      "layout": {
+        "x": 0,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Cloudflare HIT share by frontend requests, response bytes and successful static asset requests. Each point covers 15 minutes.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "map-hit-trend",
+      "title": "Map cache utilisation",
+      "type": "timeseries",
+      "providerId": "observe-963c0da670edf69a8458d05be5f8e14eb951843400bfe5cde26495dd920a7f16",
+      "unit": "%",
+      "query": "(label_replace((100 * sum(last_over_time(shorted_cloud_cache_document_requests{outcome=~\"hit|kv-hit\"}[15m])) / (sum(last_over_time(shorted_cloud_cache_document_requests{outcome!=\"bypass\"}[15m])) > 0)), \"series\", \"Eligible requests\", \"\", \"\") or label_replace((100 * sum(last_over_time(shorted_cloud_cache_document_requests{outcome=~\"hit|kv-hit\"}[15m])) / (sum(last_over_time(shorted_cloud_cache_document_requests[15m])) > 0)), \"series\", \"All requests\", \"\", \"\")) unless on() (max(shorted_cloud_read_ok{source=\"document\"}) == 0)",
+      "layout": {
+        "x": 6,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Both lines count local cache and shared KV hits. The eligible rate excludes bypasses. Coverage includes every measured document decision.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 1
+      }
+    },
+    {
+      "id": "map-delivery",
+      "title": "How map documents were served",
+      "type": "timeseries",
+      "providerId": "observe-963c0da670edf69a8458d05be5f8e14eb951843400bfe5cde26495dd920a7f16",
+      "unit": "requests",
+      "query": "(label_replace((sum(last_over_time(shorted_cloud_cache_document_requests{outcome=\"hit\"}[15m]))), \"series\", \"Local hit\", \"\", \"\") or label_replace((sum(last_over_time(shorted_cloud_cache_document_requests{outcome=\"kv-hit\"}[15m]))), \"series\", \"KV hit\", \"\", \"\") or label_replace((sum(last_over_time(shorted_cloud_cache_document_requests{outcome=\"bypass\"}[15m]))), \"series\", \"Bypass\", \"\", \"\") or label_replace((sum(last_over_time(shorted_cloud_cache_document_requests{outcome=~\"miss|unpublished|unavailable\"}[15m]))), \"series\", \"Origin fallback\", \"\", \"\")) unless on() (max(shorted_cloud_read_ok{source=\"document\"}) == 0)",
+      "layout": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 4
+      },
+      "description": "Weighted Worker decisions per quarter. Origin fallback groups cold misses, unpublished documents and unavailable cache.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "origin-maps",
+      "title": "Map requests and origin fetches",
+      "type": "timeseries",
+      "providerId": "observe-963c0da670edf69a8458d05be5f8e14eb951843400bfe5cde26495dd920a7f16",
+      "unit": "requests",
+      "query": "(label_replace((sum(last_over_time(shorted_cloud_cache_route_requests{route=\"maps\",kind=\"visitors\"}[15m]))), \"series\", \"Visitors\", \"\", \"\") or label_replace((sum(last_over_time(shorted_cloud_cache_route_requests{route=\"maps\",kind=\"origin\"}[15m]))), \"series\", \"Origin fetches\", \"\", \"\")) unless on() (max(shorted_cloud_read_ok{source=\"origin\"}) == 0)",
+      "layout": {
+        "x": 0,
+        "y": 22,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Visitor GETs and upstream responses on the apex host per quarter. Origin fetches include Worker subrequests. A visitor can trigger multiple fetches.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
+        "decimals": 0
+      }
+    },
+    {
+      "id": "origin-charts",
+      "title": "Stock chart requests and origin fetches",
+      "type": "timeseries",
+      "providerId": "observe-963c0da670edf69a8458d05be5f8e14eb951843400bfe5cde26495dd920a7f16",
+      "unit": "requests",
+      "query": "(label_replace((sum(last_over_time(shorted_cloud_cache_route_requests{route=\"charts\",kind=\"visitors\"}[15m]))), \"series\", \"Visitors\", \"\", \"\") or label_replace((sum(last_over_time(shorted_cloud_cache_route_requests{route=\"charts\",kind=\"origin\"}[15m]))), \"series\", \"Origin fetches\", \"\", \"\")) unless on() (max(shorted_cloud_read_ok{source=\"origin\"}) == 0)",
+      "layout": {
+        "x": 6,
+        "y": 22,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Visitor GETs and upstream responses on the apex host per quarter. Origin fetches include Worker subrequests. A visitor can trigger multiple fetches.",
+      "options": {
+        "showLegend": true,
+        "showTooltip": true,
         "decimals": 0
       }
     }

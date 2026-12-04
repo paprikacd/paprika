@@ -1,0 +1,41 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shorted-jobs
+nameSuffix: -cache
+resources: [../shorted-web-traffic]
+configMapGenerator:
+  - name: shorted-cache-code
+    files: [cache.py]
+generatorOptions: {immutable: true}
+patches:
+  - target: {kind: Deployment}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: shorted-cloud-usage-web}
+      spec:
+        selector: {matchLabels: {app: shorted-cache-traffic}}
+        template:
+          metadata: {labels: {app: shorted-cache-traffic}}
+          spec:
+            volumes:
+              - {name: cache, configMap: {name: shorted-cache-code}}
+            initContainers:
+              - name: history
+                command: [python, -B, /cache/cache.py, seed]
+                env: [{name: PYTHONPATH, value: /app:/web}]
+                volumeMounts: [{name: cache, mountPath: /cache, readOnly: true}]
+            containers:
+              - name: collector
+                command: [python, -B, -u, /cache/cache.py]
+                env: [{name: PYTHONPATH, value: /app:/web:/libs}]
+                volumeMounts: [{name: cache, mountPath: /cache, readOnly: true}]
+  - target: {kind: Service}
+    patch: |-
+      - {op: replace, path: /spec/selector/app, value: shorted-cache-traffic}
+  - target: {kind: NetworkPolicy}
+    patch: |-
+      - {op: replace, path: /spec/podSelector/matchLabels/app, value: shorted-cache-traffic}
+  - target: {kind: ObservabilityProvider}
+    patch: |-
+      - {op: replace, path: /spec/config/endpoint, value: "http://shorted-cloud-usage-web-cache.shorted-jobs.svc.cluster.local:9090"}
