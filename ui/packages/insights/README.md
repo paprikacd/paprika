@@ -205,7 +205,13 @@ their own `basePath`, and that `data-mfe-version` is the package version.
 
 1. Bump `version` in `package.json` (the bundle, `INSIGHTS_MFE_MANIFEST` and `data-mfe-version` read it at build time).
 2. `task pack`: it builds and writes `dist/paprika-insights-ui-<version>.tgz`. `files` limits the tarball to
-   `dist/embed`, `src`, `README.md`, the patch and its postinstall script.
+   `dist/embed`, `src`, `README.md`, the patch and its postinstall script. That postinstall
+   (`scripts/apply-patch.mjs`) applies the react-grid-layout patch only when the dependency is installed nested, in the
+   package's own `node_modules/react-grid-layout`. A consumer whose package manager hoists `react-grid-layout` to its
+   own `node_modules` (npm and pnpm workspaces usually do) gets no patch from it and must apply
+   `patches/react-grid-layout+2.3.0.patch` itself, for example with `patch-package --patch-dir
+   node_modules/@paprika/insights-ui/patches` in its own postinstall, as `ui/` does. The prebuilt `dist/embed` bundle is
+   built from a patched install and carries the patched code, so a host that only serves it needs nothing.
 3. Commit the version bump. Choosing a registry and publishing are a separate, later decision; the console keeps
    building from source and picks up the change when it redeploys.
 
