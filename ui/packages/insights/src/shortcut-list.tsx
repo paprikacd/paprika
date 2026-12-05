@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react"
 import { X } from "lucide-react"
 import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
+import { usePortalContainer } from "./platform/portal-container"
 import { labelFor, type ShortcutId } from "./shortcuts"
 import "./lazy-style-boundary.css?shortcut-list"
 import styles from "./shortcut-list.module.css"
@@ -54,20 +55,21 @@ export function ShortcutList({ isMac, onClose }: { isMac: boolean; onClose: () =
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const id = useId()
+  const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
     if (!element) return
     const opener = document.activeElement
     element.showModal()
     close.current?.focus()
-    const unlock = lockBodyScroll()
+    const unlock = lockBodyScroll(scrollRoot)
     return () => {
       const restore = element.contains(document.activeElement) || document.activeElement === document.body
       if (element.open) element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
-  }, [])
+  }, [scrollRoot])
   return (
     <dialog
       ref={dialog}

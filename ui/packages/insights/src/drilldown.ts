@@ -1,4 +1,3 @@
-import { getActiveBasePath } from "./platform/host-bridge"
 import {
   customTimeRangeSchema,
   dashboardSchema,
@@ -332,15 +331,18 @@ function checkedRefresh(value: unknown): ViewRefresh {
   return Number(text) as ViewRefresh
 }
 
+/**
+ * The link to a dashboard view under an Insights route. The route is the console's (/dashboard/insights/, under any
+ * base path) unless the caller names the host's own Insights route, which is the host bridge's basePath.
+ */
 export function buildDashboardURL(
   input: DashboardNavigation,
-  basePath = getActiveBasePath(),
+  basePath = "/dashboard/insights/",
+  hostRoute?: string,
 ): string {
   const parts = basePath.split("/")
-  const activeBase = getActiveBasePath()
   const isAllowedRoute =
-    basePath === activeBase ||
-    basePath === `${activeBase.replace(/\/$/, "")}/` ||
+    (hostRoute !== undefined && (basePath === hostRoute || basePath === `${hostRoute.replace(/\/$/, "")}/`)) ||
     /\/dashboard\/insights\/?$/.test(basePath)
   if (
     !basePath.startsWith("/") ||

@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
-import { getActiveBasePath } from "./platform/host-bridge"
+import { bridgeBasePath, useHostBridge, type InsightsHostBridge } from "./platform/host-bridge"
 import { buildDashboardURL, parseDashboardLink, type DashboardNavigation, type ParsedDashboardLink } from "./drilldown"
 import type { Dashboard } from "./schema"
 
@@ -55,14 +55,19 @@ export const VIEW_HISTORY: Readonly<Record<ViewAction, ViewHistory>> = {
   popstate: "none",
 }
 
-/** Reads the link in the current address, including variables that could not be applied. */
-export function readDashboardLink(): ParsedDashboardLink {
-  return parseDashboardLink(location.search)
+/** The search string a view is read from: the bridge's initialView under memory routing, the address otherwise. */
+function viewSearch(bridge?: InsightsHostBridge): string {
+  return bridge?.routing === "memory" ? bridge.initialView ?? "" : location.search
 }
 
-/** Reads the view from the current address. Throws for malformed or conflicting parameters. */
-export function readDashboardView(): DashboardNavigation | null {
-  return readDashboardLink().navigation
+/** Reads the link in the current address (or the memory bridge's initialView), including variables that could not be applied. */
+export function readDashboardLink(bridge?: InsightsHostBridge): ParsedDashboardLink {
+  return parseDashboardLink(viewSearch(bridge))
+}
+
+/** Reads the view from the current address (or initialView). Throws for malformed or conflicting parameters. */
+export function readDashboardView(bridge?: InsightsHostBridge): DashboardNavigation | null {
+  return readDashboardLink(bridge).navigation
 }
 
 /**
@@ -94,13 +99,19 @@ export function viewTimeDiffers(dashboard: Dashboard, viewed: Dashboard): boolea
     JSON.stringify(viewed.customTimeRange ?? null) !== JSON.stringify(dashboard.customTimeRange ?? null)
 }
 
-/** Serialises a view for the current Insights route. Throws when the view cannot be linked. */
-export function serialiseDashboardView(state: DashboardNavigation, options: { example?: boolean } = {}): string {
-  const path = getActiveBasePath()
+/**
+ * Serialises a view for the host's Insights route, the bridge's basePath. Throws when the view cannot be linked.
+ * Each instance passes its own bridge, so two embeds on one page link under their own routes.
+ */
+export function serialiseDashboardView(
+  state: DashboardNavigation,
+  options: { example?: boolean; bridge?: InsightsHostBridge } = {},
+): string {
+  const path = bridgeBasePath(options.bridge)
   // The cache switch is read from the address as it is now, before this write replaces it, so every address the
   // app writes keeps it and a reload stays switched off.
-  const cacheOff = new URLSearchParams(location.search).get("insightsCache") === "off"
-  return buildDashboardURL(state, path) + (options.example ? "&example=1" : "") + (cacheOff ? "&insightsCache=off" : "")
+  const cacheOff = new URLSearchParams(viewSearch(options.bridge)).get("insightsCache") === "off"
+  return buildDashboardURL(state, path, path) + (options.example ? "&example=1" : "") + (cacheOff ? "&insightsCache=off" : "")
 }
 
 export interface DashboardViewWrite {
@@ -115,19 +126,23 @@ export interface DashboardViewWrite {
  * (initial load, Back and Forward) stays with the caller, through readDashboardView.
  */
 export function useDashboardView(dashboardId: string, example: boolean) {
+  const bridge = useHostBridge()
   const [route, setRoute] = useState<DashboardNavigation | null>(null)
   const exampleMode = useRef(example)
   useLayoutEffect(() => { exampleMode.current = example })
-  // Writes the address for an action without changing the in-memory view.
+  // Writes the address for an action without changing the in-memory view. Under memory routing the view is still
+  // serialised, so a view that cannot be linked throws as it does in the console, but the address and history are
+  // the host's and are never written.
   const reflect = useCallback((state: DashboardNavigation, action: ViewAction, options: DashboardViewWrite = {}) => {
     const method = VIEW_HISTORY[action]
     if (method === "none") return
-    const url = serialiseDashboardView(state, { example: options.example ?? exampleMode.current })
+    const url = serialiseDashboardView(state, { example: options.example ?? exampleMode.current, bridge })
+    if (bridge.routing === "memory") return
     // A step that leaves the address unchanged (re-picking the applied value) adds no Back entry.
     if (method === "push") {
       if (new URL(url, location.href).href !== location.href) window.history.pushState(window.history.state, "", url)
     } else window.history.replaceState(window.history.state, "", url)
-  }, [])
+  }, [bridge])
   // Writes the address for an action, then makes the view current. A write that throws
   // leaves the view unchanged, so the caller decides what to show.
   const apply = useCallback((state: DashboardNavigation, action: ViewAction, options?: DashboardViewWrite) => {

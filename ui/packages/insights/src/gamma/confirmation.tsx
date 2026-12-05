@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { GammaButton } from "./button"
 import styles from "./confirmation.module.css"
 import { lockBodyScroll } from "./scroll-lock"
+import { usePortalContainer } from "../platform/portal-container"
 
 interface Confirmation {
   title: string
@@ -45,20 +46,21 @@ export function GammaConfirmation({ request, onResolve }: {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
+  const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
     if (!request || !element) return
     const opener = document.activeElement
     element.showModal()
     cancel.current?.focus()
-    const unlock = lockBodyScroll()
+    const unlock = lockBodyScroll(scrollRoot)
     return () => {
       const restore = element.contains(document.activeElement) || document.activeElement === document.body
       element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
-  }, [request])
+  }, [request, scrollRoot])
   return (
     <dialog ref={dialog} className={styles.dialog} role="alertdialog"
       aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}

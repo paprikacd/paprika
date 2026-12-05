@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react"
 import { X } from "lucide-react"
 import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
+import { usePortalContainer } from "./platform/portal-container"
 import { TraceWaterfall, type Span, type TraceColorMode } from "./trace-waterfall"
 import type { SeriesPaletteName } from "./series-palette"
 import type { Threshold } from "./schema"
@@ -28,20 +29,21 @@ export function TraceDialog({
   thresholds?: readonly Threshold[]
 }) {
   const dialog = useRef<HTMLDialogElement>(null), close = useRef<HTMLButtonElement>(null), id = useId()
+  const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
     if (!element) return
     const opener = document.activeElement
     element.showModal()
     close.current?.focus()
-    const unlock = lockBodyScroll()
+    const unlock = lockBodyScroll(scrollRoot)
     return () => {
       const restore = element.contains(document.activeElement) || document.activeElement === document.body
       if (element.open) element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
-  }, [])
+  }, [scrollRoot])
   return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
     <header className={styles.header}>
       <div><h2 id={`${id}-title`}>Trace detail</h2><span title={traceId}>{traceId}</span></div>

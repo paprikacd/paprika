@@ -57,6 +57,7 @@ import chartEntrance from "../chart-entrance.module.css";
 import { getDensityRamp } from "../density-palette";
 import { thresholdForValue, gridDashArray } from "../chart-renderer-shared";
 import { thresholdPaint } from "../status";
+import { composedTarget, useShortcutTarget } from "../platform/portal-container";
 
 // The region panel is loaded on first use, so the heatmap's first paint never carries it.
 const DistributionRegionPanel = lazy(() => import("./distribution-region-panel").then(module => ({ default: module.DistributionRegionPanel })));
@@ -138,6 +139,7 @@ function useInspection({ result, widget, embedded, onContextChange }: WidgetRend
   const publisher = useChartCursorPublisher();
   const root = useRef<HTMLDivElement>(null);
   const panelHover = useRef(false);
+  const keyTarget = useShortcutTarget();
   const setRoot = useCallback((element: HTMLDivElement | null) => { root.current = element; }, []);
   const [state, setState] = useState<{ observation: Observation; pinned: boolean; owner: InspectionOwner; result: unknown; signature: string; key?: string }>();
   // A new result ends the inspection rather than hiding it, so a cached result that returns later cannot revive it. The
@@ -168,11 +170,11 @@ function useInspection({ result, widget, embedded, onContextChange }: WidgetRend
   useEffect(() => {
     // With a details panel, the panel's own dismissal path handles pointer, focus and Escape. Without one, these listeners do.
     if (!enabled || detailsEnabled) return;
-    const close = (event: globalThis.PointerEvent) => { if (event.target instanceof Node && !root.current?.contains(event.target) && !panel?.contains(event.target)) setState(undefined); };
+    const close = (event: globalThis.PointerEvent) => { const origin = composedTarget(event); if (origin instanceof Node && !root.current?.contains(origin) && !panel?.contains(origin)) setState(undefined); };
     const escape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") setState(undefined); };
-    document.addEventListener("pointerdown", close); document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, [enabled, detailsEnabled, panel]);
+    document.addEventListener("pointerdown", close); keyTarget.addEventListener("keydown", escape as EventListener);
+    return () => { document.removeEventListener("pointerdown", close); keyTarget.removeEventListener("keydown", escape as EventListener); };
+  }, [enabled, detailsEnabled, panel, keyTarget]);
   const show = (observation: Observation, pinned = false, owner: InspectionOwner = "pointer") => {
     hover.cancel();
     if (!enabled || (active?.pinned && !pinned)) return;

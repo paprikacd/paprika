@@ -56,6 +56,7 @@ import "./drilldown"
 import "./layout-edit"
 
 import "./dashboard-view"
+import { useHostBridge } from "./platform/host-bridge"
 import { ShortcutList } from "./shell/lazy-panels"
 import { NO_VARIABLES } from "./shell/constants"
 import { useWorkspace } from "./shell/use-workspace"
@@ -127,6 +128,7 @@ function InsightsWorkspace({
   onOpenApplication,
   cache,
 }: Omit<InsightsAppProps, "embed" | "view">) {
+  const hostBridge = useHostBridge()
   const [
     activeExample,
     canRedo,
@@ -688,7 +690,7 @@ function InsightsWorkspace({
       <div className={styles.workspace} data-density={dense && !editing && canvasMode === "wide" ? "compact" : "standard"} inert={drawerOpen || undefined}>
         {renderDashboardTopbar(compactNavigationExpanded, compactShell, dashboard, dashboards, drawerOpen, explorerOpened, explorerSource, exploring, isMobile, libraryClient, mobileSidebar, navigationToggle, openDashboard, panelHidden, providers, queriesError, queriesLoaded, queriesLoading, savedQueries, setCompactNavigationExpanded, setExplorerDirty, setExploring, setLibraryRevision, setMobileSidebar, setPanelHidesSidebar, setSidebar, setSidebarOverride, sidebar, sidebarShown, updateSavedQueries, linkSavedQuery, variableValues)}
         <section ref={workspaceRegion} tabIndex={-1} hidden={exploring} aria-label="Dashboard workspace">
-        {renderDashboardHeader(actionsRegion, applePlatform, backend, busy, canvasMode, changeViewRefresh, compactShell, currentRoute, dashboard, dense, editing, endGroup, enterEdit, focusTitleOnEdit, historyAvailable, importingBundle, inspectingQueries, invalidWidgetSaveHintId, isMobile, openBuilderPanel, panel, phoneShell, save, saveButton, setDense, setError, setInspectingQueries, setMessage, setShortcutsOpen, setTheme, theme, titleField, update, variableValues, viewDashboard, widgetDraftValid, managedRecord, editManagedCopy, releaseDashboard)}
+        {renderDashboardHeader(actionsRegion, applePlatform, backend, busy, canvasMode, changeViewRefresh, compactShell, currentRoute, dashboard, dense, editing, endGroup, enterEdit, focusTitleOnEdit, historyAvailable, importingBundle, inspectingQueries, invalidWidgetSaveHintId, isMobile, openBuilderPanel, panel, phoneShell, save, saveButton, setDense, setError, setInspectingQueries, setMessage, setShortcutsOpen, setTheme, theme, titleField, update, variableValues, viewDashboard, widgetDraftValid, managedRecord, editManagedCopy, releaseDashboard, hostBridge)}
         {renderDashboardToolbar(advanceEnd, applePlatform, applyDashboardVariables, canRedo, canUndo, changeViewRange, changeViewRefresh, dashboard, declareVariable, editing, importingBundle, inspectingQueries, invalidWidgetSaveHintId, openBuilderPanel, panel, phoneShell, range, redo, resetViewRange, setInspectingQueries, setLibraryRevision, setQueryRevision, setRefreshedAt, setViewAsDefault, undo, variableLoaders, variableValues, viewDashboard, viewDiffers, widgetDraftValid)}
         {renderWorkspaceNotices(backend, bannerRetry, busy, client, dashboard, dashboards, error, fetcher, importingBundle, inspectingQueries, linkNotice, message, messageAction, openDashboard, reloadRemoteDashboard, remoteDashboard, retrySources, returnTo, saveFindings, scheduledFetcher, selectWidget, setError, setInspectingQueries, setLinkNotice, setMessage, setMessageAction, setReturnTo, sourceNoticeRef, sources, syncError)}
         <div className={styles.workArea}>

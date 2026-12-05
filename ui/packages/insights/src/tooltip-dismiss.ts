@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { isInNestedPanel, raiseTooltipEscape, registerTooltipEscape } from "./tooltip-interaction";
 import type { TooltipDismissReason } from "./tooltip-focus";
+import { composedTarget } from "./platform/portal-container";
 
 type DismissState = { pinned: boolean; enabled: boolean; engaged: boolean };
 
@@ -105,29 +106,34 @@ export function attachTooltipDismissal(token: symbol, current: () => TooltipDism
     target instanceof Node && (owner.anchor.contains(target) || !!owner.panel()?.contains(target));
   // A panel nested under this owner is part of it: working in it neither dismisses nor raises the owner.
   const nested = (target: EventTarget | null) => target instanceof Node && isInNestedPanel(token, target);
+  // These listen on document, which sees an embed's events retargeted to its shadow host; the composed path keeps
+  // the node the event started on.
   const pointerDown = (event: PointerEvent) => {
     const owner = current();
     if (!owner) return;
-    if (direct(owner, event.target)) raiseTooltipEscape(token);
-    else if (!nested(event.target)) owner.dismiss("outside");
+    const origin = composedTarget(event);
+    if (direct(owner, origin)) raiseTooltipEscape(token);
+    else if (!nested(origin)) owner.dismiss("outside");
   };
   const focusIn = (event: FocusEvent) => {
     const owner = current();
     if (!owner) return;
-    if (direct(owner, event.target)) raiseTooltipEscape(token);
-    else if (!nested(event.target) && !owner.pinned) owner.dismiss("blur");
+    const origin = composedTarget(event);
+    if (direct(owner, origin)) raiseTooltipEscape(token);
+    else if (!nested(origin) && !owner.pinned) owner.dismiss("blur");
   };
   const escape = (event: KeyboardEvent) => {
     const owner = current();
     if (!owner) return;
-    const target = event.target instanceof Element ? event.target : null;
+    const origin = composedTarget(event);
+    const target = origin instanceof Element ? origin : null;
     // A Gamma menu or an open listbox owns its own Escape, even though it is portaled away.
     if (target?.closest("[data-gamma-portal]") || target?.closest(ownedControls)) return;
     // A dialog that is neither this panel nor around it owns its own Escape.
     const dialog = target?.closest('dialog[open],[role="dialog"]');
     const panel = owner.panel();
     if (dialog && dialog !== panel && !dialog.contains(owner.anchor) && !(panel && dialog.contains(panel))) return;
-    if (direct(owner, event.target) || nested(event.target)) {
+    if (direct(owner, origin) || nested(origin)) {
       event.preventDefault();
       event.stopPropagation();
     }

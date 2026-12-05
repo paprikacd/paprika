@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Check, Clock3, Database, Layers2, X } from "lucide-react";
 import { GammaButton } from "./gamma/button";
 import { lockBodyScroll } from "./gamma/scroll-lock";
+import { usePortalContainer } from "./platform/portal-container";
 import type { QueryCacheStats } from "./query";
 import type { QueryDiagnosticStore, QueryExecutionReceipt, QueryExecutionState } from "./query-diagnostics";
 import type { QueryDiagnostics } from "./schema";
@@ -60,20 +61,21 @@ export function QueryInspector({ store, cacheStats, onClose, synthetic = false }
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const scrollRoot = usePortalContainer();
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const opener = document.activeElement;
     element.showModal();
     close.current?.focus({ preventScroll: true });
-    const unlock = lockBodyScroll();
+    const unlock = lockBodyScroll(scrollRoot);
     return () => {
       const restore = element.contains(document.activeElement) || document.activeElement === document.body;
       element.close();
       unlock();
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [scrollRoot]);
   const receipts = useSyncExternalStore(store?.subscribe ?? emptySubscribe, store?.getSnapshot ?? emptySnapshot, emptySnapshot);
   const [selectedId, setSelectedId] = useState<string>();
   // Receipt ids restart with each scheduler, so a selection from an earlier store must not carry over.

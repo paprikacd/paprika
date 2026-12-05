@@ -5,6 +5,7 @@ import type { Series } from "./chart-data"
 import { exactMetric, formatMetricDetails, seriesName } from "./chart-data"
 import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
+import { usePortalContainer } from "./platform/portal-container"
 import { alignPriorPeriod, comparePriorPeriod, compareWindow, formatChange, formatRelativePercentText, observationTimes, type ObservationWindow } from "./time-window"
 import { useDashboardWindow } from "./dashboard-window"
 import { useDashboardTimeZone } from "./dashboard-time-zone"
@@ -70,13 +71,14 @@ function WindowDialog({ title, series, unit, decimals, zoom, onZoom, onOverlay, 
       const instruction = `${drawing ? "L" : "M"}${position}`; drawing = true; return instruction
     }).join(" ")
   })
+  const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    const opener = document.activeElement, unlock = lockBodyScroll()
+    const opener = document.activeElement, unlock = lockBodyScroll(scrollRoot)
     element.showModal(); close.current?.focus()
     return () => { element.close(); unlock(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus() }
-  }, [])
+  }, [scrollRoot])
   const indexAt = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
     const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)))

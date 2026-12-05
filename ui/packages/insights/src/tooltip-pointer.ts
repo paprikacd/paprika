@@ -1,6 +1,7 @@
 "use client"
 
 import { placePointerPosition } from "./tooltip-position"
+import { composedTarget } from "./platform/portal-container"
 
 type PointerPosition = { x: number; y: number; target: EventTarget | null }
 type Viewport = { width: number; height: number; left?: number; top?: number }
@@ -9,7 +10,7 @@ let users = 0
 let keyboardActive = false
 
 const remember = (event: PointerEvent) => {
-  latest = keyboardActive || event.pointerType === "touch" ? undefined : { x: event.clientX, y: event.clientY, target: event.target }
+  latest = keyboardActive || event.pointerType === "touch" ? undefined : { x: event.clientX, y: event.clientY, target: composedTarget(event) }
 }
 const forget = () => { latest = undefined; keyboardActive = false }
 const move = (event: PointerEvent) => { keyboardActive = false; remember(event) }
@@ -53,7 +54,9 @@ export function pointerOverAnchor(anchor: Element) {
   if (!latest || !(latest.target instanceof Node) || !anchor.contains(latest.target)) return undefined
   const bounds = anchor.getBoundingClientRect()
   if (latest.x >= bounds.left && latest.x <= bounds.right && latest.y >= bounds.top && latest.y <= bounds.bottom) return latest
-  const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(latest.x, latest.y) : null
+  // Hit-test in the anchor's own tree: inside a shadow root, document.elementFromPoint would answer with the host.
+  const root = anchor.getRootNode() as Document | ShadowRoot
+  const under = typeof root.elementFromPoint === "function" ? root.elementFromPoint(latest.x, latest.y) : null
   return under && anchor.contains(under) ? latest : undefined
 }
 

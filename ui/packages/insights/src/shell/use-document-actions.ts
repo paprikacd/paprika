@@ -7,6 +7,7 @@ import type { WidgetDefinition } from "../widget-registry"
 import { checksFromError, InsightsManagedError } from "../client"
 import { describeIgnoredLink, resolveDashboardVariables, resolveApplicationLink, resolveDrilldown, resolveLinkView, resolveSelectionBindings, type DashboardNavigation, type DrilldownContext } from "../drilldown"
 import { readDashboardLink, serialiseDashboardView } from "../dashboard-view"
+import { useHostBridge } from "../platform/host-bridge"
 import { UNAPPLIED_CHART_NOTICE } from "./constants"
 import { copyOfDashboard } from "./use-view-actions"
 import type { AfterPanels } from "./types"
@@ -57,6 +58,7 @@ export function useDocumentActions(
   widgetDraftDirty: AfterPanels["widgetDraftDirty"],
   widgetDraftValid: AfterPanels["widgetDraftValid"],
 ) {
+  const bridge = useHostBridge()
   const layoutUpdate = useCallback(
     (layout: Layout) =>
       update((current) => ({
@@ -268,7 +270,7 @@ export function useDocumentActions(
       const nextState = typeof state === "function" ? state(active.dashboard) : state
       resolveDashboardVariables(active.dashboard, nextState.variables)
       // Validate the complete URL before changing the document or view state.
-      serialiseDashboardView(nextState)
+      serialiseDashboardView(nextState, { bridge })
       if (active.etag) etags.current.set(item.id, active.etag)
       if (item.id !== dashboard.id) {
         backend.opened(dashboards, active.dashboard)
@@ -348,7 +350,7 @@ export function useDocumentActions(
     popHandler.current = () => {
       const restore = () => reflectView(currentRoute ?? { dashboardId: dashboard.id }, "recover")
       try {
-        const link = readDashboardLink()
+        const link = readDashboardLink(bridge)
         const state = link.navigation
         // The open dashboard may be new or unsaved, so it is not in the saved list.
         const target = state?.dashboardId === dashboard.id ? dashboard : dashboards.find(item => item.id === state?.dashboardId)

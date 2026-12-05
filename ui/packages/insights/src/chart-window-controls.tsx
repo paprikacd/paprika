@@ -15,6 +15,7 @@ import {
   type ChartTimeWindow,
 } from "./time-window";
 import styles from "./chart-window-controls.module.css";
+import { useShortcutTarget } from "./platform/portal-container";
 
 /* ---------- Displayed window ---------- */
 
@@ -159,6 +160,7 @@ const DRAG_THRESHOLD = 6;
  */
 export function useTimeWindowBrush(options: TimeWindowBrushOptions) {
   const latest = useRef(options);
+  const keyTarget = useShortcutTarget();
   useLayoutEffect(() => {
     latest.current = options;
   });
@@ -199,14 +201,14 @@ export function useTimeWindowBrush(options: TimeWindowBrushOptions) {
       }
     };
     const blur = () => finish();
-    document.addEventListener("keydown", escape, true);
+    keyTarget.addEventListener("keydown", escape as EventListener, true);
     window.addEventListener("blur", blur);
     return () => {
-      document.removeEventListener("keydown", escape, true);
+      keyTarget.removeEventListener("keydown", escape as EventListener, true);
       window.removeEventListener("blur", blur);
       finish(false);
     };
-  }, []);
+  }, [keyTarget]);
   return {
     preview,
     get active() {

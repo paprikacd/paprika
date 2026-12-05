@@ -1,6 +1,6 @@
 "use client"
 
-import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react"
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, RotateCcw, Search, Shuffle, Sparkles } from "lucide-react"
 import { stringify } from "yaml"
 import gammaTheme from "../gamma/gamma-theme.module.css"
@@ -55,6 +55,7 @@ import {
 } from "./style-randomizer"
 import type { ColorRampName } from "../density-palette"
 import css from "./chart-browser.module.css"
+import { HostLink, useHostBridge } from "../platform/host-bridge"
 
 const kindLabels = { metrics: "Metrics", traces: "Traces", records: "Records" } as const
 type DataKind = keyof typeof kindLabels
@@ -91,23 +92,40 @@ export interface ChartBrowserProps {
   loadWorkspace?: () => Promise<RepositoryWorkspace>
 }
 
-/** The chart type in the address, kept in step with Back and Forward. */
+/** A link to another Insights page. Embedded (memory routing), it goes out through the host bridge's onNavigate. */
+function PageLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  return useHostBridge().routing === "memory"
+    ? <HostLink className={className} href={href}>{children}</HostLink>
+    : <a className={className} href={href}>{children}</a>
+}
+
+/**
+ * The chart type in the address, kept in step with Back and Forward. Under the host bridge's memory routing (the embed)
+ * it starts from the bridge's initialView and stays in memory: the host's address and history are never written.
+ */
 function useChartRoute() {
-  const read = () => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("chart") ?? "")
-  const [chart, setChart] = useState(read)
+  const bridge = useHostBridge()
+  const memory = bridge.routing === "memory"
+  const [chart, setChart] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(memory ? bridge.initialView ?? "" : window.location.search).get("chart") ?? "")
   useEffect(() => {
-    const sync = () => setChart(read())
+    if (memory) return
+    const sync = () => setChart(new URLSearchParams(window.location.search).get("chart") ?? "")
     window.addEventListener("popstate", sync)
     return () => window.removeEventListener("popstate", sync)
-  }, [])
+  }, [memory])
   const open = useCallback((next: string) => {
+    if (memory) {
+      setChart(next)
+      return
+    }
     const url = new URL(window.location.href)
     if (url.searchParams.get("chart") === next) return
     url.searchParams.set("chart", next)
     window.history.pushState(null, "", url)
     setChart(next)
-  }, [])
-  return [chart, open] as const
+  }, [memory])
+  return [chart, open, memory] as const
 }
 
 /**
@@ -128,7 +146,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const [sourceForm, setSourceForm] = useState<SourceFormId>("json")
   const [group, setGroup] = useState<ChartGroupId | "all">("all")
   const [kind, setKind] = useState<DataKind | "all">("all")
-  const [chart, open] = useChartRoute()
+  const [chart, open, memoryRouting] = useChartRoute()
   // The TypeScript programs load the first time they are chosen, and stay loaded.
   const sources = useChartSources(GENERATED_FORMS.includes(sourceForm))
   // One end for every preview, so the charts of one visit agree on what "now" is.
@@ -159,13 +177,15 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const clear = () => { setSearch(""); setGroup("all"); setKind("all") }
 
   useEffect(() => {
+    // An embedded browser leaves the host page's title alone.
+    if (memoryRouting) return
     document.title = selected ? `${selected.definition.label} · Chart types` : "Chart types"
-  }, [selected])
+  }, [selected, memoryRouting])
 
   return (
     <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
       <header className={css.header}>
-        <a className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</a>
+        <PageLink className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</PageLink>
         <div className={css.heading}>
           <h1>Chart types</h1>
           <p>{types.length} ways to show a signal, drawn from the example dashboards with sample data.</p>
@@ -534,7 +554,7 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
         {effectiveFound && (
           // Beside the preview when the pane has room for both, and under it when it does not.
           <figcaption className={css.source}>
-            <p>From <a href={exampleHref(effectiveFound.dashboard.id)}>{effectiveFound.dashboard.title}</a></p>
+            <p>From <PageLink href={exampleHref(effectiveFound.dashboard.id)}>{effectiveFound.dashboard.title}</PageLink></p>
             <div className={css.sourceHead}>
               <strong>{isCustomized ? `${shownName} · styled` : `Widget ${shownName}`}</strong>
               <SourceFormSwitch value={form} onChange={onForm} />

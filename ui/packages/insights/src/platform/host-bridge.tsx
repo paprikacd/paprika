@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect } from "react"
+import React, { createContext, useContext } from "react"
 
 export interface HostLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string
@@ -24,39 +24,43 @@ export interface InsightsHostBridge {
   onNavigate?: (href: string) => void
   /** Optional structured lifecycle / telemetry event callback for the host shell. */
   onEvent?: (event: InsightsHostEvent) => void
+  /**
+   * Where the dashboard view (variables, time range, selection) lives. "url" (the default) writes it to the address and
+   * browser history, as the console does. "memory" keeps it in the component and never touches the address or
+   * history; links and navigation go out through onNavigate. The embed always uses "memory".
+   */
+  routing?: "url" | "memory"
+  /** The view to open with under "memory" routing, as a search string (for example "?dashboard=ops&range=6h"). */
+  initialView?: string
 }
 
 const HostBridgeContext = createContext<InsightsHostBridge>({})
 
-let activeBridgeConfig: InsightsHostBridge = {}
-
-export function setActiveHostBridge(config: InsightsHostBridge): void {
-  activeBridgeConfig = config
-}
-
-export function getActiveBasePath(): string {
-  if (activeBridgeConfig.basePath) return activeBridgeConfig.basePath
-  if (typeof window !== "undefined" && window.location?.pathname) {
+/** The Insights route a view serialises under: the bridge's basePath, or the current path without one. */
+export function bridgeBasePath(bridge?: InsightsHostBridge): string {
+  if (bridge?.basePath) return bridge.basePath
+  if (bridge?.routing !== "memory" && typeof window !== "undefined" && window.location?.pathname) {
     return window.location.pathname
   }
   return "/"
 }
 
-export function getActiveObservabilityPath(): string {
-  return activeBridgeConfig.observabilityPath ?? "/dashboard/observability/"
-}
-
-export function getDemoHome(): string {
-  return activeBridgeConfig.demoHome ?? ""
+/** The public demo's return URL, or "" outside the demo. */
+export function bridgeDemoHome(bridge?: InsightsHostBridge): string {
+  return bridge?.demoHome ?? ""
 }
 
 export function resolveHostPath(targetPath: string, bridge?: InsightsHostBridge): string {
   if (targetPath === "/dashboard/observability/") {
-    return bridge?.observabilityPath ?? activeBridgeConfig.observabilityPath ?? targetPath
+    return bridge?.observabilityPath ?? targetPath
   }
   return targetPath
 }
 
+/**
+ * Hands the bridge to the tree below. Each provider is its own instance: two embeds on one page keep their own
+ * basePath, routing and onNavigate, so nothing here is held in a module-level variable.
+ */
 export function HostBridgeProvider({
   bridge,
   children,
@@ -64,14 +68,6 @@ export function HostBridgeProvider({
   bridge: InsightsHostBridge
   children: React.ReactNode
 }) {
-  // Synchronously register runtime bridge config so non-React modules (e.g. URL serialisers)
-  // read the active host basePath during first render as well as after mount.
-  setActiveHostBridge(bridge)
-
-  useEffect(() => {
-    setActiveHostBridge(bridge)
-  }, [bridge])
-
   return <HostBridgeContext.Provider value={bridge}>{children}</HostBridgeContext.Provider>
 }
 

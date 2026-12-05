@@ -17,6 +17,7 @@ import { createQueryLanguage, providerQueryLanguage, queryDiagnostics, queryLang
 import { readSQLQuery, sqlQueryIssue, writeSQLQuery, type SQLQueryDraft } from "./query-sql-envelope"
 import "./lazy-style-boundary.css?query-code-editor"
 import styles from "./query-code-editor.module.css"
+import { usePortalContainer } from "./platform/portal-container"
 
 const externalUpdate = Annotation.define<boolean>()
 const noParameters: readonly QueryEditorParameter[] = []
@@ -129,11 +130,12 @@ function PlainQueryCodeEditor({ value, onChange, language: requestedLanguage, pr
   const [limitReached, setLimitReached] = useState(false)
   const parameterKey = JSON.stringify(parameters)
 
+  const portalRoot = usePortalContainer()
   useEffect(() => {
     const element = host.current!
     const portal = document.createElement("div")
     portal.className = styles.portal
-    ;(element.closest("dialog[open]") ?? document.body).appendChild(portal)
+    ;(element.closest("dialog[open]") ?? portalRoot).appendChild(portal)
     const stopTheme = inheritGammaTheme(element, portal)
     const isDisabled = () => latest.current.disabled || inheritedDisabled(element)
     const editability = (): Extension => [EditorState.readOnly.of(isDisabled()), EditorView.editable.of(!isDisabled())]
@@ -188,7 +190,7 @@ function PlainQueryCodeEditor({ value, onChange, language: requestedLanguage, pr
       if (parent instanceof HTMLFieldSetElement) observer.observe(parent, { attributes: true, attributeFilter: ["disabled"] })
     }
     return () => { observer.disconnect(); languageCleanup.current?.(); editor.destroy(); view.current = null; stopTheme(); portal.remove() }
-  }, [helpId])
+  }, [helpId, portalRoot])
 
   useEffect(() => {
     const editor = view.current

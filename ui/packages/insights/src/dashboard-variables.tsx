@@ -16,6 +16,7 @@ import { GammaButton } from "./gamma/button";
 import { GammaInput } from "./gamma/input";
 import { GammaSelect } from "./gamma/select";
 import { lockBodyScroll } from "./gamma/scroll-lock";
+import { usePortalContainer } from "./platform/portal-container";
 import {
   MAX_VARIABLE_VALUE_LENGTH,
   type Dashboard,
@@ -356,6 +357,7 @@ export function VariableSheet({ open, onClose, returnFocus, children }: {
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const scrollRoot = usePortalContainer();
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -367,11 +369,11 @@ export function VariableSheet({ open, onClose, returnFocus, children }: {
       return;
     }
     element.showModal();
-    const unlock = lockBodyScroll();
+    const unlock = lockBodyScroll(scrollRoot);
     const first = element.querySelector<HTMLElement>("form [role='combobox'], form input") ?? element.querySelector<HTMLElement>("button");
     first?.focus({ preventScroll: true });
     return unlock;
-  }, [open, returnFocus]);
+  }, [open, returnFocus, scrollRoot]);
   return (
     <dialog
       ref={dialog}

@@ -1,29 +1,29 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { GammaButton } from "./gamma/button";
 import { GammaSelect } from "./gamma/select";
-import { getDemoHome } from "./platform/host-bridge";
+import { bridgeDemoHome, useHostBridge, type InsightsHostBridge } from "./platform/host-bridge";
 
 export type InsightsTheme = "system" | "light" | "dark";
 export const INSIGHTS_THEME_KEY = "paprika-insights-theme";
 const themeEvent = "paprika-insights-theme-change";
-/** A public demo build is the landing site's copy of the console: it names the page a visitor goes back to. */
-export const isPublicDemo = () => getDemoHome() !== "";
+/** A public demo build is the landing site's copy of the console: its host bridge names the page a visitor goes back to. */
+export const isPublicDemo = (bridge?: InsightsHostBridge) => bridgeDemoHome(bridge) !== "";
 /**
  * What a browser with no stored choice gets. The product follows the system. The public demo opens dark, as the
  * site around it is; a visitor's own choice, "system" included, is stored and wins from then on.
  */
-const defaultTheme = (): InsightsTheme => (isPublicDemo() ? "dark" : "system");
+const defaultTheme = (demo: boolean): InsightsTheme => (demo ? "dark" : "system");
 let unavailableStoragePreference: InsightsTheme | undefined;
 
-function storedTheme(): InsightsTheme {
+function storedTheme(demo: boolean): InsightsTheme {
   try {
     const value = window.localStorage.getItem(INSIGHTS_THEME_KEY);
-    return value === "light" || value === "dark" || value === "system" ? value : defaultTheme();
+    return value === "light" || value === "dark" || value === "system" ? value : defaultTheme(demo);
   } catch {
-    return unavailableStoragePreference ?? defaultTheme();
+    return unavailableStoragePreference ?? defaultTheme(demo);
   }
 }
 function subscribeTheme(listener: () => void) {
@@ -45,12 +45,14 @@ function subscribeSystem(listener: () => void) {
   return () => media?.removeEventListener("change", listener);
 }
 const systemDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-const serverTheme = (): InsightsTheme => defaultTheme();
 const serverDark = () => false;
 
 /** Appearance is a browser preference, never part of a saved dashboard. */
 export function useInsightsTheme() {
-  const theme = useSyncExternalStore(subscribeTheme, storedTheme, serverTheme);
+  const demo = isPublicDemo(useHostBridge());
+  const stored = useCallback(() => storedTheme(demo), [demo]);
+  const server = useCallback(() => defaultTheme(demo), [demo]);
+  const theme = useSyncExternalStore(subscribeTheme, stored, server);
   const dark = useSyncExternalStore(subscribeSystem, systemDark, serverDark);
   return { theme, resolvedTheme: theme === "system" ? (dark ? "dark" : "light") : theme, setTheme };
 }

@@ -1,10 +1,12 @@
 /* eslint-disable react-hooks/immutability -- code moved verbatim from InsightsWorkspace, which the React Compiler lint skips; its ref and setter patterns are reviewed there, not rewritten in a move */
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { newDashboard } from "../schema"
 import { EXAMPLE_STORAGE_KEY, writeExampleWorkspace } from "../example-storage"
 import { documentFingerprint } from "../fingerprint"
 import { loadProviderCatalog } from "../client"
 import { lockBodyScroll } from "../gamma/scroll-lock"
+import { useHostBridge } from "../platform/host-bridge"
+import { usePortalContainer } from "../platform/portal-container"
 import { describeIgnoredLink, resolveLinkView } from "../drilldown"
 import { RepositoryWorkspace, loadRepositoryWorkspace } from "./lazy-panels"
 import { initialNavigation } from "./navigation"
@@ -57,6 +59,9 @@ export function useWorkspaceBoot(
   widgetDraftDirty: AfterTileActions["widgetDraftDirty"],
   workspaceRegion: AfterTileActions["workspaceRegion"],
 ) {
+  // The view is read from the bridge once, when the workspace boots, as the console reads the address once.
+  const [bridge] = useState(useHostBridge)
+  const portal = usePortalContainer()
   const enterExample = useCallback(async () => {
     const generation = ++exampleGeneration.current
     const current = () => mounted.current && generation === exampleGeneration.current
@@ -80,7 +85,7 @@ export function useWorkspaceBoot(
     const fallback =
       stored.dashboards.find((item) => item.id === stored.activeId) ??
       newDashboard()
-    const { document: sample, link, rejected, error } = initialNavigation(stored.dashboards, fallback)
+    const { document: sample, link, rejected, error } = initialNavigation(stored.dashboards, fallback, bridge)
     reset(sample)
     setSaved(documentFingerprint(sample))
     setDashboards(stored.dashboards)
@@ -102,7 +107,7 @@ export function useWorkspaceBoot(
     setLinkNotice(describeIgnoredLink(linked.ignored))
     setError(viewError)
     setExampleStarting(false)
-  }, [reset, applyView, showView, exampleGeneration, mounted, setDashboards, setExampleStarting, setMode, setProviders, setUnsupportedProviders, setWorkspace, setWorkspaceFailed, setError, setLinkNotice, setSaved, setSourceRequest, setSources])
+  }, [bridge, reset, applyView, showView, exampleGeneration, mounted, setDashboards, setExampleStarting, setMode, setProviders, setUnsupportedProviders, setWorkspace, setWorkspaceFailed, setError, setLinkNotice, setSaved, setSourceRequest, setSources])
 
   useEffect(() => {
     if (initialExample) {
@@ -119,7 +124,7 @@ export function useWorkspaceBoot(
     client.list(controller.signal)
       .then(async (documents) => {
         if (controller.signal.aborted) return
-        const initial = initialNavigation(documents, documents[0] ?? newDashboard())
+        const initial = initialNavigation(documents, documents[0] ?? newDashboard(), bridge)
         // The saved results load while the document does; a preload never rejects and gives up after 100 ms.
         // The ownership records are read beside the list; a host that cannot answer leaves every dashboard editable.
         const [loaded, , records] = await Promise.all([
@@ -152,7 +157,7 @@ export function useWorkspaceBoot(
         }
       })
     return () => controller.abort()
-  }, [client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setManaged, setSourceRequest, setSources, snapshotStore])
+  }, [bridge, client, initialExample, enterExample, reset, retry, applyView, exampleGeneration, setDashboards, setMode, setError, setLinkNotice, setSaved, etags, setManaged, setSourceRequest, setSources, snapshotStore])
 
   // One background load, one retry layer: the client replays a busy listing, and a
   // failure that remains is shown with a manual retry. The listing carries the shared
@@ -224,7 +229,7 @@ export function useWorkspaceBoot(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : navigationToggle.current
-    const unlock = lockBodyScroll()
+    const unlock = lockBodyScroll(portal)
     const focusable = () => [
       ...drawer.querySelectorAll<HTMLElement>(
         'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
@@ -271,7 +276,7 @@ export function useWorkspaceBoot(
       unlock()
       if (previous?.isConnected) previous.focus()
     }
-  }, [drawerOpen, navigation, navigationToggle, setMobileSidebar])
+  }, [drawerOpen, navigation, navigationToggle, setMobileSidebar, portal])
 
   useEffect(() => {
     // A fixed window pauses auto refresh; a relative window keeps refreshing at the view's interval.

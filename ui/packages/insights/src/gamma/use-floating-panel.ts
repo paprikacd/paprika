@@ -2,10 +2,14 @@
 
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { inheritGammaTheme } from "./inherit-theme";
+import { composedTarget, usePortalContainer } from "../platform/portal-container";
 
-/** Keep overlays inside a native modal's top layer; body siblings are inert. */
-export function floatingPanelContainer(anchor: HTMLElement | null) {
-  return anchor?.closest<HTMLDialogElement>("dialog[open]") ?? document.body;
+/**
+ * Keep overlays inside a native modal's top layer; body siblings are inert. Elsewhere they go to the portal
+ * container: document.body in the console, a node in the embed's shadow root.
+ */
+export function floatingPanelContainer(anchor: HTMLElement | null, fallback: HTMLElement = document.body) {
+  return anchor?.closest<HTMLDialogElement>("dialog[open]") ?? fallback;
 }
 
 /** Gamma positioning, extended to a modal-aware portal and visual viewport. */
@@ -27,11 +31,12 @@ export function useFloatingPanel({
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,
   );
+  const fallback = usePortalContainer();
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     const panel = panelRef.current;
     if (!open || !anchor) return;
-    const container = floatingPanelContainer(anchor);
+    const container = floatingPanelContainer(anchor, fallback);
     if (container !== portalContainer) setPortalContainer(container);
     if (!panel || container !== portalContainer) return;
     const stopTheme = inheritGammaTheme(anchor, panel);
@@ -64,10 +69,12 @@ export function useFloatingPanel({
       panel.dataset.side = flipped ? "above" : "below";
     }
     function outside(event: Event) {
+      // Read through a shadow root: a document listener sees an embed's events retargeted to its host element.
+      const target = composedTarget(event);
       if (
-        event.target instanceof Node &&
-        !anchor?.contains(event.target) &&
-        !panel?.contains(event.target)
+        target instanceof Node &&
+        !anchor?.contains(target) &&
+        !panel?.contains(target)
       )
         onDismiss();
     }
@@ -102,6 +109,7 @@ export function useFloatingPanel({
     revision,
     minWidth,
     portalContainer,
+    fallback,
   ]);
   return portalContainer;
 }

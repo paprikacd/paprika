@@ -4,18 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { buildDashboardURL } from "../drilldown"
 import { serialiseDashboardView } from "../dashboard-view"
 import {
-  getActiveBasePath,
-  getDemoHome,
+  bridgeBasePath,
+  bridgeDemoHome,
   HostBridgeProvider,
   HostLink,
   resolveHostPath,
-  setActiveHostBridge,
+  useHostBridge,
   type HostLinkProps,
   type InsightsHostBridge,
 } from "./host-bridge"
 
 afterEach(() => {
-  setActiveHostBridge({})
   window.history.replaceState(null, "", "/")
 })
 
@@ -73,27 +72,25 @@ describe("HostLink", () => {
 
 describe("host bridge paths", () => {
   it("resolves a custom basePath, observabilityPath and demoHome, and standalone defaults", () => {
-    setActiveHostBridge({
+    const bridge: InsightsHostBridge = {
       basePath: "/dashboard/insights/",
       observabilityPath: "/console/observe/",
       demoHome: "https://paprika.dev/demo",
-    })
-    expect(getActiveBasePath()).toBe("/dashboard/insights/")
-    expect(getDemoHome()).toBe("https://paprika.dev/demo")
-    expect(resolveHostPath("/dashboard/observability/")).toBe("/console/observe/")
-    expect(resolveHostPath("/other/route")).toBe("/other/route")
+    }
+    expect(bridgeBasePath(bridge)).toBe("/dashboard/insights/")
+    expect(bridgeDemoHome(bridge)).toBe("https://paprika.dev/demo")
+    expect(resolveHostPath("/dashboard/observability/", bridge)).toBe("/console/observe/")
+    expect(resolveHostPath("/other/route", bridge)).toBe("/other/route")
 
-    setActiveHostBridge({})
-    expect(getDemoHome()).toBe("")
-    expect(resolveHostPath("/dashboard/observability/")).toBe("/dashboard/observability/")
+    expect(bridgeDemoHome({})).toBe("")
+    expect(resolveHostPath("/dashboard/observability/", {})).toBe("/dashboard/observability/")
   })
 
   it("builds dashboard links under the bridge's basePath while refusing open redirects and traversal", () => {
-    setActiveHostBridge({ basePath: "/" })
-    expect(buildDashboardURL({ dashboardId: "service-overview" })).toBe("/?dashboard=service-overview")
-
-    setActiveHostBridge({ basePath: "/mfe/insights/" })
-    expect(buildDashboardURL({ dashboardId: "service-overview" })).toBe("/mfe/insights/?dashboard=service-overview")
+    // The host's route is the bridge's basePath, which serialiseDashboardView passes as both the base and the route.
+    expect(buildDashboardURL({ dashboardId: "service-overview" }, "/", "/")).toBe("/?dashboard=service-overview")
+    expect(serialiseDashboardView({ dashboardId: "service-overview" }, { bridge: { basePath: "/" } })).toBe("/?dashboard=service-overview")
+    expect(buildDashboardURL({ dashboardId: "service-overview" }, "/mfe/insights/", "/mfe/insights/")).toBe("/mfe/insights/?dashboard=service-overview")
 
     expect(() => buildDashboardURL({ dashboardId: "service-overview" }, "//evil.example/")).toThrow()
     expect(() => buildDashboardURL({ dashboardId: "service-overview" }, "/../etc/passwd")).toThrow()
@@ -103,7 +100,10 @@ describe("host bridge paths", () => {
   it("writes dashboard views under the console's base path (Review Focus 2)", () => {
     // The address is not under the base path, so only the bridge can supply it.
     window.history.replaceState(null, "", "/")
-    render(<HostBridgeProvider bridge={{ basePath: "/paprika/dashboard/insights/" }}><span /></HostBridgeProvider>)
-    expect(serialiseDashboardView({ dashboardId: "a" }).startsWith("/paprika/dashboard/insights/?dashboard=a")).toBe(true)
+    function Href() {
+      return <output>{serialiseDashboardView({ dashboardId: "a" }, { bridge: useHostBridge() })}</output>
+    }
+    render(<HostBridgeProvider bridge={{ basePath: "/paprika/dashboard/insights/" }}><Href /></HostBridgeProvider>)
+    expect(screen.getByRole("status").textContent?.startsWith("/paprika/dashboard/insights/?dashboard=a")).toBe(true)
   })
 })

@@ -7,6 +7,7 @@ import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
 import { ClampedDescription } from "../dashboard-description"
 import { serialiseDashboardView } from "../dashboard-view"
+import type { InsightsHostBridge } from "../platform/host-bridge"
 import { managerName, type ManagedRecord } from "../client"
 import type { Shell } from "./types"
 
@@ -50,11 +51,12 @@ export function renderDashboardHeader(
   managedRecord: ManagedRecord | undefined,
   editManagedCopy: () => void,
   releaseDashboard: () => void,
+  hostBridge: InsightsHostBridge,
 ) {
   const copyLink = async () => {
     try {
       const state = { ...currentRoute, dashboardId: dashboard.id, variables: variableValues }
-      const url = new URL(serialiseDashboardView(state, { example: backend.example }), location.origin)
+      const url = new URL(serialiseDashboardView(state, { example: backend.example, bridge: hostBridge }), location.origin)
       await navigator.clipboard.writeText(url.href)
       setError("")
       setMessage("Dashboard link copied with the current variables and time settings.")

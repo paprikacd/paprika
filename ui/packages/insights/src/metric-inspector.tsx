@@ -3,6 +3,7 @@ import { ChartNoAxesCombined, ChevronDown, Plus, ScanSearch, Tags, X } from "luc
 import type { InsightsClient, MetricSeriesMetadata, ProviderMetadata } from "./client"
 import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
+import { usePortalContainer } from "./platform/portal-container"
 import "./lazy-style-boundary.css?metric-inspector"
 import styles from "./metric-inspector.module.css"
 
@@ -113,20 +114,21 @@ export function MetricInspector(props: InspectionProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const valid = /^[a-zA-Z_:][a-zA-Z0-9_:]{0,255}$/.test(props.metric)
+  const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
     if (!open || !element) return
     const opener = document.activeElement
     element.showModal()
     close.current?.focus()
-    const unlock = lockBodyScroll()
+    const unlock = lockBodyScroll(scrollRoot)
     return () => {
       const restore = element.contains(document.activeElement) || document.activeElement === document.body
       element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
-  }, [open])
+  }, [open, scrollRoot])
   return <>
     <GammaButton size="sm" iconOnly variant="quiet" aria-label="Inspect metric" title={valid ? "Inspect metric labels and cardinality" : "Choose a metric to inspect its labels and cardinality"} disabled={!props.client || !valid} onClick={() => setOpen(true)}>
       <ScanSearch size={16} aria-hidden="true" />

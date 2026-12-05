@@ -2,15 +2,16 @@ import { type Dashboard } from "../schema"
 import { type RejectedLinkPart } from "../drilldown"
 import { type DuplicatePlacement } from "../layout-edit"
 import { readDashboardLink } from "../dashboard-view"
+import type { InsightsHostBridge } from "../platform/host-bridge"
 
 /** The notice phrase for where a copy settled. A copy the compactor lifted out of its row says nothing about its neighbour. */
 export function placementPhrase(placement: DuplicatePlacement): string {
   return placement === "beside" ? " beside it" : placement === "below" ? " below it" : ""
 }
 
-export function initialNavigation(documents: Dashboard[], fallback: Dashboard) {
+export function initialNavigation(documents: Dashboard[], fallback: Dashboard, bridge?: InsightsHostBridge) {
   try {
-    const link = readDashboardLink()
+    const link = readDashboardLink(bridge)
     if (!link.navigation) return { document: fallback, link: { dashboardId: fallback.id }, rejected: [] as RejectedLinkPart[], error: "" }
     const document = documents.find(item => item.id === link.navigation!.dashboardId)
     if (!document) throw new Error("The linked dashboard is unavailable. Choose a dashboard from the library.")

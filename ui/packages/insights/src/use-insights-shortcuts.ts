@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { matchShortcut, shouldYield } from "./shortcuts"
+import { useShortcutTarget } from "./platform/portal-container"
 
 /** True on Apple platforms, where Command is the shortcut modifier. Insights is client-only, so navigator exists. */
 export function isApplePlatform(): boolean {
@@ -51,6 +52,7 @@ export type InsightsShortcutTargets = {
  */
 export function useInsightsShortcuts(root: RefObject<HTMLElement | null>, targets: InsightsShortcutTargets) {
   const latest = useRef(targets)
+  const keyTarget = useShortcutTarget()
   useLayoutEffect(() => {
     latest.current = targets
   })
@@ -134,7 +136,7 @@ export function useInsightsShortcuts(root: RefObject<HTMLElement | null>, target
         else current.redoDashboard()
       }
     }
-    document.addEventListener("keydown", onKeyDown)
-    return () => document.removeEventListener("keydown", onKeyDown)
-  }, [root])
+    keyTarget.addEventListener("keydown", onKeyDown as EventListener)
+    return () => keyTarget.removeEventListener("keydown", onKeyDown as EventListener)
+  }, [root, keyTarget])
 }

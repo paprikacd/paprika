@@ -12,6 +12,7 @@ import { attachTooltipDismissal, type TooltipDismissalTarget } from "./tooltip-d
 import { useObservationOwner } from "./observation-owner";
 import { isRestoringTooltipFocus, restoreTooltipFocus, tooltipFocusOwner, withTooltipDismissReason, type TooltipDismissReason } from "./tooltip-focus";
 import { registerNestedPanel, TooltipOwnerContext, tooltipScopeFor, useProvidedTooltipScope } from "./tooltip-interaction";
+import { usePortalContainer, useShortcutTarget } from "./platform/portal-container";
 
 export {
   heatmapTooltipSizeLimit,
@@ -121,6 +122,9 @@ export function ObservationTooltip({
   children,
 }: ObservationTooltipProps) {
   const ref = useRef<HTMLDivElement>(null);
+  // The embed renders this panel inside its shadow root and reads its keys there, where targets are not retargeted.
+  const portalContainer = usePortalContainer();
+  const keyTarget = useShortcutTarget();
   const provided = useProvidedTooltipScope();
   const store = useMemo(() => tooltipScopeFor(anchor, provided), [anchor, provided]);
   const [token] = useState(() => Symbol("observation-tooltip"));
@@ -333,7 +337,7 @@ export function ObservationTooltip({
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", externalScroll, true);
     document.addEventListener("pointermove", followPointer, true);
-    document.addEventListener("keydown", geometryKey, true);
+    keyTarget.addEventListener("keydown", geometryKey as EventListener, true);
     window.visualViewport?.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("scroll", schedule);
     return () => {
@@ -345,11 +349,11 @@ export function ObservationTooltip({
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", externalScroll, true);
       document.removeEventListener("pointermove", followPointer, true);
-      document.removeEventListener("keydown", geometryKey, true);
+      keyTarget.removeEventListener("keydown", geometryKey as EventListener, true);
       window.visualViewport?.removeEventListener("resize", schedule);
       window.visualViewport?.removeEventListener("scroll", schedule);
     };
-  }, [anchor, anchorRect, anchorOwnsHistoryKeys, preferSide, avoidWidget, minimized, pinned, ownsPanel, settings]);
+  }, [anchor, anchorRect, anchorOwnsHistoryKeys, preferSide, avoidWidget, minimized, pinned, ownsPanel, settings, keyTarget]);
   // Outside-pointer, blur and Escape dismissal share one path. It reads the latest state, so it attaches once per ownership.
   useLayoutEffect(() => {
     dismissal.current = ownsPanel ? { anchor, panel: () => ref.current, pinned, dismiss: dismissWith } : null;
@@ -394,9 +398,9 @@ export function ObservationTooltip({
                 );
       }
     };
-    document.addEventListener("keydown", keyboard, true);
-    return () => document.removeEventListener("keydown", keyboard, true);
-  }, [anchor, anchorOwnsHistoryKeys, ownsPanel, pinned, role]);
+    keyTarget.addEventListener("keydown", keyboard as EventListener, true);
+    return () => keyTarget.removeEventListener("keydown", keyboard as EventListener, true);
+  }, [anchor, anchorOwnsHistoryKeys, ownsPanel, pinned, role, keyTarget]);
   if (!ownsPanel || typeof document === "undefined") return null;
   return createPortal(
     <div
@@ -445,7 +449,7 @@ export function ObservationTooltip({
     </div>,
     // Native dialogs occupy the browser top layer; a body portal would render
     // behind them even with a high z-index. Escape the chart within that layer.
-    anchor.closest("dialog[open]") ?? document.body,
+    anchor.closest("dialog[open]") ?? portalContainer,
   );
 }
 

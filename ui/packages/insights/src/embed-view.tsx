@@ -7,6 +7,7 @@ import { readDashboardLink, serialiseDashboardView, viewedDashboard } from "./da
 import { interpolateQuery, resolveDashboardVariables, resolveLinkView, type DashboardNavigation, type VariableValues } from "./drilldown";
 import type { EmbedRequest } from "./embed-request";
 import { useInsightsTheme } from "./insights-theme";
+import { HostLink, useHostBridge, type InsightsHostBridge } from "./platform/host-bridge";
 import { assertProviderQueryTemplate } from "./provider-query-template";
 import { createQueryScheduler, createResolvedQueryFetcher } from "./query";
 import { SavedQueryLibraryProvider } from "./saved-query-context";
@@ -22,9 +23,9 @@ const NO_OP = () => {};
 const keepPreview = (preview: ReactNode) => preview;
 
 /** The link's view, or why the link cannot show a widget. Reads the address once, when the frame opens. */
-function readView(): { view: DashboardNavigation; rejected: ReturnType<typeof readDashboardLink>["rejected"] } | { error: string } {
+function readView(bridge: InsightsHostBridge): { view: DashboardNavigation; rejected: ReturnType<typeof readDashboardLink>["rejected"] } | { error: string } {
   try {
-    const link = readDashboardLink();
+    const link = readDashboardLink(bridge);
     return link.navigation ? { view: link.navigation, rejected: link.rejected } : { error: "This widget link names no dashboard." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "This widget link is not valid." };
@@ -37,7 +38,8 @@ function readView(): { view: DashboardNavigation; rejected: ReturnType<typeof re
  * Its one link opens the whole dashboard in the top window.
  */
 export function EmbedView({ client, embed }: { client: InsightsClient; embed: EmbedRequest }) {
-  const [link] = useState(readView);
+  const bridge = useHostBridge();
+  const [link] = useState(() => readView(bridge));
   const view = "view" in link ? link.view : undefined;
   const [result, setResult] = useState<{ loaded?: Loaded; error?: string }>({});
   const { resolvedTheme } = useInsightsTheme();
@@ -109,11 +111,11 @@ export function EmbedView({ client, embed }: { client: InsightsClient; embed: Em
   const fullHref = useMemo(() => {
     if (!view) return undefined;
     try {
-      return serialiseDashboardView(shown?.state ?? view);
+      return serialiseDashboardView(shown?.state ?? view, { bridge });
     } catch {
       return undefined;
     }
-  }, [view, shown]);
+  }, [view, shown, bridge]);
   const widget = loaded?.dashboard.widgets.find((item) => item.id === embed.widgetId);
   const tile = useMemo(() => widget && { ...widget, drilldowns: undefined, selectionBindings: undefined }, [widget]);
   const board = useMemo<Dashboard | undefined>(() => shown && tile && { ...shown.dashboard, widgets: [tile] }, [shown, tile]);
@@ -130,7 +132,8 @@ export function EmbedView({ client, embed }: { client: InsightsClient; embed: Em
       data-insights-theme={embed.theme ?? resolvedTheme}
       data-insights-embed=""
       // The tile's surface, not the dashboard page's, so the link line under the tile reads as part of the host's card.
-      style={{ height: "100dvh", minHeight: 0, background: "var(--gamma-bg)" }}
+      // Framed by a page it fills the frame; embedded in a host's element (memory routing) it fills that element.
+      style={{ height: bridge.routing === "memory" ? "100%" : "100dvh", minHeight: 0, background: "var(--gamma-bg)" }}
     >
       <main className="flex min-h-0 flex-1 flex-col [&_[data-testid=dashboard-canvas]]:h-full">
         {notice ? (
@@ -155,9 +158,16 @@ export function EmbedView({ client, embed }: { client: InsightsClient; embed: Em
       </main>
       {fullHref ? (
         <footer className="flex shrink-0 justify-end px-1 pt-1">
-          <a href={fullHref} target="_top" className="text-note underline underline-offset-2" style={{ color: "var(--gamma-muted)" }}>
-            Open dashboard
-          </a>
+          {bridge.routing === "memory" ? (
+            // Embedded, the host decides where the dashboard opens, through onNavigate.
+            <HostLink href={fullHref} className="text-note underline underline-offset-2" style={{ color: "var(--gamma-muted)" }}>
+              Open dashboard
+            </HostLink>
+          ) : (
+            <a href={fullHref} target="_top" className="text-note underline underline-offset-2" style={{ color: "var(--gamma-muted)" }}>
+              Open dashboard
+            </a>
+          )}
         </footer>
       ) : null}
     </div>

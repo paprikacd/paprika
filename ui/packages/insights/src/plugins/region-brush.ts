@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent, type PointerEvent } from "react";
+import { useShortcutTarget } from "../platform/portal-container";
 
 // A two-axis drag over a heatmap's cells. It mirrors useTimeWindowBrush's gesture rules: a drag under six pixels is an ordinary
 // click, so a click still pins; Escape cancels an active drag; a touch that moves mostly vertically scrolls. Unlike the time
@@ -23,6 +24,7 @@ const DRAG_THRESHOLD = 6;
 
 export function useRegionBrush(options: RegionBrushOptions) {
   const latest = useRef(options);
+  const keyTarget = useShortcutTarget();
   useLayoutEffect(() => {
     latest.current = options;
   });
@@ -48,14 +50,14 @@ export function useRegionBrush(options: RegionBrushOptions) {
       }
     };
     const blur = () => finish();
-    document.addEventListener("keydown", escape, true);
+    keyTarget.addEventListener("keydown", escape as EventListener, true);
     window.addEventListener("blur", blur);
     return () => {
-      document.removeEventListener("keydown", escape, true);
+      keyTarget.removeEventListener("keydown", escape as EventListener, true);
       window.removeEventListener("blur", blur);
       finish(false);
     };
-  }, []);
+  }, [keyTarget]);
   return {
     preview,
     get active() {

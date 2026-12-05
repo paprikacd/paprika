@@ -7,6 +7,7 @@ import configStyles from "./chart-styles.module.css";
 import styles from "./charts.module.css";
 import { GammaButton } from "./gamma/button";
 import { lockBodyScroll } from "./gamma/scroll-lock";
+import { usePortalContainer } from "./platform/portal-container";
 import { GammaSelect } from "./gamma/select";
 import { useDashboardTimeZone } from "./dashboard-time-zone";
 import type { Widget } from "./schema";
@@ -103,11 +104,12 @@ function ChartDataDialog({
   }, [entry, widget.type]);
   const pages = Math.max(1, Math.ceil(points.length / 25));
   const currentPage = Math.min(page, pages - 1);
+  const scrollRoot = usePortalContainer();
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const opener = document.activeElement;
-    const unlock = lockBodyScroll();
+    const unlock = lockBodyScroll(scrollRoot);
     element.showModal();
     close.current?.focus();
     return () => {
@@ -119,7 +121,7 @@ function ChartDataDialog({
       if (restore && opener instanceof HTMLElement && opener.isConnected)
         opener.focus();
     };
-  }, []);
+  }, [scrollRoot]);
   return (
     <dialog
       ref={dialog}
