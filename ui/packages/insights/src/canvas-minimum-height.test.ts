@@ -14,7 +14,7 @@ describe("canvas minimum heights", () => {
       id: "slo", type: "plugin", pluginId: "slo-summary", title: "SLO", dataKind: "metrics", providerId: "p",
       query: "q", layout: { x: 0, y: 0, w: 6, h: 2 },
     } as unknown as Widget;
-    expect(minimumHeightsOf([widget]).get("slo")).toBe(360);
+    expect(minimumHeightsOf([widget]).get("slo")).toBe(372);
   });
 
   it("grows a narrow projection so a short saved objective card keeps its phone-width height", () => {
@@ -24,8 +24,9 @@ describe("canvas minimum heights", () => {
       query: "q", layout: { x: 0, y: 0, w: 6, h: 5 },
     } as unknown as Widget;
     const layout = canvasLayout([widget], "stacked", 390, minimumHeightsOf([widget]), layoutHintsOf([widget]));
-    // The grid track is 74px with a 16px allowance, so a 360px minimum needs at least six tracks.
-    expect(layout.find(item => item.i === "slo")?.h).toBeGreaterThanOrEqual(6);
+    // A grid track is 52px with a 10px gap, so a 372px minimum needs seven tracks (424px); six (362px) cut the
+    // denominator at 390px.
+    expect(layout.find(item => item.i === "slo")?.h).toBeGreaterThanOrEqual(7);
   });
 });
 
@@ -67,6 +68,6 @@ describe("services card minimum height", () => {
   it("keeps a single objective at its fixed minimum", () => {
     registerSloSummaryPlugin();
     const single = { ...services(), config: { objective: 99.9, period: "30d", total: "up", bad: "up{code=\"5xx\"}" } } as unknown as Widget;
-    expect(minimumHeightsOf([single]).get("slo")).toBe(360);
+    expect(minimumHeightsOf([single]).get("slo")).toBe(372);
   });
 });

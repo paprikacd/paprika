@@ -16,8 +16,10 @@ export { SLO_DEFAULT_CONFIG };
 
 const EXACT = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 
-/** A single objective needs about 360px at phone width: its chip, budget, burn windows and denominator inside the card. */
-const SINGLE_MIN_HEIGHT = 360;
+/** A single objective needs about 367px at phone width (measured at 390px with four burn windows): its chip, budget,
+ * burn windows and denominator inside the card. With the 52px row and 10px gap, 360 rounded to six rows (362px) and cut
+ * the denominator; 372 keeps seven. */
+const SINGLE_MIN_HEIGHT = 372;
 /** The services chrome around the rows: the header, the truncation note, the column header and the footer, with their gaps. */
 const SERVICES_CHROME_HEIGHT = 130;
 /** One listed group at phone width, measured: the name and status on one line, the readings wrapped onto a second. */
@@ -417,7 +419,7 @@ export function registerSloSummaryPlugin() {
       const code = validateSloConfig(config);
       return code ? [{ message: `The SLO configuration is invalid: ${code}` }] : [];
     },
-    // A single objective needs about 360px to keep its chip, budget, burn windows and denominator inside the card at a 390px
+    // A single objective needs about 367px (SINGLE_MIN_HEIGHT) to keep its chip, budget, burn windows and denominator inside the card at a 390px
     // phone width. A services card grows with its row cap (sloMinHeight). The minimum grows the narrow projection's track
     // (responsive-layout.ts), so a short saved card is not clipped.
     sizing: { mode: "intrinsic", minHeight: SINGLE_MIN_HEIGHT, minHeightFor: sloMinHeight },
