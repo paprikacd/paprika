@@ -54,6 +54,20 @@ describe("captured dashboard traces", () => {
     expect(screen.getByText("process.pid")).toBeTruthy()
     expect(screen.getByText(root.spanId)).toBeTruthy()
   })
+  it("shows identifier attributes as stored and counts through the number formatter", async () => {
+    // A process id is an identifier: never grouped ("48213", not "48,213"). The desired pod count is a whole count.
+    const span = { ...leaf, processId: 48213, exitCode: 0, desiredPods: 3 }
+    const capture = dashboardSchema.parse({ ...dashboard, traceCapture: { ...dashboard.traceCapture, spans: [root, span] } }).traceCapture!
+    render(<CapturedTrace capture={capture} />)
+    fireEvent.click(screen.getByRole("row", { name: /Create to live/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /Span details for container GET/ }))
+    const dialog = within(screen.getByRole("dialog"))
+    const valueOf = (key: string) => dialog.getByText(key).nextElementSibling?.textContent
+    expect(valueOf("process.pid")).toBe("48213")
+    expect(valueOf("http.response.status_code")).toBe("200")
+    expect(valueOf("process.exit.code")).toBe("0")
+    expect(valueOf("paprika.pods.desired")).toBe("3")
+  })
   it("opens the selected trace by keyboard and returns to the list", async () => {
     const otherId = "b".repeat(32)
     const other = { ...dashboard.traceCapture, traceId: otherId, title: "Second run", spans: [{ ...root, operation: "second apply" }] }

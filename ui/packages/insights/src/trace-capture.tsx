@@ -8,8 +8,17 @@ import { TraceList } from "./renderers/trace-list"
 import { TraceFilterFields } from "./trace-search-controls"
 import { emptyTraceFilters, matchesRecording, recordingSummary, traceFilterError } from "./trace-search"
 import type { Dashboard, QueryResult } from "./schema"
+import { recordNumberText } from "./units"
 import styles from "./trace-waterfall.module.css"
 import searchStyles from "./trace-search.module.css"
+
+/**
+ * A status code, process id or exit code names something rather than counting it, so its whole number is shown as
+ * stored: no grouping and no decimals, as identifier columns are (units.ts recordNumberText).
+ */
+function identifierText(value: number | undefined): string | undefined {
+  return value === undefined ? undefined : `${value}`
+}
 
 export function CapturedTrace({ capture, editing = false }: { capture: NonNullable<Dashboard["traceCapture"]>; editing?: boolean }) {
   const captures = useMemo(() => Array.isArray(capture) ? capture : [capture], [capture])
@@ -32,15 +41,15 @@ export function CapturedTrace({ capture, editing = false }: { capture: NonNullab
     return { spans: item.spans.map(({ httpStatus, processId, probeOutcome, exitCode, statusWrite, readiness, desiredPods, reconcileWake, ...span }) => ({
       ...span,
       attributes: Object.entries({
-        "http.response.status_code": httpStatus,
-        "process.pid": processId,
+        "http.response.status_code": identifierText(httpStatus),
+        "process.pid": identifierText(processId),
         "paprika.probe.outcome": probeOutcome,
-        "process.exit.code": exitCode,
+        "process.exit.code": identifierText(exitCode),
         "paprika.pod.status_write": statusWrite,
         "paprika.pod.readiness": readiness,
-        "paprika.pods.desired": desiredPods,
+        "paprika.pods.desired": desiredPods === undefined ? undefined : recordNumberText(desiredPods, "", "paprika.pods.desired"),
         "paprika.reconcile.wake": reconcileWake,
-      }).flatMap(([key, value]) => value === undefined ? [] : [{ key, value: String(value) }]),
+      }).flatMap(([key, value]) => value === undefined ? [] : [{ key, value }]),
     })) }
   }, [captures])
   function clear() {
