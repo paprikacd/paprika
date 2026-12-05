@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { lazy, Suspense, useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { LazyPanelBoundary, retryableImport } from "./lazy-panel"
+import { HostBridgeProvider } from "./platform/host-bridge"
 
 // A lazy import whose chunk failed: React.lazy caches the rejection, as it does for a blocked chunk.
 const BlockedEditor = lazy(() => Promise.reject(new Error("Failed to load chunk widget-editor")))
@@ -117,6 +118,31 @@ describe("LazyPanelBoundary error classification", () => {
   })
 })
 
+describe("LazyPanelBoundary in the embed (memory routing, finding 12)", () => {
+  it("offers Try again, which remounts the panel, instead of reloading the host page", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    let blocked = true
+    function Chunked() {
+      if (blocked) throw Object.assign(new Error("Failed to fetch dynamically imported module"), { name: "TypeError" })
+      return <p>Trace detail loaded</p>
+    }
+    render(
+      <HostBridgeProvider bridge={{ routing: "memory" }}>
+        <LazyPanelBoundary label="Trace detail">
+          <Chunked />
+        </LazyPanelBoundary>
+      </HostBridgeProvider>,
+    )
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent("Trace detail did not load")
+    expect(within(alert).queryByRole("button", { name: "Reload the page" })).not.toBeInTheDocument()
+    expect(alert).not.toHaveTextContent("Reload the page")
+    blocked = false
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }))
+    expect(await screen.findByText("Trace detail loaded")).toBeInTheDocument()
+    logged.mockRestore()
+  })
+})
 
 describe("retryableImport", () => {
   it("shares a load in flight and its result, and drops a failed load so the next call tries again", async () => {

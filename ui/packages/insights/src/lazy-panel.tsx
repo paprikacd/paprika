@@ -1,12 +1,14 @@
 "use client"
 
-import { Component, useEffect, useRef, type ReactNode } from "react"
+import { Component, Fragment, useEffect, useRef, type ReactNode } from "react"
 import { GammaButton } from "./gamma/button"
+import { useHostBridge } from "./platform/host-bridge"
 import styles from "./insights.module.css"
 
 /**
  * A failed lazy import is cached by React.lazy and by the bundler runtime, so the only recovery is a new page load.
- * Reloading discards in-memory state; the dashboard stays mounted until then.
+ * Reloading discards in-memory state; the dashboard stays mounted until then. Under memory routing (the embed) the
+ * page is the host's, so LazyFailure never offers this there: it remounts the panel instead.
  */
 export function reloadPage() {
   window.location.reload()
@@ -49,9 +51,21 @@ export function LazyFailure({ label, kind, unsaved = false, onClose, onRetry }: 
   onRetry?: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
+  // Embedded, the page belongs to the host: reloading it would throw away the host's state as well.
+  const embedded = useHostBridge().routing === "memory"
   useEffect(() => {
     heading.current?.focus()
   }, [])
+  if (kind === "load" && embedded) return (
+    <section className={styles.lazyFailure} role="alert" aria-labelledby="lazy-failure-title">
+      <h3 id="lazy-failure-title" ref={heading} tabIndex={-1}>{label} did not load</h3>
+      <p>{onRetry ? "Try again to load it." : "Close it and open it again to retry."}{unsaved && " Your unsaved changes are kept."}</p>
+      <div className={styles.actions}>
+        {onRetry && <GammaButton variant="primary" size="sm" onClick={onRetry}>Try again</GammaButton>}
+        {onClose && <GammaButton variant="secondary" size="sm" onClick={onClose}>Back to dashboard</GammaButton>}
+      </div>
+    </section>
+  )
   if (kind === "load") return (
     <section className={styles.lazyFailure} role="alert" aria-labelledby="lazy-failure-title">
       <h3 id="lazy-failure-title" ref={heading} tabIndex={-1}>{label} did not load</h3>
@@ -84,8 +98,8 @@ interface BoundaryProps {
 }
 
 /** Contains an error from one panel (a failed chunk or a render bug) so the surrounding dashboard stays mounted. */
-export class LazyPanelBoundary extends Component<BoundaryProps, { failed: boolean; error?: unknown }> {
-  state: { failed: boolean; error?: unknown } = { failed: false }
+export class LazyPanelBoundary extends Component<BoundaryProps, { failed: boolean; error?: unknown; attempt: number }> {
+  state: { failed: boolean; error?: unknown; attempt: number } = { failed: false, attempt: 0 }
   static getDerivedStateFromError(error: unknown) {
     return { failed: true, error }
   }
@@ -93,9 +107,10 @@ export class LazyPanelBoundary extends Component<BoundaryProps, { failed: boolea
     // The dashboard's error page logs the same way, so these errors reach the same place.
     console.error(error)
   }
-  private retry = () => this.setState({ failed: false, error: undefined })
+  // A retry remounts the panel (a new key), so it loads and renders from scratch.
+  private retry = () => this.setState(({ attempt }) => ({ failed: false, error: undefined, attempt: attempt + 1 }))
   render() {
-    if (!this.state.failed) return this.props.children
+    if (!this.state.failed) return <Fragment key={this.state.attempt}>{this.props.children}</Fragment>
     if (this.props.renderFailure) return this.props.renderFailure()
     return <LazyFailure
       label={this.props.label}
