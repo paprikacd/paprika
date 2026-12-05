@@ -20,10 +20,10 @@ import { gzipSync } from "node:zlib";
 
 export const BUDGET = {
   // Measured after the map land outline moved out of the first view (2,323,640 bytes).
-  // measured 2,574,332 after the paprika-charts port (owner-approved 2026-12-05: lazy-load maps and new views, then measured + ~10%)
+  // measured 2,589,540 after the paprika-charts port (owner-approved 2026-12-05: lazy-load maps and new views, then measured + ~10%)
   jsRaw: 2_832_000,
   // Measured 718,184 bytes on the integration branch (Node zlib, level 9); 733,046 after the Insights package split.
-  // measured 754,761 after the paprika-charts port (owner-approved 2026-12-05: lazy-load maps and new views, then measured + ~10%)
+  // measured 760,579 after the paprika-charts port (owner-approved 2026-12-05: lazy-load maps and new views, then measured + ~10%)
   jsGzip: 830_300,
   // Insights-specific stylesheets only; the global root sheets are excluded.
   // Plugin renderer stylesheets (operational records, rich metrics) load with their widget type, not with the page.
