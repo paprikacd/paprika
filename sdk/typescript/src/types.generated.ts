@@ -45,6 +45,47 @@ export interface Dashboard {
      */
     summaryWidget?: string
   }
+  traceCapture?: {
+    traceId: string
+    /**
+     * Open this recording's waterfall when viewing the dashboard. Only one recording can open on load.
+     */
+    openOnLoad?: boolean
+    source: string
+    title: string
+    description: string
+    spans: ({
+      spanId: string
+      parentSpanId?: string
+      service: string
+      operation: string
+      startTime: number
+      durationMs: number
+      status: "ok" | "error" | "unknown"
+      httpStatus?: number
+      processId?: number
+    })[]
+  } | ({
+    traceId: string
+    /**
+     * Open this recording's waterfall when viewing the dashboard. Only one recording can open on load.
+     */
+    openOnLoad?: boolean
+    source: string
+    title: string
+    description: string
+    spans: ({
+      spanId: string
+      parentSpanId?: string
+      service: string
+      operation: string
+      startTime: number
+      durationMs: number
+      status: "ok" | "error" | "unknown"
+      httpStatus?: number
+      processId?: number
+    })[]
+  })[]
   annotationSource?: {
     queryRef: {
       id: string
@@ -296,6 +337,45 @@ export interface WidgetOptions {
     label?: string
   })[]
   gridX?: boolean
+  gridStyle?: "solid" | "dashed" | "dotted"
+  showPoints?: boolean
+  legendStats?: boolean
+  palette?: "paprika" | "ocean" | "ember" | "forest" | "vivid" | "mono"
+  barRadius?: number
+  barGap?: number
+  stacked?: boolean
+  cellSize?: "compact" | "comfortable" | "spacious"
+  maxFields?: number
+  tableDisplay?: "plain" | "gauge" | "gradient-gauge" | "lcd-gauge" | "color-bg"
+  recordSparklineStyle?: "line" | "area" | "smooth-area"
+  recordGaugeMode?: "basic" | "gradient" | "lcd" | "segments"
+  recordStatusStyle?: "pill" | "solid" | "dot" | "subtle"
+  recordCardStyle?: "editorial" | "grid" | "compact" | "featured"
+  recordCardMedia?: "auto" | "emoji" | "icon" | "image" | "none"
+  treemapSizeBy?: "value" | "sqrt" | "log" | "equal"
+  colorRamp?: "paprika" | "viridis" | "thermal" | "ocean" | "emerald" | "plasma"
+  mapStyle?: "editorial" | "radar" | "topo" | "minimal"
+  mapRegion?: "global" | "north-america" | "europe" | "asia-pacific" | "south-america" | "africa" | "oceania" | "us" | "ca" | "uk" | "de" | "au" | "jp" | "in" | "br"
+  mapZoomEnabled?: boolean
+  mapMaxZoom?: number
+  mapInitialZoom?: number
+  mapShowCountryBorders?: boolean
+  mapShowStateBorders?: boolean
+  mapShowLabels?: boolean
+  pipelineStyle?: "editorial" | "flow" | "compact"
+  sloColors?: {
+    ok?: string
+    warning?: string
+    critical?: string
+    track?: string
+  }
+  traceView?: "list" | "waterfall"
+  traceColorMode?: "service" | "status" | "duration"
+  resourceLabelTheme?: "editorial" | "mono-terminal" | "badge-pills" | "high-contrast" | "accent-ink" | "compact-muted"
+  pieHoverRaise?: boolean
+  pieCallout?: boolean
+  statTone?: "surface" | "subtle-fill" | "accent"
+  statLabelPosition?: "top-left" | "top-right"
   timeAxis?: "linear" | "calendar"
   axisUnit?: "auto" | "ticks" | "caption"
   referenceLines?: {
@@ -400,6 +480,8 @@ export interface IncidentCalendarConfig {
 
 export interface KubernetesPlacementConfig {
   resource?: "cpu" | "memory"
+  groupBy?: "zone" | "node" | "namespace" | "deployment"
+  colorBy?: "namespace" | "node" | "pod" | "pressure"
   pressure?: number
   showPods?: boolean
   maxNodes?: number
@@ -407,6 +489,7 @@ export interface KubernetesPlacementConfig {
 
 export interface KubernetesResourceBarsConfig {
   groupLabel?: string
+  labelTheme?: "editorial" | "mono-terminal" | "badge-pills" | "high-contrast" | "accent-ink" | "compact-muted"
   maxGroups?: number
   showLimits?: boolean
   showValues?: boolean
@@ -443,6 +526,10 @@ export interface RecordListConfig {
   subtitle?: string
   url?: string
   status?: string
+  emoji?: string
+  icon?: string
+  image?: string
+  metric?: string
 }
 
 export interface RecordMatrixConfig {
