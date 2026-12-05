@@ -8,18 +8,31 @@ repository (see "Extraction boundary").
 The console imports it from source at build time (`/core` statically, `/app` behind `next/dynamic`). Other products
 embed the prebuilt viewer bundle (`dist/embed`) or import `./embed`.
 
-## Quick start
+## Run it locally
 
-From the repository root (needs Node and [Task](https://taskfile.dev)):
+Needs Node and [Task](https://taskfile.dev). Every view runs on the mock engine; nothing needs the console or a
+control plane. Set up once:
 
 ```sh
 task insights:setup    # npm ci in ui/ (workspace + react-grid-layout patch) and lab/, and Playwright's Chromium
-task insights:dev      # the dev host on the mock engine: http://localhost:4317/
-task insights:check    # typecheck, lint, boundary, script tests, unit and contract tests
-task insights:verify   # check, the lab tests and build, the embed build and the embed isolation check
 ```
 
-Or from this folder: `task setup && task dev`. `task --list` shows every task.
+| What | From this folder | From the repository root |
+| --- | --- | --- |
+| Dev host on mock data, http://localhost:4317/ | `task dev` | `task insights:dev` |
+| Smoke-test every dev host view in Chromium | `task dev:check` | `task insights:dev:check` |
+| Embed sandbox (hostile host CSS), http://localhost:4318/ | `task build && task embed:sandbox` | `task insights:build && task insights:embed:sandbox` |
+| Embed isolation check in Chromium | `task build && task embed:check` | `task insights:build && task insights:embed:check` |
+| Widget lab, http://localhost:3000/ | `task lab:dev` | `task insights:lab:dev` |
+| Everything: check, lab, build, embed check, dev check | `task verify` | `task insights:verify` |
+| No browser, no server (what `task ci` runs) | `task check` | `task insights:check` |
+
+`dev:check` (`scripts/dev-check.mjs`) starts the dev host on 4317, confirms the LISTEN pid is its own, and opens each
+view in a fresh Chromium context: the Workspace dashboard, the dashboard list (it opens a second dashboard from the
+library), Explore, Data sources, Examples, Chart Browser, Embed Widget and Integration (the embed in a shadow root).
+Each must render mock data with no error-boundary text and no console error. It then switches the scenario to
+`incident-outage` and checks the charts change, and it stops the server on exit, also when a check fails. Screenshots
+go to `dist/dev-check/`.
 
 ## Public API
 
@@ -140,7 +153,8 @@ itself. `props` may be set before or after the element connects; moving the elem
 task) keeps its state, and removing it unmounts React and removes its listeners.
 
 From source, in a bundler: `import { mountInsightsEmbed } from "@paprika/insights-ui/embed"`, then
-`const handle = mountInsightsEmbed(element, props)`, `handle.update({ theme: "dark" })`, `handle.unmount()`. Calling
+`const handle = mountInsightsEmbed(element, props)`, `handle.update({ theme: "dark" })`, `handle.unmount()`. `unmount`
+finishes in a microtask, so a React host can call it from an effect cleanup. Calling
 `defineInsightsElement()` registers `<paprika-insights>`. From source the host compiles the CSS: the bundle registers its
 stylesheet with `registerEmbedStyles`, which a source host must call with its own compiled `src/embed/embed.css`.
 
@@ -160,6 +174,7 @@ Run as `task <name>` here, or `task insights:<name>` from the repository root.
 | --- | --- |
 | `setup` | `npm ci` in `ui/` (applies the patch) and in `lab/`, then installs Playwright's Chromium. Idempotent. |
 | `dev` | The dev host on the mock engine at http://localhost:4317/. |
+| `dev:check` | The Playwright smoke test of every dev host view (`scripts/dev-check.mjs`); starts and stops its own server. |
 | `test` | Both vitest projects (`unit`, `contract`). |
 | `test:unit` | The unit project only. Needs nothing outside this folder. |
 | `test:contract` | The contract project: tests that read repository files (Go schemas, examples, docs). |
@@ -173,9 +188,10 @@ Run as `task <name>` here, or `task insights:<name>` from the repository root.
 | `embed:check` | The Playwright isolation check (`scripts/embed-check.mjs`) against the sandbox; starts and stops its own server. Needs `build`. Screenshots go to `dist/embed-check/`. |
 | `lab:dev`, `lab:build`, `lab:test` | The widget lab (`lab/`, its own `package.json`): dev server at http://localhost:3000/, gallery build, tests. |
 | `check` | typecheck, lint, boundary, test:scripts, test. No browser, no server. The root `task ci` runs it. |
-| `verify` | `check`, then `lab:test`, `lab:build`, `build` and `embed:check`: the full stand-up-and-test run. |
+| `verify` | `check`, then `lab:test`, `lab:build`, `build`, `embed:check` and `dev:check`: the full stand-up-and-test run. |
 
-Servers (`dev` 4317, `embed:sandbox` 4318, `lab:dev` 3000) use Vite's `strictPort`, print their URL and LISTEN pid, and
+Servers (`dev` 4317, `embed:sandbox` 4318, `lab:dev` 3000) and the checks that start them (`dev:check`, `embed:check`)
+use Vite's `strictPort`, print their URL and LISTEN pid, and
 refuse an occupied port. Before testing against one, confirm its pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN`.
 
 `embed:check` asserts that a widget's computed styles are the same with and without the host's stylesheets, that a

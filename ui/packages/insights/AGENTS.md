@@ -17,9 +17,11 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 
 - Run `task insights:check` from the repository root (or `task check` here). Not `vitest` alone.
 - `task insights:verify` is the gate for embed and shell changes: `src/embed/`, `embed.css`, `vite.config.ts`,
-  `embed-sandbox/`, `scripts/embed-check.mjs`, `src/platform/`, `src/shell/`, `insights-app.tsx`, and anything that
-  portals, locks scrolling or listens on `document`. It adds the lab tests and build, the embed build and the
-  Playwright isolation check.
+  `embed-sandbox/`, `dev/`, `src/mock/`, `scripts/{embed,dev}-check.mjs`, `src/platform/`, `src/shell/`,
+  `insights-app.tsx`, and anything that portals, locks scrolling or listens on `document`. It adds the lab tests and
+  build, the embed build, the embed isolation check and the dev host smoke test.
+- Any visible change: `task insights:dev:check` (every dev host view on mock data, no console errors, scenario switch)
+  is the quick automated stand-up; then look at the view yourself (see "Visual checks").
 - Changes to the widget lab also need `task insights:lab:test` and `task insights:lab:build`.
 - Changes to the console's page or bundle: `cd ui && npm run check:insights-budget` after `npm run build`.
 
@@ -38,10 +40,19 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
   class or follow `prefers-color-scheme` inside it.
 - `src/embed/embed.css` copies the console's tokens from `ui/src/app/globals.css`; keep them in step.
 
-## Servers
+## Run it locally
 
-`task dev` (4317), `task embed:sandbox` (4318) and `task lab:dev` (3000) refuse a busy port and print their LISTEN pid.
-Confirm the pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN` before trusting a result, and stop every server you start.
+| What | Here | Repository root |
+| --- | --- | --- |
+| Dev host on mock data (4317) | `task dev` | `task insights:dev` |
+| Dev host smoke test | `task dev:check` | `task insights:dev:check` |
+| Embed sandbox (4318) | `task build && task embed:sandbox` | `task insights:build && task insights:embed:sandbox` |
+| Embed isolation check | `task build && task embed:check` | `task insights:build && task insights:embed:check` |
+| Widget lab (3000) | `task lab:dev` | `task insights:lab:dev` |
+| Full gate | `task verify` | `task insights:verify` |
+
+The servers refuse a busy port and print their LISTEN pid; `dev:check` and `embed:check` start and stop their own.
+Confirm a pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN` before trusting a result, and stop every server you start.
 
 ## Generated files
 

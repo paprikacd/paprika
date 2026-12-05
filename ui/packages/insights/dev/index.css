@@ -1,6 +1,14 @@
 @import "tailwindcss";
 /* The dev host is in dev/; the Insights source it renders is in src/. */
 @source "../src";
+/* The console's faces, bundled (no font CDN), so the dev host also runs offline. */
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Paprika Console & Insights design tokens — imported from paprikacd/paprika/ui/src/app/globals.css

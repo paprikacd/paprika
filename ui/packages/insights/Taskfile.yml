@@ -18,6 +18,11 @@ tasks:
     cmds:
       - npm run dev
 
+  dev:check:
+    desc: Playwright smoke test of the dev host on mock data (starts and stops its own server on 4317).
+    cmds:
+      - npm run dev:check
+
   test:
     desc: Run both vitest projects.
     cmds:
@@ -102,10 +107,11 @@ tasks:
       - task: test
 
   verify:
-    desc: check, then the lab tests and build, the package build and the embed check.
+    desc: check, then the lab tests and build, the package build, the embed check and the dev host smoke test.
     cmds:
       - task: check
       - task: lab:test
       - task: lab:build
       - task: build
       - task: embed:check
+      - task: dev:check

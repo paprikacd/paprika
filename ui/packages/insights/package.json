@@ -52,6 +52,7 @@
     "test:scripts": "node --test scripts/*.test.mjs",
     "postinstall": "node scripts/apply-patch.mjs",
     "dev": "node scripts/serve.mjs 4317 vite",
+    "dev:check": "node scripts/dev-check.mjs",
     "build": "npm run typecheck && vite build",
     "build:sandbox": "vite build --mode sandbox",
     "pack": "npm pack --pack-destination dist",
