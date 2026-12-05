@@ -13,11 +13,12 @@
 //
 // Usage: npm run dev:check (or task dev:check). Screenshots go to dist/dev-check/.
 import assert from "node:assert/strict"
-import { execFileSync, spawn } from "node:child_process"
+import { spawn } from "node:child_process"
 import { existsSync, mkdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { assertPortFree, waitForServer } from "./local-server.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const PORT = 4317
@@ -28,25 +29,10 @@ const FIRST_LOAD = 240_000
 const LOAD = 90_000
 const ERROR_TEXT = /encountered a render error|could not render this view|Something went wrong|Application error/i
 
-function listening() {
-  try {
-    return execFileSync("lsof", ["-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" }).trim().split("\n").filter(Boolean)
-  } catch {
-    return []
-  }
-}
-
-function ownPids(pid) {
-  try {
-    const children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).trim().split("\n").filter(Boolean)
-    return [String(pid), ...children.flatMap((child) => ownPids(child))]
-  } catch {
-    return [String(pid)]
-  }
-}
-
-if (listening().length) {
-  console.error(`Port ${PORT} is already in use (pid ${listening().join(", ")}). Stop that process first.`)
+try {
+  await assertPortFree(PORT, URL)
+} catch (error) {
+  console.error(error.message)
   process.exit(1)
 }
 
@@ -56,10 +42,17 @@ const server = spawn(vite, [], { cwd: root, stdio: ["ignore", "pipe", "pipe"] })
 let serverLog = ""
 server.stdout.on("data", (chunk) => (serverLog += chunk))
 server.stderr.on("data", (chunk) => (serverLog += chunk))
-const stop = () => { if (server.exitCode === null) server.kill("SIGTERM") }
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => { stop(); process.exit(130) })
+server.on("error", (error) => (serverLog += `\n${error.message}`))
+const stop = () => { if (server.exitCode === null && server.signalCode === null) server.kill("SIGTERM") }
 
 let browser
+// Interrupted (Ctrl-C or a CI timeout), close the browser and stop the server rather than leave them running.
+async function interrupted() {
+  stop()
+  await browser?.close().catch(() => {})
+  process.exit(130)
+}
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, interrupted)
 const results = []
 const consoleErrors = []
 
@@ -90,14 +83,8 @@ async function clean(page, view) {
 const chartPaths = (locator) => locator.locator("svg[role=img] path").evaluateAll((paths) => paths.map((path) => path.getAttribute("d")).join("|"))
 
 try {
-  const deadline = Date.now() + 120_000
-  while (!listening().length) {
-    if (Date.now() > deadline || server.exitCode !== null) throw new Error(`The dev host did not start:\n${serverLog}`)
-    await new Promise((settle) => setTimeout(settle, 250))
-  }
-  const pids = listening()
-  assert.ok(pids.every((pid) => ownPids(server.pid).includes(pid)), `Port ${PORT} is held by ${pids}, not this check's server ${server.pid}`)
-  console.log(`Dev host at ${URL} (LISTEN pid ${pids.join(", ")}, started by this check)`)
+  const ready = await waitForServer({ url: URL, port: PORT, server, log: () => serverLog, timeoutMs: 120_000, name: "The dev host" })
+  console.log(`Dev host at ${ready}`)
 
   mkdirSync(shots, { recursive: true })
   browser = await chromium.launch()

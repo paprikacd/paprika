@@ -15,11 +15,12 @@
 // Usage: npm run build && npm run embed:check (embed:check builds the sandbox first). Screenshots go to
 // dist/embed-check/. Exits non-zero on the first failed check.
 import assert from "node:assert/strict"
-import { execFileSync, spawn } from "node:child_process"
+import { spawn } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { assertPortFree, waitForServer } from "./local-server.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const PORT = 4318
@@ -27,20 +28,14 @@ const URL = `http://localhost:${PORT}/`
 const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version
 const shots = join(root, "dist", "embed-check")
 
-function listening() {
-  try {
-    return execFileSync("lsof", ["-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" }).trim().split("\n").filter(Boolean)
-  } catch {
-    return []
-  }
-}
-
 if (!existsSync(join(root, "dist", "embed-sandbox", "embed", "element.js"))) {
   console.error("The sandbox is not built. Run: npm run build && npm run embed:check")
   process.exit(1)
 }
-if (listening().length) {
-  console.error(`Port ${PORT} is already in use (pid ${listening().join(", ")}). Stop that process first.`)
+try {
+  await assertPortFree(PORT, URL)
+} catch (error) {
+  console.error(error.message)
   process.exit(1)
 }
 
@@ -50,9 +45,18 @@ const server = spawn(viteBin, ["preview", "--mode", "sandbox"], { cwd: root, std
 let serverLog = ""
 server.stdout.on("data", (chunk) => (serverLog += chunk))
 server.stderr.on("data", (chunk) => (serverLog += chunk))
+server.on("error", (error) => (serverLog += `\n${error.message}`))
+const stop = () => { if (server.exitCode === null && server.signalCode === null) server.kill("SIGTERM") }
 
 const results = []
 let browser
+// Interrupted (Ctrl-C or a CI timeout), close the browser and stop the server rather than leave them running.
+async function interrupted() {
+  stop()
+  await browser?.close().catch(() => {})
+  process.exit(130)
+}
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, interrupted)
 async function check(name, run) {
   try {
     await run()
@@ -64,25 +68,9 @@ async function check(name, run) {
   }
 }
 
-/** The descendants of the process that started the server, so the LISTEN pid can be confirmed as ours. */
-function ownPids(pid) {
-  try {
-    const children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).trim().split("\n").filter(Boolean)
-    return [String(pid), ...children.flatMap((child) => ownPids(child))]
-  } catch {
-    return [String(pid)]
-  }
-}
-
 try {
-  const deadline = Date.now() + 60_000
-  while (!listening().length) {
-    if (Date.now() > deadline || server.exitCode !== null) throw new Error(`The sandbox server did not start:\n${serverLog}`)
-    await new Promise((settle) => setTimeout(settle, 250))
-  }
-  const pids = listening()
-  assert.ok(pids.every((pid) => ownPids(server.pid).includes(pid)), `Port ${PORT} is held by ${pids}, not this check's server ${server.pid}`)
-  console.log(`Sandbox at ${URL} (LISTEN pid ${pids.join(", ")}, started by this check)`)
+  const ready = await waitForServer({ url: URL, port: PORT, server, log: () => serverLog, timeoutMs: 60_000, name: "The sandbox server" })
+  console.log(`Sandbox at ${ready}`)
 
   mkdirSync(shots, { recursive: true })
   browser = await chromium.launch()
@@ -221,5 +209,5 @@ try {
   console.log(`\nembed-check: ${results.length} checks passed. Screenshots in ${shots}`)
 } finally {
   await browser?.close()
-  server.kill("SIGTERM")
+  stop()
 }
