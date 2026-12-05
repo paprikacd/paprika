@@ -146,16 +146,23 @@ describe("signal-specific dashboard drilldowns", () => {
     const chart = screen.getByRole("img", { name: "Requests" });
     act(() => chart.focus());
     fireEvent.keyDown(chart, { key: "Enter" });
-    fireEvent.click(screen.getByRole("button", { name: "Use sample for dashboard links" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Links use selected sample at");
-    openMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: /Service dashboard/ }));
+    // paprika-charts dropped "Use sample for dashboard links": the pinned tooltip lists the drilldowns itself, each
+    // carrying the pinned sample.
+    fireEvent.click(screen.getByRole("button", { name: /Service dashboard/ }));
     expect(drilldown).toHaveBeenLastCalledWith(historicalLink, { series: "api", labels: { service: "api" }, value: 7, timestamp: 1000 });
+    expect(screen.queryByText("Links use selected sample at", { exact: false })).not.toBeInTheDocument();
     query.data = { series: [{ ...measured, points: [{ timestamp: 3000, value: 31 }] }, ...(multiple ? [series("worker", 18)] : [])] };
     view.rerender(<Canvas current={current} onDrilldown={drilldown} />);
     expect(screen.queryByText("Links use selected sample at", { exact: false })).not.toBeInTheDocument();
     openMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: /Service dashboard/ }));
+    const item = screen.getByRole("menuitem", { name: /Service dashboard/ });
+    if (multiple) {
+      // Opening a pinned sample's link no longer chooses the tile's series, so with two series the menu still asks.
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      expect(item).toHaveTextContent("Select a series or row first");
+      return;
+    }
+    fireEvent.click(item);
     expect(drilldown).toHaveBeenLastCalledWith(historicalLink, { series: "api", labels: { service: "api" }, value: 31 });
   });
   it("emits an explicit record selection without requiring a drilldown", () => {

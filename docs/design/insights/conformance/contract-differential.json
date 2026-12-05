@@ -1253,7 +1253,15 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1281,7 +1289,14 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1309,7 +1324,15 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1337,7 +1360,14 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1365,7 +1395,15 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1393,7 +1431,14 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1422,7 +1467,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -1436,7 +1481,14 @@
          "value": 50000,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -1465,7 +1517,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -1479,7 +1531,14 @@
          "value": 500,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 3,
@@ -1500,7 +1559,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1521,7 +1588,14 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1542,7 +1616,10 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "pieHoverRaise": true,
+       "pieCallout": true
       },
       "layout": {
        "x": 6,
@@ -1567,7 +1644,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -1581,7 +1658,14 @@
          "value": 200,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -1603,7 +1687,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -1617,7 +1701,14 @@
          "value": 100,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 3,
@@ -1639,7 +1730,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -1661,7 +1759,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -1689,7 +1794,15 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1717,7 +1830,14 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1738,7 +1858,15 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1759,7 +1887,14 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1780,7 +1915,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1801,7 +1944,14 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -1822,7 +1972,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -1844,7 +2002,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -1858,7 +2016,14 @@
          "value": 48,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -1880,7 +2045,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -1902,7 +2074,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -1916,7 +2088,14 @@
          "value": 3,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 0,
@@ -1972,7 +2151,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -1994,7 +2180,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -2008,7 +2194,14 @@
          "value": 0.2,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 3,
@@ -2030,7 +2223,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -2044,7 +2237,14 @@
          "value": 5,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 6,
@@ -2066,13 +2266,20 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
          "status": "info"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -2093,7 +2300,15 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2114,7 +2329,14 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2135,7 +2357,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2156,7 +2386,14 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2177,7 +2414,15 @@
       "unit": "Bps",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2199,7 +2444,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -2221,7 +2473,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -2235,7 +2487,14 @@
          "value": 0.5,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 9,
@@ -2257,7 +2516,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -2271,7 +2530,14 @@
          "value": 30,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 0,
@@ -2292,7 +2558,14 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 3,
@@ -2313,7 +2586,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2334,7 +2615,14 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2355,7 +2643,15 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2394,7 +2690,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -2408,7 +2704,14 @@
          "value": 10000,
          "status": "ok"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -2430,7 +2733,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 3,
@@ -2452,7 +2762,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -2474,7 +2791,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -2495,7 +2819,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "tableDisplay": "lcd-gauge",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -2516,7 +2842,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2537,7 +2871,14 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2558,7 +2899,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2579,7 +2928,14 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2600,7 +2956,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "tableDisplay": "gradient-gauge",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
@@ -2621,7 +2979,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2642,7 +3008,14 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2663,7 +3036,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -2684,7 +3065,14 @@
       "unit": "B",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -2734,13 +3122,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 0,
-       "w": 6,
-       "h": 5
+       "y": 2,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2767,13 +3163,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 0,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 2,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2800,13 +3203,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 5,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 2,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2833,13 +3244,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 5,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 6,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2866,13 +3284,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 10,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 6,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2900,13 +3326,20 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
-       "x": 6,
-       "y": 10,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 0,
+       "w": 12,
+       "h": 2
       }
      },
      {
@@ -2928,13 +3361,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 15,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 6,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2956,13 +3396,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 15,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 10,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -2984,13 +3432,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 20,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 10,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3012,13 +3467,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 20,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 10,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3040,13 +3503,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 25,
-       "w": 6,
-       "h": 5
+       "y": 14,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3073,13 +3543,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 25,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 14,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3106,13 +3584,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 30,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 14,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3139,13 +3624,21 @@
       "unit": "ratio",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 30,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 18,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3172,13 +3665,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 35,
-       "w": 12,
-       "h": 5
+       "x": 4,
+       "y": 18,
+       "w": 4,
+       "h": 4
       }
      }
     ],
@@ -3235,13 +3735,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 0,
-       "w": 6,
-       "h": 5
+       "y": 2,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3256,13 +3764,20 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 0,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 2,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3277,13 +3792,21 @@
       "unit": "B",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 5,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 2,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3298,13 +3821,20 @@
       "unit": "B",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 5,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 6,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3320,7 +3850,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -3334,13 +3864,20 @@
          "value": 1,
          "status": "critical"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
-       "y": 10,
-       "w": 3,
-       "h": 5
+       "y": 0,
+       "w": 12,
+       "h": 2
       }
      },
      {
@@ -3355,13 +3892,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 3,
-       "y": 10,
-       "w": 9,
-       "h": 5
+       "x": 4,
+       "y": 6,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3376,13 +3921,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 15,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 6,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3397,13 +3949,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 15,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 10,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3418,13 +3978,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 20,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 10,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3439,13 +4006,21 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 20,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 10,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3460,13 +4035,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 25,
-       "w": 6,
-       "h": 5
+       "y": 14,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3481,13 +4063,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 25,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 14,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3502,13 +4092,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 30,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 14,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3523,13 +4120,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 30,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 18,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3544,13 +4149,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 35,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 18,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3565,13 +4177,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 35,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 18,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3586,13 +4206,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 40,
-       "w": 6,
-       "h": 5
+       "y": 22,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3607,13 +4234,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 40,
-       "w": 6,
-       "h": 5
+       "x": 4,
+       "y": 22,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3628,13 +4263,20 @@
       "unit": "s",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 45,
-       "w": 6,
-       "h": 5
+       "x": 8,
+       "y": 22,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3649,13 +4291,21 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 6,
-       "y": 45,
-       "w": 6,
-       "h": 5
+       "x": 0,
+       "y": 26,
+       "w": 4,
+       "h": 4
       }
      },
      {
@@ -3670,13 +4320,20 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
-       "x": 0,
-       "y": 50,
-       "w": 12,
-       "h": 5
+       "x": 4,
+       "y": 26,
+       "w": 4,
+       "h": 4
       }
      }
     ],
@@ -3724,7 +4381,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "auto"
       },
       "layout": {
        "x": 0,
@@ -3792,7 +4451,15 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -3820,7 +4487,12 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "paprika",
+       "barRadius": 4,
+       "barGap": 0.2,
+       "gridStyle": "dashed",
+       "showGrid": true
       },
       "layout": {
        "x": 6,
@@ -3841,7 +4513,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "auto"
       },
       "layout": {
        "x": 0,
@@ -3906,7 +4580,12 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "barRadius": 4,
+       "barGap": 0.2,
+       "gridStyle": "dashed",
+       "showGrid": true
       },
       "layout": {
        "x": 0,
@@ -3934,7 +4613,15 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -4011,7 +4698,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -4049,7 +4740,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "colorRamp": "paprika",
+       "treemapSizeBy": "value"
       },
       "layout": {
        "x": 6,
@@ -4147,7 +4840,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -4173,7 +4870,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "colorRamp": "plasma",
+       "treemapSizeBy": "value"
       },
       "layout": {
        "x": 6,
@@ -4213,7 +4912,15 @@
       "unit": "AUD",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -4246,7 +4953,14 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -4267,7 +4981,12 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "vivid",
+       "barRadius": 4,
+       "barGap": 0.2,
+       "gridStyle": "dashed",
+       "showGrid": true
       },
       "layout": {
        "x": 0,
@@ -4288,7 +5007,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
@@ -4341,7 +5064,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -4374,7 +5101,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "colorRamp": "thermal",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
@@ -4404,7 +5133,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -4430,7 +5163,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "auto"
       },
       "layout": {
        "x": 6,
@@ -4460,7 +5195,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -4603,13 +5342,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
        "y": 0,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4635,13 +5378,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
        "y": 0,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4667,13 +5414,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 5,
+       "y": 4,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4714,13 +5465,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
-       "y": 5,
+       "y": 4,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4747,13 +5502,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 10,
+       "y": 8,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4794,13 +5553,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
-       "y": 10,
+       "y": 8,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4824,13 +5587,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
-       "y": 15,
+       "y": 12,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4856,13 +5623,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
-       "y": 15,
+       "y": 12,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "records-line",
       "dataKind": "records",
@@ -4942,13 +5713,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
        "y": 0,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -4983,13 +5758,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
        "y": 0,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -5024,13 +5803,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
-       "y": 5,
+       "y": 4,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -5065,13 +5848,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
-       "y": 5,
+       "y": 4,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -5106,13 +5893,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
-       "y": 10,
+       "y": 8,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -5147,13 +5938,17 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
-       "y": 10,
+       "y": 8,
        "w": 6,
-       "h": 5
+       "h": 4
       },
       "pluginId": "record-table",
       "dataKind": "records",
@@ -5221,7 +6016,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -5247,7 +6046,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
@@ -5273,7 +6076,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -5306,7 +6113,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
@@ -5372,7 +6183,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -5394,7 +6212,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 3,
@@ -5416,7 +6241,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -5438,7 +6270,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -5459,7 +6298,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -5485,7 +6328,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "auto"
       },
       "layout": {
        "x": 6,
@@ -5553,7 +6398,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -5582,7 +6434,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 3,
@@ -5611,7 +6470,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -5640,7 +6506,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -5668,7 +6541,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -5701,7 +6578,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 6,
@@ -5734,7 +6615,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -5807,7 +6692,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -5829,7 +6721,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 4,
@@ -5851,7 +6750,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 8,
@@ -5897,7 +6803,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "auto"
       },
       "layout": {
        "x": 6,
@@ -5925,7 +6833,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "auto"
       },
       "layout": {
        "x": 0,
@@ -6004,7 +6914,15 @@
           ]
          }
         }
-       }
+       },
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -6033,7 +6951,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 6,
@@ -6062,7 +6987,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 9,
@@ -6103,7 +7035,8 @@
          "status": "ok",
          "label": "Healthy"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -6134,7 +7067,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "traceView": "waterfall",
+       "traceColorMode": "service"
       },
       "layout": {
        "x": 6,
@@ -6175,6 +7110,11 @@
      "widget": "cluster-node-readiness",
      "pluginId": "status-history",
      "valid": true
+    },
+    {
+     "widget": "cluster-fleet-comparison",
+     "pluginId": "kubernetes-resource-bars",
+     "valid": true
     }
    ],
    "document": {
@@ -6196,7 +7136,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -6208,7 +7148,14 @@
          "status": "critical",
          "label": "Not ready"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -6227,7 +7174,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 3,
@@ -6246,7 +7200,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -6263,7 +7217,14 @@
          "status": "critical",
          "label": "Many waiting"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -6282,7 +7243,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -6299,7 +7260,14 @@
          "status": "critical",
          "label": "Fully reserved"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -6317,7 +7285,8 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean"
       },
       "layout": {
        "x": 0,
@@ -6344,9 +7313,11 @@
       "pluginId": "kubernetes-placement",
       "dataKind": "metrics",
       "config": {
-       "resource": "cpu",
+       "resource": "memory",
        "pressure": 0.85,
-       "showPods": true
+       "showPods": true,
+       "groupBy": "zone",
+       "colorBy": "namespace"
       }
      },
      {
@@ -6358,7 +7329,8 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "resourceLabelTheme": "badge-pills"
       },
       "layout": {
        "x": 7,
@@ -6372,7 +7344,8 @@
        "groupLabel": "node",
        "maxGroups": 3,
        "showLimits": true,
-       "showValues": true
+       "showValues": true,
+       "labelTheme": "badge-pills"
       }
      },
      {
@@ -6396,7 +7369,8 @@
          "status": "ok",
          "label": "Ready"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -6426,7 +7400,14 @@
        "min": 0,
        "showLegend": true,
        "showGrid": true,
-       "seriesColorMode": "index"
+       "seriesColorMode": "index",
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -6460,7 +7441,12 @@
       "unit": "B",
       "options": {
        "showTooltip": true,
-       "decimals": 1
+       "decimals": 1,
+       "palette": "ocean",
+       "barRadius": 4,
+       "barGap": 0.2,
+       "gridStyle": "dashed",
+       "showGrid": true
       },
       "layout": {
        "x": 7,
@@ -6511,7 +7497,9 @@
          "status": "ok",
          "label": "Available"
         }
-       ]
+       ],
+       "colorRamp": "ocean",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -6550,7 +7538,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "tableDisplay": "lcd-gauge",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -6579,6 +7569,35 @@
         ]
        }
       ]
+     },
+     {
+      "id": "cluster-fleet-comparison",
+      "title": "Service fleet CPU & memory vs requests",
+      "description": "Heterogeneous workloads: burst over request, memory pressure, missing limits, and idle headroom. Group by service, tier, team, or region.",
+      "type": "plugin",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_workload_fleet",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "resourceLabelTheme": "badge-pills"
+      },
+      "layout": {
+       "x": 0,
+       "y": 17,
+       "w": 12,
+       "h": 7
+      },
+      "pluginId": "kubernetes-resource-bars",
+      "dataKind": "metrics",
+      "config": {
+       "groupLabel": "service",
+       "labelTheme": "badge-pills",
+       "maxGroups": 8,
+       "showLimits": true,
+       "showValues": true
+      }
      }
     ]
    }
@@ -6660,7 +7679,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -6679,7 +7705,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -6691,7 +7717,14 @@
          "status": "warning",
          "label": "Below desired"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 3,
@@ -6710,7 +7743,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -6729,7 +7769,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -6747,7 +7794,10 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed"
       },
       "layout": {
        "x": 0,
@@ -6772,7 +7822,8 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "resourceLabelTheme": "mono-terminal"
       },
       "layout": {
        "x": 5,
@@ -6794,7 +7845,8 @@
        "groupLabel": "pod",
        "maxGroups": 6,
        "showLimits": true,
-       "showValues": true
+       "showValues": true,
+       "labelTheme": "mono-terminal"
       }
      },
      {
@@ -6806,7 +7858,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "colorRamp": "thermal",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -6840,7 +7894,12 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showLegend": true
+       "showLegend": true,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 5,
@@ -6892,7 +7951,14 @@
        "min": 0,
        "showLegend": true,
        "showGrid": true,
-       "seriesColorMode": "index"
+       "seriesColorMode": "index",
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -6930,7 +7996,9 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "tableDisplay": "gradient-gauge",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -6981,7 +8049,8 @@
          "status": "ok",
          "label": "Ready"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -7071,7 +8140,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false,
+       "showSparkline": true,
        "thresholds": [
         {
          "value": 0,
@@ -7088,7 +8157,14 @@
          "status": "ok",
          "label": "Available"
         }
-       ]
+       ],
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -7107,7 +8183,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showSparkline": false
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 3,
@@ -7126,7 +8209,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -7145,7 +8235,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "showSparkline": true
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -7163,7 +8260,8 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "resourceLabelTheme": "accent-ink"
       },
       "layout": {
        "x": 0,
@@ -7177,7 +8275,8 @@
        "groupLabel": "pod",
        "maxGroups": 3,
        "showLimits": true,
-       "showValues": true
+       "showValues": true,
+       "labelTheme": "accent-ink"
       }
      },
      {
@@ -7235,7 +8334,10 @@
       "unit": "cores",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dotted"
       },
       "layout": {
        "x": 0,
@@ -7263,7 +8365,14 @@
        "decimals": 1,
        "showLegend": true,
        "showGrid": true,
-       "seriesColorMode": "index"
+       "seriesColorMode": "index",
+       "palette": "ocean",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -7285,7 +8394,13 @@
        "min": 0,
        "showLegend": true,
        "showGrid": true,
-       "seriesColorMode": "index"
+       "seriesColorMode": "index",
+       "palette": "ocean",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -7315,7 +8430,8 @@
          "status": "ok",
          "label": "Ready"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 4,
@@ -7341,7 +8457,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "tableDisplay": "lcd-gauge",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 8,
@@ -7434,10 +8552,12 @@
        "showTooltip": true,
        "decimals": 1,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       }
+       },
+       "statTone": "accent",
+       "statIcon": "activity"
       },
       "layout": {
        "x": 0,
@@ -7457,7 +8577,7 @@
        "showTooltip": true,
        "decimals": 2,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -7478,7 +8598,9 @@
        "compare": {
         "window": "1d",
         "good": "down"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "shield"
       },
       "layout": {
        "x": 3,
@@ -7498,7 +8620,7 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -7519,7 +8641,9 @@
        "compare": {
         "window": "1d",
         "good": "down"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "target"
       },
       "layout": {
        "x": 6,
@@ -7539,10 +8663,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "network"
       },
       "layout": {
        "x": 9,
@@ -7562,7 +8688,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "paprika",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 0,
@@ -7613,7 +8744,8 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true
+       "showLegend": true,
+       "colorRamp": "viridis"
       },
       "layout": {
        "x": 7,
@@ -7668,7 +8800,14 @@
          "value": 400,
          "label": "Objective 400 ms"
         }
-       ]
+       ],
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -7686,7 +8825,13 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "sloColors": {
+        "ok": "#15803d",
+        "warning": "#d97706",
+        "critical": "#dc2626",
+        "track": "#e5e7eb"
+       }
       },
       "layout": {
        "x": 7,
@@ -7714,7 +8859,7 @@
        "showTooltip": true,
        "decimals": 0,
        "min": 0,
-       "display": "area",
+       "display": "line",
        "showGrid": true,
        "thresholds": [
         {
@@ -7727,7 +8872,12 @@
          "status": "critical",
          "label": "Saturated"
         }
-       ]
+       ],
+       "palette": "paprika",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -7748,8 +8898,14 @@
        "showTooltip": true,
        "decimals": 0,
        "min": 0,
-       "curve": "step",
-       "showGrid": true
+       "curve": "monotone",
+       "showGrid": true,
+       "palette": "paprika",
+       "display": "area",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 4,
@@ -7770,8 +8926,13 @@
        "showTooltip": true,
        "decimals": 0,
        "min": 0,
-       "display": "area",
-       "showGrid": true
+       "display": "line",
+       "showGrid": true,
+       "palette": "paprika",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 8,
@@ -7791,7 +8952,12 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showValues": true
+       "showValues": true,
+       "palette": "paprika",
+       "barRadius": 4,
+       "barGap": 0.2,
+       "gridStyle": "dashed",
+       "showGrid": true
       },
       "layout": {
        "x": 0,
@@ -7810,7 +8976,10 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true
+       "showLegend": true,
+       "palette": "paprika",
+       "pieHoverRaise": true,
+       "pieCallout": true
       },
       "layout": {
        "x": 4,
@@ -7843,7 +9012,8 @@
          "status": "ok",
          "label": "Up"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -7868,7 +9038,9 @@
       "query": "paprika_example_storefront_endpoint_latency{service={{service}}}",
       "unit": "ms",
       "options": {
-       "showTooltip": true
+       "showTooltip": true,
+       "tableDisplay": "lcd-gauge",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -7886,7 +9058,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -7936,7 +9112,9 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "traceView": "waterfall",
+       "traceColorMode": "duration"
       },
       "layout": {
        "x": 0,
@@ -8038,7 +9216,7 @@
        "showTooltip": true,
        "decimals": 3,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -8050,7 +9228,13 @@
          "status": "ok",
          "label": "Meets 99.9%"
         }
-       ]
+       ],
+       "statTone": "accent",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 0,
@@ -8070,7 +9254,7 @@
        "showTooltip": true,
        "decimals": 2,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -8087,7 +9271,13 @@
          "status": "critical",
          "label": "6× burn"
         }
-       ]
+       ],
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 3,
@@ -8107,7 +9297,13 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side"
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -8127,7 +9323,13 @@
        "showTooltip": true,
        "decimals": 1,
        "showSparkline": true,
-       "sparklinePlacement": "side"
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
       },
       "layout": {
        "x": 9,
@@ -8166,7 +9368,14 @@
          "status": "critical",
          "label": "Fast burn"
         }
-       ]
+       ],
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -8185,7 +9394,13 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "sloColors": {
+        "ok": "#059669",
+        "warning": "#d97706",
+        "critical": "#e11d48",
+        "track": "#e5e7eb"
+       }
       },
       "layout": {
        "x": 7,
@@ -8231,7 +9446,8 @@
          "status": "ok",
          "label": "Healthy"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -8295,7 +9511,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -8343,7 +9563,8 @@
       "unit": "min",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "colorRamp": "thermal"
       },
       "layout": {
        "x": 0,
@@ -8426,7 +9647,9 @@
          "status": "ok",
          "label": "Healthy"
         }
-       ]
+       ],
+       "cellSize": "compact",
+       "maxFields": 3
       },
       "layout": {
        "x": 3,
@@ -8449,7 +9672,10 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "palette": "ember",
+       "barRadius": 4,
+       "barGap": 0.18
       },
       "layout": {
        "x": 0,
@@ -8555,11 +9781,12 @@
        "showTooltip": true,
        "decimals": 1,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
        },
-       "statIcon": "activity"
+       "statIcon": "arrow-down",
+       "statTone": "accent"
       },
       "layout": {
        "x": 0,
@@ -8579,11 +9806,12 @@
        "showTooltip": true,
        "decimals": 1,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
        },
-       "statIcon": "activity"
+       "statIcon": "arrow-up",
+       "statTone": "subtle-fill"
       },
       "layout": {
        "x": 3,
@@ -8603,7 +9831,7 @@
        "showTooltip": true,
        "decimals": 2,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d",
         "good": "down"
@@ -8625,7 +9853,8 @@
          "status": "critical",
          "label": "Under attack"
         }
-       ]
+       ],
+       "statTone": "subtle-fill"
       },
       "layout": {
        "x": 6,
@@ -8645,11 +9874,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
        },
-       "statIcon": "network"
+       "statIcon": "network",
+       "statTone": "subtle-fill"
       },
       "layout": {
        "x": 9,
@@ -8669,7 +9899,11 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "fillOpacity": 0.2
       },
       "layout": {
        "x": 0,
@@ -8699,7 +9933,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -8739,7 +9977,14 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true
+       "showLegend": true,
+       "mapStyle": "radar",
+       "mapRegion": "global",
+       "mapZoomEnabled": true,
+       "mapMaxZoom": 6,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": false,
+       "mapShowLabels": true
       },
       "layout": {
        "x": 0,
@@ -8771,7 +10016,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 4,
@@ -8798,7 +10048,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 8,
@@ -8881,7 +10135,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -8929,7 +10187,15 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "mapStyle": "topo",
+       "mapRegion": "global",
+       "mapZoomEnabled": true,
+       "mapMaxZoom": 6,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": false,
+       "mapShowLabels": true,
+       "colorRamp": "plasma"
       },
       "layout": {
        "x": 0,
@@ -8961,7 +10227,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 6,
@@ -8988,7 +10259,10 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dotted"
       },
       "layout": {
        "x": 0,
@@ -9013,7 +10287,8 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "pipelineStyle": "flow"
       },
       "layout": {
        "x": 0,
@@ -9039,7 +10314,9 @@
       "unit": "GB",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "colorRamp": "plasma",
+       "treemapSizeBy": "value"
       },
       "layout": {
        "x": 7,
@@ -9128,7 +10405,9 @@
          "status": "ok",
          "label": "Healthy"
         }
-       ]
+       ],
+       "colorRamp": "plasma",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -9200,10 +10479,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       }
+       },
+       "statTone": "accent",
+       "statIcon": "activity"
       },
       "layout": {
        "x": 0,
@@ -9223,10 +10504,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "target"
       },
       "layout": {
        "x": 3,
@@ -9246,7 +10529,7 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -9263,7 +10546,13 @@
          "status": "ok",
          "label": "Covered"
         }
-       ]
+       ],
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 6,
@@ -9283,7 +10572,13 @@
        "showTooltip": true,
        "decimals": 2,
        "showSparkline": true,
-       "sparklinePlacement": "side"
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -9303,7 +10598,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "forest",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 0,
@@ -9333,7 +10633,11 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "forest",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "fillOpacity": 0.2
       },
       "layout": {
        "x": 7,
@@ -9366,7 +10670,21 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "seriesColorMode": "index"
+       "seriesColorMode": "index",
+       "palette": "forest",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2,
+       "referenceLines": [
+        {
+         "value": 1150,
+         "label": "Peak reserve",
+         "color": "#d97706"
+        }
+       ]
       },
       "layout": {
        "x": 0,
@@ -9384,7 +10702,9 @@
       "unit": "MW",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "colorRamp": "emerald",
+       "treemapSizeBy": "value"
       },
       "layout": {
        "x": 7,
@@ -9430,7 +10750,8 @@
          "status": "ok",
          "label": "Normal"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -9456,7 +10777,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "segments",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -9557,7 +10882,13 @@
        "showGrid": true,
        "seriesColorMode": "index",
        "min": 0,
-       "yAxisLabel": "$/MWh"
+       "yAxisLabel": "$/MWh",
+       "palette": "forest",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 0,
@@ -9619,7 +10950,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "segments",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 7,
@@ -9762,10 +11097,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       }
+       },
+       "statTone": "accent",
+       "statIcon": "activity"
       },
       "layout": {
        "x": 0,
@@ -9785,10 +11122,12 @@
        "showTooltip": true,
        "decimals": 2,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "target"
       },
       "layout": {
        "x": 3,
@@ -9808,7 +11147,7 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "1d",
         "good": "down"
@@ -9829,7 +11168,9 @@
          "status": "critical",
          "label": "Very slow"
         }
-       ]
+       ],
+       "statTone": "subtle-fill",
+       "statIcon": "target"
       },
       "layout": {
        "x": 6,
@@ -9849,7 +11190,7 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -9866,7 +11207,13 @@
          "status": "critical",
          "label": "Full"
         }
-       ]
+       ],
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -9906,7 +11253,8 @@
          "status": "critical",
          "label": "Saturated"
         }
-       ]
+       ],
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -9934,7 +11282,8 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true
+       "showLegend": true,
+       "colorRamp": "plasma"
       },
       "layout": {
        "x": 7,
@@ -9986,7 +11335,9 @@
          "status": "critical",
          "label": "Saturated"
         }
-       ]
+       ],
+       "cellSize": "compact",
+       "maxFields": 3
       },
       "layout": {
        "x": 0,
@@ -10011,7 +11362,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "vivid",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 0,
@@ -10043,7 +11399,14 @@
        "showLegend": true,
        "showGrid": true,
        "seriesColorMode": "index",
-       "min": 0
+       "min": 0,
+       "palette": "vivid",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 7,
@@ -10062,7 +11425,10 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "palette": "vivid",
+       "curve": "monotone",
+       "gridStyle": "dotted"
       },
       "layout": {
        "x": 0,
@@ -10087,7 +11453,8 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "pipelineStyle": "flow"
       },
       "layout": {
        "x": 0,
@@ -10162,7 +11529,12 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showValues": true
+       "showValues": true,
+       "palette": "vivid",
+       "barRadius": 4,
+       "barGap": 0.2,
+       "gridStyle": "dashed",
+       "showGrid": true
       },
       "layout": {
        "x": 8,
@@ -10181,7 +11553,10 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true
+       "showLegend": true,
+       "palette": "vivid",
+       "pieHoverRaise": true,
+       "pieCallout": true
       },
       "layout": {
        "x": 8,
@@ -10202,7 +11577,11 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -10313,10 +11692,12 @@
        "showTooltip": true,
        "decimals": 2,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "7d"
-       }
+       },
+       "statTone": "accent",
+       "statIcon": "network"
       },
       "layout": {
        "x": 0,
@@ -10336,11 +11717,13 @@
        "showTooltip": true,
        "decimals": 1,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "7d",
         "good": "down"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "target"
       },
       "layout": {
        "x": 3,
@@ -10360,11 +11743,13 @@
        "showTooltip": true,
        "decimals": 0,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "compare": {
         "window": "7d",
         "good": "down"
-       }
+       },
+       "statTone": "subtle-fill",
+       "statIcon": "shield"
       },
       "layout": {
        "x": 6,
@@ -10384,7 +11769,7 @@
        "showTooltip": true,
        "decimals": 1,
        "showSparkline": true,
-       "sparklinePlacement": "side",
+       "sparklinePlacement": "background",
        "thresholds": [
         {
          "value": 0,
@@ -10401,7 +11786,13 @@
          "status": "ok",
          "label": "Liquid"
         }
-       ]
+       ],
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
       },
       "layout": {
        "x": 9,
@@ -10419,7 +11810,9 @@
       "unit": "K USD",
       "options": {
        "showTooltip": true,
-       "decimals": 0
+       "decimals": 0,
+       "colorRamp": "thermal",
+       "treemapSizeBy": "value"
       },
       "layout": {
        "x": 0,
@@ -10457,7 +11850,14 @@
          "value": 100,
          "label": "Start of the year"
         }
-       ]
+       ],
+       "palette": "ember",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -10478,8 +11878,13 @@
        "showTooltip": true,
        "decimals": 1,
        "max": 0,
-       "display": "area",
-       "showGrid": true
+       "display": "line",
+       "showGrid": true,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "lineWidth": 2
       },
       "layout": {
        "x": 6,
@@ -10510,7 +11915,9 @@
          "status": "ok",
          "label": "Added"
         }
-       ]
+       ],
+       "colorRamp": "thermal",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -10528,7 +11935,9 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2
+       "decimals": 2,
+       "colorRamp": "ocean",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 3,
@@ -10555,7 +11964,10 @@
       "unit": "M USD",
       "options": {
        "showTooltip": true,
-       "decimals": 1
+       "decimals": 1,
+       "palette": "ember",
+       "barRadius": 4,
+       "barGap": 0.18
       },
       "layout": {
        "x": 8,
@@ -10581,7 +11993,11 @@
       "query": "{\"fixture\":\"paprika_example_studies_market_positions\"}",
       "unit": "",
       "options": {
-       "showTooltip": true
+       "showTooltip": true,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
       },
       "layout": {
        "x": 0,
@@ -10688,7 +12104,12 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true
+       "showGrid": true,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "legendStats": true,
+       "fillOpacity": 0.24
       },
       "layout": {
        "x": 0,
@@ -10704,6 +12125,2130 @@
        "maxPoints": 60,
        "legendDisplay": "compact",
        "legendPosition": "bottom"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-atlas-command",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "atlas-map-global",
+     "pluginId": "connection-map",
+     "valid": true
+    },
+    {
+     "widget": "atlas-map-us",
+     "pluginId": "connection-map",
+     "valid": true
+    },
+    {
+     "widget": "atlas-hex-europe",
+     "pluginId": "geo-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "atlas-map-au-locked",
+     "pluginId": "connection-map",
+     "valid": true
+    },
+    {
+     "widget": "atlas-pop-table",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "atlas-directional-traffic",
+     "pluginId": "directional-traffic",
+     "valid": true
+    },
+    {
+     "widget": "atlas-request-pipeline",
+     "pluginId": "pipeline-topology",
+     "valid": true
+    },
+    {
+     "widget": "atlas-region-share",
+     "pluginId": "pie",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-atlas-command",
+    "title": "Global & Regional Atlas · Edge Command",
+    "description": "High-density cartographic command center showcasing configurable zoom & pan, real vector country & state borders, locked regional views, and live edge telemetry.",
+    "folder": "Showcase/Geo & Maps",
+    "timeRange": "6h",
+    "refreshInterval": 30,
+    "variables": [
+     {
+      "name": "region",
+      "label": "Edge Region",
+      "options": [
+       "global",
+       "North America",
+       "Europe",
+       "Asia-Pacific",
+       "Oceania"
+      ],
+      "defaultValue": "global"
+     },
+     {
+      "name": "tier",
+      "label": "Traffic Tier",
+      "options": [
+       "all",
+       "edge-waf",
+       "origin-shield",
+       "api-gateway"
+      ],
+      "defaultValue": "all"
+     }
+    ],
+    "widgets": [
+     {
+      "id": "atlas-kpi-inbound",
+      "title": "Global Ingress",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_traffic{direction=\"inbound\"}",
+      "unit": "Mb/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "arrow-down",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-platform-cmd",
+        "title": "Open Platform Command",
+        "dashboardId": "example-paprika-platform-command",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "atlas-kpi-outbound",
+      "title": "Global Egress",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_traffic{direction=\"outbound\"}",
+      "unit": "Mb/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "arrow-up",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "atlas-kpi-blocked",
+      "title": "WAF Blocked",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_summary{stat=\"blocked\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "atlas-kpi-connections",
+      "title": "Active Edge PoPs",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_summary{stat=\"connections\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-storefront-edge",
+        "title": "Edge & traffic detail",
+        "dashboardId": "example-paprika-storefront-edge",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "atlas-map-global",
+      "title": "Global Edge PoP Mesh · Interactive Zoom & Country Borders",
+      "description": "Drag to pan, double-click or use +/- controls to inspect 36 global PoPs with vector country borders and zoom-aware labels.",
+      "type": "plugin",
+      "pluginId": "connection-map",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_atlas_global_pops\"}",
+      "unit": "ms",
+      "config": {
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "value",
+       "status": "status",
+       "display": "density",
+       "showLocations": false,
+       "maxPoints": 200
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "mapStyle": "radar",
+       "mapRegion": "global",
+       "mapZoomEnabled": true,
+       "mapMaxZoom": 8,
+       "mapInitialZoom": 1,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": false,
+       "mapShowLabels": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 7,
+       "h": 6
+      }
+     },
+     {
+      "id": "atlas-map-us",
+      "title": "United States Backbone · State Borders & Interactive Zoom",
+      "description": "Focused on US PoPs with crisp vector state borders, two-letter state codes, and 6x interactive zoom.",
+      "type": "plugin",
+      "pluginId": "connection-map",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_atlas_us_pops\"}",
+      "unit": "ms",
+      "config": {
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "value",
+       "status": "status",
+       "display": "markers",
+       "showLocations": false,
+       "maxPoints": 100
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "mapStyle": "editorial",
+       "mapRegion": "us",
+       "mapZoomEnabled": true,
+       "mapMaxZoom": 6,
+       "mapInitialZoom": 1,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": true,
+       "mapShowLabels": true
+      },
+      "layout": {
+       "x": 7,
+       "y": 2,
+       "w": 5,
+       "h": 6
+      }
+     },
+     {
+      "id": "atlas-hex-europe",
+      "title": "Europe Request Density · Topo Hexmap & Country Borders",
+      "description": "Hex-binned traffic density across 34 European metros with topographic relief, country borders, and interactive zoom.",
+      "type": "plugin",
+      "pluginId": "geo-heatmap",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_atlas_eu_origins\"}",
+      "unit": "req/s",
+      "config": {
+       "mode": "map",
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "requests",
+       "aggregation": "sum",
+       "radius": 14,
+       "maxRecords": 500
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "mapStyle": "topo",
+       "mapRegion": "europe",
+       "mapZoomEnabled": true,
+       "mapMaxZoom": 6,
+       "mapInitialZoom": 1,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": false,
+       "mapShowLabels": true,
+       "colorRamp": "plasma"
+      },
+      "layout": {
+       "x": 0,
+       "y": 8,
+       "w": 6,
+       "h": 6
+      }
+     },
+     {
+      "id": "atlas-map-au-locked",
+      "title": "Australia Regional PoPs · Locked Viewport & State Borders",
+      "description": "Demonstrates configurable map lock (mapZoomEnabled: false) with Australian state borders and labels.",
+      "type": "plugin",
+      "pluginId": "connection-map",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_atlas_au_pops\"}",
+      "unit": "ms",
+      "config": {
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "value",
+       "status": "status",
+       "display": "markers",
+       "showLocations": false,
+       "maxPoints": 100
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "mapStyle": "editorial",
+       "mapRegion": "au",
+       "mapZoomEnabled": false,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": true,
+       "mapShowLabels": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 8,
+       "w": 6,
+       "h": 6
+      }
+     },
+     {
+      "id": "atlas-pop-table",
+      "title": "Global PoP Latency & Saturation Matrix",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_atlas_global_pops\"}",
+      "unit": "",
+      "config": {
+       "columns": [
+        "label",
+        "region",
+        "value",
+        "load",
+        "trend",
+        "status"
+       ],
+       "pageSize": 8,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "load",
+         "display": "bar",
+         "min": 0,
+         "max": 100,
+         "unit": "%",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok"
+          },
+          {
+           "value": 70,
+           "status": "warning"
+          },
+          {
+           "value": 82,
+           "status": "critical"
+          }
+         ]
+        },
+        {
+         "column": "trend",
+         "display": "sparkline"
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Healthy",
+           "status": "ok"
+          },
+          {
+           "value": "Elevated",
+           "status": "warning"
+          },
+          {
+           "value": "Degraded",
+           "status": "critical"
+          }
+         ]
+        }
+       ]
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
+      },
+      "layout": {
+       "x": 0,
+       "y": 14,
+       "w": 7,
+       "h": 5
+      }
+     },
+     {
+      "id": "atlas-directional-traffic",
+      "title": "Ingress vs Egress Bandwidth · SLA Thresholds",
+      "type": "plugin",
+      "pluginId": "directional-traffic",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_edge_traffic",
+      "unit": "Mb/s",
+      "config": {
+       "directionLabel": "direction",
+       "outboundValue": "outbound",
+       "symmetricAxis": true,
+       "maxSeries": 2,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "fillOpacity": 0.22,
+       "referenceLines": [
+        {
+         "value": 900,
+         "label": "Burst cap",
+         "color": "#d97706"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 14,
+       "w": 5,
+       "h": 5
+      }
+     },
+     {
+      "id": "atlas-request-pipeline",
+      "title": "Global Request Routing Topology",
+      "type": "plugin",
+      "pluginId": "pipeline-topology",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_request_path\"}",
+      "unit": "req/s",
+      "config": {
+       "source": "source",
+       "target": "target",
+       "value": "value",
+       "status": "status"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "pipelineStyle": "flow"
+      },
+      "layout": {
+       "x": 0,
+       "y": 19,
+       "w": 8,
+       "h": 5
+      }
+     },
+     {
+      "id": "atlas-region-share",
+      "title": "Regional Traffic Share",
+      "type": "plugin",
+      "pluginId": "pie",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_region_rate",
+      "unit": "req/s",
+      "config": {},
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "ocean",
+       "pieHoverRaise": true,
+       "pieCallout": true
+      },
+      "layout": {
+       "x": 8,
+       "y": 19,
+       "w": 4,
+       "h": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-platform-command",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "ops-traffic-stacked",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "ops-latency-heatmap",
+     "pluginId": "distribution-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "ops-endpoint-share",
+     "pluginId": "pie",
+     "valid": true
+    },
+    {
+     "widget": "ops-incident-calendar",
+     "pluginId": "incident-calendar",
+     "valid": true
+    },
+    {
+     "widget": "ops-monitor-grid",
+     "pluginId": "status-grid",
+     "valid": true
+    },
+    {
+     "widget": "ops-service-flow",
+     "pluginId": "pipeline-topology",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-platform-command",
+    "title": "Platform Command · High-Density Ops",
+    "description": "Ultra-dense SRE operations center combining a 6-KPI telemetry strip, latency heatmaps, custom SLO burn budgets, LCD gauge tables, waterfall traces, monitor grids, and service flow topology.",
+    "folder": "Showcase/Operations",
+    "timeRange": "6h",
+    "refreshInterval": 15,
+    "variables": [
+     {
+      "name": "service",
+      "label": "Service",
+      "options": [
+       "checkout",
+       "payments",
+       "catalog",
+       "search",
+       "cart"
+      ],
+      "defaultValue": "checkout"
+     },
+     {
+      "name": "env",
+      "label": "Environment",
+      "options": [
+       "prod",
+       "staging"
+      ],
+      "defaultValue": "prod"
+     }
+    ],
+    "widgets": [
+     {
+      "id": "ops-kpi-rps",
+      "title": "Request Rate",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_request_rate{service={{service}}}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statLabelPosition": "top-right",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-atlas",
+        "title": "Open Global Atlas",
+        "dashboardId": "example-paprika-atlas-command",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 2,
+       "h": 2
+      }
+     },
+     {
+      "id": "ops-kpi-err",
+      "title": "5xx Error Rate",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_error_ratio{service={{service}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       },
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 0.5,
+         "status": "warning"
+        },
+        {
+         "value": 1.5,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 2,
+       "y": 0,
+       "w": 2,
+       "h": 2
+      }
+     },
+     {
+      "id": "ops-kpi-p95",
+      "title": "p95 Latency",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_latency{service={{service}},quantile=\"p95\"}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       },
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 180,
+         "status": "warning"
+        },
+        {
+         "value": 300,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 4,
+       "y": 0,
+       "w": 2,
+       "h": 2
+      }
+     },
+     {
+      "id": "ops-kpi-cpu",
+      "title": "CPU Saturation",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_cpu_saturation{service={{service}}}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 2,
+       "h": 2
+      }
+     },
+     {
+      "id": "ops-kpi-replicas",
+      "title": "Ready Replicas",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_replicas{service={{service}}}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-finops",
+        "title": "Inspect K8s & FinOps",
+        "dashboardId": "example-paprika-finops-mesh",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 8,
+       "y": 0,
+       "w": 2,
+       "h": 2
+      }
+     },
+     {
+      "id": "ops-kpi-queue",
+      "title": "Work Queue",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_work_queue{service={{service}}}",
+      "unit": "jobs",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "pie",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 10,
+       "y": 0,
+       "w": 2,
+       "h": 2
+      }
+     },
+     {
+      "id": "ops-traffic-stacked",
+      "title": "Traffic by Response Class · Area Stack",
+      "type": "plugin",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_requests{service={{service}}}",
+      "unit": "req/s",
+      "config": {
+       "display": "area",
+       "maxSeries": 4,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "paprika",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "fillOpacity": 0.24,
+       "legendStats": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "ops-latency-heatmap",
+      "title": "Latency Distribution · Viridis Density Heatmap",
+      "type": "plugin",
+      "pluginId": "distribution-heatmap",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_latency_bucket{service={{service}}}",
+      "unit": "req/s",
+      "config": {
+       "bucketLabel": "le",
+       "bucketUnit": "ms",
+       "densityUnit": "req/s",
+       "colorScale": "linear",
+       "maxBuckets": 9,
+       "maxColumns": 72
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "colorRamp": "viridis"
+      },
+      "layout": {
+       "x": 6,
+       "y": 2,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "ops-slo-summary",
+      "title": "30-Day Availability SLO & Burn Windows",
+      "type": "plugin",
+      "pluginId": "slo-summary",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[5m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[5m])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[5m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[1h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[1h])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[1h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace(sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[30d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\") or label_replace(label_replace((sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}[30d])) or (0 * sum by (service)(increase(paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}[30d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\")",
+      "unit": "%",
+      "config": {
+       "objective": 99.9,
+       "period": "30d",
+       "total": "paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\"}",
+       "bad": "paprika_example_storefront_requests{service=~\"checkout|payments|catalog|search|cart\",class=\"5xx\"}",
+       "burnAlerts": "page",
+       "groupBy": "service",
+       "maxRows": 5
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "sloColors": {
+        "ok": "#059669",
+        "warning": "#d97706",
+        "critical": "#e11d48",
+        "track": "#e5e7eb"
+       }
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "ops-endpoint-table",
+      "title": "Endpoint Latency · Inline LCD Bar Gauges",
+      "type": "table",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_endpoint_latency{service={{service}}}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "tableDisplay": "lcd-gauge",
+       "cellSize": "compact",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 140,
+         "status": "warning"
+        },
+        {
+         "value": 240,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 6,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "ops-latency-percentiles",
+      "title": "Latency Percentiles with SLA Threshold Lines",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_latency{service={{service}}}",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "ember",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "showLegend": true,
+       "legendStats": true,
+       "lineWidth": 2,
+       "referenceLines": [
+        {
+         "value": 180,
+         "label": "p95 budget",
+         "color": "#d97706"
+        },
+        {
+         "value": 300,
+         "label": "SLA breach",
+         "color": "#dc2626"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 10,
+       "w": 7,
+       "h": 4
+      }
+     },
+     {
+      "id": "ops-endpoint-share",
+      "title": "Endpoint Call Distribution · Raised Callouts",
+      "type": "plugin",
+      "pluginId": "pie",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_endpoint_rate{service={{service}}}",
+      "unit": "req/s",
+      "config": {},
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "paprika",
+       "pieHoverRaise": true,
+       "pieCallout": true
+      },
+      "layout": {
+       "x": 7,
+       "y": 10,
+       "w": 5,
+       "h": 4
+      }
+     },
+     {
+      "id": "ops-waterfall-traces",
+      "title": "Slow Distributed Traces · Waterfall Timeline",
+      "type": "traces",
+      "providerId": "example-tempo",
+      "query": "{ resource.paprika.fixture = \"paprika_example_storefront_traces\" && resource.service.name = {{service}} }",
+      "unit": "ms",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "traceView": "waterfall",
+       "traceColorMode": "duration"
+      },
+      "layout": {
+       "x": 0,
+       "y": 14,
+       "w": 8,
+       "h": 5
+      }
+     },
+     {
+      "id": "ops-incident-calendar",
+      "title": "Incident Thermal Calendar",
+      "type": "plugin",
+      "pluginId": "incident-calendar",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_incident_history\",\"filters\":{\"kind\":\"incident\"}}",
+      "unit": "min",
+      "config": {
+       "date": "started",
+       "value": "duration",
+       "label": "title",
+       "status": "severity",
+       "aggregation": "sum",
+       "months": 2
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "colorRamp": "thermal"
+      },
+      "layout": {
+       "x": 8,
+       "y": 14,
+       "w": 4,
+       "h": 5
+      }
+     },
+     {
+      "id": "ops-monitor-grid",
+      "title": "Fleet Synthetic Monitor Matrix (180 Checks)",
+      "type": "plugin",
+      "pluginId": "status-grid",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_storefront_monitor_up",
+      "unit": "",
+      "config": {
+       "maxSeries": 180
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "cellSize": "compact",
+       "maxFields": 3,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Down"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Healthy"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 19,
+       "w": 12,
+       "h": 3
+      }
+     },
+     {
+      "id": "ops-service-flow",
+      "title": "Live Service Dependency Flow",
+      "type": "plugin",
+      "pluginId": "pipeline-topology",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_storefront_request_path\"}",
+      "unit": "req/s",
+      "config": {
+       "source": "source",
+       "target": "target",
+       "value": "value",
+       "status": "status"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "pipelineStyle": "flow"
+      },
+      "layout": {
+       "x": 0,
+       "y": 22,
+       "w": 12,
+       "h": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-finops-mesh",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "finops-k8s-placement",
+     "pluginId": "kubernetes-placement",
+     "valid": true
+    },
+    {
+     "widget": "finops-na-spend-map",
+     "pluginId": "geo-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "finops-fleet-bars",
+     "pluginId": "kubernetes-resource-bars",
+     "valid": true
+    },
+    {
+     "widget": "finops-cost-treemap",
+     "pluginId": "record-treemap",
+     "valid": true
+    },
+    {
+     "widget": "finops-spend-table",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "finops-advisory-cards",
+     "pluginId": "record-list",
+     "valid": true
+    },
+    {
+     "widget": "finops-throttle-matrix",
+     "pluginId": "kubernetes-throttle-matrix",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-finops-mesh",
+    "title": "FinOps & Kubernetes Mesh · Capacity & Spend",
+    "description": "High-density cluster capacity, North American regional cloud spend hexmap with state/province borders, workload placement, resource comparison themes, and actionable FinOps cards.",
+    "folder": "Showcase/Kubernetes & FinOps",
+    "timeRange": "6h",
+    "refreshInterval": 60,
+    "variables": [
+     {
+      "name": "namespace",
+      "label": "Namespace",
+      "defaultValue": "payments",
+      "source": {
+       "type": "labelValues",
+       "providerId": "example-prometheus",
+       "label": "namespace",
+       "selector": "paprika_example_kubernetes_pod_ready",
+       "limit": 100
+      }
+     }
+    ],
+    "widgets": [
+     {
+      "id": "finops-kpi-nodes",
+      "title": "Nodes Not Ready",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"nodes-not-ready\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statIcon": "shield",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-k8s-cluster",
+        "title": "Open K8s Cluster Explorer",
+        "dashboardId": "example-paprika-kubernetes-cluster",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "finops-kpi-pods",
+      "title": "Nodes Ready",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"pods-running\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "finops-kpi-cpu",
+      "title": "Pods Pending",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"pods-pending\"}",
+      "unit": "",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "finops-kpi-mem",
+      "title": "CPU Reserved",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cluster_summary{stat=\"cpu-reserved\"}",
+      "unit": "%",
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statIcon": "pie",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-ops-cmd",
+        "title": "Open Platform Command",
+        "dashboardId": "example-paprika-platform-command",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "finops-k8s-placement",
+      "title": "Workload Placement · Grouped by Availability Zone (Memory)",
+      "type": "plugin",
+      "pluginId": "kubernetes-placement",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_placement",
+      "unit": "GiB",
+      "config": {
+       "resource": "memory",
+       "groupBy": "zone",
+       "colorBy": "namespace",
+       "maxNodes": 8
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "palette": "ocean"
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 6,
+       "h": 6
+      }
+     },
+     {
+      "id": "finops-na-spend-map",
+      "title": "North America Cloud Spend · State & Province Borders",
+      "description": "Interactive zoomable hexmap covering US states & Canadian provinces with country + sub-national borders.",
+      "type": "plugin",
+      "pluginId": "geo-heatmap",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_atlas_na_spend\"}",
+      "unit": "USD",
+      "config": {
+       "mode": "map",
+       "latitude": "latitude",
+       "longitude": "longitude",
+       "label": "label",
+       "value": "spend",
+       "aggregation": "sum",
+       "radius": 14,
+       "maxRecords": 500
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "mapStyle": "editorial",
+       "mapRegion": "north-america",
+       "mapZoomEnabled": true,
+       "mapMaxZoom": 6,
+       "mapInitialZoom": 1,
+       "mapShowCountryBorders": true,
+       "mapShowStateBorders": true,
+       "mapShowLabels": true,
+       "colorRamp": "emerald"
+      },
+      "layout": {
+       "x": 6,
+       "y": 2,
+       "w": 6,
+       "h": 6
+      }
+     },
+     {
+      "id": "finops-fleet-bars",
+      "title": "Fleet CPU vs Memory Efficiency · Badge Pills Theme",
+      "type": "plugin",
+      "pluginId": "kubernetes-resource-bars",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_workload_fleet",
+      "unit": "",
+      "config": {
+       "groupLabel": "service",
+       "labelTheme": "badge-pills",
+       "maxGroups": 8,
+       "showLimits": true,
+       "showValues": true
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 2,
+       "resourceLabelTheme": "badge-pills"
+      },
+      "layout": {
+       "x": 0,
+       "y": 8,
+       "w": 7,
+       "h": 6
+      }
+     },
+     {
+      "id": "finops-cost-treemap",
+      "title": "Monthly Cloud Spend by Domain · Emerald Ramp",
+      "type": "plugin",
+      "pluginId": "record-treemap",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_finops_treemap\"}",
+      "unit": "USD",
+      "config": {
+       "label": "workload",
+       "group": "domain",
+       "value": "monthly_usd",
+       "colorField": "efficiency",
+       "colorMin": 50,
+       "colorMax": 95
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "colorRamp": "emerald",
+       "treemapSizeBy": "value"
+      },
+      "layout": {
+       "x": 7,
+       "y": 8,
+       "w": 5,
+       "h": 6
+      }
+     },
+     {
+      "id": "finops-spend-table",
+      "title": "Workload Cost & Utilization · Inline Gradient Bar Gauges",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_finops_spend_table\"}",
+      "unit": "",
+      "config": {
+       "columns": [
+        "service",
+        "region",
+        "monthly_usd",
+        "utilization",
+        "trend",
+        "status"
+       ],
+       "pageSize": 10,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "utilization",
+         "display": "bar",
+         "min": 0,
+         "max": 100,
+         "unit": "%",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "critical"
+          },
+          {
+           "value": 55,
+           "status": "warning"
+          },
+          {
+           "value": 75,
+           "status": "ok"
+          }
+         ]
+        },
+        {
+         "column": "trend",
+         "display": "sparkline"
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Optimal",
+           "status": "ok"
+          },
+          {
+           "value": "Review",
+           "status": "warning"
+          },
+          {
+           "value": "Overprovisioned",
+           "status": "critical"
+          }
+         ]
+        }
+       ]
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
+      },
+      "layout": {
+       "x": 0,
+       "y": 14,
+       "w": 7,
+       "h": 6
+      }
+     },
+     {
+      "id": "finops-advisory-cards",
+      "title": "Savings Recommendations · Featured Advisory Cards",
+      "type": "plugin",
+      "pluginId": "record-list",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_finops_cards\"}",
+      "unit": "USD",
+      "config": {
+       "title": "title",
+       "subtitle": "subtitle",
+       "body": "detail",
+       "metric": "savings",
+       "status": "status",
+       "emoji": "emoji"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "recordCardStyle": "featured",
+       "recordCardMedia": "emoji",
+       "palette": "forest"
+      },
+      "layout": {
+       "x": 7,
+       "y": 14,
+       "w": 5,
+       "h": 6
+      }
+     },
+     {
+      "id": "finops-throttle-matrix",
+      "title": "Namespace CPU Throttling · Thermal Matrix",
+      "type": "plugin",
+      "pluginId": "kubernetes-throttle-matrix",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_kubernetes_cpu_throttling{namespace={{namespace}}}",
+      "unit": "%",
+      "config": {
+       "groupLabel": "pod",
+       "rows": 6,
+       "ceiling": 50
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "colorRamp": "thermal",
+       "cellSize": "compact"
+      },
+      "layout": {
+       "x": 0,
+       "y": 20,
+       "w": 12,
+       "h": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "catalog/example-paprika-signal-lab",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "lab-anatomy-table",
+     "pluginId": "record-table",
+     "valid": true
+    },
+    {
+     "widget": "lab-stacked-dynamics",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "lab-directional-mix",
+     "pluginId": "directional-traffic",
+     "valid": true
+    },
+    {
+     "widget": "lab-api-matrix",
+     "pluginId": "record-table",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "example-paprika-signal-lab",
+    "title": "Signal Patterns & Brush Zoom Lab",
+    "description": "Interactive telemetry showcase with burst spikes, linear ramps, exponential surges, step-changes, autoscaler oscillations, rich multi-pattern sparkline tables, and click-and-drag chart zoom.",
+    "folder": "Showcase/Signals & Tables",
+    "timeRange": "6h",
+    "refreshInterval": 0,
+    "variables": [
+     {
+      "name": "pattern",
+      "label": "Signal Focus",
+      "options": [
+       "all",
+       "spikes",
+       "exponential",
+       "linear",
+       "oscillating"
+      ],
+      "defaultValue": "all"
+     }
+    ],
+    "widgets": [
+     {
+      "id": "lab-kpi-spikes",
+      "title": "Peak Spike Rate",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_spikes{route=\"/checkout\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "accent",
+       "statLabelPosition": "top-right",
+       "statIcon": "activity",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-ops",
+        "title": "Open Platform Command",
+        "dashboardId": "example-paprika-platform-command",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "lab-kpi-exp",
+      "title": "Exponential Surge",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_growth{series=\"exponential-surge\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "arrow-up",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       },
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 450,
+         "status": "warning"
+        },
+        {
+         "value": 750,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "lab-kpi-linear",
+      "title": "Linear Ramp Load",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_growth{series=\"linear-ramp\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "target",
+       "compare": {
+        "window": "previous",
+        "good": "up"
+       }
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "lab-kpi-osc",
+      "title": "Oscillation Band",
+      "type": "stat",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_dynamics{series=\"autoscaler-osc\"}",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "background",
+       "statTone": "subtle-fill",
+       "statLabelPosition": "top-right",
+       "statIcon": "network",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       }
+      },
+      "drilldowns": [
+       {
+        "id": "dd-atlas",
+        "title": "Open Global Atlas",
+        "dashboardId": "example-paprika-atlas-command",
+        "carryTimeRange": true
+       }
+      ],
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "lab-ts-spikes",
+      "title": "Request Spikes & Burst Decay · Click & Drag to Zoom",
+      "description": "Drag horizontally across any spike to zoom in on high-frequency burst decay & noise; click Reset zoom to restore.",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_spikes",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "paprika",
+       "display": "area",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "showLegend": true,
+       "legendStats": true,
+       "fillOpacity": 0.16,
+       "lineWidth": 2,
+       "referenceLines": [
+        {
+         "value": 1600,
+         "label": "Autoscale trigger",
+         "color": "#d97706"
+        },
+        {
+         "value": 2600,
+         "label": "Burst ceiling",
+         "color": "#dc2626"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 6,
+       "h": 5
+      }
+     },
+     {
+      "id": "lab-ts-growth",
+      "title": "Exponential Runaway vs Linear Ramp vs Step-Change · Drag to Zoom",
+      "description": "Compare exponential growth, noisy linear ramp, and damped canary step shifts — click and drag to inspect any slice.",
+      "type": "timeseries",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_growth",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "vivid",
+       "display": "line",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "showGrid": true,
+       "showLegend": true,
+       "legendStats": true,
+       "lineWidth": 2.2,
+       "referenceLines": [
+        {
+         "value": 650,
+         "label": "Soft limit",
+         "color": "#0e7490"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 2,
+       "w": 6,
+       "h": 5
+      }
+     },
+     {
+      "id": "lab-anatomy-table",
+      "title": "Signal Pattern Anatomy · 14 Noisy Waveforms, LCD Gauges & Severity",
+      "description": "Every row pairs a distinct mathematical waveform sparkline (spikes, linear, exponential, bimodal, sawtooth, oscillation) with inline LCD load gauges.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_signal_lab_anatomy_table\"}",
+      "unit": "",
+      "config": {
+       "columns": [
+        "pattern",
+        "domain",
+        "sparkline",
+        "baseline",
+        "peak",
+        "noise_pct",
+        "saturation",
+        "status"
+       ],
+       "pageSize": 14,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "sparkline",
+         "display": "sparkline"
+        },
+        {
+         "column": "saturation",
+         "display": "bar",
+         "min": 0,
+         "max": 100,
+         "unit": "%",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok"
+          },
+          {
+           "value": 65,
+           "status": "warning"
+          },
+          {
+           "value": 82,
+           "status": "critical"
+          }
+         ]
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Healthy",
+           "status": "ok"
+          },
+          {
+           "value": "Elevated",
+           "status": "info"
+          },
+          {
+           "value": "Warning",
+           "status": "warning"
+          },
+          {
+           "value": "Critical",
+           "status": "critical"
+          }
+         ]
+        }
+       ]
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 1,
+       "recordGaugeMode": "lcd",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "w": 12,
+       "h": 6
+      }
+     },
+     {
+      "id": "lab-stacked-dynamics",
+      "title": "Autoscaler Oscillation, Bimodal Bursts & Heap Sawtooth · Drag to Zoom",
+      "description": "Stacked area view of harmonic oscillation, bimodal bursts, and GC sawtooth waves — drag directly across the plot to zoom.",
+      "type": "plugin",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_dynamics",
+      "unit": "req/s",
+      "config": {
+       "display": "area",
+       "maxSeries": 4,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "ocean",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "fillOpacity": 0.28
+      },
+      "layout": {
+       "x": 0,
+       "y": 13,
+       "w": 7,
+       "h": 5
+      }
+     },
+     {
+      "id": "lab-directional-mix",
+      "title": "Spike Ingress vs Exponential Egress · Drag to Zoom",
+      "type": "plugin",
+      "pluginId": "directional-traffic",
+      "dataKind": "metrics",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_directional",
+      "unit": "Mb/s",
+      "config": {
+       "directionLabel": "direction",
+       "outboundValue": "outbound",
+       "symmetricAxis": true,
+       "maxSeries": 2,
+       "maxPoints": 240,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "palette": "ember",
+       "curve": "monotone",
+       "gridStyle": "dashed",
+       "fillOpacity": 0.22,
+       "referenceLines": [
+        {
+         "value": 1100,
+         "label": "Ingress cap",
+         "color": "#d97706"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 13,
+       "w": 5,
+       "h": 5
+      }
+     },
+     {
+      "id": "lab-api-matrix",
+      "title": "API Route Telemetry Matrix · 16 Endpoints with Gradient Gauges & Risk Segments",
+      "description": "Full-width operational demo table pairing live sparklines, inline gradient capacity bars, 5-segment anomaly meters, and state badges.",
+      "type": "plugin",
+      "pluginId": "record-table",
+      "dataKind": "records",
+      "providerId": "example-records",
+      "query": "{\"fixture\":\"paprika_example_signal_lab_api_matrix\"}",
+      "unit": "",
+      "config": {
+       "columns": [
+        "route",
+        "service",
+        "shape",
+        "trend",
+        "rps",
+        "p99",
+        "load",
+        "anomaly",
+        "status"
+       ],
+       "pageSize": 10,
+       "density": "compact",
+       "cellStyles": [
+        {
+         "column": "trend",
+         "display": "sparkline"
+        },
+        {
+         "column": "load",
+         "display": "bar",
+         "min": 0,
+         "max": 100,
+         "unit": "%",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok"
+          },
+          {
+           "value": 65,
+           "status": "warning"
+          },
+          {
+           "value": 82,
+           "status": "critical"
+          }
+         ]
+        },
+        {
+         "column": "anomaly",
+         "display": "bar-segments",
+         "min": 0,
+         "max": 100,
+         "segments": 5,
+         "barColorMode": "value",
+         "thresholds": [
+          {
+           "value": 0,
+           "status": "ok"
+          },
+          {
+           "value": 45,
+           "status": "warning"
+          },
+          {
+           "value": 75,
+           "status": "critical"
+          }
+         ]
+        },
+        {
+         "column": "status",
+         "display": "status-badge",
+         "mappings": [
+          {
+           "value": "Healthy",
+           "status": "ok"
+          },
+          {
+           "value": "Warning",
+           "status": "warning"
+          },
+          {
+           "value": "Critical",
+           "status": "critical"
+          }
+         ]
+        }
+       ]
+      },
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "recordGaugeMode": "gradient",
+       "recordSparklineStyle": "smooth-area",
+       "recordStatusStyle": "pill",
+       "cellSize": "compact"
+      },
+      "layout": {
+       "x": 0,
+       "y": 18,
+       "w": 8,
+       "h": 6
+      }
+     },
+     {
+      "id": "lab-live-summary-table",
+      "title": "Live Signal Peak & Spread · Inline LCD Metric Table",
+      "type": "table",
+      "providerId": "example-prometheus",
+      "query": "paprika_example_signal_lab_growth",
+      "unit": "req/s",
+      "options": {
+       "showTooltip": true,
+       "decimals": 0,
+       "tableDisplay": "lcd-gauge",
+       "cellSize": "compact",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 400,
+         "status": "warning"
+        },
+        {
+         "value": 700,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 8,
+       "y": 18,
+       "w": 4,
+       "h": 6
       }
      }
     ]

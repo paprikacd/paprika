@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import type { DrilldownContext } from "../drilldown";
 import { EmptyState } from "../chart-renderers";
 import { formatMetricDetails } from "../chart-data";
-import { densityPalette } from "../density-palette";
+import { getDensityRamp } from "../density-palette";
 import { seriesSlot } from "../series-palette";
 import { niceAxis, sharedScale } from "../units";
 import { truncationNote } from "../truncation";
@@ -55,6 +55,7 @@ export function KubernetesResourceBars({ widget, result, embedded, onActivate, o
   const interactive = !embedded;
   const decimals = widget.options?.decimals;
   const showLimits = config.showLimits !== false, showValues = config.showValues !== false;
+  const labelTheme = widget.options?.resourceLabelTheme ?? config.labelTheme ?? "editorial";
   const at = sampleTime(result.series);
   const groupList = useRef<HTMLDivElement>(null);
   // A tile shorter than every group shows the groups that fit and says how many it shows, rather than cutting a row.
@@ -68,10 +69,12 @@ export function KubernetesResourceBars({ widget, result, embedded, onActivate, o
     return cells.flatMap(([name, usage, request, limit, unit]): Observation[] => {
       if (usage === null) return [];
       const labels = { [model.groupLabel]: group.name };
+      const pct = request !== null && request > 0 ? `${Math.round((usage / request) * 100)}% of request` : "no request declared";
+      const memberText = group.memberCount > 1 ? ` · aggregated across ${group.memberCount} workloads` : "";
       return [{
-        key: `${group.name}|${name}`, subject: `${group.name} ${name}`, unit, description: `${name} usage`,
+        key: `${group.name}|${name}`, subject: `${group.name} ${name}`, unit, description: `${name} usage (${pct})`,
         series: { name: group.name, labels, points: [{ timestamp: at, value: usage }] }, point: { timestamp: at, value: usage },
-        detail: <span>Request {text(request, unit, decimals)} · Limit sum {text(limit, unit, decimals)}. Only containers that declare a limit are summed.</span>,
+        detail: <span>Request {text(request, unit, decimals)} · Limit sum {limit !== null ? text(limit, unit, decimals) : "none declared"}{memberText}.</span>,
         context: { series: group.name, labels },
       }];
     });
@@ -91,36 +94,76 @@ export function KubernetesResourceBars({ widget, result, embedded, onActivate, o
     cpu: maxOf(g => [g.cpuUsage, g.cpuRequest, g.cpuLimit]),
     memory: maxOf(g => [g.memoryUsage, g.memoryRequest, g.memoryLimit]),
   };
-  // One line of text and one 10 px track per cell, so a group row is about 30 px; minHeightFor in kubernetes-plugins.ts uses this.
-  const cell = (name: string, group: string, usage: number | null, request: number | null, limit: number | null, max: number, unit: string, colour: string) => (
-    <div className={styles.cell}>
-      <span className={styles.cellHead}>
-        <span className={styles.cellName}>{name}</span>
-        {showValues && <span className={styles.cellValue}>{text(usage, unit, decimals)}<span className={styles.ofRequest}> of {text(request, unit, decimals)}</span></span>}
-      </span>
-      <div className={styles.track}>
-        {usage === null
-          ? <div className={styles.hatch} role="img" aria-label={`${group} ${name} usage: ${NO_DATA}`} />
-          : <Mark interactive={interactive} label={`${group} ${name} usage ${text(usage, unit, decimals)}`} context={{ series: group, labels: { [model.groupLabel]: group } }}
-              observed={observe(`${group}|${name}`)} keys={markKeys(`${group}|${name}`)} onActivate={onActivate} onContextChange={onContextChange}
-              className={`${styles.mark} ${styles.fill}`} style={{ width: `${(usage / max) * 100}%`, background: colour }}>{null}</Mark>}
-        {request !== null && <span aria-hidden className={styles.request} style={{ left: `${(request / max) * 100}%` }} />}
-        {showLimits && limit !== null && <span aria-hidden className={styles.limit} style={{ left: `${(limit / max) * 100}%` }} />}
+  const showPctBadge = labelTheme === "badge-pills" || labelTheme === "mono-terminal" || labelTheme === "high-contrast";
+  const pctTone = (usage: number | null, request: number | null, limit: number | null): "critical" | "warning" | "ok" | "muted" => {
+    if (usage === null || request === null || request <= 0) return "muted";
+    if (limit !== null && limit > 0 && usage / limit >= 0.9) return "critical";
+    const share = usage / request;
+    if (share >= 1.05) return "critical";
+    if (share >= 0.8) return "warning";
+    return "ok";
+  };
+
+  // One line of text and one track per cell; theme adjusts typography, badges, and bar thickness.
+  const cell = (name: string, group: string, usage: number | null, request: number | null, limit: number | null, max: number, unit: string, colour: string) => {
+    const pct = usage !== null && request !== null && request > 0 ? Math.round((usage / request) * 100) : null;
+    const tone = pctTone(usage, request, limit);
+    return (
+      <div className={styles.cell}>
+        <span className={styles.cellHead}>
+          <span className={styles.cellName} style={labelTheme === "accent-ink" ? { color: colour } : undefined}>{name}</span>
+          {showValues && (
+            <span className={styles.cellValue}>
+              {text(usage, unit, decimals)}
+              <span className={styles.ofRequest}> of {text(request, unit, decimals)}</span>
+              {showPctBadge && pct !== null && (
+                <span className={styles.pctBadge} data-tone={tone}>
+                  {labelTheme === "mono-terminal" ? `[${pct}%]` : `${pct}%`}
+                </span>
+              )}
+              {showLimits && limit === null && labelTheme === "badge-pills" && (
+                <span className={styles.pctBadge} data-tone="muted">no lim</span>
+              )}
+            </span>
+          )}
+        </span>
+        <div className={styles.track}>
+          {usage === null
+            ? <div className={styles.hatch} role="img" aria-label={`${group} ${name} usage: ${NO_DATA}`} />
+            : <Mark interactive={interactive} label={`${group} ${name} usage ${text(usage, unit, decimals)}`} context={{ series: group, labels: { [model.groupLabel]: group } }}
+                observed={observe(`${group}|${name}`)} keys={markKeys(`${group}|${name}`)} onActivate={onActivate} onContextChange={onContextChange}
+                className={`${styles.mark} ${styles.fill}`} style={{ width: `${Math.min(100, (usage / max) * 100)}%`, background: colour }}>{null}</Mark>}
+          {request !== null && <span aria-hidden className={styles.request} style={{ left: `${Math.min(100, (request / max) * 100)}%` }} />}
+          {showLimits && limit !== null && <span aria-hidden className={styles.limit} style={{ left: `${Math.min(100, (limit / max) * 100)}%` }} />}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
   return (
-    <div ref={root} className={styles.widget} data-kubernetes="bars">
+    <div ref={root} className={styles.widget} data-kubernetes="bars" data-label-theme={labelTheme}>
       <div ref={groupList} className={styles.groups}>
-        {groups.map(group => (
-          <div key={group.name} className={styles.group}>
-            <span className={`${styles.truncate} ${styles.groupName}`}>{group.name}</span>
-            {cell("CPU", group.name, group.cpuUsage, group.cpuRequest, group.cpuLimit, scale.cpu, "cores", seriesSlot(0))}
-            {cell("Memory", group.name, group.memoryUsage, group.memoryRequest, group.memoryLimit, scale.memory, "B", seriesSlot(1))}
+        {groups.map((group, idx) => (
+          <div
+            key={group.name}
+            className={styles.group}
+            style={labelTheme === "accent-ink" ? { "--group-accent": seriesSlot(idx % 6, widget.options?.palette) } as CSSProperties : undefined}
+          >
+            <div className={styles.groupMeta}>
+              <span className={`${styles.truncate} ${styles.groupName}`}>{group.name}</span>
+              {(group.memberCount > 1 || (group.subtitle && (labelTheme === "badge-pills" || labelTheme === "accent-ink" || labelTheme === "mono-terminal"))) && (
+                <span className={styles.groupSub}>
+                  {group.subtitle && <span>{group.subtitle}</span>}
+                  {group.memberCount > 1 && <span className={styles.memberCount}>×{group.memberCount}</span>}
+                </span>
+              )}
+            </div>
+            {cell("CPU", group.name, group.cpuUsage, group.cpuRequest, group.cpuLimit, scale.cpu, "cores", seriesSlot(0, widget.options?.palette))}
+            {cell("Memory", group.name, group.memoryUsage, group.memoryRequest, group.memoryLimit, scale.memory, "B", seriesSlot(1, widget.options?.palette))}
           </div>
         ))}
       </div>
       <div className={styles.footer}>
+        <span>Grouped by {model.groupLabel}</span>
         {widget.options?.showLegend !== false && <span>Bar: usage · solid tick: request{showLimits ? " · dashed tick: limit sum" : ""}</span>}
         {groups.length < model.totalGroups && <span>Showing {groups.length} of {model.totalGroups}</span>}
         {truncationNote(result) && <span>{truncationNote(result)}</span>}
@@ -194,11 +237,12 @@ export function KubernetesThrottleMatrix({ widget, result, embedded, onActivate,
   // Cells are a grid: left and right move in time, up and down move between rows on this page.
   const roving = useRoving(root, observations.length, model.columns.length);
   if (!model.rows.length) return <EmptyState />;
+  const ramp = getDensityRamp(widget.options?.colorRamp);
   const colour = (percent: number | null, neutral: boolean, throttled: number | null): CSSProperties => {
     if (throttled === null) return HATCH;
     if (neutral || percent === null) return { background: "var(--gamma-chart-empty)" };
-    const index = Math.min(densityPalette.length - 1, Math.round(Math.max(0, Math.min(1, percent / model.ceiling)) * (densityPalette.length - 1)));
-    return { background: densityPalette[index] };
+    const index = Math.min(ramp.length - 1, Math.round(Math.max(0, Math.min(1, percent / model.ceiling)) * (ramp.length - 1)));
+    return { background: ramp[index] };
   };
   const columns = `repeat(${model.columns.length}, minmax(${THROTTLE_CELL - 1}px, 1fr))`;
   return (
@@ -245,10 +289,11 @@ export function KubernetesResourceTrend({ widget, result, embedded }: WidgetRend
   const decimals = widget.options?.decimals;
   const t0 = model.timestamps[0] ?? 0, t1 = model.timestamps[model.timestamps.length - 1] ?? 0;
   const x = (t: number) => (t1 > t0 ? ((t - t0) / (t1 - t0)) * STRIP_WIDTH : 0);
+  const pal = widget.options?.palette;
   const strips = [
-    { id: "cpu", title: "CPU", unit: "cores", lines: [["cpu-usage", seriesSlot(0), true], ["cpu-request", "var(--gamma-muted)", false]] as const },
-    { id: "memory", title: "Memory", unit: "B", lines: [["memory-usage", seriesSlot(1), true], ["memory-request", "var(--gamma-muted)", false]] as const },
-    ...(config.showNetwork !== false ? [{ id: "network", title: "Network", unit: "B/s", lines: [["network-rx", seriesSlot(2), false], ["network-tx", seriesSlot(3), false]] as const }] : []),
+    { id: "cpu", title: "CPU", unit: "cores", lines: [["cpu-usage", seriesSlot(0, pal), true], ["cpu-request", "var(--gamma-muted)", false]] as const },
+    { id: "memory", title: "Memory", unit: "B", lines: [["memory-usage", seriesSlot(1, pal), true], ["memory-request", "var(--gamma-muted)", false]] as const },
+    ...(config.showNetwork !== false ? [{ id: "network", title: "Network", unit: "B/s", lines: [["network-rx", seriesSlot(2, pal), false], ["network-tx", seriesSlot(3, pal), false]] as const }] : []),
   ].filter(strip => strip.id !== "network" || strip.lines.some(([signal]) => model.lines[signal]));
   const byTime = new Map(Object.entries(model.lines).map(([signal, points]) => [signal, new Map((points ?? []).map(point => [point.timestamp, point.value]))]));
   const valueAt = (signal: string, timestamp: number) => byTime.get(signal)?.get(timestamp) ?? null;

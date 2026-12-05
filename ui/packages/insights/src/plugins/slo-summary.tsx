@@ -271,10 +271,11 @@ function BudgetBar({ group, decimals }: { group: SloGroup; decimals: number | un
   if (budget === null) return <span className={styles.muted}>—</span>;
   const overspent = budget < 0;
   const text = percentText(budget, decimals, [0]);
+  const fillTone = group.state === "breaching" ? "critical" : group.state === "at_risk" ? "warning" : "ok";
   return (
     <span className={styles.budget} data-slo-overspent={overspent || undefined}>
       <span className={styles.track} role="img" aria-label={`Error budget remaining ${text}`}>
-        <span className={styles.fill} style={{ width: `${budgetWidth(budget)}%` } as CSSProperties} />
+        <span className={styles.fill} data-slo-tone={fillTone} style={{ width: `${budgetWidth(budget)}%` } as CSSProperties} />
       </span>
       {overspent && <ChevronsDown aria-hidden="true" size={13} className={styles.overflow} />}
       <span className={overspent ? styles.overspent : undefined} data-slo-budget-value>{text}</span>
@@ -299,6 +300,19 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
     return <div className={styles.panel} role="alert"><p className={styles.muted}>The SLO configuration is invalid.</p></div>;
   }
   const decimals = widget.options?.decimals;
+  const sloColors = widget.options?.sloColors;
+  const panelStyle: CSSProperties | undefined = sloColors
+    ? ({
+        ...(sloColors.ok ? { "--slo-ok": sloColors.ok } : {}),
+        ...(sloColors.warning ? { "--slo-warning": sloColors.warning } : {}),
+        ...(sloColors.critical ? { "--slo-critical": sloColors.critical } : {}),
+        ...(sloColors.track ? { "--slo-track": sloColors.track } : {}),
+      } as CSSProperties)
+    : undefined;
+  const colorForStatus = (status: "ok" | "warning" | "critical" | "unknown"): string | undefined => {
+    if (!sloColors || status === "unknown") return undefined;
+    return sloColors[status];
+  };
   const evaluation = evaluateSlo(config, result);
   const chip = chipFor(evaluation.state, evaluation.reasons);
   const target = percentText(config.objective, decimals, [config.objective]);
@@ -307,7 +321,7 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
   const endedAt = end !== undefined && Math.abs(now - end) > RANGE_END_TOLERANCE_MS ? shortRangeEnd(end) : undefined;
   const header = (
     <header className={styles.header}>
-      <StatusChip status={chip.status} label={chip.label} />
+      <StatusChip status={chip.status} color={colorForStatus(chip.status)} label={chip.label} />
       <span className={styles.target}>Objective {target} over {endedAt ? `${config.period} ending ${endedAt}` : `${config.period} window`}</span>
     </header>
   );
@@ -330,7 +344,7 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
       return (
         <tr key={groupName(group, config)} data-slo-group={group.state}>
           <th scope="row">{groupName(group, config)}</th>
-          <td data-label="Status"><StatusChip status={groupChip.status} label={groupChip.label} /></td>
+          <td data-label="Status"><StatusChip status={groupChip.status} color={colorForStatus(groupChip.status)} label={groupChip.label} /></td>
           <td data-label="Availability">{group.availability === null ? unknownText(group, config.period) : percentText(group.availability, decimals, [config.objective])}</td>
           <td data-label="Budget"><BudgetBar group={group} decimals={decimals} /></td>
           <td data-label="Worst burn">{worst ? `${worst.long}·${worst.short} ${multipleText(worst.longBurn ?? 0, decimals)}` : "—"}</td>
@@ -347,7 +361,7 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
       </tr>
     );
     return (
-      <div className={styles.panel} data-slo-state={evaluation.state} data-slo-mode="services">
+      <div className={styles.panel} style={panelStyle} data-slo-state={evaluation.state} data-slo-mode="services">
         {header}
         {truncated && (
           <p className={styles.muted}>Result truncated: some groups are not proven to meet the objective.</p>
@@ -366,7 +380,7 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
 
   const group = evaluation.groups[0];
   return (
-    <div className={styles.panel} data-slo-state={evaluation.state} data-slo-mode="single">
+    <div className={styles.panel} style={panelStyle} data-slo-state={evaluation.state} data-slo-mode="single">
       {header}
       {evaluation.reasons.includes("incomplete") && (
         <p className={styles.muted}>Result truncated: the series may be incomplete.</p>

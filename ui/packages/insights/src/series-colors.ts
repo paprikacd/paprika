@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SERIES_ROLE_SLOT, SERIES_ROLES, SERIES_SLOTS, seriesRole, seriesSlot, type SeriesRole } from "./series-palette";
+import { SERIES_ROLE_SLOT, SERIES_ROLES, SERIES_SLOTS, seriesRole, seriesSlot, type SeriesPaletteName, type SeriesRole } from "./series-palette";
 
 const seriesRule = z.strictObject({
   label: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/).max(100),
@@ -146,6 +146,7 @@ export function identitySlot(identity: string): number {
 export interface SeriesColorInput {
   mode?: SeriesColorMode;
   rules?: readonly SeriesColorRule[];
+  palette?: SeriesPaletteName;
   /**
    * The widget's own colour. In name mode it applies only when the widget draws a single series, and then it
    * overrides that series' hashed slot (not a rule, a well-known role, or the generic slot). In index mode it applies
@@ -198,12 +199,13 @@ export function widgetColorSeriesIndex(subjects: readonly SeriesColorSubject[], 
 export function assignSeriesColors(subjects: readonly SeriesColorSubject[], input: SeriesColorInput = {}): SeriesColorChoice[] {
   const rules = input.rules ?? [];
   const widgetColor = input.widgetColor;
+  const palette = input.palette;
   if ((input.mode ?? DEFAULT_SERIES_COLOR_MODE) === "index") {
     return subjects.map((subject, index) => {
       const rule = matchingSeriesRule(subject.labels ?? {}, rules);
       if (rule) return ruleChoice(rule);
       if (index === 0 && widgetColor) return { color: widgetColor };
-      return { color: seriesSlot(index), slot: index % SERIES_SLOTS };
+      return { color: seriesSlot(index, palette), slot: index % SERIES_SLOTS };
     });
   }
   const order = identityOrder(subjects);
@@ -218,7 +220,7 @@ export function assignSeriesColors(subjects: readonly SeriesColorSubject[], inpu
       if (rule.role) taken.add(SERIES_ROLE_SLOT[rule.role] - 1);
       continue;
     }
-    const role = wellKnownSeriesRole(labels);
+    const role = !palette ? wellKnownSeriesRole(labels) : undefined;
     if (role) {
       choices[index] = roleChoice(role);
       taken.add(SERIES_ROLE_SLOT[role] - 1);
@@ -229,7 +231,7 @@ export function assignSeriesColors(subjects: readonly SeriesColorSubject[], inpu
   // Series with no identity take slot 0 before any hashed series is placed, so hashed series step around it.
   for (const { index } of order) {
     if (choices[index] || !isGenericSeries(subjects[index])) continue;
-    choices[index] = { color: seriesSlot(0), slot: 0 };
+    choices[index] = { color: seriesSlot(0, palette), slot: 0 };
     taken.add(0);
   }
   for (const { index, identity } of order) {
@@ -240,7 +242,7 @@ export function assignSeriesColors(subjects: readonly SeriesColorSubject[], inpu
     // Every slot is taken: repeat the home slot rather than the next one, so the repeat is still this series' own.
     if (taken.has(slot)) slot = home;
     taken.add(slot);
-    choices[index] = { color: seriesSlot(slot), slot };
+    choices[index] = { color: seriesSlot(slot, palette), slot };
   }
   return choices as SeriesColorChoice[];
 }
@@ -248,7 +250,7 @@ export function assignSeriesColors(subjects: readonly SeriesColorSubject[], inpu
 /** The fields of a widget that decide its series colours. */
 export interface SeriesColorWidget {
   color?: string;
-  options?: { seriesColors?: readonly SeriesColorRule[]; seriesColorMode?: SeriesColorMode };
+  options?: { seriesColors?: readonly SeriesColorRule[]; seriesColorMode?: SeriesColorMode; palette?: SeriesPaletteName };
 }
 
 /**
@@ -257,5 +259,5 @@ export interface SeriesColorWidget {
  * `rules` replaces the widget's options.seriesColors; rich metrics passes the rules from its plugin configuration.
  */
 export function widgetSeriesColors(series: readonly SeriesColorSubject[], widget: SeriesColorWidget, rules?: readonly SeriesColorRule[]): SeriesColorChoice[] {
-  return assignSeriesColors(series, { mode: widget.options?.seriesColorMode, rules: rules ?? widget.options?.seriesColors, widgetColor: widget.color });
+  return assignSeriesColors(series, { mode: widget.options?.seriesColorMode, rules: rules ?? widget.options?.seriesColors, palette: widget.options?.palette, widgetColor: widget.color });
 }

@@ -1,3 +1,4 @@
+import { findSidebarDashboard } from "../dashboard-settings.test-utils"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import InsightsApp from "../insights-app"
@@ -47,7 +48,7 @@ describe("managed dashboards in the console", () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
     expect(screen.getByText("Managed by Terraform from github.com/acme/dashboards")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Edit dashboard" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Edit a copy" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Release" })).toBeInTheDocument()
   })
@@ -55,9 +56,9 @@ describe("managed dashboards in the console", () => {
   it("keeps edit and no notice for an ordinary dashboard", async () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Dashboard B" }).catch(() => undefined)
-    fireEvent.click(await screen.findByRole("button", { name: "Dashboard B" }))
+    fireEvent.click(await findSidebarDashboard("Dashboard B"))
     await screen.findByRole("heading", { name: "Dashboard B" })
-    expect(screen.getByRole("button", { name: "Edit dashboard" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument()
     expect(screen.queryByText(/^Managed by/)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Edit a copy" })).not.toBeInTheDocument()
   })
@@ -71,7 +72,7 @@ describe("managed dashboards in the console", () => {
     const dialog = await screen.findByRole("alertdialog")
     expect(within(dialog).getByText("Release this dashboard from Terraform? The next apply from github.com/acme/dashboards will need adopt.")).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole("button", { name: "Release" }))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Edit dashboard" })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument())
     expect(api.release).toHaveBeenCalledTimes(1)
     expect(api.release).toHaveBeenCalledWith("a")
   })
@@ -85,7 +86,7 @@ describe("managed dashboards in the console", () => {
     const saved = vi.mocked(api.save).mock.calls[0][0]
     expect(saved.id).not.toBe("a")
     expect(saved.title).toBe("Dashboard A (copy)")
-    expect(await screen.findByRole("button", { name: "Save dashboard" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Save" })).toBeInTheDocument()
     expect(screen.queryByText(/^Managed by/)).not.toBeInTheDocument()
   })
 
@@ -95,8 +96,8 @@ describe("managed dashboards in the console", () => {
     vi.mocked(api.save).mockRejectedValueOnce(new InsightsManagedError(message, { manager: "cli", source: "github.com/acme/dashboards", appliedAt: "2026-12-01T00:00:00Z" }))
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
-    fireEvent.click(await screen.findByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }))
     expect(await screen.findByText(message)).toBeInTheDocument()
     await waitFor(() => expect(api.managed).toHaveBeenCalledTimes(2))
   })

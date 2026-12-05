@@ -85,7 +85,7 @@ describe("a catalog 401 in the real console host", () => {
     const addListener = vi.spyOn(window, "addEventListener")
     render(createElement(InsightsPage))
     await screen.findByRole("heading", { name: "Dashboard A" }, { timeout: 10000 })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     const titleInput = screen.getByLabelText("Dashboard title")
     fireEvent.change(titleInput, { target: { value: "Unsaved title" } })
     expect(addListener.mock.calls.some(([type]) => type === "beforeunload")).toBe(true)

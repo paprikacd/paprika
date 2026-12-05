@@ -150,7 +150,7 @@ describe("the pinned tooltip filters the dashboard only through its action", () 
     act(() => chart.focus());
     fireEvent.keyDown(chart, { key: "Enter" });
   };
-  const filterAction = () => screen.getByRole("button", { name: /^Filter dashboard by / });
+  const filterAction = () => screen.getByRole("button", { name: /^Filter by / });
 
   it("pinning a plot point shows the action but does not select", () => {
     const selected = setup();
@@ -163,7 +163,7 @@ describe("the pinned tooltip filters the dashboard only through its action", () 
     const selected = setup();
     pin();
     const action = filterAction();
-    const name = action.textContent!.replace("Filter dashboard by ", "");
+    const name = action.textContent!.trim().replace("Filter by ", "");
     fireEvent.click(action);
     expect(selected).toHaveBeenCalledOnce();
     const [, context] = selected.mock.calls[0];
@@ -192,7 +192,7 @@ describe("the pinned tooltip action for the applied series", () => {
     const chart = screen.getByRole("img", { name: "Latency" });
     act(() => chart.focus());
     fireEvent.keyDown(chart, { key: "Enter" });
-    expect(screen.queryByRole("button", { name: /^Filter dashboard by / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Filter by / })).toBeNull();
     const applied = screen.getByRole("button", { name: "Filtered by api" });
     expect(applied).toBeDisabled();
     expect(applied).toHaveAttribute("aria-current", "true");

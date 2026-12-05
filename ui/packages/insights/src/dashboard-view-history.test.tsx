@@ -1,3 +1,4 @@
+import { chooseDashboardSetting, sidebarDashboard } from "./dashboard-settings.test-utils"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
@@ -79,7 +80,7 @@ function record(step: string) {
     step,
     ops: ops.splice(0),
     url: normalise(location.pathname + location.search),
-    editing: screen.queryByRole("button", { name: "Save dashboard" }) !== null,
+    editing: screen.queryByRole("button", { name: "Save" }) !== null,
     dirty: screen.queryByText("Unsaved changes") !== null,
   })
 }
@@ -142,17 +143,17 @@ describe("dashboard view history characterisation", () => {
     fireEvent.click(screen.getByRole("option", { name: "Last 6 hours" }))
     record("toolbar preset")
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     record("enter edit mode")
 
-    fireEvent.click(screen.getByRole("button", { name: "Set as dashboard default" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save default" }))
     record("set view as default")
 
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Save dashboard" })).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument())
     record("save")
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy dashboard link" }))
+    await chooseDashboardSetting("Copy dashboard link")
     await waitFor(() => expect(writeText).toHaveBeenCalled())
     record("copy link")
 
@@ -174,7 +175,7 @@ describe("dashboard view history characterisation", () => {
     await screen.findByRole("heading", { name: "Source" })
     record("return link")
 
-    fireEvent.click(screen.getByRole("button", { name: "Target" }))
+    fireEvent.click(sidebarDashboard("Target"))
     await screen.findByRole("heading", { name: "Target" })
     record("library open")
 
@@ -267,7 +268,7 @@ describe("dashboard view history characterisation", () => {
     await screen.findByRole("heading", { name: "Source" })
     record("load without a link")
 
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("button", { name: "Add variable" }, { timeout: 5000 }))
     fireEvent.click(screen.getByRole("button", { name: "Update variables" }))
     record("declare a variable")
@@ -281,7 +282,7 @@ describe("dashboard view history characterisation", () => {
     record("undo the declaration")
 
     fireEvent.click(screen.getByRole("button", { name: "New dashboard" }))
-    await screen.findByRole("button", { name: "Save dashboard" })
+    await screen.findByRole("button", { name: "Save" })
     record("new dashboard")
 
     expect(entries).toEqual(VIEW_RESET_FLOW)
@@ -306,11 +307,11 @@ describe("dashboard view history characterisation", () => {
     await screen.findByRole("heading", { name: "Source" })
     record("open example")
 
-    fireEvent.click(screen.getByRole("button", { name: "Target" }))
+    fireEvent.click(sidebarDashboard("Target"))
     await screen.findByRole("heading", { name: "Target" })
     record("example library open")
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy dashboard link" }))
+    await chooseDashboardSetting("Copy dashboard link")
     await waitFor(() => expect(writeText).toHaveBeenCalled())
     record("example copy link")
 
@@ -334,7 +335,7 @@ describe("dashboard view history characterisation", () => {
     fireEvent.click(screen.getByRole("option", { name: "Last 6 hours" }))
     record("example toolbar preset")
 
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("button", { name: "Remove variable 1" }))
     fireEvent.click(screen.getByRole("button", { name: "Update variables" }))
     await settle()

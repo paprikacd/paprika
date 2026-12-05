@@ -22,6 +22,7 @@ import {
   MAX_SERIES,
   chartYAxisLayout,
   configuredTheme,
+  gridDashArray,
   resolveChartDomain,
   responsiveChartTicks,
   themedPortal,
@@ -145,6 +146,17 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
   );
   const { left: axisLeft, separateUnit, scale: yScale } = yAxis;
   const yDomain = yScale.domain;
+  const rawGap = options.barGap;
+  const bandPadding =
+    rawGap === undefined
+      ? 0.24
+      : rawGap <= 1
+        ? Math.max(0.06, Math.min(0.68, rawGap))
+        : Math.max(0.06, Math.min(0.68, rawGap / 26));
+  const barGapPx = Math.max(2, Math.round(bandPadding * 24));
+  const barInset = Math.max(0, Math.min(8, Math.round(bandPadding * 10)));
+  const isStacked = options.stacked === true;
+  const xDomain = useMemo(() => rows.map((row) => row.label), [rows]);
   const definition = useMemo(
     () =>
       defineChart({
@@ -153,9 +165,9 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
             x: "label",
             y: "value",
             fill: (row) => (row.noData ? "none" : row.color),
-            maxThickness: 42,
-            radius: 3,
-            inset: 3,
+            maxThickness: 48,
+            radius: options.barRadius ?? 3,
+            inset: barInset,
           }),
           // Decorative: it takes no focus or tooltip. The explicit y domain keeps its ends from changing the scale.
           ...(yDomain && noDataRows.length
@@ -167,9 +179,9 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                     y1: yDomain[0],
                     y2: yDomain[1],
                     fill: plotHatchFill(hatch),
-                    maxThickness: 42,
-                    radius: 3,
-                    inset: 3,
+                    maxThickness: 48,
+                    radius: options.barRadius ?? 3,
+                    inset: barInset,
                   }),
                 ),
               ]
@@ -177,7 +189,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
         ],
         scales: {
           x: {
-            scale: scaleBand,
+            scale: scaleBand().domain(xDomain).padding(bandPadding),
             axis: !showAxis
               ? false
               : {
@@ -221,6 +233,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                     // Stated opacity: the grid token is already quiet, and the chart library's default (0.11) hid it.
                     stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
                     strokeOpacity: 1,
+                    strokeDasharray: gridDashArray(options.gridStyle),
                   },
             axis: !showAxis
               ? false
@@ -237,8 +250,8 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                   },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 11,
-                    thin: { minGap: 12, priority: "ends" },
+                    fontSize: 10.5,
+                    thin: { minGap: 10, priority: "ends" },
                   },
                 },
           },
@@ -246,9 +259,9 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
         margin: !showAxis
           ? { top: BAR_NO_AXIS_MARGIN, right: BAR_NO_AXIS_MARGIN, bottom: BAR_NO_AXIS_MARGIN, left: BAR_NO_AXIS_MARGIN }
           : {
-              top: separateUnit ? 18 : height < 130 ? 4 : 12,
-              right: 10,
-              bottom: options.xAxisLabel ? 47 : 28,
+              top: separateUnit ? 14 : height < 130 ? 4 : 8,
+              right: 6,
+              bottom: options.xAxisLabel ? 36 : 21,
               left: axisLeft,
             },
         clip: true,
@@ -281,6 +294,9 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
       separateUnit,
       yScale,
       options,
+      barInset,
+      bandPadding,
+      xDomain,
       width,
       height,
       showAxis,
@@ -288,6 +304,14 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
       tooltipEnabled,
       plotTooltip.extension,
     ],
+  );
+  const positiveRows = useMemo(
+    () => rows.filter((row): row is Extract<BarRow, { noData: false }> => !row.noData && row.value > 0),
+    [rows],
+  );
+  const stackedTotal = useMemo(
+    () => positiveRows.reduce((sum, row) => sum + row.value, 0),
+    [positiveRows],
   );
   const noDataSentence =
     noDataRows.length === 1
@@ -312,37 +336,99 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
     [descriptionId, emptyNoticeId, noDataRows.length],
   );
   return (
-    <div className={styles.chart} data-series-count={rows.length}>
+    <div className={styles.chart} data-series-count={rows.length} data-bar-stacked={isStacked || undefined} data-bar-gap={bandPadding}>
       <div
         className={`${styles.plot} ${chartEntrance.tanstackPlot}`}
         ref={ref}
         data-chart-entering={entering || undefined}
         onPointerMoveCapture={
-          tooltipEnabled ? plotTooltip.onInteract : undefined
+          !isStacked && tooltipEnabled ? plotTooltip.onInteract : undefined
         }
         onPointerDownCapture={
-          tooltipEnabled ? plotTooltip.onInteract : undefined
+          !isStacked && tooltipEnabled ? plotTooltip.onInteract : undefined
         }
-        onKeyDownCapture={tooltipEnabled ? plotTooltip.onInteract : undefined}
-        onFocusCapture={tooltipEnabled ? plotTooltip.onFocus : undefined}
-        onBlurCapture={tooltipEnabled ? plotTooltip.onBlur : undefined}
-        onPointerLeave={tooltipEnabled ? plotTooltip.onPointerLeave : undefined}
+        onKeyDownCapture={!isStacked && tooltipEnabled ? plotTooltip.onInteract : undefined}
+        onFocusCapture={!isStacked && tooltipEnabled ? plotTooltip.onFocus : undefined}
+        onBlurCapture={!isStacked && tooltipEnabled ? plotTooltip.onBlur : undefined}
+        onPointerLeave={!isStacked && tooltipEnabled ? plotTooltip.onPointerLeave : undefined}
       >
-        {showAxis && separateUnit && <span className={styles.axisUnit} title={yScale.unit} data-chart-axis-unit>{yScale.unit}</span>}
-        <Chart
-          definition={definition}
-          height={height}
-          width={width}
-          style={{ width: "100%", maxWidth: "100%" }}
-          ariaLabel={widget.title}
-          tabIndex={embedded ? -1 : undefined}
-          onRender={embedded ? associateDescription : plotTooltip.onRender}
-          onFocusChange={tooltipEnabled ? plotTooltip.onFocusChange : undefined}
-          onSelect={tooltipEnabled || onActivate ? plotTooltip.onSelect : undefined}
-          ariaDescription={accessibleDescription}
-        />
-        {noDataRows.length > 0 && <PlotHatchSvg id={hatch} />}
-        {embedded && noDataRows.length > 0 && <span id={emptyNoticeId} className={styles.srOnly}>{noDataSentence}</span>}
+        {isStacked && positiveRows.length > 0 ? (
+          <div className="flex h-full w-full flex-col justify-center gap-3 px-2 py-2" role="group" aria-label={`${widget.title} stacked composition`}>
+            <div className="flex items-baseline justify-between gap-2 text-[11px] text-[var(--gamma-muted)]">
+              <span>{options.xAxisLabel || "Stacked composition"}</span>
+              <strong className="font-semibold tabular-nums text-[var(--gamma-ink)]">
+                Total {formatMetric(stackedTotal, widget.unit, false, options.decimals)}
+              </strong>
+            </div>
+            <div
+              className="flex w-full items-stretch"
+              style={{
+                height: Math.max(36, Math.min(68, Math.round(height * 0.42))),
+                gap: `${barGapPx}px`,
+              }}
+            >
+              {positiveRows.map((row) => {
+                const share = stackedTotal > 0 ? (row.value / stackedTotal) * 100 : 0;
+                const radius = options.barRadius ?? 4;
+                const ctx = metricContext(series[row.seriesIndex], row.seriesIndex);
+                return (
+                  <button
+                    key={row.seriesIndex}
+                    type="button"
+                    className="group relative flex min-w-[6px] cursor-pointer flex-col items-center justify-center overflow-hidden border-0 px-1.5 text-center transition-all duration-150 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gamma-ink)]"
+                    style={{
+                      flexGrow: row.value,
+                      flexBasis: 0,
+                      backgroundColor: row.color,
+                      borderRadius: `${radius}px`,
+                      color: "#ffffff",
+                    }}
+                    title={`${row.name}: ${formatMetricDetails(row.value, widget.unit, options.decimals)} (${share.toFixed(1)}%)`}
+                    aria-label={`${row.name}: ${formatMetricDetails(row.value, widget.unit, options.decimals)}, ${share.toFixed(1)}%`}
+                    onClick={() => (onActivate ?? onContextChange)?.(ctx)}
+                    onFocus={() => onContextChange?.(ctx)}
+                  >
+                    {share >= 14 && (
+                      <span className="truncate text-[11px] font-semibold leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]">
+                        {row.displayName}
+                      </span>
+                    )}
+                    {share >= 10 && (
+                      <span className="tabular-nums text-[10px] font-medium opacity-95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]">
+                        {share.toFixed(0)}%
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[var(--gamma-muted)] tabular-nums">
+              <span>0%</span>
+              <span>25%</span>
+              <span>50%</span>
+              <span>75%</span>
+              <span>100%</span>
+            </div>
+          </div>
+        ) : (
+          <>
+            {showAxis && separateUnit && <span className={styles.axisUnit} title={yScale.unit} data-chart-axis-unit>{yScale.unit}</span>}
+            <Chart
+              definition={definition}
+              height={height}
+              width={width}
+              style={{ width: "100%", maxWidth: "100%" }}
+              ariaLabel={widget.title}
+              tabIndex={embedded ? -1 : undefined}
+              onRender={embedded ? associateDescription : plotTooltip.onRender}
+              onFocusChange={tooltipEnabled ? plotTooltip.onFocusChange : undefined}
+              onSelect={tooltipEnabled || onActivate ? plotTooltip.onSelect : undefined}
+              ariaDescription={accessibleDescription}
+            />
+            {noDataRows.length > 0 && <PlotHatchSvg id={hatch} />}
+            {embedded && noDataRows.length > 0 && <span id={emptyNoticeId} className={styles.srOnly}>{noDataSentence}</span>}
+          </>
+        )}
       </div>
       {(options.showLegend !== false || !embedded) && <div className={styles.chartFooter} data-chart-footer>
       {options.showLegend !== false && (

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { pluginSupports } from "./plugins/plugin-capabilities"
 import { SERIES_COLOR_MODES, seriesColorRulesSchema } from "./series-colors"
+import { SERIES_PALETTE_NAMES } from "./series-palette"
 import { statusLevels } from "./status"
 import { sloSummaryConfigSchema } from "./slo-config"
 import { timeZones } from "./time-zones.generated"
@@ -580,6 +581,45 @@ export const widgetOptionsSchema = z
     thresholds: z.array(thresholdSchema).max(12).optional(),
     // Time-series rendering. gridX and showZeroLine are off by default; timeAxis and axisUnit default to calendar and auto.
     gridX: z.boolean().optional(),
+    gridStyle: z.enum(["solid", "dashed", "dotted"]).optional(),
+    showPoints: z.boolean().optional(),
+    legendStats: z.boolean().optional(),
+    palette: z.enum(SERIES_PALETTE_NAMES).optional(),
+    barRadius: z.number().min(0).max(12).optional(),
+    barGap: z.number().min(0).max(0.8).optional(),
+    stacked: z.boolean().optional(),
+    cellSize: z.enum(["compact", "comfortable", "spacious"]).optional(),
+    maxFields: z.number().int().min(0).max(6).optional(),
+    tableDisplay: z.enum(["plain", "gauge", "gradient-gauge", "lcd-gauge", "color-bg"]).optional(),
+    recordSparklineStyle: z.enum(["line", "area", "smooth-area"]).optional(),
+    recordGaugeMode: z.enum(["basic", "gradient", "lcd", "segments"]).optional(),
+    recordStatusStyle: z.enum(["pill", "solid", "dot", "subtle"]).optional(),
+    recordCardStyle: z.enum(["editorial", "grid", "compact", "featured"]).optional(),
+    recordCardMedia: z.enum(["auto", "emoji", "icon", "image", "none"]).optional(),
+    treemapSizeBy: z.enum(["value", "sqrt", "log", "equal"]).optional(),
+    colorRamp: z.enum(["paprika", "viridis", "thermal", "ocean", "emerald", "plasma"]).optional(),
+    mapStyle: z.enum(["editorial", "radar", "topo", "minimal"]).optional(),
+    mapRegion: z.enum(["global", "north-america", "europe", "asia-pacific", "south-america", "africa", "oceania", "us", "ca", "uk", "de", "au", "jp", "in", "br"]).optional(),
+    mapZoomEnabled: z.boolean().optional(),
+    mapMaxZoom: z.number().min(1).max(16).optional(),
+    mapInitialZoom: z.number().min(1).max(8).optional(),
+    mapShowCountryBorders: z.boolean().optional(),
+    mapShowStateBorders: z.boolean().optional(),
+    mapShowLabels: z.boolean().optional(),
+    pipelineStyle: z.enum(["editorial", "flow", "compact"]).optional(),
+    sloColors: z.strictObject({
+      ok: hexColor.optional(),
+      warning: hexColor.optional(),
+      critical: hexColor.optional(),
+      track: hexColor.optional(),
+    }).optional(),
+    traceView: z.enum(["list", "waterfall"]).optional(),
+    traceColorMode: z.enum(["service", "status", "duration"]).optional(),
+    resourceLabelTheme: z.enum(["editorial", "mono-terminal", "badge-pills", "high-contrast", "accent-ink", "compact-muted"]).optional(),
+    pieHoverRaise: z.boolean().optional(),
+    pieCallout: z.boolean().optional(),
+    statTone: z.enum(["surface", "subtle-fill", "accent"]).optional(),
+    statLabelPosition: z.enum(["top-left", "top-right"]).optional(),
     timeAxis: z.enum(["linear", "calendar"]).optional(),
     axisUnit: z.enum(["auto", "ticks", "caption"]).optional(),
     referenceLines: z.array(referenceLineSchema).max(8).optional(),

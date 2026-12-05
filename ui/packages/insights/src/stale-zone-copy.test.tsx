@@ -1,3 +1,4 @@
+import { chooseDashboardSetting } from "./dashboard-settings.test-utils"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
@@ -41,12 +42,12 @@ describe("copying an example whose stored time zone the canonical list lacks", (
     render(<InsightsApp client={client()} initialExample />);
     await screen.findByRole("heading", { name: stale.title });
 
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }));
+    await chooseDashboardSetting("Manage dashboards");
     fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
     await screen.findByText("Dashboard duplicated. Save it to add the copy to your library.");
     expect(screen.queryByText(/IANA time zone/)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Example saved in this browser.");
     const dashboards = readExampleWorkspace(localStorage).dashboards;
     const copy = dashboards.find((item) => item.title === `${stale.title} (copy)`);

@@ -11,9 +11,16 @@ vi.mock("react-grid-layout", () => ({
   verticalCompactor: {},
 }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); viewport.width = 320; });
+// paprika-charts gave every example widget drilldowns (which keep a stat out of intrinsic phone flow) and a fourth stat,
+// so the fixture drops the drilldowns and picks the stats by id.
+function exampleWithoutDrilldowns() {
+  const dashboard = structuredClone(exampleDashboard);
+  dashboard.widgets = dashboard.widgets.map(widget => ({ ...widget, drilldowns: undefined }));
+  return dashboard;
+}
 it("uses intrinsic phone reading flow only in view mode and retains extra results and saved geometry", async () => {
   vi.stubGlobal("IntersectionObserver", undefined);
-  const dashboard = structuredClone(exampleDashboard);
+  const dashboard = exampleWithoutDrilldowns();
   const before = JSON.stringify(dashboard);
   const fetcher = vi.fn().mockResolvedValue({ series: [
     { name: "primary", labels: {}, points: [{ timestamp: 3500000, value: 42 }] },
@@ -37,8 +44,8 @@ it("uses intrinsic phone reading flow only in view mode and retains extra result
 
 it.each(["background", "side"] as const)("gives short %s sparkline stats natural phone flow without rewriting tall, desktop or editor layouts", async placement => {
   vi.stubGlobal("IntersectionObserver", undefined);
-  const dashboard = structuredClone(exampleDashboard);
-  dashboard.widgets = dashboard.widgets.slice(0, 2).map((widget, index) => ({
+  const dashboard = exampleWithoutDrilldowns();
+  dashboard.widgets = dashboard.widgets.filter(widget => widget.id === "requests" || widget.id === "latency").map((widget, index) => ({
     ...widget, unit: "requests per second per active worker", layout: { ...widget.layout, h: index ? 3 : 2 },
     options: { showSparkline: true, sparklinePlacement: placement, staleAfterSeconds: 10 },
   }));
@@ -56,7 +63,8 @@ it.each(["background", "side"] as const)("gives short %s sparkline stats natural
   expect(short).toHaveAttribute("data-intrinsic-stat", "true");
   expect(short.parentElement?.style.height).toBe("");
   expect(tall).not.toHaveAttribute("data-intrinsic-stat");
-  expect(tall.parentElement?.style.height).toBe("206px");
+  // Three rows at paprika-charts' 62px row pitch, less the trailing 10px gap.
+  expect(tall.parentElement?.style.height).toBe("176px");
   expect(within(short).getByText(/Latest valid sample/)).toBeVisible();
   expect(within(short).getByText(/Latest missing · last valid \d\d:\d\d \S+/)).toBeVisible();
   expect(within(short).getByText(/before range end/)).toBeVisible();

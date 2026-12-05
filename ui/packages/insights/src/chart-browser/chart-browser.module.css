@@ -5,8 +5,12 @@
    From 900px the two stand side by side, fill the window below the header and keep one height; each scrolls inside
    itself (see the end of this file). */
 .page.page {
-  display: block;
-  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 .header {
   position: sticky;
@@ -15,9 +19,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
   background: var(--gamma-surface);
   border-bottom: 1px solid var(--gamma-border);
 }
@@ -25,7 +29,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border-radius: 4px;
   color: var(--gamma-muted);
   font-size: 12px;
@@ -45,13 +49,13 @@
   display: flex;
   flex: 1;
   align-items: baseline;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 .heading h1 {
   flex: none;
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 .heading p {
@@ -64,7 +68,7 @@
   white-space: nowrap;
 }
 .sample {
-  padding: 3px 8px;
+  padding: 2px 8px;
   border: 1px solid var(--gamma-border);
   border-radius: 999px;
   color: var(--gamma-muted);
@@ -72,12 +76,12 @@
   white-space: nowrap;
 }
 .main {
-  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
 }
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
 
 /* The chooser: a search, two filters and the chart types. */
@@ -91,18 +95,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-  padding: 10px 12px;
+  gap: 7px 8px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--gamma-border);
 }
 .search {
   display: flex;
-  flex: 1 1 220px;
+  flex: 1 1 200px;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   max-width: 320px;
   min-width: 0;
-  padding: 6px 10px;
+  padding: 5px 9px;
   border: 1px solid var(--gamma-border);
   border-radius: 6px;
   background: var(--gamma-surface);
@@ -119,7 +123,7 @@
   outline: 0;
   background: transparent;
   color: var(--gamma-ink);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .count {
   display: flex;
@@ -128,16 +132,16 @@
   gap: 4px 10px;
   margin: 0 0 0 auto;
   color: var(--gamma-muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 .count button {
-  padding: 3px 6px;
+  padding: 2px 6px;
   border: 0;
   border-radius: 4px;
   background: none;
   color: var(--gamma-ink);
-  font-size: 12px;
+  font-size: 11.5px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -146,7 +150,7 @@
 }
 .empty {
   margin: 0;
-  padding: 26px 16px;
+  padding: 24px 14px;
   color: var(--gamma-muted);
   font-size: 13px;
 }
@@ -158,12 +162,27 @@
   position: relative;
   display: flex;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-padding-inline: 44px;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
+  scrollbar-color: var(--gamma-border) transparent;
+}
+.rail::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gamma-muted) 28%, transparent);
+}
+.rail::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--gamma-muted) 48%, transparent);
 }
 /* More to see at an end: the row fades out there, under the button that scrolls it. */
 .railFrame[data-more-back]:not([data-more-forward]) .rail {
@@ -179,15 +198,17 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 7px 14px 7px 8px;
+  gap: 9px;
+  min-height: 46px;
+  padding: 6px 12px 6px 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 7px;
   background: none;
   color: var(--gamma-muted);
   text-align: left;
+  cursor: pointer;
   scroll-snap-align: start;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
 }
 .railItem:hover {
   background: var(--gamma-surface-2);
@@ -205,10 +226,10 @@
 .railIcon {
   display: grid;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--gamma-border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--gamma-surface);
   place-items: center;
 }
@@ -224,13 +245,13 @@
 }
 .railText strong {
   color: var(--gamma-ink);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.25;
 }
 .railText small {
-  font-size: 11px;
-  line-height: 1.3;
+  font-size: 10.5px;
+  line-height: 1.25;
 }
 .railStep {
   position: absolute;
@@ -257,7 +278,7 @@
   background: var(--gamma-surface-2);
 }
 
-/* The chart pane: the chosen chart type's name, then its tabs. It sets the width its examples share. */
+/* The chart pane: the chosen chart type's name, then its tabs, then Good for / What it needs at the foot. */
 .detail {
   display: flex;
   flex-direction: column;
@@ -272,43 +293,43 @@
   flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding: 14px 16px 10px;
+  gap: 8px 12px;
+  padding: 11px 16px 8px;
 }
 .detailIcon {
   display: grid;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--gamma-border);
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--gamma-surface);
   color: var(--gamma-accent);
   place-items: center;
 }
 .detailName {
-  flex: 1 1 260px;
+  flex: 1 1 240px;
   min-width: 0;
 }
 .detailHead h2 {
   margin: 0 0 2px;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.2;
   text-wrap: balance;
 }
 .detailName p {
-  max-width: 72ch;
+  max-width: 78ch;
   margin: 0;
   color: var(--gamma-muted);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 .chips {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
   color: var(--gamma-muted);
 }
@@ -318,14 +339,13 @@
   border-radius: 999px;
   font-size: 11px;
 }
-/* The tabs: one for each example, then when to use it and the settings. The tab row keeps its place; what a tab
-   shows scrolls beneath it when the pane has a height to fill. */
+/* The tabs: one for each example, then settings. The tab row stays pinned; tab content scrolls cleanly above .facts. */
 .views {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 0 12px;
+  padding: 0 14px;
 }
 .views > div {
   display: flex;
@@ -334,7 +354,7 @@
   min-height: 0;
 }
 .views [role="tabpanel"] {
-  padding: 16px 4px 18px;
+  padding: 12px 4px 16px;
 }
 .views [role="tabpanel"]:focus-visible {
   outline: 2px solid var(--gamma-accent);
@@ -351,26 +371,250 @@
   color: var(--gamma-muted);
   font-size: 13px;
 }
-/* When to use the chart type: the foot of the pane, in view under every tab. */
+/* When to use the chart type: always visible at the foot of the detail pane with clear hierarchy. */
 .facts {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 10px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 8px 24px;
   margin: 0;
-  padding: 12px 16px 14px;
+  padding: 10px 16px 12px;
   border-top: 1px solid var(--gamma-border);
+  background: var(--gamma-bg);
 }
 .facts dt {
-  margin-bottom: 3px;
+  margin-bottom: 2px;
   color: var(--gamma-muted);
-  font-size: 11.5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .facts dd {
-  max-width: 68ch;
+  max-width: 72ch;
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  color: var(--gamma-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+/* Style Studio: playful, high-craft explorer bar for randomising and tuning chart styling live. */
+.styleStudio {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-bg);
+}
+.styleStudioTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.randomiseButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--gamma-accent);
+  border-radius: 6px;
+  background: var(--gamma-accent);
+  color: var(--gamma-accent-ink, #fff);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 120ms ease, transform 90ms ease;
+}
+.randomiseButton:hover {
+  filter: brightness(1.06);
+}
+.randomiseButton:active {
+  transform: scale(0.98);
+}
+.randomiseButton:focus-visible,
+.resetStyleButton:focus-visible,
+.styleLookButton:focus-visible,
+.styleToggle:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: 2px;
+}
+.resetStyleButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 6px;
+  background: var(--gamma-surface);
+  color: var(--gamma-muted);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.resetStyleButton:hover {
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+}
+.styleLooks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.styleLooksLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 4px;
+  color: var(--gamma-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.styleLookButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 5px;
+  background: var(--gamma-surface);
+  color: var(--gamma-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.styleLookButton:hover {
+  border-color: var(--gamma-border);
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+}
+.styleLookButton[data-active="true"] {
+  border-color: var(--gamma-accent);
+  background: var(--gamma-accent-soft);
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+.paletteSwatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.paletteSwatches i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.styleControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 11px;
+  padding-top: 7px;
+  border-top: 1px solid var(--gamma-border);
+}
+.styleField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gamma-muted);
+  font-size: 11px;
+}
+.styleFieldLabel {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.styleSegment {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--gamma-border);
+  border-radius: 5px;
+  background: var(--gamma-surface);
+}
+.styleSegment button {
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  background: none;
+  color: var(--gamma-muted);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.styleSegment button + button {
+  border-left: 1px solid var(--gamma-border);
+}
+.styleSegment button:hover {
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+}
+.styleSegment button[aria-pressed="true"] {
+  background: var(--gamma-accent-soft);
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+.styleToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 5px;
+  background: var(--gamma-surface);
+  color: var(--gamma-muted);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.styleToggle:hover {
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+}
+.styleToggle[aria-pressed="true"] {
+  border-color: var(--gamma-accent);
+  background: var(--gamma-accent-soft);
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+.schemeList {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.styleTextInput {
+  height: 24px;
+  width: 96px;
+  padding: 0 7px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 5px;
+  background: var(--gamma-surface);
+  color: var(--gamma-ink);
+  font-size: 11px;
+}
+.styleTextInput:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: 1px;
+}
+.styleSummary {
+  margin-left: auto;
+  color: var(--gamma-muted);
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
 }
 /* An example: its preview, and beside it the dashboard it comes from and its JSON. The two wrap: the source goes under
    the preview when less than 300px is left beside it. */
@@ -378,13 +622,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
   margin: 0;
 }
-/* The preview keeps the footprint its widget has on a dashboard: as wide as its columns are on a dashboard of this
-   width or on a wide one, whichever is larger, within the chart pane; never narrower than a small tile; and
-   --tile-height tall. */
+/* The preview keeps the footprint its widget has on a dashboard (or expands intelligently for status grids). */
 .preview {
   display: flex;
   flex: none;
@@ -399,6 +641,7 @@
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
   background: var(--gamma-bg);
+  transition: height 180ms ease-out;
 }
 .preview :global([data-testid="dashboard-canvas"]) {
   height: 100%;
@@ -409,9 +652,9 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  /* Beside a short preview the JSON still has a readable height; beside a tall one it is as tall as the preview. */
+  /* Beside a short preview the JSON still has a readable height; beside a tall one it aligns cleanly without runaway height. */
   min-height: 220px;
-  max-height: max(calc(var(--tile-height) + 18px), 320px);
+  max-height: clamp(240px, calc(var(--tile-height) + 18px), 480px);
   color: var(--gamma-muted);
   font-size: 12px;
 }
@@ -578,33 +821,40 @@
   }
 }
 
-/* Side by side: the two panes fill the window below the header and keep one height. The list scrolls inside its pane,
-   and what a tab shows scrolls inside the chart pane, so the page itself stays put and the panes stay aligned. A
-   window too short for that keeps a workable height and lets the page scroll. */
+/* Side by side: the two panes fill 100% of the host container below the header and stay strictly inside the viewport.
+   The chart side-nav scrolls independently inside .chooser, the active example scrolls inside .views, and Good for /
+   What it needs (.facts) stays completely visible at the bottom of the detail pane without ever getting cut off. */
 @media (min-width: 900px) {
   .page.page {
     display: flex;
     flex-direction: column;
-    height: max(100dvh, 560px);
+    height: 100%;
+    max-height: 100%;
     min-height: 0;
+    overflow: hidden;
   }
   .main {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
-    padding-block: 16px;
+    overflow: hidden;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
   }
   .layout {
     flex: 1;
-    grid-template-columns: 272px minmax(0, 1fr);
+    grid-template-columns: 268px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
+    height: 100%;
+    overflow: hidden;
   }
   .chooser {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    height: 100%;
+    overflow: hidden;
   }
   .filters {
     flex: none;
@@ -621,21 +871,24 @@
     display: flex;
     flex: 1;
     min-height: 0;
+    overflow: hidden;
   }
   .rail {
     flex: 1;
+    min-height: 0;
     flex-direction: column;
     gap: 2px;
-    padding: 8px;
+    padding: 8px 6px 14px 8px;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-block: 40px;
     scroll-snap-type: none;
+    scrollbar-gutter: stable;
   }
   .railItem {
     width: 100%;
-    min-height: 48px;
+    min-height: 44px;
   }
   .railText {
     min-width: 0;
@@ -645,25 +898,34 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* More above or below: the list fades out at that end. */
+  /* More above or below: subtle fade cues at the scrollable edges. */
   .railFrame[data-more-back]:not([data-more-forward]) .rail {
-    mask-image: linear-gradient(to bottom, transparent, #000 36px);
+    mask-image: linear-gradient(to bottom, transparent, #000 28px);
   }
   .railFrame[data-more-forward]:not([data-more-back]) .rail {
-    mask-image: linear-gradient(to top, transparent, #000 36px);
+    mask-image: linear-gradient(to top, transparent, #000 28px);
   }
   .railFrame[data-more-back][data-more-forward] .rail {
-    mask-image: linear-gradient(to bottom, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
   }
   .detail {
     min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .views {
+    overflow: hidden;
+  }
+  .views > div {
     overflow: hidden;
   }
   .views [role="tabpanel"]:not([hidden]) {
     flex: 1;
     min-height: 0;
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    scrollbar-gutter: stable;
   }
 }

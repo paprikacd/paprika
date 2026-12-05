@@ -7,6 +7,12 @@ import type { Widget } from "./schema"
 
 registerDefaultWidgetPlugins()
 
+// paprika-charts redesigned the example dashboard (a fourth stat, a table, drilldowns on every widget), so the shapes
+// these projection tests were written for are picked by id and without drilldowns: a plain stat, a plot and the traces.
+function exampleWidget(id: string): Widget {
+  return { ...exampleDashboard.widgets.find(widget => widget.id === id)!, drilldowns: undefined }
+}
+
 // The canvas resolves plugin hints from the registry before it projects. These wrappers do the same for each call, so
 // the assertions below exercise the pipeline the canvas renders.
 function canvasLayout(widgets: readonly Widget[], mode: CanvasMode, width?: number, minimumHeights?: ReadonlyMap<string, number>) {
@@ -21,7 +27,7 @@ function tileFootprint(widgets: readonly Widget[], id: string, options: Omit<Til
 
 describe("responsive canvas projection", () => {
   it("honours registered reading heights in compact projections without editing saved placement", () => {
-    const base = exampleDashboard.widgets[0]
+    const base = exampleWidget("requests")
     const widgets: Widget[] = [
       { ...base, id: "map", type: "plugin", pluginId: "geo-heatmap", layout: { x: 0, y: 0, w: 6, h: 4 } },
       { ...base, id: "table", type: "plugin", pluginId: "record-table", layout: { x: 6, y: 0, w: 6, h: 4 } },
@@ -29,15 +35,15 @@ describe("responsive canvas projection", () => {
     ]
     const before = JSON.stringify(widgets), heights = new Map([["map", 320], ["table", 240]])
     const dense = denseCanvasLayout(widgets, "wide", 1200, true, heights)
-    expect(dense[0].h * 29 - 4).toBeGreaterThanOrEqual(320)
+    expect(dense[0].h * 30 - 6).toBeGreaterThanOrEqual(320)
     expect(dense[1].h).toBe(dense[0].h)
     expect(dense[2].y).toBeGreaterThanOrEqual(dense[0].y + dense[0].h)
-    expect(canvasLayout(widgets, "stacked", 390, heights)[0].h * 74 - 16).toBeGreaterThanOrEqual(320)
+    expect(canvasLayout(widgets, "stacked", 390, heights)[0].h * 62 - 10).toBeGreaterThanOrEqual(320)
     expect(canvasLayout(widgets, "wide", 1200, heights)[0].h).toBe(4)
     expect(JSON.stringify(widgets)).toBe(before)
   })
   it("starts balanced metric groups after an occupied plugin half-row", () => {
-    const base = exampleDashboard.widgets[0]
+    const base = exampleWidget("requests")
     const widgets: Widget[] = [{ ...base, id: "plugin", type: "plugin", layout: { x: 0, y: 0, w: 4, h: 2 } },
       ...Array.from({ length: 3 }, (_, i) => ({ ...base, id: `stat-${i}`, layout: { x: i * 4, y: 2, w: 4, h: 2 } }))]
     const before = JSON.stringify(widgets)
@@ -45,7 +51,7 @@ describe("responsive canvas projection", () => {
     expect(JSON.stringify(widgets)).toBe(before)
   })
   it("pairs short plugin cards in reading order and gives an unpaired card the full compact width", () => {
-    const base = exampleDashboard.widgets[0]
+    const base = exampleWidget("requests")
     const plugin = (id: string, layout: Widget["layout"], pluginId = "gauge"): Widget => ({ ...base, id, type: "plugin", pluginId, layout })
     const cases: [string, Widget[], Record<string, number>][] = [
       // A lone gauge beside a full-width table must not leave blank space.
@@ -83,7 +89,7 @@ describe("responsive canvas projection", () => {
     }
   })
   it("only gives ordinary short stats intrinsic mobile reading height", () => {
-    const base = exampleDashboard.widgets[0]
+    const base = exampleWidget("requests")
     expect(intrinsicStat(base)).toBe(true)
     expect(intrinsicStat({ ...base, options: { showSparkline: true } })).toBe(true)
     for (const widget of [
@@ -98,7 +104,7 @@ describe("responsive canvas projection", () => {
   })
 
   it("balances metric groups at the measured three-column threshold without editing documents", () => {
-    const base = exampleDashboard.widgets[0]
+    const base = exampleWidget("requests")
     for (const count of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const widgets = Array.from({ length: count }, (_, i) => ({ ...base, id: `metric-${i}`, layout: { x: i % 3 * 4, y: Math.floor(i / 3) * 2, w: 4, h: 2 } }))
       const original = JSON.stringify(widgets)
@@ -116,12 +122,13 @@ describe("responsive canvas projection", () => {
       expect(canvasLayout(widgets, "stacked", 390).every(item => item.w === 12)).toBe(true)
     }
     const layout = canvasLayout(exampleDashboard.widgets, "compact", 840)
-    expect(layout.slice(0, 3).map(item => [item.x, item.y, item.w])).toEqual([[0, 0, 4], [4, 0, 4], [8, 0, 4]])
-    expect(layout.find(item => item.i === "traffic")).toMatchObject({ x: 0, y: 2, w: 12 })
+    // The example opens on four stats, which balance as two rows of two at the threshold.
+    expect(layout.slice(0, 4).map(item => [item.x, item.y, item.w])).toEqual([[0, 0, 6], [6, 0, 6], [0, 2, 6], [6, 2, 6]])
+    expect(layout.find(item => item.i === "traffic")).toMatchObject({ x: 0, y: 4, w: 12 })
   })
 
   it("leaves room for sparkline rows and horizontal-scroll guidance in narrow record tables", () => {
-    const widget: Widget = { ...exampleDashboard.widgets[3], id: "risk-table", type: "plugin", pluginId: "record-table", dataKind: "records", config: { cellStyles: [{ column: "trend", display: "sparkline" }] }, layout: { x: 0, y: 0, w: 4, h: 4 } }
+    const widget: Widget = { ...exampleWidget("traffic"), id: "risk-table", type: "plugin", pluginId: "record-table", dataKind: "records", config: { cellStyles: [{ column: "trend", display: "sparkline" }] }, layout: { x: 0, y: 0, w: 4, h: 4 } }
     const before = JSON.stringify(widget)
     expect(canvasLayout([widget], "wide")[0].h).toBe(4)
     expect(canvasLayout([widget], "compact")[0].h).toBe(5)
@@ -130,7 +137,7 @@ describe("responsive canvas projection", () => {
     expect(JSON.stringify(widget)).toBe(before)
   })
   it("reserves chart and table-legend space on narrow canvases without changing the saved layout", () => {
-    const widget: Widget = { ...exampleDashboard.widgets[3], id: "statistics", type: "plugin", pluginId: "stacked-timeseries", dataKind: "metrics", config: { legendDisplay: "table" }, layout: { x: 0, y: 0, w: 8, h: 4 } }
+    const widget: Widget = { ...exampleWidget("traffic"), id: "statistics", type: "plugin", pluginId: "stacked-timeseries", dataKind: "metrics", config: { legendDisplay: "table" }, layout: { x: 0, y: 0, w: 8, h: 4 } }
     const before = JSON.stringify(widget)
     expect(canvasLayout([widget], "wide")[0].h).toBe(4)
     expect(canvasLayout([widget], "compact")[0].h).toBe(5)
@@ -154,8 +161,8 @@ describe("responsive canvas projection", () => {
   })
 
   it("keeps equally sized neighboring panels aligned in compact view", () => {
-    const a = { ...exampleDashboard.widgets[3], id: "chart", type: "timeseries" as const, layout: { x: 0, y: 0, w: 6, h: 5 } }
-    const b = { ...exampleDashboard.widgets[3], id: "map", type: "plugin" as const, pluginId: "connection-map", dataKind: "records" as const, layout: { x: 6, y: 0, w: 6, h: 5 } }
+    const a = { ...exampleWidget("traffic"), id: "chart", type: "timeseries" as const, layout: { x: 0, y: 0, w: 6, h: 5 } }
+    const b = { ...exampleWidget("traffic"), id: "map", type: "plugin" as const, pluginId: "connection-map", dataKind: "records" as const, layout: { x: 6, y: 0, w: 6, h: 5 } }
     const layout = denseCanvasLayout([a, b], "wide")
     // The dense plot floor is eight fine tracks; neighboring panels inherit
     // that reading room even when their own content can use fewer tracks.
@@ -165,7 +172,7 @@ describe("responsive canvas projection", () => {
   })
 
   it("reserves enough compact tracks for calendars, status lanes and paged tables", () => {
-    const base = exampleDashboard.widgets[3]
+    const base = exampleWidget("traffic")
     const plugin = (id: string, pluginId: string, config: NonNullable<Widget["config"]>, x: number, h: number): Widget => ({
       ...base, id, type: "plugin", pluginId, dataKind: "records", config, layout: { x, y: 0, w: 3, h },
     })
@@ -179,7 +186,7 @@ describe("responsive canvas projection", () => {
   })
 
   it("bounds reference-only month and six-lane density without changing ordinary or narrow layouts", () => {
-    const base = exampleDashboard.widgets[3]
+    const base = exampleWidget("traffic")
     const month: Widget = { ...base, id: "month", type: "plugin", pluginId: "incident-calendar", config: { months: 1 }, layout: { x: 8, y: 6, w: 4, h: 4 } }
     const lanes: Widget = { ...base, id: "lanes", type: "plugin", pluginId: "status-history", config: { maxSeries: 6 }, layout: { x: 0, y: 6, w: 8, h: 4 } }
     const records: Widget = { ...base, id: "records", type: "plugin", pluginId: "record-table", config: { pageSize: 5 }, layout: { x: 0, y: 10, w: 12, h: 4 } }
@@ -267,8 +274,8 @@ describe("responsive canvas projection", () => {
   })
 
   it("preserves a single-row stat in every layout without relaxing non-stat resize bounds", () => {
-    const stat = { ...exampleDashboard.widgets[0], type: "stat" as const, layout: { x: 0, y: 0, w: 4, h: 1 } }
-    const graph = { ...exampleDashboard.widgets[3], layout: { x: 4, y: 0, w: 8, h: 2 } }
+    const stat = { ...exampleWidget("requests"), type: "stat" as const, layout: { x: 0, y: 0, w: 4, h: 1 } }
+    const graph = { ...exampleWidget("traffic"), layout: { x: 4, y: 0, w: 8, h: 2 } }
     for (const mode of ["wide", "compact", "stacked"] as const) {
       const [kpi, chart] = canvasLayout([stat, graph], mode)
       expect(kpi).toMatchObject({ h: mode === "stacked" ? 2 : 1, minH: 1 })
@@ -278,8 +285,8 @@ describe("responsive canvas projection", () => {
 
   it("preserves tall widgets and gives short plots usable height in adaptive views", () => {
     const widgets: Widget[] = [
-      { ...exampleDashboard.widgets[3], layout: { x: 0, y: 0, w: 12, h: 2 } },
-      { ...exampleDashboard.widgets[6], layout: { x: 0, y: 2, w: 12, h: 9 } },
+      { ...exampleWidget("traffic"), layout: { x: 0, y: 0, w: 12, h: 2 } },
+      { ...exampleWidget("traces"), layout: { x: 0, y: 2, w: 12, h: 9 } },
     ]
     expect(canvasLayout(widgets, "stacked").map((item) => item.h)).toEqual([4, 9])
   })
@@ -367,41 +374,41 @@ describe("builder panels beside the canvas", () => {
 })
 
 describe("tileFootprint", () => {
-  const base = exampleDashboard.widgets[0]
+  const base = exampleWidget("requests")
   const stat = (id: string, layout: Widget["layout"]): Widget => ({ ...base, id, type: "stat", layout })
 
-  it("gives the standard grid's column width and 74px row pitch", () => {
+  it("gives the standard grid's column width and 62px row pitch", () => {
     const widgets: Widget[] = [stat("three", { x: 0, y: 0, w: 3, h: 1 }), { ...base, id: "wide", type: "timeseries", layout: { x: 0, y: 1, w: 12, h: 4 } }]
-    // At 1271px the column is (1271 - 11 * 16) / 12 = 91.25px, so 3 columns are 3 * 91.25 + 2 * 16 and one row is 58px.
+    // At 1271px the column is (1271 - 11 * 10) / 12 = 96.75px, so 3 columns are 3 * 96.75 + 2 * 10 and one row is 52px.
     const three = tileFootprint(widgets, "three", { mode: "wide", width: 1271 })!
-    expect(three.width).toBeCloseTo(305.75, 6)
-    expect(three.height).toBe(58)
+    expect(three.width).toBeCloseTo(310.25, 6)
+    expect(three.height).toBe(52)
     const full = tileFootprint(widgets, "wide", { mode: "wide", width: 1271 })!
     expect(full.width).toBeCloseTo(1271, 6)
-    expect(full.height).toBe(4 * 74 - 16)
+    expect(full.height).toBe(4 * 62 - 10)
   })
 
-  it("follows the dense viewing projection: 25px rows, 8px horizontal and 4px vertical gaps", () => {
+  it("follows the dense viewing projection: 24px rows, 6px horizontal and 6px vertical gaps", () => {
     const widgets: Widget[] = [stat("three", { x: 0, y: 0, w: 3, h: 1 }), { ...base, id: "wide", type: "timeseries", layout: { x: 0, y: 1, w: 12, h: 4 } }]
     const projected = denseCanvasLayout(widgets, "wide", 1271).find(item => item.i === "three")!
     const dense = tileFootprint(widgets, "three", { mode: "wide", width: 1271, dense: true })!
-    expect(dense.height).toBe(projected.h * 29 - 4)
-    expect(dense.width).toBeCloseTo(3 * ((1271 - 88) / 12) + 2 * 8, 6)
+    expect(dense.height).toBe(projected.h * 30 - 6)
+    expect(dense.width).toBeCloseTo(3 * ((1271 - 66) / 12) + 2 * 6, 6)
     expect(tileFootprint(widgets, "three", { mode: "wide", width: 1271, dense: true })).not.toEqual(tileFootprint(widgets, "three", { mode: "wide", width: 1271 }))
   })
 
   it("follows the compact projection rather than the saved width", () => {
-    // A lone stat saved at 12 columns is a half-width card in compact mode: 6 columns of (700 - 176) / 12 plus 5 gaps.
+    // A lone stat saved at 12 columns is a half-width card in compact mode: 6 columns of (700 - 110) / 12 plus 5 gaps.
     const widgets: Widget[] = [stat("only", { x: 0, y: 0, w: 12, h: 1 })]
-    expect(tileFootprint(widgets, "only", { mode: "compact", width: 700 })!.width).toBeCloseTo(6 * ((700 - 176) / 12) + 5 * 16, 6)
+    expect(tileFootprint(widgets, "only", { mode: "compact", width: 700 })!.width).toBeCloseTo(6 * ((700 - 110) / 12) + 5 * 10, 6)
   })
 
   it("draws the wide grid's saved height, not a renderer minimum the grid never applies", () => {
     const widgets: Widget[] = [stat("tall", { x: 0, y: 0, w: 3, h: 1 })]
-    // The wide grid keeps the saved single row (58px) even when the renderer declares 500px, so the footprint matches it.
-    expect(tileFootprint(widgets, "tall", { mode: "wide", width: 1271, minimumHeights: new Map([["tall", 500]]) })!.height).toBe(58)
-    // In the compact projection the minimum is already in the row count: 7 rows, which is 7 * 74 - 16 px.
-    expect(tileFootprint(widgets, "tall", { mode: "compact", width: 700, minimumHeights: new Map([["tall", 500]]) })!.height).toBe(7 * 74 - 16)
+    // The wide grid keeps the saved single row (52px) even when the renderer declares 500px, so the footprint matches it.
+    expect(tileFootprint(widgets, "tall", { mode: "wide", width: 1271, minimumHeights: new Map([["tall", 500]]) })!.height).toBe(52)
+    // In the compact projection the minimum is already in the row count: 9 rows, which is 9 * 62 - 10 px.
+    expect(tileFootprint(widgets, "tall", { mode: "compact", width: 700, minimumHeights: new Map([["tall", 500]]) })!.height).toBe(9 * 62 - 10)
   })
 
   it("is absent without a measured width or for a widget outside the projection", () => {

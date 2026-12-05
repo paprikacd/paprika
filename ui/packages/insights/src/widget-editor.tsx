@@ -66,6 +66,7 @@ import { useInsightsTheme } from "./insights-theme";
 import { seriesHex, type SeriesTheme } from "./series-palette";
 import { widgetColorSeriesIndex, widgetSeriesColors, type SeriesColorRule } from "./series-colors";
 import { useCanvasDensity } from "./canvas-density";
+import { MAP_REGION_OPTIONS, type MapRegionId } from "./map-regions";
 
 const THEME_BLOCKS: readonly StatusTheme[] = ["light", "dark", "compact"];
 
@@ -745,6 +746,25 @@ function StyleEditor({
               { value: "target", label: "Target" }, { value: "pie", label: "Pie" },
             ]} />
         </label>
+        <label className={styles.field}>
+          Card tone
+          <GammaSelect aria-label="Card tone" value={options.statTone ?? "surface"}
+            onValueChange={(value) => update({ statTone: value as WidgetOptions["statTone"] })}
+            options={[
+              { value: "surface", label: "Surface" },
+              { value: "subtle-fill", label: "Full subtle fill" },
+              { value: "accent", label: "Full solid fill" },
+            ]} />
+        </label>
+        <label className={styles.field}>
+          Label position
+          <GammaSelect aria-label="Label position" value={options.statLabelPosition ?? "top-left"}
+            onValueChange={(value) => update({ statLabelPosition: value as WidgetOptions["statLabelPosition"] })}
+            options={[
+              { value: "top-left", label: "Top left" },
+              { value: "top-right", label: "Top right" },
+            ]} />
+        </label>
       </>,
     },
     cells: {
@@ -803,6 +823,91 @@ function StyleEditor({
           {block.content}
         </section>;
       })}
+      {capabilitiesOf(widget).mapControls === true && (
+        <section aria-labelledby={`${styleId}-map-cartography`} className="grid gap-2.5 border-t border-[var(--gamma-border)] pt-3">
+          <h3 id={`${styleId}-map-cartography`} className="m-0 text-[13px] font-semibold">Map &amp; cartography</h3>
+          <div className={styles.row}>
+            <label className={styles.field}>
+              Region focus
+              <GammaSelect
+                aria-label="Map region focus"
+                value={options.mapRegion ?? "global"}
+                onValueChange={(value) => update({ mapRegion: value as MapRegionId })}
+                options={MAP_REGION_OPTIONS.map((item) => ({ value: item.id, label: item.label }))}
+              />
+            </label>
+            <label className={styles.field}>
+              Cartographic style
+              <GammaSelect
+                aria-label="Cartographic style"
+                value={options.mapStyle ?? "editorial"}
+                onValueChange={(value) => update({ mapStyle: value as WidgetOptions["mapStyle"] })}
+                options={[
+                  { value: "editorial", label: "Editorial atlas" },
+                  { value: "radar", label: "Radar telemetry" },
+                  { value: "topo", label: "Topographic" },
+                  { value: "minimal", label: "Minimal blueprint" },
+                ]}
+              />
+            </label>
+          </div>
+          <GammaSwitch
+            label="Interactive zoom & pan"
+            description="Show map zoom controls (+, −, Reset) and allow dragging, double-click zoom, and wheel zoom."
+            checked={options.mapZoomEnabled !== false}
+            onChange={(mapZoomEnabled) => update({ mapZoomEnabled })}
+          />
+          {options.mapZoomEnabled !== false && (
+            <div className={styles.row}>
+              <label className={styles.field}>
+                Max zoom
+                <GammaSelect
+                  aria-label="Maximum map zoom"
+                  value={String(options.mapMaxZoom ?? 8)}
+                  onValueChange={(value) => update({ mapMaxZoom: Number(value) })}
+                  options={[
+                    { value: "2", label: "2×" },
+                    { value: "4", label: "4×" },
+                    { value: "8", label: "8×" },
+                    { value: "12", label: "12×" },
+                    { value: "16", label: "16×" },
+                  ]}
+                />
+              </label>
+              <label className={styles.field}>
+                Initial zoom
+                <GammaSelect
+                  aria-label="Initial map zoom"
+                  value={String(options.mapInitialZoom ?? 1)}
+                  onValueChange={(value) => update({ mapInitialZoom: Number(value) })}
+                  options={[
+                    { value: "1", label: "1× (fit region)" },
+                    { value: "1.5", label: "1.5×" },
+                    { value: "2", label: "2×" },
+                    { value: "3", label: "3×" },
+                  ]}
+                />
+              </label>
+            </div>
+          )}
+          <GammaSwitch
+            label="Country borders"
+            checked={options.mapShowCountryBorders !== false}
+            onChange={(mapShowCountryBorders) => update({ mapShowCountryBorders })}
+          />
+          <GammaSwitch
+            label="State & province borders"
+            description="Show US states, Australian states, Canadian provinces, and UK nations."
+            checked={options.mapShowStateBorders === true}
+            onChange={(mapShowStateBorders) => update({ mapShowStateBorders })}
+          />
+          <GammaSwitch
+            label="Region & state labels"
+            checked={options.mapShowLabels === true}
+            onChange={(mapShowLabels) => update({ mapShowLabels })}
+          />
+        </section>
+      )}
       <GammaButton
         type="button"
         variant="quiet"

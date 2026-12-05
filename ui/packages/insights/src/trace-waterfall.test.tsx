@@ -128,7 +128,9 @@ describe("trace waterfall", () => {
     const fetchTrace = vi.fn().mockResolvedValue({ spans: [{ spanId: "zero", service: "api", operation: "instant", startTime: 1000, durationMs: 0, status: "ok" }, { spanId: "bad", service: "api", operation: "bad", startTime: 2000, durationMs: -1, status: "unknown" }] })
     const { container } = render(<TraceFetcherProvider fetchTrace={fetchTrace}><TraceWaterfall traceId="abc" /></TraceFetcherProvider>)
     expect(await screen.findByText(/1 span omitted because its timing is invalid/)).toBeInTheDocument()
-    expect(container.querySelector('[data-span-id="zero"] [data-span-status]')).toHaveStyle({ width: "0%" })
+    // paprika-charts gives every span bar a 1.5% minimum width so an instant span stays visible; data-instant marks it.
+    expect(container.querySelector('[data-span-id="zero"] [data-span-status]')).toHaveStyle({ width: "1.5%" })
+    expect(container.querySelector('[data-span-id="zero"] [data-span-status]')).toHaveAttribute("data-instant", "true")
     expect(container.querySelector('[data-span-id="zero"] [data-span-status]')).toHaveAttribute("data-instant", "true")
   })
   it("opens recorded span details and only shows returned safe attributes", async () => {
@@ -167,7 +169,7 @@ describe("trace waterfall", () => {
     const select = vi.fn()
     const widget: Widget = { id: "traces", title: "Traces", type: "traces", providerId: "tempo", query: "{}", unit: "", layout: { x: 0, y: 0, w: 8, h: 4 } }
     render(<TraceFetcherProvider fetchTrace={vi.fn()}><WidgetVisualization widget={widget} onContextChange={select} result={{ traces: [{ traceId: "00112233445566778899aabbccddeeff", service: "api", operation: "GET", status: "unknown", durationMs: 10, startTime: 1000 }] }} /></TraceFetcherProvider>)
-    fireEvent.focus(screen.getByRole("button", { name: "View waterfall" }))
+    fireEvent.focus(screen.getByRole("button", { name: "Waterfall" }))
     expect(select).not.toHaveBeenCalled()
   })
   it("announces trace overflow and clears the hint when the table fits", async () => {

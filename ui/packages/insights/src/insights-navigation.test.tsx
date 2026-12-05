@@ -1,3 +1,4 @@
+import { chooseDashboardSetting, sidebarDashboard } from "./dashboard-settings.test-utils"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
@@ -71,9 +72,9 @@ describe("dashboard navigation", () => {
     expect(screen.getByText("All changes saved")).toBeInTheDocument()
     fireEvent.click(screen.getByText("Run query"))
     await waitFor(() => expect(api.query).toHaveBeenCalledWith(expect.objectContaining({ query: 'up{service="checkout\\"api"}' }), expect.any(AbortSignal), expect.objectContaining({ replayCapacity: false })))
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Target saved" } })
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ customTimeRange: undefined, variables: target.variables }), '"v1"'))
   })
 
@@ -82,7 +83,7 @@ describe("dashboard navigation", () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Target" })
     expect(screen.getByDisplayValue("worker")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Source" }))
+    fireEvent.click(sidebarDashboard("Source"))
     await screen.findByRole("heading", { name: "Source" })
     await act(async () => {
       window.history.replaceState(null, "", "/dashboard/insights/?dashboard=target&vars=%7B%22service%22%3A%22worker%22%7D")
@@ -95,7 +96,7 @@ describe("dashboard navigation", () => {
   it("keeps the current document and URL when a dirty drilldown is cancelled", async () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Source" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Draft source" } })
     fireEvent.click(screen.getByText("Follow signal"))
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Discard unsaved changes?")
@@ -136,7 +137,7 @@ describe("dashboard navigation", () => {
     })
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Source" })
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
     fireEvent.click(screen.getByRole("option", { name: "JSON" }))
     const importedSource: Dashboard = { ...source, widgets: [{ ...source.widgets[0], options: {
@@ -168,7 +169,7 @@ describe("dashboard navigation", () => {
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Source" })
     fireEvent.click(screen.getByText("Follow signal"))
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "New draft during load" } })
     await act(async () => finish({ dashboard: target, etag: '"v1"' }))
     expect(screen.getByLabelText("Dashboard title")).toHaveValue("New draft during load")
@@ -191,7 +192,7 @@ describe("dashboard navigation", () => {
   it("prunes view overrides when undo removes their declarations", async () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Source" })
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("button", { name: "Add variable" }, { timeout: 5000 }))
     fireEvent.click(screen.getByRole("button", { name: "Update variables" }))
     fireEvent.change(screen.getByLabelText("variable_1"), { target: { value: "active value" } })

@@ -17,8 +17,8 @@ export interface GridGeometry {
   gapY: number
 }
 
-export const STANDARD_GRID: GridGeometry = { rowHeight: 58, gapX: 16, gapY: 16 }
-export const DENSE_GRID: GridGeometry = { rowHeight: 25, gapX: 8, gapY: 4 }
+export const STANDARD_GRID: GridGeometry = { rowHeight: 52, gapX: 10, gapY: 10 }
+export const DENSE_GRID: GridGeometry = { rowHeight: 24, gapX: 6, gapY: 6 }
 
 /** The geometry for the standard or dense projection. */
 export function gridOf(dense: boolean): GridGeometry {

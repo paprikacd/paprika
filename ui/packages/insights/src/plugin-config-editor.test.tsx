@@ -71,10 +71,11 @@ describe("capacity meter presentation", () => {
     const { rerender, container } = render(<ThresholdGauge widget={{ ...widget, config: { display: "radial" } }} result={result(125)} />);
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
     expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "125.00%");
-    expect(container.querySelector('[stroke-dasharray="100 100"]')).not.toBeNull();
+    // paprika-charts draws the threshold bands on the radial arc as translucent dashed paths; the value fill is the one without stroke-opacity.
+    expect(container.querySelector('[stroke-dasharray="100 100"]:not([stroke-opacity])')).not.toBeNull();
     rerender(<ThresholdGauge widget={{ ...widget, config: { display: "radial" } }} result={result(null)} />);
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
     expect(screen.getByText("Unknown · latest sample has no finite value")).toBeInTheDocument();
-    expect(container.querySelector('[stroke-dasharray]')).toBeNull();
+    expect(container.querySelector('[stroke-dasharray]:not([stroke-opacity])')).toBeNull();
   });
 });

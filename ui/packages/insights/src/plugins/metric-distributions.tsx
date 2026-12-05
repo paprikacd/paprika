@@ -25,6 +25,7 @@ import { historyHitSlices, statusHistoryLayout } from "./status-history-data"
 import { occurrenceKeys } from "../tooltip-identity"
 import { useObservationOwner } from "../observation-owner"
 import { isRestoringTooltipFocus } from "../tooltip-focus"
+import { seriesSlot } from "../series-palette"
 
 const pieConfig = z.strictObject({ donut: z.boolean().optional() })
 const historyConfig = z.strictObject({ maxSeries: z.number().int().min(1).max(24).optional(), maxPoints: z.number().int().min(8).max(120).optional(), labelField: z.string().trim().min(1).max(128).optional(), showTimeAxis: z.boolean().optional(), segmented: z.boolean().optional() })
@@ -49,10 +50,15 @@ export function statusHistoryTicks(start: number, end: number, timeZone = "UTC")
 export function MetricPie({ widget, result, onContextChange, embedded }: WidgetRendererProps) {
   const config = pieConfig.parse(widget.config ?? {})
   const parentEmbedded = useEmbeddedWidget(), interactive = !embedded && !parentEmbedded
-  const detailsEnabled = interactive && widget.options?.showTooltip !== false
+  const showTooltip = widget.options?.showTooltip !== false
+  const useCallout = widget.options?.pieCallout !== false
+  const hoverRaise = widget.options?.pieHoverRaise !== false
+  const floatingTooltipEnabled = interactive && showTooltip && !useCallout
   const id = useId()
   const legendRef = useRef<HTMLDivElement>(null)
   const [legendOverflow,setLegendOverflow] = useState(false)
+  const [hoveredIndex, setHoveredIndex] = useState<number | undefined>(undefined)
+  const [pinnedIndex, setPinnedIndex] = useState<number | undefined>(undefined)
   useEffect(() => {
     const element=legendRef.current
     if(!element)return
@@ -68,7 +74,7 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
   }), [result])
   const positive = samples.filter(sample => typeof sample.latest?.value === "number" && Number.isFinite(sample.latest.value) && sample.latest.value > 0)
   // A slice is keyed by its position in the result. A new result closes the panel, as it always has.
-  const owner = useObservationOwner({ enabled: detailsEnabled, retention: { revision: result } })
+  const owner = useObservationOwner({ enabled: floatingTooltipEnabled, retention: { revision: result } })
   const active = owner.active ? { ...owner.active, index: Number(owner.active.key) } : undefined
   const current = active ? positive[active.index] : undefined
   if (!positive.length) return <EmptyState />
@@ -77,29 +83,172 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
   const largest = positive.reduce((maximum,sample)=>Math.max(maximum,sample.latest!.value!),0)
   const weight = (value:number) => value / largest
   const slices = pie<(typeof positive)[number]>().value(sample => weight(sample.latest!.value!)).sort(null)(positive)
-  const path = arc<(typeof slices)[number]>().innerRadius(config.donut === false ? 0 : 58).outerRadius(92).padAngle(.02).cornerRadius(2)
+  const outerRadius = 78
+  const innerRadius = config.donut === false ? 0 : 47
+  const centerX = 214
+  const centerY = 108
+  const path = arc<(typeof slices)[number]>().innerRadius(innerRadius).outerRadius(outerRadius).padAngle(.024).cornerRadius(3)
   const total = positive.reduce((sum,sample)=>sum+weight(sample.latest!.value!),0)
   const displayNames = compactSeriesLabels(positive.map(sample=>sample.series))
-  return <div className={styles.wrapper}>
-    <svg className={styles.treemap} viewBox="0 0 360 210" role="group" aria-label={widget.title}>{slices.map((slice,index) => {
-      const sample = slice.data, formatted = formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)
-      const activate = (anchor: SVGGElement) => {
-        if (!interactive) return
-        onContextChange?.({ labels:sample.series.labels, value:sample.latest!.value!, series:sample.name, timestamp:sample.latest!.timestamp })
-        owner.toggle(String(index), anchor)
-      }
-      const actionable = interactive && (detailsEnabled || !!onContextChange)
-      const trigger = owner.trigger(String(index))
-      return <g key={index} role={actionable ? "button" : "img"} tabIndex={actionable ? 0 : undefined} aria-label={`${sample.name}: ${formatted}`} aria-describedby={active?.key === String(index) ? id : undefined} aria-pressed={detailsEnabled ? !!(active?.pinned && active.key === String(index)) : undefined} data-pie-index={index} data-pie-value={sample.latest!.value!} data-pie-timestamp={sample.latest!.timestamp}
-        onPointerEnter={trigger.onPointerEnter}
-        onPointerLeave={trigger.onPointerLeave}
-        onFocus={trigger.onFocus}
-        onBlur={trigger.onBlur}
-        onClick={event => activate(event.currentTarget)}
-        onKeyDown={event => { if (event.key === "Enter" || event.key === " ") {event.preventDefault();activate(event.currentTarget)} }}><path transform="translate(180 105)" d={path(slice) ?? ""} fill={`var(--record-color-${index%6})`} stroke="var(--gamma-border)" strokeWidth={.5}/></g>
-    })}</svg>
-    {current && active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget pinned={active.pinned} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}><MetricDetails widget={widget} series={{...current.series,name:current.name}} index={active.index} point={current.latest!} unit={widget.unit} decimals={widget.options?.decimals} description="Latest observation" timestampFirst>{total > 0 && <span>Share of positive observations: {formatMetric(weight(current.latest!.value!) / total * 100,"%",false,widget.options?.decimals)}</span>}</MetricDetails></ObservationTooltip>}
-    {widget.options?.showLegend !== false && <><div ref={legendRef} className={`${styles.legend} ${styles.pieLegend}`} role="region" aria-label={`Legend for ${widget.title}`} tabIndex={legendOverflow ? 0 : undefined}>{positive.map((sample,index) => <span key={index} role="group" title={sample.name} aria-label={`${sample.name}: ${formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)}`}><i aria-hidden="true" style={{background:`var(--record-color-${index%6})`}} />{displayNames[index]} <b>{formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)}</b></span>)}</div>{legendOverflow && <p className={styles.note}>Scroll the legend to see more series.</p>}</>}
+  const sliceColor = (index: number, value: number) =>
+    thresholdPaint(thresholdForValue(value, widget.options?.thresholds)) ??
+    seriesSlot(index, widget.options?.palette)
+  const raisedIndex = pinnedIndex ?? hoveredIndex ?? active?.index
+  const activeSlice = raisedIndex !== undefined ? slices[raisedIndex] : undefined
+  const calloutGeometry = (() => {
+    if (!activeSlice || raisedIndex === undefined || !showTooltip || !useCallout) return undefined
+    const midAngle = (activeSlice.startAngle + activeSlice.endAngle) / 2
+    const theta = midAngle - Math.PI / 2
+    const cos = Math.cos(theta), sin = Math.sin(theta)
+    const raiseOffset = hoverRaise ? 10 : 0
+    const startR = outerRadius + raiseOffset + 2
+    const elbowR = outerRadius + raiseOffset + 12
+    const sx = centerX + cos * startR
+    const sy = centerY + sin * startR
+    const ex = centerX + cos * elbowR
+    const ey = Math.max(24, Math.min(192, centerY + sin * elbowR))
+    const rightSide = cos >= 0
+    const boxW = 108
+    const boxH = 42
+    const lx = rightSide ? Math.min(314, Math.max(ex + 8, centerX + outerRadius + 16)) : Math.max(114, Math.min(ex - 8, centerX - outerRadius - 16))
+    const boxX = rightSide ? lx + 2 : lx - boxW - 2
+    const boxY = Math.max(8, Math.min(208 - boxH, ey - boxH / 2))
+    const sample = activeSlice.data
+    const share = total > 0 ? (weight(sample.latest!.value!) / total) * 100 : 0
+    return {
+      sx, sy, ex, ey, lx, boxX, boxY, boxW, boxH, rightSide,
+      color: sliceColor(raisedIndex, sample.latest!.value!),
+      label: displayNames[raisedIndex],
+      value: formatMetric(sample.latest!.value!, widget.unit, false, widget.options?.decimals),
+      share: `${share.toFixed(1)}%`,
+    }
+  })()
+  return <div className={styles.wrapper} data-pie-callout={useCallout || undefined} data-pie-raise={hoverRaise || undefined}>
+    <svg className={styles.treemap} viewBox="0 0 428 216" role="group" aria-label={widget.title} onPointerLeave={() => setHoveredIndex(undefined)}>
+      <defs>
+        <filter id={`${id}-raise`} x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.24" />
+        </filter>
+      </defs>
+      {slices.map((slice,index) => {
+        const sample = slice.data, formatted = formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)
+        const fill = sliceColor(index, sample.latest!.value!)
+        const isRaised = raisedIndex === index
+        const midAngle = (slice.startAngle + slice.endAngle) / 2
+        const theta = midAngle - Math.PI / 2
+        const offset = isRaised && hoverRaise ? 10 : 0
+        const dx = Math.cos(theta) * offset
+        const dy = Math.sin(theta) * offset
+        const activate = (anchor: SVGGElement) => {
+          if (!interactive) return
+          onContextChange?.({ labels:sample.series.labels, value:sample.latest!.value!, series:sample.name, timestamp:sample.latest!.timestamp })
+          if (floatingTooltipEnabled) owner.toggle(String(index), anchor)
+          else setPinnedIndex(prev => prev === index ? undefined : index)
+        }
+        const actionable = interactive && (showTooltip || !!onContextChange)
+        const trigger = owner.trigger(String(index))
+        const slicePath = path(slice) ?? ""
+        return <g key={index} role={actionable ? "button" : "img"} tabIndex={actionable ? 0 : undefined} aria-label={`${sample.name}: ${formatted}`} aria-describedby={active?.key === String(index) ? id : undefined} aria-pressed={interactive ? (pinnedIndex === index || !!(active?.pinned && active.key === String(index))) : undefined} data-pie-index={index} data-pie-raised={isRaised && hoverRaise ? "true" : undefined} data-pie-value={sample.latest!.value!} data-pie-timestamp={sample.latest!.timestamp}
+          transform={`translate(${centerX}, ${centerY})`}
+          onPointerEnter={event => { setHoveredIndex(index); if (floatingTooltipEnabled) trigger.onPointerEnter(event) }}
+          onPointerLeave={event => { setHoveredIndex(prev => prev === index ? undefined : prev); if (floatingTooltipEnabled) trigger.onPointerLeave(event) }}
+          onFocus={event => { setHoveredIndex(index); if (floatingTooltipEnabled) trigger.onFocus(event) }}
+          onBlur={event => { setHoveredIndex(prev => prev === index ? undefined : prev); if (floatingTooltipEnabled) trigger.onBlur(event) }}
+          onClick={event => activate(event.currentTarget)}
+          onKeyDown={event => { if (event.key === "Enter" || event.key === " ") {event.preventDefault();activate(event.currentTarget)} }}
+          style={{ cursor: actionable ? "pointer" : undefined }}
+        >
+          {/* Visual slice animates outward with pointer-events: none so raising never moves the hit zone away from the pointer */}
+          <path
+            d={slicePath}
+            fill={fill}
+            stroke="var(--widget-background, var(--gamma-bg, #ffffff))"
+            strokeWidth={isRaised ? 2 : 1.2}
+            filter={isRaised && hoverRaise ? `url(#${id}-raise)` : undefined}
+            opacity={raisedIndex !== undefined && !isRaised ? 0.78 : 1}
+            pointerEvents="none"
+            style={{
+              transform: `translate(${dx}px, ${dy}px)`,
+              transition: "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          />
+          {/* Stationary transparent hit-target prevents edge hover flapping */}
+          <path d={slicePath} fill="transparent" data-pie-hit="" />
+        </g>
+      })}
+      {/* Center total readout for donut mode */}
+      {config.donut !== false && (
+        <g pointerEvents="none" aria-hidden="true">
+          <text x={centerX} y={centerY - 4} textAnchor="middle" style={{ fontSize: "10px", fill: "var(--gamma-muted)", fontWeight: 500 }}>
+            {activeSlice ? displayNames[raisedIndex!].slice(0, 14) : `${positive.length} series`}
+          </text>
+          <text x={centerX} y={centerY + 13} textAnchor="middle" style={{ fontSize: "13px", fill: "var(--gamma-ink)", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>
+            {activeSlice
+              ? `${((weight(activeSlice.data.latest!.value!) / total) * 100).toFixed(0)}%`
+              : formatMetric(positive.reduce((s, p) => s + p.latest!.value!, 0), widget.unit, false, widget.options?.decimals)}
+          </text>
+        </g>
+      )}
+      {/* Non-overlapping external annotation leader line & callout outside the pie circle */}
+      {calloutGeometry && (
+        <g data-pie-callout-box="" pointerEvents="none" aria-hidden="true">
+          <circle cx={calloutGeometry.sx} cy={calloutGeometry.sy} r={3} fill={calloutGeometry.color} stroke="var(--widget-background, var(--gamma-bg))" strokeWidth={1.2} />
+          <polyline
+            points={`${calloutGeometry.sx},${calloutGeometry.sy} ${calloutGeometry.ex},${calloutGeometry.ey} ${calloutGeometry.lx},${calloutGeometry.ey}`}
+            fill="none"
+            stroke={calloutGeometry.color}
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <rect
+            x={calloutGeometry.boxX}
+            y={calloutGeometry.boxY}
+            width={calloutGeometry.boxW}
+            height={calloutGeometry.boxH}
+            rx={6}
+            fill="var(--gamma-bg, #ffffff)"
+            stroke={calloutGeometry.color}
+            strokeWidth={1.25}
+          />
+          <rect
+            x={calloutGeometry.boxX}
+            y={calloutGeometry.boxY}
+            width={3.5}
+            height={calloutGeometry.boxH}
+            rx={1.5}
+            fill={calloutGeometry.color}
+          />
+          <text
+            x={calloutGeometry.boxX + 10}
+            y={calloutGeometry.boxY + 16}
+            style={{ fontSize: "10.5px", fontWeight: 600, fill: "var(--gamma-ink)" }}
+          >
+            {calloutGeometry.label.length > 14 ? `${calloutGeometry.label.slice(0, 13)}…` : calloutGeometry.label}
+          </text>
+          <text
+            x={calloutGeometry.boxX + 10}
+            y={calloutGeometry.boxY + 32}
+            style={{ fontSize: "11px", fontWeight: 650, fill: calloutGeometry.color, fontVariantNumeric: "tabular-nums" }}
+          >
+            {calloutGeometry.value}
+          </text>
+          <text
+            x={calloutGeometry.boxX + calloutGeometry.boxW - 8}
+            y={calloutGeometry.boxY + 32}
+            textAnchor="end"
+            style={{ fontSize: "10px", fontWeight: 550, fill: "var(--gamma-muted)", fontVariantNumeric: "tabular-nums" }}
+          >
+            {calloutGeometry.share}
+          </text>
+        </g>
+      )}
+    </svg>
+    {floatingTooltipEnabled && current && active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget pinned={active.pinned} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}><MetricDetails widget={widget} series={{...current.series,name:current.name}} index={active.index} point={current.latest!} unit={widget.unit} decimals={widget.options?.decimals} description="Latest observation" timestampFirst>{total > 0 && <span>Share of positive observations: {formatMetric(weight(current.latest!.value!) / total * 100,"%",false,widget.options?.decimals)}</span>}</MetricDetails></ObservationTooltip>}
+    {widget.options?.showLegend !== false && <><div ref={legendRef} className={`${styles.legend} ${styles.pieLegend}`} role="region" aria-label={`Legend for ${widget.title}`} tabIndex={legendOverflow ? 0 : undefined}>{positive.map((sample,index) => {
+      const fill = sliceColor(index, sample.latest!.value!)
+      return <span key={index} role="group" title={sample.name} onPointerEnter={() => setHoveredIndex(index)} onPointerLeave={() => setHoveredIndex(prev => prev === index ? undefined : prev)} style={{ cursor: interactive ? "pointer" : undefined, fontWeight: raisedIndex === index ? 650 : undefined }} aria-label={`${sample.name}: ${formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)}`}><i aria-hidden="true" style={{background:fill}} />{displayNames[index]} <b>{formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)}</b></span>
+    })}</div>{legendOverflow && <p className={styles.note}>Scroll the legend to see more series.</p>}</>}
     {positive.length < samples.length && <p className={styles.note}>{samples.length-positive.length} zero, missing or negative latest values have no slice area</p>}
     {truncationNote(result) && <p className={styles.note}>{truncationNote(result)}</p>}
   </div>

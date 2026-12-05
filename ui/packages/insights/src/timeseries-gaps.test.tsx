@@ -65,8 +65,9 @@ describe("time-series gaps", () => {
     expect(band).toHaveAttribute("role", "img");
     expect(band).toHaveAttribute("aria-label", `No samples from ${fullDateTimeFormat.format(new Date(3000))} to ${fullDateTimeFormat.format(new Date(7000))}`);
     expect(band).toHaveTextContent("No samples");
-    expect(band.style.top).toBe("10px");
-    expect(band.style.bottom).toBe("29px");
+    // paprika-charts tightened the plot's top and bottom insets to 6px and 21px.
+    expect(band.style.top).toBe("6px");
+    expect(band.style.bottom).toBe("21px");
     // The band starts where the first segment ends and stops where the second begins: one x mapping for both.
     const left = parseFloat(band.style.left);
     expect(left).toBeCloseTo(xs(before).at(-1)!, 0);

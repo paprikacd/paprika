@@ -225,7 +225,11 @@ export function useTileActions(
     const buttons = Array.from(actionsRegion.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])
     const target = phoneShell
       ? buttons[0]
-      : buttons.find((button) => (button.getAttribute("aria-label") ?? button.textContent?.trim()) === "Edit dashboard")
+      : buttons.find((button) => {
+        // The compact shell names its icon-only Edit button "Edit dashboard"; the full header's button reads "Edit".
+        const name = button.getAttribute("aria-label") ?? button.textContent?.trim()
+        return name === "Edit dashboard" || name === "Edit"
+      })
     target?.focus()
   }, [editing, dashboard, saveRevision, phoneShell, layoutRoot])
   const previewWidget = widgetPreview?.id === currentWidget?.id ? widgetPreview : currentWidget

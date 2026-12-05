@@ -192,7 +192,7 @@ describe("trace rows select the dashboard only on deliberate activation", () => 
 
   it("the waterfall toggle, by click or Enter, expands the trace without changing the dashboard", () => {
     const selected = setup(vi.fn(() => new Promise<QueryResult>(() => undefined)));
-    const toggle = screen.getByRole("button", { name: "View waterfall" });
+    const toggle = screen.getByRole("button", { name: "Waterfall" });
     fireEvent.keyDown(toggle, { key: "Enter" });
     expect(selected).not.toHaveBeenCalled();
     fireEvent.click(toggle);

@@ -45,23 +45,31 @@
   min-width: 48px;
   height: 8px;
   border-radius: 4px;
-  background: var(--gamma-surface-2);
+  background: var(--slo-track, var(--gamma-surface-2));
   overflow: hidden;
 }
 
 .fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--gamma-status-ok);
+  background: var(--slo-ok, var(--gamma-status-ok));
+}
+
+.fill[data-slo-tone="warning"] {
+  background: var(--slo-warning, var(--gamma-status-warning));
+}
+
+.fill[data-slo-tone="critical"] {
+  background: var(--slo-critical, var(--gamma-status-critical));
 }
 
 .overflow {
   flex: none;
-  color: var(--gamma-status-critical-text);
+  color: var(--slo-critical, var(--gamma-status-critical-text));
 }
 
 .overspent {
-  color: var(--gamma-status-critical-text);
+  color: var(--slo-critical, var(--gamma-status-critical-text));
   font-weight: 600;
 }
 
@@ -86,11 +94,13 @@
 }
 
 .burnChip[data-slo-firing][data-slo-severity="critical"] {
-  border-color: var(--gamma-status-critical);
+  border-color: var(--slo-critical, var(--gamma-status-critical));
+  background: color-mix(in srgb, var(--slo-critical, var(--gamma-status-critical)) 12%, transparent);
 }
 
 .burnChip[data-slo-firing][data-slo-severity="warning"] {
-  border-color: var(--gamma-status-warning);
+  border-color: var(--slo-warning, var(--gamma-status-warning));
+  background: color-mix(in srgb, var(--slo-warning, var(--gamma-status-warning)) 12%, transparent);
 }
 
 .burnTrigger {

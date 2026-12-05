@@ -1,28 +1,67 @@
 import { Suspense } from "react"
-import { ChevronRight, CircleHelp, Link2, PanelLeftClose } from "lucide-react"
+import { ArrowUpRight, ChevronRight, PanelLeftClose } from "lucide-react"
 import styles from "../insights.module.css"
 import { GammaButton } from "../gamma/button"
-import { InsightsThemeControl, InsightsThemeToggle, isPublicDemo } from "../insights-theme"
-import { serialiseDashboardView } from "../dashboard-view"
+import type { Dashboard } from "../schema"
 import { Explorer } from "./lazy-panels"
 import type { Shell } from "./types"
 
+interface RelatedDashboardLink {
+  dashboard: Dashboard
+  fromDrilldown: boolean
+}
+
+function resolveRelatedDashboards(dashboard: Dashboard, dashboards: Shell["dashboards"]): RelatedDashboardLink[] {
+  const byId = new Map(dashboards.map((entry) => [entry.id, entry]))
+  const results: RelatedDashboardLink[] = []
+  const seen = new Set<string>([dashboard.id])
+
+  // 1. Prioritize dashboards explicitly linked via widget drilldowns.
+  for (const widget of dashboard.widgets) {
+    for (const link of widget.drilldowns ?? []) {
+      if (!("dashboardId" in link) || seen.has(link.dashboardId)) continue
+      const target = byId.get(link.dashboardId)
+      if (!target) continue
+      seen.add(link.dashboardId)
+      results.push({ dashboard: target, fromDrilldown: true })
+    }
+  }
+
+  // 2. Include sibling dashboards in the same folder for effortless cross-navigation.
+  if (dashboard.folder) {
+    for (const entry of dashboards) {
+      if (results.length >= 4) break
+      if (seen.has(entry.id) || entry.folder !== dashboard.folder) continue
+      seen.add(entry.id)
+      results.push({ dashboard: entry, fromDrilldown: false })
+    }
+  }
+
+  // 3. Fall back to top workspace dashboards so quick links are always helpful.
+  for (const entry of dashboards) {
+    if (results.length >= 3) break
+    if (seen.has(entry.id)) continue
+    seen.add(entry.id)
+    results.push({ dashboard: entry, fromDrilldown: false })
+  }
+
+  return results.slice(0, 4)
+}
+
 export function renderDashboardTopbar(
-  backend: Shell["backend"],
   compactNavigationExpanded: Shell["compactNavigationExpanded"],
   compactShell: Shell["compactShell"],
-  currentRoute: Shell["currentRoute"],
   dashboard: Shell["dashboard"],
+  dashboards: Shell["dashboards"],
   drawerOpen: Shell["drawerOpen"],
   explorerOpened: Shell["explorerOpened"],
   explorerSource: Shell["explorerSource"],
   exploring: Shell["exploring"],
-  importingBundle: Shell["importingBundle"],
   isMobile: Shell["isMobile"],
   libraryClient: Shell["libraryClient"],
   mobileSidebar: Shell["mobileSidebar"],
   navigationToggle: Shell["navigationToggle"],
-  openBuilderPanel: Shell["openBuilderPanel"],
+  openDashboard: Shell["openDashboard"],
   panelHidden: Shell["panelHidden"],
   providers: Shell["providers"],
   queriesError: Shell["queriesError"],
@@ -30,28 +69,30 @@ export function renderDashboardTopbar(
   queriesLoading: Shell["queriesLoading"],
   savedQueries: Shell["savedQueries"],
   setCompactNavigationExpanded: Shell["setCompactNavigationExpanded"],
-  setError: Shell["setError"],
   setExplorerDirty: Shell["setExplorerDirty"],
   setExploring: Shell["setExploring"],
   setLibraryRevision: Shell["setLibraryRevision"],
-  setMessage: Shell["setMessage"],
   setMobileSidebar: Shell["setMobileSidebar"],
   setPanelHidesSidebar: Shell["setPanelHidesSidebar"],
   setSidebar: Shell["setSidebar"],
   setSidebarOverride: Shell["setSidebarOverride"],
-  setTheme: Shell["setTheme"],
   sidebar: Shell["sidebar"],
   sidebarShown: Shell["sidebarShown"],
-  theme: Shell["theme"],
   updateSavedQueries: Shell["updateSavedQueries"],
   linkSavedQuery: Shell["linkSavedQuery"],
   variableValues: Shell["variableValues"],
 ) {
+  const related = exploring ? [] : resolveRelatedDashboards(dashboard, dashboards)
+  const folderParts = dashboard.folder ? dashboard.folder.split("/").filter(Boolean) : []
+
   return (
     <>
       <div className={styles.topbar} data-tooltip-obstacle>
         <div className={styles.breadcrumb}>
-          <GammaButton iconOnly size="sm" variant="quiet"
+          <GammaButton
+            iconOnly
+            size="sm"
+            variant="quiet"
             ref={navigationToggle}
             className={styles.iconButton}
             aria-label="Toggle sidebar"
@@ -59,7 +100,6 @@ export function renderDashboardTopbar(
             aria-controls="insights-navigation"
             onClick={() => {
               if (isMobile) setMobileSidebar(!mobileSidebar)
-              // Showing the sidebar over an open panel is the user's choice; it stays until they hide it again.
               else if (panelHidden) {
                 setPanelHidesSidebar(false)
                 setSidebarOverride(true)
@@ -67,47 +107,74 @@ export function renderDashboardTopbar(
               else setSidebar(!sidebar)
             }}
           >
-            <PanelLeftClose size={17} />
+            <PanelLeftClose size={16} />
           </GammaButton>
           <span>Insights</span>
-          <ChevronRight size={12} />
-          <strong>{exploring ? "Explore" : "Dashboards"}</strong>
+          {exploring ? (
+            <>
+              <ChevronRight size={12} />
+              <strong>Explore</strong>
+            </>
+          ) : (
+            <>
+              {folderParts.map((part) => (
+                <span key={part} className={styles.breadcrumbSegment}>
+                  <ChevronRight size={12} />
+                  <span>{part}</span>
+                </span>
+              ))}
+              <ChevronRight size={12} />
+              <strong>{dashboard.title}</strong>
+            </>
+          )}
         </div>
-        <div className={styles.topbarRight}>
-          {/* The public demo opens dark, and one click switches it; the product keeps the three-way choice. */}
-          {isPublicDemo()
-            ? <InsightsThemeToggle />
-            : <InsightsThemeControl value={theme} onChange={setTheme} className={styles.themeControl} />}
-          <GammaButton iconOnly size="sm" variant="quiet" aria-label="Copy dashboard link" onClick={async () => {
-            try {
-              const state = { ...currentRoute, dashboardId: dashboard.id, variables: variableValues }
-              const url = new URL(serialiseDashboardView(state, { example: backend.example }), location.origin)
-              await navigator.clipboard.writeText(url.href)
-              setError("")
-              setMessage("Dashboard link copied with the current variables and time settings.")
-            } catch { setError("Could not copy the link. Copy the current address from your browser.") }
-          }}><Link2 size={15} /></GammaButton>
-          <span className={styles.modeBadge}>
-            <span />
-            {backend.copy.badge}
-          </span>
-          <GammaButton data-panel-opener="providers" iconOnly size="sm" variant="quiet"
-            className={styles.iconButton}
-            aria-label="About data sources"
-            disabled={importingBundle}
-            onClick={() => openBuilderPanel("providers")}
-          >
-            <CircleHelp size={17} />
-          </GammaButton>
-        </div>
+        {related.length > 0 && !isMobile && (
+          <nav className={styles.relatedLinks} aria-label="Linked dashboards">
+            <span className={styles.relatedLabel}>Links</span>
+            {related.map((item) => (
+              <button
+                key={item.dashboard.id}
+                type="button"
+                className={styles.relatedLink}
+                data-drilldown-link={item.fromDrilldown ? "true" : undefined}
+                title={`Open ${item.dashboard.title} with current time range and matching variables`}
+                onClick={() => void openDashboard(item.dashboard, { dashboardId: item.dashboard.id, variables: variableValues })}
+              >
+                <span>{item.dashboard.title}</span>
+                <ArrowUpRight size={12} aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
       {explorerOpened && (
         <section hidden={!exploring} className={styles.explorerArea} aria-label="Data source explorer">
           {queriesLoading && <p className={styles.loading} role="status">Loading saved queries…</p>}
-          {queriesError && <div role="alert"><p>{queriesError}</p><GammaButton variant="secondary" onClick={() => setLibraryRevision(value => value + 1)}>Reload saved queries</GammaButton></div>}
-          {queriesLoaded && <Suspense fallback={<p className={styles.loading}>Loading explorer…</p>}>
-            <Explorer key={explorerSource.revision} initialProviderId={explorerSource.providerId} initialSeed={explorerSource.seed} client={libraryClient} providers={providers} queries={savedQueries} onQueriesChange={updateSavedQueries} onDirtyChange={setExplorerDirty} onUse={linkSavedQuery} onClose={() => setExploring(false)} active={exploring && !queriesLoading && !queriesError} />
-          </Suspense>}
+          {queriesError && (
+            <div role="alert">
+              <p>{queriesError}</p>
+              <GammaButton variant="secondary" onClick={() => setLibraryRevision((value) => value + 1)}>
+                Reload saved queries
+              </GammaButton>
+            </div>
+          )}
+          {queriesLoaded && (
+            <Suspense fallback={<p className={styles.loading}>Loading explorer…</p>}>
+              <Explorer
+                key={explorerSource.revision}
+                initialProviderId={explorerSource.providerId}
+                initialSeed={explorerSource.seed}
+                client={libraryClient}
+                providers={providers}
+                queries={savedQueries}
+                onQueriesChange={updateSavedQueries}
+                onDirtyChange={setExplorerDirty}
+                onUse={linkSavedQuery}
+                onClose={() => setExploring(false)}
+                active={exploring && !queriesLoading && !queriesError}
+              />
+            </Suspense>
+          )}
         </section>
       )}
     </>

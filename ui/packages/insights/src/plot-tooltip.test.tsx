@@ -327,16 +327,20 @@ describe("point and row tooltip hosts", () => {
     expect(ownKey).not.toHaveBeenCalled();
   });
   it("only sends an exact historical observation to links after deliberate activation", async () => {
-    const selected = vi.fn();
-    const value: Widget = { ...widget, options: {}, drilldowns: [{ id: "related", title: "Related", dashboardId: "other", bindings: [{ variable: "service", source: "label", value: "service" }] }] };
-    render(<Host value={value} onContextChange={selected} />);
+    const selected = vi.fn(), open = vi.fn();
+    const related = { id: "related", title: "Related", dashboardId: "other", bindings: [{ variable: "service", source: "label" as const, value: "service" }] };
+    const value: Widget = { ...widget, options: {}, drilldowns: [related] };
+    render(<Host value={value} onContextChange={selected} onDrilldown={open} />);
     const chart = screen.getByRole("img", { name: value.title });
     act(() => chart.focus());
     expect(selected).not.toHaveBeenCalled();
+    // paprika-charts dropped "Use sample for dashboard links": a pinned tooltip lists the links, each with its sample.
     expect(screen.queryByRole("button", { name: "Use sample for dashboard links" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Related/ })).not.toBeInTheDocument();
     fireEvent.keyDown(chart, { key: "Enter" });
-    fireEvent.click(screen.getByRole("button", { name: "Use sample for dashboard links" }));
-    expect(selected).toHaveBeenCalledExactlyOnceWith({ series: "api", labels: series[0].labels, value: -7.25, timestamp: 1000.25 });
+    fireEvent.click(screen.getByRole("button", { name: /Related/ }));
+    expect(open).toHaveBeenCalledExactlyOnceWith(related, { series: "api", labels: series[0].labels, value: -7.25, timestamp: 1000.25 });
+    expect(selected).not.toHaveBeenCalled();
   });
   it("pins details without a child query and shares the exact timestamp with sibling charts", async () => {
     const fetcher = vi.fn().mockResolvedValue(child);
@@ -473,7 +477,8 @@ describe("point and row tooltip hosts", () => {
     expect(tip).toHaveTextContent("api");
     expect(tip).toHaveTextContent("10 ms");
     expect(tip.querySelector('[data-observation-series="api"]')).toBeInTheDocument();
-    expect(tip).toHaveTextContent("Other plotted series at this time");
+    // paprika-charts renamed the peer list "Coincident series", with the count.
+    expect(tip).toHaveTextContent("Coincident series (1)");
     expect(tip).toHaveTextContent("worker");
   });
 
@@ -545,8 +550,10 @@ describe("point and row tooltip hosts", () => {
     expect(tip.querySelector("details")).toHaveTextContent("9.981234 ms");
     const peers = Array.from(tip.querySelectorAll("[data-peer-series]"));
     expect(peers).toHaveLength(2);
+    // paprika-charts lists coincident series by value, highest first: p95 (9.46) before p50 (0).
+    const byValue = percentiles.slice(0, 2).sort((a, b) => b.historical - a.historical);
     for (const [index, peer] of peers.entries()) {
-      const expected = percentiles[index];
+      const expected = byValue[index];
       expect(peer.querySelector("summary")).toHaveTextContent(expected.quantile);
       expect(peer.querySelector("summary")).toBeVisible();
       expect(peer).toHaveAttribute("data-peer-series", `{quantile="${expected.quantile}"}`);
@@ -565,7 +572,7 @@ describe("point and row tooltip hosts", () => {
     const tip = await screen.findByRole("tooltip");
     expect(within(tip).getByText("Selected observation", { exact: true })).toBeVisible();
     expect(tip).not.toHaveTextContent("Selected series ·");
-    expect(tip).not.toHaveTextContent("Other plotted series at this time");
+    expect(tip).not.toHaveTextContent("Coincident series");
   });
 
   it("allows inspecting all coincident series when the preview is truncated", async () => {

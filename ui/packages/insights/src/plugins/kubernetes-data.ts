@@ -12,14 +12,33 @@ type Config = Widget["config"];
 const labelName = z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/, "Use a Prometheus label name.");
 const boolean = z.boolean();
 
+export const PLACEMENT_GROUP_BY = ["zone", "node", "namespace", "deployment"] as const;
+export type PlacementGroupBy = (typeof PLACEMENT_GROUP_BY)[number];
+
+export const PLACEMENT_COLOR_BY = ["namespace", "node", "pod", "pressure"] as const;
+export type PlacementColorBy = (typeof PLACEMENT_COLOR_BY)[number];
+
+export const RESOURCE_LABEL_THEMES = [
+  "editorial",
+  "mono-terminal",
+  "badge-pills",
+  "high-contrast",
+  "accent-ink",
+  "compact-muted",
+] as const;
+export type ResourceLabelTheme = (typeof RESOURCE_LABEL_THEMES)[number];
+
 export const placementConfigSchema = z.strictObject({
   resource: z.enum(["cpu", "memory"]).optional(),
+  groupBy: z.enum(PLACEMENT_GROUP_BY).optional(),
+  colorBy: z.enum(PLACEMENT_COLOR_BY).optional(),
   pressure: z.number().min(0.5).max(1).optional(),
   showPods: boolean.optional(),
   maxNodes: z.number().int().min(1).max(64).optional(),
 });
 export const resourceBarsConfigSchema = z.strictObject({
   groupLabel: labelName.optional(),
+  labelTheme: z.enum(RESOURCE_LABEL_THEMES).optional(),
   maxGroups: z.number().int().min(1).max(16).optional(),
   showLimits: boolean.optional(),
   showValues: boolean.optional(),
@@ -122,6 +141,15 @@ function keyed(entries: readonly Entry[], identityOf: (entry: Entry) => string |
   return values;
 }
 
+/** Canonical signature of all non-signal labels so distinct pods/services sharing a group label aggregate cleanly. */
+function entitySignature(labels: Record<string, string>): string {
+  return Object.entries(labels)
+    .filter(([k]) => k !== "signal" && k !== "__name__")
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("\u0001");
+}
+
 const ratio = (used: number | null, requested: number | null) => (used !== null && requested !== null && requested > 0 ? used / requested : null);
 
 function byNullableDesc<T>(items: T[], score: (item: T) => number | null, name: (item: T) => string) {
@@ -137,8 +165,10 @@ function byNullableDesc<T>(items: T[], score: (item: T) => number | null, name: 
 export interface PlacementPod {
   key: string;
   namespace: string;
+  deployment: string;
   pod: string;
   node: string | null;
+  zone: string | null;
   cpuRequest: number | null;
   memoryRequest: number | null;
 }
@@ -156,6 +186,8 @@ export interface PlacementNode {
 }
 export interface PlacementModel {
   resource: "cpu" | "memory";
+  groupBy: PlacementGroupBy;
+  colorBy: PlacementColorBy;
   nodes: PlacementNode[];
   /** Nodes left out by the maxNodes cap, counted in the footer. */
   hiddenNodes: number;
@@ -169,6 +201,8 @@ export interface PlacementModel {
 export function placementModel(result: QueryResult, config: Config): { model: PlacementModel; issues: WidgetInputIssue[] } {
   const parsed = placementConfigSchema.parse(config ?? {});
   const resource = parsed.resource ?? "cpu";
+  const groupBy: PlacementGroupBy = parsed.groupBy ?? "zone";
+  const colorBy: PlacementColorBy = parsed.colorBy ?? "namespace";
   const pressureThreshold = parsed.pressure ?? 0.85;
   const { entries, issues } = readEntries(result, "placement");
 
@@ -199,9 +233,20 @@ export function placementModel(result: QueryResult, config: Config): { model: Pl
   // A request series whose newest sample is missing stays null, and the node's sum is then unavailable.
   const pods = new Map<string, PlacementPod>();
   for (const { key, entry } of chosen.values()) {
-    const pod = pods.get(key) ?? { key, namespace: entry.labels.namespace ?? "", pod: entry.labels.pod, node: null, cpuRequest: 0, memoryRequest: 0 };
+    const pod = pods.get(key) ?? {
+      key,
+      namespace: entry.labels.namespace ?? "",
+      deployment: entry.labels.deployment ?? "",
+      pod: entry.labels.pod,
+      node: null,
+      zone: entry.labels.zone ?? null,
+      cpuRequest: 0,
+      memoryRequest: 0,
+    };
     pods.set(key, pod);
     if (entry.labels.node) pod.node = entry.labels.node;
+    if (entry.labels.deployment && !pod.deployment) pod.deployment = entry.labels.deployment;
+    if (entry.labels.zone && !pod.zone) pod.zone = entry.labels.zone;
     if (entry.signal === "cpu-request") pod.cpuRequest = latestValue(entry.series);
     else pod.memoryRequest = latestValue(entry.series);
   }
@@ -226,6 +271,7 @@ export function placementModel(result: QueryResult, config: Config): { model: Pl
     if (!pod.node) { pending.push(pod); continue; }
     const node = nodes.get(pod.node);
     if (!node) { outside.push(pod); continue; }
+    if (!pod.zone && node.zone) pod.zone = node.zone;
     node.pods.push(pod);
   }
   for (const node of nodes.values()) {
@@ -241,6 +287,8 @@ export function placementModel(result: QueryResult, config: Config): { model: Pl
   return {
     model: {
       resource,
+      groupBy,
+      colorBy,
       nodes: shown,
       hiddenNodes: all.length - shown.length,
       totalNodes: all.length,
@@ -254,6 +302,8 @@ export function placementModel(result: QueryResult, config: Config): { model: Pl
 
 export interface ResourceGroup {
   name: string;
+  memberCount: number;
+  subtitle?: string;
   cpuUsage: number | null;
   cpuRequest: number | null;
   cpuLimit: number | null;
@@ -266,7 +316,10 @@ export interface ResourceGroupsModel {
   totalGroups: number;
   hiddenGroups: number;
   groupLabel: string;
+  availableGroupLabels: string[];
 }
+
+const GROUP_LABEL_PRIORITY = ["service", "pod", "deployment", "node", "namespace", "tier", "team", "region", "zone"];
 
 export function resourceGroups(result: QueryResult, config: Config): { model: ResourceGroupsModel; issues: WidgetInputIssue[] } {
   const parsed = resourceBarsConfigSchema.parse(config ?? {});
@@ -274,16 +327,87 @@ export function resourceGroups(result: QueryResult, config: Config): { model: Re
   const read = readEntries(result, "bars");
   const issues = read.issues;
   const entries = currentOnly(read.entries);
-  for (const entry of entries) if (!entry.labels[groupLabel]) issues.push({ message: `Series ${entry.signal} has no ${groupLabel} label.` });
-  const values = keyed(entries.filter(e => e.labels[groupLabel]), entry => entry.labels[groupLabel] || null, issues);
-  const groups: ResourceGroup[] = [...values].map(([name, row]) => ({
+
+  const labelSet = new Set<string>();
+  for (const entry of entries) {
+    for (const key of Object.keys(entry.labels)) {
+      if (key !== "signal" && key !== "__name__" && entry.labels[key]) labelSet.add(key);
+    }
+  }
+  const availableGroupLabels = [...labelSet].sort((a, b) => {
+    const ai = GROUP_LABEL_PRIORITY.indexOf(a);
+    const bi = GROUP_LABEL_PRIORITY.indexOf(b);
+    if (ai !== -1 || bi !== -1) return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+    return a.localeCompare(b);
+  });
+
+  // Validate groupLabel presence & deduplicate exact entity+signal series while allowing distinct entities to aggregate.
+  const seenExact = new Set<string>();
+  const buckets = new Map<
+    string,
+    {
+      entities: Set<string>;
+      signals: Map<KubernetesSignal, number | null>;
+      sharedMeta: Map<string, Set<string>>;
+    }
+  >();
+
+  for (const entry of entries) {
+    const groupName = entry.labels[groupLabel];
+    if (!groupName) {
+      issues.push({ message: `Series ${entry.signal} has no ${groupLabel} label.` });
+      continue;
+    }
+    const sig = entitySignature(entry.labels);
+    const exactToken = `${entry.signal}\u0000${sig}`;
+    if (seenExact.has(exactToken)) {
+      issues.push({ message: `Duplicate ${entry.signal} series for ${groupName}.` });
+      continue;
+    }
+    seenExact.add(exactToken);
+
+    let bucket = buckets.get(groupName);
+    if (!bucket) {
+      bucket = { entities: new Set(), signals: new Map(), sharedMeta: new Map() };
+      buckets.set(groupName, bucket);
+    }
+    bucket.entities.add(sig);
+    for (const [k, v] of Object.entries(entry.labels)) {
+      if (k === "signal" || k === "__name__" || k === groupLabel || !v) continue;
+      let vals = bucket.sharedMeta.get(k);
+      if (!vals) {
+        vals = new Set();
+        bucket.sharedMeta.set(k, vals);
+      }
+      vals.add(v);
+    }
+    const value = latestValue(entry.series);
+    if (value !== null) {
+      const prev = bucket.signals.get(entry.signal);
+      bucket.signals.set(entry.signal, (prev ?? 0) + value);
+    } else if (!bucket.signals.has(entry.signal)) {
+      bucket.signals.set(entry.signal, null);
+    }
+  }
+
+  const pickSubtitle = (sharedMeta: Map<string, Set<string>>): string | undefined => {
+    for (const key of ["tier", "team", "region", "namespace", "deployment", "node"]) {
+      const vals = sharedMeta.get(key);
+      if (vals && vals.size === 1) return [...vals][0];
+    }
+    return undefined;
+  };
+
+  const groups: ResourceGroup[] = [...buckets].map(([name, bucket]) => ({
     name,
-    cpuUsage: row.get("cpu-usage") ?? null,
-    cpuRequest: row.get("cpu-request") ?? null,
-    cpuLimit: row.get("cpu-limit") ?? null,
-    memoryUsage: row.get("memory-usage") ?? null,
-    memoryRequest: row.get("memory-request") ?? null,
-    memoryLimit: row.get("memory-limit") ?? null,
+    memberCount: bucket.entities.size,
+    subtitle: pickSubtitle(bucket.sharedMeta),
+    cpuUsage: bucket.signals.get("cpu-usage") ?? null,
+    cpuRequest: bucket.signals.get("cpu-request") ?? null,
+    cpuLimit: bucket.signals.get("cpu-limit") ?? null,
+    memoryUsage: bucket.signals.get("memory-usage") ?? null,
+    memoryRequest: bucket.signals.get("memory-request") ?? null,
+    memoryLimit: bucket.signals.get("memory-limit") ?? null,
   }));
   // Busiest first: the largest measured share of its request, on either resource.
   const busy = (group: ResourceGroup) => {
@@ -293,7 +417,16 @@ export function resourceGroups(result: QueryResult, config: Config): { model: Re
   const ordered = byNullableDesc(groups, busy, group => group.name);
   const maxGroups = parsed.maxGroups ?? 8;
   const shown = ordered.slice(0, maxGroups);
-  return { model: { groups: shown, totalGroups: ordered.length, hiddenGroups: ordered.length - shown.length, groupLabel }, issues };
+  return {
+    model: {
+      groups: shown,
+      totalGroups: ordered.length,
+      hiddenGroups: ordered.length - shown.length,
+      groupLabel,
+      availableGroupLabels,
+    },
+    issues,
+  };
 }
 
 /** The most columns the throttle matrix draws. Longer results group consecutive samples into one column. */

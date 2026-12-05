@@ -33,9 +33,9 @@ function setup({ width = 390, customTimeRange, variables, description = "Synthet
 }
 
 async function openPhoneMenu() {
-  const trigger = await screen.findByRole("button", { name: "Dashboard actions" });
+  const trigger = await screen.findByRole("button", { name: "Dashboard settings" });
   fireEvent.click(trigger);
-  return { trigger, menu: await screen.findByRole("menu", { name: "Dashboard actions" }) };
+  return { trigger, menu: await screen.findByRole("menu", { name: "Dashboard settings" }) };
 }
 
 describe("phone shell header", () => {
@@ -44,8 +44,9 @@ describe("phone shell header", () => {
     await screen.findByRole("heading", { name: "Edge Watch" });
     const root = container.querySelector("[data-insights-theme]")!;
     expect(root).toHaveAttribute("data-phone-shell", "true");
-    expect(screen.getAllByRole("button", { name: "Dashboard actions" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Dashboard settings" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Edit dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Dashboard as code" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Query inspector" })).not.toBeInTheDocument();
     expect(screen.queryByText("Canvas")).not.toBeInTheDocument();
@@ -58,20 +59,24 @@ describe("phone shell header", () => {
     await screen.findByRole("heading", { name: "Edge Watch" });
     const { menu } = await openPhoneMenu();
     const names = [...menu.querySelectorAll("[role^='menuitem']")].map(item => item.getAttribute("data-label"));
+    // The settings menu adds the view density, theme, copy-link and Data sources items to the phone's groups.
     expect(names).toEqual([
       "Edit dashboard", "Dashboard as code", "Query inspector",
-      "Manage dashboards", "Build with AI",
+      "Compact density", "Light theme", "Dark theme", "System theme",
+      "Copy dashboard link", "Manage dashboards", "Build with AI", "Data sources", "Keyboard shortcuts",
       "Auto refresh off", "Every 15 s", "Every 30 s", "Every 1 min",
     ]);
-    expect(within(screen.getByRole("group", { name: "Dashboard" })).getAllByRole("menuitem")).toHaveLength(3);
-    expect(within(screen.getByRole("group", { name: "Workspace" })).getAllByRole("menuitem")).toHaveLength(2);
+    expect(within(screen.getByRole("group", { name: "Dashboard" })).getAllByRole("menuitem")).toHaveLength(1);
+    expect(within(screen.getByRole("group", { name: "Inspect & Source" })).getAllByRole("menuitemradio")).toHaveLength(2);
+    expect(within(screen.getByRole("group", { name: "Workspace" })).getAllByRole("menuitem")).toHaveLength(5);
+    expect(screen.getByRole("menuitemradio", { name: "Light theme" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("menuitemradio", { name: "Auto refresh off" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("menuitemradio", { name: "Every 15 s" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("opens the menu from the keyboard and returns focus to the trigger on Escape", async () => {
     setup();
-    const trigger = await screen.findByRole("button", { name: "Dashboard actions" });
+    const trigger = await screen.findByRole("button", { name: "Dashboard settings" });
     trigger.focus();
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
     expect(await screen.findByRole("menuitem", { name: "Edit dashboard" })).toHaveFocus();
@@ -88,7 +93,7 @@ describe("phone shell header", () => {
     const title = await screen.findByLabelText("Dashboard title");
     expect(title).toHaveValue("Edge Watch");
     expect(title).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit dashboard" })).not.toBeInTheDocument();
   });
@@ -109,17 +114,17 @@ describe("phone shell header", () => {
     const { menu } = await openPhoneMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Edit dashboard" }));
     await screen.findByLabelText("Dashboard title");
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(client.save).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByLabelText("Dashboard title")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Dashboard actions" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Dashboard settings" })).toHaveFocus();
   });
 
   it("returns focus to the menu trigger when the query inspector closes", async () => {
     setup();
     await screen.findByRole("heading", { name: "Edge Watch" });
     const { trigger, menu } = await openPhoneMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Query inspector" }));
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Query inspector" }));
     fireEvent.click(await screen.findByRole("button", { name: "Close query inspector" }));
     await waitFor(() => expect(trigger).toHaveFocus());
   });
@@ -192,7 +197,7 @@ describe("phone control row", () => {
   it("orders the header as Dashboard actions, variables chip, time range, refresh, then the canvas", async () => {
     setup({ variables: [{ name: "cluster", label: "Cluster", options: ["omega", "alpha"], defaultValue: "omega" }] });
     await screen.findByRole("heading", { name: "Edge Watch" });
-    const actions = screen.getByRole("button", { name: "Dashboard actions" });
+    const actions = screen.getByRole("button", { name: "Dashboard settings" });
     const chip = screen.getByRole("button", { name: /^Dashboard variables:/ });
     const time = screen.getByRole("combobox", { name: "Time range" });
     const refresh = screen.getByRole("button", { name: "Refresh data" });
@@ -246,11 +251,14 @@ describe("tablet width keeps the full header", () => {
     const { container } = setup({ width: 800 });
     await screen.findByRole("heading", { name: "Edge Watch" });
     expect(container.querySelector("[data-phone-shell]")).toBeNull();
-    expect(screen.getByRole("button", { name: "Edit dashboard" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Choose custom time range" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Auto refresh" })).toBeInTheDocument();
     const { menu } = await openPhoneMenu();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Manage dashboards", "Build with AI", "Keyboard shortcuts"]);
-    expect(within(menu).queryByRole("group")).not.toBeInTheDocument();
+    // The settings menu holds the same groups as on the phone, without Edit and the auto refresh choices.
+    expect(within(menu).getAllByRole("menuitem").map(item => item.getAttribute("data-label"))).toEqual(["Copy dashboard link", "Manage dashboards", "Build with AI", "Data sources", "Keyboard shortcuts"]);
+    for (const group of ["Inspect & Source", "View", "Theme", "Workspace"]) expect(within(menu).getByRole("group", { name: group })).toBeInTheDocument();
+    expect(within(menu).queryByRole("group", { name: "Dashboard" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("group", { name: "Auto refresh" })).not.toBeInTheDocument();
   });
 });

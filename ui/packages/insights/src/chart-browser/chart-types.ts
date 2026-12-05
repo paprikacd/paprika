@@ -209,15 +209,19 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
   },
   "kubernetes-placement": {
     group: "kubernetes",
-    goodFor: "Which pods sit on which node, and how much of each node's capacity their requests take.",
+    goodFor: "Which pods sit on which node, namespace or deployment, sized by CPU or memory requests against allocatable capacity.",
     needs: "Node capacity and pod request series, told apart by a signal label.",
     specimens: [{ dashboard: cluster, widget: "cluster-placement" }],
   },
   "kubernetes-resource-bars": {
     group: "kubernetes",
-    goodFor: "Use against requests and limits for each pod, node or namespace, for CPU and memory together.",
+    goodFor: "Use against requests and limits for each service, tier, team, pod or node, for CPU and memory together.",
     needs: "Use, request and limit series for each group, told apart by a signal label.",
-    specimens: [{ dashboard: cluster, widget: "cluster-node-resources" }, { dashboard: workload, widget: "workload-pod-resources" }],
+    specimens: [
+      { dashboard: cluster, widget: "cluster-fleet-comparison" },
+      { dashboard: namespace, widget: "namespace-pod-resources" },
+      { dashboard: cluster, widget: "cluster-node-resources" },
+    ],
   },
   "kubernetes-throttle-matrix": {
     group: "kubernetes",

@@ -2,6 +2,7 @@ import { NO_DATA, seriesShown } from "../benign-states";
 import { useObservationOwner } from "../observation-owner";
 import { useId, useMemo, useState, type KeyboardEvent, type CSSProperties } from "react";
 import { MetricDetails } from "../metric-tooltip-content";
+import { ObservationDrilldowns } from "../observation-drilldowns";
 import { isRestoringTooltipFocus } from "../tooltip-focus";
 import { formatMetric, seriesName } from "../chart-data";
 import { formatBounds } from "../units";
@@ -20,6 +21,8 @@ import { thresholdInk, thresholdPaint } from "../status";
 import { StatusChip } from "../status-chip";
 import { displaySeriesNames } from "../series-display";
 import { MAX_ROWS, critical, criticalStroke } from "./shared";
+import { useReportAutoTileHeight } from "../auto-tile-height";
+import { computeHeatmapIdealHeight } from "../status-grid-sizing";
 
 /** The value text a heatmap cell shows. Its width (heatmapValueEm) sizes the value so a long unit or number stays inside its cell. */
 export function heatmapValueText(value: number | undefined, unit: Widget["unit"], decimals: number | undefined): string {
@@ -120,11 +123,13 @@ export function Heatmap({
       : thresholdForValue(selected.value, thresholds);
   // Short names for the heading; the full identity stays in Source details.
   const heatmapSubjects = useMemo(() => displaySeriesNames(series.slice(0, MAX_ROWS)), [series]);
+  const cellSize = options.cellSize ?? "comfortable";
   const hasText = options.showLabels !== false || options.showValues !== false;
   // One value text per cell feeds the visible text, its width and both accessible names, so they cannot drift apart.
   const valueTexts = cells.map((cell) => heatmapValueText(cell.value, widget.unit, options.decimals));
   // The fit re-runs when the column count changes: the cells re-render after the ResizeObserver has already measured the old layout.
-  const columns = balancedHeatmapColumns(cells.length, cellsWidth, hasText);
+  const sizeAdjustedWidth = cellSize === "compact" ? cellsWidth * 1.25 : cellSize === "spacious" ? cellsWidth * 0.78 : cellsWidth;
+  const columns = balancedHeatmapColumns(cells.length, sizeAdjustedWidth, hasText);
   const tabIndex = Math.min(keyboardIndex, cells.length - 1);
   const navigateCells = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
@@ -139,12 +144,31 @@ export function Heatmap({
     setKeyboardIndex(next);
     cellsRef.current?.querySelectorAll<HTMLElement>("[data-heatmap-cell]")[next]?.focus();
   };
-  useHeatmapValueFit(cellsRef, [columns, options.showValues !== false, ...valueTexts].join("\u0000"));
+  useHeatmapValueFit(cellsRef, [columns, cellSize, options.showValues !== false, ...valueTexts].join("\u0000"));
+  const idealHeight = useMemo(() => {
+    if (!cells.length || cellsWidth <= 0) return undefined;
+    return computeHeatmapIdealHeight({
+      count: cells.length,
+      width: cellsWidth,
+      cellSize,
+      hasText,
+      showLegend: options.showLegend !== false,
+      hasAxisLabels: Boolean(options.xAxisLabel || options.yAxisLabel),
+    }).idealHeight;
+  }, [cells.length, cellsWidth, cellSize, hasText, options.showLegend, options.xAxisLabel, options.yAxisLabel]);
+  useReportAutoTileHeight(widget.id, idealHeight);
   return (
-    <div className={configStyles.heatmap}>
+    <div className={configStyles.heatmap} data-cell-size={cellSize}>
+      {(options.xAxisLabel || options.yAxisLabel) && (
+        <div className={configStyles.heatmapAxisBar}>
+          {options.yAxisLabel && <span className={configStyles.heatmapAxisLabel}>{options.yAxisLabel}</span>}
+          {options.xAxisLabel && <span className={configStyles.heatmapAxisLabel}>{options.xAxisLabel}</span>}
+        </div>
+      )}
       <div
         ref={cellsRef}
         className={`${configStyles.cells} ${hasText ? "" : configStyles.colorOnlyCells}`}
+        data-cell-size={cellSize}
         style={{
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
         }}
@@ -305,6 +329,17 @@ export function Heatmap({
               point={selected.point}
               unit={widget.unit}
               color={widget.color}
+            />
+          )}
+          {!!widget.drilldowns?.length && (
+            <ObservationDrilldowns
+              widget={widget}
+              context={{
+                series: selected.name,
+                labels: selected.labels,
+                value: selected.value ?? null,
+                timestamp: selected.point?.timestamp,
+              }}
             />
           )}
         </ObservationTooltip>

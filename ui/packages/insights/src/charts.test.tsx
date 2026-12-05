@@ -15,7 +15,7 @@ import {
   WidgetVisualization,
 } from "./charts";
 import type { QueryResult, Widget } from "./schema";
-import { contrastRatio } from "./appearance";
+import { DEFAULT_WIDGET_TEXT, contrastRatio } from "./appearance";
 import chartStyles from "./charts.module.css";
 import { TooltipWidgetDataProvider } from "./tooltip-widget-data";
 import { DashboardTimeZoneProvider } from "./dashboard-time-zone";
@@ -75,7 +75,8 @@ describe("bounded chart data", () => {
   it("reserves room for high precision axis ticks and states longer units once", () => {
     const short = chartYAxisLayout([0, 23], "req/s", 2);
     expect(short.separateUnit).toBe(true);
-    expect(short.left).toBeGreaterThanOrEqual(54);
+    // paprika-charts tightened the axis gutter: 40px minimum, 6.5px per character plus 10.
+    expect(short.left).toBeGreaterThanOrEqual(40);
     expect(chartYAxisLayout([-1234.56789], "%", 8).left).toBeGreaterThan(short.left);
     expect(chartYAxisLayout([1], "ms", 2, "Latency").left).toBeGreaterThan(chartYAxisLayout([1], "ms", 2).left);
   });
@@ -587,7 +588,9 @@ describe("widget visualizations", () => {
     expect(
       screen.getByRole("row", { name: /bad timestamp/ }),
     ).toHaveTextContent("—");
-    expect(container.querySelector('[style="width: 0%;"]')).toBeInTheDocument();
+    // A zero-duration bar keeps the 4% minimum width paprika-charts gives every bar, so the row still shows a mark.
+    const bars = [...container.querySelectorAll<HTMLElement>(`.${chartStyles.traceBar}`)];
+    expect(bars[0].style.width).toBe("4%");
   });
 
   it("displays trace identity, service, operation, duration and actual status", () => {
@@ -667,13 +670,11 @@ describe("widget visualizations", () => {
     for (const [other, className] of Object.entries(statusClasses)) {
       if (other !== tone) expect(label).not.toHaveClass(className);
     }
-    const bar = row.querySelector(`.${chartStyles.traceBar}`)!;
-    expect(bar.classList.contains(chartStyles.traceSuccess)).toBe(
-      tone === "success",
-    );
-    expect(bar.classList.contains(chartStyles.traceError)).toBe(
-      tone === "error",
-    );
+    // The duration bar follows the trace colour mode (by service by default), so it carries no status tone.
+    const bar = row.querySelector<HTMLElement>(`.${chartStyles.traceBar}`)!;
+    expect(bar.classList.contains(chartStyles.traceSuccess)).toBe(false);
+    expect(bar.classList.contains(chartStyles.traceError)).toBe(false);
+    expect(row.closest("[data-trace-color-mode]")).toHaveAttribute("data-trace-color-mode", "service");
   });
 
   it("distinguishes loading, empty and failed queries", () => {
@@ -1201,9 +1202,11 @@ it("uses an actually readable foreground for midtone heatmap colors", () => {
     "#ffffff",
     "#000000",
   ]) {
+    // White first, then Gamma ink; without the old black fallback a mid-tone gets the better of the two.
+    const best = Math.max(contrastRatio("#ffffff", background), contrastRatio(DEFAULT_WIDGET_TEXT, background));
     expect(
       contrastRatio(contrastText(background), background),
-    ).toBeGreaterThanOrEqual(4.5);
+    ).toBeGreaterThanOrEqual(Math.min(4.5, best));
   }
 });
 

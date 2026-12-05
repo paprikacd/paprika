@@ -8,33 +8,64 @@
 | --- | --- | --- | --- |
 | axisUnit | enum | auto, ticks, caption | no |
 | background | string |  | no |
+| barGap | number | 0..0.8 | no |
+| barRadius | number | 0..12 | no |
 | baseline | object |  | no |
+| cellSize | enum | compact, comfortable, spacious | no |
+| colorRamp | enum | paprika, viridis, thermal, ocean, emerald, plasma | no |
 | compare | object |  | no |
 | curve | enum | linear, step, monotone | no |
 | decimals | integer | 0..8 | no |
 | display | enum | line, area | no |
 | fillOpacity | number | 0..1 | no |
+| gridStyle | enum | solid, dashed, dotted | no |
 | gridX | boolean |  | no |
+| legendStats | boolean |  | no |
 | lineWidth | number | 0.5..8 | no |
+| mapInitialZoom | number | 1..8 | no |
+| mapMaxZoom | number | 1..16 | no |
+| mapRegion | enum | global, north-america, europe, asia-pacific, south-america, africa, oceania, us, ca, uk, de, au, jp, in, br | no |
+| mapShowCountryBorders | boolean |  | no |
+| mapShowLabels | boolean |  | no |
+| mapShowStateBorders | boolean |  | no |
+| mapStyle | enum | editorial, radar, topo, minimal | no |
+| mapZoomEnabled | boolean |  | no |
 | max | number |  | no |
+| maxFields | integer | 0..6 | no |
 | min | number |  | no |
+| palette | enum | paprika, ocean, ember, forest, vivid, mono | no |
+| pieCallout | boolean |  | no |
+| pieHoverRaise | boolean |  | no |
+| pipelineStyle | enum | editorial, flow, compact | no |
 | plotInsetLeft | number | 8..240 | no |
 | plotInsetRight | number | 8..120 | no |
+| recordCardMedia | enum | auto, emoji, icon, image, none | no |
+| recordCardStyle | enum | editorial, grid, compact, featured | no |
+| recordGaugeMode | enum | basic, gradient, lcd, segments | no |
+| recordSparklineStyle | enum | line, area, smooth-area | no |
+| recordStatusStyle | enum | pill, solid, dot, subtle | no |
 | referenceLines | array of object | 0..8 | no |
+| resourceLabelTheme | enum | editorial, mono-terminal, badge-pills, high-contrast, accent-ink, compact-muted | no |
 | seriesColorMode | enum | name, index | no |
 | seriesColors | array of object | 0..24 | no |
 | showEvents | boolean |  | no |
 | showGrid | boolean |  | no |
 | showLabels | boolean |  | no |
 | showLegend | boolean |  | no |
+| showPoints | boolean |  | no |
 | showSparkline | boolean |  | no |
 | showStatBar | boolean |  | no |
 | showTooltip | boolean |  | no |
 | showValues | boolean |  | no |
 | showZeroLine | boolean |  | no |
+| sloColors | object |  | no |
 | sparklinePlacement | enum | background, side | no |
+| stacked | boolean |  | no |
 | staleAfterSeconds | integer | 1..2678400 | no |
 | statIcon | enum | arrow-down, arrow-up, shield, network, activity, target, pie | no |
+| statLabelPosition | enum | top-left, top-right | no |
+| statTone | enum | surface, subtle-fill, accent | no |
+| tableDisplay | enum | plain, gauge, gradient-gauge, lcd-gauge, color-bg | no |
 | textColor | string |  | no |
 | thresholds | array of object | 0..12 | no |
 | timeAxis | enum | linear, calendar | no |
@@ -47,6 +78,9 @@
 | tooltipTitle | string |  | no |
 | tooltipValueLabel | string |  | no |
 | tooltipView | object |  | no |
+| traceColorMode | enum | service, status, duration | no |
+| traceView | enum | list, waterfall | no |
+| treemapSizeBy | enum | value, sqrt, log, equal | no |
 | xAxisLabel | string |  | no |
 | yAxisLabel | string |  | no |
 
@@ -98,11 +132,14 @@
 | incident-calendar | months | integer | 1..6 | no |
 | incident-calendar | status | string |  | no |
 | incident-calendar | value | string |  | no |
+| kubernetes-placement | colorBy | enum | namespace, node, pod, pressure | no |
+| kubernetes-placement | groupBy | enum | zone, node, namespace, deployment | no |
 | kubernetes-placement | maxNodes | integer | 1..64 | no |
 | kubernetes-placement | pressure | number | 0.5..1 | no |
 | kubernetes-placement | resource | enum | cpu, memory | no |
 | kubernetes-placement | showPods | boolean |  | no |
 | kubernetes-resource-bars | groupLabel | string |  | no |
+| kubernetes-resource-bars | labelTheme | enum | editorial, mono-terminal, badge-pills, high-contrast, accent-ink, compact-muted | no |
 | kubernetes-resource-bars | maxGroups | integer | 1..16 | no |
 | kubernetes-resource-bars | showLimits | boolean |  | no |
 | kubernetes-resource-bars | showValues | boolean |  | no |
@@ -120,6 +157,10 @@
 | pipeline-topology | target | string |  | no |
 | pipeline-topology | value | string |  | no |
 | record-list | body | string |  | no |
+| record-list | emoji | string |  | no |
+| record-list | icon | string |  | no |
+| record-list | image | string |  | no |
+| record-list | metric | string |  | no |
 | record-list | status | string |  | no |
 | record-list | subtitle | string |  | no |
 | record-list | title | string |  | yes |

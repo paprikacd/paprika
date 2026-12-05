@@ -29,9 +29,23 @@ export const SERIES_HEX: Readonly<Record<SeriesTheme, readonly string[]>> = {
   compact: ["#09b2c7", "#796ce0", "#e86518", "#cd4b92", "#689b1a", "#ad8ed1", "#e3406a", "#a2a203"],
 };
 
+/** Curated multi-series styling palettes selectable per widget and in the Chart Explorer. */
+export const SERIES_PALETTE_NAMES = ["paprika", "ocean", "ember", "forest", "vivid", "mono"] as const;
+export type SeriesPaletteName = (typeof SERIES_PALETTE_NAMES)[number];
+
+export const NAMED_PALETTES: Readonly<Record<SeriesPaletteName, readonly string[]>> = {
+  paprika: ["#b65332", "#0c8d9e", "#476e04", "#6d4ad1", "#d98219", "#c74878", "#2d7a9c", "#8f6c1a"],
+  ocean: ["#0ea5e9", "#06b6d4", "#3b82f6", "#14b8a6", "#6366f1", "#0284c7", "#2dd4bf", "#38bdf8"],
+  ember: ["#e86518", "#d97706", "#e11d48", "#f59e0b", "#b65332", "#f97316", "#be123c", "#fbbf24"],
+  forest: ["#16a34a", "#0d9488", "#65a30d", "#059669", "#84cc16", "#0891b2", "#22c55e", "#4d7c0f"],
+  vivid: ["#06b6d4", "#8b5cf6", "#f43f5e", "#10b981", "#f59e0b", "#3b82f6", "#ec4899", "#84cc16"],
+  mono: ["#2563eb", "#4f46e5", "#64748b", "#0f766e", "#475569", "#334155", "#0284c7", "#94a3b8"],
+};
+
 /** The slot colour for a series index. Indexes wrap after eight; the light value is the fallback outside a Gamma scope. */
-export function seriesSlot(index: number): string {
+export function seriesSlot(index: number, palette?: SeriesPaletteName): string {
   const slot = ((Math.trunc(index) % SERIES_SLOTS) + SERIES_SLOTS) % SERIES_SLOTS;
+  if (palette && NAMED_PALETTES[palette]) return NAMED_PALETTES[palette][slot];
   return `var(--gamma-series-${slot + 1}, ${SERIES_HEX.light[slot]})`;
 }
 
@@ -44,6 +58,8 @@ export function seriesRole(role: SeriesRole): string {
 }
 
 /** The hex value of a slot in one theme, for canvas and SVG output that cannot read custom properties. */
-export function seriesHex(index: number, theme: SeriesTheme = "light"): string {
-  return SERIES_HEX[theme][((Math.trunc(index) % SERIES_SLOTS) + SERIES_SLOTS) % SERIES_SLOTS];
+export function seriesHex(index: number, theme: SeriesTheme = "light", palette?: SeriesPaletteName): string {
+  const slot = ((Math.trunc(index) % SERIES_SLOTS) + SERIES_SLOTS) % SERIES_SLOTS;
+  if (palette && NAMED_PALETTES[palette]) return NAMED_PALETTES[palette][slot];
+  return SERIES_HEX[theme][slot];
 }

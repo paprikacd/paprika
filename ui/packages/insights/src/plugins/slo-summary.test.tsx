@@ -246,9 +246,13 @@ describe("slo-summary listing, layout and tooltip", () => {
   it("uses only defined Gamma tokens in its stylesheet", () => {
     const theme = read("../gamma/gamma-theme.module.css");
     const defined = new Set([...theme.matchAll(/(--gamma-[a-z0-9-]+)\s*:/g)].map(match => match[1]));
+    // paprika-charts added per-widget colour knobs (--slo-ok, --slo-warning, --slo-critical, --slo-track) that the
+    // renderer sets inline and the stylesheet reads with a Gamma fallback; any other name must be a Gamma token.
+    const knobs = new Set([...read("./slo-summary.tsx").matchAll(/"(--slo-[a-z-]+)"/g)].map(match => match[1]));
     const used = [...read("./slo-summary.module.css").matchAll(/var\((--[a-zA-Z0-9-]+)/g)].map(match => match[1]);
     expect(used.length).toBeGreaterThan(0);
-    expect(used.filter(name => !defined.has(name))).toEqual([]);
+    expect(knobs.size).toBe(4);
+    expect(used.filter(name => !defined.has(name) && !knobs.has(name))).toEqual([]);
   });
 });
 

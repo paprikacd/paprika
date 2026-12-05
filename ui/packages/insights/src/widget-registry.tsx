@@ -117,6 +117,8 @@ export interface WidgetCapabilities {
   compactDescription?: (config: Widget["config"]) => boolean;
   /** A line shown above the tooltip settings. */
   tooltipIntro?: string;
+  /** The renderer draws a geographic map, so the editor offers the map region, style, zoom and border controls. */
+  mapControls?: boolean;
 }
 /** Loads one sub-editor. The component receives the plugin configuration and reports each change as the next one. */
 export type WidgetConfigEditorLoader = () => Promise<{

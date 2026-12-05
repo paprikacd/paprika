@@ -215,7 +215,8 @@ describe("table visual cells", () => {
     const fill = positive.querySelector("[data-bar-start]")!
     expect(fill).toHaveAttribute("data-bar-start", "0.5")
     expect(fill).toHaveAttribute("data-bar-end", "0.860617")
-    expect((fill as HTMLElement).style.background).toContain("#4b84b1 75%, #bd593e 75%")
+    // paprika-charts' default bar gauge is a smooth gradient through the threshold colours, not hard threshold stops.
+    expect((fill as HTMLElement).style.background).toContain("#4b84b1 0%, #bd593e 100%")
     expect(screen.getByRole("img", { name: /Usage: No data/ }).querySelector("[data-bar-start]")).toBeNull()
     expect(screen.getByRole("img", { name: /Usage: 120.00%.*Outside scale/ })).toHaveTextContent("120.00%")
     expect(container.querySelectorAll('[data-cell-display="bar"]')).toHaveLength(5)

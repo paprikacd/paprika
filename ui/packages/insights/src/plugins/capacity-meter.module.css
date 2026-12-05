@@ -20,6 +20,8 @@
 .segment { flex: 1; min-width: 4px; min-height: 0; position: relative; overflow: hidden; background: var(--gamma-surface-2); background: color-mix(in srgb, var(--meter-fill) 18%, var(--gamma-surface-2)); }
 .segment::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--meter-fraction) * 100%); background: var(--meter-fill); }
 .fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; border-radius: inherit; }
+.thresholdTick { position: absolute; top: 0; bottom: 0; width: 2px; z-index: 2; pointer-events: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gamma-bg) 65%, transparent); }
+.thresholdTick[data-orientation="vertical"] { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 2px; }
 .track[data-gauge-unknown], .track[data-gauge-unknown] .segment { background: repeating-linear-gradient(135deg, var(--gamma-surface-2) 0 4px, var(--gamma-border) 4px 5px); }
 .item[data-gauge-orientation="vertical"] { justify-content: stretch; }
 .item[data-gauge-orientation="vertical"] .body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(48px, 1fr) 26px; gap: 4px; }

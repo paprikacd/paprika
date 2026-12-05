@@ -4,7 +4,7 @@ import { axisScale, formatBounds, formatRangeBounds, ticksWithin } from "../unit
 import type { Widget } from "../schema";
 import { widgetSeriesColors } from "../series-colors";
 import { SERIES_PALETTE } from "../series-palette";
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useRegionBrush, type CellIndex } from "./region-brush";
 import { useDashboardWindow } from "../dashboard-window";
 import { useSavedQueryLibrary } from "../saved-query-context";
@@ -34,7 +34,9 @@ import { useTooltipDismiss } from "../tooltip-dismiss";
 import { isRestoringTooltipFocus, restoreTooltipFocus, type TooltipDismissReason } from "../tooltip-focus";
 import { readTooltipPlacement } from "../tooltip-position";
 import { WidgetTooltipProvider } from "../tooltip-interaction";
-import { seriesInWindow, type ObservationWindow } from "../time-window";
+import { formatWindowDuration, seriesInWindow, type ObservationWindow } from "../time-window";
+import { useTimeWindowBrush } from "../chart-window-controls";
+import chartStyles from "../time-series-chart.module.css";
 import type { QueryResult } from "../schema";
 import { truncationNote, type TruncationSource } from "../truncation";
 import { metricPriorPeriod } from "./metric-prior-period";
@@ -52,10 +54,10 @@ import { useChartEntrance } from "../chart-entrance";
 import chartEntrance from "../chart-entrance.module.css";
 
 // The 24-step heat ramp, lowest density first. Fallbacks are the light-theme values.
-import { densityPalette } from "../density-palette";
-
-// The region panel is loaded on first use, so the heatmap's first paint never carries it.
-const DistributionRegionPanel = lazy(() => import("./distribution-region-panel").then(module => ({ default: module.DistributionRegionPanel })));
+import { getDensityRamp } from "../density-palette";
+import { thresholdForValue, gridDashArray } from "../chart-renderer-shared";
+import { thresholdPaint } from "../status";
+import { DistributionRegionPanel } from "./distribution-region-panel";
 /** Histogram rows with at most this many buckets are shown while hovering; pinned rows always show them. */
 const hoverHistogramLimit = 12;
 /** Bar-mode caps are fixed-size and never encode a value. One per incomplete column, a gap above the partial stack. */
@@ -401,9 +403,17 @@ function DistributionHeatmapPlot(props: WidgetRendererProps & { config: Distribu
   const columnX = (timestamp: number) => left + cellWidth / 2 + (timeSpan ? (timestamp - timeStart) / timeSpan : .5) * Math.max(0, plotWidth - cellWidth);
   const cursorTime = inspection.enabled && sharedCursor && sharedCursor.timestamp >= timeStart && sharedCursor.timestamp <= timeStart + timeSpan ? sharedCursor.timestamp : undefined;
   // Zero is the empty fill and a gap is hatched; neither takes a density colour.
+  const activeRamp = getDensityRamp(widget.options?.colorRamp);
+  const customThresholds = widget.options?.thresholds;
   const densityFill = (value: number) => {
-    const level = heatmapDensityLevel(value, data.max, data.minPositive, densityPalette.length, config.colorScale ?? "linear");
-    return level === null ? "var(--gamma-chart-empty)" : densityPalette[level];
+    if (value <= 0) return "var(--gamma-chart-empty)";
+    if (customThresholds && customThresholds.length > 0) {
+      const matched = thresholdForValue(value, customThresholds);
+      const painted = thresholdPaint(matched);
+      if (painted) return painted;
+    }
+    const level = heatmapDensityLevel(value, data.max, data.minPositive, activeRamp.length, config.colorScale ?? "linear");
+    return level === null ? "var(--gamma-chart-empty)" : activeRamp[level];
   };
   const cellFill = (cell: DistributionCell) => cell.state === "missing" ? plotHatchFill(id) : cell.state === "invalid" ? plotHatchFill(id, "warning") : densityFill(cell.value ?? 0);
   const cellTitle = (row: DistributionRow, cell: DistributionCell) => cell.state === "missing" ? "No observation"
@@ -570,9 +580,22 @@ function DistributionHeatmapPlot(props: WidgetRendererProps & { config: Distribu
     <div className={styles.heatmapFooter}>
     {!embeddedView && <p className={heatmapStyles.quantile} data-heatmap-quantile>{readout}</p>}
     {widget.options?.showLegend !== false && <div className={heatmapStyles.legend} aria-label={`Color encodes bucket ${densityUnit}`}>
-      <span>{config.colorScale === "logarithmic" && data.minPositive !== null ? densityMaximumLabel(data.minPositive, densityUnit, widget.options?.decimals) : "> 0"}</span>
-      <div className={heatmapStyles.ramp} style={{ background: `linear-gradient(to right, ${densityPalette.join(", ")})` }} />
-      <span>{densityMaximumLabel(data.max, densityUnit, widget.options?.decimals)}</span>
+      {customThresholds && customThresholds.length > 0 ? (
+        <>
+          {customThresholds.map((threshold, idx) => (
+            <span key={idx} className={heatmapStyles.key}>
+              <i aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 2, background: thresholdPaint(threshold) }} />
+              {threshold.label || `≥ ${formatMetric(threshold.value, densityUnit, false, widget.options?.decimals)}`}
+            </span>
+          ))}
+        </>
+      ) : (
+        <>
+          <span>{config.colorScale === "logarithmic" && data.minPositive !== null ? densityMaximumLabel(data.minPositive, densityUnit, widget.options?.decimals) : "> 0"}</span>
+          <div className={heatmapStyles.ramp} style={{ background: `linear-gradient(to right, ${activeRamp.join(", ")})` }} />
+          <span>{densityMaximumLabel(data.max, densityUnit, widget.options?.decimals)}</span>
+        </>
+      )}
       {config.colorScale === "logarithmic" && <span title={data.minPositive === null ? "No positive bucket observations" : `Lowest positive observation: ${data.minPositive} ${densityUnit}`}>Logarithmic · zero separate{data.minPositive !== null && ` · min ≈${data.minPositive.toPrecision(3)}`}</span>}
       <span className={heatmapStyles.key}><i aria-hidden="true" className={plotHatchStyles.emptySwatch} />Zero</span>
       <span className={heatmapStyles.key}><i aria-hidden="true" className={`${plotHatchStyles.hatch} ${plotHatchStyles.swatch}`} />Missing</span>
@@ -640,9 +663,34 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
   // Bar mode draws the reporting tracks of incomplete columns, so a window holding only partial stacks is not empty.
   const currentPartial = bars && data.columns.some(column => column.partial.length > 0);
   const emptyZoom = !!zoom && !currentDrawable && !currentPartial && !previousDrawable;
+  // Collect static threshold and reference lines so they are included in the Y domain and drawn across the plot.
+  const staticLines = useMemo(() => [
+    ...(widget.options?.referenceLines ?? []).map((refLine, i) => ({
+      key: `ref-${i}`,
+      value: refLine.value,
+      label: refLine.label ?? formatMetric(refLine.value, widget.unit, false, widget.options?.decimals),
+      color: refLine.color ?? "var(--gamma-status-warning, #b57b1c)",
+      dashed: true,
+    })),
+    ...(widget.options?.thresholds ?? [])
+      .filter(t => Number.isFinite(t.value) && t.value !== 0)
+      .map((t, i) => ({
+        key: `thr-${i}`,
+        value: t.value,
+        label: t.label ?? formatMetric(t.value, widget.unit, false, widget.options?.decimals),
+        color: thresholdPaint(t) ?? "var(--gamma-status-warning, #b57b1c)",
+        dashed: true,
+      })),
+  ], [widget.options?.referenceLines, widget.options?.thresholds, widget.unit, widget.options?.decimals]);
   // The overlay draws only complete stacks, so in bar mode only their bounds may widen the axis. Partial stacks it never draws would stretch it.
   const overlayDomain = previousPlot && (bars ? previousPlot.completeDomain : previousPlot.domain);
-  const domain: [number, number] = overlayDomain ? [Math.min(data.domain[0], overlayDomain[0]), Math.max(data.domain[1], overlayDomain[1])] : data.domain;
+  const rawDomain: [number, number] = overlayDomain ? [Math.min(data.domain[0], overlayDomain[0]), Math.max(data.domain[1], overlayDomain[1])] : data.domain;
+  const domain: [number, number] = staticLines.length
+    ? [
+        Math.min(rawDomain[0], ...staticLines.map(l => l.value)),
+        Math.max(rawDomain[1], ...staticLines.map(l => l.value)),
+      ]
+    : rawDomain;
   const minTime = zoom?.start ?? displayTimes[0] ?? 0, span = zoom ? zoom.end - zoom.start : (displayTimes.at(-1) ?? minTime) - minTime;
   // Nice ticks for the requested count, so gridlines fall on readable values (never 37.5 between 0 and 150).
   const ticks = ticksWithin(domain, height < 150 ? 3 : 5);
@@ -651,6 +699,27 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
   const gutter = useAxisGutter(tickLabels, ref, width);
   const left = showAxis ? gutter : 4, right = 12, top = showAxis ? 14 : 4, bottom = showAxis ? 29 : 4;
   const plotWidth = Math.max(1, width - left - right), plotHeight = Math.max(1, height - top - bottom);
+  const brush = useTimeWindowBrush({
+    enabled: !props.embedded && !embeddedChart && !emptyZoom && span > 0 && plotWidth > 0,
+    revision: result,
+    window: { start: minTime, end: minTime + span },
+    point: (clientX, clientY) => {
+      const box = ref.current?.getBoundingClientRect();
+      if (!box) return null;
+      const localX = clientX - box.left;
+      const localY = clientY - box.top;
+      const clampedX = Math.max(left, Math.min(left + plotWidth, localX));
+      const timestamp = minTime + ((clampedX - left) / Math.max(1, plotWidth)) * span;
+      const inPlot = localX >= left && localX <= left + plotWidth && localY >= top && localY <= top + plotHeight;
+      return { x: clampedX, y: localY, timestamp, inPlot };
+    },
+    commit: (candidate) => {
+      if (candidate.end <= candidate.start) return false;
+      setSelection({ source: result, window: candidate });
+      return true;
+    },
+    onStart: () => inspection.dismiss("escape"),
+  });
   // A cap needs its headroom above the tallest drawn stack, so the scale starts below the plot top only when a drawn
   // column has one. The domain is unchanged; only the drawn range is lowered, which keeps every cap inside the plot.
   const capped = bars && data.columns.some(column => !column.overflow && column.missing.length > 0);
@@ -763,14 +832,33 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
   </figure> : undefined;
   return <div className={`${styles.chart} ${styles.metricShell}`} ref={inspectionRoot} onPointerLeave={inspection.leave}>
     <div className={styles.metricContent} data-legend-position={widget.options?.showLegend === false ? "bottom" : config.legendPosition ?? "bottom"} data-legend-display={config.legendDisplay ?? "compact"}>
-    <div className={styles.plot} ref={ref} data-chart-entering={entering || undefined}>
+    <div
+      className={`${styles.plot} ${chartStyles.brushablePlot}`}
+      ref={ref}
+      {...brush.handlers}
+      data-chart-entering={entering || undefined}
+      data-brush-active={brush.active || undefined}
+      style={{ touchAction: "pan-y", userSelect: "none", cursor: !props.embedded && !embeddedChart && !emptyZoom ? "crosshair" : undefined }}
+    >
+      {!props.embedded && !embeddedChart && !emptyZoom && (zoom ? (
+        <button
+          type="button"
+          className={chartStyles.resetZoomChip}
+          onClick={(e) => { e.stopPropagation(); setSelection(undefined); }}
+          title="Return to full time range"
+        >
+          Reset zoom
+        </button>
+      ) : (
+        <span className={chartStyles.zoomHint} aria-hidden="true">Drag to zoom</span>
+      ))}
       {emptyZoom ? <div role="status">No recorded observations in this window. Reset chart zoom to return to the full view.</div> : <svg ref={setAnchor} className={styles.svg} width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`${widget.title}. ${directional ? "Outbound traffic below zero" : "Stacked observations"}.${inspection.enabled && data.timestamps.length ? " Arrow keys inspect values; Enter pins." : ""}`} tabIndex={inspection.enabled && data.timestamps.length ? 0 : undefined} aria-describedby={inspection.active && inspection.detailsEnabled ? id : descriptionId} onKeyDown={data.timestamps.length ? keys : undefined}
         onFocus={() => { if (data.timestamps.length) inspection.focus(observation(0, data.timestamps.length - 1)); }}
-        onPointerMove={event => { if (!data.timestamps.length) return; const value = locate(event); if (value && event.pointerType !== "touch") inspection.show(value); }}
-        onClick={event => { if (!data.timestamps.length) return; const value = locate(event as unknown as PointerEvent<SVGSVGElement>); if (value) inspection.togglePin(value); }}>
+        onPointerMove={event => { if (brush.active || !data.timestamps.length) return; const value = locate(event); if (value && event.pointerType !== "touch") inspection.show(value); }}
+        onClick={event => { if (brush.active || !data.timestamps.length) return; const value = locate(event as unknown as PointerEvent<SVGSVGElement>); if (value) inspection.togglePin(value); }}>
         <defs><clipPath id={`${id}-clip`}><rect x={left} y={top} width={plotWidth} height={plotHeight} /></clipPath></defs>
         {bars && <PlotHatchDefs id={id} />}
-        {ticks.map((value, index) => <g key={index}>{widget.options?.showGrid !== false && <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} className={styles.gridLine} />}{showAxis && <text data-value-axis x={left - 7} y={y(value)} textAnchor="end" dominantBaseline="middle" className={styles.tick}>{tickLabels[index]}</text>}</g>)}
+        {ticks.map((value, index) => <g key={index}>{widget.options?.showGrid !== false && <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} className={styles.gridLine} strokeDasharray={gridDashArray(widget.options?.gridStyle)} />}{showAxis && <text data-value-axis x={left - 7} y={y(value)} textAnchor="end" dominantBaseline="middle" className={styles.tick}>{tickLabels[index]}</text>}</g>)}
         <line x1={left} x2={width - right} y1={y(0)} y2={y(0)} className={styles.baseline} />
         {annotations.filter(event => event.endAt !== undefined && event.endAt > event.at).map((event, index) => <rect key={`range-${index}`} data-annotation-interval data-annotation-timestamp={event.timestamp} x={x(Math.max(minTime, event.at))} y={top} width={Math.max(0, x(Math.min(minTime + span, event.endAt!)) - x(Math.max(minTime, event.at)))} height={plotHeight} className={styles.annotationRange} data-severity={event.severity ?? "unclassified"} pointerEvents="none" aria-hidden="true" />)}
         {/* Individual marks are visual only. The focusable chart exposes one
@@ -781,16 +869,18 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
         </g>)}{data.tracks.map((track, index) => <g key={index} data-series={track.name}>
           {bars ? track.cells.map((cell, column) => {
             const bar = barAt(column);
+            const barRad = widget.options?.barRadius ?? 1.5;
             if (cell.upper === null || cell.lower === null) {
               // An incomplete column draws only the stack of its reporting tracks. A missing or not-started track has no bar here.
               const part = data.columns[column].partial.find(entry => entry.index === index);
               if (!part) return null;
-              return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(part.lower), y(part.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(part.upper) - y(part.lower)))} fill={color(index)} fillOpacity={.82} data-raw-value={cell.value ?? "unknown"} data-partial-stack="true"><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
+              return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(part.lower), y(part.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(part.upper) - y(part.lower)))} rx={barRad} ry={barRad} fill={color(index)} fillOpacity={.82} data-raw-value={cell.value ?? "unknown"} data-partial-stack="true"><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
             }
-            return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(cell.lower), y(cell.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(cell.upper) - y(cell.lower)))} fill={color(index)} fillOpacity={.82} data-raw-value={cell.value ?? "unknown"}><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
+            return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(cell.lower), y(cell.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(cell.upper) - y(cell.lower)))} rx={barRad} ry={barRad} fill={color(index)} fillOpacity={.82} data-raw-value={cell.value ?? "unknown"}><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
           }) : segments(track.cells).map((segment, part) => {
             const forward = segment.map(cell => `${number(x(cell.timestamp))},${number(y(cell.upper!))}`), back = segment.toReversed().map(cell => `${number(x(cell.timestamp))},${number(y(cell.lower!))}`);
-            return <g key={part}><path d={`M${forward.join("L")}L${back.join("L")}Z`} fill={color(index)} fillOpacity={directional ? .16 : .48} /><path d={`M${forward.join("L")}`} fill="none" stroke={color(index)} strokeWidth={widget.options?.lineWidth ?? 1.6} strokeLinejoin="round" />{segment.length === 1 && <circle cx={x(segment[0].timestamp)} cy={y(segment[0].upper!)} r={2.5} fill={color(index)} />}</g>;
+            const areaOpacity = widget.options?.fillOpacity ?? (directional ? .20 : .45);
+            return <g key={part}><path d={`M${forward.join("L")}L${back.join("L")}Z`} fill={color(index)} fillOpacity={areaOpacity} /><path d={`M${forward.join("L")}`} fill="none" stroke={color(index)} strokeWidth={widget.options?.lineWidth ?? 1.7} strokeLinejoin="round" />{segment.length === 1 && <circle cx={x(segment[0].timestamp)} cy={y(segment[0].upper!)} r={2.5} fill={color(index)} />}</g>;
           })}
         </g>)}</g>{bars && <g className={chartEntrance.fadeMarks}>{data.columns.map((column, index) => {
           // One cap per incomplete column, however many series are missing. A single missing series sets its colour.
@@ -798,6 +888,16 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
           const bar = barAt(index), names = column.missing.map(track => data.tracks[track].name).join(", ");
           return <rect key={index} x={bar.x} y={capTop(index)} width={bar.width} height={capHeight} fill={plotHatchFill(id)} stroke={column.missing.length === 1 ? color(column.missing[0]) : "var(--gamma-chart-hatch)"} strokeWidth={1} strokeDasharray="2 2" data-missing-series={names} data-missing-count={column.missing.length} aria-hidden="true"><title>{`${names}: no value at ${stamp(column.timestamp)}`}</title></rect>;
         })}</g>}</g>
+        {staticLines.map(refLine => {
+          const ly = y(refLine.value);
+          if (!Number.isFinite(ly) || ly < top - 2 || ly > height - bottom + 2) return null;
+          const labelY = ly < top + 14 ? ly + 11 : ly - 4;
+          return <g key={refLine.key} data-static-threshold="" pointerEvents="none" aria-hidden="true">
+            <line x1={left} x2={width - right} y1={ly} y2={ly} stroke="var(--widget-background, var(--gamma-bg))" strokeWidth={3} strokeOpacity={0.75} />
+            <line x1={left} x2={width - right} y1={ly} y2={ly} stroke={refLine.color} strokeWidth={1.6} strokeDasharray={refLine.dashed ? "5 4" : undefined} />
+            <text x={width - right - 4} y={labelY} textAnchor="end" style={{ fill: refLine.color, fontSize: "9.5px", fontWeight: 600 }}>{refLine.label}</text>
+          </g>;
+        })}
         {annotations.map((event, index) => <g key={`${event.timestamp}-${index}`} aria-hidden="true">
           {event.at >= minTime && <><line data-annotation-timestamp={event.timestamp} x1={x(event.at)} x2={x(event.at)} y1={top} y2={height - bottom} className={styles.annotationLine} data-severity={event.severity ?? "unclassified"} pointerEvents="none" />
           <circle cx={x(event.at)} cy={top + 4} r={3} className={styles.annotationMarker} data-severity={event.severity ?? "unclassified"} pointerEvents="none" /></>}
@@ -805,7 +905,22 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
         {cursorTime !== undefined && <line x1={x(cursorTime)} x2={x(cursorTime)} y1={top} y2={height - bottom} className={styles.crosshair} data-shared-cursor={cursorTime} />}
         {showAxis && timeTicks(displayTimes, plotWidth).map(index => <text key={index} x={x(displayTimes[index])} y={height - 8} textAnchor={index === 0 ? "start" : index === displayTimes.length - 1 ? "end" : "middle"} className={styles.tick}>{formatTimeTick(displayTimes[index], span, timeZone)}</text>)}
       </svg>}
-      {inspection.active && inspection.detailsEnabled && anchor && <Inspector widget={widget} id={id} anchor={anchor} setPanel={setPanel} onEnter={inspection.enterPanel} onLeave={inspection.leave} observation={inspection.active.observation} peers={data.tracks.map((track, index) => ({ name: track.name, display: displayLabels[index], color: color(index), value: track.cells[inspection.active!.observation.column].value }))} footer={stackFooter} events={queried.length ? eventsAt(queried, inspection.active.observation.timestamp, halfSampleGap(data.timestamps)) : undefined} pinned={inspection.active.pinned} decimals={widget.options?.decimals} onClose={inspection.dismiss} onPin={() => inspection.active?.pinned ? inspection.dismiss() : inspection.show(inspection.active!.observation, true)} />}
+      {brush.preview && (() => {
+        const bLeft = Math.min(brush.preview.x1, brush.preview.x2);
+        const bWidth = Math.max(2, Math.abs(brush.preview.x2 - brush.preview.x1));
+        const sMs = Math.min(brush.preview.start, brush.preview.end);
+        const eMs = Math.max(brush.preview.start, brush.preview.end);
+        const fmtClock = (ms: number) => {
+          const d = new Date(ms);
+          return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        };
+        return (
+          <div className={chartStyles.brush} style={{ left: bLeft, width: bWidth, top, bottom }} data-time-brush-selection aria-hidden="true">
+            <span>{fmtClock(sMs)} → {fmtClock(eMs)} · {formatWindowDuration(Math.abs(eMs - sMs))}</span>
+          </div>
+        );
+      })()}
+      {!brush.active && inspection.active && inspection.detailsEnabled && anchor && <Inspector widget={widget} id={id} anchor={anchor} setPanel={setPanel} onEnter={inspection.enterPanel} onLeave={inspection.leave} observation={inspection.active.observation} peers={data.tracks.map((track, index) => ({ name: track.name, display: displayLabels[index], color: color(index), value: track.cells[inspection.active!.observation.column].value }))} footer={stackFooter} events={queried.length ? eventsAt(queried, inspection.active.observation.timestamp, halfSampleGap(data.timestamps)) : undefined} pinned={inspection.active.pinned} decimals={widget.options?.decimals} onClose={inspection.dismiss} onPin={() => inspection.active?.pinned ? inspection.dismiss() : inspection.show(inspection.active!.observation, true)} />}
     </div>
     {widget.options?.showLegend !== false && <SeriesLegend table={tableLegend} revision={legendRevision}>{tableLegend ? <table className={styles.legendTable}>
       <caption>Raw returned observations. Current is the latest sample, including missing values. Mean is the arithmetic mean of finite samples; max is the largest finite sample. Statistics use all returned samples before display sampling.</caption>

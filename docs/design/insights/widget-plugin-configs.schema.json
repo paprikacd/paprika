@@ -350,6 +350,24 @@
             "memory"
           ]
         },
+        "groupBy": {
+          "type": "string",
+          "enum": [
+            "zone",
+            "node",
+            "namespace",
+            "deployment"
+          ]
+        },
+        "colorBy": {
+          "type": "string",
+          "enum": [
+            "namespace",
+            "node",
+            "pod",
+            "pressure"
+          ]
+        },
         "pressure": {
           "type": "number",
           "minimum": 0.5,
@@ -373,6 +391,17 @@
         "groupLabel": {
           "type": "string",
           "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        },
+        "labelTheme": {
+          "type": "string",
+          "enum": [
+            "editorial",
+            "mono-terminal",
+            "badge-pills",
+            "high-contrast",
+            "accent-ink",
+            "compact-muted"
+          ]
         },
         "maxGroups": {
           "type": "integer",
@@ -501,6 +530,26 @@
           "maxLength": 128
         },
         "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "emoji": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "metric": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128

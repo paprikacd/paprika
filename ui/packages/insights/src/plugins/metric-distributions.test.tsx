@@ -7,7 +7,9 @@ import { DashboardTimeZoneProvider } from "../dashboard-time-zone"
 import { EmbeddedWidgetProvider } from "../widget-presentation"
 
 afterEach(cleanup)
-const widget: Widget={id:"distribution",title:"Service state",type:"plugin",pluginId:"pie",providerId:"metrics",query:"up",unit:"",layout:{x:0,y:0,w:6,h:4},options:{decimals:2}}
+// paprika-charts made the pie's leader-line callout the default; pieCallout: false keeps the floating observation
+// tooltip these tests inspect (the other renderers here ignore the option).
+const widget: Widget={id:"distribution",title:"Service state",type:"plugin",pluginId:"pie",providerId:"metrics",query:"up",unit:"",layout:{x:0,y:0,w:6,h:4},options:{decimals:2,pieCallout:false}}
 const series=(name:string,values:(number|null)[]):NonNullable<QueryResult["series"]>[number]=>({name,labels:{service:name},points:values.map((value,index)=>({timestamp:Date.UTC(2026,9,27,0,index),value}))})
 
 describe("metric distributions",()=>{
@@ -156,7 +158,7 @@ describe("metric distributions",()=>{
   it("preserves relative pie shares when the sum of finite observations overflows",()=>{
     const result:QueryResult={series:[series("large-a",[1e308]),series("large-b",[1e308]),series("smaller",[5e307])]}
     const {container}=render(<MetricPie widget={widget} result={result}/> )
-    const paths=[...container.querySelectorAll<SVGPathElement>('[data-pie-index] path')].map(path=>path.getAttribute("d"))
+    const paths=[...container.querySelectorAll<SVGPathElement>('[data-pie-index] path:not([data-pie-hit])')].map(path=>path.getAttribute("d"))
     expect(paths).toHaveLength(3)
     expect(paths.every(path=>path && !/NaN|Infinity/.test(path))).toBe(true)
     expect(new Set(paths).size).toBe(3)

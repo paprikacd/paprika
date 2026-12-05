@@ -10,7 +10,7 @@ import { StatSparkline, isSteadySeries } from "../stat-sparkline";
 import { useAnnotationEvents } from "../annotation-events";
 import { useEmbeddedWidget } from "../widget-presentation";
 import type { DrilldownContext } from "../drilldown";
-import { widgetTextColor } from "../appearance";
+import { readableTextColor, widgetTextColor } from "../appearance";
 import { metricContext, validTimestamp } from "../widget-context";
 import type { QueryResult, Widget } from "../schema";
 import { PALETTE, type Point, type Series } from "../chart-renderer-shared";
@@ -217,11 +217,25 @@ export function Stat({
     : showBar ? "gap-1.5"
     : compact || tiny ? "gap-1"
     : "gap-2.5";
+  const statTone = widget.options?.statTone ?? "surface";
+  const accentPaint = thresholdPaint(band) ?? widget.color ?? "#0e7490";
+  const accentHex = /^#[0-9a-f]{6}$/i.test(accentPaint) ? accentPaint : "#0e7490";
+  const accentInk = statTone === "accent" ? (textColor ?? readableTextColor(accentHex)) : textColor;
+  const sparkColor = statTone === "accent"
+    ? (accentInk === "#ffffff" ? "rgba(255,255,255,0.78)" : "rgba(17,24,39,0.5)")
+    : (color ?? widgetSeriesColors(series, widget)[first.index]?.color ?? PALETTE[0]);
+  const toneStyle =
+    embedded && statTone === "accent"
+      ? { background: accentPaint, color: accentInk, ["--widget-text" as string]: accentInk, borderRadius: "4px" }
+      : statTone === "accent"
+        ? { color: accentInk, ["--widget-text" as string]: accentInk }
+        : undefined;
   return (
     // The caption's time is in the missing notice when the latest observation is missing, so the caption is visually
     // hidden (kept for assistive technology) exactly as for a shared sample.
     <div
       ref={statRef}
+      style={toneStyle}
       className={[
         "relative min-h-0",
         oneRow && fit.bar && !intrinsic ? "" : "flex flex-col justify-center-safe",
@@ -231,6 +245,7 @@ export function Stat({
         embedded ? "embedded-stat" : "",
       ].join(" ")}
       data-stat-density={density}
+      data-stat-tone={statTone}
       data-stat-fit={measuredBox ? "measured" : "default"}
       data-stat-sparkline-enabled={widget.options?.showSparkline || undefined}
       data-stat-bar-enabled={showBar || undefined}
@@ -240,7 +255,7 @@ export function Stat({
       <div
         className={[
           "min-w-0",
-          showTrend ? "relative isolate grid items-center" : "",
+          showTrend ? (sideTrend ? "relative isolate grid items-center" : "relative isolate grid items-start pt-0.5") : "",
           summaryFlex,
           showTrend && sideTrend ? sideGrid : "",
           // A phone's background card keeps the side card's reading inset: the tile supplies it, as the reading lane's padding.
@@ -267,14 +282,15 @@ export function Stat({
                   "flex-none tabular-nums whitespace-normal [overflow-wrap:anywhere] text-[var(--widget-text,var(--gamma-ink,#223139))]",
                   readingSize,
                   showTrend && !intrinsic ? "self-start whitespace-nowrap pointer-events-auto" : "",
+                  showTrend && !sideTrend && statTone !== "accent" ? "[text-shadow:0_1px_10px_var(--widget-background,var(--gamma-bg,#ffffff)),0_0_2px_var(--widget-background,var(--gamma-bg,#ffffff))]" : "",
                 ].join(" ")}
                 data-metric-value={String(first.point.value)}
                 data-exact-title={`Exact value ${exactMetric(first.point.value, widget.unit)}`}
                 title={`Exact value ${exactMetric(first.point.value, widget.unit)}`}
-                style={{ color: textColor }}
+                style={{ color: accentInk }}
               >
                 {statReading.value}
-                <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#52636f))]`}>{statReading.unit}</span>
+                <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#52636f))]`} style={statTone === "accent" ? { opacity: 0.82 } : undefined}>{statReading.unit}</span>
               </span>
               {chip}
             </span>
@@ -309,7 +325,7 @@ export function Stat({
             events={embedded ? undefined : annotationEvents.events}
             name={first.name}
             unit={widget.unit}
-            color={color ?? widgetSeriesColors(series, widget)[first.index]?.color ?? PALETTE[0]}
+            color={sparkColor}
             placement={sideTrend ? "side" : "background"}
             size={sideTrend ? fit.trend : undefined}
             fixedLane={embedded || intrinsic}

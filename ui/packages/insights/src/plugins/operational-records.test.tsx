@@ -104,7 +104,9 @@ describe("operational record renderers",()=>{
     const plane=container.querySelector("[data-map-plane]")!
     expect(plane.querySelector("svg")).toHaveAttribute("preserveAspectRatio","xMidYMid meet")
     const marker=screen.getByRole("button",{name:/Melbourne · -37.81°, 144.96°/}).parentElement!
-    expect(marker.parentElement).toBe(plane)
+    // paprika-charts puts markers in a clipped overlay layer inside the plane, which carries the map's zoom and pan.
+    expect(marker.parentElement!.closest("[data-map-plane]")).toBe(plane)
+    expect(marker.parentElement!.parentElement!.parentElement).toBe(plane)
     expect(parseFloat(marker.style.left)).toBeCloseTo((144.96+180)/360*100)
     expect(parseFloat(marker.style.top)).toBeCloseTo((90+37.81)/180*100)
   })

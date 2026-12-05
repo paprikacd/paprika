@@ -4,7 +4,7 @@ import { NO_DATA } from "../benign-states";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { z } from "zod";
 import { DEFAULT_HEATMAP_THRESHOLDS, EmptyState, MetricDetails, ObservationTooltip, seriesName, thresholdForValue } from "../chart-renderers";
-import { thresholdPaint } from "../status";
+import { thresholdInk, thresholdPaint } from "../status";
 import { StatusChip, bandReading, statusStrokeLevel, statusStrokeStyle, useTrackSize } from "../status-chip";
 import { formatMetricDetails, type Point, type Series } from "../chart-data";
 import { formatBounds } from "../units";
@@ -17,6 +17,8 @@ import { useEmbeddedWidget } from "../widget-presentation";
 import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } from "../widget-registry";
 import { Grid2X2 } from "lucide-react";
 import styles from "./status-grid.module.css";
+import { useReportAutoTileHeight } from "../auto-tile-height";
+import { computeMonitorGridIdealHeight } from "../status-grid-sizing";
 
 export const statusGridConfigSchema = z.strictObject({ maxSeries: z.number().int().min(1).max(2048).optional() });
 
@@ -28,9 +30,11 @@ export function latestStatusPoint(series: Series): Point | undefined {
 export function StatusGrid({ widget, result, onContextChange, embedded }: WidgetRendererProps) {
   const config = statusGridConfigSchema.parse(widget.config ?? {}), parentEmbedded = useEmbeddedWidget();
   const interactive = !embedded && !parentEmbedded, detailsEnabled = interactive && widget.options?.showTooltip !== false;
-  const id = useId(), grid = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null);
+  const id = useId(), wrapper = useRef<HTMLDivElement>(null), grid = useRef<HTMLDivElement>(null), scroll = useRef<HTMLDivElement>(null), footerRef = useRef<HTMLDivElement>(null);
   const [keyboardIndex, setKeyboardIndex] = useState(0);
   const [overflow, setOverflow] = useState(false);
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const [snappedScrollMaxH, setSnappedScrollMaxH] = useState<number | undefined>(undefined);
   const all = result.series ?? [], selected = all.slice(0, config.maxSeries ?? 512);
   // Duplicate names get an occurrence suffix, so a pin on the second "api" never resolves to the first.
   const keys = occurrenceKeys(selected.map((entry, index) => seriesName(entry, index)));
@@ -40,17 +44,52 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
     retention: { keys },
     locate: key => grid.current?.querySelector<HTMLButtonElement>(`[data-status-index="${keys.indexOf(key)}"]`) ?? null,
   });
+  const density = widget.options?.cellSize ?? "compact";
+  const maxFields = widget.options?.maxFields ?? 0;
+  const sizing = measuredWidth > 0 && selected.length > 0
+    ? computeMonitorGridIdealHeight({
+        count: selected.length,
+        width: measuredWidth,
+        cellSize: density,
+        maxFields,
+        showLegend: widget.options?.showLegend !== false,
+        maxPx: 430,
+      })
+    : undefined;
+  useReportAutoTileHeight(widget.id, sizing?.idealHeight);
   useEffect(() => {
-    const element = scroll.current, content = grid.current;
-    if (!element || !content) return;
+    const element = scroll.current, content = grid.current, host = wrapper.current;
+    if (!element || !content || !host) return;
     let stopped = false;
-    const measure = () => { if (!stopped) setOverflow(element.clientHeight > 0 && element.scrollHeight > element.clientHeight + 1); };
+    const measure = () => {
+      if (stopped) return;
+      const w = Math.round(element.clientWidth || host.clientWidth);
+      if (w > 0) setMeasuredWidth(prev => (Math.abs(prev - w) <= 1 ? prev : w));
+      const footerH = footerRef.current?.offsetHeight ?? 24;
+      const avail = Math.max(0, host.clientHeight - footerH - 8);
+      const isOver = avail > 0 && content.scrollHeight > avail + 1;
+      setOverflow(isOver);
+      if (isOver && w > 0 && selected.length > 0) {
+        const s = computeMonitorGridIdealHeight({
+          count: selected.length,
+          width: w,
+          cellSize: density,
+          maxFields,
+          showLegend: widget.options?.showLegend !== false,
+        });
+        const fullRows = Math.max(1, Math.floor((avail - 4 + s.gapY) / (s.rowHeight + s.gapY)));
+        const snapped = fullRows * s.rowHeight + Math.max(0, fullRows - 1) * s.gapY + 4;
+        setSnappedScrollMaxH(prev => (prev === snapped ? prev : snapped));
+      } else {
+        setSnappedScrollMaxH(prev => (prev === undefined ? prev : undefined));
+      }
+    };
     measure();
     let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(measure); });
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-    observer?.observe(element); observer?.observe(content);
+    observer?.observe(host); observer?.observe(element); observer?.observe(content);
     return () => { stopped = true; cancelAnimationFrame(frame); observer?.disconnect(); };
-  }, [result, config.maxSeries]);
+  }, [result, config.maxSeries, density, maxFields, selected.length, widget.options?.showLegend]);
   // Cells share one CSS size, so the first measured cell gives the frame gate the real size.
   const cellSize = useTrackSize(grid, "[data-status-grid] > *", result);
   if (!selected.length) return <EmptyState />;
@@ -82,18 +121,27 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
   // Legend bounds share one formatter, so neighbouring thresholds never print the same text.
   const legendBounds = formatBounds(thresholds.map(threshold => threshold.value), widget.unit, widget.options?.decimals);
   const legendBound = (index: number) => `≥ ${legendBounds[index]}`;
-  return <div className={styles.wrapper}>
+  return <div ref={wrapper} className={styles.wrapper}>
     {interactive && <span className={styles.srOnly} id={`${id}-keys`}>Use arrow keys to navigate monitors, and Enter or Space to keep details open.</span>}
-    <div ref={scroll} className={styles.scroll} role="region" aria-label={`${widget.title} monitor statuses`} tabIndex={interactive && overflow ? 0 : undefined} aria-describedby={overflow ? `${id}-overflow` : undefined} data-status-overflow={overflow || undefined}>
-      <div ref={grid} className={styles.grid} data-status-grid>
+    <div ref={scroll} className={styles.scroll} style={snappedScrollMaxH ? { maxHeight: `${snappedScrollMaxH}px` } : undefined} role="region" aria-label={`${widget.title} monitor statuses`} tabIndex={interactive && overflow ? 0 : undefined} aria-describedby={overflow ? `${id}-overflow` : undefined} data-status-overflow={overflow || undefined}>
+      <div ref={grid} className={styles.grid} data-status-grid data-cell-size={density} data-max-fields={maxFields}>
         {cells.map(cell => {
           const status = cell.value === undefined ? "Unknown" : bandReading(cell.threshold);
-          const label = `${cell.name}: ${cell.value === undefined ? NO_DATA : formatMetricDetails(cell.value, widget.unit, widget.options?.decimals)} · ${status}`;
-          const className = `${styles.cell} ${cell.value === undefined ? styles.unknown : ""}`;
+          const formattedVal = cell.value === undefined ? NO_DATA : formatMetricDetails(cell.value, widget.unit, widget.options?.decimals);
+          const label = `${cell.name}: ${formattedVal} · ${status}`;
+          const className = `${styles.cell} ${cell.value === undefined ? styles.unknown : ""} ${maxFields > 0 ? styles.cellCard : ""}`;
           const color = thresholdPaint(cell.threshold) ?? widget.color ?? "var(--gamma-chart-2)";
-          const style = cell.value === undefined ? undefined : { "--status-color": color, ...statusStrokeStyle(cell.threshold, cellSize) } as CSSProperties;
+          const ink = cell.value === undefined ? "var(--gamma-ink)" : thresholdInk(cell.threshold);
+          const style = cell.value === undefined ? undefined : { "--status-color": color, "--status-ink": ink, ...statusStrokeStyle(cell.threshold, cellSize) } as CSSProperties;
           const stroke = cell.value === undefined ? undefined : statusStrokeLevel(cell.threshold, cellSize);
-          if (!interactive) return <span key={cell.index} className={className} style={style} data-status-stroke={stroke} role="img" aria-label={label} />;
+          const content = maxFields > 0 ? (
+            <>
+              <span className={styles.cellName}>{cell.name}</span>
+              {maxFields >= 2 && <span className={styles.cellValue}>{formattedVal}</span>}
+              {maxFields >= 3 && <span className={styles.cellStatus}>{status}</span>}
+            </>
+          ) : null;
+          if (!interactive) return <span key={cell.index} className={className} style={style} data-status-stroke={stroke} role="img" aria-label={label}>{content}</span>;
           const trigger = owner.trigger(keys[cell.index]);
           return <button key={cell.index} type="button" className={className} style={style} data-status-stroke={stroke} data-status-index={cell.index}
             data-status-value={cell.value ?? "unknown"} aria-label={label} aria-pressed={detailsEnabled ? active?.index === cell.index && active.pinned : undefined}
@@ -101,11 +149,11 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
             onPointerEnter={trigger.onPointerEnter} onPointerLeave={trigger.onPointerLeave}
             onFocus={event => { setKeyboardIndex(cell.index); trigger.onFocus(event); }}
             onBlur={trigger.onBlur} onKeyDown={event => navigate(event,cell.index)}
-            onClick={event => { onContextChange?.({ labels:cell.entry.labels, value:cell.value ?? null, series:seriesName(cell.entry, cell.index) }); trigger.onClick(event); }} />;
+            onClick={event => { onContextChange?.({ labels:cell.entry.labels, value:cell.value ?? null, series:seriesName(cell.entry, cell.index) }); trigger.onClick(event); }}>{content}</button>;
         })}
       </div>
     </div>
-    <div className={styles.footer}>
+    <div ref={footerRef} className={styles.footer}>
       <span>{cells.length} {cells.length === 1 ? "monitor" : "monitors"}</span>
       {overflow && <span id={`${id}-overflow`}>Scroll to see all monitors</span>}
       {widget.options?.showLegend !== false && <div role="group" aria-label="Monitor status legend" className={styles.legend}>

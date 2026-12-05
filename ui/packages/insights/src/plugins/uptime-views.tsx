@@ -91,10 +91,16 @@ function UptimeView({ widget, result, onContextChange, embedded, calendar }: Wid
   const cell = (entry: Series, day: ObservationDay, row: number, index: number) => {
     const name = names[row], state = stateText(day), label = `${name} · ${dayText(day.day)} UTC · ${state} · ${day.count} recorded samples`;
     const color = day.kind === "observed" ? day.color ?? widget.color ?? "var(--gamma-accent)" : undefined;
+    const mixedTint = day.kind === "mixed" && day.color
+      ? {
+          backgroundImage: `repeating-linear-gradient(-45deg, ${day.color}, ${day.color} 4px, color-mix(in srgb, ${day.color} 48%, var(--gamma-surface)) 4px, color-mix(in srgb, ${day.color} 48%, var(--gamma-surface)) 8px)`,
+          borderColor: day.color,
+        }
+      : {};
     const className = `${styles.cell} ${styles[day.kind]}`;
     const size = frameSize(row);
     const stroke = day.kind === "observed" ? statusStrokeLevel(day.threshold, size) : undefined;
-    const cellStyle = { backgroundColor: color, ...(day.kind === "observed" ? statusStrokeStyle(day.threshold, size) : {}) } as CSSProperties;
+    const cellStyle = { backgroundColor: color, ...mixedTint, ...(day.kind === "observed" ? statusStrokeStyle(day.threshold, size) : {}) } as CSSProperties;
     if (!interactive) return <span key={day.day} className={className} title={label} data-status-stroke={stroke} style={cellStyle} />;
     const [focusedRow, focusedIndex] = focusKey.split("-").map(Number);
     const tabKey = data.rows[focusedRow]?.days[focusedIndex] ? focusKey : "0-0";

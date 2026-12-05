@@ -85,8 +85,9 @@ describe("chart browser", () => {
     // A stat is three of twelve columns and two rows on its dashboard.
     expect(figures[0].style.getPropertyValue("--tile-share")).toBe("0.25")
     expect(figures[0].style.getPropertyValue("--tile-height")).toBe(`${rowsToPixels(2)}px`)
-    // On a wide dashboard that is 306 px, which the example keeps when its share of the chart area would be less.
-    expect(figures[0].style.getPropertyValue("--tile-width")).toBe("306px")
+    // On a wide dashboard that is 311 px (paprika-charts' 10px grid gaps), which the example keeps when its share of the
+    // chart area would be less.
+    expect(figures[0].style.getPropertyValue("--tile-width")).toBe("311px")
   })
 
   it("narrows the selector by group, data kind and search, and says when nothing matches", () => {

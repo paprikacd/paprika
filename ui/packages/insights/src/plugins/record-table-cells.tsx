@@ -10,6 +10,12 @@ import { contrastRatio, readableTextColor } from "../appearance"
 import { seriesHex } from "../series-palette"
 import { thresholdSchema, type RecordFrame, type Threshold } from "../schema"
 import { StatSparkline, MAX_SPARKLINE_POINTS } from "../stat-sparkline"
+import {
+  basicBarColors,
+  buildGradientBarBackground,
+  interpolateGradientColor,
+  lcdSegmentColor,
+} from "../bar-gauge-math"
 import styles from "./records.module.css"
 
 /** A mapping names a status, a hex hue override, or both. Hex-only mappings render as before; a status renders as a glyph chip. */
@@ -75,7 +81,7 @@ export function resolveColumnThresholds(style: Pick<TableCellStyle, "thresholds"
 // Match the scoped Gamma panel and series tokens (guarded by the palette test). Series slot 3 is the default record colour.
 const tableThemes = {
   light: { background: "#ffffff", color: seriesHex(5, "light") },
-  dark: { background: "#182127", color: seriesHex(5, "dark") },
+  dark: { background: "#131a21", color: seriesHex(5, "dark") },
 }
 
 /** Retain an authored hue, changing only its rendered text tone when needed. */
@@ -192,24 +198,50 @@ export function parseRecordHistory(value: unknown) {
   }
 }
 
-function RecordHistoryCell({ value, column, color, decimals, unit: authoredUnit, colorMeaning, nativeTitle }: {
-  value: unknown, column: RecordFrame["columns"][number], color?: string, decimals?: number, unit?: string, colorMeaning?: string, nativeTitle: boolean,
+
+function RecordHistoryCell({ value, column, color, decimals, unit: authoredUnit, colorMeaning, nativeTitle, sparklineStyle }: {
+  value: unknown, column: RecordFrame["columns"][number], color?: string, decimals?: number, unit?: string, colorMeaning?: string, nativeTitle: boolean, sparklineStyle?: "line" | "area" | "smooth-area",
 }) {
   const history = parseRecordHistory(value)
   if (history.state !== "valid") return <span className={styles.cellHistoryState} data-cell-display="sparkline" data-history-state={history.state} title={nativeTitle && history.state === "invalid" ? "History must be an ordered JSON array of timestamped numeric or null observations." : undefined}>{history.state === "invalid" ? "Invalid history" : "No history"}</span>
   const name = column.label ?? column.key, unit = authoredUnit ?? (column.unit === "percent" ? "%" : column.unit ?? "")
   const latest = history.points[history.points.length - 1]
-  return <span className={styles.cellHistory} data-cell-display="sparkline" data-history-state="valid" title={nativeTitle ? colorMeaning : undefined}>
-    <span className={styles.cellHistoryPlot}><StatSparkline series={{ name, labels: {}, points: history.points }} name={name} unit={unit} decimals={decimals} color={color ?? "var(--gamma-chart-1)"} latestLabel="Latest valid sample in history" /></span>
+  return <span className={styles.cellHistory} data-cell-display="sparkline" data-history-state="valid" data-sparkline-style={sparklineStyle ?? "smooth-area"} title={nativeTitle ? colorMeaning : undefined}>
+    <span className={styles.cellHistoryPlot}><StatSparkline placement="inline" sparklineStyle={sparklineStyle ?? "smooth-area"} series={{ name, labels: {}, points: history.points }} name={name} unit={unit} decimals={decimals} color={color ?? "var(--gamma-chart-1)"} latestLabel="Latest valid sample in history" /></span>
     <span className={styles.cellHistoryReading}>{latest.value === null ? NO_DATA : valueCellText(latest.value, unit, decimals)}</span>
     {colorMeaning && <span className={styles.cellHistoryMeaning} data-history-color-meaning>{colorMeaning}</span>}
   </span>
 }
 
+/** Infers a semantic status level from common operational strings when explicit mappings are not supplied. */
+function inferStatusLevel(text: string): "ok" | "warning" | "critical" | "info" | undefined {
+  const lower = text.toLowerCase()
+  if (/(crit|fail|error|down|breach|block|trig|outage|severe|high|unhealthy)/.test(lower)) return "critical"
+  if (/(warn|degrad|delay|stale|pend|retry|elevat|medium|watch|slow|throttle)/.test(lower)) return "warning"
+  if (/(ok|health|pass|ready|up|active|normal|allow|resolv|low|success|complet|good|operat)/.test(lower)) return "ok"
+  if (/(info|sync|run|deploy|note)/.test(lower)) return "info"
+  return undefined
+}
+
 /** A column's formatters: `text` formats one cell on its own unit step; `bound` formats a scale bound on the column's scale. */
 export type ColumnFormat = { text: (value: number) => string; bound: (value: number) => string }
 
-export function StyledRecordCell({ value, formatted, format, column, style, thresholds, color, textColors, decimals, thresholdValue, nativeTitle = true }: {
+export function StyledRecordCell({
+  value,
+  formatted,
+  format,
+  column,
+  style,
+  thresholds,
+  color,
+  textColors,
+  decimals,
+  thresholdValue,
+  nativeTitle = true,
+  sparklineStyle,
+  gaugeMode,
+  statusStyle,
+}: {
   value: unknown
   formatted: ReactNode
   /** The column's scale, so the label and the scale bounds read in the same unit as the visible reading. */
@@ -222,34 +254,77 @@ export function StyledRecordCell({ value, formatted, format, column, style, thre
   decimals?: number
   thresholdValue?: unknown
   nativeTitle?: boolean
+  sparklineStyle?: "line" | "area" | "smooth-area"
+  gaugeMode?: "basic" | "gradient" | "lcd" | "segments"
+  statusStyle?: "pill" | "solid" | "dot" | "subtle"
 }) {
   if (style.display === "status-badge") {
     const missing = value === null || value === undefined || value === ""
     const mapping = typeof value === "string" ? style.mappings?.find(entry => entry.value === value) : undefined
-    // Numbers follow the widget's decimal places, like every other number a widget shows.
     const displayed = typeof value === "number" ? formatMetricDetails(value, "", decimals) : String(value)
-    // The chip is the badge: no second pill around it. Hex-only mappings keep the dot and text below.
-    if (mapping?.status) return <span className={styles.statusChipCell} data-cell-display="status-badge" data-status-state="mapped"
-      title={nativeTitle ? `${column.label ?? column.key}: ${displayed}` : undefined}>
-      <StatusChip status={mapping.status} color={mapping.color} label={displayed} />
-    </span>
-    return <span className={styles.statusBadge} data-cell-display="status-badge" data-status-state={missing ? "missing" : mapping ? "mapped" : "unmapped"}
+    const inferred = !missing && !mapping ? inferStatusLevel(displayed) : undefined
+    const effectiveStatus = mapping?.status ?? inferred
+    // Honor custom threshold color for matching status level if configured on widget
+    const thresholdOverride = effectiveStatus && thresholds?.length
+      ? thresholds.find(t => t.status === effectiveStatus && t.color)?.color
+      : undefined
+    const effectiveColor = thresholdOverride ?? mapping?.color ?? (effectiveStatus ? statusToken(effectiveStatus) : undefined)
+    const activeStatusStyle = statusStyle ?? "pill"
+
+    if (!missing && effectiveColor && activeStatusStyle === "solid") {
+      const solidInk = /^#[\da-f]{6}$/i.test(effectiveColor) ? readableTextColor(effectiveColor) : "#ffffff"
+      return <span className={styles.statusSolidBadge} data-cell-display="status-badge" data-status-style="solid" data-status-state="mapped"
+        title={nativeTitle ? `${column.label ?? column.key}: ${displayed}` : undefined}
+        style={{ background: effectiveColor, color: solidInk }}>
+        {displayed}
+      </span>
+    }
+    if (!missing && effectiveColor && activeStatusStyle === "subtle") {
+      return <span className={styles.statusSubtleBadge} data-cell-display="status-badge" data-status-style="subtle" data-status-state="mapped"
+        title={nativeTitle ? `${column.label ?? column.key}: ${displayed}` : undefined}
+        style={{ "--badge-color": effectiveColor } as CSSProperties}>
+        <span className={styles.statusDot} aria-hidden="true" style={{ backgroundColor: effectiveColor }} />
+        <span>{displayed}</span>
+      </span>
+    }
+    if (!missing && activeStatusStyle === "dot") {
+      return <span className={styles.statusDotBadge} data-cell-display="status-badge" data-status-style="dot" data-status-state={effectiveColor ? "mapped" : "unmapped"}
+        title={nativeTitle ? `${column.label ?? column.key}: ${displayed}` : undefined}>
+        <span className={styles.statusDot} aria-hidden="true" style={effectiveColor ? { backgroundColor: effectiveColor } : undefined} />
+        <span style={effectiveColor ? { color: effectiveColor, fontWeight: 600 } : undefined}>{displayed}</span>
+      </span>
+    }
+    if (effectiveStatus && (mapping?.status || thresholdOverride)) {
+      return <span className={styles.statusChipCell} data-cell-display="status-badge" data-status-style={activeStatusStyle} data-status-state="mapped"
+        title={nativeTitle ? `${column.label ?? column.key}: ${displayed}` : undefined}>
+        <StatusChip status={effectiveStatus} color={thresholdOverride ?? mapping?.color} label={displayed} />
+      </span>
+    }
+    return <span className={styles.statusBadge} data-cell-display="status-badge" data-status-style={activeStatusStyle} data-status-state={missing ? "missing" : effectiveColor ? "mapped" : "unmapped"}
       title={nativeTitle ? `${column.label ?? column.key}: ${missing ? NO_DATA : displayed}` : undefined}>
-      <span className={styles.statusDot} aria-hidden="true" style={mapping ? { backgroundColor: mapping.color } : undefined} />
+      <span className={styles.statusDot} aria-hidden="true" style={effectiveColor ? { backgroundColor: effectiveColor } : undefined} />
       <span>{missing ? NO_DATA : formatted}</span>
     </span>
   }
   if (style.display === "sparkline") {
     const sourceValue = typeof thresholdValue === "number" && Number.isFinite(thresholdValue) ? thresholdValue : undefined
     const threshold = sourceValue === undefined ? undefined : thresholdForValue(sourceValue, thresholds)
-    // The source value reads at the widget's decimals, so the meaning never shows float noise.
     const shownSource = sourceValue === undefined ? "" : formatMetric(sourceValue, "", false, decimals)
     const colorMeaning = style.thresholdColumn ? sourceValue === undefined
       ? `Color by ${style.thresholdColumn}: no data`
       : threshold ? `Color by ${style.thresholdColumn}: ${shownSource}${threshold.label ? ` · ${threshold.label}` : ""}`
         : `Color by ${style.thresholdColumn}: ${shownSource} · no thresholds configured`
       : undefined
-    return <RecordHistoryCell value={value} column={column} color={style.thresholdColumn ? thresholdPaint(threshold) ?? "var(--gamma-muted)" : color} decimals={decimals} unit={style.unit} colorMeaning={colorMeaning} nativeTitle={nativeTitle} />
+    return <RecordHistoryCell
+      value={value}
+      column={column}
+      color={style.thresholdColumn ? thresholdPaint(threshold) ?? color ?? "var(--gamma-muted)" : color}
+      decimals={decimals}
+      unit={style.unit}
+      colorMeaning={colorMeaning}
+      nativeTitle={nativeTitle}
+      sparklineStyle={sparklineStyle}
+    />
   }
   const finite = typeof value === "number" && Number.isFinite(value)
   const unit = style.unit ?? (column.unit === "percent" ? "%" : column.unit ?? "")
@@ -257,10 +332,8 @@ export function StyledRecordCell({ value, formatted, format, column, style, thre
   const fill = thresholdPaint(threshold) ?? color ?? "var(--gamma-chart-6)"
   const isBar = style.display === "bar" || style.display === "bar-segments"
   const geometry = finite && isBar ? tableBarGeometry(value, style.min!, style.max!) : undefined
-  // The label reads what the cell shows, so a screen reader hears the same unit and places as a sighted user.
   const shown = finite && style.unit !== undefined ? (unit ? valueCellText(value, unit, decimals) : recordNumberText(value, unit, column.key, decimals)) : formatted
   const exact = !finite ? NO_DATA : typeof shown === "string" ? shown : formatMetricDetails(value, unit, decimals)
-  // Bounds keep their own value; a column's bounds share its one scale, as its values do.
   const [lowerText, upperText] = !isBar ? [] : format && style.unit === undefined
     ? [format.bound(style.min!), format.bound(style.max!)]
     : formatBounds([style.min!, style.max!], unit, decimals)
@@ -270,16 +343,67 @@ export function StyledRecordCell({ value, formatted, format, column, style, thre
   const foreground = finite && style.display === "color-text" ? textColors.get(fill)
     : background && /^#[\da-f]{6}$/i.test(background) ? readableTextColor(background)
       : background && threshold ? thresholdInk(threshold) : undefined
-  return <span className={styles.visualCell} data-cell-display={style.display} data-cell-missing={!finite || undefined}
+
+  const effectiveGaugeMode: "basic" | "gradient" | "lcd" | "segments" = gaugeMode
+    ?? (style.display === "bar-segments" ? "segments" : style.barColorMode === "value" ? "basic" : "gradient")
+  const barFraction = geometry ? geometry.end : 0
+  const basicColors = basicBarColors(fill)
+  const gradientBg = buildGradientBarBackground(thresholds)
+  const gradientText = finite ? interpolateGradientColor(barFraction, thresholds) : undefined
+  const lcdSegments = style.segments ?? 18
+  const litSegments = geometry ? Math.round((geometry.end - geometry.start) * lcdSegments) : 0
+  const startSegment = geometry ? Math.floor(geometry.start * lcdSegments) : 0
+
+  const readingColor = isBar && finite
+    ? effectiveGaugeMode === "gradient"
+      ? gradientText
+      : fill
+    : undefined
+
+  return <span className={styles.visualCell} data-cell-display={style.display} data-gauge-mode={isBar ? effectiveGaugeMode : undefined} data-cell-missing={!finite || undefined}
     role="img" aria-label={label} title={nativeTitle ? label : undefined}
     style={{ "--cell-color": fill, background, color: foreground } as CSSProperties}>
-    {isBar && <span className={styles.cellBar} aria-hidden="true" data-segmented={style.display === "bar-segments" || undefined} style={{ "--cell-segments": style.segments ?? 24 } as CSSProperties}>
-      {geometry && <>
-        <span className={styles.cellBarFill} data-bar-start={geometry.start} data-bar-end={geometry.end}
-          style={{ background: style.barColorMode === "value" ? fill : barGradient(style.min!, style.max!, thresholds, fill), clipPath: `inset(0 ${(1 - geometry.end) * 100}% 0 ${geometry.start * 100}%)` }} />
-        {geometry.baseline > 0 && geometry.baseline < 1 && <span className={styles.cellBarZero} style={{ left: `${geometry.baseline * 100}%` }} />}
-      </>}
-    </span>}
-    <span className={styles.cellReading} aria-hidden="true">{shown}{geometry?.outside && <span className={styles.cellOverflow}>{(value as number) < style.min! ? " ↙" : " ↗"}</span>}</span>
+    {isBar && effectiveGaugeMode === "lcd" ? (
+      <span className={styles.cellLcdTrack} aria-hidden="true">
+        {Array.from({ length: lcdSegments }, (_, segIndex) => {
+          const segColor = lcdSegmentColor(segIndex, lcdSegments, style.min!, style.max!, thresholds, fill, thresholdForValue)
+          const active = geometry ? segIndex >= startSegment && segIndex < startSegment + Math.max(litSegments, 1) : false
+          return <span key={segIndex} className={styles.cellLcdSeg} style={{
+            background: active ? segColor : undefined,
+            boxShadow: active ? `0 0 4px color-mix(in srgb, ${segColor} 45%, transparent)` : undefined,
+            opacity: active ? 1 : 0.14,
+          }} />
+        })}
+      </span>
+    ) : isBar && effectiveGaugeMode === "basic" ? (
+      <span className={styles.cellBar} data-bar-style="basic" aria-hidden="true">
+        {geometry && <>
+          <span className={styles.cellBarBasicFill} data-bar-start={geometry.start} data-bar-end={geometry.end}
+            style={{
+              left: `${geometry.start * 100}%`,
+              width: `${Math.max((geometry.end - geometry.start) * 100, 2.5)}%`,
+              background: basicColors.fill,
+              borderRightColor: value !== null && typeof value === "number" && value < 0 ? "transparent" : basicColors.edge,
+              borderLeftColor: value !== null && typeof value === "number" && value < 0 ? basicColors.edge : "transparent",
+            }} />
+          {geometry.baseline > 0 && geometry.baseline < 1 && <span className={styles.cellBarZero} style={{ left: `${geometry.baseline * 100}%` }} />}
+        </>}
+      </span>
+    ) : isBar ? (
+      <span className={styles.cellBar} aria-hidden="true" data-bar-style={effectiveGaugeMode} data-segmented={effectiveGaugeMode === "segments" || undefined} style={{ "--cell-segments": style.segments ?? 20 } as CSSProperties}>
+        {geometry && <>
+          <span className={styles.cellBarFill} data-bar-start={geometry.start} data-bar-end={geometry.end}
+            style={{
+              background: effectiveGaugeMode === "gradient" ? gradientBg : (style.barColorMode === "value" ? fill : barGradient(style.min!, style.max!, thresholds, fill)),
+              clipPath: `inset(0 ${(1 - geometry.end) * 100}% 0 ${geometry.start * 100}%)`,
+            }} />
+          {geometry.baseline > 0 && geometry.baseline < 1 && <span className={styles.cellBarZero} style={{ left: `${geometry.baseline * 100}%` }} />}
+        </>}
+      </span>
+    ) : null}
+    <span className={styles.cellReading} style={readingColor ? { color: readingColor, fontWeight: 650 } : undefined} aria-hidden="true">
+      {shown}{geometry?.outside && <span className={styles.cellOverflow}>{(value as number) < style.min! ? " ↙" : " ↗"}</span>}
+    </span>
   </span>
 }
+

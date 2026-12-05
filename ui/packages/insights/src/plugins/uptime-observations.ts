@@ -32,7 +32,12 @@ export function uptimeObservations(series: readonly Series[], thresholds: readon
         const latest = points.reduce<Point | undefined>((a, b) => !a || b.timestamp >= a.timestamp ? b : a, undefined);
         const states = new Set(finite.map(point => thresholds.length ? thresholds.indexOf(thresholdForValue(point.value!, thresholds)!) : 0));
         const kind: ObservationDay["kind"] = !finite.length ? "unknown" : missing || states.size > 1 ? "mixed" : "observed";
-        const threshold = kind === "observed" ? thresholdForValue(finite[0].value!, thresholds) : undefined;
+        const minFinite = finite.length ? finite.reduce((m, p) => Math.min(m, p.value!), Infinity) : undefined;
+        const threshold = kind === "observed"
+          ? thresholdForValue(finite[0].value!, thresholds)
+          : kind === "mixed" && minFinite !== undefined && !missing
+            ? thresholdForValue(minFinite, thresholds)
+            : undefined;
         return { day, kind, color: thresholdPaint(threshold), label: threshold?.label, threshold, latest, count: points.length, missing };
       }) };
     }),

@@ -1,5 +1,5 @@
 {
-  "count": 19,
+  "count": 20,
   "ids": [
     "shorted-operations",
     "shorted-stealth-scraping",
@@ -19,6 +19,7 @@
     "paprika-signal-features",
     "paprika-kubernetes-explorer",
     "paprika-storefront",
-    "paprika-studies"
+    "paprika-studies",
+    "paprika-showcase"
   ]
 }

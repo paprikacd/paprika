@@ -214,7 +214,8 @@ describe("multi-series threshold gauges", () => {
     expect(screen.getAllByRole("meter")).toHaveLength(2);
     expect(screen.getByText("Unknown · latest sample has no finite value")).toBeInTheDocument();
     const unknown = container.querySelector('[data-gauge-series="sda2"]')!;
-    expect(unknown.querySelector("[stroke-dasharray]")).toBeNull();
+    // paprika-charts draws the threshold bands on the radial arc as translucent dashed paths; the value fill is the one without stroke-opacity.
+    expect(unknown.querySelector("[stroke-dasharray]:not([stroke-opacity])")).toBeNull();
     fireEvent.focus(screen.getByRole("button", { name: /Select signal for Free disk space: sda2: No data/ }));
     expect(select).toHaveBeenLastCalledWith({ series: "sda2", labels: { disk: "sda2", host: "omega" }, value: null });
     expect(screen.getByRole("tooltip").querySelector("time")).toHaveAttribute("datetime", "1970-01-01T00:00:03.000Z");
@@ -284,7 +285,8 @@ describe("multi-series threshold gauges", () => {
     expect(screen.getByRole("region", { name: "Free disk space gauges" })).toHaveAttribute("data-gauge-columns", "4");
     rerender(<ThresholdGauge widget={{ ...widget, config: { display: "radial", orientation: "vertical" } }} result={result} />);
     expect(container.querySelector('[data-gauge-display="radial"]')).not.toHaveAttribute("data-gauge-orientation");
-    expect(container.querySelector('path[stroke-dasharray]')).toHaveAttribute("stroke-dasharray", "22.718 100");
+    // paprika-charts draws the threshold bands on the radial arc as translucent dashed paths; the value fill is the one without stroke-opacity.
+    expect(container.querySelector('path[stroke-dasharray]:not([stroke-opacity])')).toHaveAttribute("stroke-dasharray", "22.718 100");
   });
   it("keeps exact partial vertical cells, negative scales and missing observations", () => {
     const select = vi.fn();

@@ -230,7 +230,7 @@ describe("session expiry and access after render", () => {
     const api = api_(() => new Promise<Provider[]>((_, no) => { reject = no }))
     render(createElement(InsightsApp, { client: api }))
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Unsaved title" } })
     await act(async () => reject(new InsightsHTTPError("Sign in to access your dashboards.", 401, null)))
     expect(await screen.findByText("Your session has expired. Sign in again to load data sources.")).toBeInTheDocument()

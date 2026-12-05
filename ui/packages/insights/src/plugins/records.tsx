@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as Reac
 import { ChartTable } from "../chart-table"
 import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, AlertOctagon, AlertTriangle, CheckCircle2, Info, Activity, Sparkles, ShieldAlert, ExternalLink } from "lucide-react"
 import { recordTableStyleEditor } from "./sub-editors"
 import { hierarchy, treemap } from "d3-hierarchy"
 import { z } from "zod"
@@ -14,7 +14,7 @@ import {
   registerWidgetPlugin,
   type WidgetRendererProps,
 } from "../widget-registry"
-import { EmptyState, ObservationTooltip } from "../chart-renderers"
+import { EmptyState, ObservationTooltip, thresholdForValue } from "../chart-renderers"
 import { useObservationOwner } from "../observation-owner"
 import { isRestoringTooltipFocus, restoreTooltipFocus } from "../tooltip-focus"
 import { ObservationDetails } from "../observation-tooltip"
@@ -22,16 +22,20 @@ import { exactMetric } from "../chart-data"
 import { formatRecordValue, isIdentifierColumn, recordNumberText, sharedScale, unitSuffix, valueCellText } from "../units"
 import { TooltipDetail, TooltipFact } from "../tooltip-content"
 import { useEmbeddedWidget } from "../widget-presentation"
-import type { RecordFrame } from "../schema"
+import type { RecordFrame, Threshold } from "../schema"
 import { truncationNote, type TruncationSource } from "../truncation"
 import styles from "./records.module.css"
 import { rankRows, rankSchema, rankTableError, railWidth, type RowStatus } from "./record-ranking"
 import { StatusChip } from "../status-chip"
-import { StyledRecordCell, parseRecordHistory, resolveColumnThresholds, tableCellStyleError, tableCellStylesSchema, tableTextPalette, type ColumnFormat } from "./record-table-cells"
+import { StyledRecordCell, parseRecordHistory, resolveColumnThresholds, tableCellStyleError, tableCellStylesSchema, tableTextPalette, type ColumnFormat, type TableCellStyle } from "./record-table-cells"
 import { useInsightsTheme } from "../insights-theme"
 import { useDashboardWindow } from "../dashboard-window"
 import { PlotHatchDefs, plotHatchFill } from "../plot-hatch"
 import hatchStyles from "../plot-hatch.module.css"
+import { seriesHex, seriesSlot } from "../series-palette"
+import { densityRampGradient, sampleDensityHex } from "../density-palette"
+import { statusHex, statusToken, thresholdPaint } from "../status"
+import { readableTextColor } from "../appearance"
 
 // The stored value, exactly. A whole number in a unit-less identifier or date-part column is printed as stored
 // ("2026", "10022"), the way its cell reads; everything else takes the exact formatter, which never rounds to zero.
@@ -60,6 +64,10 @@ const listConfig = z.strictObject({
   subtitle: key.optional(),
   url: key.optional(),
   status: key.optional(),
+  emoji: key.optional(),
+  icon: key.optional(),
+  image: key.optional(),
+  metric: key.optional(),
 })
 const treeConfig = z.strictObject({
   label: key,
@@ -256,11 +264,13 @@ export function RecordTable({
   const cellPanel = useRef<HTMLDivElement | null>(null)
   const [horizontalOverflow, setHorizontalOverflow] = useState(false)
   const config = useMemo(() => tableConfig.parse(widget.config ?? {}), [widget.config])
+  const paletteColor = widget.color ?? (widget.options?.palette ? seriesSlot(0, widget.options.palette) : undefined)
+  const paletteHexColor = widget.color ?? (widget.options?.palette ? seriesHex(0, resolvedTheme, widget.options.palette) : undefined)
   // Text paint covers every band set the table draws: the widget's and each column's own.
   const paletteThresholds = useMemo(() => [...(widget.options?.thresholds ?? []), ...(config.cellStyles ?? []).flatMap(style => style.thresholds ?? [])],
     [widget.options?.thresholds, config.cellStyles])
-  const textColors = useMemo(() => tableTextPalette(resolvedTheme, widget.options?.background, paletteThresholds, widget.color),
-    [resolvedTheme, widget.options?.background, paletteThresholds, widget.color])
+  const textColors = useMemo(() => tableTextPalette(resolvedTheme, widget.options?.background, paletteThresholds, paletteHexColor),
+    [resolvedTheme, widget.options?.background, paletteThresholds, paletteHexColor])
   const activeSearch = !embedded && config.showSearch ? search : ""
   const cellConfigIdentity = JSON.stringify([config.columns, config.cellStyles, config.rank])
   // A new frame, search, sort, page or cell setup closes the open cell panel.
@@ -315,8 +325,37 @@ export function RecordTable({
   const cellStyleError = tableCellStyleError(frame, config.cellStyles ?? [])
   if (cellStyleError) return <p role="alert" className={styles.note}>{cellStyleError}</p>
   if (rankError) return <p role="alert" className={styles.note}>{rankError}</p>
-  const cellStyles = new Map((config.cellStyles ?? []).map(style => [style.column, style]))
+  const cellStyles = new Map<string, TableCellStyle>((config.cellStyles ?? []).map(style => [style.column, style]))
+  // When Style Studio activates gauge or status styling on a record table that does not already have one,
+  // auto-promote the most relevant numeric/status column so the visual change is immediately visible.
+  if (widget.options?.recordGaugeMode) {
+    const hasBar = [...cellStyles.values()].some(s => s.display === "bar" || s.display === "bar-segments")
+    if (!hasBar) {
+      const candidateIdx = frame.columns.findIndex(col => col.type === "number" && !cellStyles.has(col.key) && !isIdentifierColumn(col.key))
+      if (candidateIdx >= 0) {
+        const col = frame.columns[candidateIdx]
+        const nums = frame.rows.flatMap(r => typeof r[candidateIdx] === "number" && Number.isFinite(r[candidateIdx]) ? [r[candidateIdx] as number] : [])
+        if (nums.length) {
+          const minVal = Math.min(0, ...nums)
+          const maxVal = Math.max(...nums)
+          const span = maxVal > minVal ? maxVal : minVal + 1
+          cellStyles.set(col.key, { column: col.key, display: "bar", min: minVal, max: span })
+        }
+      }
+    }
+  }
+  if (widget.options?.recordStatusStyle) {
+    const hasStatus = [...cellStyles.values()].some(s => s.display === "status-badge")
+    if (!hasStatus) {
+      const statusCol = frame.columns.find(col => col.type === "string" && !cellStyles.has(col.key) && /(status|state|severity|risk|tier|health|level)/i.test(col.key))
+      if (statusCol) {
+        cellStyles.set(statusCol.key, { column: statusCol.key, display: "status-badge" })
+      }
+    }
+  }
   const thresholdIndexes = new Map((config.cellStyles ?? []).filter(style => style.thresholdColumn).map(style => [style.column, frame.columns.findIndex(column => column.key === style.thresholdColumn)]))
+  const effectiveDensity = widget.options?.cellSize === "compact" ? "compact" : config.density
+  const tableCellSize = widget.options?.cellSize ?? (config.density === "compact" ? "compact" : "comfortable")
   const indexes =
     config.columns?.map((name) => column(frame, name)) ??
     frame.columns.map((_, i) => i)
@@ -353,7 +392,7 @@ export function RecordTable({
     : numberCellText(frame, activeCell ? indexes[activeCell.column] : 0, value, widget.options?.decimals)
   const formattedValue = history && history.state !== "valid" ? history.state === "invalid" ? "Invalid history" : "No history" : activeValue == null ? NO_DATA : typeof activeValue === "number" ? cellNumber(activeValue) : typeof activeValue === "boolean" ? activeValue ? "Yes" : "No" : activeColumn?.type === "timestamp" ? new Date(String(activeValue)).toLocaleString() : String(activeValue)
   return (
-    <div className={`${styles.wrapper}${config.density === "compact" ? ` ${styles.compactTable}` : ""}`} data-record-table="" data-table-density={config.density} data-cell-inspection={inspectCells || undefined}>
+    <div className={`${styles.wrapper}${effectiveDensity === "compact" ? ` ${styles.compactTable}` : ""}`} data-record-table="" data-table-density={effectiveDensity} data-cell-size={tableCellSize} data-cell-inspection={inspectCells || undefined}>
       {inspectCells && <p id={cellHelpId} className={styles.cellHistoryMeaning}>Use arrow keys to move between cells; Enter opens the details of a cell.</p>}
       {!embedded && config.showSearch && (
         <div className={styles.toolbar}>
@@ -383,7 +422,7 @@ export function RecordTable({
         aria-label={`${widget.title} records`}
         aria-describedby={horizontalOverflow ? overflowHintId : undefined}
       >
-        <ChartTable density={config.density} aria-label={widget.title}>
+        <ChartTable density={effectiveDensity} aria-label={widget.title}>
           <thead>
             <tr>
               {config.showRowNumbers && (ranking
@@ -464,7 +503,10 @@ export function RecordTable({
                         next?.focus({ preventScroll: true }); next?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
                       }}>
                       {style ? <StyledRecordCell value={row[index]} formatted={formatted} format={columnFormatters(frame, widget.options?.decimals)[index]} column={field} style={style}
-                        thresholds={resolveColumnThresholds(style, widget.options?.thresholds)} color={widget.color} textColors={textColors} decimals={widget.options?.decimals} thresholdValue={thresholdIndexes.has(field.key) ? row[thresholdIndexes.get(field.key)!] : undefined} nativeTitle={false} /> : formatted}
+                        thresholds={resolveColumnThresholds(style, widget.options?.thresholds)} color={paletteColor} textColors={textColors} decimals={widget.options?.decimals} thresholdValue={thresholdIndexes.has(field.key) ? row[thresholdIndexes.get(field.key)!] : undefined} nativeTitle={false}
+                        sparklineStyle={widget.options?.recordSparklineStyle}
+                        gaugeMode={widget.options?.recordGaugeMode}
+                        statusStyle={widget.options?.recordStatusStyle} /> : formatted}
                     </td>
                   })}
                   {onContextChange && !embedded && (
@@ -548,18 +590,89 @@ function safeURL(value: unknown) {
     return undefined
   }
 }
+function inferCardSeverity(statusText: string | undefined, titleText: string): "critical" | "warning" | "ok" | "info" {
+  const probe = `${statusText ?? ""} ${titleText}`.toLowerCase()
+  if (/(crit|trig|outage|fail|error|down|breach|severe|5xx|crash)/.test(probe)) return "critical"
+  if (/(warn|degrad|latenc|lag|expir|retry|elevat|slow|pend|throttle)/.test(probe)) return "warning"
+  if (/(ok|resolv|health|recov|pass|normal|success|up|clear)/.test(probe)) return "ok"
+  return "info"
+}
+
+function humanizeStatusLabel(raw: string): string {
+  const cleaned = raw.replace(/^ALERT_EVENT_STATUS_/i, "").replace(/^STATUS_/i, "").replace(/_/g, " ").trim()
+  if (!cleaned) return raw
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase()
+}
+
+function formatCardSubtitle(raw: string): string {
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)) {
+    const parsed = Date.parse(raw)
+    if (Number.isFinite(parsed)) {
+      return new Date(parsed).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+    }
+  }
+  return raw
+}
+
+function defaultCardEmoji(severity: "critical" | "warning" | "ok" | "info", titleText: string): string {
+  const lower = titleText.toLowerCase()
+  if (/cert|tls|ssl|security|auth/.test(lower)) return "🔐"
+  if (/db|database|replica|sql|storage/.test(lower)) return "🗄️"
+  if (/cache|cdn|edge/.test(lower)) return "⚡"
+  if (/pay|checkout|billing|cart/.test(lower)) return "💳"
+  if (/latenc|response|http|web|api/.test(lower)) return "🚨"
+  if (severity === "critical") return "🔥"
+  if (severity === "warning") return "⚠️"
+  if (severity === "ok") return "✅"
+  return "📌"
+}
+
+function CardIcon({ severity, titleText }: { severity: "critical" | "warning" | "ok" | "info"; titleText: string }) {
+  const lower = titleText.toLowerCase()
+  if (/cert|tls|ssl|security|auth/.test(lower)) return <ShieldAlert size={16} aria-hidden="true" />
+  if (/latenc|response|http|web|api|cache/.test(lower)) return <Activity size={16} aria-hidden="true" />
+  if (severity === "critical") return <AlertOctagon size={16} aria-hidden="true" />
+  if (severity === "warning") return <AlertTriangle size={16} aria-hidden="true" />
+  if (severity === "ok") return <CheckCircle2 size={16} aria-hidden="true" />
+  if (/recommend|insight|optimi/.test(lower)) return <Sparkles size={16} aria-hidden="true" />
+  return <Info size={16} aria-hidden="true" />
+}
+
 export function RecordList({
   widget,
   result,
   embedded,
   onContextChange,
 }: WidgetRendererProps) {
+  const { resolvedTheme } = useInsightsTheme()
   const frame = result.records
   if (!frame?.rows.length) return <EmptyState />
   const config = listConfig.parse(widget.config ?? {})
   const indexes = Object.fromEntries(
     Object.entries(config).map(([name, field]) => [name, column(frame, field)]),
   )
+  const cardStyle = widget.options?.recordCardStyle ?? "editorial"
+  const cardMedia = widget.options?.recordCardMedia ?? "auto"
+  const thresholds = widget.options?.thresholds
+  const palette = widget.options?.palette
+  // Also discover unmapped helpful columns (e.g. summary/description/status/metric) to enrich cards gracefully
+  const usedCols = new Set(Object.values(indexes))
+  const autoStatusIdx = config.status !== undefined
+    ? indexes.status
+    : frame.columns.findIndex((c) => c.type === "string" && /^(status|state|severity|level)$/i.test(c.key))
+  const bodyPointsToStatus = config.body !== undefined && indexes.body === autoStatusIdx
+  const extraBodyIdx = config.body === undefined || bodyPointsToStatus
+    ? frame.columns.findIndex((c, idx) => idx !== indexes.title && idx !== autoStatusIdx && c.type === "string" && /(summary|desc|detail|message|note|reason)/i.test(c.key))
+    : -1
+  const extraMetricIdx = config.metric === undefined
+    ? frame.columns.findIndex((c, idx) => !usedCols.has(idx) && c.type === "number")
+    : -1
+  const extraEmojiIdx = config.emoji === undefined
+    ? frame.columns.findIndex((c, idx) => !usedCols.has(idx) && /(emoji|badge_icon)/i.test(c.key))
+    : -1
+  const extraImageIdx = config.image === undefined
+    ? frame.columns.findIndex((c, idx) => !usedCols.has(idx) && /(image|thumb|avatar|cover|photo)/i.test(c.key))
+    : -1
   const limit = embedded ? 10 : 100
   return (
     <div className={styles.wrapper}>
@@ -569,39 +682,101 @@ export function RecordList({
         role="region"
         aria-label={`${widget.title} records`}
       >
-        <ul className={styles.list}>
+        <ul className={styles.cardList} data-card-style={cardStyle} data-card-media={cardMedia}>
           {frame.rows.slice(0, limit).map((row, i) => {
             const url = config.url ? safeURL(row[indexes.url]) : undefined
+            const titleStr = listText(frame, row, indexes.title, widget.options?.decimals)
+            const rawStatus = autoStatusIdx >= 0 && row[autoStatusIdx] != null ? listText(frame, row, autoStatusIdx, widget.options?.decimals) : undefined
+            const statusDisplay = rawStatus ? humanizeStatusLabel(rawStatus) : undefined
+            const severity = inferCardSeverity(rawStatus, titleStr)
+            const thresholdAccent = thresholds?.find(t => t.status === severity && t.color)?.color
+            const severityColor = thresholdAccent
+              ?? (severity === "info" && palette ? seriesHex(i, resolvedTheme, palette) : statusHex(resolvedTheme, severity))
+            const subtitleStr = config.subtitle !== undefined ? formatCardSubtitle(listText(frame, row, indexes.subtitle, widget.options?.decimals)) : undefined
+            const bodyIdx = bodyPointsToStatus ? extraBodyIdx : (config.body !== undefined ? indexes.body : extraBodyIdx)
+            const rawBody = bodyIdx >= 0 && row[bodyIdx] != null ? listText(frame, row, bodyIdx, widget.options?.decimals) : undefined
+            const bodyStr = rawBody ? (/^ALERT_EVENT_STATUS_|^STATUS_/i.test(rawBody) ? humanizeStatusLabel(rawBody) : rawBody) : undefined
+            const metricIdx = config.metric !== undefined ? indexes.metric : extraMetricIdx
+            const metricStr = metricIdx >= 0 && row[metricIdx] != null ? listText(frame, row, metricIdx, widget.options?.decimals) : undefined
+            const metricLabel = metricIdx >= 0 ? (frame.columns[metricIdx].label ?? frame.columns[metricIdx].key) : undefined
+            const emojiIdx = config.emoji !== undefined ? indexes.emoji : extraEmojiIdx
+            const customEmoji = emojiIdx >= 0 && typeof row[emojiIdx] === "string" ? row[emojiIdx] as string : undefined
+            const imageIdx = config.image !== undefined ? indexes.image : extraImageIdx
+            const imageUrl = imageIdx >= 0 ? safeURL(row[imageIdx]) : undefined
+            const effectiveMedia = cardMedia === "auto"
+              ? (imageUrl ? "image" : customEmoji ? "emoji" : i % 2 === 0 ? "icon" : "emoji")
+              : cardMedia
+
             return (
-              <li key={i}>
-                <strong>
-                  {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer">
-                      {listText(frame, row, indexes.title, widget.options?.decimals)}
-                    </a>
-                  ) : (
-                    listText(frame, row, indexes.title, widget.options?.decimals)
+              <li
+                key={i}
+                className={styles.cardItem}
+                data-severity={severity}
+                data-featured={cardStyle === "featured" && i === 0 ? "true" : undefined}
+                style={{ "--card-accent": severityColor } as React.CSSProperties}
+              >
+                {effectiveMedia === "image" && (
+                  <div className={styles.cardBanner} aria-hidden="true">
+                    {imageUrl ? (
+                      <img src={imageUrl} alt="" className={styles.cardThumbImg} loading="lazy" />
+                    ) : (
+                      <div className={styles.cardBannerArt}>
+                        <span className={styles.cardBannerEmoji}>{customEmoji ?? defaultCardEmoji(severity, titleStr)}</span>
+                        <span className={styles.cardBannerTag}>{statusDisplay ?? severity.toUpperCase()}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className={styles.cardContent}>
+                  <div className={styles.cardHeader}>
+                    {effectiveMedia !== "none" && effectiveMedia !== "image" && (
+                      <span className={styles.cardAvatar} aria-hidden="true">
+                        {effectiveMedia === "emoji"
+                          ? (customEmoji ?? defaultCardEmoji(severity, titleStr))
+                          : <CardIcon severity={severity} titleText={titleStr} />}
+                      </span>
+                    )}
+                    <div className={styles.cardTitleGroup}>
+                      <strong className={styles.cardTitle}>
+                        {url ? (
+                          <a href={url} target="_blank" rel="noopener noreferrer">
+                            {titleStr}
+                            <ExternalLink size={11} className={styles.cardLinkIcon} aria-hidden="true" />
+                          </a>
+                        ) : (
+                          titleStr
+                        )}
+                      </strong>
+                      {subtitleStr && <small className={styles.cardMeta}>{subtitleStr}</small>}
+                    </div>
+                    {statusDisplay && (
+                      <span className={styles.cardStatusPill} data-severity={severity}>
+                        <span className={styles.cardStatusDot} aria-hidden="true" />
+                        {statusDisplay}
+                      </span>
+                    )}
+                  </div>
+                  {bodyStr && <p className={styles.cardBody}>{bodyStr}</p>}
+                  {(metricStr || (onContextChange && !embedded)) && (
+                    <div className={styles.cardFooter}>
+                      {metricStr && (
+                        <span className={styles.cardMetric}>
+                          <span>{metricLabel}</span>
+                          <b>{metricStr}</b>
+                        </span>
+                      )}
+                      {onContextChange && !embedded && (
+                        <button
+                          type="button"
+                          className={styles.cardAction}
+                          onClick={() => onContextChange({ labels: labels(frame, row) })}
+                        >
+                          Inspect <ArrowRight size={11} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   )}
-                </strong>
-                {config.status && (
-                  <span className={styles.badge}>
-                    {listText(frame, row, indexes.status, widget.options?.decimals)}
-                  </span>
-                )}
-                {config.subtitle && (
-                  <small>{listText(frame, row, indexes.subtitle, widget.options?.decimals)}</small>
-                )}
-                {config.body && <p>{listText(frame, row, indexes.body, widget.options?.decimals)}</p>}
-                {onContextChange && !embedded && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onContextChange({ labels: labels(frame, row) })
-                    }
-                  >
-                    Select record
-                  </button>
-                )}
+                </div>
               </li>
             )
           })}
@@ -624,13 +799,14 @@ export function RecordTreemap({
   onContextChange,
   embedded,
 }: WidgetRendererProps) {
+  const { resolvedTheme } = useInsightsTheme()
   const missingPattern = useId()
   const svgRef = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ width: 600, height: 300 })
   const parentEmbedded = useEmbeddedWidget()
   const interactive = !embedded && !parentEmbedded
   const detailsEnabled = interactive && widget.options?.showTooltip !== false
-  const revision = JSON.stringify([widget.config, widget.unit, widget.options?.decimals])
+  const revision = JSON.stringify([widget.config, widget.unit, widget.options?.decimals, widget.options?.treemapSizeBy, widget.options?.colorRamp, widget.options?.palette])
   const frame = result.records
   // Tiles are kept by their layout position; a new frame or a changed config closes the open panel.
   const tileRevision = useMemo(() => ({ frame, revision }), [frame, revision])
@@ -666,10 +842,67 @@ export function RecordTreemap({
     return (
       <div className={styles.note}>No positive values to size the treemap.</div>
     )
+  const sizeBy = widget.options?.treemapSizeBy ?? "value"
+  const thresholds = widget.options?.thresholds
+  const colorRamp = widget.options?.colorRamp
+  const palette = widget.options?.palette
+
+  const numericValues = positive.map(row => row[value] as number)
+  const valMin = Math.min(...numericValues), valMax = Math.max(...numericValues)
   const colorValues = color < 0 ? [] : positive.flatMap(row => typeof row[color] === "number" && Number.isFinite(row[color]) ? [row[color] as number] : [])
   const colorMin = config.colorMin ?? (colorValues.length ? Math.min(...colorValues) : 0)
   const colorMax = config.colorMax ?? (colorValues.length ? Math.max(...colorValues) : 0)
   const colorMissing = color >= 0 && colorValues.length < positive.length
+
+  const resolveTilePaint = (index: number, rawVal: number, colorVal: number | null): { fill: string; ink: string } | undefined => {
+    const resolveThresholdHex = (t: Threshold): string => {
+      if (t.color) return t.color
+      if (t.status) return statusHex(resolvedTheme, t.status)
+      return seriesHex(index, resolvedTheme, palette)
+    }
+    if (color >= 0) {
+      if (colorVal === null) return undefined
+      if (thresholds?.length) {
+        const hit = thresholdForValue(colorVal, thresholds)
+        if (hit) {
+          const hex = resolveThresholdHex(hit)
+          return { fill: hex, ink: readableTextColor(hex) }
+        }
+      }
+      const ratio = colorMin === colorMax ? 0.5 : (colorVal - colorMin) / (colorMax - colorMin)
+      if (colorRamp) {
+        const hex = sampleDensityHex(colorRamp, ratio, resolvedTheme)
+        return { fill: hex, ink: readableTextColor(hex) }
+      }
+      return treemapColor(colorVal, colorMin, colorMax)
+    }
+    // No explicit colorField: honor thresholds -> colorRamp -> palette -> theme series tints
+    if (thresholds?.length) {
+      const hit = thresholdForValue(rawVal, thresholds)
+      if (hit) {
+        const hex = resolveThresholdHex(hit)
+        return { fill: hex, ink: readableTextColor(hex) }
+      }
+    }
+    if (colorRamp) {
+      const ratio = valMin === valMax ? 0.5 : (rawVal - valMin) / (valMax - valMin)
+      const hex = sampleDensityHex(colorRamp, ratio, resolvedTheme)
+      return { fill: hex, ink: readableTextColor(hex) }
+    }
+    if (palette) {
+      const hex = seriesHex(index, resolvedTheme, palette)
+      return { fill: hex, ink: readableTextColor(hex) }
+    }
+    return undefined
+  }
+
+  const areaWeight = (v: number) => {
+    if (sizeBy === "equal") return 1
+    if (sizeBy === "sqrt") return Math.sqrt(Math.max(v, 0.0001))
+    if (sizeBy === "log") return Math.log1p(Math.max(v, 0.0001))
+    return v
+  }
+
   type Node = { name?: string; row?: RecordFrame["rows"][number]; children?: Node[] }
   const groups = new Map<string, Node[]>()
   for (const row of positive) {
@@ -681,7 +914,7 @@ export function RecordTreemap({
   const root = hierarchy<Node>({
     children: [...groups.entries()].map(([name, children]) => ({ name, children })),
   })
-    .sum((node) => (node.row ? (node.row[value] as number) : 0))
+    .sum((node) => (node.row ? areaWeight(node.row[value] as number) : 0))
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
   const tree = treemap<Node>()
     .size([size.width, size.height])
@@ -701,6 +934,9 @@ export function RecordTreemap({
   }
   const openLeaf = owner.active ? leaves[Number(owner.active.key)] : undefined
   const openTile = openLeaf ? describeTile(openLeaf) : undefined
+  const activeGradient = colorRamp
+    ? densityRampGradient(colorRamp, resolvedTheme)
+    : "linear-gradient(90deg, rgb(220, 238, 225), rgb(180, 61, 50))"
   return (
     <div className={styles.wrapper}>
       <svg
@@ -709,12 +945,14 @@ export function RecordTreemap({
         className={styles.treemap}
         role="group"
         aria-label={widget.title}
+        data-treemap-size-by={sizeBy}
       >
         {colorMissing && <PlotHatchDefs id={missingPattern} />}
-        {group >= 0 && tree.children?.map(node => node.x1 - node.x0 >= 60 && <text key={node.data.name} x={node.x0 + 4} y={node.y0 + 14} fill="currentColor" fontSize="11">{node.data.name}</text>)}
+        {group >= 0 && tree.children?.map(node => node.x1 - node.x0 >= 60 && <text key={node.data.name} x={node.x0 + 4} y={node.y0 + 14} fill="currentColor" fontSize="11" fontWeight="600">{node.data.name}</text>)}
         {leaves.map((leaf, index) => {
           const { row, name, formatted, colorValue, colorDetail } = describeTile(leaf)
-          const colorStyle = colorValue === null ? undefined : treemapColor(colorValue, colorMin, colorMax)
+          const rawVal = row[value] as number
+          const colorStyle = resolveTilePaint(index, rawVal, colorValue)
           const tileWidth = leaf.x1 - leaf.x0, tileHeight = leaf.y1 - leaf.y0
           const maxNameLength = Math.floor((tileWidth - 16) / 7)
           const visibleName = name.length > maxNameLength && maxNameLength > 1 ? `${name.slice(0, maxNameLength - 1)}…` : name
@@ -722,7 +960,7 @@ export function RecordTreemap({
           const selected = () =>
             onContextChange?.({
               labels: labels(frame, row),
-              value: row[value] as number,
+              value: rawVal,
               series: name,
             })
           const tileKey = String(index), tile = owner.trigger(tileKey), openHere = owner.active?.key === tileKey
@@ -754,8 +992,8 @@ export function RecordTreemap({
                 y={leaf.y0}
                 width={leaf.x1 - leaf.x0}
                 height={leaf.y1 - leaf.y0}
-                rx={3}
-                fill={color < 0 ? `var(--record-color-${index % 6})` : colorStyle?.fill ?? plotHatchFill(missingPattern)}
+                rx={4}
+                fill={colorStyle?.fill ?? (color < 0 ? `var(--record-color-${index % 6})` : plotHatchFill(missingPattern))}
                 data-treemap-color-value={colorValue ?? undefined}
               />
               {tileWidth > 52 && tileHeight > 26 && (
@@ -766,7 +1004,7 @@ export function RecordTreemap({
                     y={leaf.y0 + 18}
                     className={styles.tileText}
                     clipPath={`url(#${missingPattern}-tile-${index})`}
-                    style={color >= 0 ? { fill: colorStyle?.ink ?? "var(--gamma-ink)", ...(colorStyle ? undefined : missingLabelHalo) } : undefined}
+                    style={colorStyle ? { fill: colorStyle.ink } : color >= 0 ? { fill: "var(--gamma-ink)", ...missingLabelHalo } : undefined}
                   >
                     {visibleName}
                     {tileHeight > 43 && <tspan x={leaf.x0 + 8} dy={17}>
@@ -787,9 +1025,16 @@ export function RecordTreemap({
           {color >= 0 && openTile.colorLabel && <TooltipFact label={openTile.colorLabel}><span data-treemap-color-observation={openTile.colorValue === null ? "missing" : openTile.colorValue}>{openTile.colorValue === null ? NO_DATA : cell(frame, openTile.row, color, widget.options?.decimals)}</span></TooltipFact>}
         </TooltipDetail>
       </ObservationTooltip>}
-      {color >= 0 && <div className={styles.treeColorLegend} role="group" aria-label="Treemap color scale">
-        <span>{frame.columns[color].label ?? frame.columns[color].key}</span>
-        {colorValues.length > 0 ? <><span>{formatRecordValue(colorMin, frame.columns[color].unit === "percent" ? "%" : (frame.columns[color].unit ?? ""), widget.options?.decimals)}</span><span className={styles.treeColorGradient} aria-hidden="true" /><span>{formatRecordValue(colorMax, frame.columns[color].unit === "percent" ? "%" : (frame.columns[color].unit ?? ""), widget.options?.decimals)}</span></> : <span>No numeric color values</span>}
+      {(color >= 0 || colorRamp) && <div className={styles.treeColorLegend} role="group" aria-label="Treemap color scale">
+        <span>{color >= 0 ? (frame.columns[color].label ?? frame.columns[color].key) : (frame.columns[value].label ?? frame.columns[value].key)}</span>
+        {(color >= 0 ? colorValues.length > 0 : numericValues.length > 0) ? (
+          <>
+            <span>{formatRecordValue(color >= 0 ? colorMin : valMin, frame.columns[color >= 0 ? color : value].unit === "percent" ? "%" : (frame.columns[color >= 0 ? color : value].unit ?? ""), widget.options?.decimals)}</span>
+            <span className={styles.treeColorGradient} style={{ background: activeGradient }} aria-hidden="true" />
+            <span>{formatRecordValue(color >= 0 ? colorMax : valMax, frame.columns[color >= 0 ? color : value].unit === "percent" ? "%" : (frame.columns[color >= 0 ? color : value].unit ?? ""), widget.options?.decimals)}</span>
+          </>
+        ) : <span>No numeric color values</span>}
+        {sizeBy !== "value" && <span className={styles.treeSizeNote}>Area: {sizeBy}</span>}
         {colorMissing && <span className={styles.treeMissingKey}><i className={`${hatchStyles.hatch} ${hatchStyles.swatch}`} aria-hidden="true" />{NO_DATA}</span>}
       </div>}
       <Note frame={frame} result={result}>
@@ -809,6 +1054,7 @@ export function RecordMatrix({
   result,
   onContextChange,
 }: WidgetRendererProps) {
+  const { resolvedTheme } = useInsightsTheme()
   // The one cell in the tab order (roving focus); arrow keys move it through the grid.
   const [tabKey, setTabKey] = useState<string>()
   const frame = result.records
@@ -817,8 +1063,6 @@ export function RecordMatrix({
   const x = column(frame, config.x),
     y = column(frame, config.y),
     value = column(frame, config.value)
-  // Keys are the stored text: a coordinate names its cell, so rounding it would merge neighbouring columns. A label reads
-  // the shortest form of the same number, so float noise (0.1 + 0.2) never shows on an axis; integers stay as stored.
   const axisValues = (index: number) => {
     const seen = new Map<string, string>()
     for (const row of frame.rows) {
@@ -834,7 +1078,6 @@ export function RecordMatrix({
   )
   const min = config.min ?? Math.min(0, ...values),
     max = config.max ?? Math.max(1, ...values)
-  // The legend reads on the value column's scale, as the cells do, so "269.486 TiB" is not printed as 15 raw digits.
   const valueFormat = columnFormatters(frame, widget.options?.decimals)[value]
   const scaleText = (bound: number) => valueFormat?.bound(bound) ?? formatRecordValue(bound, frame.columns[value].unit === "percent" ? "%" : (frame.columns[value].unit ?? ""), widget.options?.decimals)
   if (min >= max)
@@ -858,10 +1101,8 @@ export function RecordMatrix({
   }
   const cellAt = (yIndex: number, xIndex: number) =>
     cells.get(JSON.stringify([xs[xIndex]?.key, ys[yIndex]?.key]))
-  // The first populated cell is the tab stop until the user moves it with the arrow keys.
   const populated = ys.flatMap((_, yIndex) => xs.flatMap((_, xIndex) => (cellAt(yIndex, xIndex) ? [`${yIndex}-${xIndex}`] : [])))
   const stopKey = tabKey && populated.includes(tabKey) ? tabKey : populated[0]
-  // Arrow keys step one populated cell in their direction, skipping empty coordinates, and never leave the grid.
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[event.key]
     const origin = event.target instanceof HTMLElement ? event.target.closest<HTMLTableCellElement>("td[data-matrix-key]") : null
@@ -878,8 +1119,54 @@ export function RecordMatrix({
     setTabKey(next)
     event.currentTarget.querySelector<HTMLElement>(`td[data-matrix-key="${next}"] button`)?.focus()
   }
+
+  const thresholds = widget.options?.thresholds
+  const colorRamp = widget.options?.colorRamp
+  const palette = widget.options?.palette
+  const cellSize = widget.options?.cellSize ?? "comfortable"
+  const paletteAccent = palette ? seriesHex(0, resolvedTheme, palette) : undefined
+
+  const cellColors = (num: number | undefined, progress: number | undefined): React.CSSProperties | undefined => {
+    if (progress === undefined || num === undefined) return undefined
+    if (thresholds?.length) {
+      const hit = thresholdForValue(num, thresholds)
+      if (hit) {
+        const hex = hit.color ?? (hit.status ? statusHex(resolvedTheme, hit.status) : undefined)
+        if (hex) {
+          return {
+            background: hex,
+            color: readableTextColor(hex),
+          }
+        }
+        const paint = thresholdPaint(hit)
+        if (paint) return { background: paint, color: "#ffffff" }
+      }
+    }
+    if (colorRamp) {
+      const hex = sampleDensityHex(colorRamp, progress, resolvedTheme)
+      return {
+        background: hex,
+        color: readableTextColor(hex),
+      }
+    }
+    if (paletteAccent) {
+      return {
+        background: `color-mix(in srgb, ${paletteAccent} ${Math.round(12 + progress * 68)}%, var(--gamma-bg, white))`,
+      }
+    }
+    return {
+      background: `color-mix(in srgb, var(--gamma-accent, #53876a) ${Math.round(10 + progress * 52)}%, var(--gamma-bg, white))`,
+    }
+  }
+
+  const legendGradient = colorRamp
+    ? densityRampGradient(colorRamp, resolvedTheme)
+    : paletteAccent
+      ? `linear-gradient(90deg, color-mix(in srgb, ${paletteAccent} 14%, var(--gamma-bg, white)), ${paletteAccent})`
+      : "linear-gradient(90deg, color-mix(in srgb, var(--gamma-accent, #53876a) 12%, var(--gamma-bg, white)), color-mix(in srgb, var(--gamma-accent, #53876a) 62%, var(--gamma-bg, white)))"
+
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} data-cell-size={cellSize}>
       <div
         className={styles.scroll}
         tabIndex={0}
@@ -887,7 +1174,7 @@ export function RecordMatrix({
         aria-label={`${widget.title} matrix`}
         onKeyDown={moveFocus}
       >
-        <ChartTable className={styles.matrix}>
+        <ChartTable className={styles.matrix} density={cellSize === "compact" ? "compact" : "comfortable"}>
           <thead>
             <tr>
               <th />
@@ -904,9 +1191,10 @@ export function RecordMatrix({
                   const row = cellAt(yIndex, xIndex),
                     number = row?.[value],
                     cellKey = `${yIndex}-${xIndex}`
+                  const numVal = typeof number === "number" && Number.isFinite(number) ? number : undefined
                   const progress =
-                    typeof number === "number"
-                      ? Math.max(0, Math.min(1, (number - min) / (max - min)))
+                    numVal !== undefined
+                      ? Math.max(0, Math.min(1, (numVal - min) / (max - min)))
                       : undefined
                   const formatted = row
                     ? cell(frame, row, value, widget.options?.decimals)
@@ -915,15 +1203,8 @@ export function RecordMatrix({
                     <td
                       key={xName.key}
                       data-matrix-key={cellKey}
-                      // Focus, from a click or the keyboard, moves the tab stop, so Tab returns to the cell last used.
                       onFocus={row ? () => setTabKey(cellKey) : undefined}
-                      style={
-                        progress === undefined
-                          ? undefined
-                          : {
-                              background: `color-mix(in srgb, var(--gamma-accent, #53876a) ${Math.round(8 + progress * 45)}%, var(--gamma-bg, white))`,
-                            }
-                      }
+                      style={cellColors(numVal, progress)}
                     >
                       {row ? (
                         <ObservationDetails
@@ -964,8 +1245,19 @@ export function RecordMatrix({
         </ChartTable>
       </div>
       <Note frame={frame} result={result}>
-        <span>
-          Scale {scaleText(min)}–{scaleText(max)} · missing cells —
+        <span className={styles.matrixLegend}>
+          <span>{scaleText(min)}</span>
+          {thresholds?.length ? (
+            <span className={styles.matrixThresholdSwatches}>
+              {thresholds.map((t, idx) => (
+                <span key={idx} className={styles.matrixSwatch} style={{ background: t.color ?? (t.status ? statusToken(t.status) : "var(--gamma-muted)") }} title={t.label ?? scaleText(t.value)} />
+              ))}
+            </span>
+          ) : (
+            <span className={styles.treeColorGradient} style={{ background: legendGradient }} aria-hidden="true" />
+          )}
+          <span>{scaleText(max)}</span>
+          <span className={styles.matrixMissingNote}>· missing —</span>
         </span>
         {(new Set(frame.rows.map((row) => keyText(row[x]))).size > 25 ||
           new Set(frame.rows.map((row) => keyText(row[y]))).size > 25) && (

@@ -8,7 +8,7 @@
  * - surges and the nightly batch of a site: a lunchtime and an evening rush each day, and a batch window after 02:00.
  */
 
-export const SHAPE_PROFILES = ["traffic", "latency", "errors", "saturation", "sawtooth", "walk", "level", "outage", "histogram", "quantile", "queue", "replicas", "bell", "price"] as const
+export const SHAPE_PROFILES = ["traffic", "latency", "errors", "saturation", "sawtooth", "walk", "level", "outage", "histogram", "quantile", "queue", "replicas", "bell", "price", "spikes", "linear", "exponential", "step", "oscillating", "bimodal"] as const
 export type ShapeProfile = (typeof SHAPE_PROFILES)[number]
 
 export interface FixtureShape {
@@ -628,6 +628,83 @@ export function shapeValue(shape: FixtureShape, base: number, seeds: ShapeSeeds,
     case "price":
       value = base * Math.exp((shape.amount ?? .16) * wander(seeds.noise, time, context.step, DRIFT)) * (1 + (shape.jitter ?? .002) * grain(seeds.noise, time, context.step)) * hit(0)
       break
+    case "spikes": {
+      // Calm noisy baseline punctuated by sharp asymmetric burst spikes with exponential decay tails.
+      const period = shape.period ?? 2400
+      const bucket = Math.floor((time + unit(seeds.noise, 7) * period) / period)
+      const localT = (((time + unit(seeds.noise, 7) * period) % period) + period) % period
+      const trigger = unit(seeds.noise ^ 0x51ed270b, bucket)
+      const peakAt = period * (0.2 + 0.55 * unit(seeds.noise ^ 0x2545f491, bucket))
+      const height = trigger > 0.22 ? (shape.amount ?? 4.2) * (0.55 + 0.9 * trigger) : 0.35
+      const dt = localT - peakAt
+      const rise = Math.max(45, period * 0.03)
+      const decay = Math.max(120, period * 0.11)
+      const envelope = dt < 0 ? Math.exp(-(dt * dt) / (2 * rise * rise)) : Math.exp(-dt / decay)
+      const fineSpike = spike(seeds.noise ^ 0x68e31da4, time, context.step, 0.22, 0.6, 2.2)
+      const baseline = noisy(0.14, shape.jitter ?? 0.09)
+      value = base * (baseline + height * envelope * (0.88 + 0.24 * grain(seeds.noise ^ 0x3c6ef372, time, context.step)) + fineSpike)
+      break
+    }
+    case "linear": {
+      // Steady linear growth over each rolling cycle with realistic wander and high-frequency jitter.
+      const period = shape.period ?? 21600
+      const shifted = time + unit(seeds.noise, 19) * period * 0.35
+      const progress = (((shifted % period) + period) % period) / period
+      const slope = shape.amount ?? 3.4
+      const jitter = (shape.jitter ?? 0.08) * grain(seeds.noise, time, context.step)
+      const drift = 0.09 * wander(seeds.noise, time, context.step, QUICK)
+      value = base * Math.max(0.05, (1 + slope * progress) * (1 + drift + jitter))
+      break
+    }
+    case "exponential": {
+      // Exponential runaway surge (e.g., viral traffic or retry cascade) with multiplicative noise.
+      const period = shape.period ?? 21600
+      const shifted = time + unit(seeds.noise, 29) * period * 0.25
+      const progress = (((shifted % period) + period) % period) / period
+      const k = 3.2
+      const norm = (Math.exp(k * progress) - 1) / (Math.exp(k) - 1)
+      const gain = shape.amount ?? 7.5
+      const jitter = (shape.jitter ?? 0.1) * grain(seeds.noise ^ 0x1b873593, time, context.step)
+      const ripple = 0.12 * wander(seeds.noise, time, context.step, QUICK)
+      value = base * Math.max(0.05, (1 + gain * norm) * (1 + ripple + jitter))
+      break
+    }
+    case "step": {
+      // Discrete regime step changes (rollouts / config changes) with brief damped ringing overshoot + noise.
+      const period = shape.period ?? 3600
+      const slot = Math.floor(time / period)
+      const localT = (((time % period) + period) % period)
+      const levels = [0.65, 1.0, 1.55, 2.25, 1.25, 1.9]
+      const target = levels[((slot % levels.length) + levels.length) % levels.length]
+      const prev = levels[(((slot - 1) % levels.length) + levels.length) % levels.length]
+      const jump = target - prev
+      const ringing = Math.exp(-localT / Math.max(120, period * 0.08)) * Math.cos((localT / Math.max(60, period * 0.04)) * Math.PI) * 0.22 * jump
+      const noise = 1 + 0.06 * wander(seeds.noise, time, context.step, QUICK) + (shape.jitter ?? 0.045) * grain(seeds.noise, time, context.step)
+      value = base * Math.max(0.05, (target + ringing) * noise)
+      break
+    }
+    case "oscillating": {
+      // Resonant harmonic oscillation (e.g., autoscaler hunting / GC cycles) with amplitude modulation and jitter.
+      const period = shape.period ?? 1800
+      const phase = (time / period) * Math.PI * 2 + unit(seeds.noise, 37) * Math.PI * 2
+      const mod = 0.72 + 0.45 * Math.sin((time / (period * 3.7)) * Math.PI * 2)
+      const osc = Math.sin(phase) + 0.28 * Math.sin(phase * 2.1 + 0.7)
+      const amp = shape.amount ?? 0.48
+      const jitter = (shape.jitter ?? 0.07) * grain(seeds.noise, time, context.step)
+      value = base * Math.max(0.08, 1 + amp * mod * osc + 0.08 * wander(seeds.noise, time, context.step, QUICK) + jitter)
+      break
+    }
+    case "bimodal": {
+      // Two-regime bimodal signal jumping between fast-path floor and elevated burst ceiling with heavy jitter.
+      const period = shape.period ?? 900
+      const slot = Math.floor(time / period)
+      const highMode = unit(seeds.noise ^ 0x9e3779b1, slot) > 0.56
+      const factor = highMode ? (1 + (shape.amount ?? 2.4)) : 0.78
+      const jitter = (shape.jitter ?? 0.14) * grain(seeds.noise, time, context.step)
+      const ripple = 0.11 * wander(seeds.noise, time, context.step, QUICK)
+      value = base * Math.max(0.05, factor * (1 + ripple + jitter))
+      break
+    }
   }
   if (shape.min !== undefined) value = Math.max(shape.min, value)
   if (shape.max !== undefined) value = Math.min(shape.max, value)

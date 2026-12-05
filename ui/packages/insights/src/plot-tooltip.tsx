@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Filter } from "lucide-react";
 import type {
   ChartPoint,
   ChartRenderContext,
@@ -238,17 +239,39 @@ export function usePlotTooltip(
   const selectedSeriesLabel = current && widget.type === "timeseries" && displayLabels && displayLabels.length > 1
     ? displayLabels[current.point.datum.seriesIndex]
     : undefined;
-  const point = current
-    ? {
-        timestamp: current.point.datum.timestamp,
-        value: current.point.datum.value,
-      }
-    : undefined;
+  const point = useMemo(
+    () => (current ? { timestamp: current.point.datum.timestamp, value: current.point.datum.value } : undefined),
+    [current],
+  );
   // Only compare plotted observations with exactly the same timestamp; do not
   // interpolate or substitute the latest value from a different series.
-  const peersAtTime = current?.peers ?? [];
+  const peersAtTime = useMemo(
+    () =>
+      [...(current?.peers ?? [])].sort(
+        (a, b) => (b.datum.value ?? -Infinity) - (a.datum.value ?? -Infinity),
+      ),
+    [current?.peers],
+  );
+  // Compute active series window average and share among coincident series for instant analytical context.
+  const observationStats = useMemo(() => {
+    if (!entry || !point || typeof point.value !== "number" || !Number.isFinite(point.value)) return undefined;
+    let sum = 0;
+    let count = 0;
+    for (const sample of entry.points) {
+      if (typeof sample.value === "number" && Number.isFinite(sample.value)) {
+        sum += sample.value;
+        count += 1;
+      }
+    }
+    const avg = count > 1 ? sum / count : undefined;
+    const deltaPct = avg !== undefined && Math.abs(avg) > 1e-9 ? ((point.value - avg) / Math.abs(avg)) * 100 : undefined;
+    const peerSum = peersAtTime.reduce((acc, p) => acc + (typeof p.datum.value === "number" && p.datum.value > 0 ? p.datum.value : 0), 0);
+    const total = point.value > 0 ? point.value + peerSum : peerSum;
+    const sharePct = peersAtTime.length > 0 && point.value >= 0 && total > 0 ? (point.value / total) * 100 : undefined;
+    return { avg, deltaPct, sharePct, total };
+  }, [entry, point, peersAtTime]);
   // The action names its series and sets only that series' bindings, so its context carries no timestamp.
-  const filterAction = current && entry && widget.type === "timeseries" && onActivate
+  const filterAction = current && entry && onActivate && !!widget.selectionBindings?.length
     ? (() => {
         const seriesIndex = current.point.datum.seriesIndex;
         const context = metricContext(entry, seriesIndex);
@@ -260,6 +283,7 @@ export function usePlotTooltip(
         };
       })()
     : undefined;
+  const hasInteractiveActions = !!filterAction || (!!widget.drilldowns?.length && (!!openDrilldown || !!onContextChange));
   return {
     extension,
     onRender,
@@ -309,39 +333,60 @@ export function usePlotTooltip(
             data-observation-timestamp={String(point.timestamp)}
             data-observation-series={entry.name}
           >
-            <MetricDetails widget={widget} series={entry} index={current.point.datum.seriesIndex} point={point} unit={widget.unit} decimals={widget.options?.decimals} description={selectedSeriesLabel ? `Selected series · ${selectedSeriesLabel}` : "Selected observation"} timestampFirst />
+            <MetricDetails widget={widget} series={entry} index={current.point.datum.seriesIndex} point={point} unit={widget.unit} decimals={widget.options?.decimals} description={selectedSeriesLabel ? `Selected series · ${selectedSeriesLabel}` : "Selected observation"} timestampFirst>
+              {observationStats && (observationStats.deltaPct !== undefined || observationStats.sharePct !== undefined) && (
+                <div className={styles.tooltipContextRow}>
+                  {observationStats.deltaPct !== undefined && (
+                    <span className={styles.tooltipContextStat} data-delta-sign={observationStats.deltaPct >= 0 ? "up" : "down"}>
+                      {observationStats.deltaPct >= 0 ? "+" : ""}{observationStats.deltaPct.toFixed(1)}% vs avg
+                    </span>
+                  )}
+                  {observationStats.sharePct !== undefined && (
+                    <span className={styles.tooltipContextStat}>
+                      {observationStats.sharePct.toFixed(1)}% share
+                    </span>
+                  )}
+                </div>
+              )}
+            </MetricDetails>
             {describe?.(current.point.datum.seriesIndex, current.point.datum.timestamp)}
             {widget.type === "timeseries" && peersAtTime.length > 0 && <div className={styles.plotTooltipValues}>
-              <span className={styles.plotTooltipCaption}>Other plotted series at this time</span>
+              <span className={styles.plotTooltipCaption}>Coincident series ({peersAtTime.length})</span>
               <ul>{(showAllPeers ? peersAtTime : peersAtTime.slice(0, 5)).map(candidate => {
                 const peer = series[candidate.datum.seriesIndex];
                 const name = seriesName(peer, candidate.datum.seriesIndex);
+                const share = observationStats && observationStats.total > 0 && typeof candidate.datum.value === "number" && candidate.datum.value >= 0
+                  ? Math.min(100, (candidate.datum.value / observationStats.total) * 100)
+                  : undefined;
                 return <li key={candidate.datum.seriesIndex} data-peer-series={name} data-peer-value={candidate.datum.value} data-peer-timestamp={candidate.datum.timestamp}>
                   <i aria-hidden="true" style={{ background: candidate.color }} />
                   <details className={styles.tooltipSource}><summary>{displayLabels?.[candidate.datum.seriesIndex] ?? name}</summary><span className={styles.tooltipSourceIdentity}>{name}</span></details>
                   <strong title={`Exact value ${exactMetric(candidate.datum.value!, widget.options?.tooltipShowUnit === false ? "" : widget.unit)}`}>{formatMetric(candidate.datum.value!, widget.options?.tooltipShowUnit === false ? "" : widget.unit, false, widget.options?.tooltipDecimals ?? widget.options?.decimals)}</strong>
+                  {share !== undefined && <span className={styles.peerShareTrack} aria-hidden="true"><span style={{ width: `${Math.max(4, share)}%`, background: candidate.color }} /></span>}
                 </li>;
               })}</ul>
               {peersAtTime.length > 5 && <button type="button" className={styles.plotTooltipExpand} aria-expanded={showAllPeers} onClick={() => setShowAllPeers(value => !value)}>
                 {showAllPeers ? "Show fewer plotted series" : `Show ${peersAtTime.length - 5} more plotted series`}
               </button>}
             </div>}
+            {!current.pinned && hasInteractiveActions && (
+              <div className={styles.tooltipHint}>
+                Click to pin · {filterAction ? `Filter by ${filterAction.name}` : ""}{filterAction && widget.drilldowns?.length ? " or " : ""}{widget.drilldowns?.length ? `Drill down (${widget.drilldowns[0].title})` : ""}
+              </div>
+            )}
             {current.pinned && filterAction && <div className={styles.tooltipActions}>
               {filterAction.applied
                 ? <GammaButton size="sm" variant="secondary" disabled aria-current="true" data-filter-active="">
-                    Filtered by {filterAction.name}
+                    <Filter size={12} aria-hidden="true" /> Filtered by {filterAction.name}
                   </GammaButton>
                 : <GammaButton size="sm" variant="secondary" disabled={!!filterAction.reason} onClick={() => onActivate?.(filterAction.context)}>
-                    Filter dashboard by {filterAction.name}
+                    <Filter size={12} aria-hidden="true" /> Filter by {filterAction.name}
                   </GammaButton>}
               {filterAction.reason && <span className={styles.plotTooltipCaption}>{filterAction.reason}</span>}
             </div>}
-            {current.pinned && widget.type === "timeseries" && !!widget.drilldowns?.length && (openDrilldown || onContextChange) && <>
+            {current.pinned && !!widget.drilldowns?.length && (openDrilldown || onContextChange) && (
               <ObservationDrilldowns widget={widget} context={{ series: seriesName(entry, current.point.datum.seriesIndex), labels: entry.labels, value: point.value, timestamp: point.timestamp }} />
-              {onContextChange && <div className={styles.tooltipActions}><GammaButton size="sm" variant="secondary" onClick={() => onContextChange({ series: seriesName(entry, current.point.datum.seriesIndex), labels: entry.labels, value: point.value, timestamp: point.timestamp })}>
-                Use sample for dashboard links
-              </GammaButton></div>}
-            </>}
+            )}
             {widget.options?.tooltipView && <TooltipSubWidget
               view={widget.options.tooltipView}
               series={entry}

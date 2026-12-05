@@ -85,7 +85,7 @@ export function StatDelta({ state, formatTime, narrow = false, hairline = false 
   // The spoken sentence carries the whole change; the visible pieces are hidden from assistive tech so it is read once.
   const spoken = `${label}: ${change.text}${verdict ? `, ${verdict}` : ""}${partial ? ", partial" : ""}`;
   const title = `${change.exactTitle}${verdict ? `, ${verdict}` : ""} · earlier sample ${formatTime(outcome.baseline.timestamp)}${partial ? " · earlier response partial" : ""}`;
-  const deltaLabel = "min-w-0 overflow-hidden text-ellipsis text-[var(--gamma-muted,#52636f)]";
+  const deltaLabel = "min-w-0 overflow-hidden text-ellipsis text-[var(--widget-text,var(--gamma-muted,#52636f))] opacity-75";
   return (
     <span className={`${shape} ${DELTA_FIT_HIDDEN}`} data-stat-delta={change.direction} data-stat-delta-state={outcome.state} title={title}>
       <span className={SR_ONLY} data-stat-spoken="">{spoken}</span>

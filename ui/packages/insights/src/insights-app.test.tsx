@@ -1,3 +1,4 @@
+import { chooseDashboardSetting, sidebar, sidebarDashboard } from "./dashboard-settings.test-utils"
 import { changeQueryEditor } from "./query-code-editor.test-utils";
 import type { ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -117,7 +118,7 @@ async function chartDraftInExplorer(api = client(), dashboardDirty = false) {
   vi.mocked(api.get).mockImplementation(async id => ({ dashboard: id === dashboard.id ? dashboard : second, etag: '"v1"' }))
   render(<InsightsApp client={api} />)
   await screen.findByRole("heading", { name: "Dashboard A" })
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   if (dashboardDirty) fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Unsaved dashboard title" } })
   fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
   const title = await screen.findByRole("textbox", { name: "Title" }, { timeout: 5000 })
@@ -177,7 +178,7 @@ describe("Insights application state", () => {
     vi.mocked(api.providers).mockResolvedValue([{id:"metrics",name:"Metrics",type:"prometheus",capabilities:["metrics"]}]);
     render(<InsightsApp client={api}/>);
     await screen.findByRole("heading",{name:"Dashboard A"});
-    fireEvent.click(screen.getByRole("button",{name:"Edit dashboard"}));
+    fireEvent.click(screen.getByRole("button",{name: "Edit"}));
     fireEvent.click(screen.getByRole("button",{name:"Add your first widget"}));
     fireEvent.click(screen.getByRole("button",{name:/^Time series/}));
     fireEvent.change(await screen.findByLabelText("Title", {}, { timeout: 5000 }),{target:{value:"Retained unapplied widget draft"}});
@@ -196,7 +197,6 @@ describe("Insights application state", () => {
     { name: /^Examples \d+$/, region: "Repository examples", close: "Close examples" },
     { name: /^Data sources \d+$/, region: "Data sources", close: "Close data sources" },
     { name: "Dashboard as code", region: "Dashboard source editor", close: "Close source editor" },
-    { name: "About data sources", region: "Data sources", close: "Close data sources" },
   ])("protects the chart draft before opening $region from Explore ($name)", async ({ name, region, close }) => {
     const { api, title } = await chartDraftInExplorer()
     fireEvent.click(screen.getByRole("button", { name }))
@@ -220,6 +220,17 @@ describe("Insights application state", () => {
     expect(await screen.findByRole("textbox", { name: "Title" }, { timeout: 5000 })).toHaveValue("Request latency")
     expect(api.save).not.toHaveBeenCalled()
   }, 15000) // Chart-draft tests open Explore and the lazy widget editor; they exceed the default five seconds under a parallel run.
+
+  // The topbar's About data sources button moved into the dashboard settings menu, which the dashboard header holds.
+  it("opens Data sources from the dashboard settings menu and closes it again", async () => {
+    render(<InsightsApp client={client()} />)
+    await screen.findByRole("heading", { name: "Dashboard A" })
+    expect(screen.queryByRole("button", { name: "About data sources" })).not.toBeInTheDocument()
+    await chooseDashboardSetting("Data sources")
+    expect(await screen.findByRole("region", { name: "Data sources" }, { timeout: 10000 })).toBeVisible()
+    fireEvent.click(screen.getByRole("button", { name: "Close data sources" }))
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Data sources" })).not.toBeInTheDocument())
+  })
 
   it.each([false, true])("asks once before creating a dashboard with an unapplied chart (dashboard dirty: %s)", async dashboardDirty => {
     const { api, title } = await chartDraftInExplorer(client(), dashboardDirty)
@@ -271,7 +282,7 @@ describe("Insights application state", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Saved signal"))
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Back to dashboard" }))
-    const save = await screen.findByRole("button", { name: "Save dashboard" })
+    const save = await screen.findByRole("button", { name: "Save" })
     expect(save).toBeEnabled()
     fireEvent.click(save)
     await waitFor(() => {
@@ -292,7 +303,7 @@ describe("Insights application state", () => {
     })
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.click(screen.getByRole("button", { name: "Add your first widget" }))
     fireEvent.click(screen.getByRole("button", { name: /^Time series/ }))
     fireEvent.change(await screen.findByLabelText("Title", {}, { timeout: 5000 }), { target: { value: "Unapplied source widget" } })
@@ -393,15 +404,15 @@ describe("Insights application state", () => {
     const api = client()
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), {
       target: { value: "Renamed dashboard  " },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await screen.findByRole("heading", { name: "Renamed dashboard" })
     expect(screen.getByText("All changes saved")).toBeInTheDocument()
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Dashboard B" }))
+    fireEvent.click(sidebarDashboard("Dashboard B"))
     await screen.findByRole("heading", { name: "Dashboard B" })
     expect(window.confirm).not.toHaveBeenCalled()
   })
@@ -410,7 +421,7 @@ describe("Insights application state", () => {
     const api = client()
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     const original = (screen.getByLabelText("Dashboard title") as HTMLInputElement).value
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: `${original} a` } })
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: `${original} ab` } })
@@ -424,7 +435,7 @@ describe("Insights application state", () => {
     const api = client()
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     const title = screen.getByLabelText("Dashboard title") as HTMLInputElement
     const original = title.value
     fireEvent.change(title, { target: { value: `${original} a` } })
@@ -439,7 +450,7 @@ describe("Insights application state", () => {
     const api = client()
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     const title = screen.getByLabelText("Dashboard title") as HTMLInputElement
     const original = title.value
     fireEvent.change(title, { target: { value: `${original} typed` } })
@@ -451,7 +462,7 @@ describe("Insights application state", () => {
     const api = client()
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Keyboard saved" } })
     expect(fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })).toBe(false)
     await screen.findByRole("heading", { name: "Keyboard saved" })
@@ -471,9 +482,9 @@ describe("Insights application state", () => {
     const api = client()
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Pending title" } })
-    fireEvent.click(screen.getByRole("button", { name: "Dashboard B" }))
+    fireEvent.click(sidebarDashboard("Dashboard B"))
     await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" })
     expect(fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })).toBe(true)
     fireEvent.keyDown(document.body, { key: "z", ctrlKey: true })
@@ -492,7 +503,7 @@ describe("Insights application state", () => {
     vi.mocked(api.get).mockImplementation(async id => ({ dashboard: id === dashboard.id ? dashboard : second, etag: '"v1"' }))
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
     fireEvent.change(await screen.findByRole("textbox", { name: "Title" }, { timeout: 5000 }), { target: { value: "Unapplied latency title" } })
     expect(fireEvent.keyDown(document.body, { key: "s", ctrlKey: true })).toBe(false)
@@ -508,7 +519,7 @@ describe("Insights application state", () => {
       const api = client()
       render(<InsightsApp client={api} />)
       await screen.findByRole("heading", { name: "Dashboard A" })
-      fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }))
       const title = screen.getByLabelText("Dashboard title") as HTMLInputElement
       const original = title.value
       fireEvent.change(title, { target: { value: `${original} mac` } })
@@ -525,12 +536,12 @@ describe("Insights application state", () => {
   it("names the undo, redo and save shortcuts on their buttons", async () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     expect(screen.getByRole("button", { name: "Undo" })).toHaveAttribute("aria-keyshortcuts", "Control+Z Meta+Z")
     expect(screen.getByRole("button", { name: "Undo" })).toHaveAttribute("title", "Undo (Ctrl+Z)")
     expect(screen.getByRole("button", { name: "Redo" })).toHaveAttribute("aria-keyshortcuts", "Control+Shift+Z Meta+Shift+Z Control+Y")
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveAttribute("aria-keyshortcuts", "Control+S Meta+S")
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveAttribute("title", "Save dashboard (Ctrl+S)")
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-keyshortcuts", "Control+S Meta+S")
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("title", "Save dashboard (Ctrl+S)")
   })
 
   describe("keyboard shortcuts with a chart open", () => {
@@ -543,7 +554,7 @@ describe("Insights application state", () => {
       vi.mocked(api.get).mockImplementation(async id => ({ dashboard: id === dashboard.id ? dashboard : second, etag: '"v1"' }))
       render(<InsightsApp client={api} />)
       await screen.findByRole("heading", { name: "Dashboard A" })
-      fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }))
       if (dashboardTitle !== null) fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: dashboardTitle } })
       fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
       await screen.findByRole("textbox", { name: /^Title$/ }, { timeout: 5000 })
@@ -592,7 +603,7 @@ describe("Insights application state", () => {
       fireEvent.change(chartTitle(), { target: { value: "Chart undone" } })
       fireEvent.keyDown(document.body, { key: "S", ctrlKey: true, shiftKey: true })
       expect(await screen.findByText("Dashboard saved.")).toBeInTheDocument()
-      fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }))
       await screen.findByRole("button", { name: "Edit Chart undone" })
       // One undo returns to the dashboard before the apply, with its own untrimmed title: the trim is not a second step.
       fireEvent.keyDown(document.body, { key: "z", ctrlKey: true })
@@ -620,9 +631,8 @@ describe("Insights application state", () => {
 
     it("names the clean-state Save dashboard button with its Control+S shortcut", async () => {
       await openChart(null)
-      const saves = screen.getAllByRole("button", { name: "Save dashboard" })
-      // The header button and the workbench button share a name; each names the shortcut.
-      expect(saves).toHaveLength(2)
+      // The header button reads Save and the workbench button Save dashboard; each names the shortcut.
+      const saves = [screen.getByRole("button", { name: "Save" }), screen.getByRole("button", { name: "Save" })]
       for (const save of saves) {
         expect(save).toHaveAttribute("aria-keyshortcuts", "Control+S Meta+S")
         expect(save).toHaveAttribute("title", "Save dashboard (Ctrl+S)")
@@ -675,7 +685,7 @@ describe("Insights application state", () => {
         fireEvent.click(screen.getByRole("button", { name: "Save now" }))
         expect(await screen.findByText("Dashboard saved.")).toBeInTheDocument()
         // The Save now button leaves the DOM with the notice, so focus moves to Edit dashboard rather than the body.
-        await waitFor(() => expect(screen.getByRole("button", { name: "Edit dashboard" })).toHaveFocus())
+        await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus())
       })
 
       it("moves focus to Edit dashboard after a plain save from edit mode", async () => {
@@ -683,10 +693,10 @@ describe("Insights application state", () => {
         fireEvent.change(chartTitle(), { target: { value: "Chart plain save" } })
         fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true })
         await screen.findByText("Chart changes applied. Save the dashboard to keep them.")
-        fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+        fireEvent.click(screen.getByRole("button", { name: "Save" }))
         expect(await screen.findByText("Dashboard saved.")).toBeInTheDocument()
         expect(api.save).toHaveBeenCalledTimes(1)
-        expect(screen.getByRole("button", { name: "Edit dashboard" })).toHaveFocus()
+        expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus()
       })
 
       it("focuses the saved chart's tile after Apply and save, and drops its temporary tab index on blur", async () => {
@@ -770,7 +780,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     async function editTiles(api: InsightsClient) {
       render(<InsightsApp client={api} />)
       await screen.findByRole("heading", { name: "Dashboard A" })
-      fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     }
 
     it("removes the focused tile on Delete, moves focus to the next tile and offers Undo", async () => {
@@ -849,7 +859,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
       fireEvent.click(await screen.findByRole("button", { name: "Chart actions" }))
     }
     async function savedWidgets(api: InsightsClient) {
-      fireEvent.click(screen.getAllByRole("button", { name: "Save dashboard" })[0])
+      fireEvent.click(screen.getByRole("button", { name: "Save" }))
       await waitFor(() => expect(api.save).toHaveBeenCalled())
       return vi.mocked(api.save).mock.calls.at(-1)![0].widgets
     }
@@ -942,7 +952,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     async function editTiles(api: InsightsClient) {
       render(<InsightsApp client={api} />)
       await screen.findByRole("heading", { name: "Dashboard A" })
-      fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     }
 
     it("duplicates a tile beside it from its menu, keeps the editor closed, and moves focus to the copy", async () => {
@@ -1025,7 +1035,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     it("does not open for ? typed into the title field", async () => {
       render(<InsightsApp client={client()} />)
       await screen.findByRole("heading", { name: "Dashboard A" })
-      fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }))
       const title = screen.getByLabelText("Dashboard title")
       expect(fireEvent.keyDown(title, { key: "?", shiftKey: true })).toBe(true)
       expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull()
@@ -1036,7 +1046,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
       try {
         render(<InsightsApp client={client()} />)
         await screen.findByRole("heading", { name: "Dashboard A" })
-        fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+        fireEvent.click(screen.getByRole("button", { name: "Edit" }))
         fireEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }))
         const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" })
         expect(within(dialog).getByText("⌘Z")).toBeInTheDocument()
@@ -1058,11 +1068,11 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     )
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), {
       target: { value: "Saved A" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     fireEvent.click(screen.getByRole("button", { name: "New dashboard" }))
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }))
     await waitFor(() => expect(screen.getByLabelText("Dashboard title")).toHaveValue(
@@ -1083,18 +1093,20 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     viewport(true)
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    expect(screen.getByRole("button", { name: "Edit dashboard" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Manage dashboards" })).not.toBeInTheDocument()
-    const actions = screen.getByRole("button", { name: "Dashboard actions" })
+    const actions = screen.getByRole("button", { name: "Dashboard settings" })
     fireEvent.keyDown(actions, { key: "ArrowDown" })
-    const manage = await screen.findByRole("menuitem", { name: "Manage dashboards" })
-    expect(manage).toHaveFocus()
-    fireEvent.keyDown(manage, { key: "Escape" })
+    // The settings menu opens on its Inspect & Source group, so Dashboard as code is the first item.
+    const code = await screen.findByRole("menuitemradio", { name: "Dashboard as code" })
+    expect(code).toHaveFocus()
+    expect(screen.getByRole("menuitem", { name: "Manage dashboards" })).toBeInTheDocument()
+    fireEvent.keyDown(code, { key: "Escape" })
     expect(screen.queryByRole("menu")).not.toBeInTheDocument()
     expect(actions).toHaveFocus()
     fireEvent.click(actions)
     fireEvent.click(await screen.findByRole("menuitem", { name: "Build with AI" }))
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible()
     expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
 
@@ -1133,7 +1145,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     viewport(true)
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Unsaved A" } })
     fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }))
     const destination = screen.getByRole("button", { name: "Dashboard B" })
@@ -1182,7 +1194,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     })
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
     fireEvent.click(screen.getByRole("option", { name: "JSON" }))
     fireEvent.change(screen.getByLabelText("Library import source"), {
@@ -1203,15 +1215,15 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     expect(api.get).toHaveBeenCalledWith(importedId)
     expect(stored.size).toBe(3)
     expect(
-      screen.getAllByRole("button", { name: "Recovered import" }),
+      sidebar().getAllByRole("button", { name: "Recovered import" }),
     ).toHaveLength(1)
-    fireEvent.click(screen.getByRole("button", { name: "Recovered import" }))
+    fireEvent.click(sidebarDashboard("Recovered import"))
     await screen.findByRole("heading", { name: "Recovered import" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), {
       target: { value: "Updated recovered import" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() =>
       expect(api.save).toHaveBeenNthCalledWith(
         2,
@@ -1245,7 +1257,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     })
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
     fireEvent.click(screen.getByRole("option", { name: "JSON" }))
     fireEvent.change(screen.getByLabelText("Library import source"), {
@@ -1271,7 +1283,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     )
     expect(stored.size).toBe(3)
     expect(
-      screen.getAllByRole("button", { name: "Retried import" }),
+      sidebar().getAllByRole("button", { name: "Retried import" }),
     ).toHaveLength(1)
   })
   it("keeps an in-flight import mounted and protects leaving after an earlier navigation resolves", async () => {
@@ -1284,12 +1296,12 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     vi.mocked(api.save).mockReturnValue(new Promise(resolve => { finishImport = resolve }))
     render(<InsightsApp client={api} onBack={onBack} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
     fireEvent.click(screen.getByRole("option", { name: "JSON" }))
     fireEvent.change(screen.getByLabelText("Library import source"), { target: { value: JSON.stringify({ ...first, id: "portable", title: "Guarded import" }) } })
     fireEvent.click(screen.getByRole("button", { name: "Review import" }))
-    fireEvent.click(screen.getByRole("button", { name: "Dashboard B" }))
+    fireEvent.click(sidebarDashboard("Dashboard B"))
     expect(api.get).toHaveBeenCalledWith(second.id)
     await importCopies()
     await waitFor(() => expect(api.save).toHaveBeenCalledOnce())
@@ -1332,7 +1344,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     const api = client()
     const view = render(<InsightsApp client={api} initialExample />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
     fireEvent.click(screen.getByRole("option", { name: "JSON" }))
     fireEvent.change(screen.getByLabelText("Library import source"), { target: { value: serializeDashboardLibrary([document], "json", [query]) } })
@@ -1350,7 +1362,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     expect(imported.widgets).toEqual(document.widgets)
     const stored = JSON.parse(localStorage.getItem(EXAMPLE_SAVED_QUERIES_KEY)!)
     expect(stored).toEqual([{ ...query, providerId: "example-prometheus", etag: expect.any(String) }])
-    fireEvent.click(screen.getByRole("button", { name: "Portable example" }))
+    fireEvent.click(sidebarDashboard("Portable example"))
     await screen.findByRole("heading", { name: "Portable example" })
     view.unmount()
     render(<InsightsApp client={api} initialExample />)
@@ -1364,9 +1376,11 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
   it("focuses an opened builder panel without stealing input focus and restores its toolbar opener", async () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    const opener = screen.getByRole("button", { name: "Manage dashboards" })
+    // Manage lives in the dashboard settings menu, whose trigger is the opener focus returns to.
+    const opener = screen.getByRole("button", { name: "Dashboard settings" })
     opener.focus()
     fireEvent.click(opener)
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Manage dashboards" }))
     expect(
       screen.getByRole("heading", { name: "Manage dashboards" }),
     ).toHaveFocus()
@@ -1409,7 +1423,7 @@ describe("Insights findings wiring", () => {
     await screen.findByRole("heading", { name: "Dashboard A" })
   }
   async function openCode() {
-    fireEvent.click(screen.getByRole("button", { name: "Code" }))
+    await chooseDashboardSetting("Dashboard as code")
     return screen.findByRole("region", { name: "Dashboard source editor" })
   }
 
@@ -1432,9 +1446,9 @@ describe("Insights findings wiring", () => {
       finding({ message: "Layout overlaps another widget.", severity: Severity.ERROR }),
     ])))
     await renderLatency(api)
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Renamed dashboard" } })
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     expect(await screen.findByText("Dashboard rejected by checks")).toBeInTheDocument()
     const checks = await screen.findByRole("region", { name: "Save checks" })
     const [errorItem, warningItem] = within(checks).getAllByRole("listitem")
@@ -1446,7 +1460,7 @@ describe("Insights findings wiring", () => {
 
   /** Opens the Request latency chart. The editor mounts lazily, so this waits for its title field, not the skeleton. */
   async function openLatencyChart() {
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
     await screen.findByRole("textbox", { name: /^Title$/ }, { timeout: 5000 })
     return screen.getByRole("region", { name: "Widget editor" })
@@ -1462,13 +1476,13 @@ describe("Insights findings wiring", () => {
     expect(vi.mocked(api.save).mock.calls[0][0].widgets[0].title).toBe("Latency applied")
     await waitFor(() => expect(screen.queryByRole("region", { name: "Widget editor" })).not.toBeInTheDocument())
     expect(await screen.findByText("Dashboard saved.")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Edit dashboard" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument()
   })
 
   it("Save dashboard from the workbench saves the dashboard when the chart draft is clean", async () => {
     const api = clientWithLatency()
     await renderLatency(api)
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Renamed before chart" } })
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
     await screen.findByRole("textbox", { name: /^Title$/ }, { timeout: 5000 })
@@ -1496,7 +1510,7 @@ describe("Insights findings wiring", () => {
   })
 
   async function reviewLibrary(api: InsightsClient, incoming: Dashboard) {
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
     fireEvent.click(screen.getByRole("option", { name: "JSON" }))
     fireEvent.change(screen.getByLabelText("Library import source"), { target: { value: serializeDashboardLibrary([incoming], "json") } })

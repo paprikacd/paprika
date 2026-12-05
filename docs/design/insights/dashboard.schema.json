@@ -1579,6 +1579,260 @@
               "gridX": {
                 "type": "boolean"
               },
+              "gridStyle": {
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "dashed",
+                  "dotted"
+                ]
+              },
+              "showPoints": {
+                "type": "boolean"
+              },
+              "legendStats": {
+                "type": "boolean"
+              },
+              "palette": {
+                "type": "string",
+                "enum": [
+                  "paprika",
+                  "ocean",
+                  "ember",
+                  "forest",
+                  "vivid",
+                  "mono"
+                ]
+              },
+              "barRadius": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "barGap": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.8
+              },
+              "stacked": {
+                "type": "boolean"
+              },
+              "cellSize": {
+                "type": "string",
+                "enum": [
+                  "compact",
+                  "comfortable",
+                  "spacious"
+                ]
+              },
+              "maxFields": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "tableDisplay": {
+                "type": "string",
+                "enum": [
+                  "plain",
+                  "gauge",
+                  "gradient-gauge",
+                  "lcd-gauge",
+                  "color-bg"
+                ]
+              },
+              "recordSparklineStyle": {
+                "type": "string",
+                "enum": [
+                  "line",
+                  "area",
+                  "smooth-area"
+                ]
+              },
+              "recordGaugeMode": {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "gradient",
+                  "lcd",
+                  "segments"
+                ]
+              },
+              "recordStatusStyle": {
+                "type": "string",
+                "enum": [
+                  "pill",
+                  "solid",
+                  "dot",
+                  "subtle"
+                ]
+              },
+              "recordCardStyle": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "grid",
+                  "compact",
+                  "featured"
+                ]
+              },
+              "recordCardMedia": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "emoji",
+                  "icon",
+                  "image",
+                  "none"
+                ]
+              },
+              "treemapSizeBy": {
+                "type": "string",
+                "enum": [
+                  "value",
+                  "sqrt",
+                  "log",
+                  "equal"
+                ]
+              },
+              "colorRamp": {
+                "type": "string",
+                "enum": [
+                  "paprika",
+                  "viridis",
+                  "thermal",
+                  "ocean",
+                  "emerald",
+                  "plasma"
+                ]
+              },
+              "mapStyle": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "radar",
+                  "topo",
+                  "minimal"
+                ]
+              },
+              "mapRegion": {
+                "type": "string",
+                "enum": [
+                  "global",
+                  "north-america",
+                  "europe",
+                  "asia-pacific",
+                  "south-america",
+                  "africa",
+                  "oceania",
+                  "us",
+                  "ca",
+                  "uk",
+                  "de",
+                  "au",
+                  "jp",
+                  "in",
+                  "br"
+                ]
+              },
+              "mapZoomEnabled": {
+                "type": "boolean"
+              },
+              "mapMaxZoom": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 16
+              },
+              "mapInitialZoom": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "mapShowCountryBorders": {
+                "type": "boolean"
+              },
+              "mapShowStateBorders": {
+                "type": "boolean"
+              },
+              "mapShowLabels": {
+                "type": "boolean"
+              },
+              "pipelineStyle": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "flow",
+                  "compact"
+                ]
+              },
+              "sloColors": {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "warning": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "critical": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "track": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "traceView": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "waterfall"
+                ]
+              },
+              "traceColorMode": {
+                "type": "string",
+                "enum": [
+                  "service",
+                  "status",
+                  "duration"
+                ]
+              },
+              "resourceLabelTheme": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "mono-terminal",
+                  "badge-pills",
+                  "high-contrast",
+                  "accent-ink",
+                  "compact-muted"
+                ]
+              },
+              "pieHoverRaise": {
+                "type": "boolean"
+              },
+              "pieCallout": {
+                "type": "boolean"
+              },
+              "statTone": {
+                "type": "string",
+                "enum": [
+                  "surface",
+                  "subtle-fill",
+                  "accent"
+                ]
+              },
+              "statLabelPosition": {
+                "type": "string",
+                "enum": [
+                  "top-left",
+                  "top-right"
+                ]
+              },
               "timeAxis": {
                 "type": "string",
                 "enum": [

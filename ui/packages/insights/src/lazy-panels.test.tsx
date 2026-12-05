@@ -44,7 +44,7 @@ describe("lazy example workspace", () => {
     expect(explore).toBeDisabled()
     expect(retry).toBeDisabled()
     expect(screen.getByRole("status")).toHaveTextContent("Opening the example workspace")
-    expect(await screen.findByRole("button", { name: "Edit dashboard" }, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Edit" }, { timeout: 5000 })).toBeInTheDocument()
     expect(localStorage.getItem(EXAMPLE_STORAGE_KEY)).not.toBeNull()
   }, 15000);
 
@@ -53,7 +53,7 @@ describe("lazy example workspace", () => {
     await screen.findByRole("heading", { name: "Dashboard A" })
     fireEvent.click(screen.getByRole("button", { name: /^Examples \d+$/ }))
     const region = await screen.findByRole("region", { name: "Repository examples" }, { timeout: 10000 })
-    expect(within(region).getByText(/19 examples/)).toBeInTheDocument()
+    expect(within(region).getByText(/20 examples/)).toBeInTheDocument()
     expect(localStorage.getItem(EXAMPLE_STORAGE_KEY)).toBeNull()
     expect(screen.queryByText("Sample data")).not.toBeInTheDocument()
   }, 15000)
@@ -73,7 +73,7 @@ describe("lazy example workspace", () => {
   it("moves focus to the chart heading when the focused editor mounts", async () => {
     render(<InsightsApp client={liveClient()} />)
     await screen.findByRole("heading", { name: "Dashboard A" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
     await screen.findByRole("textbox", { name: "Title" }, { timeout: 10000 })
     await waitFor(() => expect(document.activeElement?.tagName).toBe("H2"), { timeout: 5000 })

@@ -1,3 +1,4 @@
+import { chooseDashboardSetting } from "./dashboard-settings.test-utils"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
@@ -6,7 +7,7 @@ import type { Dashboard } from "./schema"
 
 // Behaviour of the toolbar view controls: a time range, refresh interval or variable
 // changes only the URL view. It never dirties the saved dashboard or enters edit mode,
-// and "Set as dashboard default" is the one way a view writes the document.
+// and "Save default" is the one way a view writes the document.
 
 vi.mock("./canvas", () => ({
   DashboardCanvas: ({ dashboard, onSelection, onTimeRange }: {
@@ -70,14 +71,14 @@ describe("toolbar view controls", () => {
     await screen.findByRole("heading", { name: "Operations" })
 
     await chooseRange("Last 6 hours")
-    expect(screen.queryByRole("button", { name: "Save dashboard" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument()
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
     expect(new URL(location.href).searchParams.get("range")).toBe("6h")
 
     fireEvent.click(screen.getByRole("combobox", { name: "Auto refresh" }))
     fireEvent.click(screen.getByRole("option", { name: "30s" }))
     await settle()
-    expect(screen.queryByRole("button", { name: "Save dashboard" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument()
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
     expect(new URL(location.href).searchParams.get("refresh")).toBe("30")
 
@@ -93,12 +94,12 @@ describe("toolbar view controls", () => {
     setURL("/dashboard/insights/?dashboard=ops")
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Operations" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     expect(screen.getByText("All changes saved")).toBeInTheDocument()
 
     await chooseRange("Last 24 hours")
     expect(screen.getByText("All changes saved")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Set as dashboard default" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Save default" })).toBeInTheDocument()
   })
 
   it("hides the default action while viewing and offers it in edit mode only when the view differs", async () => {
@@ -106,10 +107,10 @@ describe("toolbar view controls", () => {
     render(<InsightsApp client={client()} />)
     await screen.findByRole("heading", { name: "Operations" })
     await chooseRange("Last 6 hours")
-    expect(screen.queryByRole("button", { name: "Set as dashboard default" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save default" })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
-    expect(screen.getByRole("button", { name: "Set as dashboard default" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    expect(screen.getByRole("button", { name: "Save default" })).toBeInTheDocument()
   })
 
   it("copies the view into the document as the default, and saves it only when asked", async () => {
@@ -123,16 +124,16 @@ describe("toolbar view controls", () => {
     await settle()
     expect(api.save).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
-    fireEvent.click(screen.getByRole("button", { name: "Set as dashboard default" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save default" }))
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Set as dashboard default" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save default" })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1))
     expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ timeRange: "6h", refreshInterval: 15, customTimeRange: undefined }), '"v1"')
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Save dashboard" })).not.toBeInTheDocument())
-    expect(screen.queryByRole("button", { name: "Set as dashboard default" })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument())
+    expect(screen.queryByRole("button", { name: "Save default" })).not.toBeInTheDocument()
   })
 
   it("keeps an absolute window in the view and writes it to the document only through the default action", async () => {
@@ -144,9 +145,9 @@ describe("toolbar view controls", () => {
     expect(screen.getByRole("combobox", { name: "Time range" })).toHaveAttribute("title")
     expect(screen.getByRole("combobox", { name: "Auto refresh" })).toBeDisabled()
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
-    fireEvent.click(screen.getByRole("button", { name: "Set as dashboard default" }))
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save default" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ customTimeRange: RANGE }), '"v1"'))
   })
 })
@@ -242,7 +243,7 @@ describe("a view change that cannot be linked", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("exceeds the 8192-character URL limit")
     expect(screen.getByRole("combobox", { name: "Time range" })).toHaveTextContent("Last 1 hour")
     expect(location.pathname + location.search).toBe(url)
-    expect(screen.queryByRole("button", { name: "Save dashboard" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument()
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
     expect(api.save).not.toHaveBeenCalled()
   })
@@ -289,11 +290,11 @@ describe("history and link fixes from review", () => {
     render(<InsightsApp client={client([saved])} />)
     await screen.findByRole("heading", { name: "Operations" })
     fireEvent.click(screen.getByRole("button", { name: "New dashboard" }))
-    await screen.findByRole("button", { name: "Save dashboard" })
+    await screen.findByRole("button", { name: "Save" })
     await settle()
     const blank = here()
 
-    fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+    await chooseDashboardSetting("Manage dashboards")
     fireEvent.click(await screen.findByRole("button", { name: "Add variable" }, { timeout: 5000 }))
     fireEvent.click(screen.getByRole("button", { name: "Update variables" }))
     await settle()
@@ -306,7 +307,7 @@ describe("history and link fixes from review", () => {
     await travel(blank)
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(here()).toBe(blank)
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument()
 
     await travel(applied)
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
@@ -364,7 +365,7 @@ describe("history and link fixes from review", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "env" }))
     fireEvent.click(screen.getByRole("option", { name: "staging" }))
     await settle()
-    fireEvent.click(screen.getByRole("button", { name: "Code" }))
+    await chooseDashboardSetting("Dashboard as code")
     fireEvent.click(await screen.findByRole("button", { name: /^JSON$/ }))
     const code = screen.getByLabelText("Dashboard source") as HTMLTextAreaElement
     fireEvent.change(code, { target: { value: code.value.replace("Operations", "Operations (edited, not applied)") } })
@@ -404,13 +405,13 @@ describe("history and link fixes from review", () => {
     setURL(`/dashboard/insights/?dashboard=ops&from=${encodeURIComponent(RANGE.from)}&to=${encodeURIComponent(RANGE.to)}&refresh=15`)
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Operations" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     expect(screen.getByRole("combobox", { name: "Auto refresh" })).toHaveTextContent("Auto off")
-    fireEvent.click(screen.getByRole("button", { name: "Set as dashboard default" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save default" }))
     await settle()
-    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveFocus()
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus()
 
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1))
     expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ customTimeRange: RANGE, refreshInterval: 30 }), '"v1"')
   })
@@ -420,9 +421,9 @@ describe("history and link fixes from review", () => {
     setURL("/dashboard/insights/?dashboard=ops&range=6h&refresh=15")
     render(<InsightsApp client={api} />)
     await screen.findByRole("heading", { name: "Operations" })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
-    fireEvent.click(screen.getByRole("button", { name: "Set as dashboard default" }))
-    fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save default" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ timeRange: "6h", refreshInterval: 15, customTimeRange: undefined }), '"v1"'))
   })
 
@@ -432,7 +433,7 @@ describe("history and link fixes from review", () => {
     await screen.findByRole("heading", { name: "Operations" })
     expect(document.querySelector("[data-link-notice]")).toHaveTextContent("Ignored link filter “gone”")
     fireEvent.click(screen.getByRole("button", { name: "New dashboard" }))
-    await screen.findByRole("button", { name: "Save dashboard" })
+    await screen.findByRole("button", { name: "Save" })
     await settle()
     expect(document.querySelector("[data-link-notice]")).toBeEmptyDOMElement()
     expect(screen.queryByText(/Ignored link filter/)).not.toBeInTheDocument()

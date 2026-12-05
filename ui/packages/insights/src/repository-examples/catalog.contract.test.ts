@@ -35,16 +35,17 @@ function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQu
 }
 
 describe("source-derived repository example library", () => {
-  it("keeps all fourteen canonical dashboards and five explicit supplemental collections", () => {
-    expect(repositoryExamples).toHaveLength(19)
-    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(19)
+  // paprika-charts added the paprika-showcase collection (four dashboards), the sixth supplemental collection.
+  it("keeps all fourteen canonical dashboards and six explicit supplemental collections", () => {
+    expect(repositoryExamples).toHaveLength(20)
+    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(20)
     expect(repositoryExamples.filter(entry => entry.project === "shorted")).toHaveLength(12)
     expect(repositoryExamples.filter(entry => entry.project === "uptime")).toHaveLength(3)
-    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies"])
+    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase"])
     // Dashboard ids are unique across the library: the sample workspace opens them all together.
     const dashboards = repositoryExamples.flatMap(entry => entry.sample.dashboards.map(dashboard => dashboard.id))
     expect(new Set(dashboards).size).toBe(dashboards.length)
-    expect(dashboards).toHaveLength(25)
+    expect(dashboards).toHaveLength(29)
   })
 
   it("requires independent mappings for Shorted production telemetry and each local analysis workload", () => {
@@ -206,7 +207,8 @@ describe("source-derived repository example library", () => {
   it("keeps snapshot counts compact and layouts free of overlaps", () => {
     const overview = repositoryExamples.find(entry => entry.id === "uptime-overview")!.sample.dashboards[0]
     expect(overview.widgets.slice(0, 4).map(widget => widget.layout)).toEqual([0, 3, 6, 9].map(x => ({ x, y: 0, w: 3, h: 3 })))
-    for (const widget of overview.widgets.slice(0, 4)) expect(widget.options).toMatchObject({ decimals: 0, showSparkline: false })
+    // paprika-charts restyled the uptime overview's stats with a background sparkline.
+    for (const widget of overview.widgets.slice(0, 4)) expect(widget.options).toMatchObject({ decimals: 0, showSparkline: true, sparklinePlacement: "background" })
     for (const entry of repositoryExamples) for (const bundle of [entry.sample, entry.live]) {
       if (!bundle) continue
       for (const dashboard of bundle.dashboards) for (let i = 0; i < dashboard.widgets.length; i++) {
@@ -330,8 +332,10 @@ describe("source-derived repository example library", () => {
     const calm = middle - 3 * 3600
     expect(await at('paprika_example_storefront_steady{service="payments"}', middleOf(long))).toBe(0)
     expect(await at('paprika_example_storefront_service_state{service="payments"}', middleOf(long))).toBe(0)
-    expect(await at('paprika_example_storefront_steady{service="payments"}')).toBe(1)
-    expect(await at('paprika_example_storefront_service_state{service="payments"}')).toBe(1)
+    // paprika-charts retuned the payments outage shape (dip 0.45, hold 2): a short critical incident halves steady.
+    expect(await at('paprika_example_storefront_steady{service="payments"}')).toBe(0.5)
+    // The retuned service_state shape (dip 0.25, hold 6) reads down (0) through a short critical incident, not degraded.
+    expect(await at('paprika_example_storefront_service_state{service="payments"}')).toBe(0)
     expect(await at('paprika_example_storefront_error_ratio{service="payments"}')).toBeGreaterThan(5 * await at('paprika_example_storefront_error_ratio{service="payments"}', calm))
     expect(await at('paprika_example_storefront_latency{service="payments",quantile="p95"}')).toBeGreaterThan(2 * await at('paprika_example_storefront_latency{service="payments",quantile="p95"}', calm))
     expect(await at('paprika_example_storefront_requests{service="payments",class="5xx"}')).toBeGreaterThan(5 * await at('paprika_example_storefront_requests{service="payments",class="5xx"}', calm))

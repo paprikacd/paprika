@@ -273,7 +273,8 @@ describe("record frame transport", () => {
     const coordinates: QueryResult = { records: { columns: [{ key: "year", type: "number" }, { key: "service", type: "string" }, { key: "latency", type: "number" }], rows: [[2024, "api", 5.878749999999975]], truncated: false } }
     const matrix = { ...widget, pluginId: "record-matrix", config: { x: "year", y: "service", value: "latency" }, options: { decimals: 2 } } as Widget
     render(<RecordMatrix widget={matrix} result={coordinates} />)
-    fireEvent.pointerEnter(screen.getByText("5.88"), { pointerType: "mouse" })
+    // The scale legend also prints 5.88 (both ends of a one-cell matrix), so the cell is found by its name.
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "api, 2024: 5.88" }), { pointerType: "mouse" })
     expect(screen.getByText("year")).toBeInTheDocument()
     expect(screen.getByText("service")).toBeInTheDocument()
     expect(screen.getByText("latency")).toBeInTheDocument()

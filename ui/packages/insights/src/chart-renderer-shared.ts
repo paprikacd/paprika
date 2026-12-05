@@ -62,6 +62,12 @@ export function resolveChartDomain(
   return [min, max];
 }
 
+export function gridDashArray(gridStyle?: WidgetOptions["gridStyle"]): string | undefined {
+  if (gridStyle === "dashed") return "4 4";
+  if (gridStyle === "dotted") return "1.5 3";
+  return undefined;
+}
+
 export function configuredTheme(options: WidgetOptions) {
   const textColor = widgetTextColor(options);
   return {
@@ -98,6 +104,6 @@ export function chartYAxisLayout(values: number[], unit: string, decimals?: numb
   const scale = axisScale(axis, unit, { decimals, count, compact: true, fixedDomain: true });
   const separateUnit = axisUnitIsCaption(scale.unit, axisUnit);
   const labels = [...scale.ticks, axis[0], axis[1]].map(value => scale.label(value, !separateUnit));
-  const width = Math.max(...labels.map(label => label.length)) * 7 + 12;
-  return { separateUnit, scale, left: Math.max(54, width) + (axisLabel ? 20 : 0) };
+  const width = Math.max(...labels.map(label => label.length)) * 6.5 + 10;
+  return { separateUnit, scale, left: Math.max(40, width) + (axisLabel ? 18 : 0) };
 }

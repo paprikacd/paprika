@@ -70,7 +70,7 @@ describe("a stored sample workspace and a library that has grown", () => {
   it("adds only the groups a workspace has not been offered", () => {
     const storage = store({ [EXAMPLE_STORAGE_KEY]: stored([overview], overview.id), [EXAMPLE_LIBRARY_KEY]: "1" })
     syncRepositoryExampleLibrary(storage)
-    expect(ids(storage)).toEqual([overview.id, ...LIBRARY_ADDITIONS[1]])
+    expect(ids(storage)).toEqual([overview.id, ...LIBRARY_ADDITIONS.slice(1).flat()])
   })
 
   it("leaves an emptied workspace empty and unreadable storage alone", () => {

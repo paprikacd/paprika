@@ -83,7 +83,8 @@ describe("example service selector data", () => {
 
   it("defaults the service variable so the stat widgets read one service", async () => {
     const values = resolveDashboardVariables(exampleDashboard);
-    expect(values).toEqual({ service: "checkout" });
+    // paprika-charts added a region variable to the example; it defaults too and the stat queries do not read it.
+    expect(values).toEqual({ service: "checkout", region: "us-east" });
     const requests = exampleDashboard.widgets.find((widget) => widget.id === "requests")!;
     const result = await exampleQuery(
       { providerId: "example-prometheus", kind: "metrics", query: interpolateQuery(requests.query, values), ...range },

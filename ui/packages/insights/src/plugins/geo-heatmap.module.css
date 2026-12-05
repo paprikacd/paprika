@@ -3,6 +3,7 @@
 .scroll { container-type: size; display: grid; place-items: center; flex: 1 1 0; min-height: 0; min-width: 0; overflow: auto; padding: 4px; }
 .plane { position: relative; width: min(100cqw, calc(100cqh * var(--plane-aspect))); height: min(calc(100cqw / var(--plane-aspect)), 100cqh); }
 .cellPosition { position: absolute; transform: translate(-50%, -50%); }
+.wrapper[data-geo-heatmap="map"] .cellPosition { min-width: 11px; min-height: 11px; }
 .cellPosition:hover { z-index: 1; }
 .cellPosition:has(.trigger[aria-pressed="true"]) { z-index: 2; }
 .cellPosition:has(.trigger:focus-visible) { z-index: 3; }
@@ -14,16 +15,21 @@
 .cell[data-missing] { background-color: var(--gamma-chart-empty); }
 /* SVG strokes straddle their path. Clip both contrast and foreground strokes
    to the fill's polygon so inspection cannot erase a neighbouring cell. */
-.contour { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: hidden; clip-path: var(--hex-clip); opacity: 0; pointer-events: none; }
+.contour { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: hidden; clip-path: var(--hex-clip); opacity: 0.28; pointer-events: none; transition: opacity 120ms ease; }
 .contour polygon { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.contourHalo { stroke: var(--widget-background, var(--gamma-bg)); stroke-width: 4px; }
-.contourEdge { stroke: var(--gamma-ink); stroke-width: 2px; }
+.contourHalo { stroke: var(--widget-background, var(--gamma-bg)); stroke-width: 2.5px; }
+.contourEdge { stroke: var(--gamma-ink); stroke-width: 1.5px; }
 .trigger[data-gamma-button]:is(:hover, :focus-visible, [aria-pressed="true"]) .contour { opacity: 1; }
+.trigger[data-gamma-button]:is(:hover, :focus-visible, [aria-pressed="true"]) .contourHalo { stroke-width: 4px; }
+.trigger[data-gamma-button]:is(:hover, :focus-visible, [aria-pressed="true"]) .contourEdge { stroke-width: 2px; }
 .trigger:is(:focus-visible, [aria-pressed="true"]) .contourEdge { stroke: var(--gamma-accent); }
 .trigger:focus-visible .contourEdge { stroke-width: 3px; }
 .trigger:focus-visible .contourHalo { stroke-width: 5px; }
 .footer { display: flex; gap: 4px 12px; flex: none; flex-wrap: wrap; align-items: center; padding-top: 4px; border-top: 1px solid var(--gamma-chart-grid); color: var(--widget-text, var(--gamma-muted)); font-size: 11px; line-height: 1.4; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.thresholdLegend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.thresholdItem { display: inline-flex; align-items: center; gap: 4px; }
+.thresholdItem i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
 .ramp { display: flex; width: 96px; height: 8px; overflow: hidden; border-radius: 2px; }
 .ramp i { flex: 1; }
 .unknown { display: inline-flex; align-items: center; gap: 4px; }

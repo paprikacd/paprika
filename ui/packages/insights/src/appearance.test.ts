@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_WIDGET_TEXT,
   contrastRatio,
   readableTextColor,
   widgetTextColor,
@@ -17,9 +18,12 @@ describe("widget appearance contrast", () => {
   it("keeps default labels legible on dark and light custom backgrounds", () => {
     expect(readableTextColor("#102030")).toBe("#ffffff");
     expect(readableTextColor("#fafaf7")).toBe("#27332e");
+    // paprika-charts prefers white, then Gamma ink, and no longer falls back to black: a mid-tone takes whichever of
+    // the two reads better, which can fall short of 4.5 when neither reaches it.
+    const best = Math.max(contrastRatio("#ffffff", "#808080"), contrastRatio(DEFAULT_WIDGET_TEXT, "#808080"));
     expect(
       contrastRatio(readableTextColor("#808080"), "#808080"),
-    ).toBeGreaterThanOrEqual(4.5);
+    ).toBeCloseTo(best);
     expect(
       contrastRatio(readableTextColor("#102030"), "#102030"),
     ).toBeGreaterThan(4.5);

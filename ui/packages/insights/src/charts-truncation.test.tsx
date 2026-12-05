@@ -74,25 +74,25 @@ describe("trace status column", () => {
     fireEvent.focus(screen.getByRole("button", { name: "Inspect trace quiet" }));
     const tip = screen.getByRole("tooltip");
     expect(within(tip).queryByText(/^unknown$/i)).toBeNull();
-    expect(screen.queryByText("Search results do not report trace status")).toBeNull();
+    expect(screen.queryByText("Open Waterfall to inspect spans and status")).toBeNull();
   });
 
   it("hides the Status column when no row reports a status", () => {
     render(<WidgetVisualization widget={traceWidget} result={{ traces: [traceRow("unknown"), traceRow("")] }} />);
     expect(screen.queryByRole("columnheader", { name: "Status" })).toBeNull();
-    expect(screen.getByText("Search results do not report trace status")).toBeInTheDocument();
+    expect(screen.getByText("Open Waterfall to inspect spans and status")).toBeInTheDocument();
   });
 
   it("keeps the status note outside the scrolling table region", () => {
     render(<WidgetVisualization widget={traceWidget} result={{ traces: [traceRow("unknown")] }} />);
-    const note = screen.getByText("Search results do not report trace status");
+    const note = screen.getByText("Open Waterfall to inspect spans and status");
     expect(note.closest('[role="region"]')).toBeNull();
   });
 
   it("shows the Status column when one row reports an error", () => {
     render(<WidgetVisualization widget={traceWidget} result={{ traces: [traceRow("unknown"), traceRow("error")] }} />);
     expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
-    expect(screen.queryByText("Search results do not report trace status")).toBeNull();
+    expect(screen.queryByText("Open Waterfall to inspect spans and status")).toBeNull();
   });
 });
 

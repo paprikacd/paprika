@@ -9,8 +9,15 @@ describe("dashboardActionItems", () => {
   it("keeps the Manage and Build with AI pair outside the phone shell, with the shortcut list", () => {
     const h = handlers();
     const items = dashboardActionItems({ phoneShell: false, refreshInterval: 0, customRange: false }, h);
-    expect(items.map(item => item.label)).toEqual(["Manage dashboards", "Build with AI", "Keyboard shortcuts"]);
-    expect(items.every(item => item.group === undefined)).toBe(true);
+    // The settings (cog) menu groups the inspection panels before the workspace tools on every shell.
+    expect(items.map(item => [item.label, item.group])).toEqual([
+      ["Dashboard as code", "Inspect & Source"],
+      ["Query inspector", "Inspect & Source"],
+      ["Manage dashboards", "Workspace"],
+      ["Build with AI", "Workspace"],
+      ["Data sources", "Workspace"],
+      ["Keyboard shortcuts", "Workspace"],
+    ]);
     items.find(item => item.label === "Keyboard shortcuts")?.onSelect();
     expect(h.shortcuts).toHaveBeenCalledOnce();
   });
@@ -18,11 +25,12 @@ describe("dashboardActionItems", () => {
   it("adds Revision history to both shells only when the dashboard has history", () => {
     const h = handlers();
     const desktop = dashboardActionItems({ phoneShell: false, refreshInterval: 0, customRange: false, history: true }, h);
-    expect(desktop[0].label).toBe("Revision history");
-    desktop[0].onSelect();
+    const history = desktop.find(item => item.label === "Revision history");
+    expect(history?.group).toBe("Inspect & Source");
+    history?.onSelect();
     expect(h.togglePanel).toHaveBeenCalledWith("history");
     const phone = dashboardActionItems({ phoneShell: true, refreshInterval: 0, customRange: false, history: true }, h);
-    expect(phone.find(item => item.label === "Revision history")?.group).toBe("Dashboard");
+    expect(phone.find(item => item.label === "Revision history")?.group).toBe("Inspect & Source");
     expect(dashboardActionItems({ phoneShell: true, refreshInterval: 0, customRange: false }, h).some(item => item.label === "Revision history")).toBe(false);
   });
 
@@ -30,10 +38,12 @@ describe("dashboardActionItems", () => {
     const items = dashboardActionItems({ phoneShell: true, refreshInterval: 0, customRange: false }, handlers());
     expect(items.map(item => [item.label, item.group])).toEqual([
       ["Edit dashboard", "Dashboard"],
-      ["Dashboard as code", "Dashboard"],
-      ["Query inspector", "Dashboard"],
+      ["Dashboard as code", "Inspect & Source"],
+      ["Query inspector", "Inspect & Source"],
       ["Manage dashboards", "Workspace"],
       ["Build with AI", "Workspace"],
+      ["Data sources", "Workspace"],
+      ["Keyboard shortcuts", "Workspace"],
       ["Auto refresh off", "Auto refresh"],
       ["Every 15 s", "Auto refresh"],
       ["Every 30 s", "Auto refresh"],

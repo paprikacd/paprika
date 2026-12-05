@@ -203,9 +203,10 @@ describe("optional single-value history", () => {
       );
       const svg = screen.getByRole("img");
       const marker = svg.querySelector("[data-stat-point]");
-      expect(marker).toHaveAttribute("d", "M120,32h0");
+      // paprika-charts draws the background trend in the card's lower band: a singleton sits at y 52.
+      expect(marker).toHaveAttribute("d", "M120,52h0");
       expect(marker).toHaveAttribute("vector-effect", "non-scaling-stroke");
-      expect(marker).toHaveAttribute("stroke-width", "4");
+      expect(marker).toHaveAttribute("stroke-width", "4.5");
       expect(marker).toHaveAttribute("stroke-linecap", "round");
       expect(marker).toHaveAttribute(
         "data-sample-value",
@@ -264,7 +265,8 @@ describe("optional single-value history", () => {
     );
     expect(screen.getByRole("img").querySelector("path[data-stat-trend]")).toHaveAttribute(
       "d",
-      "M1,60L239,4",
+      // The background trend spans y 62 to 40, in the card's lower band.
+      "M1,62L239,40",
     );
   });
 

@@ -174,6 +174,7 @@ function GaugeTrack({ widget, config, value, scaleReading, title }: {
     const end = boundaries[index + 1], fill = thresholdPaint(thresholdForValue(start / 2 + end / 2, widget.options?.thresholds)) ?? baseColor;
     return [`${fill} ${gaugeFraction(start, min, max) * 100}%`, `${fill} ${gaugeFraction(end, min, max) * 100}%`];
   });
+  const thresholdMarkers = config.showThresholds === false ? [] : (widget.options?.thresholds ?? []).filter(item => item.value > min && item.value < max);
   return <div ref={ref}
     className={display === "radial" ? meterStyles.radial : `${meterStyles.track} ${display === "segmented" && !continuous ? meterStyles.segmented : meterStyles.solid}`}
     data-gauge-display={display} data-gauge-orientation={display === "radial" ? undefined : orientation}
@@ -187,7 +188,28 @@ function GaugeTrack({ widget, config, value, scaleReading, title }: {
     aria-description={continuous ? "Continuous threshold scale" : undefined}>
     {display === "radial" ? <><svg viewBox="0 0 200 114" aria-hidden="true" className={meterStyles.arc}>
       <path d="M16 98 A84 84 0 0 1 184 98" pathLength={100} className={meterStyles.arcTrack} />
+      {boundaries.slice(0, -1).map((start, index) => {
+        const end = boundaries[index + 1];
+        const sFrac = gaugeFraction(start, min, max);
+        const eFrac = gaugeFraction(end, min, max);
+        const bandColor = thresholdPaint(thresholdForValue((start + end) / 2, widget.options?.thresholds)) ?? baseColor;
+        return <path key={`band-${index}`} d="M16 98 A84 84 0 0 1 184 98" pathLength={100}
+          fill="none" stroke={bandColor} strokeWidth={3} strokeOpacity={0.35}
+          strokeDasharray={`${Math.max(0, (eFrac - sFrac) * 100)} 100`}
+          strokeDashoffset={-sFrac * 100}
+          transform="translate(100 98) scale(1.125) translate(-100 -98)" />;
+      })}
       {value !== undefined && <path d="M16 98 A84 84 0 0 1 184 98" pathLength={100} className={meterStyles.arcFill} stroke={color} strokeDasharray={`${progress * 100} 100`} />}
+      {thresholdMarkers.map((marker, idx) => {
+        const frac = gaugeFraction(marker.value, min, max);
+        const angle = Math.PI * (1 - frac);
+        const x1 = 100 + Math.cos(angle) * 74;
+        const y1 = 98 - Math.sin(angle) * 74;
+        const x2 = 100 + Math.cos(angle) * 95;
+        const y2 = 98 - Math.sin(angle) * 95;
+        return <line key={`tick-${idx}`} x1={x1} y1={y1} x2={x2} y2={y2}
+          stroke={thresholdPaint(marker) ?? "var(--gamma-ink)"} strokeWidth={2.2} strokeLinecap="round" />;
+      })}
     </svg><div className={meterStyles.radialBounds} data-gauge-radial-bounds aria-hidden="true">
       <span data-gauge-bound="min" title={`Exact value ${exactMetric(min, widget.unit)}`}>{legendScale(widget, scaleReading).bound(min)}</span>
       <span data-gauge-bound="max" title={`Exact value ${exactMetric(max, widget.unit)}`}>{legendScale(widget, scaleReading).bound(max)}</span>
@@ -197,11 +219,21 @@ function GaugeTrack({ widget, config, value, scaleReading, title }: {
       const segmentColor = thresholdPaint(thresholdForValue(segmentValue, widget.options?.thresholds)) ?? baseColor;
       return <span key={index} className={meterStyles.segment} aria-hidden="true" data-filled={fraction > 0}
         style={{ "--meter-fill": segmentColor, "--meter-fraction": fraction } as CSSProperties} />;
-    }) : value !== undefined && <div aria-hidden="true" className={meterStyles.fill} data-gauge-solid-fill
-      style={continuous ? {
-        background: `linear-gradient(to ${orientation === "vertical" ? "top" : "right"}, ${gradient.join(", ")})`,
-        clipPath: orientation === "vertical" ? `inset(${(1 - progress) * 100}% 0 0)` : `inset(0 ${(1 - progress) * 100}% 0 0)`,
-      } : orientation === "vertical" ? { height: `${progress * 100}%`, background: color } : { width: `${progress * 100}%`, background: color }} />}
+    }) : <>
+      {value !== undefined && <div aria-hidden="true" className={meterStyles.fill} data-gauge-solid-fill
+        style={continuous ? {
+          background: `linear-gradient(to ${orientation === "vertical" ? "top" : "right"}, ${gradient.join(", ")})`,
+          clipPath: orientation === "vertical" ? `inset(${(1 - progress) * 100}% 0 0)` : `inset(0 ${(1 - progress) * 100}% 0 0)`,
+        } : orientation === "vertical" ? { height: `${progress * 100}%`, background: color } : { width: `${progress * 100}%`, background: color }} />}
+      {thresholdMarkers.map((marker, idx) => {
+        const frac = gaugeFraction(marker.value, min, max);
+        return <span key={`tick-${idx}`} aria-hidden="true" className={meterStyles.thresholdTick}
+          data-orientation={orientation}
+          style={orientation === "vertical"
+            ? { bottom: `${frac * 100}%`, background: thresholdPaint(marker) ?? "var(--gamma-ink)" }
+            : { left: `${frac * 100}%`, background: thresholdPaint(marker) ?? "var(--gamma-ink)" }} />;
+      })}
+    </>}
   </div>;
 }
 
@@ -241,7 +273,11 @@ function GaugeBank(props: WidgetRendererProps & { config: GaugeConfig; series: G
   const [overflow, setOverflow] = useState(false);
   const selected = series.slice(0, config.maxSeries ?? 6), omitted = series.length - selected.length;
   const displayLabels = compactSeriesLabels(selected);
-  const orientation = config.orientation ?? "horizontal", columns = config.columns ?? (config.display === "radial" ? 3 : orientation === "vertical" ? 4 : 1);
+  const orientation = config.orientation ?? "horizontal";
+  const columns =
+    config.display === "radial"
+      ? Math.max(config.columns ?? 3, selected.length > 1 ? Math.min(3, selected.length) : 1)
+      : (config.columns ?? (orientation === "vertical" ? 4 : 1));
   useLayoutEffect(() => {
     const element = bank.current;
     if (!element) return;

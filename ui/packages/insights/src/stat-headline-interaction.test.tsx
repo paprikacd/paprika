@@ -108,10 +108,11 @@ describe("single value reading", () => {
     render(<WidgetVisualization widget={widget} result={{ series: [series] }} />);
     const plot = historyPlot();
     fireEvent.focus(plot);
-    expect(plot.querySelector("[data-stat-ring]")).toHaveAttribute("d", "M239,4h0");
-    expect(plot.querySelector("[data-stat-ring-core]")).toHaveAttribute("d", "M239,4h0");
+    // The background trend spans y 62 to 40 since paprika-charts moved it into the card's lower band.
+    expect(plot.querySelector("[data-stat-ring]")).toHaveAttribute("d", "M239,40h0");
+    expect(plot.querySelector("[data-stat-ring-core]")).toHaveAttribute("d", "M239,40h0");
     fireEvent.keyDown(plot, { key: "Home" });
-    expect(plot.querySelector("[data-stat-ring]")).toHaveAttribute("d", "M1,60h0");
+    expect(plot.querySelector("[data-stat-ring]")).toHaveAttribute("d", "M1,62h0");
     expect(plot.querySelector("[data-stat-cursor] line")).toHaveAttribute("x1", "1");
   });
 

@@ -1,3 +1,4 @@
+import { chooseDashboardSetting } from "./dashboard-settings.test-utils"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
@@ -25,7 +26,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 async function reviewReplacement() {
-  fireEvent.click(screen.getByRole("button", { name: "Manage dashboards" }))
+  await chooseDashboardSetting("Manage dashboards")
   fireEvent.click(await screen.findByRole("combobox", { name: "Library import format" }))
   fireEvent.click(screen.getByRole("option", { name: "JSON" }))
   fireEvent.change(screen.getByLabelText("Library import source"), { target: { value: JSON.stringify(incoming) } })
@@ -46,16 +47,16 @@ it("loads a saved comparison and updates the clean active canvas after condition
   fireEvent.click(screen.getByRole("button", { name: "Import with these choices" }))
   await screen.findByRole("heading", { name: incoming.title })
   expect(api.save).toHaveBeenCalledWith(incoming, "reviewed-version")
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "After import" } })
-  fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
   await waitFor(() => expect(api.save).toHaveBeenLastCalledWith({ ...incoming, title: "After import" }, "imported-version"))
 })
 it("compares against saved state and preserves an unsaved active draft instead of replacing it", async () => {
   const api = fixture()
   render(<InsightsApp client={api} />)
   await screen.findByRole("heading", { name: saved.title })
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Unsaved local work" } })
   await reviewReplacement()
   fireEvent.click(screen.getByRole("button", { name: /^Compare changes for Imported overview/ }))
@@ -71,7 +72,7 @@ it("retains edits made while a replacement write is pending and does not advance
   vi.mocked(api.save).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
   render(<InsightsApp client={api} />)
   await screen.findByRole("heading", { name: saved.title })
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   await reviewReplacement()
   fireEvent.click(screen.getByRole("button", { name: "Import with these choices" }))
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce())
@@ -79,6 +80,6 @@ it("retains edits made while a replacement write is pending and does not advance
   await act(async () => finish("imported-version"))
   expect(screen.getByLabelText("Dashboard title")).toHaveValue("Newer local edit")
   expect(screen.getByText(/Your newer local edits are retained/)).toBeVisible()
-  fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
   await waitFor(() => expect(api.save).toHaveBeenLastCalledWith({ ...saved, title: "Newer local edit" }, "reviewed-version"))
 })

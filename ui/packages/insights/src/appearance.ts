@@ -19,11 +19,11 @@ export function contrastRatio(foreground: string, background: string) {
 }
 
 export function readableTextColor(background: string) {
-  if (contrastRatio(DEFAULT_WIDGET_TEXT, background) >= 4.5)
-    return DEFAULT_WIDGET_TEXT;
-  if (contrastRatio("#ffffff", background) >= 4.5) return "#ffffff";
-  // Mid-tone backgrounds can fail with both Gamma ink and white.
-  return "#000000";
+  const darkContrast = contrastRatio(DEFAULT_WIDGET_TEXT, background);
+  const lightContrast = contrastRatio("#ffffff", background);
+  if (lightContrast >= 4.5) return "#ffffff";
+  if (darkContrast >= 4.5) return DEFAULT_WIDGET_TEXT;
+  return lightContrast >= darkContrast ? "#ffffff" : DEFAULT_WIDGET_TEXT;
 }
 
 /** Keep explicit imported choices; adapt only the default foreground. */

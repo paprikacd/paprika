@@ -35,7 +35,8 @@ describe("record matrix scale legend", () => {
     const widget: Widget = { id: "m", title: "Disks", type: "plugin", pluginId: "record-matrix", providerId: "p", dataKind: "records", query: "disks", unit: "", layout: { x: 0, y: 0, w: 6, h: 4 }, options: { decimals: 3 }, config: { x: "node", y: "cluster", value: "size" } };
     const { container } = render(<RecordMatrix widget={widget} result={{ records: { columns: [{ key: "cluster", type: "string" }, { key: "node", type: "string" }, { key: "size", type: "number", unit: "bytes" }], rows: [["alpha", "n1", 296303060975000], ["alpha", "n2", 1024]] } }} />);
     const legend = container.textContent ?? "";
-    expect(legend).toContain("Scale 0.000 TiB–269.486 TiB");
+    // paprika-charts prints the scale's two ends either side of the colour ramp instead of a "Scale a–b" caption.
+    expect(legend).toContain("0.000 TiB269.486 TiB· missing —");
     expect(legend).not.toContain("296303060975000");
     expect(legend).not.toContain("296,303,060,975,000");
   });

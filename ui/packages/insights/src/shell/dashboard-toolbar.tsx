@@ -1,4 +1,4 @@
-import { Braces, Clock3, LayoutDashboard, PanelTop, Plus, Redo2, RefreshCw, Undo2 } from "lucide-react"
+import { Braces, Clock3, Plus, Redo2, RefreshCw, Undo2, X } from "lucide-react"
 import { MAX_WIDGETS, type Dashboard } from "../schema"
 import { ariaKeyshortcutsFor, hintFor } from "../shortcuts"
 import { TimeRangeControl, savedRangeLabel } from "../time-range"
@@ -15,13 +15,10 @@ export function renderDashboardToolbar(
   applyDashboardVariables: Shell["applyDashboardVariables"],
   canRedo: Shell["canRedo"],
   canUndo: Shell["canUndo"],
-  canvasMode: Shell["canvasMode"],
   changeViewRange: Shell["changeViewRange"],
   changeViewRefresh: Shell["changeViewRefresh"],
-  compactShell: Shell["compactShell"],
   dashboard: Shell["dashboard"],
   declareVariable: Shell["declareVariable"],
-  dense: Shell["dense"],
   editing: Shell["editing"],
   importingBundle: Shell["importingBundle"],
   inspectingQueries: Shell["inspectingQueries"],
@@ -32,7 +29,6 @@ export function renderDashboardToolbar(
   range: Shell["range"],
   redo: Shell["redo"],
   resetViewRange: Shell["resetViewRange"],
-  setDense: Shell["setDense"],
   setInspectingQueries: Shell["setInspectingQueries"],
   setLibraryRevision: Shell["setLibraryRevision"],
   setQueryRevision: Shell["setQueryRevision"],
@@ -47,70 +43,84 @@ export function renderDashboardToolbar(
 ) {
   return (
     <>
-      {editing && !widgetDraftValid && <p id={invalidWidgetSaveHintId} className={styles.saveBlockedHint} role="status">Fix the widget settings to save, or close the editor to keep the last valid preview.</p>}
+      {editing && !widgetDraftValid && (
+        <p id={invalidWidgetSaveHintId} className={styles.saveBlockedHint} role="status">
+          Fix the widget settings to save, or close the editor to keep the last valid preview.
+        </p>
+      )}
       <div className={styles.toolbar} data-tooltip-obstacle>
-        {!phoneShell && <div className={styles.toolbarLeft}>
-          <VariableBar dashboard={dashboard} values={variableValues} loaders={variableLoaders} range={range} onApply={applyDashboardVariables} onDeclareVariable={editing ? declareVariable : undefined} />
-          {/* The phone shell holds Code and Queries in the Dashboard actions menu, so the canvas tools row is not shown. */}
-          <div className={styles.canvasTools}>
-          <span className={styles.canvasTab}>
-            <LayoutDashboard size={14} /> Canvas
-          </span>
-          <GammaButton data-panel-opener="source" size="sm" variant="quiet"
-            className={panel === "source" ? styles.activeTool : ""}
-            iconOnly={compactShell} aria-label={compactShell ? "Code" : undefined} title={compactShell ? "Dashboard as code" : undefined}
-            disabled={importingBundle}
-            onClick={() => openBuilderPanel(panel === "source" ? null : "source")}
-          >
-            <Braces size={14} />{!compactShell && " Code"}
-          </GammaButton>
-          <GammaButton size="sm" variant="quiet"
-            className={inspectingQueries ? styles.activeTool : ""}
-            iconOnly={compactShell} aria-label="Query inspector"
-            aria-haspopup="dialog" aria-expanded={inspectingQueries} aria-controls={inspectingQueries ? "insights-query-inspector" : undefined}
-            title="Inspect query timing, reuse and result bounds"
-            onClick={() => setInspectingQueries(value => !value)}>
-            <Clock3 size={14} />{!compactShell && " Queries"}
-          </GammaButton>
-          {canvasMode === "wide" && <>
-          <span className={styles.divider} />
-          <GammaButton size="sm" variant="quiet" iconOnly={compactShell} aria-label={compactShell ? "Compact view" : undefined} aria-pressed={dense} disabled={editing || canvasMode !== "wide"}
-            title={editing ? "Compact view is available when previewing" : canvasMode !== "wide" ? "Compact view is available when the dashboard canvas is wider" : "Icon rail, one-row header and a tighter grid. The saved dashboard is unchanged."}
-            className={dense && !editing ? styles.activeTool : ""} onClick={() => setDense(!dense)}>
-            <PanelTop size={14} />{!compactShell && " Compact view"}
-          </GammaButton>
-          </>}
-          <span className={styles.widgetCount}>
-            {dashboard.widgets.length} widgets
-          </span>
-          {editing && (
-            <>
-              <GammaButton iconOnly size="sm" variant="quiet"
-                className={styles.iconButton}
-                aria-label="Undo"
-                aria-keyshortcuts={ariaKeyshortcutsFor("undo")}
-                title={hintFor("undo", applePlatform)}
-                disabled={!canUndo}
-                onClick={undo}
+        {!phoneShell && (
+          <div className={styles.toolbarLeft}>
+            <VariableBar
+              dashboard={dashboard}
+              values={variableValues}
+              loaders={variableLoaders}
+              range={range}
+              onApply={applyDashboardVariables}
+              onDeclareVariable={editing ? declareVariable : undefined}
+            />
+            {panel === "source" && (
+              <GammaButton
+                size="sm"
+                variant="quiet"
+                className={styles.activeTool}
+                onClick={() => openBuilderPanel(null)}
               >
-                <Undo2 size={14} />
+                <Braces size={13} /> Code <X size={12} />
               </GammaButton>
-              <GammaButton iconOnly size="sm" variant="quiet"
-                className={styles.iconButton}
-                aria-label="Redo"
-                aria-keyshortcuts={ariaKeyshortcutsFor("redo")}
-                title={hintFor("redo", applePlatform)}
-                disabled={!canRedo}
-                onClick={redo}
+            )}
+            {inspectingQueries && (
+              <GammaButton
+                size="sm"
+                variant="quiet"
+                className={styles.activeTool}
+                onClick={() => setInspectingQueries(false)}
               >
-                <Redo2 size={14} />
+                <Clock3 size={13} /> Queries <X size={12} />
               </GammaButton>
-            </>
-          )}
+            )}
+            {editing && (
+              <div className={styles.editHistoryTools}>
+                <GammaButton
+                  iconOnly
+                  size="sm"
+                  variant="quiet"
+                  className={styles.iconButton}
+                  aria-label="Undo"
+                  aria-keyshortcuts={ariaKeyshortcutsFor("undo")}
+                  title={hintFor("undo", applePlatform)}
+                  disabled={!canUndo}
+                  onClick={undo}
+                >
+                  <Undo2 size={14} />
+                </GammaButton>
+                <GammaButton
+                  iconOnly
+                  size="sm"
+                  variant="quiet"
+                  className={styles.iconButton}
+                  aria-label="Redo"
+                  aria-keyshortcuts={ariaKeyshortcutsFor("redo")}
+                  title={hintFor("redo", applePlatform)}
+                  disabled={!canRedo}
+                  onClick={redo}
+                >
+                  <Redo2 size={14} />
+                </GammaButton>
+              </div>
+            )}
           </div>
-        </div>}
+        )}
         <div className={styles.toolbarRight} role={phoneShell ? "group" : undefined} aria-label={phoneShell ? "Dashboard view" : undefined}>
-          {phoneShell && <PhoneVariables dashboard={dashboard} values={variableValues} loaders={variableLoaders} range={range} onApply={applyDashboardVariables} />}
+          {phoneShell && (
+            <PhoneVariables
+              dashboard={dashboard}
+              values={variableValues}
+              loaders={variableLoaders}
+              range={range}
+              onApply={applyDashboardVariables}
+            />
+          )}
           <TimeRangeControl
             key={dashboard.id}
             dashboard={viewDashboard}
@@ -120,7 +130,10 @@ export function renderDashboardToolbar(
             customButton={!phoneShell}
             className={phoneShell ? styles.phoneTime : undefined}
           />
-          <GammaButton iconOnly size="sm" variant="quiet"
+          <GammaButton
+            iconOnly
+            size="sm"
+            variant="quiet"
             className={styles.iconButton}
             aria-label="Refresh data"
             onClick={() => {
@@ -132,25 +145,32 @@ export function renderDashboardToolbar(
           >
             <RefreshCw size={14} />
           </GammaButton>
-          {!phoneShell && <GammaSelect
-            className={styles.refreshSelect}
-            aria-label="Auto refresh"
-            size="sm"
-            value={String(viewDashboard.customTimeRange ? 0 : viewDashboard.refreshInterval)}
-            disabled={!!viewDashboard.customTimeRange}
-            onValueChange={(value) => changeViewRefresh(Number(value) as Dashboard["refreshInterval"])}
-            options={[
-              {value: "0", label: "Auto off"}, {value: "15", label: "15s"},
-              {value: "30", label: "30s"}, {value: "60", label: "1m"},
-            ]}
-          />}
+          {!phoneShell && (
+            <GammaSelect
+              className={styles.refreshSelect}
+              aria-label="Auto refresh"
+              size="sm"
+              value={String(viewDashboard.customTimeRange ? 0 : viewDashboard.refreshInterval)}
+              disabled={!!viewDashboard.customTimeRange}
+              onValueChange={(value) => changeViewRefresh(Number(value) as Dashboard["refreshInterval"])}
+              options={[
+                { value: "0", label: "Auto off" },
+                { value: "15", label: "15s" },
+                { value: "30", label: "30s" },
+                { value: "60", label: "1m" },
+              ]}
+            />
+          )}
           {viewDiffers && (
             <GammaButton size="sm" variant="quiet" onClick={setViewAsDefault}>
-              Set as dashboard default
+              Save default
             </GammaButton>
           )}
           {editing && (
-            <GammaButton data-panel-opener="add" size="sm" variant="quiet"
+            <GammaButton
+              data-panel-opener="add"
+              size="sm"
+              variant="quiet"
               className={styles.addButton}
               onClick={() => openBuilderPanel(panel === "add" ? null : "add")}
               disabled={importingBundle || dashboard.widgets.length >= MAX_WIDGETS}

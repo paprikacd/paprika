@@ -228,7 +228,8 @@ const OWNERS: OwnerCase[] = [
     tokens: ["api", "worker", "db"],
     retention: "revision",
     result: pieResult,
-    mount: result => <MetricPie widget={widget("pie", { options: { decimals: 2 } })} result={result} />,
+    // paprika-charts made a leader-line callout the pie's default; the floating observation panel is pieCallout: false.
+    mount: result => <MetricPie widget={widget("pie", { options: { decimals: 2, pieCallout: false } })} result={result} />,
     hover: (root, i) => hoverElement(pieSlice(root, i)),
     leave: (root, i) => leaveElement(pieSlice(root, i)),
     press: (root, i) => fireEvent.click(pieSlice(root, i)),

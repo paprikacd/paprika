@@ -179,9 +179,9 @@ describe("plot insets", () => {
     const { container } = render(<WidgetVisualization widget={timeseries} result={gapped} />);
     const band = container.querySelector<HTMLElement>("[data-no-sample-band]")!;
     // The left gutter follows the widest label (here "10.0 ms"), so read the plot's left edge from its gridlines. The right
-    // gutter is 12px, so the plot is 500px less both.
+    // gutter is 8px since paprika-charts narrowed it, so the plot is 500px less both.
     const left = Number(container.querySelector('[data-ts-key^="y-grid:"]')!.getAttribute("x1"));
-    expect(parseFloat(band.style.left)).toBeCloseTo(left + (2000 / 7000) * (500 - left - 12), 1);
+    expect(parseFloat(band.style.left)).toBeCloseTo(left + (2000 / 7000) * (500 - left - 8), 1);
   });
 });
 
@@ -201,8 +201,8 @@ describe("drag brush", () => {
     fireEvent.pointerUp(plot, pointer(300));
     expect(container.querySelector("[data-time-brush-selection]")).toBeNull();
     const start = Number(chart.getAttribute("data-chart-window-start")), end = Number(chart.getAttribute("data-chart-window-end"));
-    // Plot x runs from the gridlines' left edge to 488px over 1s..8s; the drag positions are measured along that plot.
-    const plotWidth = 488 - left;
+    // Plot x runs from the gridlines' left edge to 492px (the 8px right gutter) over 1s..8s; the drag positions are measured along that plot.
+    const plotWidth = 492 - left;
     expect(start).toBeCloseTo(1000 + ((100 - left) / plotWidth) * 7000, -1);
     expect(end).toBeCloseTo(1000 + ((300 - left) / plotWidth) * 7000, -1);
   });
@@ -252,7 +252,7 @@ describe("drag brush", () => {
     fireEvent.pointerUp(plot, pointer(300));
     expect(apply).toHaveBeenCalledOnce();
     const [window] = apply.mock.calls[0] as unknown as [{ start: number; end: number }];
-    const plotWidth = 488 - left;
+    const plotWidth = 492 - left;
     expect(window.start).toBeCloseTo(1000 + ((100 - left) / plotWidth) * 7000, -1);
     expect(window.end).toBeCloseTo(1000 + ((300 - left) / plotWidth) * 7000, -1);
     expect(chart).not.toHaveAttribute("data-chart-window-start");
@@ -283,7 +283,7 @@ describe("drag brush", () => {
     const left = Number(container.querySelector('[data-ts-key^="y-grid:"]')!.getAttribute("x1"));
     rect(plot);
     // 1.5 s of the 7 s extent: wider than two half-second provider steps, narrower than the two-sample minimum.
-    const plotWidth = 488 - left, from = left + 0.3 * plotWidth, to = from + (1500 / 7000) * plotWidth;
+    const plotWidth = 492 - left, from = left + 0.3 * plotWidth, to = from + (1500 / 7000) * plotWidth;
     fireEvent.pointerDown(plot, pointer(from));
     fireEvent.pointerMove(plot, pointer(to, 1));
     fireEvent.pointerUp(plot, pointer(to));
@@ -297,7 +297,7 @@ describe("drag brush", () => {
     const plot = plotOf(container);
     const left = Number(container.querySelector('[data-ts-key^="y-grid:"]')!.getAttribute("x1"));
     rect(plot);
-    const plotWidth = 488 - left, from = left + 0.3 * plotWidth, to = from + (1500 / 7000) * plotWidth;
+    const plotWidth = 492 - left, from = left + 0.3 * plotWidth, to = from + (1500 / 7000) * plotWidth;
     fireEvent.pointerDown(plot, pointer(from));
     fireEvent.pointerMove(plot, pointer(to, 1));
     fireEvent.pointerUp(plot, pointer(to));

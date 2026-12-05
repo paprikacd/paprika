@@ -11,7 +11,7 @@ import { isRestoringTooltipFocus } from "./tooltip-focus";
 import { useObservationOwner } from "./observation-owner";
 import { MetricDetails } from "./metric-tooltip-content";
 import { nearestStatHistoryIndex, statHistoryObservations, statPlotRectangle } from "./stat-history-interaction";
-import { area, line } from "d3-shape";
+import { area, curveLinear, curveMonotoneX, line } from "d3-shape";
 import {
   boundHistoryPoints,
   formatMetricDetails,
@@ -25,11 +25,12 @@ export const MAX_SPARKLINE_POINTS = 240;
 /** A side trend's pixel size, from the stat card's fit. Undefined when the card sizes the trend in CSS. */
 export type StatTrendSize = { width: number; height: number };
 
-// Classes of the trend, by where the card places it. The background trend sits behind the reading and is masked where
-// the reading is; the side trend is its own lane beside the reading and keeps its marks at full strength.
+// Classes of the trend, by where the card places it. The background trend sits cleanly behind the reading in the
+// lower zone of the card; the side trend sits in its own lane beside the reading; inline fills a table cell.
 const PLOT = "block min-w-0 overflow-hidden rounded-[4px] text-[var(--widget-text,var(--gamma-ink,#27332e))] data-[stat-interactive]:pointer-events-auto data-[stat-interactive]:cursor-crosshair data-[stat-interactive]:touch-pan-y data-[stat-interactive]:overflow-visible focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-gamma-accent data-[stat-selected-time]:[mask-image:none]";
-const PLOT_BACKGROUND = "absolute inset-0 z-0 h-full w-full rounded-none pointer-events-none [mask-image:linear-gradient(90deg,rgb(0_0_0/18%),rgb(0_0_0/36%)_36%,#000_78%)]";
+const PLOT_BACKGROUND = "absolute inset-0 z-0 h-full w-full rounded-none pointer-events-none";
 const PLOT_SIDE = "static mr-2 max-w-full self-center justify-self-start [mask-image:none] [&_[data-stat-trend]]:[stroke-opacity:1] [&_[data-stat-point]]:[stroke-opacity:1]";
+const PLOT_INLINE = "static h-full w-full rounded-none [mask-image:none] [&_[data-stat-trend]]:[stroke-opacity:1] [&_[data-stat-point]]:[stroke-opacity:1]";
 // Without a measured size the side trend takes a fixed lane, so the card's first frame is close to its measured one.
 const PLOT_SIDE_UNSIZED = "h-[96px] w-[calc(100%-8px)]";
 // A tooltip's embedded stat and a phone's intrinsic stat have no tile to measure; their trend draws at this fixed height.
@@ -66,6 +67,7 @@ export function StatSparkline({
   placement = "background",
   size,
   fixedLane = false,
+  sparklineStyle = "smooth-area",
 }: {
   series: Series;
   name: string;
@@ -79,12 +81,14 @@ export function StatSparkline({
   latestLabel?: string;
   /** Called when the user focuses or activates the history, so the widget's drilldown context follows the series. */
   onSelect?: () => void;
-  /** Where the card draws the trend: behind the reading, or in its own lane beside it. */
-  placement?: "background" | "side";
+  /** Where the card draws the trend: behind the reading, in its own lane beside it, or inline inside a table cell. */
+  placement?: "background" | "side" | "inline";
   /** The side lane's pixel size, from the card's fit. The SVG takes it as its width and height attributes. */
   size?: StatTrendSize;
   /** The side lane is fixed in CSS (a tooltip's stat, or a phone's stacked stat), not sized from a measured tile. */
   fixedLane?: boolean;
+  /** Visual rendering mode for inline or card sparklines. */
+  sparklineStyle?: "line" | "area" | "smooth-area";
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -142,22 +146,30 @@ export function StatSparkline({
         ? 120
         : 1 + ((point.timestamp - start) / (end - start)) * 238;
     const magnitude = Math.max(Math.abs(min), Math.abs(max), 1);
+    const isBackground = placement === "background";
+    const yBottom = isBackground ? 62 : 58;
+    const ySpan = isBackground ? 22 : 50;
     const y = (point: Point) =>
       min === max
-        ? 32
-        : 60 -
+        ? isBackground ? 52 : 32
+        : yBottom -
           ((point.value! / magnitude - min / magnitude) /
             (max / magnitude - min / magnitude)) *
-            56;
+            ySpan;
+    const curveFactory = sparklineStyle === "smooth-area" ? curveMonotoneX : curveLinear;
     const path = line<Point>()
       .defined((point) => point.value !== null)
+      .curve(curveFactory)
       .x(x)
       .y(y)(points);
-    const fill = area<Point>()
-      .defined((point) => point.value !== null)
-      .x(x)
-      .y0(64)
-      .y1(y)(points);
+    const fill = sparklineStyle === "line"
+      ? null
+      : area<Point>()
+        .defined((point) => point.value !== null)
+        .curve(curveFactory)
+        .x(x)
+        .y0(64)
+        .y1(y)(points);
     const dots = points.filter(
       (point, index) =>
         point.value !== null &&
@@ -182,7 +194,7 @@ export function StatSparkline({
       latest,
       latestValid,
     };
-  }, [series]);
+  }, [series, placement, sparklineStyle]);
   // Keyboard and pinned inspection rest on the selected sample's drawn point, not the whole plot.
   const sampleRect = useCallback(() => {
     if (!anchor || !selected) return new DOMRect();
@@ -212,7 +224,7 @@ export function StatSparkline({
       tabIndex={enabled ? 0 : undefined}
       width={placement === "side" && size && !fixedLane ? size.width : undefined}
       height={placement === "side" && size && !fixedLane ? size.height : undefined}
-      className={`${PLOT} ${placement !== "side" ? PLOT_BACKGROUND : fixedLane ? `${PLOT_SIDE} ${PLOT_FIXED}` : `${PLOT_SIDE} ${size ? "" : PLOT_SIDE_UNSIZED}`}`}
+      className={`${PLOT} ${placement === "inline" ? PLOT_INLINE : placement !== "side" ? PLOT_BACKGROUND : fixedLane ? `${PLOT_SIDE} ${PLOT_FIXED}` : `${PLOT_SIDE} ${size ? "" : PLOT_SIDE_UNSIZED}`}`}
       data-stat-interactive={enabled || undefined}
       data-stat-selected-time={selected?.timestamp}
       data-stat-selected-value={selected?.value ?? undefined}
@@ -276,6 +288,7 @@ export function StatSparkline({
       aria-labelledby={titleId}
       aria-describedby={current ? `${descriptionId} ${tooltipId}` : descriptionId}
       data-stat-sparkline=""
+      data-sparkline-mode={placement}
       data-sample-count={history.sampleCount}
       data-rendered-samples={history.points.length}
       data-history-start={history.start}
@@ -289,23 +302,25 @@ export function StatSparkline({
       <desc id={descriptionId}>{summary}{enabled ? " Move across the history to inspect recorded samples. Arrow keys move between samples; Home and End jump; Enter pins; Escape closes." : ""}</desc>
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0.06" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity={placement === "background" ? "0.22" : "0.26"} />
+          <stop offset="100%" stopColor="currentColor" stopOpacity={placement === "background" ? "0.02" : "0.05"} />
         </linearGradient>
       </defs>
-      <path
-        data-stat-area=""
-        d={history.fill ?? undefined}
-        fill={`url(#${gradientId})`}
-        stroke="none"
-      />
+      {history.fill && (
+        <path
+          data-stat-area=""
+          d={history.fill}
+          fill={`url(#${gradientId})`}
+          stroke="none"
+        />
+      )}
       <path
         data-stat-trend=""
         d={history.path ?? undefined}
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
-        strokeOpacity="0.65"
+        strokeWidth={placement === "background" ? "1.6" : "1.8"}
+        strokeOpacity={placement === "background" ? "0.58" : "0.88"}
         strokeLinejoin="round"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
@@ -317,8 +332,8 @@ export function StatSparkline({
           d={`M${history.x(point)},${history.y(point)}h0`}
           fill="none"
           stroke="currentColor"
-          strokeOpacity="0.8"
-          strokeWidth="4"
+          strokeOpacity="0.9"
+          strokeWidth="4.5"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
           data-stat-point=""

@@ -45,6 +45,7 @@ import {
   MAX_SERIES,
   chartYAxisLayout,
   configuredTheme,
+  gridDashArray,
   resolveChartDomain,
   responsiveChartTicks,
   themedPortal,
@@ -155,11 +156,22 @@ const GRIDLINE_STROKE = "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))";
 /** The brush's placeholder window when a chart has no time extent. The brush is disabled then, so this only keeps its staleness check defined. */
 const NO_WINDOW: ObservationWindow = { start: 0, end: 0 };
 
-/** The drag preview: the span under the pointer, labelled with its duration. */
+/** The drag preview: the span under the pointer, labelled with its start→end range and duration. */
 function TimeBrushOverlay({ preview, top, bottom }: { preview: TimeBrushPreview | null; top: number; bottom: number }) {
   if (!preview) return null;
   const left = Math.min(preview.x1, preview.x2), selected = Math.abs(preview.x2 - preview.x1);
-  return <div className={chartStyles.brush} style={{ left, width: selected, top, bottom }} data-time-brush-selection aria-hidden="true"><span>{formatWindowDuration(Math.abs(preview.end - preview.start))}</span></div>;
+  const startMs = Math.min(preview.start, preview.end);
+  const endMs = Math.max(preview.start, preview.end);
+  const fmtClock = (ms: number) => {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const dur = formatWindowDuration(Math.abs(endMs - startMs));
+  return (
+    <div className={chartStyles.brush} style={{ left, width: Math.max(selected, 2), top, bottom }} data-time-brush-selection aria-hidden="true">
+      <span>{fmtClock(startMs)} → {fmtClock(endMs)} · {dur}</span>
+    </div>
+  );
 }
 
 /**
@@ -323,9 +335,22 @@ export function TimeSeriesChart({
         const tag = (point: Point) => ({ ...point, series: seriesName(entry, index), seriesIndex: index });
         // Plot-only: an inferred gap gets a null break so the line ends there. Values, legends and tooltips never see it.
         const plotPoints = downsamplePoints(withGapBreaks(entry.points, cadence)).map(tag);
+        let min = Infinity;
+        let max = -Infinity;
+        let sum = 0;
+        let count = 0;
+        for (const p of entry.points) {
+          if (typeof p.value === "number" && Number.isFinite(p.value)) {
+            min = Math.min(min, p.value);
+            max = Math.max(max, p.value);
+            sum += p.value;
+            count += 1;
+          }
+        }
         return {
           name: seriesName(entry, index),
           latest: latestPoint(entry),
+          stats: count > 0 ? { min, max, avg: sum / count } : undefined,
           color: seriesColors[index].color,
           points: downsamplePoints(entry.points).map(tag),
           plotPoints,
@@ -409,7 +434,7 @@ export function TimeSeriesChart({
   // The chart draws the domain the labels were computed for, and gridlines at exactly the labelled ticks.
   const plotDomain = yScale.domain;
   // Plot insets: the TanStack margins and every overlay (cursor, bands, events, brush) map time through these bounds.
-  const { left: plotLeft, right: plotRight, plotWidth } = horizontalPlotBounds(width, !showAxis ? 8 : options.plotInsetLeft ?? axisLeft, !showAxis ? 8 : options.plotInsetRight ?? 12);
+  const { left: plotLeft, right: plotRight, plotWidth } = horizontalPlotBounds(width, !showAxis ? 6 : options.plotInsetLeft ?? axisLeft, !showAxis ? 6 : options.plotInsetRight ?? 8);
   const xAt = (time: number) => timeDomain ? temporalPosition(time, timeDomain[0], timeDomain[1], plotLeft, plotLeft + plotWidth) : 0;
   const bandBox = (from: number, to: number) => ({ left: xAt(from), width: Math.max(1.5, xAt(to) - xAt(from)) });
   const cursorX = cursor && !embedded && timeDomain && timeSpan > 0 && cursor.timestamp >= timeDomain[0] && cursor.timestamp <= timeDomain[1]
@@ -421,8 +446,8 @@ export function TimeSeriesChart({
     return at <= eventEnd && Date.parse(event.endTimestamp ?? event.timestamp) >= eventStart;
   }) : [];
   const visibleEvents = eventsInView.slice(0, 20);
-  const eventTop = !showAxis ? 8 : separateUnit ? 18 : height < 130 ? 4 : 10;
-  const eventBottom = !showAxis ? 8 : options.xAxisLabel ? 47 : 29;
+  const eventTop = !showAxis ? 6 : separateUnit ? 14 : height < 130 ? 4 : 6;
+  const eventBottom = !showAxis ? 6 : options.xAxisLabel ? 36 : 21;
   // Drag across the plot to select a time window. The pointer maps onto the displayed domain, so a drag selects what the plot shows.
   const brush = useTimeWindowBrush({
     enabled: !embedded && !!extent,
@@ -525,10 +550,11 @@ export function TimeSeriesChart({
             stroke: entry.color,
             strokeWidth: options.lineWidth ?? 1.8,
             curve: CURVES[options.curve ?? "linear"],
+            points: options.showPoints ? true : undefined,
           }),
           // An isolated observation has no segment, so it gets its own dot. The dots are decorative: they never take focus
           // or hover, so each observation is still visited once, on the line.
-          ...(entry.dotPoints.some((point) => point.value !== null) ? [decorative(lineY(entry.dotPoints, {
+          ...(!options.showPoints && entry.dotPoints.some((point) => point.value !== null) ? [decorative(lineY(entry.dotPoints, {
             id: `isolated-${index}`,
             x: "timestamp",
             y: "value",
@@ -555,7 +581,9 @@ export function TimeSeriesChart({
           x: {
             scale: timeDomain ? scaleLinear().domain(timeDomain) : scaleLinear,
             // Vertical gridlines at the x ticks. Off by default, and showGrid false turns off every gridline.
-            grid: options.gridX && options.showGrid !== false ? { stroke: GRIDLINE_STROKE, strokeOpacity: 1 } : undefined,
+            grid: options.gridX && options.showGrid !== false
+              ? { stroke: GRIDLINE_STROKE, strokeOpacity: 1, strokeDasharray: gridDashArray(options.gridStyle) }
+              : undefined,
             axis: !showAxis
               ? false
               : {
@@ -564,12 +592,12 @@ export function TimeSeriesChart({
                     : undefined,
                   line: false,
                   ticks: calendarTickList
-                    ? { values: calendarTickList.map(tick => tick.value), line: false, padding: 10, format: (value: number) => calendarLabels.get(value) ?? "—" }
-                    : { count: ticks.x, line: false, padding: 10, format: (value: number) => formatTimeTick(value, timeSpan, timeZone) },
+                    ? { values: calendarTickList.map(tick => tick.value), line: false, padding: 6, format: (value: number) => calendarLabels.get(value) ?? "—" }
+                    : { count: ticks.x, line: false, padding: 6, format: (value: number) => formatTimeTick(value, timeSpan, timeZone) },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 11,
-                    thin: { minGap: 12, priority: "ends" },
+                    fontSize: 10.5,
+                    thin: { minGap: 10, priority: "ends" },
                   },
                 },
           },
@@ -584,6 +612,7 @@ export function TimeSeriesChart({
                     // opacity (0.11) on top of it left the lines invisible, so the opacity is stated.
                     stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
                     strokeOpacity: 1,
+                    strokeDasharray: gridDashArray(options.gridStyle),
                   },
             axis: !showAxis
               ? false
@@ -599,13 +628,13 @@ export function TimeSeriesChart({
                   },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 11,
-                    thin: { minGap: 12, priority: "ends" },
+                    fontSize: 10.5,
+                    thin: { minGap: 10, priority: "ends" },
                   },
                 },
           },
         },
-        margin: { top: !showAxis ? 8 : separateUnit ? 18 : height < 130 ? 4 : 10, right: plotRight, bottom: !showAxis ? 8 : options.xAxisLabel ? 47 : 29, left: plotLeft },
+        margin: { top: eventTop, right: plotRight, bottom: eventBottom, left: plotLeft },
         clip: true,
         // The zero-anchored gradients, one per distinct run, drawn only when the chart is an area.
         gradients: areaFills.fills.length > 0 ? areaFills.gradients : undefined,
@@ -642,7 +671,6 @@ export function TimeSeriesChart({
       plotDomain,
       options,
       ticks.x,
-      height,
       timeSpan,
       timeDomain,
       showAxis,
@@ -651,6 +679,8 @@ export function TimeSeriesChart({
       plotTooltip.extension,
       plotLeft,
       plotRight,
+      eventTop,
+      eventBottom,
       areaFills,
       breachEmphasis,
       calendarTickList,
@@ -665,11 +695,12 @@ export function TimeSeriesChart({
       {/* The crop stays on screen while the finer samples load, so the cue says a finer line is on its way. */}
       {refinedFor?.state === "pending" && <span className={styles.refreshNotice}>Loading finer samples…</span>}
       <div
-        className={`${styles.plot} ${chartEntrance.tanstackPlot}`}
+        className={`${styles.plot} ${chartEntrance.tanstackPlot} ${chartStyles.brushablePlot}`}
         ref={ref}
         {...brush.handlers}
         data-chart-entering={entering || undefined}
-        style={{ touchAction: "pan-y", userSelect: "none" }}
+        data-brush-active={brush.active || undefined}
+        style={{ touchAction: "pan-y", userSelect: "none", cursor: !embedded && !emptyZoom ? "crosshair" : undefined }}
         onPointerMoveCapture={(event) => { brush.handlers.onPointerMoveCapture(event); if (tooltipEnabled && !brush.active) plotTooltip.onInteract(); }}
         onPointerDownCapture={(event) => { brush.handlers.onPointerDownCapture(event); if (tooltipEnabled) plotTooltip.onInteract(); }}
         onKeyDownCapture={tooltipEnabled ? plotTooltip.onInteract : undefined}
@@ -677,6 +708,18 @@ export function TimeSeriesChart({
         onBlurCapture={tooltipEnabled ? plotTooltip.onBlur : undefined}
       >
         {showAxis && separateUnit && <span className={styles.axisUnit} title={yScale.unit} data-chart-axis-unit>{yScale.unit}</span>}
+        {!embedded && !emptyZoom && (zoom ? (
+          <button
+            type="button"
+            className={chartStyles.resetZoomChip}
+            onClick={(e) => { e.stopPropagation(); setSelection(undefined); }}
+            title="Return to full time range"
+          >
+            Reset zoom
+          </button>
+        ) : (
+          <span className={chartStyles.zoomHint} aria-hidden="true">Drag to zoom</span>
+        ))}
         {/* Breach bands come before the no-sample hatches, so a hatch paints over any band it touches. */}
         {!embedded && !emptyZoom && timeDomain && bandPlan.spans.length > 0 && <BreachBands spans={bandPlan.spans} timeDomain={timeDomain} left={plotLeft} width={plotWidth} top={eventTop} bottom={eventBottom} />}
         {visibleBands.map((band) => {
@@ -711,7 +754,7 @@ export function TimeSeriesChart({
         {baselineOn && baselines.flatMap(entry => data[entry.index] ? entry.runs.map((run, part) => <span key={`run-${entry.index}-${part}`} aria-hidden="true" data-baseline-run data-series={entry.index} data-from={run.start} data-to={run.end} style={{ position: "absolute", left: xAt(run.start), width: Math.max(1.5, xAt(run.end) - xAt(run.start)), bottom: eventBottom, borderBottom: `2px dotted ${data[entry.index].color}`, height: 0, pointerEvents: "none" }} />) : [])}
         {cursorX !== undefined && <span aria-hidden="true" className={styles.sharedCursor}
           data-chart-cursor-time={cursor!.timestamp} data-chart-cursor-source={cursor!.source}
-          style={{ left: cursorX, top: separateUnit ? 18 : height < 130 ? 4 : 10, bottom: !showAxis ? 8 : options.xAxisLabel ? 47 : 29 }} />}
+          style={{ left: cursorX, top: eventTop, bottom: eventBottom }} />}
         {!embedded && plotDomain[1] > plotDomain[0] && !emptyZoom && (options.thresholds ?? []).filter(threshold => threshold.value > plotDomain[0] && threshold.value <= plotDomain[1]).map((threshold, index) => {
           const top = eventTop + (plotDomain[1] - threshold.value) / (plotDomain[1] - plotDomain[0]) * Math.max(0, height - eventTop - eventBottom);
           // The label sits above its line at the left end, where the newest data on the right is never covered.
@@ -720,7 +763,8 @@ export function TimeSeriesChart({
         })}
         {!embedded && plotDomain[1] > plotDomain[0] && !emptyZoom && (options.referenceLines ?? []).filter(reference => reference.value >= plotDomain[0] && reference.value <= plotDomain[1]).map((reference, index) => {
           const top = eventTop + (plotDomain[1] - reference.value) / (plotDomain[1] - plotDomain[0]) * Math.max(0, height - eventTop - eventBottom);
-          return <span key={`reference-${index}`} role="img" aria-label={`${reference.label ?? "Reference"}: ${formatMetric(reference.value, widget.unit, false, options.decimals)}`} className={styles.thresholdGuide} data-reference-value={reference.value} data-label-placement={top - eventTop < 16 ? "below" : "above"} style={{ left: plotLeft, right: plotRight, top, borderColor: reference.color ?? "var(--gamma-warning)" }}><span aria-hidden="true">{reference.label ?? formatMetric(reference.value, widget.unit, false, options.decimals)}</span></span>;
+          const alignRight = index % 2 === 1;
+          return <span key={`reference-${index}`} role="img" aria-label={`${reference.label ?? "Reference"}: ${formatMetric(reference.value, widget.unit, false, options.decimals)}`} className={styles.thresholdGuide} data-reference-value={reference.value} data-label-placement={top - eventTop < 16 ? "below" : "above"} style={{ left: plotLeft, right: plotRight, top, borderColor: reference.color ?? "var(--gamma-warning)" }}><span aria-hidden="true" style={alignRight ? { left: "auto", right: 4, color: reference.color ?? undefined } : { color: reference.color ?? undefined }}>{reference.label ?? formatMetric(reference.value, widget.unit, false, options.decimals)}</span></span>;
         })}
         {!embedded && plotDomain[1] > plotDomain[0] && !emptyZoom && options.showZeroLine && plotDomain[0] <= 0 && plotDomain[1] >= 0 && <span aria-hidden="true" className={chartStyles.zeroLine} data-zero-line="" style={{ left: plotLeft, right: plotRight, top: eventTop + (plotDomain[1] / (plotDomain[1] - plotDomain[0])) * Math.max(0, height - eventTop - eventBottom) }} />}
         {eventEnd > eventStart && visibleEvents.map((event, index) => {
@@ -786,22 +830,28 @@ export function TimeSeriesChart({
                   aria-hidden="true"
                   style={{ background: entry.color }}
                 />
-                {!titled && <span className={styles.legendName}>{displayLabels[index] === entry.name ? entry.name : <><span aria-hidden="true">{displayLabels[index]}</span><span className={styles.srOnly}>{entry.name}</span></>}</span>}
-                <span
-                  className={styles.legendValue}
-                  title={options.showTooltip === false ? undefined : entry.latest
-                    ? `Latest valid sample · ${timestampFormat.format(new Date(entry.latest.timestamp))}`
-                    : "No valid sample"}
-                  aria-label={titled ? undefined : entry.latest
-                    ? `${entry.name}, latest valid sample: ${formatMetricDetails(entry.latest.value, widget.unit, options.decimals)} at ${new Date(entry.latest.timestamp).toISOString()}`
-                    : `${entry.name}: no valid sample`}
-                  data-legend-value={entry.latest?.value}
-                  data-legend-timestamp={entry.latest?.timestamp}
-                >
-                  {entry.latest
-                    ? formatMetric(entry.latest.value, widget.unit, false, options.decimals)
-                    : "—"}
-                </span>
+                  {!titled && <span className={styles.legendName}>{displayLabels[index] === entry.name ? entry.name : <><span aria-hidden="true">{displayLabels[index]}</span><span className={styles.srOnly}>{entry.name}</span></>}</span>}
+                  {options.legendStats && entry.stats && (
+                    <span className={styles.legendStats} aria-hidden="true">
+                      <span className={styles.legendStat}><em>avg</em> {formatMetric(entry.stats.avg, "", true, options.decimals)}</span>
+                      <span className={styles.legendStat}><em>max</em> {formatMetric(entry.stats.max, "", true, options.decimals)}</span>
+                    </span>
+                  )}
+                  <span
+                    className={styles.legendValue}
+                    title={options.showTooltip === false ? undefined : entry.latest
+                      ? `Latest valid sample · ${timestampFormat.format(new Date(entry.latest.timestamp))}`
+                      : "No valid sample"}
+                    aria-label={titled ? undefined : entry.latest
+                      ? `${entry.name}, latest valid sample: ${formatMetricDetails(entry.latest.value, widget.unit, options.decimals)} at ${new Date(entry.latest.timestamp).toISOString()}`
+                      : `${entry.name}: no valid sample`}
+                    data-legend-value={entry.latest?.value}
+                    data-legend-timestamp={entry.latest?.timestamp}
+                  >
+                    {entry.latest
+                      ? formatMetric(entry.latest.value, widget.unit, false, options.decimals)
+                      : "—"}
+                  </span>
               </>
             );
             if (legendActivates) {

@@ -46,6 +46,7 @@ export const LIBRARY_ADDITIONS: readonly (readonly string[])[] = [
     "example-paprika-storefront-service", "example-paprika-storefront-reliability", "example-paprika-storefront-edge",
     "example-paprika-studies-grid", "example-paprika-studies-inference", "example-paprika-studies-market",
   ],
+  ["example-paprika-atlas-command", "example-paprika-platform-command", "example-paprika-finops-mesh", "example-paprika-signal-lab"],
 ]
 
 /**

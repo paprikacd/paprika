@@ -63,9 +63,10 @@ import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step";
 import { useStaggeredWindow } from "./refresh-stagger";
 import { prefetchSupported, useIdlePrefetch } from "./idle-prefetch";
 import type { QueryDiagnosticStore } from "./query-diagnostics";
-import { widgetTextColor } from "./appearance";
+import { readableTextColor, widgetTextColor } from "./appearance";
 import { canvasLayout, canvasMode, denseCanvasLayout, intrinsicStat, tileFootprint, type CanvasMode, type TileFootprint } from "./responsive-layout";
-import { GRID_COLUMNS, gridOf, rowsToPixels } from "./grid-geometry";
+import { GRID_COLUMNS, gridOf, pixelsToRows, rowsToPixels } from "./grid-geometry";
+import { AutoTileHeightProvider } from "./auto-tile-height";
 import { layoutHintsOf } from "./layout-hints";
 import {
   dragSettle,
@@ -575,7 +576,27 @@ const Tile = memo(function Tile({
   const newestSample = useSampleAsOf();
   const sharesSample = !focused && sampleAt !== undefined && newestSample !== undefined && Math.floor(sampleAt / 60_000) === Math.floor(newestSample / 60_000);
   const attentionMark = isAttentionLevel(attention.state) ? (thresholdPaint(attention.band) ?? statusToken(attention.state)) : undefined;
-  const textColor = widgetTextColor(widget.options);
+  const statTone = widget.type === "stat" ? (widget.options?.statTone ?? "surface") : undefined;
+  const statLabelPosition = widget.type === "stat" ? (widget.options?.statLabelPosition ?? "top-left") : undefined;
+  const statAccentPaint = thresholdPaint(attention.band) ?? widget.color ?? "#0e7490";
+  const statAccentHex = /^#[0-9a-f]{6}$/i.test(statAccentPaint) ? statAccentPaint : "#0e7490";
+  const baseTextColor = widgetTextColor(widget.options);
+  const textColor = statTone === "accent" && !widget.options?.background
+    ? (baseTextColor ?? readableTextColor(statAccentHex))
+    : baseTextColor;
+  const tileBackground = widget.options?.background
+    ?? (statTone === "accent"
+      ? `linear-gradient(155deg, ${statAccentPaint} 0%, color-mix(in srgb, ${statAccentPaint} 86%, #000000) 100%)`
+      : statTone === "subtle-fill"
+        ? `linear-gradient(155deg, color-mix(in srgb, ${statAccentPaint} 18%, var(--gamma-surface, #ffffff)) 0%, color-mix(in srgb, ${statAccentPaint} 9%, var(--gamma-surface, #ffffff)) 100%)`
+        : undefined);
+  const tileBorderColor = widget.options?.background
+    ? undefined
+    : statTone === "accent"
+      ? "transparent"
+      : statTone === "subtle-fill"
+        ? `color-mix(in srgb, ${statAccentPaint} 28%, var(--gamma-border))`
+        : undefined;
   const StatIcon = widget.type === "stat" && widget.options?.statIcon ? STAT_ICONS[widget.options.statIcon] : undefined;
   const links = widget.drilldowns ?? [];
   const timeZone = useDashboardTimeZone();
@@ -765,6 +786,8 @@ const Tile = memo(function Tile({
       data-widget-sparkline={widget.type === "stat" && widget.options?.showSparkline || undefined}
       data-sparkline-placement={widget.type === "stat" ? widget.options?.sparklinePlacement : undefined}
       data-stat-icon={StatIcon ? "true" : undefined}
+      data-stat-tone={statTone}
+      data-stat-label-position={statLabelPosition}
       data-attention={attention.state}
       data-stale={dated || undefined}
       data-shared-sample={sharesSample || undefined}
@@ -772,17 +795,17 @@ const Tile = memo(function Tile({
       aria-label={widget.title}
       style={
         {
-          background: widget.options?.background,
+          background: tileBackground,
+          borderColor: tileBorderColor,
           // The label's fade blends into whatever surface the tile paints, including a custom background.
-          "--tile-surface": widget.options?.background,
+          "--tile-surface": widget.options?.background ?? (statTone === "accent" ? statAccentPaint : undefined),
           color: textColor,
           "--widget-text": textColor,
-          "--stat-icon-color": widget.color,
+          "--stat-icon-color": statTone === "accent" ? textColor : (thresholdPaint(attention.band) ?? widget.color),
           "--attention-mark": attentionMark,
         } as CSSProperties
       }
     >
-      {StatIcon && <span className={styles.statIcon} aria-hidden="true"><StatIcon size={18} /></span>}
       {refocused && <span className={styles.srOnly} role="status">Dashboard filtered. Focus moved to {widget.title}.</span>}
       <div className={styles.tileHeader}>
         {draggable && (
@@ -794,6 +817,7 @@ const Tile = memo(function Tile({
             <Grip size={14} />
           </span>
         )}
+        {StatIcon && <span className={styles.statIcon} aria-hidden="true"><StatIcon size={14} /></span>}
         <div className={`${styles.tileTitle}${compactRecordDescription ? ` ${recordStyles.compactRecordTitle}` : ""}`}>
           <h3 style={{ color: textColor }} title={editing && widget.type === "stat" ? widget.title : undefined}>{widget.title}</h3>
           {widget.description && (compactRecordDescription ? (
@@ -1061,16 +1085,59 @@ export function DashboardCanvas({
   // Subscribing re-renders the canvas when the registry changes. The heights themselves come from every registered
   // definition, listed or not: an unlisted plugin still sizes its saved widgets.
   const definitions = useWidgetDefinitions();
-  // definitions is a deliberate dependency: the heights read the registry, so a registry change must recompute them.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const minimumHeights = useMemo(() => minimumHeightsOf(dashboard.widgets), [dashboard.widgets, definitions]);
+  // Intelligent height expansion for status grids in view mode: tiles report their content-driven ideal pixel height
+  // and the canvas adjusts their row height + compacts cleanly so sibling widgets below never overlap.
+  const [autoHeights, setAutoHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
+  // Reset while rendering when the dashboard changes, as the shown mode is, so no frame uses another dashboard's heights.
+  const [autoHeightsFor, setAutoHeightsFor] = useState(dashboard.id);
+  if (autoHeightsFor !== dashboard.id) {
+    setAutoHeightsFor(dashboard.id);
+    setAutoHeights(new Map());
+  }
+  const reportAutoHeight = useCallback((widgetId: string, heightPx: number) => {
+    setAutoHeights((current) => {
+      const prev = current.get(widgetId);
+      if (prev !== undefined && Math.abs(prev - heightPx) <= 4) return current;
+      const next = new Map(current);
+      next.set(widgetId, heightPx);
+      return next;
+    });
+  }, []);
+  const minimumHeights = useMemo(() => {
+    const base = minimumHeightsOf(dashboard.widgets);
+    if (editing || focus || autoHeights.size === 0) return base;
+    const merged = new Map(base);
+    for (const [id, px] of autoHeights) {
+      merged.set(id, Math.max(merged.get(id) ?? 0, px));
+    }
+    return merged;
+    // definitions is a deliberate dependency: the heights read the registry, so a registry change must recompute them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dashboard.widgets, definitions, editing, focus, autoHeights]);
   // Plugin hints (rooms, narrow and reference rows) are read from the registry, so they follow the same dependency.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const layoutHints = useMemo(() => layoutHintsOf(dashboard.widgets), [dashboard.widgets, definitions]);
-  const layout = useMemo(
-    () => dense && !editing ? denseCanvasLayout(dashboard.widgets, mode, width, referenceCompact, minimumHeights, layoutHints) : canvasLayout(dashboard.widgets, mode, width, minimumHeights, layoutHints),
-    [dashboard.widgets, mode, width, dense, editing, referenceCompact, minimumHeights, layoutHints],
-  );
+  const layout = useMemo(() => {
+    let widgetsForLayout = dashboard.widgets;
+    let expandedAny = false;
+    if (!editing && !focus && mode === "wide" && autoHeights.size > 0) {
+      widgetsForLayout = dashboard.widgets.map((widget) => {
+        const px = autoHeights.get(widget.id);
+        if (!px) return widget;
+        const neededRows = Math.min(10, pixelsToRows(px, false));
+        if (neededRows <= widget.layout.h) return widget;
+        expandedAny = true;
+        return { ...widget, layout: { ...widget.layout, h: neededRows } };
+      });
+    }
+    const computed = dense && !editing
+      ? denseCanvasLayout(widgetsForLayout, mode, width, referenceCompact, minimumHeights, layoutHints)
+      : canvasLayout(widgetsForLayout, mode, width, minimumHeights, layoutHints);
+    if (expandedAny && !dense && mode === "wide") {
+      return verticalCompactor.compact(computed, GRID_COLUMNS);
+    }
+    return computed;
+  }, [dashboard.widgets, mode, width, dense, editing, focus, referenceCompact, minimumHeights, layoutHints, autoHeights]);
   // React-grid-layout settles a drag through this compactor, both for the live preview and on drop. The saved
   // positions are read after commit, so a drag always settles against the layout that was on screen when it began.
   const settledBase = useRef(layout);
@@ -1269,47 +1336,58 @@ export function DashboardCanvas({
       >
         {editing && !focus && <div className={styles.srOnly} aria-live="polite">{announcement}</div>}
         <ChartCursorProvider key={dashboard.id}>
-        {mounted && (focus ? focus.render(tiles, previewFootprints) : stackedView ? <div className={styles.stackedView}>{tiles}</div> : (
-          <ReactGridLayout
-            width={width}
-            layout={layout}
-            gridConfig={{
-              cols: GRID_COLUMNS,
-              rowHeight: gridGeometry.rowHeight,
-              margin: [gridGeometry.gapX, gridGeometry.gapY],
-              containerPadding: [0, 0],
-            }}
-            dragConfig={{
-              enabled: draggable,
-              handle: ".insights-drag-handle",
-              enableUserSelectHack: false,
-            }}
-            resizeConfig={{ enabled: draggable, handles: ["s", "e", "w", "se"], enableUserSelectHack: false }}
-            compactor={compactor}
-            onDragStart={(_layout, item) => {
-              draggedId.current = item?.i;
-              containerRef.current?.setAttribute("data-layout-interacting", "true");
-            }}
-            onDragStop={(next) => {
-              draggedId.current = undefined;
-              containerRef.current?.removeAttribute("data-layout-interacting");
-              if (draggable) onLayout(next);
-            }}
-            onResizeStart={(_layout, _old, _next, _placeholder, event) => {
-              containerRef.current?.setAttribute("data-layout-interacting", "true");
-              containerRef.current?.setAttribute("data-layout-resizing", "true");
-              containerRef.current?.setAttribute("data-layout-resize", resizeAxis(event));
-            }}
-            onResizeStop={(next) => {
-              containerRef.current?.removeAttribute("data-layout-interacting");
-              containerRef.current?.removeAttribute("data-layout-resizing");
-              containerRef.current?.removeAttribute("data-layout-resize");
-              if (draggable) onLayout(next);
-            }}
-          >
-            {tiles}
-          </ReactGridLayout>
-        ))}
+        {(() => {
+          const gridContent = mounted && (focus ? focus.render(tiles, previewFootprints) : stackedView ? <div className={styles.stackedView}>{tiles}</div> : (
+            <ReactGridLayout
+              width={width}
+              layout={layout}
+              gridConfig={{
+                cols: GRID_COLUMNS,
+                rowHeight: gridGeometry.rowHeight,
+                margin: [gridGeometry.gapX, gridGeometry.gapY],
+                containerPadding: [0, 0],
+              }}
+              dragConfig={{
+                enabled: draggable,
+                handle: ".insights-drag-handle",
+                ...({ enableUserSelectHack: false } as Record<string, unknown>),
+              }}
+              resizeConfig={{
+                enabled: draggable,
+                handles: ["s", "e", "w", "se"],
+                ...({ enableUserSelectHack: false } as Record<string, unknown>),
+              }}
+              compactor={compactor}
+              onDragStart={(_layout, item) => {
+                draggedId.current = item?.i;
+                containerRef.current?.setAttribute("data-layout-interacting", "true");
+              }}
+              onDragStop={(next) => {
+                draggedId.current = undefined;
+                containerRef.current?.removeAttribute("data-layout-interacting");
+                if (draggable) onLayout(next);
+              }}
+              onResizeStart={(_layout, _old, _next, _placeholder, event) => {
+                containerRef.current?.setAttribute("data-layout-interacting", "true");
+                containerRef.current?.setAttribute("data-layout-resizing", "true");
+                containerRef.current?.setAttribute("data-layout-resize", resizeAxis(event));
+              }}
+              onResizeStop={(next) => {
+                containerRef.current?.removeAttribute("data-layout-interacting");
+                containerRef.current?.removeAttribute("data-layout-resizing");
+                containerRef.current?.removeAttribute("data-layout-resize");
+                if (draggable) onLayout(next);
+              }}
+            >
+              {tiles}
+            </ReactGridLayout>
+          ));
+          return !editing && !focus ? (
+            <AutoTileHeightProvider onReport={reportAutoHeight}>
+              {gridContent}
+            </AutoTileHeightProvider>
+          ) : gridContent;
+        })()}
         </ChartCursorProvider>
       </div>
     </TooltipQueryProvider>

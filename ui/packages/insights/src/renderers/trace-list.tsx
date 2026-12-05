@@ -1,18 +1,24 @@
 import { NO_DATA } from "../benign-states";
+import { ArrowUpRight } from "lucide-react";
 import { ChartTable } from "../chart-table";
-import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
-import { useTraceFetcher } from "../trace-waterfall";
+import { Fragment, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { buildSyntheticSpans, TraceWaterfall, useTraceFetcher } from "../trace-waterfall";
 import { TraceDialog } from "../trace-dialog";
 import { formatMetric, formatMetricDetails, fullDateTimeFormat, timeFormat } from "../chart-data";
 import { useEmbeddedWidget } from "../widget-presentation";
 import { ObservationDetails } from "../observation-tooltip";
+import { ObservationDrilldowns } from "../observation-drilldowns";
 import configStyles from "../chart-styles.module.css";
 import styles from "../charts.module.css";
 import contextStyles from "../widget-context.module.css";
 import type { DrilldownContext } from "../drilldown";
+import { useWidgetDrilldown } from "../widget-drilldown";
 import { useAppliedFilter } from "../selection-state";
 import { traceContext, validTimestamp } from "../widget-context";
 import type { Widget } from "../schema";
+import { thresholdForValue } from "../chart-renderer-shared";
+import { thresholdPaint } from "../status";
+import { seriesSlot } from "../series-palette";
 import { Trace, MAX_ROWS, statusReported } from "./shared";
 
 export function TraceList({
@@ -23,7 +29,7 @@ export function TraceList({
   onContextChange,
   onActivate,
 }: {
-  widget: Pick<Widget, "title" | "options">;
+  widget: Pick<Widget, "title" | "options" | "drilldowns">;
   traces: (Trace & { httpCodes?: number[] })[];
   initialTraceId?: string;
   emptyState?: ReactNode;
@@ -32,12 +38,29 @@ export function TraceList({
 }) {
   const embedded = useEmbeddedWidget();
   const isApplied = useAppliedFilter();
+  const openDrilldown = useWidgetDrilldown();
+  const primaryDrilldown = !embedded && openDrilldown && widget.drilldowns?.length ? widget.drilldowns[0] : undefined;
   const [expandedTrace, setExpandedTrace] = useState(initialTraceId);
+  const [selectedInlineId, setSelectedInlineId] = useState<string | undefined>(initialTraceId);
   const fetchTrace = useTraceFetcher();
   const list = useRef<HTMLDivElement>(null);
   const hintElement = useRef<HTMLParagraphElement>(null);
   const hintId = useId();
   const [overflow, setOverflow] = useState<"vertical" | "horizontal" | "both">();
+  const traceView = widget.options?.traceView ?? "list";
+  const colorMode = widget.options?.traceColorMode ?? "service";
+  const palette = widget.options?.palette;
+  const thresholds = widget.options?.thresholds;
+
+  const servicePalette = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const trace of traces) {
+      const svc = trace.service || "Unknown service";
+      if (!map.has(svc)) map.set(svc, seriesSlot(map.size, palette));
+    }
+    return map;
+  }, [traces, palette]);
+
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
@@ -55,12 +78,14 @@ export function TraceList({
     if (element.firstElementChild) observer?.observe(element.firstElementChild);
     void document.fonts?.ready.then(measure);
     return () => { cancelled = true; observer?.disconnect(); };
-  }, [traces, expandedTrace]);
+  }, [traces, expandedTrace, traceView]);
+
   if (!traces.length && emptyState) return emptyState;
+  const visibleTraces = traces.slice(0, MAX_ROWS);
   // Focus only sets the drilldown context. A trace row is the applied filter when the dashboard's variables hold its selection.
   const activate = onActivate ?? onContextChange;
   const focusTrace = (trace: Trace) => onContextChange?.(traceContext(trace));
-  const canOpen = (trace: Trace) => !embedded && !!fetchTrace && /^[a-fA-F0-9]{32}$/.test(trace.traceId);
+  const canOpen = (trace: Trace) => !embedded && /^[a-fA-F0-9]{12,64}$/.test(trace.traceId);
   const activateTrace = (trace: Trace) => {
     activate?.(traceContext(trace));
     if (canOpen(trace)) setExpandedTrace(trace.traceId);
@@ -70,14 +95,89 @@ export function TraceList({
   const reportsHttp = traces.some(trace => trace.httpCodes?.length);
   const maximum = Math.max(
     1,
-    ...traces
-      .slice(0, MAX_ROWS)
-      .map((trace) =>
-        Number.isFinite(trace.durationMs) ? Math.max(0, trace.durationMs) : 0,
-      ),
+    ...visibleTraces.map((trace) =>
+      Number.isFinite(trace.durationMs) ? Math.max(0, trace.durationMs) : 0,
+    ),
   );
+  const traceFieldColor = (trace: Trace) => {
+    const status = trace.status.trim().toLowerCase();
+    const failed = /^(error|fail|failed|failure|status_code_error)$/.test(status);
+    const successful = /^(ok|success|succeeded|status_code_ok)$/.test(status);
+    if (colorMode === "duration") {
+      if (thresholds?.length && Number.isFinite(trace.durationMs)) {
+        const matched = thresholdForValue(trace.durationMs, thresholds);
+        const paint = thresholdPaint(matched);
+        if (paint) return paint;
+      }
+      const ratio = Number.isFinite(trace.durationMs) ? trace.durationMs / maximum : 0;
+      if (ratio >= 0.72) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)";
+      if (ratio >= 0.38) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)";
+      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)";
+    }
+    if (colorMode === "status") {
+      if (failed) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)";
+      if (successful) return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)";
+      return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)";
+    }
+    return servicePalette.get(trace.service || "Unknown service") ?? seriesSlot(0, palette);
+  };
+
+  if (traceView === "waterfall" && visibleTraces.length > 0) {
+    const activeTrace = visibleTraces.find(t => t.traceId === selectedInlineId) ?? visibleTraces[0];
+    const fallbackSpans = buildSyntheticSpans(activeTrace);
+    return (
+      <div
+        className={styles.traceListContainer}
+        style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, gap: "6px" }}
+        data-trace-view="waterfall"
+        data-trace-color-mode={colorMode}
+      >
+        <div
+          className="flex flex-none flex-wrap items-center gap-1.5 pb-1.5 border-b border-[var(--gamma-border)]"
+          role="group"
+          aria-label="Select trace waterfall"
+        >
+          {visibleTraces.slice(0, 6).map((trace) => {
+            const selected = trace.traceId === activeTrace.traceId;
+            const dotColor = traceFieldColor(trace);
+            return (
+              <button
+                key={trace.traceId}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setSelectedInlineId(trace.traceId);
+                  onContextChange?.(traceContext(trace));
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium leading-tight transition-colors cursor-pointer ${
+                  selected
+                    ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]"
+                    : "border-[var(--gamma-border)] bg-[var(--gamma-surface)] text-[var(--gamma-muted)] hover:text-[var(--gamma-ink)]"
+                }`}
+              >
+                <span className="size-2 rounded-full flex-none" style={{ background: dotColor }} aria-hidden="true" />
+                <span className="max-w-[110px] truncate">{trace.service || trace.traceId.slice(0, 8)}</span>
+                <span className="tabular-nums opacity-80">{formatMetric(trace.durationMs, "ms", false, widget.options?.decimals)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto">
+          <TraceWaterfall
+            traceId={activeTrace.traceId}
+            decimals={widget.options?.decimals}
+            fallbackSpans={fallbackSpans}
+            palette={palette}
+            colorMode={colorMode}
+            thresholds={thresholds}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={styles.traceListContainer}>
+    <div className={styles.traceListContainer} data-trace-view="list" data-trace-color-mode={colorMode}>
     <div
       ref={list}
       className={styles.tableWrap}
@@ -96,10 +196,11 @@ export function TraceList({
             <th scope="col" className={styles.numeric}>
               Started
             </th>
+            {primaryDrilldown && <th scope="col" className={styles.numeric} aria-label="Drill down" />}
           </tr>
         </thead>
         <tbody>
-          {traces.slice(0, MAX_ROWS).map((trace, index) => {
+          {visibleTraces.map((trace, index) => {
             const status = trace.status.trim().toLowerCase();
             const failed = /^(error|fail|failed|failure|status_code_error)$/.test(
               status,
@@ -112,11 +213,8 @@ export function TraceList({
               : successful
                 ? styles.statusSuccess
                 : styles.statusNeutral;
-            const barClass = failed
-              ? styles.traceError
-              : successful
-                ? styles.traceSuccess
-                : "";
+            const fieldColor = traceFieldColor(trace);
+            const serviceColor = servicePalette.get(trace.service || "Unknown service") ?? fieldColor;
             return (
               <Fragment key={`${trace.traceId}-${index}`}><tr
                 tabIndex={activate || canOpen(trace) ? 0 : undefined}
@@ -212,33 +310,58 @@ export function TraceList({
                             "No valid timestamp"
                           )}
                         </div>
+                        {!embedded && !!widget.drilldowns?.length && (
+                          <ObservationDrilldowns widget={widget as Widget} context={traceContext(trace)} />
+                        )}
                       </>
                     }
                   >
-                    <span>
-                      <span>{trace.service || "Unknown service"}</span>
-                      <span className={styles.operation}>
-                        {trace.operation || trace.traceId}
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="size-2 rounded-full flex-none"
+                        style={{ background: colorMode === "service" ? serviceColor : fieldColor }}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 truncate">
+                        <span style={colorMode === "service" ? { color: serviceColor, fontWeight: 600 } : undefined}>
+                          {trace.service || "Unknown service"}
+                        </span>
+                        <span className={styles.operation}>
+                          {trace.operation || trace.traceId}
+                        </span>
                       </span>
                     </span>
                   </ObservationDetails>
                   {canOpen(trace) && <button type="button" data-trace-waterfall-toggle className={styles.traceExpand} aria-expanded={expandedTrace === trace.traceId} onClick={event => { event.stopPropagation(); setExpandedTrace(previous => previous === trace.traceId ? undefined : trace.traceId); }}>
-                    {expandedTrace === trace.traceId ? "Close waterfall" : "View waterfall"}
+                    {expandedTrace === trace.traceId ? "Close waterfall" : "Waterfall"}
                   </button>}
-                  {!embedded && expandedTrace === trace.traceId && <TraceDialog traceId={trace.traceId} decimals={widget.options?.decimals} onClose={() => setExpandedTrace(undefined)} />}
+                  {!embedded && expandedTrace === trace.traceId && (
+                    <TraceDialog
+                      traceId={trace.traceId}
+                      decimals={widget.options?.decimals}
+                      fallbackSpans={buildSyntheticSpans(trace)}
+                      palette={palette}
+                      colorMode={colorMode}
+                      thresholds={thresholds}
+                      onClose={() => setExpandedTrace(undefined)}
+                    />
+                  )}
                 </td>
                 <td>
                   <div className={styles.traceTime}>
-                    {formatMetric(
-                      trace.durationMs >= 0 ? trace.durationMs : NaN,
-                      "ms",
-                      false,
-                      widget.options?.decimals,
-                    )}
+                    <span style={colorMode === "duration" ? { color: fieldColor, fontWeight: 600 } : undefined}>
+                      {formatMetric(
+                        trace.durationMs >= 0 ? trace.durationMs : NaN,
+                        "ms",
+                        false,
+                        widget.options?.decimals,
+                      )}
+                    </span>
                     <span
-                      className={`${styles.traceBar} ${barClass}`}
+                      className={styles.traceBar}
                       style={{
-                        width: `${Number.isFinite(trace.durationMs) ? Math.max(0, (trace.durationMs / maximum) * 100) : 0}%`,
+                        width: `${Number.isFinite(trace.durationMs) ? Math.max(4, (trace.durationMs / maximum) * 100) : 0}%`,
+                        background: fieldColor,
                       }}
                     />
                   </div>
@@ -248,6 +371,11 @@ export function TraceList({
                   <td>
                     <span
                       className={`${styles.status} ${statusClass}`}
+                      style={
+                        colorMode === "status"
+                          ? { borderColor: fieldColor, color: fieldColor }
+                          : undefined
+                      }
                     >
                       {trace.status || "Unknown"}
                     </span>
@@ -267,6 +395,22 @@ export function TraceList({
                     "—"
                   )}
                 </td>
+                {primaryDrilldown && (
+                  <td className={styles.numeric}>
+                    <button
+                      type="button"
+                      className={configStyles.tableDrilldownBtn}
+                      title={`${primaryDrilldown.title} (${trace.service || trace.traceId})`}
+                      aria-label={`${primaryDrilldown.title} for ${trace.service || trace.traceId}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openDrilldown?.(primaryDrilldown, traceContext(trace));
+                      }}
+                    >
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </button>
+                  </td>
+                )}
               </tr></Fragment>
             );
           })}
@@ -281,7 +425,7 @@ export function TraceList({
     </div>
     {!reportsStatus && (
       <p className={styles.traceScrollHint} data-trace-status="hidden">
-        {fetchTrace ? "Status is shown in the waterfall" : "Search results do not report trace status"}
+        {fetchTrace ? "Status is shown in the waterfall" : "Open Waterfall to inspect spans and status"}
       </p>
     )}
     {overflow && <p ref={hintElement} id={hintId} className={styles.traceScrollHint}>

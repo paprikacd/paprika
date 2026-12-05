@@ -1,3 +1,4 @@
+import { chooseDashboardSetting } from "./dashboard-settings.test-utils"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import InsightsApp from "./insights-app";
@@ -47,7 +48,8 @@ it.each<Appearance>(["dark", "light"])("honors stored compact intent in %s with 
   expect(screen.getByText("Dashboard context")).toBeInTheDocument();
   expect(screen.getByText(dashboard.description!)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Edit dashboard" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Compact view" }));
+  // Compact view moved from the toolbar into the dashboard settings menu as Compact density.
+  await chooseDashboardSetting("Compact density");
   await waitFor(() => expect(root).toHaveAttribute("data-density", "standard"));
   expect(root).not.toHaveAttribute("data-compact-shell");
   expect(toggle).toHaveAttribute("aria-expanded", "true"); // Ordinary sidebar preference survived.

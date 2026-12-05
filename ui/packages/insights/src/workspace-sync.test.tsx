@@ -1,3 +1,4 @@
+import { sidebarDashboard } from "./dashboard-settings.test-utils"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
@@ -92,11 +93,11 @@ it("shows externally created library documents and adopts a changed clean dashbo
   store.etag = '\"d2\"'
   fireEvent.focus(window)
   await screen.findByRole("heading", { name: "Updated by MCP" })
-  expect(screen.getByRole("button", { name: "Created by MCP" })).toBeVisible()
+  expect(sidebarDashboard("Created by MCP")).toBeVisible()
   expect(screen.getByRole("button", { name: /^Explore 1$/ })).toBeVisible()
   expect(api.save).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
-  fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
   await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ title: "Updated by MCP" }), '\"d2\"'))
 })
 
@@ -105,20 +106,20 @@ it("adopts a same-content rewrite's ETag only while the dashboard is clean", asy
   await open(api)
   store.etag = '\"d2\"'
   await act(async () => fireEvent.focus(window))
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "My draft" } })
   store.etag = '\"d3\"'
   fireEvent.focus(window)
   await screen.findByText("The saved dashboard changed elsewhere. Your draft is preserved.")
   expect(screen.getByLabelText("Dashboard title")).toHaveValue("My draft")
-  fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
   await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ title: "My draft" }), '\"d2\"'))
 })
 
 it("preserves an unsaved dashboard and its original ETag when another editor writes", async () => {
   const { store, api } = fixture()
   await open(api)
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "My local draft" } })
   store.dashboards = [{ ...initial, title: "Remote update" }]
   store.etag = '\"d2\"'
@@ -126,7 +127,7 @@ it("preserves an unsaved dashboard and its original ETag when another editor wri
   await screen.findByText("The saved dashboard changed elsewhere. Your draft is preserved.")
   expect(screen.getByLabelText("Dashboard title")).toHaveValue("My local draft")
   vi.mocked(api.save).mockRejectedValueOnce(new Error("This dashboard changed on the server. Reload before saving."))
-  fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
   await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({ title: "My local draft" }), '\"d1\"'))
   await screen.findByText(/This dashboard changed on the server/)
   expect(screen.getByLabelText("Dashboard title")).toHaveValue("My local draft")
@@ -146,9 +147,9 @@ it("discards a list snapshot that started before a local save completed", async 
   let finish!: (documents: Dashboard[]) => void
   vi.mocked(api.list).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
   fireEvent.focus(window)
-  fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }))
   fireEvent.change(screen.getByLabelText("Dashboard title"), { target: { value: "Saved locally" } })
-  fireEvent.click(screen.getByRole("button", { name: "Save dashboard" }))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
   await screen.findByRole("heading", { name: "Saved locally" })
   await act(async () => finish([initial]))
   expect(screen.getByRole("heading", { name: "Saved locally" })).toBeVisible()
