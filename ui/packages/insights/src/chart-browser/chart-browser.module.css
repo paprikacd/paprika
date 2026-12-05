@@ -821,15 +821,15 @@
   }
 }
 
-/* Side by side: the two panes fill 100% of the host container below the header and stay strictly inside the viewport.
+/* Side by side: the two panes fill the window below the header and stay strictly inside it. The console gives the page
+   no height of its own, so the page takes the window's (and a workable minimum, past which the document scrolls).
    The chart side-nav scrolls independently inside .chooser, the active example scrolls inside .views, and Good for /
    What it needs (.facts) stays completely visible at the bottom of the detail pane without ever getting cut off. */
 @media (min-width: 900px) {
   .page.page {
     display: flex;
     flex-direction: column;
-    height: 100%;
-    max-height: 100%;
+    height: max(100dvh, 560px);
     min-height: 0;
     overflow: hidden;
   }
