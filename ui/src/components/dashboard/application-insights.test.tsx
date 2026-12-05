@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApplicationDashboards, ApplicationMetricsLink } from "./application-insights"
+import { rowsToPixels } from "@paprika/insights-ui/testing"
 import { ApplicationInsightsWidget, FRAME_TIMEOUT_MS, frameHeight } from "./application-insights-widget"
 
 const coverage = vi.hoisted(() => ({ dashboards: undefined as unknown[] | undefined }))
@@ -90,10 +91,13 @@ describe("application Insights widget frame", () => {
     expect(frame).toHaveAttribute("loading", "lazy")
     // Same origin and scripts are needed for the shared session, so the frame is not sandboxed.
     expect(frame).not.toHaveAttribute("sandbox")
-    expect(frame.parentElement!.style.height).toBe("160px")
-    expect(frameHeight(undefined)).toBe(234)
+    // The frame follows the Insights grid pitch (52 px rows, 10 px gaps) plus the 28 px Open dashboard line.
+    expect(frame.parentElement!.style.height).toBe("142px")
+    expect(frameHeight(undefined)).toBe(204)
     expect(frameHeight(1)).toBe(120)
     expect(frameHeight(12)).toBe(560)
+    // The page cannot import Insights, so its row pitch is a copy: it must equal the package's grid.
+    for (const rows of [2, 3, 4, 5, 6]) expect(frameHeight(rows)).toBe(Math.min(560, Math.max(120, rowsToPixels(rows) + 28)))
   })
 
   it("renders no frame for an id the Insights schema refuses", () => {

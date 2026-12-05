@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { insightsEmbedHref } from "@/lib/insights-link"
 
-// One dashboard grid row is 58 px plus a 16 px gap; the frame adds the embed's Open dashboard line.
-const ROW_PX = 74
-const GAP_PX = 16
+// One dashboard grid row is 52 px plus a 10 px gap (the Insights grid, kept equal by application-insights.test.tsx;
+// this page imports no Insights code); the frame adds the embed's Open dashboard line.
+const ROW_PX = 62
+const GAP_PX = 10
 const LINK_LINE_PX = 28
 const DEFAULT_ROWS = 3
 const MIN_HEIGHT_PX = 120

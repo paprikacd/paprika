@@ -13,6 +13,8 @@ export * from "./query-step.ts"
 export * from "./slo.ts"
 // Dashboard patches (hack/insights-patch, hack/dashboard-presentation, ui/e2e).
 export * from "./dashboard-patch.ts"
+// Dashboard grid geometry, for frames and checks sized to a tile (ui/e2e, the console's application frame test).
+export { DENSE_GRID, GRID_COLUMNS, STANDARD_GRID, rowsToPixels } from "./grid-geometry.ts"
 // Deterministic fixtures for the e2e suites and the demo gallery.
 export * from "./testing/fixtures/reference-dashboard-data.ts"
 export * from "./testing/fixtures/rich-chart-data.ts"
