@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"sync"
 
@@ -40,16 +41,22 @@ func (e *captureExporter) ExportSpans(_ context.Context, spans []sdk.ReadOnlySpa
 			}
 		}
 		if err := enc.Encode(row); err != nil {
-			return err
+			return fmt.Errorf("write captured span: %w", err)
 		}
 	}
 	return nil
 }
-func (e *captureExporter) Shutdown(context.Context) error { return e.file.Close() }
+func (e *captureExporter) Shutdown(context.Context) error {
+	if err := e.file.Close(); err != nil {
+		return fmt.Errorf("close span capture: %w", err)
+	}
+	return nil
+}
 func startTraceCapture(path string) (*sdk.TracerProvider, error) {
+	// #nosec G304 G703 -- the operator names the capture file through PAPRIKA_AGENT_SPAN_FILE; O_EXCL refuses an existing file.
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create span capture: %w", err)
 	}
 	tp := sdk.NewTracerProvider(sdk.WithSampler(sdk.ParentBased(sdk.NeverSample())), sdk.WithSyncer(&captureExporter{file: f}))
 	otel.SetTracerProvider(tp)

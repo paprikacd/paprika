@@ -71,8 +71,8 @@ func TestComputeInventoryAndTelemetryAreNamespaceAndUIDBound(t *testing.T) {
 	).Build(), nil)
 	ctx := context.Background()
 	for _, namespace := range []string{"demo", "other"} {
-		list, err := s.ListCompute(ctx, connect.NewRequest(&pb.ListComputeRequest{Namespace: namespace}))
-		require.NoError(t, err)
+		list, listErr := s.ListCompute(ctx, connect.NewRequest(&pb.ListComputeRequest{Namespace: namespace}))
+		require.NoError(t, listErr)
 		if namespace == "other" {
 			require.Empty(t, list.Msg.Workers)
 			require.Len(t, list.Msg.Pods, 1)

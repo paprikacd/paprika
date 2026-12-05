@@ -64,92 +64,100 @@ var safeSpanDimensions = map[string]bool{
 	"micropod.cache.reason": true, "micropod.mount.count": true,
 }
 
-func safeDimensionText(key, value string) bool {
-	// Restrict values as well as keys: an instrumentation bug can put a token
-	// into a normally safe key. Unknown values are omitted rather than guessed.
-	var allowed []string
-	switch key {
-	case "node_type":
-		allowed = []string{"sandbox", "kubernetes-host"}
-	case "provider":
-		allowed = []string{"agent37", "sail", "boat", "micropod-local"}
-	case "paprika.probe.outcome":
-		allowed = []string{"ready", "connection_refused", "http_error", "timeout", "command_failed"}
-	case "paprika.pod.status_write":
-		allowed = []string{"patched", "stale"}
-	case "paprika.pod.readiness":
-		allowed = []string{"ready", "pending"}
-	case "paprika.reconcile.wake":
-		allowed = []string{"pod_watch", "timer"}
-	case "micropod.cache.reason":
-		allowed = []string{"policy-off", "label-off", "env-off", "image-off", "rootless", "no-scope", "cache-disk-unavailable", "scope-not-allowed", "probe-failed"}
-	case "http.request.method", "http.method":
-		allowed = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT", "_OTHER"}
-	case "db.system", "db.system.name":
-		allowed = []string{"postgresql", "mysql", "mariadb", "redis", "mongodb", "mssql", "sqlite", "cassandra", "elasticsearch", "dynamodb", "oracle", "other_sql"}
-	case "db.operation.name":
-		allowed = []string{"SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "ALTER", "GET", "SET", "MGET", "MSET"}
-	case "rpc.system":
-		allowed = []string{"grpc", "connect_rpc", "java_rmi", "dotnet_wcf", "apache_dubbo"}
-	case "messaging.system":
-		allowed = []string{"kafka", "rabbitmq", "pulsar", "nats", "aws_sqs", "gcp_pubsub", "activemq"}
-	case "messaging.operation.type":
-		allowed = []string{"create", "send", "receive", "process", "settle"}
-	case "network.protocol.name":
-		allowed = []string{"http", "grpc", "tcp", "udp", "dns", "amqp", "mqtt"}
-	case "http.flavor", "network.protocol.version":
-		allowed = []string{"1.0", "1.1", "2", "2.0", "3", "3.0"}
-	case "network.transport":
-		allowed = []string{"tcp", "udp", "pipe", "unix", "quic"}
+// safeDimensionValues lists the values each text dimension may show. Restrict values as well as keys: an
+// instrumentation bug can put a token into a normally safe key. Unknown values are omitted rather than guessed.
+var safeDimensionValues = func() map[string][]string {
+	values := map[string][]string{
+		"node_type":                {"sandbox", "kubernetes-host"},
+		"provider":                 {"agent37", "sail", "boat", "micropod-local"},
+		"paprika.probe.outcome":    {"ready", "connection_refused", "http_error", "timeout", "command_failed"},
+		"paprika.pod.status_write": {"patched", "stale"},
+		"paprika.pod.readiness":    {"ready", "pending"},
+		"paprika.reconcile.wake":   {"pod_watch", "timer"},
+		"micropod.cache.reason":    {"policy-off", "label-off", "env-off", "image-off", "rootless", "no-scope", "cache-disk-unavailable", "scope-not-allowed", "probe-failed"},
+		"http.request.method":      {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT", "_OTHER"},
+		"db.system":                {"postgresql", "mysql", "mariadb", "redis", "mongodb", "mssql", "sqlite", "cassandra", "elasticsearch", "dynamodb", "oracle", "other_sql"},
+		"db.operation.name":        {"SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "ALTER", "GET", "SET", "MGET", "MSET"},
+		"rpc.system":               {"grpc", "connect_rpc", "java_rmi", "dotnet_wcf", "apache_dubbo"},
+		"messaging.system":         {"kafka", "rabbitmq", "pulsar", "nats", "aws_sqs", "gcp_pubsub", "activemq"},
+		"messaging.operation.type": {"create", "send", "receive", "process", "settle"},
+		"network.protocol.name":    {"http", "grpc", "tcp", "udp", "dns", "amqp", "mqtt"},
+		"network.protocol.version": {"1.0", "1.1", "2", "2.0", "3", "3.0"},
+		"network.transport":        {"tcp", "udp", "pipe", "unix", "quic"},
 	}
-	return slices.Contains(allowed, value)
+	// Older semantic-convention names share the current names' values.
+	values["http.method"] = values["http.request.method"]
+	values["db.system.name"] = values["db.system"]
+	values["http.flavor"] = values["network.protocol.version"]
+	return values
+}()
+
+func safeDimensionText(key, value string) bool {
+	return slices.Contains(safeDimensionValues[key], value)
 }
 
+// safeSpanCodeRanges bounds each numeric dimension. A key missing here is an HTTP status code.
+var safeSpanCodeRanges = map[string][2]int{
+	"rpc.grpc.status_code": {0, 16},
+	"process.exit.code":    {-64, 255},
+	"paprika.pods.desired": {0, 12},
+	"micropod.mount.count": {0, 128},
+}
+
+var (
+	safeCacheTools   = []string{"gomod", "gobuild", "golangci", "npm", "nextjs", "pnpm", "yarn", "yarnberry", "pip", "uv", "cargo", "corepack", "maven", "gradle", "bun", "playwright"}
+	safeCacheResults = []string{"env", "path", "skipped", "attached", "busy-exclusive", "store-failed", "cache-disk-unavailable", "no-store-to-read", "shared-store-retired"}
+)
+
 func safeSpanAttributeValue(attribute *tempoAttribute) (string, bool) {
-	value := attribute.Value.String
 	switch attribute.Key {
 	case "micropod.cache.tools", "micropod.cache.outcomes":
-		var values []string
-		for _, entry := range attribute.Value.Array.Values[:min(len(attribute.Value.Array.Values), 24)] {
-			values = append(values, entry.String)
-		}
-		// The Micropod flight recorder encodes slice attributes as JSON text.
-		if len(values) == 0 && len(value) <= 1024 && strings.HasPrefix(value, "[") {
-			if json.Unmarshal([]byte(value), &values) != nil {
-				return "", false
-			}
-		}
-		var entries []string
-		for _, entry := range values[:min(len(values), 24)] {
-			tool, result, ok := strings.Cut(entry, ":")
-			if !ok || !slices.Contains([]string{"gomod", "gobuild", "golangci", "npm", "nextjs", "pnpm", "yarn", "yarnberry", "pip", "uv", "cargo", "corepack", "maven", "gradle", "bun", "playwright"}, tool) {
-				continue
-			}
-			if slices.Contains([]string{"env", "path", "skipped", "attached", "busy-exclusive", "store-failed", "cache-disk-unavailable", "no-store-to-read", "shared-store-retired"}, result) {
-				entries = append(entries, entry)
-			}
-		}
-		return strings.Join(entries, ", "), len(entries) > 0
+		return safeCacheListValue(attribute)
 	case "http.response.status_code", "http.status_code", "rpc.grpc.status_code", "process.exit.code", "paprika.pods.desired", "micropod.mount.count":
-		if len(attribute.Value.Int) > 0 {
-			value = strings.Trim(string(attribute.Value.Int), `"`)
-		}
-		code, err := strconv.Atoi(value)
-		valid := code >= 100 && code <= 599
-		switch attribute.Key {
-		case "rpc.grpc.status_code":
-			valid = code >= 0 && code <= 16
-		case "process.exit.code":
-			valid = code >= -64 && code <= 255
-		case "paprika.pods.desired":
-			valid = code >= 0 && code <= 12
-		case "micropod.mount.count":
-			valid = code >= 0 && code <= 128
-		}
-		return strconv.Itoa(code), err == nil && valid
+		return safeSpanCodeValue(attribute)
 	default:
+		value := attribute.Value.String
 		return value, safeDimensionText(attribute.Key, value)
 	}
+}
+
+// safeCacheListValue keeps at most 24 known tool:result cache entries, from an array attribute or the JSON text the
+// Micropod flight recorder writes for slice attributes.
+func safeCacheListValue(attribute *tempoAttribute) (string, bool) {
+	value := attribute.Value.String
+	listed := attribute.Value.Array.Values[:min(len(attribute.Value.Array.Values), 24)]
+	values := make([]string, 0, len(listed))
+	for _, entry := range listed {
+		values = append(values, entry.String)
+	}
+	// The Micropod flight recorder encodes slice attributes as JSON text.
+	if len(values) == 0 && len(value) <= 1024 && strings.HasPrefix(value, "[") {
+		if json.Unmarshal([]byte(value), &values) != nil {
+			return "", false
+		}
+	}
+	var entries []string
+	for _, entry := range values[:min(len(values), 24)] {
+		tool, result, ok := strings.Cut(entry, ":")
+		if ok && slices.Contains(safeCacheTools, tool) && slices.Contains(safeCacheResults, result) {
+			entries = append(entries, entry)
+		}
+	}
+	return strings.Join(entries, ", "), len(entries) > 0
+}
+
+// safeSpanCodeValue reads a numeric dimension, from its integer or string form, within the range its key allows.
+func safeSpanCodeValue(attribute *tempoAttribute) (string, bool) {
+	value := attribute.Value.String
+	if len(attribute.Value.Int) > 0 {
+		value = strings.Trim(string(attribute.Value.Int), `"`)
+	}
+	code, err := strconv.Atoi(value)
+	bounds, ok := safeSpanCodeRanges[attribute.Key]
+	if !ok {
+		bounds = [2]int{100, 599}
+	}
+	return strconv.Itoa(code), err == nil && code >= bounds[0] && code <= bounds[1]
 }
 
 func safeSpanAttributes(input []tempoAttribute) (output []TraceAttribute, omitted int) {

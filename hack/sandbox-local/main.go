@@ -40,7 +40,8 @@ func runLab(ctx context.Context, o options, out, info io.Writer) (result error) 
 		if err != nil {
 			return err
 		}
-		defer func() { result = errors.Join(result, tp.Shutdown(context.Background())) }()
+		// Flush the captured spans even when the lab was cancelled.
+		defer func() { result = errors.Join(result, tp.Shutdown(context.WithoutCancel(ctx))) }()
 	}
 	root, err := filepath.Abs(o.root)
 	if err != nil {
