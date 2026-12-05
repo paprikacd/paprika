@@ -71,11 +71,8 @@ var sloColorFields = []string{"ok", "warning", "critical", "track"}
 // table order, so the same document always names the same member. A value outside its range is refused, not clamped.
 func validateWidgetStyleOptions(options map[string]json.RawMessage) error {
 	for _, field := range widgetStyleFlags {
-		if value, ok := options[field]; ok {
-			var flag bool
-			if bytes.Equal(bytes.TrimSpace(value), []byte("null")) || json.Unmarshal(value, &flag) != nil {
-				return fieldErr(field, field+" must be boolean")
-			}
+		if err := validateWidgetStyleFlag(options, field); err != nil {
+			return err
 		}
 	}
 	for _, choice := range widgetStyleChoices {
@@ -84,23 +81,45 @@ func validateWidgetStyleOptions(options map[string]json.RawMessage) error {
 		}
 	}
 	for _, bound := range widgetStyleNumbers {
-		value, ok := options[bound.field]
-		if !ok {
-			continue
-		}
-		var n float64
-		if json.Unmarshal(value, &n) != nil || !finite(n) || !validNumberRange(n, bound.min, bound.max) || (bound.integer && math.Trunc(n) != n) {
-			kind := "a number"
-			if bound.integer {
-				kind = "an integer"
-			}
-			return fieldErr(bound.field, fmt.Sprintf("%s must be %s from %g to %g", bound.field, kind, bound.min, bound.max))
+		if err := validateWidgetStyleNumber(options, bound); err != nil {
+			return err
 		}
 	}
 	if value, ok := options["sloColors"]; ok {
 		return in("sloColors", validateSLOColors(value))
 	}
 	return nil
+}
+
+// validateWidgetStyleFlag refuses a set flag that is not a JSON boolean (null included).
+func validateWidgetStyleFlag(options map[string]json.RawMessage, field string) error {
+	value, ok := options[field]
+	if !ok {
+		return nil
+	}
+	var flag bool
+	if bytes.Equal(bytes.TrimSpace(value), []byte("null")) || json.Unmarshal(value, &flag) != nil {
+		return fieldErr(field, field+" must be boolean")
+	}
+	return nil
+}
+
+// validateWidgetStyleNumber refuses a set number that is not finite, lies outside its inclusive bounds, or is
+// fractional where the option takes an integer.
+func validateWidgetStyleNumber(options map[string]json.RawMessage, bound widgetStyleNumber) error {
+	value, ok := options[bound.field]
+	if !ok {
+		return nil
+	}
+	var n float64
+	if json.Unmarshal(value, &n) == nil && finite(n) && validNumberRange(n, bound.min, bound.max) && (!bound.integer || math.Trunc(n) == n) {
+		return nil
+	}
+	kind := "a number"
+	if bound.integer {
+		kind = "an integer"
+	}
+	return fieldErr(bound.field, fmt.Sprintf("%s must be %s from %g to %g", bound.field, kind, bound.min, bound.max))
 }
 
 // validateSLOColors checks options.sloColors: a closed object whose members are each an optional six-digit hex colour.

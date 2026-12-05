@@ -11,7 +11,7 @@ import (
 // bounds, so a choice added to the Zod enum or a moved bound fails here until the validator follows.
 func TestWidgetStyleOptionsMatchThePublishedSchema(t *testing.T) {
 	options := schemaNode(t, publishedDashboardSchema(t), "properties", "widgets", "items", "properties", "options", "properties")
-	var fields []string
+	fields := make([]string, 0, len(widgetStyleFlags)+len(widgetStyleChoices)+len(widgetStyleNumbers)+1)
 	for _, field := range widgetStyleFlags {
 		require.Equal(t, map[string]any{"type": "boolean"}, options[field], field)
 		fields = append(fields, field)
@@ -21,7 +21,9 @@ func TestWidgetStyleOptionsMatchThePublishedSchema(t *testing.T) {
 		enum, _ := node["enum"].([]any)
 		got := make([]string, 0, len(enum))
 		for _, value := range enum {
-			got = append(got, value.(string))
+			text, ok := value.(string)
+			require.True(t, ok, "%s enum value %v is not a string", choice.field, value)
+			got = append(got, text)
 		}
 		require.Equal(t, choice.allowed, got, choice.field)
 		fields = append(fields, choice.field)
