@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "files": [
+    "dist/embed",
+    "src",
+    "README.md",
+    "scripts/apply-patch.mjs",
+    "patches"
+  ],
   "sideEffects": [
     "*.css",
     "./src/[!p]*/**",
@@ -44,7 +51,12 @@
     "boundary": "node scripts/check-boundary.mjs",
     "test:scripts": "node --test scripts/*.test.mjs",
     "postinstall": "node scripts/apply-patch.mjs",
-    "dev": "node scripts/serve.mjs 4317 vite"
+    "dev": "node scripts/serve.mjs 4317 vite",
+    "build": "npm run typecheck && vite build",
+    "build:sandbox": "vite build --mode sandbox",
+    "pack": "npm pack --pack-destination dist",
+    "embed:sandbox": "npm run build:sandbox && node scripts/serve.mjs 4318 vite preview --mode sandbox",
+    "embed:check": "npm run build:sandbox && node scripts/embed-check.mjs"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.1",
@@ -77,6 +89,8 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
     "@tailwindcss/vite": "4.3.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -95,6 +109,7 @@
     "happy-dom": "20.12.0",
     "jsdom": "^27.0.1",
     "patch-package": "8.0.1",
+    "playwright": "^1.61.1",
     "tailwindcss": "4.3.0",
     "typescript": "^5",
     "typescript-eslint": "^8.0.0",

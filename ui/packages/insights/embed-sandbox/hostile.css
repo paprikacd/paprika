@@ -1,0 +1,38 @@
+/*
+ * A host page that fights the embed: resets, global utility-class names the embed also uses, a dark page theme and
+ * inherited text settings. None of it may reach inside <paprika-insights>, and nothing of the embed's may reach out.
+ */
+* {
+  all: revert;
+  letter-spacing: 0.12em;
+  font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+}
+html.dark,
+html.dark body {
+  background: #0b0b0b;
+  color: #f0f0f0;
+}
+button {
+  background: red;
+  color: yellow;
+  border: 3px dashed lime;
+}
+.dark {
+  background: black !important;
+  color: white !important;
+}
+.flex {
+  display: block !important;
+}
+h1,
+h2 {
+  text-transform: uppercase;
+  font-size: 40px;
+}
+svg {
+  fill: magenta;
+}
+paprika-insights {
+  height: 640px;
+  border: 2px solid #444;
+}

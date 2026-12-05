@@ -15,7 +15,7 @@
     "jsx": "react-jsx",
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx", "*.mts", "vite.config.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "dev/**/*.ts", "dev/**/*.tsx", "embed-sandbox/**/*.ts", "*.mts", "vite.config.ts"],
   // lab/ is the widget lab, its own npm project with its own tsconfig.
   "exclude": ["node_modules", "lab"]
 }

@@ -293,7 +293,7 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
       ) : !dashboard || !shown || !fetcher || !range || !variableLoaders ? (
         <p role="status" className="m-auto text-note" style={{ color: "var(--gamma-muted)" }}>Loading dashboard…</p>
       ) : (
-        <>
+        <div className={styles.workspace} data-density="standard">
           <header className={styles.pageHeader}>
             <div className={styles.heading}>
               <div className={styles.headingRow}><h1>{dashboard.title}</h1></div>
@@ -305,7 +305,7 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
             setRefreshedAt, NO_OP, NO_OP, variableLoaders, shown.values, shown.dashboard, false, true,
           )}
           {error ? <p role="alert" className="mx-4 mt-2 text-note" style={{ color: "var(--gamma-danger)" }}>{error}</p> : null}
-          <main className="min-h-0 flex-1">
+          <main className={styles.canvasArea}>
             <SavedQueryLibraryProvider queries={loaded.queries} variables={shown.dashboard.variables ?? []} values={shown.values}>
               <DashboardCanvas
                 dashboard={shown.dashboard}
@@ -323,7 +323,7 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
               />
             </SavedQueryLibraryProvider>
           </main>
-        </>
+        </div>
       )}
     </div>
   );

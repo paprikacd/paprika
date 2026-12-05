@@ -39,21 +39,25 @@ class EmbedErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundar
   }
 }
 
-// The stylesheet the bundle compiles (embed.css) and its @font-face rules. The bundle entry registers them; a host that
-// imports the source entry instead brings its own styles.
+// The stylesheet the bundle compiles (embed.css). The bundle entry registers it; a host that imports the source entry
+// instead brings its own styles.
 let embedStyles: { css: string; fonts: string } = { css: "", fonts: "" }
 let adoptedSheet: CSSStyleSheet | null = null
 
-/** Sets the CSS each embed's shadow root takes. @font-face rules go to the document instead, once. */
+// Rules that only take effect at document level: font faces, and the custom properties Tailwind registers with
+// @property (its shadows, rings and transforms). Neither works from inside a shadow root.
+const DOCUMENT_RULES = /@(?:font-face|property\s+--[\w-]+)\s*\{[^}]*\}/g
+
+/** Sets the CSS each embed's shadow root takes. @font-face and @property rules go to the document instead, once. */
 export function registerEmbedStyles(css: string): void {
-  const fonts = css.match(/@font-face\s*\{[^}]*\}/g) ?? []
-  embedStyles = { css: css.replace(/@font-face\s*\{[^}]*\}/g, ""), fonts: fonts.join("\n") }
+  const documentRules = css.match(DOCUMENT_RULES) ?? []
+  embedStyles = { css: css.replace(DOCUMENT_RULES, ""), fonts: documentRules.join("\n") }
   adoptedSheet = null
 }
 
 const FONT_MARKER = "data-paprika-insights-fonts"
 
-/** Shadow roots do not reliably register fonts, so the faces are declared in the document, once per document. */
+/** Declares the document-level rules in the host document, once per document, keyed by a data attribute. */
 function declareFonts(document: Document) {
   if (!embedStyles.fonts || document.head.querySelector(`style[${FONT_MARKER}]`)) return
   const style = document.createElement("style")

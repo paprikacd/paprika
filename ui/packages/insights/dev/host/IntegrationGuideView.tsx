@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Check, Copy, Play, RefreshCw, Square } from "lucide-react"
 import type { InsightsHostEvent } from "../../src/core"
-import { INSIGHTS_MFE_MANIFEST, mountInsightsEmbed, type MountedInsightsEmbed } from "../../src/embed"
+import { INSIGHTS_MFE_MANIFEST, mountInsightsEmbed, registerEmbedStyles, type MountedInsightsEmbed } from "../../src/embed"
+import embedCss from "../../src/embed/embed.css?inline"
 import type { MockInsightsEngine } from "../../src/mock"
 
 // From paprika-charts' host/IntegrationGuideView.tsx, moved onto the published embed: the read-only viewer mounted in a
@@ -56,6 +57,15 @@ const WEB_COMPONENT_SNIPPET = `// The prebuilt bundle registers <paprika-insight
 
 type SnippetTab = "console" | "imperative" | "webcomponent"
 
+/**
+ * The bundle carries one compiled sheet. The dev server instead injects each CSS module into the page's <head> as it
+ * loads, so the shadow root here takes embed.css plus the module styles loaded so far.
+ */
+function registerDevStyles() {
+  const modules = [...document.querySelectorAll<HTMLStyleElement>("style[data-vite-dev-id*='.module.css']")]
+  registerEmbedStyles([embedCss, ...modules.map((style) => style.textContent ?? "")].join("\n"))
+}
+
 export function IntegrationGuideView({ engine, remountEpoch }: IntegrationGuideViewProps) {
   const [activeSnippet, setActiveSnippet] = useState<SnippetTab>("imperative")
   const [copied, setCopied] = useState(false)
@@ -72,6 +82,7 @@ export function IntegrationGuideView({ engine, remountEpoch }: IntegrationGuideV
   const mountSandbox = (theme: "light" | "dark" = sandboxTheme) => {
     if (!sandboxRef.current) return
     handleRef.current?.unmount()
+    registerDevStyles()
     handleRef.current = mountInsightsEmbed(sandboxRef.current, {
       client: engine.client,
       view: "dashboard",

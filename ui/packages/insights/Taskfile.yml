@@ -5,11 +5,13 @@ version: '3'
 
 tasks:
   setup:
-    desc: Install the workspace dependencies, then the widget lab's own.
+    desc: Install the workspace dependencies, the widget lab's own, and Playwright's Chromium for embed:check.
     cmds:
       # Task honours `dir` per task, not per command, so each install changes directory itself.
       - cd '{{.TASKFILE_DIR}}/../..' && npm ci
       - cd '{{.TASKFILE_DIR}}/lab' && npm ci
+      # Playwright's own bundled browser (never a personal profile); a no-op when it is already installed.
+      - cd '{{.TASKFILE_DIR}}' && npx playwright install chromium
 
   dev:
     desc: Run the dev host on the mock engine at http://localhost:4317/ (prints its LISTEN pid; refuses a busy port).
@@ -52,28 +54,25 @@ tasks:
       - npm run boundary
 
   build:
-    desc: Build the package (not yet available).
+    desc: Typecheck, then build the embed bundle into dist/embed (element.js, chunks/, insights-embed.css).
     cmds:
-      - echo "not yet available"
-      - exit 1
+      - npm run build
 
   pack:
-    desc: Pack the package (not yet available).
+    desc: Build, then pack a versioned tarball into dist/ (paprika-insights-ui-<version>.tgz).
     cmds:
-      - echo "not yet available"
-      - exit 1
+      - task: build
+      - npm run pack
 
   embed:sandbox:
-    desc: Run the embed sandbox (not yet available).
+    desc: Serve the built embed beside hostile host CSS at http://localhost:4318/ (needs `task build`; prints its LISTEN pid).
     cmds:
-      - echo "not yet available"
-      - exit 1
+      - npm run embed:sandbox
 
   embed:check:
-    desc: Check the embed bundle (not yet available).
+    desc: Playwright isolation check of the built embed in the sandbox (needs `task build`; starts and stops its own server).
     cmds:
-      - echo "not yet available"
-      - exit 1
+      - npm run embed:check
 
   lab:dev:
     desc: Run the widget lab dev server at http://localhost:3000/ (prints its LISTEN pid; refuses a busy port).

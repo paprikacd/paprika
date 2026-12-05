@@ -2,8 +2,8 @@
 // The extraction boundary of @paprika/insights-ui (docs/superpowers/specs/2026-12-04-insights-package-design.md):
 // the package stands alone as if it lived in its own repository.
 //
-// - out:  nothing in the package's src/, dev/ or scripts/ imports a path outside the package (the console's @/ alias
-//         included). Contract tests (*.contract.test.*) may, through src/contract-paths.ts.
+// - out:  nothing in the package's src/, dev/, embed-sandbox/ or scripts/ imports a path outside the package (the
+//         console's @/ alias included). Contract tests (*.contract.test.*) may, through src/contract-paths.ts.
 // - in:   nothing elsewhere in the repository imports a path inside the package. Importers use the package name and
 //         the entries package.json declares.
 // - next: package source does not import Next.
@@ -20,7 +20,7 @@ const PACKAGE_NAME = "@paprika/insights-ui"
 const PUBLIC_ENTRIES = new Set([PACKAGE_NAME, ...["core", "app", "mock", "embed", "testing"].map((entry) => `${PACKAGE_NAME}/${entry}`)])
 // Repository folders that may import the package, relative to the repository root.
 const IMPORTER_DIRS = ["ui/src", "ui/e2e", "ui/scripts", "hack", "demo", "landing", "sdk", "internal/api/mcp/ui/src"]
-const PACKAGE_DIRS = ["src", "dev", "scripts"]
+const PACKAGE_DIRS = ["src", "dev", "scripts", "embed-sandbox"]
 const SKIPPED_DIRS = new Set(["node_modules", "lab", ".next", "dist"])
 const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/
 // Files outside tests that may read the environment, relative to the package.

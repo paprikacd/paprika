@@ -1,15 +1,107 @@
+import { cpSync, existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
 
-// The dev host (dev/) on the mock engine. A fixed port that refuses to move: a stale server on 4317 fails the start
-// instead of serving old code to a test.
-export default defineConfig({
-  root: fileURLToPath(new URL("./dev", import.meta.url)),
-  plugins: [react(), tailwindcss()],
-  server: {
-    port: 4317,
-    strictPort: true,
-  },
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const CSS_PLACEHOLDER = /(["'`])__PAPRIKA_INSIGHTS_EMBED_CSS__\1/g
+
+/**
+ * Writes the one compiled stylesheet's text into the bundle in place of element.ts's placeholder, so a shadow root can
+ * adopt it without fetching anything. The sheet is still emitted as dist/embed/insights-embed.css.
+ */
+function inlineEmbedStylesheet(): Plugin {
+  return {
+    name: "paprika-insights-inline-embed-css",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const sheets = Object.values(bundle).filter((item) => item.type === "asset" && item.fileName.endsWith(".css"))
+      if (sheets.length !== 1) this.error(`The embed build must emit exactly one stylesheet, found ${sheets.length}`)
+      const sheet = sheets[0]
+      const text = sheet.type === "asset" ? (typeof sheet.source === "string" ? sheet.source : new TextDecoder().decode(sheet.source)) : ""
+      let replaced = 0
+      for (const item of Object.values(bundle)) {
+        if (item.type !== "chunk") continue
+        item.code = item.code.replace(CSS_PLACEHOLDER, () => {
+          replaced++
+          return JSON.stringify(text)
+        })
+      }
+      if (replaced !== 1) this.error(`Expected one stylesheet placeholder in the embed bundle, replaced ${replaced}`)
+    },
+  }
+}
+
+export default defineConfig(({ command, mode }) => {
+  // The embed sandbox: a page with hostile host CSS that loads the built bundle beside the mock engine.
+  // `vite build --mode sandbox` builds it into dist/embed-sandbox; `vite preview --mode sandbox` serves it on 4318.
+  if (mode === "sandbox") {
+    return {
+      root: here("./embed-sandbox"),
+      plugins: [
+        {
+          name: "paprika-insights-sandbox-bundle",
+          apply: "build",
+          closeBundle() {
+            // The sandbox loads the real bundle, as a host would: a copy of dist/embed beside the page.
+            if (!existsSync(here("./dist/embed/element.js"))) throw new Error("Build the embed first: npm run build")
+            cpSync(here("./dist/embed"), here("./dist/embed-sandbox/embed"), { recursive: true })
+          },
+        } satisfies Plugin,
+      ],
+      define: { "process.env.NODE_ENV": JSON.stringify("production") },
+      build: { outDir: here("./dist/embed-sandbox"), emptyOutDir: true },
+      preview: { port: 4318, strictPort: true },
+    }
+  }
+
+  // The embed bundle: an ESM entry (element.js) with React included, its on-demand chunks, and one stylesheet. It is
+  // built as an app with a script entry rather than in library mode, because library mode keeps ESM whitespace.
+  if (command === "build") {
+    return {
+      // Chunks are imported relative to element.js, wherever a host serves the folder.
+      base: "./",
+      plugins: [react(), tailwindcss(), inlineEmbedStylesheet()],
+      define: { "process.env.NODE_ENV": JSON.stringify("production") },
+      build: {
+        outDir: here("./dist/embed"),
+        emptyOutDir: true,
+        cssCodeSplit: false,
+        sourcemap: false,
+        // Fonts are data URLs: the faces are declared in the host document, where a relative URL would resolve
+        // against the host page rather than this folder.
+        assetsInlineLimit: () => true,
+        modulePreload: { polyfill: false },
+        rollupOptions: {
+          input: here("./src/embed/element.ts"),
+          preserveEntrySignatures: "strict",
+          output: {
+            format: "es",
+            entryFileNames: "element.js",
+            // Views loaded on demand (the chart browser, the example library, map data) stay in chunks.
+            chunkFileNames: "chunks/[name]-[hash].js",
+            assetFileNames: "insights-embed[extname]",
+          },
+          onwarn(warning, warn) {
+            // The package's modules keep their "use client" directives for the console; a bundle ignores them.
+            if (warning.code === "MODULE_LEVEL_DIRECTIVE") return
+            warn(warning)
+          },
+        },
+      },
+    }
+  }
+
+  // The dev host (dev/) on the mock engine. A fixed port that refuses to move: a stale server on 4317 fails the start
+  // instead of serving old code to a test.
+  return {
+    root: here("./dev"),
+    plugins: [react(), tailwindcss()],
+    server: {
+      port: 4317,
+      strictPort: true,
+    },
+  }
 })
