@@ -309,6 +309,7 @@ gh api repos/paprikacd/paprika/dispatches --method POST \
 gh api repos/paprikacd/paprika/dispatches --method POST \
   -f event_type=publish-helm -f 'client_payload[version]=0.1.0'
 gh api repos/paprikacd/paprika/dispatches --method POST -f event_type=publish-pages
+gh api repos/paprikacd/paprika/dispatches --method POST -f event_type=agent37-e2e
 ```
 
 This chart revision needs a manager image that knows the `--inline-webhook-bind-address` flag. A

@@ -1,6 +1,9 @@
 name: Agent37 hosted workload acceptance
 on:
-  workflow_dispatch:
+  # Privileged (environment secrets): typed repository dispatch, so GitHub
+  # always loads this workflow from the default branch.
+  repository_dispatch:
+    types: [agent37-e2e]
 
 permissions:
   contents: read
@@ -29,7 +32,7 @@ jobs:
 
       - name: Retain provider receipt and browser captures
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paprika-agent37-e2e
           path: ${{ runner.temp }}/agent37-evidence
