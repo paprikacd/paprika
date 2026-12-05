@@ -60,7 +60,8 @@ export function useWorkspaceBoot(
   workspaceRegion: AfterTileActions["workspaceRegion"],
 ) {
   // The view is read from the bridge once, when the workspace boots, as the console reads the address once.
-  const [bridge] = useState(useHostBridge)
+  const hostBridge = useHostBridge()
+  const [bridge] = useState(hostBridge)
   const portal = usePortalContainer()
   const enterExample = useCallback(async () => {
     const generation = ++exampleGeneration.current
