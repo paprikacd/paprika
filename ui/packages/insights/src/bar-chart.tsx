@@ -13,6 +13,7 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { defineChart } from "@tanstack/charts/scene";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { dateTimeFormat, formatMetric, formatMetricDetails, latestPoint, seriesName } from "./chart-data";
+import { StackedComposition } from "./bar-stacked";
 import { useChartEntrance } from "./chart-entrance";
 import chartEntrance from "./chart-entrance.module.css";
 import { WidgetFooterActions } from "./widget-footer";
@@ -309,10 +310,6 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
     () => rows.filter((row): row is Extract<BarRow, { noData: false }> => !row.noData && row.value > 0),
     [rows],
   );
-  const stackedTotal = useMemo(
-    () => positiveRows.reduce((sum, row) => sum + row.value, 0),
-    [positiveRows],
-  );
   const noDataSentence =
     noDataRows.length === 1
       ? "1 series has no valid sample in this range."
@@ -353,63 +350,17 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
         onPointerLeave={!isStacked && tooltipEnabled ? plotTooltip.onPointerLeave : undefined}
       >
         {isStacked && positiveRows.length > 0 ? (
-          <div className="flex h-full w-full flex-col justify-center gap-3 px-2 py-2" role="group" aria-label={`${widget.title} stacked composition`}>
-            <div className="flex items-baseline justify-between gap-2 text-[11px] text-[var(--gamma-muted)]">
-              <span>{options.xAxisLabel || "Stacked composition"}</span>
-              <strong className="font-semibold tabular-nums text-[var(--gamma-ink)]">
-                Total {formatMetric(stackedTotal, widget.unit, false, options.decimals)}
-              </strong>
-            </div>
-            <div
-              className="flex w-full items-stretch"
-              style={{
-                height: Math.max(36, Math.min(68, Math.round(height * 0.42))),
-                gap: `${barGapPx}px`,
-              }}
-            >
-              {positiveRows.map((row) => {
-                const share = stackedTotal > 0 ? (row.value / stackedTotal) * 100 : 0;
-                const radius = options.barRadius ?? 4;
-                const ctx = metricContext(series[row.seriesIndex], row.seriesIndex);
-                return (
-                  <button
-                    key={row.seriesIndex}
-                    type="button"
-                    className="group relative flex min-w-[6px] cursor-pointer flex-col items-center justify-center overflow-hidden border-0 px-1.5 text-center transition-all duration-150 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gamma-ink)]"
-                    style={{
-                      flexGrow: row.value,
-                      flexBasis: 0,
-                      backgroundColor: row.color,
-                      borderRadius: `${radius}px`,
-                      color: "#ffffff",
-                    }}
-                    title={`${row.name}: ${formatMetricDetails(row.value, widget.unit, options.decimals)} (${share.toFixed(1)}%)`}
-                    aria-label={`${row.name}: ${formatMetricDetails(row.value, widget.unit, options.decimals)}, ${share.toFixed(1)}%`}
-                    onClick={() => (onActivate ?? onContextChange)?.(ctx)}
-                    onFocus={() => onContextChange?.(ctx)}
-                  >
-                    {share >= 14 && (
-                      <span className="truncate text-[11px] font-semibold leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]">
-                        {row.displayName}
-                      </span>
-                    )}
-                    {share >= 10 && (
-                      <span className="tabular-nums text-[10px] font-medium opacity-95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]">
-                        {share.toFixed(0)}%
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[var(--gamma-muted)] tabular-nums">
-              <span>0%</span>
-              <span>25%</span>
-              <span>50%</span>
-              <span>75%</span>
-              <span>100%</span>
-            </div>
-          </div>
+          <StackedComposition
+            title={widget.title}
+            unit={widget.unit}
+            options={options}
+            rows={positiveRows.map((row) => ({ ...row, choice: seriesColors[row.seriesIndex], threshold: thresholdForValue(row.value, options.thresholds) }))}
+            series={series}
+            height={height}
+            gap={barGapPx}
+            onActivate={onActivate}
+            onContextChange={onContextChange}
+          />
         ) : (
           <>
             {showAxis && separateUnit && <span className={styles.axisUnit} title={yScale.unit} data-chart-axis-unit>{yScale.unit}</span>}
