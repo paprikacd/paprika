@@ -12,51 +12,52 @@
 /* Only the package's own source: Tailwind keeps the utility classes the Insights components use. */
 @source "../";
 
-/* The console's faces (latin, woff2), from @fontsource. mount.tsx declares them in the host document once. */
+/* The console's faces (latin, woff2), from @fontsource. mount.tsx declares them in the host document once, under
+   names of their own, so they never replace or extend a host's own "Barlow" faces. */
 @font-face {
-  font-family: "Barlow";
+  font-family: "Paprika Insights Barlow";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
   src: url("@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Barlow";
+  font-family: "Paprika Insights Barlow";
   font-style: normal;
   font-display: swap;
   font-weight: 500;
   src: url("@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Barlow";
+  font-family: "Paprika Insights Barlow";
   font-style: normal;
   font-display: swap;
   font-weight: 600;
   src: url("@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Barlow";
+  font-family: "Paprika Insights Barlow";
   font-style: normal;
   font-display: swap;
   font-weight: 700;
   src: url("@fontsource/barlow/files/barlow-latin-700-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Paprika Insights Barlow Condensed";
   font-style: normal;
   font-display: swap;
   font-weight: 500;
   src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Paprika Insights Barlow Condensed";
   font-style: normal;
   font-display: swap;
   font-weight: 600;
   src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Paprika Insights Barlow Condensed";
   font-style: normal;
   font-display: swap;
   font-weight: 700;
@@ -244,8 +245,8 @@
 [data-insights-embed-portal] {
   /* The console sets Barlow and Barlow Condensed as next/font variables on <html>. The embed names the faces the
      bundle declares in the host document (see the fonts import above). Mono is a system stack, as in the console. */
-  --font-sans: "Barlow", system-ui, -apple-system, sans-serif;
-  --font-cond: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --font-sans: "Paprika Insights Barlow", system-ui, -apple-system, sans-serif;
+  --font-cond: "Paprika Insights Barlow Condensed", "Paprika Insights Barlow", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --background: #f2f2f3;

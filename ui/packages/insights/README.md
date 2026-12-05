@@ -162,7 +162,7 @@ stylesheet with `registerEmbedStyles`, which a source host must call with its ow
 Styles: `src/embed/embed.css` is Tailwind plus the console's tokens (copied from `ui/src/app/globals.css`, scoped to
 `:host` and the embed's containers). It and every CSS module compile into one sheet, `dist/embed/insights-embed.css`,
 which each shadow root adopts as a constructable stylesheet (or a `<style>`). The embed's containers reset inherited
-properties, so host text settings do not leak in. `@font-face` (Barlow, from `@fontsource`) and Tailwind's
+properties, so host text settings do not leak in. `@font-face` (Barlow, from `@fontsource`, declared as "Paprika Insights Barlow" and "Paprika Insights Barlow Condensed" so they never clash with a host's own faces) and Tailwind's
 `@property` rules only work at document level, so the bundle adds them to `document.head` once
 (`<style data-paprika-insights-fonts>`). The version is `INSIGHTS_MFE_MANIFEST.version` and the element's
 `data-mfe-version`, both the `package.json` version.
