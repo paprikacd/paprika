@@ -45,6 +45,7 @@ const navigationSections: NavigationSection[] = [
       { label: "Overview", href: "/dashboard/", icon: LayoutGrid },
       { label: "Applications", href: "/dashboard/applications/", icon: Boxes },
       { label: "Workloads", href: "/dashboard/workloads/", icon: Cpu },
+      { label: "Compute", href: "/dashboard/compute/", icon: Server },
       { label: "Fleet map", href: "/dashboard/map/", icon: Map },
       { label: "Insights", href: "/dashboard/insights/", icon: ChartNoAxesCombined },
     ],

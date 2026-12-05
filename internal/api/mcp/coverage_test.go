@@ -26,6 +26,10 @@ import (
 // covered before optedOutRPCs is ever consulted. Listing them here too would
 // just be dead weight.
 var optedOutRPCs = map[string]string{
+	// Compute inventory and drill-down are currently console surfaces.
+	"ListCompute":   "Runtime and provider inventory for the Compute console; it has no dedicated MCP tool contract.",
+	"GetComputePod": "Pod details for the Compute console, including container logs and trace links; it has no dedicated MCP tool contract.",
+
 	// --- mutating: deliberately withheld (spec Exclusions table) ---
 	"ApplyBundle":        "Applies an arbitrary manifest bundle. Effectively unbounded write access to the fleet; no useful scope boundary can be drawn around it.",
 	"ApplyResourcePatch": "Arbitrary patch against an arbitrary resource. Same objection.",

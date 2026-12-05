@@ -17,7 +17,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 const PACKAGE_NAME = "@paprika/insights-ui"
-const PUBLIC_ENTRIES = new Set([PACKAGE_NAME, ...["core", "app", "mock", "embed", "testing"].map((entry) => `${PACKAGE_NAME}/${entry}`)])
+const PUBLIC_ENTRIES = new Set([PACKAGE_NAME, ...["core", "app", "mock", "embed", "testing", "trace"].map((entry) => `${PACKAGE_NAME}/${entry}`)])
 // Repository folders that may import the package, relative to the repository root.
 const IMPORTER_DIRS = ["ui/src", "ui/e2e", "ui/scripts", "hack", "demo", "landing", "sdk", "internal/api/mcp/ui/src"]
 const PACKAGE_DIRS = ["src", "dev", "scripts", "embed-sandbox"]

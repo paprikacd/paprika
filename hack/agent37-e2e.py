@@ -31,11 +31,35 @@ class ProviderError(Exception):
 
 
 class Agent37:
+    name = "agent37"
+
+    def node_hostname(self, instance):
+        if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", instance):
+            raise ValueError("invalid Agent37 instance id")
+        info = self.request("GET", "/" + instance)
+        if info.get("id") != instance or info.get("status") != "running":
+            raise RuntimeError("Agent37 worker is unavailable")
+        return instance
+
+    def vm_status(self, instance):
+        if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", instance):
+            raise ValueError("invalid Agent37 instance id")
+        try:
+            info = self.request("GET", "/" + instance, timeout=3)
+        except ProviderError as err:
+            if err.status == 404:
+                return {"state": "not-found"}
+            raise OSError("Agent37 VM status unavailable") from None
+        if not isinstance(info, dict) or info.get("id") != instance:
+            raise ValueError("invalid Agent37 VM status identity")
+        state = info.get("status")
+        return {"state": state} if isinstance(state, str) else {}
+
     def __init__(self, key):
         self.key = key
         self.http = build_opener(NoRedirect())
 
-    def request(self, method, path="", payload=None, *, guest=False):
+    def request(self, method, path="", payload=None, *, guest=False, timeout=180):
         headers = {"Content-Type": "application/json"}
         if guest:
             headers["X-Agent37-Key"] = self.key
@@ -44,13 +68,13 @@ class Agent37:
         body = None if payload is None else json.dumps(payload).encode()
         req = Request((DATA if guest else CONTROL) + path, body, headers, method=method)
         try:
-            with self.http.open(req, timeout=180) as response:
+            with self.http.open(req, timeout=timeout) as response:
                 return json.load(response)
         except HTTPError as error:
             raise ProviderError(error.code) from None
 
-    def execute(self, instance_id, command):
-        reply = self.request("POST", "/" + instance_id + "/exec", {"user": "root", "command": command}, guest=True)
+    def execute(self, instance_id, command, *, timeout=180):
+        reply = self.request("POST", "/" + instance_id + "/exec", {"user": "root", "command": command}, guest=True, timeout=timeout)
         if reply.get("exit_code") != 0 or reply.get("truncated") is not False:
             raise RuntimeError(f"Guest exec failed or truncated its result (exit={reply.get('exit_code')})")
         return reply["stdout"]

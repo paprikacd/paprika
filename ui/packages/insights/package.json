@@ -39,7 +39,8 @@
     "./app": "./src/app.ts",
     "./mock": "./src/mock/index.ts",
     "./embed": "./src/embed/index.ts",
-    "./testing": "./src/testing.ts"
+    "./testing": "./src/testing.ts",
+    "./trace": "./src/trace.ts"
   },
   "scripts": {
     "test": "vitest run",

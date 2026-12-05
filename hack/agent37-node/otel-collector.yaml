@@ -1,0 +1,33 @@
+# Run otelcol-contrib on the management host. Point TEMPO_OTLP_HTTP_ENDPOINT
+# at the authorized Tempo/collector ingestion origin, e.g. http://localhost:14318.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+  prometheus/operator:
+    config:
+      scrape_configs:
+        - job_name: paprika-worker-operator
+          scrape_interval: 5s
+          static_configs:
+            - targets: ["127.0.0.1:18081"]
+processors:
+  batch:
+    timeout: 1s
+exporters:
+  otlphttp/tempo:
+    endpoint: ${env:TEMPO_OTLP_HTTP_ENDPOINT}
+  prometheus/workers:
+    endpoint: 127.0.0.1:9464
+    metric_expiration: 30s
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/tempo]
+    metrics:
+      receivers: [otlp, prometheus/operator]
+      processors: [batch]
+      exporters: [prometheus/workers]

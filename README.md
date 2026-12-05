@@ -12,6 +12,7 @@ Built with the [Kubebuilder](https://book.kubebuilder.io) framework, paprika ext
 
 - [Self-host Paprika and create a first Application](docs/getting-started.md)
 - [Browse the feature guide](docs/features.md)
+- [Run Jobs with Micropod caches and scratch disk on a Boat worker](docs/guides/compute-console.md#run-build-jobs-on-a-boat-worker)
 - [Review the feature design catalogue](docs/design/feature-catalogue/README.md)
 - [Ask a question, report a bug, or suggest a feature](https://github.com/paprikacd/paprika/issues/new/choose)
 - [Contribute code, tests, documentation, or examples](CONTRIBUTING.md)

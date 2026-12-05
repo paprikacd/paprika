@@ -1,0 +1,260 @@
+{
+  "engine": "Micropod",
+  "instance": "local ARM64 VM",
+  "containerID": "c9e538dae49c7d4edfc880d582207b692129c017ab6fc4959a62650e85fcb785",
+  "podUID": "b910f20a-bf7a-4766-aa3b-d8a613bb9c17",
+  "transport": "Guest Unix socket via a test relay, HTTP handler over a connected socket pair; Linux proc counters copied from guest",
+  "frames": [
+    {
+      "stage": "idle",
+      "sequence": 4,
+      "status": "ok",
+      "summary": {
+        "node": {
+          "nodeName": "paprika-metric-test",
+          "startTime": "2026-12-02T12:22:21.000Z",
+          "cpu": {
+            "time": "2026-12-02T12:22:53.787Z",
+            "usageCoreNanoSeconds": 6330000000,
+            "usageNanoCores": 216962524
+          },
+          "memory": {
+            "time": "2026-12-02T12:22:53.787Z",
+            "usageBytes": 255107072,
+            "availableBytes": 1442856960
+          }
+        },
+        "pods": [
+          {
+            "podRef": {
+              "uid": "b910f20a-bf7a-4766-aa3b-d8a613bb9c17",
+              "namespace": "paprika-lifecycle",
+              "name": "metrics-http"
+            },
+            "startTime": "2026-12-02T12:22:42.833851884Z",
+            "containers": [
+              {
+                "name": "web",
+                "startTime": "2026-12-02T12:22:42.833Z",
+                "cpu": {
+                  "time": "2026-12-02T12:22:50.000Z",
+                  "usageNanoCores": 0
+                },
+                "memory": {
+                  "time": "2026-12-02T12:22:50.000Z",
+                  "usageBytes": 1339392,
+                  "workingSetBytes": 1339392
+                }
+              }
+            ],
+            "cpu": {
+              "time": "2026-12-02T12:22:50.000Z",
+              "usageNanoCores": 0
+            },
+            "memory": {
+              "time": "2026-12-02T12:22:50.000Z",
+              "usageBytes": 1339392,
+              "workingSetBytes": 1339392
+            }
+          }
+        ]
+      },
+      "podSource": "micropod",
+      "runningPods": 1,
+      "completePods": 1
+    },
+    {
+      "stage": "under-http-load",
+      "sequence": 5,
+      "status": "ok",
+      "summary": {
+        "node": {
+          "nodeName": "paprika-metric-test",
+          "startTime": "2026-12-02T12:22:21.000Z",
+          "cpu": {
+            "time": "2026-12-02T12:22:58.858Z",
+            "usageCoreNanoSeconds": 7750000000,
+            "usageNanoCores": 280023663
+          },
+          "memory": {
+            "time": "2026-12-02T12:22:58.858Z",
+            "usageBytes": 258707456,
+            "availableBytes": 1440071680
+          }
+        },
+        "pods": [
+          {
+            "podRef": {
+              "uid": "b910f20a-bf7a-4766-aa3b-d8a613bb9c17",
+              "namespace": "paprika-lifecycle",
+              "name": "metrics-http"
+            },
+            "startTime": "2026-12-02T12:22:42.833851884Z",
+            "containers": [
+              {
+                "name": "web",
+                "startTime": "2026-12-02T12:22:42.833Z",
+                "cpu": {
+                  "time": "2026-12-02T12:22:55.000Z",
+                  "usageNanoCores": 4000000
+                },
+                "memory": {
+                  "time": "2026-12-02T12:22:55.000Z",
+                  "usageBytes": 1302528,
+                  "workingSetBytes": 1302528
+                }
+              }
+            ],
+            "cpu": {
+              "time": "2026-12-02T12:22:55.000Z",
+              "usageNanoCores": 4000000
+            },
+            "memory": {
+              "time": "2026-12-02T12:22:55.000Z",
+              "usageBytes": 1302528,
+              "workingSetBytes": 1302528
+            }
+          }
+        ]
+      },
+      "podSource": "micropod",
+      "runningPods": 1,
+      "completePods": 1
+    },
+    {
+      "stage": "previous-process-suppressed",
+      "sequence": 6,
+      "status": "partial",
+      "summary": {
+        "node": {
+          "nodeName": "paprika-metric-test",
+          "startTime": "2026-12-02T12:22:21.000Z",
+          "cpu": {
+            "time": "2026-12-02T12:22:58.858Z",
+            "usageCoreNanoSeconds": 7750000000,
+            "usageNanoCores": 280023663
+          },
+          "memory": {
+            "time": "2026-12-02T12:22:58.858Z",
+            "usageBytes": 258707456,
+            "availableBytes": 1440071680
+          }
+        },
+        "pods": []
+      },
+      "podSource": "micropod",
+      "runningPods": 1,
+      "completePods": 0
+    },
+    {
+      "stage": "restarted-container",
+      "sequence": 8,
+      "status": "ok",
+      "summary": {
+        "node": {
+          "nodeName": "paprika-metric-test",
+          "startTime": "2026-12-02T12:22:21.000Z",
+          "cpu": {
+            "time": "2026-12-02T12:23:09.087Z",
+            "usageCoreNanoSeconds": 10080000000,
+            "usageNanoCores": 226739640
+          },
+          "memory": {
+            "time": "2026-12-02T12:23:09.087Z",
+            "usageBytes": 250335232,
+            "availableBytes": 1448693760
+          }
+        },
+        "pods": [
+          {
+            "podRef": {
+              "uid": "b910f20a-bf7a-4766-aa3b-d8a613bb9c17",
+              "namespace": "paprika-lifecycle",
+              "name": "metrics-http"
+            },
+            "startTime": "2026-12-02T12:22:42.833851884Z",
+            "containers": [
+              {
+                "name": "web",
+                "startTime": "2026-12-02T12:22:59.853Z",
+                "cpu": {
+                  "time": "2026-12-02T12:23:05.000Z",
+                  "usageNanoCores": 0
+                },
+                "memory": {
+                  "time": "2026-12-02T12:23:05.000Z",
+                  "usageBytes": 1175552,
+                  "workingSetBytes": 1175552
+                }
+              }
+            ],
+            "cpu": {
+              "time": "2026-12-02T12:23:05.000Z",
+              "usageNanoCores": 0
+            },
+            "memory": {
+              "time": "2026-12-02T12:23:05.000Z",
+              "usageBytes": 1175552,
+              "workingSetBytes": 1175552
+            }
+          }
+        ]
+      },
+      "podSource": "micropod",
+      "runningPods": 1,
+      "completePods": 1
+    },
+    {
+      "stage": "drained",
+      "sequence": 9,
+      "status": "ok",
+      "summary": {
+        "node": {
+          "nodeName": "paprika-metric-test",
+          "startTime": "2026-12-02T12:22:21.000Z",
+          "cpu": {
+            "time": "2026-12-02T12:23:09.087Z",
+            "usageCoreNanoSeconds": 10080000000,
+            "usageNanoCores": 226739640
+          },
+          "memory": {
+            "time": "2026-12-02T12:23:09.087Z",
+            "usageBytes": 250335232,
+            "availableBytes": 1448693760
+          }
+        },
+        "pods": []
+      },
+      "podSource": "micropod",
+      "runningPods": 0,
+      "completePods": 0
+    }
+  ],
+  "ownedContainersAfterDrain": 0,
+  "localVMPoweredOff": true,
+  "hostedAgent37Run": false,
+  "collectorIntervalSeconds": 5,
+  "earlyRun": {
+    "collectorIntervalSeconds": 1,
+    "containerID": "f665352bf50fb85c228096045aa371b55bb0ec02010dc90482feb32b7b2a7ccf",
+    "podUID": "0aaa6d10-812a-4084-a0d8-041df8c08676",
+    "podCpuUnderLoad": {
+      "time": "2026-12-02T12:18:00.000Z",
+      "usageNanoCores": 15000000
+    },
+    "workingSetUnderLoad": {
+      "time": "2026-12-02T12:18:00.000Z",
+      "usageBytes": 1421312,
+      "workingSetBytes": 1421312
+    },
+    "stages": [
+      "idle",
+      "under-http-load",
+      "previous-process-suppressed",
+      "restarted-container",
+      "drained"
+    ],
+    "ownedContainersAfterDrain": 0,
+    "localVMPoweredOff": true
+  }
+}

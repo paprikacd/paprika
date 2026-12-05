@@ -14,6 +14,7 @@ first evaluation.
 | Promote a tested revision | [Environment promotion](guides/environment-promotion.md) | Upstream revision, verification results, target settings and candidate approval. |
 | Investigate a changed or unhealthy workload | [Drift and prune](guides/drift-and-prune.md) | Desired/live differences and resource health are separate observations. |
 | Build a dashboard with your telemetry | [Dashboard examples](guides/dashboard-repository-examples.md) | Provider mappings, query bindings, fresh samples and the rendered layout. |
+| Run CI on a short-lived Boat worker | [Micropod caches and scratch disk](guides/compute-console.md#run-build-jobs-on-a-boat-worker) | Job completion, cache reuse, disk cleanup and startup timings. |
 | Connect an agent to delivery or observability | [Fleet plugin](guides/mcp-plugin.md) or [Observe plugin](../plugins/paprika-observe/README.md) | The selected endpoint, OAuth scopes and an actual authorized read. |
 
 The CLI is a client for an existing Paprika API. Installing it does not

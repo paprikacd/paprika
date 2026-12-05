@@ -91,3 +91,84 @@ message TerminateWorkloadRequest {
   string uid = 3;
 }
 message TerminateWorkloadResponse {}
+
+message ListComputeRequest { string namespace = 1; }
+
+message ComputeWorker {
+  string name = 1;
+  string provider = 2;
+  string health = 3;
+  string reason = 4;
+  string heartbeat_at = 5;
+  int64 allocatable_cpu_millicores = 6;
+  int64 allocatable_memory_bytes = 7;
+  int32 allocatable_pods = 8;
+  WorkloadUsage usage = 9;
+  string runtime = 10;
+  string worker_agent = 11;
+  // Measured Micropod and private containerd process usage, when available.
+  WorkloadUsage agent_usage = 12;
+  // Non-terminal Pods bound to this dedicated worker, including pending Pods.
+  optional int32 assigned_pods = 13;
+  ComputeVM vm = 14;
+}
+
+// Guest capacity and provider lifecycle are sampled independently of Node readiness.
+message ComputeVM {
+  string instance_id = 1;
+  string build_profile = 2;
+  bool scratch_enabled = 3;
+  string booted_at = 4;
+  optional int64 cpu_capacity_millicores = 5;
+  optional int64 memory_capacity_bytes = 6;
+  optional int64 memory_available_bytes = 7;
+  optional int64 disk_capacity_bytes = 8;
+  optional int64 disk_available_bytes = 9;
+  string provider_state = 10;
+  string provider_health = 11;
+  string provider_observed_at = 12;
+}
+
+message ComputePod {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+  string worker = 4;
+  string provider = 5;
+  string phase = 6;
+  bool ready = 7;
+  string reason = 8;
+  string created_at = 9;
+  string trace_id = 10;
+  repeated ComputeContainer containers = 11;
+  string runtime = 12;
+  string worker_agent = 13;
+}
+
+message ComputeContainer {
+  string name = 1;
+  string image = 2;
+  string container_id = 3;
+  bool ready = 4;
+  int32 restart_count = 5;
+  WorkloadUsage usage = 6;
+}
+
+message ListComputeResponse {
+  repeated ComputeWorker workers = 1;
+  repeated ComputePod pods = 2;
+}
+
+message GetComputePodRequest {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+  // A declared container name requests a bounded log tail.
+  string log_container = 4;
+}
+
+message GetComputePodResponse {
+  ComputePod pod = 1;
+  string log_tail = 2;
+  string logs_state = 3;
+}

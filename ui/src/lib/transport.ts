@@ -7,7 +7,7 @@ import { ensureValidSession } from "./browser-session"
 // Explicit read-only RPCs, reviewed against PaprikaService. New methods default
 // to no replay, including streaming calls and anything that can apply changes.
 const renewableReads = new Set([
-  "ListWorkloads", "GetWorkload", "ListPipelines", "ListReleases", "ListStages", "ListApplications", "ListPolicies",
+  "ListWorkloads", "GetWorkload", "ListCompute", "GetComputePod", "ListPipelines", "ListReleases", "ListStages", "ListApplications", "ListPolicies",
   "ListApplicationSets", "GetApplicationSet", "ListNotificationConfigs", "GetApplication",
   "ListGateStatus", "ListRollouts", "GetRollout", "ListAnalysisRuns", "GetAnalysisRun",
   "GetPipeline", "GetArtifact", "ListArtifacts", "GetStepLogs", "GetResource",

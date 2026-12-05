@@ -7,7 +7,7 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 - Import only inside the package. No `@/` alias, no paths outside it, no Next imports, no `process.env` in source.
   `scripts/check-boundary.mjs` enforces it (`task boundary`).
 - Code elsewhere in the repository imports the package only through `@paprika/insights-ui`, `/core`, `/app`, `/mock`,
-  `/embed` or `/testing`, never `src/` paths. Outside `ui/` (`hack/`, `demo/`) use `hack/insights-ui-testing.mjs` for `/testing`.
+  `/embed`, `/testing` or `/trace`, never `src/` paths. Outside `ui/` (`hack/`, `demo/`) use `hack/insights-ui-testing.mjs` for `/testing`.
 - Load `/app` behind a dynamic import. Keep `/core` dependency-light. The first-view budget
   (`ui/scripts/check-insights-budget.mjs`) must stay green; raising it needs the owner's approval.
 - Reach repository files from tests only through `src/contract-paths.ts` (`repoPath(...)`), and only in

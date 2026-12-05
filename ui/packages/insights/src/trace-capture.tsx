@@ -29,11 +29,18 @@ export function CapturedTrace({ capture, editing = false }: { capture: NonNullab
   const fetchTrace = useCallback(async (id: string): Promise<QueryResult> => {
     const item = captures.find(candidate => candidate.traceId === id)
     if (!item) throw new Error("This recorded trace is unavailable.")
-    return { spans: item.spans.map(({ httpStatus, processId, ...span }) => ({
-      ...span, attributes: [
-        ...(httpStatus === undefined ? [] : [{ key: "http.response.status_code", value: String(httpStatus) }]),
-        ...(processId === undefined ? [] : [{ key: "process.pid", value: String(processId) }]),
-      ],
+    return { spans: item.spans.map(({ httpStatus, processId, probeOutcome, exitCode, statusWrite, readiness, desiredPods, reconcileWake, ...span }) => ({
+      ...span,
+      attributes: Object.entries({
+        "http.response.status_code": httpStatus,
+        "process.pid": processId,
+        "paprika.probe.outcome": probeOutcome,
+        "process.exit.code": exitCode,
+        "paprika.pod.status_write": statusWrite,
+        "paprika.pod.readiness": readiness,
+        "paprika.pods.desired": desiredPods,
+        "paprika.reconcile.wake": reconcileWake,
+      }).flatMap(([key, value]) => value === undefined ? [] : [{ key, value: String(value) }]),
     })) }
   }, [captures])
   function clear() {

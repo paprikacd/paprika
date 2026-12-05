@@ -1,0 +1,10 @@
+# Overlay for a management collector that can reach Omega's internal OTLP receiver.
+# Load after otel-collector.yaml and otel-collector-paprika.yaml.
+exporters:
+  otlphttp/omega:
+    metrics_endpoint: ${env:PAPRIKA_OMEGA_METRICS_ENDPOINT}
+    timeout: 5s
+service:
+  pipelines:
+    metrics:
+      exporters: [prometheus/workers, otlphttp/omega]

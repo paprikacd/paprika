@@ -46,6 +46,7 @@ go to `dist/dev-check/`.
 | `@paprika/insights-ui/mock` | `createMockInsightsEngine`, an in-memory `InsightsClient` with seeded data (below). |
 | `@paprika/insights-ui/embed` | `InsightsViewer`, `mountInsightsEmbed`, `defineInsightsElement` (`<paprika-insights>`), `INSIGHTS_MFE_MANIFEST`. |
 | `@paprika/insights-ui/testing` | Node-loadable helpers and fixtures for tooling (`ui/e2e`, `hack/`, `demo/`). |
+| `@paprika/insights-ui/trace` | `TraceWaterfall` and `TraceFetcherProvider` alone, for console pages outside the workspace (the Compute pod detail). |
 
 Repository folders outside `ui/` reach `./testing` through `hack/insights-ui-testing.mjs`, because only `ui/` has the
 workspace symlink in its `node_modules`.

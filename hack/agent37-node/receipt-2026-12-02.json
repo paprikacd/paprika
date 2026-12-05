@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-02",
+  "controlPlane": {
+    "environment": "isolated local Linux VM with Kubernetes envtest",
+    "serverMode": "operator",
+    "readinessSource": "simulated Deployment status",
+    "deploymentUID": "26b7ad75-361a-4cb9-a18f-b0691575f9dd",
+    "steps": [
+      {"operation": "create", "generation": 1, "replicas": 1, "version": "v1", "releasePhase": "Complete"},
+      {"operation": "scale", "generation": 2, "replicas": 3, "version": "v1", "releasePhase": "Complete"},
+      {"operation": "update", "generation": 3, "replicas": 3, "version": "v2", "releasePhase": "Complete"},
+      {"operation": "rollback", "generation": 4, "replicas": 3, "version": "v1", "releasePhase": "RolledBack", "rolledBackTo": "lifecycle-web-release-2fde44e3-1796166081"},
+      {"operation": "delete", "deploymentAbsent": true}
+    ]
+  },
+  "dockerWorker": {
+    "provider": "Agent37",
+    "instanceID": "4vrsbio9rd",
+    "dockerServerVersion": "29.1.3",
+    "poolUID": "37937b3b-0813-4d25-9874-f5a2bcc5d5ae",
+    "readinessSource": "HTTP response from each actual container",
+    "steps": [
+      {"operation": "create", "containerIDs": ["d85d3485ef49"], "httpBody": "v1"},
+      {"operation": "scale", "containerIDs": ["d85d3485ef49", "59864028c93d"], "httpBody": "v1"},
+      {"operation": "update", "containerIDs": ["43ae64afa390"], "httpBody": "v2"},
+      {"operation": "rollback", "containerIDs": ["c6c5785f19ea", "89823d72adc0"], "httpBody": "v1"},
+      {"operation": "delete", "containerIDs": []}
+    ],
+    "checkedBinariesAbsent": ["kube-apiserver", "kubelet", "k3s", "kind"],
+    "identicalSnapshotsRetainedContainerIDs": true,
+    "vmDeleted": true,
+    "providerInventoryAfterDeletion": "No instances yet"
+  },
+  "integratedRun": {
+    "status": "not run",
+    "reason": "The external server runner had no Agent37 API credential. The Docker-only worker and Paprika control plane were exercised independently."
+  }
+}

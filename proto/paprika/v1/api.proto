@@ -2488,6 +2488,8 @@ service PaprikaService {
   rpc CreateWorkload(CreateWorkloadRequest) returns (CreateWorkloadResponse);
   rpc CreateWorkloadRun(CreateWorkloadRunRequest) returns (CreateWorkloadRunResponse);
   rpc TerminateWorkload(TerminateWorkloadRequest) returns (TerminateWorkloadResponse);
+  rpc ListCompute(ListComputeRequest) returns (ListComputeResponse);
+  rpc GetComputePod(GetComputePodRequest) returns (GetComputePodResponse);
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.
