@@ -27,7 +27,7 @@ import { customTimeRangeSchema, isApplicationLink, type Dashboard, type Provider
 import { renderDashboardToolbar } from "../shell/dashboard-toolbar";
 import { alignedDashboardEnd, dashboardRange, type TimeRangeChoice } from "../time-range";
 import { usePhoneShell } from "../use-mobile-navigation";
-import { sourceQueryStep, variableValueScope, type VariableValueLoaders } from "../variable-options";
+import { clientVariableValueScope, sourceQueryStep, type VariableValueLoaders } from "../variable-options";
 import gammaTheme from "../gamma/gamma-theme.module.css";
 import styles from "../insights.module.css";
 
@@ -179,7 +179,8 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
   const variableLoaders = useMemo<VariableValueLoaders | undefined>(() => {
     if (!loaded) return undefined;
     return {
-      scope: variableValueScope(false, "embed"),
+      // Keyed by the client: values one embed's client loaded never serve another client's embed.
+      scope: clientVariableValueScope(client),
       metadata: async (request, signal) => {
         const response = await client.metadata(request.providerId, { kind: "values", label: request.label, selector: request.selector, start: request.start, end: request.end }, signal);
         return { values: response.values, truncated: response.truncated };

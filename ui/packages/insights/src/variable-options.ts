@@ -123,6 +123,23 @@ export function variableValueScope(example: boolean, principal: string | undefin
   return `${example ? "example" : "live"}:${principal ?? "anonymous"}`;
 }
 
+const clientScopes = new WeakMap<object, number>();
+let nextClientScope = 0;
+
+/**
+ * The cache scope for a host-supplied client (the embed), which carries no principal the package can read. Each client
+ * object is its own scope, so two embeds with different clients (another API or another signed-in user) never share
+ * cached values, while one client keeps its own across re-renders.
+ */
+export function clientVariableValueScope(client: object): string {
+  let id = clientScopes.get(client);
+  if (id === undefined) {
+    id = ++nextClientScope;
+    clientScopes.set(client, id);
+  }
+  return variableValueScope(false, `client:${id}`);
+}
+
 export function planVariableSource(
   variable: DashboardVariable,
   values: VariableValues,

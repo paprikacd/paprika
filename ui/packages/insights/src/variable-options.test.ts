@@ -10,6 +10,7 @@ import {
   variableValuesFromQuery,
   type VariableValueLoaders,
   variableValueScope,
+  clientVariableValueScope,
 } from "./variable-options";
 
 const range = { start: 1_000_000, end: 1_003_600 };
@@ -344,6 +345,13 @@ describe("variable option refresh and retry", () => {
     const two = renderHook(() => useVariableOptions({ variables: [cluster], values: {}, range, loaders: second, cache }));
     act(() => two.result.current.activate("cluster"));
     await waitFor(() => expect(two.result.current.snapshot("cluster")?.values).toEqual(["new-user-value"]));
+  });
+
+  it("gives each client object its own scope, stable for that client (finding 3)", () => {
+    const one = {}, two = {};
+    expect(clientVariableValueScope(one)).not.toBe(clientVariableValueScope(two));
+    expect(clientVariableValueScope(one)).toBe(clientVariableValueScope(one));
+    expect(clientVariableValueScope(one)).not.toBe(variableValueScope(false, "embed"));
   });
 
   it("scopes cached values by principal, not by token renewal", async () => {
