@@ -48,6 +48,7 @@ type tempoBatch struct {
 // authorization headers, SQL literals, user identifiers and other secrets;
 // neither arbitrary keys nor unbounded values belong in the dashboard API.
 var safeSpanDimensions = map[string]bool{
+	"node_type": true, "provider": true,
 	"http.request.method": true, "http.method": true,
 	"http.response.status_code": true, "http.status_code": true,
 	"http.flavor": true, "network.protocol.version": true,
@@ -68,6 +69,10 @@ func safeDimensionText(key, value string) bool {
 	// into a normally safe key. Unknown values are omitted rather than guessed.
 	var allowed []string
 	switch key {
+	case "node_type":
+		allowed = []string{"sandbox", "kubernetes-host"}
+	case "provider":
+		allowed = []string{"agent37", "sail", "boat", "micropod-local"}
 	case "paprika.probe.outcome":
 		allowed = []string{"ready", "connection_refused", "http_error", "timeout", "command_failed"}
 	case "paprika.pod.status_write":
