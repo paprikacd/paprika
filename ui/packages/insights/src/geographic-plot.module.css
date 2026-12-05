@@ -4,7 +4,9 @@
   place-items: center;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 185px;
+  /* A 4-row tile (238 px with the 52 px row and 10 px gap) holds the title, this surface and one notes line. A 185 px floor
+     pushed the notes line ("Marker size: ...") out of the tile; 160 px still keeps the zoom controls and coordinates. */
+  min-height: 160px;
   position: relative;
   padding: 6px;
   background: var(--widget-background, var(--gamma-bg));
