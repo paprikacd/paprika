@@ -103,6 +103,17 @@ function applyTheme(container: HTMLElement, theme: "light" | "dark") {
 }
 
 /**
+ * The props as the bundle path renders them. A host bridge's LinkComponent is dropped: the prebuilt bundle carries its
+ * own React, so a component from the host's React would crash it. Links go out through onNavigate instead.
+ */
+function bundleProps(props: InsightsEmbedProps): InsightsEmbedProps {
+  if (!props.hostBridge?.LinkComponent) return props
+  const { LinkComponent: _dropped, ...hostBridge } = props.hostBridge
+  void _dropped
+  return { ...props, hostBridge }
+}
+
+/**
  * Mounts the viewer into `host`'s open shadow root, attaching one if the host has none. It renders into a container
  * inside that root, with a sibling portal node for menus, tooltips and floating panels.
  */
@@ -120,7 +131,7 @@ export function mountInsightsEmbed(host: HTMLElement, props: InsightsEmbedProps)
   portal.setAttribute("data-insights-embed-portal", "")
   shadow.append(container, portal)
 
-  let current: InsightsEmbedProps = { ...props }
+  let current: InsightsEmbedProps = bundleProps({ ...props })
   const root: Root = createRoot(container)
   const render = () => {
     const theme = current.theme ?? "light"
@@ -141,7 +152,7 @@ export function mountInsightsEmbed(host: HTMLElement, props: InsightsEmbedProps)
   return {
     update(next) {
       if (!mounted) return
-      current = { ...current, ...next } as InsightsEmbedProps
+      current = bundleProps({ ...current, ...next } as InsightsEmbedProps)
       render()
     },
     unmount() {
@@ -165,7 +176,8 @@ export interface PaprikaInsightsElement extends HTMLElement {
 /**
  * Registers `<paprika-insights>` (or `tag`). Safe to call more than once. Set `element.props` before or after the
  * element connects. SPA hosts that move the element (remove, then re-insert in the same task) keep one React root:
- * the viewer unmounts only when the element is still detached a microtask later.
+ * the viewer unmounts only when the element is still detached a microtask later, and props set while it was out of the
+ * document apply when it is re-inserted. A host bridge's LinkComponent is ignored (see bundleProps).
  */
 export function defineInsightsElement(tag: string = INSIGHTS_MFE_MANIFEST.customElementTag): void {
   if (typeof window === "undefined" || typeof customElements === "undefined") return
@@ -202,6 +214,8 @@ export function defineInsightsElement(tag: string = INSIGHTS_MFE_MANIFEST.custom
       if (!this.style.display) this.style.display = "block"
       this.setAttribute("data-mfe-version", INSIGHTS_MFE_MANIFEST.version)
       if (this.#props && !this.#handle) this.#handle = mountInsightsEmbed(this, this.#props)
+      // Moved with a live viewer: props set while it was out of the document have not reached it yet.
+      else if (this.#props && this.#handle) this.#handle.update(this.#props)
     }
 
     disconnectedCallback(): void {

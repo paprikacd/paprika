@@ -77,6 +77,52 @@ describe("mountInsightsEmbed", () => {
    }, 30_000)
 })
 
+describe("mountInsightsEmbed and the host's LinkComponent (finding 13)", () => {
+  it("ignores a LinkComponent, which would be another React's component in the prebuilt bundle, and links through onNavigate", async () => {
+    const host = document.createElement("div")
+    host.style.height = "400px"
+    document.body.appendChild(host)
+    const { client } = createMockInsightsEngine({ initialConfig: { latencyMs: 0, jitterMs: 0 }, storage: null })
+    const LinkComponent = vi.fn(() => <a href="/framework">framework</a>)
+    const onNavigate = vi.fn()
+    let handle!: ReturnType<typeof mountInsightsEmbed>
+    await act(async () => {
+      handle = mountInsightsEmbed(host, { client, view: "widget", dashboardId: "service-overview", widgetId: "traffic", hostBridge: { basePath: "/ops/", LinkComponent, onNavigate } })
+    })
+    const link = await waitFor(() => {
+      const found = [...host.shadowRoot!.querySelectorAll("a")].find((anchor) => anchor.textContent === "Open dashboard")
+      expect(found).toBeDefined()
+      return found!
+    }, { timeout: 15_000 })
+    expect(link.getAttribute("href")).toMatch(/^\/ops\/\?dashboard=service-overview/)
+    await act(async () => handle.update({ hostBridge: { basePath: "/ops/", LinkComponent, onNavigate } }))
+    expect(LinkComponent).not.toHaveBeenCalled()
+    await act(async () => { link.click() })
+    expect(onNavigate).toHaveBeenCalledOnce()
+    await act(async () => { handle.unmount(); await microtask() })
+  }, 30_000)
+})
+
+describe("<paprika-insights> props set while detached (finding 5)", () => {
+  it("applies props set between a removal and a re-insert in the same task", async () => {
+    defineInsightsElement("paprika-insights-detached")
+    const { client } = createMockInsightsEngine({ initialConfig: { latencyMs: 0, jitterMs: 0 }, storage: null })
+    const element = document.createElement("paprika-insights-detached") as HTMLElement & { props: unknown }
+    element.props = { client, view: "dashboard", dashboardId: "service-overview", theme: "light" }
+    await act(async () => { document.body.appendChild(element) })
+    await waitFor(() => expect(element.shadowRoot?.querySelector("[data-insights-viewer]")).not.toBeNull(), { timeout: 15_000 })
+    // A move, with new props set while the element is out of the document and its viewer is still live.
+    await act(async () => {
+      element.remove()
+      element.props = { client, view: "dashboard", dashboardId: "service-overview", theme: "dark" }
+      document.body.appendChild(element)
+      await microtask()
+    })
+    await waitFor(() => expect(element.shadowRoot?.querySelector("[data-insights-embed-root]")?.classList.contains("dark")).toBe(true))
+    await act(async () => { element.remove(); await microtask(); await microtask() })
+  }, 30_000)
+})
+
 describe("<paprika-insights> (Review Focus 5)", () => {
   it("keeps one shadow root and one React root across props-before-connect, a move and a props change, and leaves no document listener", async () => {
     // React registers its document-wide listeners once per document. Warm it up so the baseline counts only the embed.

@@ -62,8 +62,8 @@ embeds on one page keep their own settings.
 | `basePath` | The host's Insights route; dashboard links are written under it (the console passes `${NEXT_PUBLIC_BASE_PATH}/dashboard/insights/`). |
 | `observabilityPath` | The host's provider-management route. |
 | `demoHome` | The public demo's return URL; set, the workspace opens dark and links home. |
-| `LinkComponent` | A framework link (for example `next/link`) for host-owned links. |
-| `onNavigate(href)` | Called for host-owned links and, in the embed, for drilldowns and "Open dashboard". |
+| `LinkComponent` | A framework link (for example `next/link`) for host-owned links. Source hosts only: `mountInsightsEmbed` and `<paprika-insights>` ignore it, because the prebuilt bundle has its own React. |
+| `onNavigate(href)` | Called for host-owned links and, in the embed, for drilldowns and "Open dashboard". Under `"memory"` routing with no `onNavigate`, links are inert or hidden and drilldowns open in place. |
 | `onEvent(event)` | Lifecycle events: `navigate`, `open-application`, `dashboard-change` and others. |
 | `routing` | `"url"` (default): the view lives in the address and browser history. `"memory"`: it stays in memory and the address is never written. |
 | `initialView` | Under `"memory"`, the view to open with, as a search string (`"?dashboard=ops&range=6h"`). |
