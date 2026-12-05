@@ -8,6 +8,7 @@ import {
   bridgeDemoHome,
   HostBridgeProvider,
   HostLink,
+  hostLinksNavigate,
   resolveHostPath,
   useHostBridge,
   type HostLinkProps,
@@ -62,6 +63,32 @@ describe("HostLink", () => {
     // happy-dom would navigate the test window; the default is stopped after the handler has run.
     link.addEventListener("click", (event) => { expect(event.defaultPrevented).toBe(false); event.preventDefault() })
     fireEvent(link, click)
+  })
+
+  it("leaves a modified or middle click to the browser instead of onNavigate (finding 6)", () => {
+    const onNavigate = vi.fn()
+    renderLink({ onNavigate, routing: "memory" })
+    const link = screen.getByRole("link", { name: "Open" })
+    for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true, ...init })
+      let prevented: boolean | undefined
+      // Read after React's root listener has run; then stop the default, as happy-dom would navigate the test window.
+      window.addEventListener("click", (event) => { prevented = event.defaultPrevented; event.preventDefault() }, { once: true })
+      fireEvent(link, click)
+      expect(prevented, JSON.stringify(init)).toBe(false)
+    }
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it("under memory routing with no onNavigate or LinkComponent, renders an inert link that cannot move the host page (finding 2)", () => {
+    const { container } = renderLink({ routing: "memory" })
+    const link = container.querySelector("a")!
+    expect(link).toHaveTextContent("Open")
+    expect(link).not.toHaveAttribute("href")
+    expect(screen.queryByRole("link", { name: "Open" })).toBeNull()
+    expect(hostLinksNavigate({ routing: "memory" })).toBe(false)
+    expect(hostLinksNavigate({ routing: "memory", onNavigate: () => {} })).toBe(true)
+    expect(hostLinksNavigate({})).toBe(true)
   })
 
   it("resolves the observability route to the bridge's observabilityPath", () => {

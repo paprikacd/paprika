@@ -55,7 +55,7 @@ import {
 } from "./style-randomizer"
 import type { ColorRampName } from "../density-palette"
 import css from "./chart-browser.module.css"
-import { HostLink, useHostBridge } from "../platform/host-bridge"
+import { HostLink, hostLinksNavigate, useHostBridge } from "../platform/host-bridge"
 
 const kindLabels = { metrics: "Metrics", traces: "Traces", records: "Records" } as const
 type DataKind = keyof typeof kindLabels
@@ -96,7 +96,10 @@ export interface ChartBrowserProps {
   loadWorkspace?: () => Promise<RepositoryWorkspace>
 }
 
-/** A link to another Insights page. Embedded (memory routing), it goes out through the host bridge's onNavigate. */
+/**
+ * A link to another Insights page. Embedded (memory routing), it goes out through the host bridge's onNavigate; with no
+ * onNavigate, HostLink renders it inert, so the host page never moves.
+ */
 function PageLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
   return useHostBridge().routing === "memory"
     ? <HostLink className={className} href={href}>{children}</HostLink>
@@ -151,6 +154,8 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const [group, setGroup] = useState<ChartGroupId | "all">("all")
   const [kind, setKind] = useState<DataKind | "all">("all")
   const [chart, open, memoryRouting] = useChartRoute()
+  // Embedded with no onNavigate there is nowhere to go back to, so there is no back link.
+  const canLeave = hostLinksNavigate(useHostBridge())
   // The TypeScript programs load the first time they are chosen, and stay loaded.
   const sources = useChartSources(GENERATED_FORMS.includes(sourceForm))
   // One end for every preview, so the charts of one visit agree on what "now" is.
@@ -189,7 +194,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   return (
     <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
       <header className={css.header}>
-        <PageLink className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</PageLink>
+        {canLeave && <PageLink className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</PageLink>}
         <div className={css.heading}>
           <h1>Chart types</h1>
           <p>{types.length} ways to show a signal, drawn from the example dashboards with sample data.</p>

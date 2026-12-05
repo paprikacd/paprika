@@ -7,7 +7,7 @@ import { readDashboardLink, serialiseDashboardView, viewedDashboard } from "./da
 import { interpolateQuery, resolveDashboardVariables, resolveLinkView, type DashboardNavigation, type VariableValues } from "./drilldown";
 import type { EmbedRequest } from "./embed-request";
 import { useInsightsTheme } from "./insights-theme";
-import { HostLink, useHostBridge, type InsightsHostBridge } from "./platform/host-bridge";
+import { HostLink, hostLinksNavigate, useHostBridge, type InsightsHostBridge } from "./platform/host-bridge";
 import { assertProviderQueryTemplate } from "./provider-query-template";
 import { createQueryScheduler, createResolvedQueryFetcher } from "./query";
 import { SavedQueryLibraryProvider } from "./saved-query-context";
@@ -35,7 +35,7 @@ function readView(bridge: InsightsHostBridge): { view: DashboardNavigation; reje
 /**
  * The Insights page in embed mode: one widget of a saved dashboard, read-only, filling the frame. It takes the link's
  * dashboard, variables, time range and refresh, keeps auto refresh, and offers no editing, drilldowns or selections.
- * Its one link opens the whole dashboard in the top window.
+ * Its one link opens the whole dashboard in the top window, or, embedded, goes to the host's onNavigate.
  */
 export function EmbedView({ client, embed }: { client: InsightsClient; embed: EmbedRequest }) {
   const bridge = useHostBridge();
@@ -156,10 +156,11 @@ export function EmbedView({ client, embed }: { client: InsightsClient; embed: Em
           </SavedQueryLibraryProvider>
         )}
       </main>
-      {fullHref ? (
+      {fullHref && hostLinksNavigate(bridge) ? (
         <footer className="flex shrink-0 justify-end px-1 pt-1">
           {bridge.routing === "memory" ? (
-            // Embedded, the host decides where the dashboard opens, through onNavigate.
+            // Embedded, the host decides where the dashboard opens, through onNavigate. With no onNavigate there is
+            // nowhere to open it, so there is no link: the embed never moves the host page.
             <HostLink href={fullHref} className="text-note underline underline-offset-2" style={{ color: "var(--gamma-muted)" }}>
               Open dashboard
             </HostLink>

@@ -18,7 +18,11 @@ export interface InsightsHostBridge {
   observabilityPath?: string
   /** Public demo return URL, replacing build-time NEXT_PUBLIC_PAPRIKA_DEMO_HOME env coupling. */
   demoHome?: string
-  /** Optional framework Link adapter (e.g. next/link or react-router Link). Defaults to a standard <a> tag. */
+  /**
+   * Optional framework Link adapter (e.g. next/link or react-router Link). Defaults to a standard <a> tag. Only a host
+   * that renders Insights from source, with its own React, can pass one: the prebuilt embed bundle carries its own
+   * React, so mountInsightsEmbed and <paprika-insights> ignore it. Those hosts use onNavigate.
+   */
   LinkComponent?: React.ComponentType<HostLinkProps>
   /** Optional navigation interceptor invoked when the MFE clicks a host-owned route. */
   onNavigate?: (href: string) => void
@@ -75,6 +79,20 @@ export function useHostBridge(): InsightsHostBridge {
   return useContext(HostBridgeContext)
 }
 
+/**
+ * Whether a HostLink can leave the current view. Under "url" routing an ordinary link always can. Under "memory"
+ * routing (the embed) it can only through the host's onNavigate or LinkComponent: a plain <a href> there would move the
+ * host page, which the embed never does.
+ */
+export function hostLinksNavigate(bridge: InsightsHostBridge): boolean {
+  return bridge.routing !== "memory" || Boolean(bridge.onNavigate || bridge.LinkComponent)
+}
+
+/** A primary-button click with no modifier. Any other click keeps the browser's own behaviour (a new tab or window). */
+function isPlainClick(event: React.MouseEvent): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
 export function HostLink({ href, onClick, children, ...rest }: HostLinkProps) {
   const bridge = useHostBridge()
   const resolvedHref = resolveHostPath(href, bridge)
@@ -88,12 +106,21 @@ export function HostLink({ href, onClick, children, ...rest }: HostLinkProps) {
     )
   }
 
+  if (!hostLinksNavigate(bridge)) {
+    // Nowhere to send it: an <a> without href is inert, so the host page stays where it is.
+    return (
+      <a onClick={onClick} {...rest} data-host-link-inert="">
+        {children}
+      </a>
+    )
+  }
+
   return (
     <a
       href={resolvedHref}
       onClick={(event) => {
         onClick?.(event)
-        if (!event.defaultPrevented && bridge.onNavigate) {
+        if (!event.defaultPrevented && bridge.onNavigate && isPlainClick(event)) {
           event.preventDefault()
           bridge.onNavigate(resolvedHref)
           bridge.onEvent?.({
