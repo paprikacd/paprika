@@ -299,7 +299,7 @@ func testGeneratedDriftDetection(t *testing.T) {
 		"command -v protoc-gen-connect-go",
 		"command -v ui/node_modules/.bin/protoc-gen-es",
 		"command -v ui/node_modules/.bin/protoc-gen-connect-es",
-		"rm -rf -- internal/api/paprika ui/src/gen",
+		"rm -rf -- internal/api/paprika ui/src/gen ui/packages/insights/src/gen",
 		"make generate-proto",
 		"npm run schema:generate",
 		"git diff --exit-code",
