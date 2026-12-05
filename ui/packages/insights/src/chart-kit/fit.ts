@@ -33,6 +33,11 @@ export interface StatFit {
   note: boolean;
   /** A one-row body too short for the reading's usual line box: the reading takes a one-em line so it is not cut. */
   tight: boolean;
+  /**
+   * The largest reading size, in pixels, a tight one-row body holds when it is shorter than the reading's 21 px one-em line
+   * (a one-row card with the Explore button on the 52 px grid row). Undefined when the reading's own size fits.
+   */
+  readingPx?: number;
 }
 
 /**
@@ -42,6 +47,10 @@ export interface StatFit {
  * an extra row 15.9 px and the note 14.3 to 16.5 px. The gap is 10 px in a card without a bar and 6 px in one with a bar;
  * a compact card's gaps are 4 px (6 px with a bar), which the previous layout's CSS set.
  */
+/** The one-row reading's largest size (its clamp's upper bound in renderers/stat.tsx), and the smallest a tight body may take. */
+const ONE_ROW_READING_PX = 21;
+const MIN_READING_PX = 12;
+
 export const STAT_LINES = {
   /** The reading's own line box: 44 px at 1.15 in the regular tier, 32 px at 1.08 in the compact tier. */
   readingRegular: 51,
@@ -175,7 +184,8 @@ export function statFit(box: StatBox, parts: StatParts): StatFit {
   // The one-row reading's line box is 1.1 em of a 21 px figure; a body shorter than that (a one-row card that also carries
   // the Explore button) would cut it, so its reading takes a one-em line.
   const tight = density === "one-row" && box.height < STAT_LINES.readingOneRow + 1;
-  return { density, trend, sparkline, bar, delta, caption, extraRows, note, tight };
+  const readingPx = tight && box.height < ONE_ROW_READING_PX ? Math.max(MIN_READING_PX, Math.floor(box.height)) : undefined;
+  return { density, trend, sparkline, bar, delta, caption, extraRows, note, tight, ...(readingPx === undefined ? {} : { readingPx }) };
 }
 
 /**

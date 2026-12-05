@@ -167,6 +167,15 @@ describe("statFit parity with the previous layout", () => {
     expect(statFit({ width: 412, height: 98 }, side()).tight).toBe(false);
   });
 
+  it("caps a tight one-row reading at the body's height, so a body shorter than its one-em line does not cut it", () => {
+    // paprika-charts' 52 px row leaves 16 px of body in a one-row card that also carries the Explore button.
+    expect(statFit({ width: 412, height: 16 }, side()).readingPx).toBe(16);
+    expect(statFit({ width: 412, height: 20.5 }, side()).readingPx).toBe(20);
+    expect(statFit({ width: 412, height: 22 }, side()).readingPx).toBeUndefined();
+    expect(statFit({ width: 412, height: 29 }, side()).readingPx).toBeUndefined();
+    expect(statFit({ width: 412, height: 6 }, side()).readingPx).toBe(12);
+  });
+
   it("drops a one-row card's note, which the previous layout drew below its body", () => {
     expect(statFit({ width: 412, height: 29 }, side({ delta: true, extraSeries: 4 })).note).toBe(false);
   });

@@ -287,7 +287,8 @@ export function Stat({
                 data-metric-value={String(first.point.value)}
                 data-exact-title={`Exact value ${exactMetric(first.point.value, widget.unit)}`}
                 title={`Exact value ${exactMetric(first.point.value, widget.unit)}`}
-                style={{ color: accentInk }}
+                // A tight one-row body shorter than the reading's one-em line caps the reading at its height (chart-kit/fit.ts).
+                style={{ color: accentInk, ...(oneRow && fit.readingPx ? { fontSize: `min(${fit.readingPx}px, clamp(16px, 8cqw, 21px))` } : {}) }}
               >
                 {statReading.value}
                 <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#52636f))]`} style={statTone === "accent" ? { opacity: 0.82 } : undefined}>{statReading.unit}</span>
