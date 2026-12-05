@@ -1,7 +1,8 @@
 import { NO_DATA } from "../benign-states";
 import { ArrowUpRight } from "lucide-react";
 import { ChartTable } from "../chart-table";
-import { type ComponentProps, Fragment, lazy, type ReactNode, Suspense, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { prefetchModuleWhenIdle } from "../idle-prefetch";
 import { useTraceFetcher } from "../trace-fetcher";
 import type { TraceWaterfall as TraceWaterfallView } from "../trace-waterfall";
 import type { TraceDialog as TraceDialogView } from "../trace-dialog";
@@ -31,11 +32,15 @@ const TraceWaterfall = lazy(() => loadWaterfall().then(({ TraceWaterfall: View, 
     return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
   },
 })));
-const TraceDialog = lazy(() => Promise.all([import("../trace-dialog"), loadWaterfall()]).then(([{ TraceDialog: View }, { buildSyntheticSpans }]) => ({
+const loadTraceDialog = () => Promise.all([import("../trace-dialog"), loadWaterfall()]);
+const TraceDialog = lazy(() => loadTraceDialog().then(([{ TraceDialog: View }, { buildSyntheticSpans }]) => ({
   default: function TraceDialogForTrace({ trace, ...props }: FromTrace<ComponentProps<typeof TraceDialogView>>) {
     return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
   },
 })));
+
+/** Trace ids the detail dialog can open. */
+const TRACE_ID = /^[a-fA-F0-9]{12,64}$/;
 
 export function TraceList({
   widget,
@@ -77,6 +82,15 @@ export function TraceList({
     return map;
   }, [traces, palette]);
 
+  // A list with a trace the dialog can open warms the dialog and waterfall chunks when the browser is idle, so the
+  // first open is instant. Boards without such a list never load them.
+  const openable = !embedded && traces.some((trace) => TRACE_ID.test(trace.traceId));
+  useEffect(() => {
+    if (!openable) return;
+    const connection = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    return prefetchModuleWhenIdle(loadTraceDialog, connection);
+  }, [openable]);
+
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
@@ -101,7 +115,7 @@ export function TraceList({
   // Focus only sets the drilldown context. A trace row is the applied filter when the dashboard's variables hold its selection.
   const activate = onActivate ?? onContextChange;
   const focusTrace = (trace: Trace) => onContextChange?.(traceContext(trace));
-  const canOpen = (trace: Trace) => !embedded && /^[a-fA-F0-9]{12,64}$/.test(trace.traceId);
+  const canOpen = (trace: Trace) => !embedded && TRACE_ID.test(trace.traceId);
   const activateTrace = (trace: Trace) => {
     activate?.(traceContext(trace));
     if (canOpen(trace)) setExpandedTrace(trace.traceId);

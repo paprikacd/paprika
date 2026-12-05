@@ -35,6 +35,18 @@ function whenIdle(callback: () => void): () => void {
 }
 
 /**
+ * Loads an on-demand chunk when the browser is idle, so the view it holds opens without waiting for the network.
+ * It never runs with Save-Data on. A failed load is ignored here: the lazy view reports it when it is opened.
+ * Returns a cancel function for an effect's cleanup.
+ */
+export function prefetchModuleWhenIdle(load: () => Promise<unknown>, connection: { saveData?: boolean } | undefined): () => void {
+  if (connection?.saveData === true) return () => {};
+  return whenIdle(() => {
+    load().catch(() => undefined);
+  });
+}
+
+/**
  * The widget ids that may prefetch, in reading order. A batch is granted only after the scheduler has been idle
  * for PREFETCH_SETTLE_MS, and never while a query is queued or running. Prefetch pauses while the tab is hidden,
  * and it needs the fetcher's diagnostics, which tell the hook when the scheduler is busy.

@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PREFETCH_MAX_WIDGETS, PREFETCH_SETTLE_MS, prefetchSupported, useIdlePrefetch } from "./idle-prefetch";
+import { PREFETCH_MAX_WIDGETS, PREFETCH_SETTLE_MS, prefetchModuleWhenIdle, prefetchSupported, useIdlePrefetch } from "./idle-prefetch";
 import type { QueryDiagnosticStore } from "./query-diagnostics";
 
 /** A diagnostics store whose receipts the test sets, as the scheduler's ledger does. */
@@ -116,5 +116,37 @@ describe("prefetchSupported", () => {
     expect(prefetchSupported(3, {})).toBe(true);
     expect(prefetchSupported(3, { saveData: true })).toBe(false);
     expect(prefetchSupported(PREFETCH_MAX_WIDGETS + 1, {})).toBe(false);
+  });
+});
+
+describe("prefetchModuleWhenIdle", () => {
+  it("loads the module once the browser is idle, not during render", async () => {
+    const load = vi.fn(() => Promise.resolve({}));
+    prefetchModuleWhenIdle(load, undefined);
+    expect(load).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not load when cancelled before the browser is idle", async () => {
+    const load = vi.fn(() => Promise.resolve({}));
+    const cancel = prefetchModuleWhenIdle(load, undefined);
+    cancel();
+    await vi.runAllTimersAsync();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("skips the load with Save-Data on", async () => {
+    const load = vi.fn(() => Promise.resolve({}));
+    prefetchModuleWhenIdle(load, { saveData: true });
+    await vi.runAllTimersAsync();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("swallows a failed chunk, which the lazy view reports when it is opened", async () => {
+    const load = vi.fn(() => Promise.reject(new Error("chunk failed")));
+    prefetchModuleWhenIdle(load, undefined);
+    await expect(vi.runAllTimersAsync()).resolves.not.toThrow();
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });
