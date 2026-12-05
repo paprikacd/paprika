@@ -79,4 +79,12 @@ describe("the lazily loaded trace dialog", () => {
     expect(document.querySelector("[data-trace-view='waterfall']")).not.toBeNull();
     expect(screen.getByRole("group", { name: "Select trace waterfall" })).toBeInTheDocument();
   });
+
+  it("scrolls the inline waterfall in a named region a keyboard can reach", () => {
+    render(<WidgetVisualization widget={{ ...widget, options: { traceView: "waterfall" } }} result={{ traces: [trace] }} />);
+    const region = screen.getByRole("region", { name: "Traces waterfall" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region.className).toContain("overflow-auto");
+    expect(region.querySelector("[aria-label='Trace timeline']")).not.toBeNull();
+  });
 });

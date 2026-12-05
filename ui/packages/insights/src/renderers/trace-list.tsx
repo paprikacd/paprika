@@ -186,7 +186,14 @@ export function TraceList({
             );
           })}
         </div>
-        <div className="min-h-0 flex-1 overflow-auto">
+        {/* A trace's spans can outgrow a short tile. Like the list view's, this scroller is a named region a keyboard
+            can reach, so its scrolling is by design rather than a body that silently scrolls. */}
+        <div
+          className="min-h-0 flex-1 overflow-auto"
+          tabIndex={0}
+          role="region"
+          aria-label={`${widget.title} waterfall`}
+        >
           <TraceWaterfall
             traceId={activeTrace.traceId}
             fallbackSpans={buildSyntheticSpans(activeTrace)}
