@@ -97,7 +97,9 @@
 .bank[data-gauge-bank-orientation="horizontal"] .track { height: 16px; }
 .legend[data-gauge-legend-layout="rows"] { margin-top: 8px; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 8px 4px 2px; border-top: 1px solid var(--gamma-border); color: var(--widget-text, var(--gamma-chart-axis)); font-size: 11px; }
 .legend[data-gauge-legend-layout="rows"] .bounds > span { max-width: none; overflow: visible; white-space: normal; }
-@container insight-widget (max-width: 420px) {
+/* Below the 400 px short-wide row tier: labels move above their bars. Ending at 399 px keeps the two tiers from overlapping
+   (a 405 px wide three-row tile at 1512 px took both and stacked its labels into a scrolling bank). */
+@container insight-widget (max-width: 399px) {
   .bank[data-gauge-bank-orientation="horizontal"] .body { grid-template-columns: minmax(24px, 1fr) minmax(0, min(40%, var(--gauge-reading-width, 9ch))); row-gap: 4px; }
   .bank[data-gauge-bank-orientation="horizontal"] .body[data-gauge-show-status] { grid-template-columns: minmax(24px, 1fr) minmax(0, min(32%, var(--gauge-reading-width, 9ch))) minmax(min-content, 120px); }
   .bank[data-gauge-bank-orientation="horizontal"] .label { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
