@@ -2,7 +2,7 @@
 // Insights storage and the actual local providers.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
-import { selectGammaOption, openDashboardEditor } from "./gamma-controls.mjs"
+import { openDashboardEditor, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs"
 
 const origin = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1")
 const app = new URL(process.env.INSIGHTS_E2E_URL || origin.href)
@@ -32,7 +32,7 @@ try {
     })
     try {
       await page.goto(`${app.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       await openDashboardEditor(page)
       const tile = page.locator('[data-widget-id="latency"]')
       await tile.scrollIntoViewIfNeeded()
@@ -59,7 +59,7 @@ try {
       await hint.waitFor()
       await editor.getByRole("button", { name: "Discard", exact: true }).click()
       await hint.waitFor({ state: "hidden" })
-      assert.equal(await page.getByRole("button", { name: "Save dashboard", exact: true }).isEnabled(), true, "Discarding an invalid draft returns to the unchanged dashboard")
+      assert.equal(await dashboardSaveButton(page).isEnabled(), true, "Discarding an invalid draft returns to the unchanged dashboard")
       await tile.getByRole("heading", { name: original, exact: true }).waitFor()
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true)
       assert.deepEqual(errors, [])

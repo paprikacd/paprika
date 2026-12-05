@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectGammaOption } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, selectGammaOption, dashboardSaveButton } from "./gamma-controls.mjs"
 // Switching visualization types must not silently remove a saved event query.
 // Exercise a unique ETag-protected dashboard with real local providers.
 import assert from "node:assert/strict"
@@ -75,7 +75,7 @@ try {
         await editor.getByRole("button", { name: "Apply changes" }).click()
         const write = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === path && response.ok())
         await applyWidgetChanges(page);
-        await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+        await dashboardSaveButton(page).click()
         await write
         const persisted = await api(path)
         const next = persisted.headers.get("x-paprika-document-etag") ?? persisted.headers.get("etag")

@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { selectGammaOption } from "./gamma-controls.mjs";
+import { setDashboardTheme } from "./gamma-controls.mjs";
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs";
 import { installUptimeExample, uptimeExampleResult } from "./fixtures/uptime-reference-data.mjs";
 import { fillFloor, markFillEvidence } from "./fixtures/mark-fill.mjs";
@@ -33,7 +33,7 @@ try {
     });
     await page.goto(`${base}/dashboard/insights/?dashboard=local-uptime-study`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Monitor availability · Sample data", exact: true }).waitFor();
-    await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+    await setDashboardTheme(page, theme);
     for (const [id, rows] of [["sample-uptime-timeline", 5], ["sample-uptime-calendar", 1]]) {
       const widget = page.locator(`[data-widget-id="${id}"]`), cells = widget.locator("[data-uptime-key]");
       await widget.scrollIntoViewIfNeeded();

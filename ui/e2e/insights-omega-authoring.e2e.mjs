@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs"
 // Live MCP authoring acceptance. Configuration and tokens stay outside the repo.
 // Creates unique demonstration documents and retains them; never overwrites a
 // pre-existing dashboard/query. Set INSIGHTS_OMEGA_AUTHORING_CONFIG to private JSON.
@@ -137,7 +137,8 @@ async function open(width = 1512, id) {
     if (new URL(response.url()).pathname === `/api/insights/dashboards/${dashboardId}`) versions.push({ client: "browser", method: response.request().method(), status: response.status(), httpETag: response.headers().etag, documentETag: response.headers()["x-paprika-document-etag"], encoding: response.headers()["content-encoding"], ifMatch: response.request().headers()["if-match"] })
   })
   await page.goto(`${baseURL}/dashboard/insights/${id ? `?dashboard=${id}` : ""}`, { waitUntil: "networkidle" })
-  await page.getByText("Live providers", { exact: true }).waitFor()
+  // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
+  await page.getByText("Connected workspace", { exact: true }).waitFor()
   await page.getByRole("region", { name: "Dashboard workspace", exact: true }).getByRole("heading", { level: 1 }).waitFor()
   await page.bringToFront()
 }
@@ -220,7 +221,7 @@ try {
     await connection.getByRole("button", { name: /Discovered MCP tools/ }).click()
     await connection.getByText("query_metrics", { exact: true }).waitFor()
     for (const theme of ["Light", "Dark"]) {
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       await page.screenshot({ path: join(output, `mcp-connection-${theme.toLowerCase()}.png`), fullPage: false })
     }
     const card = panel.getByRole("article").filter({ hasText: metricProvider.providerRef })
@@ -236,7 +237,7 @@ try {
     assert.ok(metrics.values.includes(metric)); assert.ok(labels.values.includes("service")); assert.ok(services.every(service => values.values.includes(service)))
     assert.ok(series.series.count >= 2 && series.series.labels.some(label => label.name === "service" && label.cardinality >= 2))
     for (const theme of ["Light", "Dark"]) {
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       await page.screenshot({ path: join(output, `mcp-query-details-${theme.toLowerCase()}.png`), fullPage: false })
     }
     await editor.getByRole("button", { name: "Dashboard", exact: true }).click()
@@ -246,7 +247,7 @@ try {
     await open(width, dashboardId)
     await page.getByRole("heading", { name: dashboardEntry.document.title, exact: true }).waitFor()
     for (const theme of ["Light", "Dark"]) await check(`${theme} MCP-authored service filters and sparklines render at ${width}px`, async () => {
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const before = await service(services[0], queryEntry.document.query), after = await service(services[1], queryEntry.document.query)
       assert.ok(before.path !== after.path || before.value !== after.value || before.min !== after.min || before.max !== after.max)
       assert.equal((await api(`dashboards/${dashboardId}`)).etag, dashboardEntry.etag)
@@ -270,7 +271,7 @@ try {
     await page.getByRole("textbox", { name: "Dashboard title", exact: true }).fill(updatedTitle)
     const saved = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/insights/dashboards/${dashboardId}`)
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     const response = await saved
     assert.equal(response.status(), 200, "The UI must save through the public compressed transport")
     assert.equal(response.request().headers()["if-match"], board.etag, "UI compare-and-swap must send the exact application version")

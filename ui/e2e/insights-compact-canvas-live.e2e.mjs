@@ -1,4 +1,4 @@
-import { openDashboardEditor } from "./gamma-controls.mjs"
+import { chooseDashboardSetting, openDashboardEditor } from "./gamma-controls.mjs"
 // View-only compact projection, exercised against the local real provider stack.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
@@ -55,12 +55,20 @@ try {
       const originalDocument = await beforeDocument.text(), etag = beforeDocument.headers.get("x-paprika-document-etag") ?? beforeDocument.headers.get("etag")
       await page.goto(new URL(path, app).href, { waitUntil: "networkidle" })
       if (width === 1332) await page.getByRole("button", { name: "Toggle sidebar" }).click()
-      const canvas = page.getByTestId("dashboard-canvas"), toggle = page.getByRole("button", { name: "Compact view" })
+      // paprika-charts moved the toolbar's Compact view toggle into the Dashboard settings menu as Compact density.
+      const canvas = page.getByTestId("dashboard-canvas")
+      const compactDisabled = async () => {
+        await page.getByRole("button", { name: "Dashboard settings", exact: true }).click()
+        const item = page.getByRole("menu", { name: "Dashboard settings", exact: true }).getByRole("menuitemradio", { name: /^Compact density/ })
+        const disabled = await item.getAttribute("aria-disabled") === "true"
+        await page.keyboard.press("Escape")
+        return disabled
+      }
       await canvas.waitFor(); await page.locator('[data-widget-id="flow"] svg').first().waitFor()
       const before = await canvas.boundingBox()
-      if (width >= 1200) await toggle.click()
+      if (width >= 1200) await chooseDashboardSetting(page, "Compact density")
       else {
-        if (await toggle.isVisible()) assert.equal(await toggle.isDisabled(), true, "Compact control is disabled when the available canvas is not wide")
+        assert.equal(await compactDisabled(), true, "Compact control is disabled when the available canvas is not wide")
         await page.evaluate(() => localStorage.setItem("paprika-insights-compact-view", "true"))
         await page.reload({ waitUntil: "networkidle" })
       }
@@ -118,7 +126,7 @@ try {
       assert.equal(await page.evaluate(() => localStorage.getItem("paprika-insights-compact-view")), "true", "Local viewing preference persists")
       await openDashboardEditor(page)
       assert.equal(await canvas.getAttribute("data-density"), "standard", "Editing uses the actual saved grid")
-      if (await toggle.isVisible()) assert.equal(await toggle.isDisabled(), true)
+      assert.equal(await compactDisabled(), true)
       await page.getByRole("button", { name: "Preview", exact: true }).click()
       assert.equal(await canvas.getAttribute("data-density"), width >= 1200 ? "compact" : "standard")
       const afterDocument = await fetch(endpoint)

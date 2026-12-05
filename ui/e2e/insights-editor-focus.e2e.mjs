@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { installChartSystemFixture } from './fixtures/chart-system.mjs';
 import { polishDashboards, polishQuery } from './fixtures/dashboard-polish.mjs';
-import { activateDashboardAction, openDashboardEditor, selectGammaOption } from './gamma-controls.mjs';
+import { activateDashboardAction, openDashboardEditor, selectGammaOption, dashboardSaveButton } from './gamma-controls.mjs';
 
 const base = process.env.INSIGHTS_E2E_URL || 'http://127.0.0.1:3015';
 const output = resolve('../artifacts/insights/editor-focus');
@@ -53,8 +53,8 @@ try {
       await editor.getByRole('heading', { name: 'Request latency', exact: true, level: 2 }).waitFor();
       assert.equal(await page.locator('[data-widget-id]').count(), 1, 'Only the selected chart is mounted');
       assert.equal(await page.getByRole('complementary', { name: 'Insights navigation' }).count(), 0);
-      // The header's Save dashboard is hidden in focus; the workbench offers its own above 520px.
-      const visibleSaves = await page.getByRole('button', { name: 'Save dashboard', exact: true }).evaluateAll(buttons => buttons.filter(button => button.offsetParent !== null).length);
+      // The header's Save is hidden in focus; the workbench offers its own Save dashboard above 520px.
+      const visibleSaves = await page.getByRole('button', { name: /^Save(?: dashboard)?$/ }).evaluateAll(buttons => buttons.filter(button => button.offsetParent !== null).length);
       assert.equal(visibleSaves, width > 520 ? 1 : 0, 'Only the workbench Save dashboard is shown in focus');
       const plotHeight = await chart.locator('[data-chart-footer]').evaluate(footer => footer.previousElementSibling.getBoundingClientRect().height);
       assert.ok(plotHeight >= 130, `Focused plots retain useful height: ${plotHeight}px`);
@@ -127,7 +127,7 @@ try {
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await chart.getByRole('heading', { name: 'Request latency', exact: true }).waitFor();
       await page.getByRole('button', { name: 'Redo', exact: true }).click();
-      await page.getByRole('button', { name: 'Save dashboard', exact: true }).click();
+      await dashboardSaveButton(page).click();
       await page.getByText('All changes saved', { exact: true }).waitFor();
       assert.equal(fixture.documents.get(board.id).widgets.find(item => item.id === 'percentiles').title, 'Latency applied');
       await page.reload();

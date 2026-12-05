@@ -10,7 +10,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { buildGoBinary } from "./insights-go-build.mjs"
-import { selectDashboardVariable, selectGammaOption } from "./gamma-controls.mjs"
+import { selectDashboardVariable, selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs"
 import { assertMetricCall, assertObserveMCP, assertObserveREST, readObserveProtocol } from "./observe-protocol.mjs"
 import { plannedStep } from "./query-step.mjs";
 
@@ -175,7 +175,7 @@ try {
     await open(width)
     for (const theme of ["Light", "Dark"]) {
       await check(`${theme} service filter updates saved query, two-decimal value and sparkline at ${width}px`, async () => {
-        await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+        await setDashboardTheme(page, theme)
         await selectDashboardVariable(page, "Service", services[0]); const before = await showService(services[0])
         await selectDashboardVariable(page, "Service", services[1]); const after = await showService(services[1])
         assert.notEqual(before.path, after.path, "Service selection must change the plotted history")
@@ -202,7 +202,8 @@ try {
     assert.equal(await card.getByRole("button", { name: /^Remove/ }).count(), 0)
     assert.match(await card.getByRole("link", { name: "Manage in Observability" }).getAttribute("href"), /\/dashboard\/observability\/?$/)
     await card.getByRole("button", { name: "Test connection", exact: true }).click()
-    await panel.getByRole("status").filter({ hasText: /Connected|succeeded|available/i }).waitFor()
+    // The MCP connection's own "Connected" status is in the same panel; wait for the provider test's result, not it.
+    await panel.getByRole("status").filter({ hasText: /Connected|succeeded|available/i }).and(panel.locator(":not([data-connected])")).waitFor()
     await page.screenshot({ path: join(output, "shared-data-sources.png"), fullPage: false })
     await card.getByRole("button", { name: `Explore ${metricProvider.name}`, exact: true }).click()
     await explorer().getByRole("heading", { name: "Explore", exact: true }).waitFor()

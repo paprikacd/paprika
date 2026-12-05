@@ -1,4 +1,4 @@
-import { applyWidgetChanges } from "./gamma-controls.mjs";
+import { applyWidgetChanges, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorValue } from "./query-editor.mjs"
 // Run from ui/ with a local Next development server already running:
@@ -226,7 +226,8 @@ try {
   await check("live provider registry opens an empty server-backed workspace", async () => {
     await page.goto(`${baseURL}/dashboard/insights/`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Untitled dashboard", exact: true }).waitFor()
-    await page.getByText("Live providers", { exact: true }).waitFor()
+    // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
+    await page.getByText("Connected workspace", { exact: true }).waitFor()
     assert.equal(await page.getByText("Sample data", { exact: true }).count(), 0)
     await page.getByRole("button", { name: /Data sources/ }).click()
     await page.getByText("Live Prometheus", { exact: true }).waitFor()
@@ -265,7 +266,7 @@ try {
   let saved
   await check("save survives service restart and browser reload", async () => {
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("Dashboard saved.", { exact: true }).waitFor()
     const documents = await getSavedDashboards()
     assert.equal(documents.length, 1)
@@ -286,7 +287,7 @@ try {
   })
 
   await check("provider failures render an honest widget error without stale sample values", async () => {
-    await page.getByRole("button", { name: "Edit dashboard", exact: true }).click()
+    await dashboardEditButton(page).click()
     await page.getByRole("button", { name: "Edit Live requests", exact: true }).click()
     const editor = page.getByRole("region", { name: "Widget editor" })
     await editor.getByRole("textbox", { name: /^PromQL query/ }).fill("fail_query")
@@ -310,7 +311,7 @@ try {
     assert.equal(changed.status, 200)
     await page.getByRole("textbox", { name: "Dashboard title", exact: true }).fill("My stale local edit")
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByRole("alert").getByText(/This dashboard changed on the server/).waitFor()
     assert.equal(await page.getByRole("textbox", { name: "Dashboard title", exact: true }).inputValue(), "My stale local edit", "Conflict should preserve the user's draft")
     assert.equal((await getSavedDashboards())[0].title, external.title)
@@ -369,7 +370,7 @@ try {
 
   await check("guided builder discovers metrics and labels from the real provider", async () => {
     const persistedBefore = (await getSavedDashboards())[0]
-    await page.getByRole("button", { name: "Edit dashboard", exact: true }).click()
+    await dashboardEditButton(page).click()
     await page.getByRole("button", { name: "Edit Live requests", exact: true }).click()
     const editor = page.getByRole("region", { name: "Widget editor" })
     await editor.getByRole("tab", { name: "Query", exact: true }).click()
@@ -395,7 +396,7 @@ try {
     await editor.getByRole("button", { name: "Apply changes" }).click()
     assert.deepEqual((await getSavedDashboards())[0], persistedBefore, "Closing the editor must not persist draft changes")
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await until(async () => (await getSavedDashboards())[0].widgets.find(widget => widget.type === "stat").query === query, "Explicit dashboard Save must persist the generated query")
     await page.getByText("All changes saved", { exact: true }).waitFor()
     for (const path of ["/prometheus/api/v1/label/__name__/values", "/prometheus/api/v1/labels", "/prometheus/api/v1/label/service/values"]) {
@@ -422,10 +423,10 @@ try {
     }
     for (const path of expected) assert.ok(providerRequests.slice(requestStart).some((item) => item.path === path && Number(item.query.start) === start && Number(item.query.end) === end), `Missing exact custom time range for ${path}`)
     // The toolbar window is a view. Saving the dashboard keeps it only after the author sets it as the default.
-    await page.getByRole("button", { name: "Edit dashboard", exact: true }).click()
-    await page.getByRole("button", { name: "Set as dashboard default", exact: true }).click()
+    await dashboardEditButton(page).click()
+    await page.getByRole("button", { name: "Save default", exact: true }).click()
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("All changes saved", { exact: true }).waitFor()
     const document = (await getSavedDashboards())[0]
     assert.deepEqual(document.customTimeRange, { from: `${from}:00.000Z`, to: `${to}:00.000Z` })

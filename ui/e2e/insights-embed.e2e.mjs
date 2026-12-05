@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { rowsToPixels } from "@paprika/insights-ui/testing"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -17,8 +18,8 @@ await mkdir(shots, { recursive: true })
 const environment = await createReferenceDashboardEnvironment(repository, process.env.INSIGHTS_E2E_URL)
 const browser = await chromium.launch({ headless: true })
 
-// One row is 58 px plus a 16 px gap, and the frame adds a 28 px line for the Open dashboard link (frameHeight).
-const frameHeight = rows => Math.min(560, Math.max(120, rows * 74 - 16 + 28))
+// The tile's height on the Insights grid, and the frame adds a 28 px line for the Open dashboard link (frameHeight).
+const frameHeight = rows => Math.min(560, Math.max(120, rowsToPixels(rows) + 28))
 
 try {
   const metrics = environment.providerIds.metrics

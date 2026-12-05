@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
-import { selectGammaOption } from "./gamma-controls.mjs";
+import { setDashboardTheme } from "./gamma-controls.mjs";
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs";
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015";
@@ -46,7 +46,7 @@ try {
    const dashboard = fixture.documents.get("example-artboard-edge-watch"), widget = dashboard.widgets.find(item => item.id === "locations");
    widget.pluginId = "geo-heatmap"; widget.config = { mode, latitude:"latitude", longitude:"longitude", label:"label", value:"value", aggregation:"sum", radius:18, maxRecords:200 };
    await page.goto(`${base}/dashboard/insights/?dashboard=${dashboard.id}`, {waitUntil:"networkidle"});
-   await selectGammaOption(page, page.getByRole("combobox", { name:"Dashboard appearance", exact:true }), theme);
+   await setDashboardTheme(page, theme);
    const tile = page.locator('[data-widget-id="locations"]'); await tile.scrollIntoViewIfNeeded();
    const cells = tile.locator("[data-geo-cell]"); await cells.first().waitFor(); assert.ok(await cells.count() >= 3);
    if (mode === "grid" && width === 390) {

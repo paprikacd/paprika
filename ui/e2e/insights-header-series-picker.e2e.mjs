@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs";
+import { chooseDashboardSetting } from "./gamma-controls.mjs";
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const environment = await createReferenceDashboardEnvironment(repository, process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015");
@@ -68,7 +69,8 @@ try {
     try {
       await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=${dashboard.id}`, { waitUntil: "networkidle" });
       if (scenario.compact) {
-        await page.getByRole("button", { name: "Compact view", exact: true }).click();
+        // paprika-charts moved the toolbar's Compact view toggle into the Dashboard settings menu as Compact density.
+        await chooseDashboardSetting(page, "Compact density");
         await page.waitForFunction(() => document.querySelector('[data-density="compact"]') !== null);
       }
       await page.getByRole("combobox", { name: "Series for Requests by service" }).waitFor();

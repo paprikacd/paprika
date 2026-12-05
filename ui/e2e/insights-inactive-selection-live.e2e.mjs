@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, dashboardSaveButton } from "./gamma-controls.mjs";
 // A visualisation change must not hide retained dashboard-filter bindings.
 // This uses a unique ETag-protected dashboard against the local provider.
 import assert from "node:assert/strict"
@@ -64,7 +64,7 @@ try {
         await editor.getByRole("button", { name: "Apply changes" }).click()
         const write = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === path && response.ok())
         await applyWidgetChanges(page);
-        await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+        await dashboardSaveButton(page).click()
         await write
         const saved = await api(path)
         const nextRevision = saved.headers.get("x-paprika-document-etag") ?? saved.headers.get("etag")

@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs"
 
 const baseURL = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output = resolve(fileURLToPath(new URL("../../", import.meta.url)), "artifacts/insights/phone-shell")
@@ -48,7 +49,8 @@ async function check(name, run) {
 const focusedName = page => page.evaluate(() => {
   const element = document.activeElement
   if (!element || element === document.body) return null
-  return element.getAttribute("aria-label") || element.textContent.trim()
+  // A menu item's accessible name ends with its description; its label is the item's own name.
+  return element.getAttribute("aria-label") || element.getAttribute("data-label") || element.textContent.trim()
 })
 
 /** Open the example workspace, or the seeded edge dashboard, in a fresh phone-sized context. */
@@ -83,7 +85,7 @@ const geometry = (page, chartId) => page.evaluate(id => {
   }
 }, chartId)
 
-/** Names of the focusable stops from the Dashboard actions trigger until the canvas, in Tab order. */
+/** Names of the focusable stops from the Dashboard settings trigger until the canvas, in Tab order. */
 async function tabStopsToCanvas(page) {
   await page.evaluate(() => document.activeElement?.blur())
   const stops = []
@@ -102,36 +104,39 @@ async function tabStopsToCanvas(page) {
 }
 
 async function checkMenu(page, viewport) {
-  const trigger = page.getByRole("button", { name: "Dashboard actions", exact: true })
-  const menu = page.getByRole("menu", { name: "Dashboard actions", exact: true })
-  const order = ["Edit dashboard", "Dashboard as code", "Query inspector", "Manage dashboards", "Build with AI", "Auto refresh off", "Every 15 s", "Every 30 s", "Every 1 min"]
+  // paprika-charts turned the phone's Dashboard actions menu into the Dashboard settings menu, with the view density,
+  // theme and copy-link items and the regrouped inspection and workspace items.
+  const trigger = page.getByRole("button", { name: "Dashboard settings", exact: true })
+  const menu = page.getByRole("menu", { name: "Dashboard settings", exact: true })
+  // Compact density is disabled on a phone (it needs the wide canvas), so the arrow keys step over it.
+  const order = ["Edit dashboard", "Dashboard as code", "Query inspector", "Light theme", "Dark theme", "System theme", "Copy dashboard link", "Manage dashboards", "Build with AI", "Data sources", "Keyboard shortcuts", "Auto refresh off", "Every 15 s", "Every 30 s", "Every 1 min"]
   await trigger.focus()
   await page.keyboard.press("ArrowDown")
   await menu.waitFor()
-  for (const group of ["Dashboard", "Workspace", "Auto refresh"]) await menu.getByRole("group", { name: group, exact: true }).waitFor()
+  for (const group of ["Dashboard", "Inspect & Source", "View", "Theme", "Workspace", "Auto refresh"]) await menu.getByRole("group", { name: group, exact: true }).waitFor()
   assert.equal(await focusedName(page), order[0], "ArrowDown opens the menu on its first item")
   const walked = [order[0]]
   for (let index = 1; index < order.length; index++) {
     await page.keyboard.press("ArrowDown")
     walked.push(await focusedName(page))
   }
-  assert.deepEqual(walked, order, "Arrow keys cross the Dashboard, Workspace and Auto refresh groups in order")
+  assert.deepEqual(walked, order, "Arrow keys cross every group in order")
   await page.keyboard.press("End")
   assert.equal(await focusedName(page), "Every 1 min", "End moves to the last item across groups")
   await page.keyboard.press("Escape")
   await menu.waitFor({ state: "detached" })
-  assert.equal(await focusedName(page), "Dashboard actions", "Escape returns focus to the menu trigger")
+  assert.equal(await focusedName(page), "Dashboard settings", "Escape returns focus to the menu trigger")
   return { items: order.length, viewport: viewport.width }
 }
 
 async function checkEditFocus(page) {
-  await page.getByRole("button", { name: "Dashboard actions", exact: true }).click()
+  await page.getByRole("button", { name: "Dashboard settings", exact: true }).click()
   await page.getByRole("menuitem", { name: "Edit dashboard", exact: true }).click()
   const title = page.getByRole("textbox", { name: "Dashboard title", exact: true })
   await title.waitFor()
   await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Dashboard title")
-  assert.equal(await page.getByRole("button", { name: "Save dashboard", exact: true }).isVisible(), true, "Editing shows Save")
-  assert.equal(await page.getByRole("button", { name: "Edit dashboard", exact: true }).count(), 0, "Edit is not a header button on phones")
+  assert.equal(await dashboardSaveButton(page).isVisible(), true, "Editing shows Save")
+  assert.equal(await dashboardEditButton(page).count(), 0, "Edit is not a header button on phones")
 }
 
 // The control row is one line: every visible control in the Dashboard view group shares its top edge, so nothing wraps under the chip.
@@ -145,9 +150,9 @@ async function checkControlRow(page) {
 }
 
 async function checkSaveFocus(page) {
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await page.getByRole("textbox", { name: "Dashboard title", exact: true }).waitFor({ state: "hidden" })
-  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Dashboard actions")
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Dashboard settings")
 }
 
 async function checkSheet(page) {
@@ -172,18 +177,20 @@ try {
     await check(`${label}: example first chart above the fold, no overflow, menu groups and focus`, async () => {
       const { context, page } = await open(browser, { viewport, theme })
       try {
-        const shape = await geometry(page, "traffic")
+        // paprika-charts' example leads with four stat cards (it added Availability), which push the Traffic chart to about
+        // 750 px on a phone; the first widget, the Requests card, is what must clear the fold.
+        const shape = await geometry(page, "requests")
         assert.equal(shape.phoneShell, true, "The phone shell is on at this width")
         assert.ok(shape.chartTop < shape.viewportHeight - 100, `First chart at ${shape.chartTop}px is not above the fold (${shape.viewportHeight}px tall)`)
         assert.ok(shape.canvasTop <= 300, `Canvas starts at ${shape.canvasTop}px, below the header and control row`)
         assert.ok(shape.overflow <= 1, `Page overflows horizontally by ${shape.overflow}px`)
         const stops = await tabStopsToCanvas(page)
-        const start = stops.indexOf("Dashboard actions")
-        assert.ok(start >= 0, `Dashboard actions is a tab stop: ${stops.join(", ")}`)
-        // The example declares a service variable (R78), so its chip sits in the control row after Dashboard actions, as on the
+        const start = stops.indexOf("Dashboard settings")
+        assert.ok(start >= 0, `Dashboard settings is a tab stop: ${stops.join(", ")}`)
+        // The example declares a service variable (R78), so its chip sits in the control row after Dashboard settings, as on the
         // edge dashboard below. A flagged attention chip (for example "1 critical") can follow Refresh, before the canvas.
         const [, chip, ...controls] = stops.slice(start)
-        assert.match(chip ?? "", /^Dashboard variables: Service/, `The variables chip follows Dashboard actions: ${stops.slice(start).join(", ")}`)
+        assert.match(chip ?? "", /^Dashboard variables: Service/, `The variables chip follows Dashboard settings: ${stops.slice(start).join(", ")}`)
         assert.deepEqual(controls.slice(0, 2), ["Time range", "Refresh data"], "Time range and Refresh follow the variables chip")
         for (const stop of controls.slice(2)) assert.match(stop, /: show first \w+ widget, /, `Only attention chips follow Refresh: ${stop}`)
         assert.equal(stops.includes("Edit dashboard") || stops.includes("Dashboard as code"), false, "Edit and Code are only in the menu")
@@ -203,8 +210,8 @@ try {
         assert.ok(shape.chartTop < shape.viewportHeight - 100, `Edge first chart at ${shape.chartTop}px is not above the fold`)
         assert.ok(shape.overflow <= 1, `Page overflows horizontally by ${shape.overflow}px`)
         const stops = await tabStopsToCanvas(page)
-        const start = stops.indexOf("Dashboard actions")
-        assert.match(stops[start + 1], /^Dashboard variables:/, "The variables chip follows Dashboard actions")
+        const start = stops.indexOf("Dashboard settings")
+        assert.match(stops[start + 1], /^Dashboard variables:/, "The variables chip follows Dashboard settings")
         assert.deepEqual(stops.slice(start + 2), ["Time range", "Refresh data"], "Time range and Refresh follow the chip")
         await checkSheet(page)
         const controlRow = await checkControlRow(page)

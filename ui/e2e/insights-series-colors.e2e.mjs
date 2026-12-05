@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs";
-import { selectGammaOption } from "./gamma-controls.mjs";
+import { selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs";
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015";
 const browser = await chromium.launch({ headless: true });
@@ -17,7 +17,7 @@ try {
       const flow = dashboard.widgets.find(item => item.id === "flow");
       flow.config = { ...flow.config, seriesColors: [{ label: "direction", value: "inbound", color: "#00cee2" }, { label: "direction", value: "outbound", color: "#a879ef" }] };
       await page.goto(`${base}/dashboard/insights/?dashboard=${dashboard.id}`, { waitUntil: "networkidle" });
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+      await setDashboardTheme(page, theme);
       const tile = page.locator('[data-widget-id="flow"]');
       await tile.scrollIntoViewIfNeeded();
       const colors = async () => tile.locator("[data-series]").evaluateAll(groups => Object.fromEntries(groups.map(group => [group.getAttribute("data-series"), group.querySelector("path[stroke]")?.getAttribute("stroke")])));

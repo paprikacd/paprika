@@ -46,7 +46,8 @@ try {
             else { assert.ok(bounds.target >= 44); assert.ok(await tile.getByText('Scroll to explore all records').isVisible()); }
           }
           if (id === 'records') {
-            assert.ok((await tile.boundingBox()).height >= 240, 'Short tables retain their own reading height, independent of neighbouring maps');
+            // Its own four rows: 4 × 52 + 3 × 10 = 238 px on paprika-charts' grid pitch (280 px on the earlier 58/16 pitch).
+            assert.ok((await tile.boundingBox()).height >= 237, 'Short tables retain their own reading height, independent of neighbouring maps');
             const typography = await tile.locator('tbody td').first().evaluate(cell => ({ fontSize: parseFloat(getComputedStyle(cell).fontSize), rowHeight: cell.parentElement.getBoundingClientRect().height }));
             assert.ok(typography.fontSize >= 12 && typography.rowHeight >= (width === 390 ? 44 : 24), JSON.stringify(typography));
             await tile.getByRole('button', { name: 'Next', exact: true }).click();

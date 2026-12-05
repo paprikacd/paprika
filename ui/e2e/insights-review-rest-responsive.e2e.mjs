@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import * as insights from "@paprika/insights-ui/testing"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
+import { activateDashboardAction } from "./gamma-controls.mjs"
 
 // The Kubernetes fixtures and the queries their widgets carry.
 const queries = insights
@@ -357,12 +358,9 @@ async function goto(page, path, tiles = true) {
   } else await settle(page)
 }
 
-/** A dashboard action: its button where the header shows one, otherwise the Dashboard actions menu (phones, compact). */
+/** A dashboard action: its header button where one is shown, otherwise the Dashboard settings menu (paprika-charts moved History, Manage and the phone actions there). */
 async function action(page, button, menuItem = button) {
-  const direct = page.getByRole("button", { name: button, exact: true })
-  if (await direct.isVisible().catch(() => false)) return direct.click()
-  await page.getByRole("button", { name: "Dashboard actions", exact: true }).click()
-  await page.getByRole("menuitem", { name: menuItem, exact: true }).click()
+  return activateDashboardAction(page, menuItem)
 }
 
 // ---- Scenes ------------------------------------------------------------------------------------------------------
@@ -493,7 +491,7 @@ const scenes = {
   // Embed mode as the application page frames it: one tile filling a frame of its saved height.
   async embed(page, key, theme) {
     for (const [board, widget, rows] of [[k8sBoard.id, "throttle-4", 6], [k8sBoard.id, "bars-3", 6], [signalsBoard.id, "requests", 2], [signalsBoard.id, "traffic", 5]]) {
-      await page.setViewportSize({ width: page.viewportSize().width, height: Math.min(560, Math.max(120, rows * 74 - 16 + 28)) })
+      await page.setViewportSize({ width: page.viewportSize().width, height: Math.min(560, Math.max(120, insights.rowsToPixels(rows) + 28)) })
       const search = new URLSearchParams({ dashboard: board, embed: widget, theme })
       await page.goto(`${environment.baseURL}/dashboard/insights/?${search}`, { waitUntil: "domcontentloaded" })
       await page.locator(`[data-widget-id="${widget}"]`).waitFor()

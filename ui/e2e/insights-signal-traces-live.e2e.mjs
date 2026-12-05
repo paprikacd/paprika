@@ -102,7 +102,7 @@ try {
           await page.keyboard.press("Home")
         }
         const row = panel.getByRole("row").filter({ hasText: service }).first()
-        const opener = row.getByRole("button", { name: "View waterfall" })
+        const opener = row.getByRole("button", { name: "Waterfall", exact: true })
         await opener.click()
         const dialog = page.getByRole("dialog", { name: "Trace detail" })
         await dialog.waitFor()

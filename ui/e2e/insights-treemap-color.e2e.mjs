@@ -1,4 +1,4 @@
-import { applyWidgetChanges } from "./gamma-controls.mjs";
+import { applyWidgetChanges, setDashboardTheme, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
 // Renderer and editor integration with deterministic provider fixtures.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -20,7 +20,7 @@ try {
       widget.config.colorField = "short_interest";
       await page.goto(`${base}/dashboard/insights/?dashboard=${dashboard.id}`, { waitUntil: "networkidle" });
       await page.getByRole("heading", { name: dashboard.title, exact: true }).waitFor();
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+      await setDashboardTheme(page, theme);
       const tile = page.locator('[data-widget-id="composition"]');
       const cells = tile.locator("[data-treemap-color-value]");
       await cells.first().waitFor({ state: "attached" });
@@ -33,7 +33,7 @@ try {
       await selectGammaOption(page, page.getByRole("combobox", { name: "Sector", exact: true }), "Financials");
       await page.waitForFunction(() => document.querySelector('[data-widget-id="composition"] g[aria-label^="CBA:"]'));
       if (theme === "Light") {
-        await page.getByRole("button", { name: "Edit dashboard", exact: true }).click();
+        await dashboardEditButton(page).click();
         await tile.getByRole("button", { name: "Edit Company composition by market cap", exact: true }).click();
         const editor = page.getByRole("region", { name: "Widget editor", exact: true });
         await editor.getByRole("tab", { name: "Options", exact: true }).click();
@@ -43,7 +43,7 @@ try {
         await editor.getByLabel("Color maximum").fill("10");
         await editor.getByRole("button", { name: "Apply changes", exact: true }).click();
         await applyWidgetChanges(page);
-        await page.getByRole("button", { name: "Save dashboard", exact: true }).click();
+        await dashboardSaveButton(page).click();
         await page.getByText("All changes saved", { exact: true }).waitFor();
         await page.reload({ waitUntil: "networkidle" });
         const persisted = fixture.documents.get(dashboard.id).widgets.find(item => item.id === "composition");

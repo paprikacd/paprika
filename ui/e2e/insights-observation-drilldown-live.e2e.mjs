@@ -5,7 +5,7 @@ import { mkdir } from "node:fs/promises"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 
 const base = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1")
 assert.equal(base.hostname, "127.0.0.1", "Only the isolated loopback gallery is supported")
@@ -62,7 +62,7 @@ try {
     })
     try {
       await page.goto(new URL(`/dashboard/insights/?dashboard=${sourceID}`, base).href, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="node-cpu"]')
       const plot = tile.getByRole("img", { name: "CPU utilization by node", exact: true })
       await plot.scrollIntoViewIfNeeded()
@@ -70,7 +70,7 @@ try {
       const tooltip = page.getByRole("tooltip")
       await tooltip.waitFor()
       for (let step = 0; step < 8; step++) await plot.press("ArrowRight")
-      assert.equal(await tooltip.getByRole("button", { name: "Use sample for dashboard links" }).count(), 0, "Transient focus must not commit an observation")
+      assert.equal(await tooltip.locator("[data-tooltip-drilldowns]").count(), 0, "Transient focus must not commit an observation")
       const observation = tooltip.locator("[data-observation-value]")
       const reading = await observation.getAttribute("data-observation-value")
       const timestamp = Number(await observation.getAttribute("data-observation-timestamp"))
@@ -83,11 +83,11 @@ try {
       const node = series.labels.node
       assert.match(node, /^node-0[1-8]$/)
       await plot.press("Enter")
-      await tooltip.getByRole("button", { name: "Use sample for dashboard links" }).click()
-      await tile.getByText("Links use selected sample at", { exact: false }).waitFor()
+      // paprika-charts dropped "Use sample for dashboard links" and the selected-sample status: a pinned tooltip lists the links itself, each carrying the pinned sample.
+      const link = tooltip.locator("[data-tooltip-drilldowns]").getByRole("button", { name: /Historical observation destination/ })
+      await link.waitFor()
       await page.screenshot({ path: `${output}/${theme.toLowerCase()}-${width}.png` })
-      await tile.getByRole("button", { name: "Open related dashboard from CPU utilization by node" }).click()
-      await page.getByRole("menuitem", { name: /Historical observation destination/ }).click()
+      await link.click()
       await page.waitForURL(url => url.searchParams.get("dashboard") === targetID)
       let url = new URL(page.url())
       const variables = JSON.parse(url.searchParams.get("vars"))

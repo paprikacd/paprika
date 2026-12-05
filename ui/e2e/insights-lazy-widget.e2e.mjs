@@ -14,8 +14,11 @@ const browser = await chromium.launch({ headless: true });
 try {
   const providerId = environment.providerIds.metrics;
   const dashboard = { schemaVersion: 1, id: "lazy-widget-regression", title: "Lazy widget regression", timeRange: "1h", refreshInterval: 0, widgets: [
+    // The top tiles keep the deferred one out of reach of the viewport. paprika-charts shrank the grid pitch from 58/16 to
+    // 52/10 px, so they take 14 rows (858 px) where one 12-row tile (872 px) did before; a tile is at most 12 rows.
     { id: "top", title: "Top", type: "stat", providerId, query: "top", unit: "", layout: { x: 0, y: 0, w: 12, h: 12 } },
-    { id: "deferred", title: "Deferred", type: "timeseries", providerId, query: "deferred", unit: "", layout: { x: 0, y: 12, w: 12, h: 8 } },
+    { id: "top-more", title: "Top more", type: "stat", providerId, query: "top", unit: "", layout: { x: 0, y: 12, w: 12, h: 2 } },
+    { id: "deferred", title: "Deferred", type: "timeseries", providerId, query: "deferred", unit: "", layout: { x: 0, y: 14, w: 12, h: 8 } },
   ] };
   await environment.api(`dashboards/${dashboard.id}`, "PUT", dashboard, { "If-None-Match": "*" });
   for (const outcome of ["empty", "failure"]) {

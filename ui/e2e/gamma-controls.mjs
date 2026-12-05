@@ -9,22 +9,48 @@ export async function applyWidgetChanges(page) {
   }
 }
 
-/** Menu names for dashboard actions that the phone shell moves into the Dashboard actions menu. */
-const phoneMenuNames = { Code: "Dashboard as code", Queries: "Query inspector" }
+/**
+ * The header's visible buttons by the names suites use. paprika-charts renamed "Edit dashboard" to "Edit" (the compact
+ * shell's icon-only button keeps the "Edit dashboard" name) and "Save dashboard" to "Save".
+ */
+const headerButtonNames = { "Edit dashboard": ["Edit", "Edit dashboard"], "Save dashboard": ["Save"] }
 
-/** Open a dashboard action through its visible desktop button or the Dashboard actions menu (phone shell and compact). */
-export async function activateDashboardAction(page, name) {
-  if (name === "Save dashboard") await applyWidgetChanges(page)
-  const button = page.getByRole("button", { name, exact: true })
-  if (await button.isVisible()) {
-    await button.click()
-    return
-  }
-  await page.getByRole("button", { name: "Dashboard actions", exact: true }).click()
-  await page.getByRole("menuitem", { name: phoneMenuNames[name] ?? name, exact: true }).click()
+/**
+ * Items of the Dashboard settings (cog) menu by the names suites use. paprika-charts moved History, Manage, Build with
+ * AI, Code and Queries out of the header into this menu, and the phone shell's Dashboard actions menu became it too.
+ */
+const settingsMenuNames = {
+  Code: "Dashboard as code",
+  Queries: "Query inspector",
+  History: "Revision history",
+  Manage: "Manage dashboards",
 }
 
-/** Start editing through whichever control this viewport shows: the Edit button, or the Dashboard actions menu on phones. Already editing is a no-op. */
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Open the Dashboard settings menu and choose an item. An item's description follows its label in its accessible name. */
+export async function chooseDashboardSetting(page, label) {
+  await page.getByRole("button", { name: "Dashboard settings", exact: true }).click()
+  const menu = page.getByRole("menu", { name: "Dashboard settings", exact: true })
+  await menu.waitFor()
+  const name = new RegExp(`^${escapeRegExp(label)}(\\s|$)`)
+  await menu.getByRole("menuitem", { name }).or(menu.getByRole("menuitemradio", { name })).first().click()
+}
+
+/** Open a dashboard action through its visible header button or the Dashboard settings menu. */
+export async function activateDashboardAction(page, name) {
+  if (name === "Save dashboard") await applyWidgetChanges(page)
+  for (const candidate of headerButtonNames[name] ?? [name]) {
+    const button = page.getByRole("button", { name: candidate, exact: true })
+    if (await button.isVisible()) {
+      await button.click()
+      return
+    }
+  }
+  await chooseDashboardSetting(page, settingsMenuNames[name] ?? name)
+}
+
+/** Start editing through whichever control this viewport shows: the Edit button, or the Dashboard settings menu on phones. Already editing is a no-op. */
 export async function openDashboardEditor(page) {
   const title = page.getByRole("textbox", { name: "Dashboard title", exact: true })
   if (await title.isVisible()) return
@@ -74,10 +100,10 @@ export async function respondToGammaConfirmation(page, action) {
   await dialog.waitFor({ state: "hidden" })
 }
 
-/** Wait until a save or cancel has left edit mode: the title field is gone and the view's Edit control, or the phone menu, is present. */
+/** Wait until a save or cancel has left edit mode: the title field is gone and the view's Edit control, or the settings menu, is present. */
 export async function waitForDashboardView(page) {
   await page.getByRole("textbox", { name: "Dashboard title", exact: true }).waitFor({ state: "hidden" })
-  await page.getByRole("button", { name: /^(Edit dashboard|Dashboard actions)$/ }).first().waitFor()
+  await page.getByRole("button", { name: /^(Edit|Edit dashboard|Dashboard settings)$/ }).first().waitFor()
 }
 
 /** Variables sit in the toolbar, or in the native bottom sheet behind the phone chip. Opens the sheet when the chip is shown and returns the variables form. */
@@ -104,4 +130,26 @@ export async function selectDashboardVariable(page, name, optionName) {
   const form = await openDashboardVariables(page)
   await selectGammaOption(page, form.getByRole("combobox", { name, exact: true }), optionName)
   await closeDashboardVariables(page)
+}
+
+/**
+ * Choose the Light, Dark or System theme. paprika-charts moved the theme out of the topbar's Dashboard appearance select
+ * into the Dashboard settings menu, as the Light theme, Dark theme and System theme items.
+ */
+export async function setDashboardTheme(page, theme) {
+  await chooseDashboardSetting(page, `${theme[0].toUpperCase()}${theme.slice(1).toLowerCase()} theme`)
+  await page.getByRole("menu", { name: "Dashboard settings", exact: true }).waitFor({ state: "hidden" })
+}
+
+/**
+ * The visible Save control: the header's "Save" (paprika-charts renamed it from "Save dashboard"), or the chart
+ * workbench's own "Save dashboard" while a chart is focused.
+ */
+export function dashboardSaveButton(page) {
+  return page.getByRole("button", { name: /^Save(?: dashboard)?$/ }).locator("visible=true")
+}
+
+/** The header's Edit control: "Edit" (paprika-charts renamed it from "Edit dashboard"), or the compact shell's icon-only "Edit dashboard". */
+export function dashboardEditButton(page) {
+  return page.getByRole("button", { name: /^Edit(?: dashboard)?$/ }).locator("visible=true")
 }

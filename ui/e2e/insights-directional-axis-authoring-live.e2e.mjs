@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, dashboardSaveButton } from "./gamma-controls.mjs";
 // Exercise the centered directional axis through the real editor and store.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
@@ -40,7 +40,7 @@ try {
       await editor.getByRole("button", { name: "Apply changes" }).click()
       const write = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/insights/dashboards/${id}` && response.ok())
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click(); await write
+      await dashboardSaveButton(page).click(); await write
       const savedResponse = await api(`/api/insights/dashboards/${id}`), saved = await savedResponse.json()
       const savedETag = savedResponse.headers.get("x-paprika-document-etag") ?? savedResponse.headers.get("etag")
       assert.ok(savedETag && savedETag !== initialETag)

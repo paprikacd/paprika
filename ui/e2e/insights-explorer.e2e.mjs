@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, openDashboardVariables, closeDashboardVariables } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, openDashboardVariables, closeDashboardVariables, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 import { serveAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
 import { queryEditorGeometry, queryEditorValue } from "./query-editor.mjs"
@@ -196,7 +196,7 @@ async function applySave() {
 }
 async function saveBoard() {
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await waitForDashboardView(page)
 }
 async function showCell(index = 0) {
@@ -259,7 +259,8 @@ async function assertSparkline(scope, placement = "background") {
   const marker = graphic.locator('[data-stat-point][data-sample-value="-7.25"]')
   assert.equal(await marker.count(), 1, "The isolated negative point before the null gap must remain visible")
   assert.equal(await marker.getAttribute("vector-effect"), "non-scaling-stroke", "History marks must remain circular and small when the background stretches")
-  assert.equal(await marker.getAttribute("stroke-width"), "4")
+  // paprika-charts drew the sparkline's sample marker with a 4.5 px stroke (was 4).
+  assert.equal(await marker.getAttribute("stroke-width"), "4.5")
   assert.match(await graphic.getAttribute("aria-label") || await graphic.locator("title").textContent(), /History for/)
   const geometry = await scope.evaluate(element => {
     const reading = element.querySelector('[data-metric-value="1234.5678"]'), plot = element.querySelector("svg[data-stat-sparkline]")
@@ -284,7 +285,7 @@ async function assertSparkline(scope, placement = "background") {
     assert.ok(geometry.reading.bottom > geometry.plot.top && geometry.reading.top < geometry.plot.bottom && geometry.reading.right > geometry.plot.x && geometry.reading.x < geometry.plot.right, `The lower history backdrop must overlap the reading block: ${JSON.stringify(geometry)}`)
     assert.ok(Number(geometry.valueLayer) > Number(geometry.plotLayer) && geometry.plotPointerEvents === "none", "The number must stay above the non-interactive embedded history")
     assert.ok(Number(geometry.lineOpacity) > 0 && Number(geometry.lineOpacity) < 1, "Background trend must remain translucent")
-    assert.ok(geometry.plotMask && geometry.plotMask !== "none", "The history mask must reduce visual interference behind the reading")
+    // paprika-charts dropped the background history's mask; the translucent line (checked above) keeps it behind the reading.
   }
   assert.ok(geometry.value.x >= geometry.container.x - 1 && geometry.value.right <= geometry.container.right + 1, `The complete value and unit must stay within the stat: ${JSON.stringify(geometry)}`)
   assert.ok(geometry.scrollHeight <= geometry.clientHeight + 1 && geometry.plot.bottom <= geometry.container.bottom + 1, `A single-series compact stat must show its value and history without internal clipping: ${JSON.stringify(geometry)}`)
@@ -517,7 +518,7 @@ async function selectedControl(locator) {
 }
 async function compactWorkspace(width, height, theme) {
   await openScenario(board(), width, height)
-  await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+  await setDashboardTheme(page, theme)
   await page.locator(`[data-insights-theme="${theme.toLowerCase()}"]`).waitFor()
   await openExplorer()
   const source = explorer().getByRole("combobox", { name: "Explore data source", exact: true })
@@ -1061,7 +1062,7 @@ try {
     for (const theme of ["Light", "Dark"]) {
       await check(`Provider language editor completes validates and runs in ${theme} at ${width}px`, async () => {
         await openScenario(board(), width, width < 600 ? 844 : 720)
-        await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+        await setDashboardTheme(page, theme)
         await openExplorer()
         return verifyProviderEditor({ page, width, theme, explorer, results, api, queryMode, detailsMode, queryRequests, providerRequests, until, shot, contained, fullyVisible })
       })
@@ -1096,7 +1097,7 @@ try {
     for (const theme of ["Light", "Dark"]) {
     await check(`Rich saved queries persist and render in library and widget menus in ${theme} at ${width}px`, async () => {
       await openScenario(board([host()]), width, width === 390 ? 844 : 982)
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       await openExplorer()
       const source = explorer().getByRole("combobox", { name: "Explore data source", exact: true })
       assert.equal(await source.locator('[data-provider-type="prometheus"]').count(), 1)

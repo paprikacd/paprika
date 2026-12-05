@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectGammaOption, respondToGammaConfirmation } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, selectGammaOption, respondToGammaConfirmation, dashboardSaveButton } from "./gamma-controls.mjs"
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 // Real Insights service + deterministic Prometheus, bridged into the static UI.
 import assert from "node:assert/strict"
@@ -43,6 +43,8 @@ const target = { ...source, id: "service-detail", title: "Service detail", custo
   variables: [{ name: "service", label: "Service", defaultValue: "default" }],
   widgets: [{ ...source.widgets[0], id: "detail", title: "Selected service", type: "timeseries", query: "up{service={{service}}}", options: {} }],
 }
+// The topbar's Links row (new in paprika-charts) also names linked dashboards, so library entries are chosen in the sidebar.
+const sidebarDashboard = name => page.getByRole("complementary", { name: "Insights navigation" }).getByRole("button", { name, exact: true })
 async function check(name, run) {
   try { const evidence = await run(); reports.push({ name, passed: true, evidence }); console.log(`PASS ${name}`) }
   catch (error) { reports.push({ name, passed: false, error: error.message }); await page?.screenshot({ path: join(output, "drilldown-failure.png"), fullPage: true }).catch(() => {}); throw error }
@@ -99,7 +101,7 @@ try {
     await editor().getByRole("button", { name: "Add variable binding to link 1", exact: true }).click()
     await editor().getByRole("button", { name: "Apply changes", exact: true }).click()
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("All changes saved", { exact: true }).waitFor()
     const saved = await get("fleet")
     assert.equal(saved.widgets[0].drilldowns[0].dashboardId, "service-detail")
@@ -154,19 +156,19 @@ try {
   await check("dirty navigation is cancellable and saving keeps carried view settings transient", async () => {
     await openDashboardEditor(page)
     await page.getByLabel("Dashboard title", { exact: true }).fill("Service detail revised")
-    await page.getByRole("button", { name: "Fleet health", exact: true }).click()
+    await sidebarDashboard("Fleet health").click()
     await respondToGammaConfirmation(page, "Cancel")
     assert.equal(await page.getByLabel("Dashboard title", { exact: true }).inputValue(), "Service detail revised")
     assert.equal(new URL(page.url()).searchParams.get("dashboard"), "service-detail")
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByRole("heading", { name: "Service detail revised", exact: true }).waitFor()
     const saved = await get("service-detail")
     assert.equal(saved.customTimeRange, undefined)
     assert.equal(saved.variables[0].defaultValue, "default")
   })
   await check("Gamma dropdowns support keyboard selection and stay inside a narrow viewport", async () => {
-    await page.getByRole("button", { name: "Fleet health", exact: true }).click()
+    await sidebarDashboard("Fleet health").click()
     await page.getByRole("heading", { name: "Fleet health", exact: true }).waitFor()
     await openDashboardEditor(page)
     await page.getByRole("button", { name: "Edit Service health", exact: true }).click()

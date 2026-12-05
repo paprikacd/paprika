@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectGammaOption, waitForDashboardView } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, selectGammaOption, waitForDashboardView, dashboardSaveButton } from "./gamma-controls.mjs";
 import { serveAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
 // Real Go storage/adapters + deterministic Prometheus/Tempo providers. The local
@@ -196,7 +196,7 @@ try {
   await check("Dashboard Save persists the immediate live draft and reload restores it", async () => {
     await panel().getByRole("textbox", { name: "Title", exact: true }).fill("Saved live preview")
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await waitForDashboardView(page)
     const persisted = (await api("dashboards/editing-board")).document
     assert.equal(persisted.widgets[0].title, "Saved live preview"); assert.equal(persisted.widgets[0].query, "fast_probe")
@@ -223,7 +223,7 @@ try {
     await field.fill('{"label":"Live gauge"}')
     await until(() => panel().getByRole("button", { name: "Apply changes", exact: true }).isEnabled(), "Corrected widget draft did not enable Save")
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await waitForDashboardView(page)
     assert.deepEqual((await api("dashboards/editing-board")).document.widgets[0].config, { label: "Live gauge" })
     return { rejectedInvalidJSON: true, validConfigPersisted: true }
@@ -286,7 +286,7 @@ try {
     await shot(`selected-query-tags-${width}.png`)
     await panel().getByRole("button", { name: "Apply changes", exact: true }).click()
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await waitForDashboardView(page)
     await page.reload({ waitUntil: "networkidle" }); await edit()
     await panel().getByRole("combobox", { name: "Saved query", exact: true }).getByText("production", { exact: true }).waitFor()

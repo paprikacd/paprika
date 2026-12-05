@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { resolve, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
 import { referenceDashboards, resultForReferenceQuery } from "@paprika/insights-ui/testing"
 
@@ -31,7 +31,7 @@ try {
     })
     await page.goto(`${base}/dashboard/insights/?dashboard=${board.id}`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Service overview", exact: true }).waitFor()
-    await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+    await setDashboardTheme(page, theme)
     const tile = page.locator(`[data-widget-id="${widget.id}"]`); await tile.scrollIntoViewIfNeeded()
     const legend = tile.getByRole("region", { name: "Series statistics", exact: true })
     const count = extra ? 6 : 4; await legend.locator("tbody tr").nth(count - 1).waitFor(); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300)

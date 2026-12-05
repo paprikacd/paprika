@@ -31,7 +31,8 @@ try {
       assert.equal(await tile.locator('[data-map-plane] line').count(),0)
       assert.equal(await marker.locator("..").evaluate(element => element.style.getPropertyValue("--point-color")),"#f5ab2f")
       // DESIGN.md: crisp marks, no glow or blur. The density dot must carry no box-shadow halo.
-      assert.equal(await marker.locator("[data-tone]").first().evaluate(element => getComputedStyle(element).boxShadow),"none")
+      // paprika-charts marks a threshold-coloured dot data-custom-color instead of giving it a status tone.
+      assert.equal(await marker.locator("[data-custom-color]").first().evaluate(element => getComputedStyle(element).boxShadow),"none")
       await marker.focus()
       const tooltip = page.getByRole("tooltip"); await tooltip.waitFor()
       await tooltip.getByText("144.9600°").waitFor()

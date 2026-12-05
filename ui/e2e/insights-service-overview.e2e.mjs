@@ -10,7 +10,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectDashboardVariable, selectGammaOption } from "./gamma-controls.mjs"
+import { selectDashboardVariable, selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs"
 import { assertCoverage, finitePoints } from "./service-overview-coverage.mjs"
 import { plannedStep } from "./query-step.mjs";
 
@@ -231,8 +231,7 @@ try {
   for (const width of [1512, 390]) {
     await open(width)
     for (const theme of ["Light", "Dark"]) await check(`${theme} service overview renders all saved bindings at ${width}px`, async () => {
-      await page.getByRole("combobox", { name: "Dashboard appearance", exact: true }).scrollIntoViewIfNeeded()
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const evidence = []
       for (const service of services) {
         await selectService(service)

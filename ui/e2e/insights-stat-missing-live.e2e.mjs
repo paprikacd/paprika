@@ -2,7 +2,7 @@
 // look current. The unique dashboard is removed with its exact ETag.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 
 const origin = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1")
 const app = new URL(process.env.INSIGHTS_E2E_URL || origin.href)
@@ -48,7 +48,7 @@ try {
       assert.equal(points.at(-1).value, null, "The live provider must return a missing final sample")
       const latestValid = [...points].reverse().find(point => typeof point.value === "number")
       assert.ok(latestValid, "A real earlier value is required")
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="missing"]')
       const status = tile.getByRole("status").filter({ hasText: /Latest missing · last valid \d\d:\d\d \S+/ })
       await status.waitFor()

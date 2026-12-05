@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 // Author a geo selection binding through the actual editor, persist it through
 // Insights, then verify the selected record drives a real PostgreSQL query.
 // All dashboard writes target unique documents in a local-only gallery store.
@@ -42,7 +42,7 @@ try {
     })
     try {
       await page.goto(`${app.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="geo-honeycomb"]')
       await tile.scrollIntoViewIfNeeded()
       await openDashboardEditor(page)
@@ -56,7 +56,7 @@ try {
       await editor.getByRole("button", { name: "Apply changes" }).click()
       const savedWrite = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/insights/dashboards/${id}` && response.ok())
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+      await dashboardSaveButton(page).click()
       await savedWrite
       const savedResponse = await api(`/api/insights/dashboards/${id}`)
       const saved = await savedResponse.json(), savedETag = savedResponse.headers.get("x-paprika-document-etag") ?? savedResponse.headers.get("etag")

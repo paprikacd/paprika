@@ -94,7 +94,7 @@ try {
       assert.equal(Date.parse(focus.searchParams.get("to")), to)
       const traceWidget = page.locator('[data-widget-id="incident-traces"]')
       await traceWidget.scrollIntoViewIfNeeded()
-      await traceWidget.getByRole("button", { name: "View waterfall" }).first().waitFor({ timeout: 30000 })
+      await traceWidget.getByRole("button", { name: "Waterfall", exact: true }).first().waitFor({ timeout: 30000 })
       assert.ok(requests.some(item => item.request.kind === "traces" && item.request.start === from / 1000 && item.request.end === to / 1000), "Incident selection must scope the real trace query")
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, "Time selection must not cause page overflow")
       assert.deepEqual(errors, [])

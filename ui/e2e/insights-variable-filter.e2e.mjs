@@ -9,7 +9,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption, toggleGammaOptions } from "./gamma-controls.mjs"
+import { selectGammaOption, setDashboardTheme, toggleGammaOptions, dashboardSaveButton } from "./gamma-controls.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -134,8 +134,7 @@ async function closeVariables() {
   await page.waitForSelector("dialog[open]", { state: "detached" })
 }
 const chooseService = async (option) => { await openVariables(); await selectGammaOption(page, serviceSelect(), option) }
-const chooseTheme = async (theme) => { await closeVariables(); await selectGammaOption(page, appearance(), theme) }
-const appearance = () => page.getByRole("combobox", { name: "Dashboard appearance", exact: true })
+const chooseTheme = async (theme) => { await closeVariables(); await setDashboardTheme(page, theme) }
 const tile = () => page.locator('[data-widget-id="selected-service"]')
 const displayed = () => tile().locator("[data-metric-value]")
 async function expectService(value) {
@@ -269,7 +268,7 @@ try {
         const after = await expectService(services[1])
         assert.notEqual(after.history, before.history, "Changing services must update the sparkline history as well as the number")
         assert.deepEqual(JSON.parse(new URL(page.url()).searchParams.get("vars")), { service: services[1] })
-        assert.equal(await page.getByRole("button", { name: "Save dashboard", exact: true }).count(), 0)
+        assert.equal(await dashboardSaveButton(page).count(), 0)
         const current = await api(`dashboards/${dashboard.id}`)
         assert.equal(current.etag, persisted.etag, "Viewing a filter must not persist a different dashboard default")
         assert.deepEqual(current.document.variables, dashboard.variables)

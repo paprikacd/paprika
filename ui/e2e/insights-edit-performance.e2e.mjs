@@ -1,4 +1,4 @@
-import { applyWidgetChanges } from "./gamma-controls.mjs";
+import { applyWidgetChanges, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
 // Run against a production export, without other browser suites in parallel.
 // Timings are diagnostic (machine dependent); lifecycle/query/motion checks gate CI.
 import assert from 'node:assert/strict';
@@ -34,7 +34,7 @@ try {
         await tile.scrollIntoViewIfNeeded();
         await tile.locator('[data-geo-cell],table,[data-map-plane],[data-series-count="8"]').first().waitFor();
       }
-      await page.getByRole('button', { name: 'Edit dashboard', exact: true }).scrollIntoViewIfNeeded();
+      await dashboardEditButton(page).scrollIntoViewIfNeeded();
       await page.evaluate(() => {
         window.__editProfile = { transitions: 0, longTasks: [], running: false, frames: [], inputFrames: [], reparentedCharts: 0 };
         new MutationObserver(records => {
@@ -48,7 +48,7 @@ try {
         new PerformanceObserver(list => { if (window.__editProfile.running) window.__editProfile.longTasks.push(...list.getEntries().map(entry => entry.duration)); }).observe({ type: 'longtask' });
       });
       const started = performance.now();
-      await page.getByRole('button', { name: 'Edit dashboard', exact: true }).click();
+      await dashboardEditButton(page).click();
       await page.locator('.insights-drag-handle').first().waitFor();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const editMs = performance.now() - started;
@@ -127,12 +127,12 @@ try {
       await page.keyboard.press('Escape');
       await page.getByRole('tooltip').waitFor({ state: 'hidden' });
       await applyWidgetChanges(page);
-      await page.getByRole('button', { name: 'Save dashboard', exact: true }).click();
-      await page.getByRole('button', { name: 'Edit dashboard', exact: true }).waitFor();
+      await dashboardSaveButton(page).click();
+      await dashboardEditButton(page).waitFor();
       const saved = fixture.documents.get(fixture.dashboard.id).widgets.find(widget => widget.id === 'hex-map').layout;
       assert.ok(saved.w > 6 && saved.h > 5, 'The resized geometry reaches persistence');
       await page.reload();
-      await page.getByRole('button', { name: 'Edit dashboard', exact: true }).click();
+      await dashboardEditButton(page).click();
       await resized.locator('[data-geo-cell]').first().waitFor();
       await page.waitForFunction(expected => {
         const box = document.querySelector('[data-widget-id="hex-map"]').getBoundingClientRect();

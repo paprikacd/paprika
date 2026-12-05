@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectGammaOption, respondToGammaConfirmation } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, selectGammaOption, respondToGammaConfirmation, activateDashboardAction, dashboardSaveButton } from "./gamma-controls.mjs";
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 // Renderer/editor audit using deterministic normalized API responses. Real Go
 // adapters and durable persistence are exercised by the separate live suites.
@@ -507,7 +507,7 @@ async function editingAudit() {
     if (kind === "gauge") { assert.equal(await tile.getByRole("meter").getAttribute("aria-valuemin"), "-50"); assert.equal(await tile.getByRole("meter").getAttribute("aria-valuemax"), "150"); await tile.getByText("Edited capacity", { exact: true }).waitFor() }
     if (kind === "heatmap") { const cell = tile.getByRole("group").getByRole("button").first(); assert.ok(!(await cell.innerText()).includes("api-east")); assert.match(await cell.getAttribute("aria-label"), /api-east/) }
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("All changes saved", { exact: true }).waitFor()
     const saved = documents.get("audit").widgets.find(widget => widget.id === kind)
     assert.equal(saved.query, edited); assert.equal(saved.options.decimals, 3); assert.equal(saved.options.background, "#eef3eb")
@@ -596,10 +596,7 @@ async function confirmationAudit(width) {
     await page.getByRole("heading", { name: "Audit destination", exact: true }).waitFor()
     assert.notEqual(await page.evaluate(() => document.body.style.overflow), "hidden", "Accepted navigation should release both modal and drawer scroll locks")
     assert.equal(documents.get("audit").title, "Every widget audit")
-    if (width < 600) {
-      await page.getByRole("button", { name: "Dashboard actions", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Manage dashboards", exact: true }).click()
-    } else await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+    await activateDashboardAction(page, "Manage dashboards")
     const manager = page.getByRole("region", { name: "Manage dashboards", exact: true })
     await manager.getByRole("button", { name: "Delete dashboard", exact: true }).click()
     await respondToGammaConfirmation(page, "Cancel")
@@ -698,6 +695,15 @@ async function detailAudit(width, touch = false) {
     } else assert.ok(detailText.includes("eu-central-1"), `Metric details must retain the full region label: ${JSON.stringify(detailText)}`)
     const path = resolve(output, `detail-${kind}-${width}${touch ? "-touch" : ""}.png`)
     await page.screenshot({ path }); screenshots.push(path)
+    if (kind === "traces") {
+      // paprika-charts opens a trace's detail dialog as well as pinning its row (the row used to expand inline). Closing
+      // the dialog ends that inspection, pinned row and all; the dialog's own checks are in trace-dialog.test.tsx.
+      const closeTrace = page.getByRole("button", { name: "Close trace detail", exact: true })
+      await closeTrace.click(); await closeTrace.waitFor({ state: "hidden" })
+      if (await tooltip.isVisible()) { await page.keyboard.press("Escape"); if (touch) await page.touchscreen.tap(2, 2) }
+      await tooltip.waitFor({ state: "hidden" })
+      return { exactValue: 72.25, fullLabels: true, pinned: true, measured, traceRendering, dialog: true }
+    }
     if (touch) {
       await trigger.tap(); await tooltip.waitFor({ state: "hidden" })
       await trigger.tap(); await tooltip.waitFor(); await page.touchscreen.tap(2, 2)

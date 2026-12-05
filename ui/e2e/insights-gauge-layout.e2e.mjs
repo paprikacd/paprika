@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { resolve, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
 import { referenceDashboards, resultForReferenceQuery } from "@paprika/insights-ui/testing"
 
@@ -46,7 +46,7 @@ try {
     })
     await page.goto(`${base}/dashboard/insights/?dashboard=${board.id}`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Service overview", exact: true }).waitFor()
-    await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+    await setDashboardTheme(page, theme)
     if (sidebarClosed) {
       const sidebar = page.getByRole("button", { name: "Toggle sidebar", exact: true })
       if (await sidebar.getAttribute("aria-expanded") === "true") await sidebar.click()

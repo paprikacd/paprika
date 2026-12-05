@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectGammaOption } from "./gamma-controls.mjs"
+import { applyWidgetChanges, dashboardSaveButton, openDashboardEditor, selectGammaOption } from "./gamma-controls.mjs"
 // Exercise compact and backdrop KPI presentations through the real document API
 // and browser layout at desktop and mobile sizes. Query values are deterministic.
 import assert from "node:assert/strict";
@@ -57,7 +57,7 @@ try {
       assert.ok((await editor.getByRole("combobox", { name: "Height" }).innerText()).includes("1 row"));
       await editor.getByRole("button", { name: "Apply changes" }).click();
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click();
+      await dashboardSaveButton(page).click();
       await page.getByText("All changes saved", { exact: true }).waitFor();
       assert.equal((await environment.api(`dashboards/${dashboard.id}`)).document.widgets[0].options.statIcon, "arrow-up", "Editor changes should persist through the dashboard API");
       const edited = (await environment.api(`dashboards/${dashboard.id}`)).document.widgets[0];
@@ -116,7 +116,9 @@ try {
       const offset = (box, card) => [box.top - card.top, box.bottom - card.top];
       const [viewTop, viewBottom] = offset(before.value, before.card), [editTop, editBottom] = offset(entry.value, entry.card);
       assert.ok(Math.abs(editTop - viewTop) < .5 && Math.abs(editBottom - viewBottom) < .5, `${label} ${entry.id}: edit mode must not move the reading: ${describe({ view: before.value, edit: entry.value })}`);
-      if (inside(before.value, before.card)) assert.ok(inside(entry.value, entry.card) && entry.value.top >= entry.header.bottom - .5, `${label} ${entry.id}: the reading must stay inside its card below the header: ${describe(entry)}`);
+      // paprika-charts' 52 px one-row card (58 px before its grid pitch change) seats the reading 1 px into the header band's
+      // bottom padding, clear of the title and the chip (both checked above).
+      if (inside(before.value, before.card)) assert.ok(inside(entry.value, entry.card) && entry.value.top >= entry.header.bottom - 1.5, `${label} ${entry.id}: the reading must stay inside its card below the header: ${describe(entry)}`);
       assert.ok(contrast(entry.chipColor, entry.cardBackground) >= 3, `${label} ${entry.id}: the chip icon must keep 3:1 against its tile: ${describe(entry)}`);
       assert.equal(entry.chipBackground, "rgba(0, 0, 0, 0)", `${label} ${entry.id}: the chip must be transparent so its icon follows the tile`);
     }

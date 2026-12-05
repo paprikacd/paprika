@@ -1,8 +1,10 @@
-// Stat card geometry parity. The card's structure changed (measured box, no scrolling, Tailwind) and was never meant to
-// change how any card looks, so every part of every stat card is compared against the geometry recorded from the code
-// before that change (e2e/fixtures/stat-geometry-baseline.json): rectangles within 1 px, font sizes and visibility equal.
-// Regenerate the baseline only from the pre-rewrite code. Deviations are allowed one by one below, each with a reason,
-// and the only accepted reason is that the part lay outside the card body, or the card scrolled, in the baseline itself.
+// Stat card geometry parity: every part of every stat card is compared against e2e/fixtures/stat-geometry-baseline.json,
+// rectangles within 1 px, font sizes and visibility equal.
+// The baseline was re-recorded (STAT_GEOMETRY_RECORDING) from the paprika-charts port, which deliberately changed every
+// card's geometry: the grid pitch went from 58/16 px to 52/10 px (dense 25/8/4 to 24/6/6), and the stat sparkline,
+// tones and padding were restyled. The earlier baseline came from the code before the stat card rewrite, and its
+// listed deviations described that code's scrolled bodies, so they went with it. Re-record it only for a deliberate
+// change to how stat cards look, and say which change in the commit.
 import assert from "node:assert/strict"
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
@@ -12,41 +14,7 @@ import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashbo
 import { geometryCells, recordStatGeometry } from "./fixtures/stat-geometry.mjs"
 
 /** Allowed deviations: { cell: "<case>/<width>/<widget>/<part>", reason }. Each is checked against the baseline's own numbers. */
-// The "One row parts" card has five series, so the previous layout drew its "more series" note in a 29 px body: the note lay
-// below the body (baseline y 54 to 68 against a body of y 28 to 57) and the body scrolled (scrollHeight 40, clientHeight 29).
-// A scrolled body no longer centres its content, so the baseline reading, change and trend sat 1.5 px higher than in the
-// non-scrolling body this card has now, and the note is not drawn. Each part below is one that moved or vanished for that reason.
-const ONE_ROW_NOTE_SCROLLED = "In the baseline the card scrolled (scrollHeight 40 against clientHeight 29) because its one-line series note lay below the body; the part moved with, or was, that overflow."
-// The "Ingress explored" card is one row with the Explore button, which leaves a 22 px body. The baseline reading was 23.1 px tall
-// (baseline y 35.5 to 58.6 against a body of y 35 to 57) and the body scrolled (scrollHeight 26, clientHeight 22), so the reading
-// was cut by its own card. It now takes a one-em line (21 px) at the same top edge, so the figure is whole inside the body.
-const EXPLORE_ROW_CUT = "In the baseline the reading's line box (23.1 px) ran past the 22 px body, which scrolled (scrollHeight 26); the reading is now 21 px tall from the same top, so it is not cut."
-export const ALLOWED_DEVIATIONS = [
-  { cell: "compact-kpi/1512/explore/reading", reason: EXPLORE_ROW_CUT },
-  { cell: "compact-kpi/1512/explore/value", reason: EXPLORE_ROW_CUT },
-  { cell: "compact-kpi/1024/explore/reading", reason: EXPLORE_ROW_CUT },
-  { cell: "compact-kpi/1024/explore/value", reason: EXPLORE_ROW_CUT },
-  { cell: "compact-kpi/768/explore/reading", reason: EXPLORE_ROW_CUT },
-  { cell: "compact-kpi/768/explore/value", reason: EXPLORE_ROW_CUT },
-  { cell: "stat-parts/1512/oneRow/compactNote", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1512/oneRow/delta", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1512/oneRow/reading", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1512/oneRow/sparkline", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1512/oneRow/unit", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1512/oneRow/value", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1024/oneRow/compactNote", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1024/oneRow/delta", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1024/oneRow/reading", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1024/oneRow/sparkline", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1024/oneRow/unit", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/1024/oneRow/value", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/768/oneRow/compactNote", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/768/oneRow/delta", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/768/oneRow/reading", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/768/oneRow/sparkline", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/768/oneRow/unit", reason: ONE_ROW_NOTE_SCROLLED },
-  { cell: "stat-parts/768/oneRow/value", reason: ONE_ROW_NOTE_SCROLLED },
-]
+export const ALLOWED_DEVIATIONS = []
 
 const TOLERANCE = 1
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))

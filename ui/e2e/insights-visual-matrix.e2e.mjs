@@ -47,7 +47,7 @@ import { tileNotReadySelector } from "../render-worker.mjs"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
 import { referenceDashboards, resultForReferenceQuery } from "@paprika/insights-ui/testing"
 import { compareMatrix, errorRenders, formatReport, serializeBaseline } from "./fixtures/visual-matrix-diff.mjs"
-import { selectGammaOption, openDashboardEditor } from "./gamma-controls.mjs"
+import { selectGammaOption, openDashboardEditor, activateDashboardAction } from "./gamma-controls.mjs"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const baselinePath = fileURLToPath(new URL("./baselines/visual-matrix.json", import.meta.url))
@@ -164,7 +164,7 @@ async function importReferenceDashboards(environment, browser) {
     page.setDefaultTimeout(15000)
     await environment.installQueryFixture(page, resultForReferenceQuery)
     await page.goto(`${environment.baseURL}/dashboard/insights/`, { waitUntil: "networkidle" })
-    await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+    await activateDashboardAction(page, "Manage dashboards")
     const importer = page.getByRole("region", { name: "Portable dashboard import", exact: true })
     await selectGammaOption(page, importer.getByRole("combobox", { name: "Library import format", exact: true }), "JSON")
     await importer.getByRole("textbox", { name: "Library import source", exact: true }).fill(JSON.stringify(generated))

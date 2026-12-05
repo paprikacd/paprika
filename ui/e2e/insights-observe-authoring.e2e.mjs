@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, respondToGammaConfirmation, waitForDashboardView } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 // Real MCP -> authenticated API proxy -> Insights storage, followed by the real
 // browser workspace. Only Kubernetes and telemetry are deterministic fixtures.
 import assert from "node:assert/strict"
@@ -177,7 +177,8 @@ async function openBrowser(width = 1512, dashboardId) {
     if (response.request().method() === "GET" && path.startsWith("/api/insights/dashboards/")) documentReads.push({ path, status: response.status(), etag: response.headers().etag })
   })
   await page.goto(`${fixture.baseURL}/dashboard/insights/${dashboardId ? `?dashboard=${dashboardId}` : ""}`, { waitUntil: "domcontentloaded" })
-  await page.getByText("Live providers", { exact: true }).waitFor()
+  // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
+  await page.getByText("Connected workspace", { exact: true }).waitFor()
   if (!dashboardId) await page.getByRole("heading", { name: "Untitled dashboard", exact: true }).waitFor()
   await page.bringToFront()
 }
@@ -470,7 +471,7 @@ try {
     await page.getByRole("textbox", { name: "Dashboard title", exact: true }).fill("Dashboard updated from the UI")
     const beforeWrites = writes.length
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await until(() => writes.slice(beforeWrites).some(item => item.path.endsWith(`/dashboards/${dashboard.id}`) && item.status === 200), "The UI must save against the latest same-content ETag")
     await page.getByRole("heading", { name: "Dashboard updated from the UI", exact: true }).waitFor()
     dashboardEntry = await tool("get_dashboard", { id: dashboard.id }, fixture.mcpToken)
@@ -487,7 +488,7 @@ try {
     assert.equal(await title.inputValue(), "Local dashboard draft")
     const before = writes.length
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await until(() => writes.slice(before).some(item => item.path.endsWith(`/dashboards/${dashboard.id}`) && item.status === 412), "Saving a stale UI dashboard must receive HTTP412")
     assert.equal(await title.inputValue(), "Local dashboard draft")
     assert.deepEqual((await api(`dashboards/${dashboard.id}`)).document, document)
@@ -551,7 +552,7 @@ try {
     assert.deepEqual(JSON.parse(await editor.getByRole("textbox", { name: "Widget JSON", exact: true }).inputValue()), expectedWidget)
     await unchanged("dashboards", before)
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await waitForDashboardView(page)
     dashboardEntry = verifyDocumentResult(await tool("get_dashboard", { id: dashboard.id }), { ...before.document, widgets: [expectedWidget] })
     assert.notEqual(dashboardEntry.etag, before.etag)
@@ -564,7 +565,7 @@ try {
     await openBrowser(width, dashboard.id)
     await page.getByRole("heading", { name: dashboardEntry.document.title, exact: true }).waitFor()
     for (const theme of ["Light", "Dark"]) await check(`MCP-authored service filters and sparklines work in ${theme} at ${width}px`, async () => {
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       await selectDashboardVariable(page, "Service", services[0]); const before = await showReading(services[0], 2)
       await selectDashboardVariable(page, "Service", services[1]); const after = await showReading(services[1], 2)
       assert.notEqual(before.path, after.path)
@@ -603,7 +604,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
       await page.screenshot({ path: join(output, `tooltip-workspace-${theme.toLowerCase()}-${width}.png`), fullPage: false })
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+      await dashboardSaveButton(page).click()
       await waitForDashboardView(page)
       await unchanged("dashboards", dashboardEntry)
       return { before, after, savedDefaultUnchanged: true, tooltipPresentationRestored: true, exactSourceReadingPreserved: true, tooltipWorkspaceOverflow: false }

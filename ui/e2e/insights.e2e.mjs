@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, dashboardSaveButton } from "./gamma-controls.mjs";
 // Run against a local Next development server:
 // INSIGHTS_E2E_URL=http://localhost:3015 node e2e/insights.e2e.mjs
 // This script owns fresh browser contexts and writes screenshots outside source.
@@ -89,13 +89,16 @@ try {
     await page.goto(`${baseURL}/dashboard/insights/?example=1`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Service overview", exact: true }).waitFor()
     await page.locator('[data-widget-id="traffic"] svg[aria-label="Traffic over time"]').waitFor()
-    assert.equal(await page.locator("[data-widget-id]").count(), 7)
+    // paprika-charts' example adds the Availability card and a latency table: nine widgets.
+    assert.equal(await page.locator("[data-widget-id]").count(), 9)
     await page.locator('[data-widget-id="traces"]').scrollIntoViewIfNeeded()
-    await page.getByRole("region", { name: "Recent traces traces" }).getByText("GET /api/applications").waitFor()
+    // paprika-charts' example shows its traces as the waterfall view: a row of trace chips above the selected trace's spans.
+    const traces = page.locator('[data-widget-id="traces"] [data-trace-view="waterfall"]')
+    await traces.getByRole("group", { name: "Select trace waterfall" }).getByRole("button").first().waitFor()
     await page.evaluate(() => window.scrollTo(0, 0))
     await settleLayout()
     await page.screenshot({ path: resolve(output, "dashboard-desktop.png"), fullPage: true })
-    return { widgets: 7, charts: await page.locator('[data-widget-id] svg[role="img"]').count() }
+    return { widgets: 9, charts: await page.locator('[data-widget-id] svg[role="img"]').count() }
   })
 
   await check("visual editor updates title and PromQL and adds a widget", async () => {
@@ -111,7 +114,7 @@ try {
     await editor.getByRole("textbox", { name: /^PromQL query/ }).fill("sum(up)")
     await editor.getByRole("button", { name: "Apply changes", exact: true }).click()
     const document = await readDocument()
-    assert.equal(document.widgets.length, 8)
+    assert.equal(document.widgets.length, 10)
     assert.equal(widget(document, "requests").query, "sum(rate(http_requests_total[1m]))")
     assert.equal(widget(document, "requests").title, "Total request rate")
     assert.ok(document.widgets.some((item) => item.title === "Worker capacity" && item.query === "sum(up)"))
@@ -229,13 +232,13 @@ try {
 
   await check("OpenUI definition requires review before apply and remains undoable", async () => {
     const before = await readDocument()
-    await page.getByRole("button", { name: "Build with AI", exact: true }).click()
+    await activateDashboardAction(page, "Build with AI")
     const ai = page.getByRole("region", { name: "Build with AI", exact: true })
     assert.equal(await ai.getByRole("button", { name: "Replace dashboard draft", exact: true }).isDisabled(), true)
     const generated = { ...before, title: "AI reviewed overview", widgets: before.widgets.map((item, index) => index === 0 ? { ...item, title: "AI request rate" } : item) }
     await ai.getByRole("textbox", { name: "AI-generated definition", exact: true }).fill(toOpenUI(generated))
     await ai.getByRole("button", { name: "Review definition", exact: true }).click()
-    await ai.getByText("Definition valid · 8 widgets", { exact: true }).waitFor()
+    await ai.getByText("Definition valid · 10 widgets", { exact: true }).waitFor()
     await page.screenshot({ path: resolve(output, "dashboard-ai-review.png"), fullPage: true })
     await ai.getByRole("button", { name: "Replace dashboard draft", exact: true }).click()
     if (await ai.isVisible()) await ai.getByRole("button", { name: "Close AI builder" }).click()
@@ -249,7 +252,7 @@ try {
   await check("save and reload retain queries and pointer-edited layouts", async () => {
     const document = await readDocument()
     await applyWidgetChanges(page);
-    await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("Example saved in this browser.", { exact: true }).waitFor()
     await page.getByText("All changes saved", { exact: true }).waitFor()
     await page.reload({ waitUntil: "networkidle" })
@@ -274,13 +277,13 @@ try {
     await mobilePage.waitForFunction(() => document.querySelector('[data-widget-id="requests"]')?.getBoundingClientRect().width > 300)
     assert.ok(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "Mobile edit controls must not overflow horizontally")
     await mobilePage.screenshot({ path: resolve(output, "dashboard-mobile.png"), fullPage: true })
-    await mobilePage.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(mobilePage).click()
     await mobilePage.getByText("All changes saved", { exact: true }).waitFor()
     await mobilePage.getByRole("button", { name: "Toggle sidebar" }).click()
     await mobilePage.getByRole("button", { name: "New dashboard", exact: true }).waitFor({ state: "visible" })
     await mobilePage.getByRole("button", { name: "New dashboard", exact: true }).click()
     await mobilePage.getByRole("textbox", { name: "Dashboard title", exact: true }).fill("Mobile workspace dashboard")
-    await mobilePage.getByRole("button", { name: "Save dashboard", exact: true }).click()
+    await dashboardSaveButton(mobilePage).click()
     await mobilePage.getByRole("heading", { name: "Mobile workspace dashboard", exact: true }).waitFor()
     await mobilePage.reload({ waitUntil: "networkidle" })
     await mobilePage.getByRole("heading", { name: "Mobile workspace dashboard", exact: true }).waitFor()

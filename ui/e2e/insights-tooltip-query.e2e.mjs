@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, waitForDashboardView } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, waitForDashboardView, dashboardSaveButton } from "./gamma-controls.mjs";
 import { serveAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorGeometry } from "./query-editor.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
@@ -206,7 +206,7 @@ async function editTooltip() {
 async function applySave() {
   await panel().getByRole("button", { name: "Apply changes", exact: true }).click()
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await waitForDashboardView(page)
 }
 
@@ -356,7 +356,7 @@ function toOpenUI(document) {
 }
 async function saveCurrent() {
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await waitForDashboardView(page)
 }
 async function typedAuthoring(width) {

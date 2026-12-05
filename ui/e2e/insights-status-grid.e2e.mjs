@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises"
 import { resolve, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
 import { fillFloor, markFillEvidence } from "./fixtures/mark-fill.mjs"
 
@@ -35,7 +35,7 @@ try {
     })
     await page.goto(`${base}/dashboard/insights/?dashboard=example-artboard-service-pulse`,{waitUntil:"networkidle"})
     await page.getByRole("heading",{name:"Service Pulse · Test fixture",exact:true}).waitFor()
-    await selectGammaOption(page,page.getByRole("combobox",{name:"Dashboard appearance",exact:true}),theme)
+    await setDashboardTheme(page, theme)
     const host=page.locator('[data-widget-id="states"]'); await host.scrollIntoViewIfNeeded()
     const cells=host.locator("[data-status-index]")
     await cells.nth(209).waitFor({state:"attached"})
