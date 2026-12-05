@@ -187,7 +187,8 @@ func StreamReauthenticatorFromContext(ctx context.Context) func(context.Context)
 
 func handlerAuthorizesProject(procedure string) bool {
 	switch procedure {
-	case v1connect.PaprikaServiceListWorkloadsProcedure,
+	case v1connect.PaprikaServiceListComputeProcedure,
+		v1connect.PaprikaServiceListWorkloadsProcedure,
 		v1connect.PaprikaServiceGetWorkloadProcedure,
 		v1connect.PaprikaServiceCreateWorkloadProcedure,
 		v1connect.PaprikaServiceCreateWorkloadRunProcedure,
@@ -404,6 +405,7 @@ func (r *httpRequest) Header() http.Header {
 }
 
 var resourceKeywords = map[string]Resource{
+	"compute":     ResourceCompute,
 	"workload":    ResourceWorkloads,
 	"application": ResourceApplications,
 	"pipeline":    ResourcePipelines,

@@ -16,6 +16,39 @@ export function TraceFetcherProvider({ fetchTrace, children }: { fetchTrace: Fet
 export function useTraceFetcher() { return useContext(TraceFetcherContext) }
 
 type Span = NonNullable<QueryResult["spans"]>[number]
+const probeFailures = new Map([
+  ["connection_refused", "Connection refused"],
+  ["http_error", "HTTP probe failed"],
+  ["timeout", "Probe timed out"],
+  ["command_failed", "Probe command failed"],
+])
+
+function spanOutcome(span: Span) {
+  const probe = span.attributes?.find(attribute => attribute.key === "paprika.probe.outcome")?.value
+  const probeFailure = probe && probeFailures.get(probe)
+  if (probeFailure) return probeFailure
+  const wake = span.attributes?.find(attribute => attribute.key === "paprika.reconcile.wake")?.value
+  if (wake === "timer") return "Timer elapsed"
+  if (wake === "pod_watch") return "Pod watch event"
+  if (span.attributes?.some(attribute => attribute.key === "paprika.pod.status_write" && attribute.value === "stale")) {
+    return "Stale status write"
+  }
+  if (span.status === "error") {
+    const status = span.attributes?.find(attribute => attribute.key === "http.response.status_code")?.value
+    return status ? `HTTP ${status}` : "Error"
+  }
+  const cache = span.attributes?.find(attribute => attribute.key === "micropod.cache.outcomes")?.value
+  if (cache) {
+    const outcomes = cache.split(", ")
+    const attached = outcomes.filter(value => value.endsWith(":attached")).length
+    const skipped = outcomes.length - attached
+    if (!attached) return "Caches skipped"
+    if (skipped) return `${attached} attached, ${skipped} skipped`
+    return attached === 1 ? "1 cache attached" : `${attached} caches attached`
+  }
+  const mounts = span.attributes?.find(attribute => attribute.key === "micropod.mount.count")?.value
+  if (mounts && mounts !== "0") return mounts === "1" ? "1 mount attached" : `${mounts} mounts attached`
+}
 const spanTime = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" })
 // The widget's decimal places when set; otherwise the duration's own precision, so a short span keeps its digits.
 function formatMilliseconds(value: number, decimals?: number) {
@@ -55,7 +88,7 @@ export function filterTraceRows(rows: ReturnType<typeof traceRows>, text: string
   const matched = rows.filter(({ span }) => {
     if (errorsOnly && span.status !== "error") return false
     if (!search) return true
-    return [span.service, span.operation, span.spanId, span.status, ...(span.attributes ?? []).flatMap(attribute => [attribute.key, attribute.value])]
+    return [span.service, span.operation, span.spanId, span.status, spanOutcome(span) ?? "", ...(span.attributes ?? []).flatMap(attribute => [attribute.key, attribute.value])]
       .some(value => value.toLocaleLowerCase().includes(search))
   })
   const matches = new Set(matched.map(({ span }) => span.spanId)), visible = new Set(matches)
@@ -100,7 +133,10 @@ export function TraceWaterfall({ traceId, decimals }: { traceId: string; decimal
     return colors
   }, [rows])
   const activeFilter = filter.traceId === traceId ? filter : { traceId, text: "", errorsOnly: false }
-  const filtered = useMemo(() => filterTraceRows(rows, activeFilter.text, activeFilter.errorsOnly), [rows, activeFilter.text, activeFilter.errorsOnly])
+  const filtered = useMemo(() => {
+    const result = filterTraceRows(rows, activeFilter.text, activeFilter.errorsOnly)
+    return { ...result, rows: result.rows.map(row => ({ ...row, outcome: spanOutcome(row.span) })) }
+  }, [rows, activeFilter.text, activeFilter.errorsOnly])
   if (!fetchTrace) return null
   if (current?.error) return <div role="alert" className={styles.state}>Trace detail unavailable: {current.error}</div>
   if (!current?.result) return <div role="status" className={styles.state}>Loading trace spans…</div>
@@ -122,20 +158,20 @@ export function TraceWaterfall({ traceId, decimals }: { traceId: string; decimal
       <div className={styles.axisTrack} aria-hidden="true">{[0, .25, .5, .75, 1].map((fraction, index) => <span key={index} className={index > 0 && index < 4 ? styles.axisIntermediate : undefined} style={{ left: `${fraction * 100}%` }}>{(observedExtent * fraction).toFixed(stepPlaces(observedExtent / 4))} ms</span>)}</div>
     </div>
     {!filtered.rows.length && <p role="status">No matching spans. Clear the filter to see the trace.</p>}
-    <ol className={styles.rows}>{filtered.rows.map(({span, depth, guides, linked, last, orphan, unresolved, hasChildren}) => <li key={span.spanId} className={styles.row} style={{ "--trace-service-color": serviceColors.get(span.service) } as CSSProperties} data-span-id={span.spanId} data-parent-span-id={span.parentSpanId} data-parent-context={!filtered.matches.has(span.spanId) || undefined}>
+    <ol className={styles.rows}>{filtered.rows.map(({span, depth, guides, linked, last, orphan, unresolved, hasChildren, outcome}) => <li key={span.spanId} className={styles.row} style={{ "--trace-service-color": serviceColors.get(span.service) } as CSSProperties} data-span-id={span.spanId} data-parent-span-id={span.parentSpanId} data-parent-context={!filtered.matches.has(span.spanId) || undefined}>
       <div className={styles.name} style={{ paddingInlineStart: `${depth * 14 + 14}px` }}>
         {guides.map((active, index) => active && <span key={index} aria-hidden="true" data-trace-guide className={styles.treeGuide} style={{ left: `${index * 14 + 7}px` }} />)}
         {linked && <span aria-hidden="true" data-trace-branch data-last={last || undefined} className={styles.treeBranch} style={{ left: `${(depth - 1) * 14 + 7}px` }} />}
         {hasChildren && <span aria-hidden="true" data-trace-stem className={styles.treeStem} style={{ left: `${depth * 14 + 7}px` }} />}
         <span aria-hidden="true" className={styles.treeNode} style={{ left: `${depth * 14 + 5}px` }} />
-        <strong>{span.service || "Unknown service"}</strong><span>{span.operation || "Unnamed span"}</span>{span.status === "error" && <span className={styles.errorLabel}>Error</span>}{orphan && <span>Parent not returned</span>}{unresolved && <span>Parent relationship cannot be resolved</span>}{!filtered.matches.has(span.spanId) && <span>Parent context</span>}
+        <strong>{span.service || "Unknown service"}</strong><span>{span.operation || "Unnamed span"}</span>{outcome && <span className={span.status === "error" ? styles.errorLabel : undefined}>{outcome}</span>}{orphan && <span>Parent not returned</span>}{unresolved && <span>Parent relationship cannot be resolved</span>}{!filtered.matches.has(span.spanId) && <span>Parent context</span>}
       </div>
       <div className={styles.track} role="img" tabIndex={0} aria-label={`${span.service} ${span.operation}, started ${milliseconds(span.startTime - from)} milliseconds after the first span, duration ${milliseconds(span.durationMs)} milliseconds, ${span.status}`} title={`${span.service} · ${span.operation}\nStarted ${new Date(span.startTime).toISOString()} (+${milliseconds(span.startTime - from)} ms)\nDuration ${milliseconds(span.durationMs)} ms · ${span.status}`}><span className={styles.bar} data-span-status={span.status} data-instant={span.durationMs === 0 || undefined} style={{ left: `${Math.max(0, (span.startTime-from)/extent*100)}%`, width: `${Math.max(0, span.durationMs/extent*100)}%` }} /></div>
       <span className={styles.duration}><strong>{milliseconds(span.durationMs)} ms</strong><span>+{milliseconds(span.startTime - from)} ms</span></span>
       <GammaButton variant="quiet" size="sm" className={styles.detailsToggle} aria-label={`Span details for ${span.service || "Unknown service"} ${span.operation || "Unnamed span"} (${span.spanId})`} aria-expanded={selection?.traceId === traceId && selection.spanId === span.spanId}
         onClick={() => setSelection(previous => previous?.traceId === traceId && previous.spanId === span.spanId ? undefined : { traceId, spanId: span.spanId })}>Details</GammaButton>
       {selection?.traceId === traceId && selection.spanId === span.spanId && <section className={styles.details} aria-label={`Details for ${span.service || "Unknown service"} ${span.operation || "Unnamed span"}`}>
-        <dl><div><dt>Span ID</dt><dd>{span.spanId}</dd></div>{span.parentSpanId && <div><dt>Parent span ID</dt><dd>{span.parentSpanId}</dd></div>}<div><dt>Started</dt><dd><time dateTime={new Date(span.startTime).toISOString()} title={new Date(span.startTime).toISOString()}>{spanTime.format(new Date(span.startTime))}</time> · +{milliseconds(span.startTime - from)} ms</dd></div><div><dt>Duration</dt><dd>{milliseconds(span.durationMs)} ms</dd></div><div><dt>Status</dt><dd>{span.status}</dd></div></dl>
+        <dl><div><dt>Operation</dt><dd>{span.operation || "Unnamed span"}</dd></div><div><dt>Service</dt><dd>{span.service || "Unknown service"}</dd></div><div><dt>Span ID</dt><dd>{span.spanId}</dd></div>{span.parentSpanId && <div><dt>Parent span ID</dt><dd>{span.parentSpanId}</dd></div>}<div><dt>Started</dt><dd><time dateTime={new Date(span.startTime).toISOString()} title={new Date(span.startTime).toISOString()}>{spanTime.format(new Date(span.startTime))}</time> · +{milliseconds(span.startTime - from)} ms</dd></div><div><dt>Duration</dt><dd>{milliseconds(span.durationMs)} ms</dd></div><div><dt>Status</dt><dd>{span.status}</dd></div></dl>
         <strong>Safe recorded attributes</strong>
         {!!span.attributes?.length ? <dl>{span.attributes.slice(0, 8).map(attribute => <div key={attribute.key}><dt>{attribute.key}</dt><dd>{attribute.value}</dd></div>)}</dl> : <p>No supported attributes were recorded.</p>}
         {!!span.attributesOmitted && <p>{span.attributesOmitted} other {span.attributesOmitted === 1 ? "attribute was" : "attributes were"} withheld by the safe-dimension policy.</p>}

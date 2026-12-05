@@ -231,6 +231,12 @@ For alpha, select providers based on required capabilities and policy first, the
 
 **Phase 2 experiment:** a Virtual Kubelet-style virtual node representing a provider *pool*, not each ephemeral sandbox, may translate a deliberately constrained Pod subset into Sandbox + SandboxRun. Only advertise supported resources and conditions. Reject unsupported volumes, privileged mode, host networking, services, probes and pod-to-pod connectivity until implemented. Kubernetes `Node` and `Pod` semantics remain authoritative; projection is opt-in and never the source of truth.
 
+### Provider-backed worker pilot
+
+The worker bridge in `hack/agent37-node/` projects Pods already bound by the management cluster's scheduler into an attached VM. The Micropod build profile supports single-container Jobs, terminal Pod status and retained logs until Pod deletion. The bridge passes project-scoped cache requests to Micropod and uses a bounded disk-backed `emptyDir` for disposable workspaces. A batch of Jobs can reuse one sandbox before the VM owner tears it down.
+
+Use optional `micropod-local` claims for data that must survive Pod replacement on a worker that will remain available. These claims use retained, node-affine PVs. Automatic disk migration between VMs remains a separate provider storage capability. The pilot uses native Pods and Jobs. The Sandbox and SandboxRun API contracts in this PRD govern the separate Sandbox compute controller. [Workload setup and Boat benchmark](../guides/compute-console.md#run-build-jobs-on-a-boat-worker)
+
 ## 9. Security and operational requirements
 
 - Namespace and `AppProject` scoped authorization, quota, admission policies, provider credential isolation and short-lived guest credentials.
@@ -271,6 +277,17 @@ Integrate with existing `Pipeline` only via an explicit optional sandbox executo
 **P4 — Operator UX / integrations:** CLI, docs, metrics, Pipeline opt-in executor, optional warm pool. Gate: repeatable end-to-end workflow and published latency/cost benchmarks.
 
 **P5 — Compatibility experiment:** virtual-node/pod projection behind flag, with conformance matrix. Gate: explicit unsupported feature rejection and reliable Pod status mapping.
+
+### P5 worker reliability backlog
+
+- [x] Run multiple containers on one Agent37 worker with Micropod. The hosted template revision 3 test scaled from one to three Ready replicas, rolled forward and back, and confirmed container and VM cleanup. See the [worker acceptance procedure](../guides/local-sandbox.md#micropod-as-the-node-runtime).
+- [x] Keep publishing peer Pod readiness when a Node or Pod status write races another Kubernetes update. Confirm cleanup of terminating Pods by UID and tolerate a concurrent deletion or replacement. Verified against a private Kubernetes API with Micropod.
+- [x] Recover after a lost worker reply or a planned bridge restart. The local fault-injection run lost the reply after a guest mutation, then recovered all three original container IDs. Restarting the bridge preserved those IDs, and explicit drain emptied its inventory.
+- [x] Run Go build, changed-package lint and Next.js Jobs on a Boat worker using native Micropod caches. Verify reuse in fresh containers and capture cache and volume startup spans. [Benchmark](../guides/compute-console.md#boat-benchmark-on-5-december-2026)
+- [x] Enforce a Pod scratch disk limit and reclaim scratch on Pod deletion. Verify that an optional local PVC survives Pod replacement and an engine restart.
+- [ ] Fence worker ownership with a lease and a guest-validated epoch. Prove that an old bridge cannot apply a snapshot or drain after a second bridge takes ownership.
+- [ ] Stop new scheduling when the guest heartbeat expires. Exercise a sustained Agent37 transport outage and verify recovery without duplicate execution or premature workload replacement.
+- [ ] Reconcile orphaned VMs and containers after an interrupted teardown. Verify ownership before reclaiming resources and report unresolved cleanup in Paprika.
 
 ## 12. Open questions / decisions required
 

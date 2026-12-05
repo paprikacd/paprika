@@ -16,6 +16,11 @@ type tempoAttribute struct {
 	Value struct {
 		String string          `json:"stringValue"`
 		Int    json.RawMessage `json:"intValue"`
+		Array  struct {
+			Values []struct {
+				String string `json:"stringValue"`
+			} `json:"values"`
+		} `json:"arrayValue"`
 	} `json:"value"`
 }
 type tempoSpan struct {
@@ -43,6 +48,7 @@ type tempoBatch struct {
 // authorization headers, SQL literals, user identifiers and other secrets;
 // neither arbitrary keys nor unbounded values belong in the dashboard API.
 var safeSpanDimensions = map[string]bool{
+	"node_type": true, "provider": true,
 	"http.request.method": true, "http.method": true,
 	"http.response.status_code": true, "http.status_code": true,
 	"http.flavor": true, "network.protocol.version": true,
@@ -51,6 +57,11 @@ var safeSpanDimensions = map[string]bool{
 	"rpc.system":       true,
 	"messaging.system": true, "messaging.operation.type": true,
 	"network.protocol.name": true, "network.transport": true,
+	"paprika.probe.outcome": true, "process.exit.code": true,
+	"paprika.pod.status_write": true, "paprika.pod.readiness": true,
+	"paprika.pods.desired": true, "paprika.reconcile.wake": true,
+	"micropod.cache.tools": true, "micropod.cache.outcomes": true,
+	"micropod.cache.reason": true, "micropod.mount.count": true,
 }
 
 func safeDimensionText(key, value string) bool {
@@ -58,6 +69,20 @@ func safeDimensionText(key, value string) bool {
 	// into a normally safe key. Unknown values are omitted rather than guessed.
 	var allowed []string
 	switch key {
+	case "node_type":
+		allowed = []string{"sandbox", "kubernetes-host"}
+	case "provider":
+		allowed = []string{"agent37", "sail", "boat", "micropod-local"}
+	case "paprika.probe.outcome":
+		allowed = []string{"ready", "connection_refused", "http_error", "timeout", "command_failed"}
+	case "paprika.pod.status_write":
+		allowed = []string{"patched", "stale"}
+	case "paprika.pod.readiness":
+		allowed = []string{"ready", "pending"}
+	case "paprika.reconcile.wake":
+		allowed = []string{"pod_watch", "timer"}
+	case "micropod.cache.reason":
+		allowed = []string{"policy-off", "label-off", "env-off", "image-off", "rootless", "no-scope", "cache-disk-unavailable", "scope-not-allowed", "probe-failed"}
 	case "http.request.method", "http.method":
 		allowed = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT", "_OTHER"}
 	case "db.system", "db.system.name":
@@ -83,14 +108,43 @@ func safeDimensionText(key, value string) bool {
 func safeSpanAttributeValue(attribute *tempoAttribute) (string, bool) {
 	value := attribute.Value.String
 	switch attribute.Key {
-	case "http.response.status_code", "http.status_code", "rpc.grpc.status_code":
+	case "micropod.cache.tools", "micropod.cache.outcomes":
+		var values []string
+		for _, entry := range attribute.Value.Array.Values[:min(len(attribute.Value.Array.Values), 24)] {
+			values = append(values, entry.String)
+		}
+		// The Micropod flight recorder encodes slice attributes as JSON text.
+		if len(values) == 0 && len(value) <= 1024 && strings.HasPrefix(value, "[") {
+			if json.Unmarshal([]byte(value), &values) != nil {
+				return "", false
+			}
+		}
+		var entries []string
+		for _, entry := range values[:min(len(values), 24)] {
+			tool, result, ok := strings.Cut(entry, ":")
+			if !ok || !slices.Contains([]string{"gomod", "gobuild", "golangci", "npm", "nextjs", "pnpm", "yarn", "yarnberry", "pip", "uv", "cargo", "corepack", "maven", "gradle", "bun", "playwright"}, tool) {
+				continue
+			}
+			if slices.Contains([]string{"env", "path", "skipped", "attached", "busy-exclusive", "store-failed", "cache-disk-unavailable", "no-store-to-read", "shared-store-retired"}, result) {
+				entries = append(entries, entry)
+			}
+		}
+		return strings.Join(entries, ", "), len(entries) > 0
+	case "http.response.status_code", "http.status_code", "rpc.grpc.status_code", "process.exit.code", "paprika.pods.desired", "micropod.mount.count":
 		if len(attribute.Value.Int) > 0 {
 			value = strings.Trim(string(attribute.Value.Int), `"`)
 		}
 		code, err := strconv.Atoi(value)
 		valid := code >= 100 && code <= 599
-		if attribute.Key == "rpc.grpc.status_code" {
+		switch attribute.Key {
+		case "rpc.grpc.status_code":
 			valid = code >= 0 && code <= 16
+		case "process.exit.code":
+			valid = code >= -64 && code <= 255
+		case "paprika.pods.desired":
+			valid = code >= 0 && code <= 12
+		case "micropod.mount.count":
+			valid = code >= 0 && code <= 128
 		}
 		return strconv.Itoa(code), err == nil && valid
 	default:

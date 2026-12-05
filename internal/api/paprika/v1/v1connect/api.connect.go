@@ -249,6 +249,12 @@ const (
 	// PaprikaServiceTerminateWorkloadProcedure is the fully-qualified name of the PaprikaService's
 	// TerminateWorkload RPC.
 	PaprikaServiceTerminateWorkloadProcedure = "/paprika.v1.PaprikaService/TerminateWorkload"
+	// PaprikaServiceListComputeProcedure is the fully-qualified name of the PaprikaService's
+	// ListCompute RPC.
+	PaprikaServiceListComputeProcedure = "/paprika.v1.PaprikaService/ListCompute"
+	// PaprikaServiceGetComputePodProcedure is the fully-qualified name of the PaprikaService's
+	// GetComputePod RPC.
+	PaprikaServiceGetComputePodProcedure = "/paprika.v1.PaprikaService/GetComputePod"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -327,6 +333,8 @@ type PaprikaServiceClient interface {
 	CreateWorkload(context.Context, *connect.Request[v1.CreateWorkloadRequest]) (*connect.Response[v1.CreateWorkloadResponse], error)
 	CreateWorkloadRun(context.Context, *connect.Request[v1.CreateWorkloadRunRequest]) (*connect.Response[v1.CreateWorkloadRunResponse], error)
 	TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error)
+	ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error)
+	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -772,6 +780,18 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("TerminateWorkload")),
 			connect.WithClientOptions(opts...),
 		),
+		listCompute: connect.NewClient[v1.ListComputeRequest, v1.ListComputeResponse](
+			httpClient,
+			baseURL+PaprikaServiceListComputeProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListCompute")),
+			connect.WithClientOptions(opts...),
+		),
+		getComputePod: connect.NewClient[v1.GetComputePodRequest, v1.GetComputePodResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetComputePodProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetComputePod")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -849,6 +869,8 @@ type paprikaServiceClient struct {
 	createWorkload                 *connect.Client[v1.CreateWorkloadRequest, v1.CreateWorkloadResponse]
 	createWorkloadRun              *connect.Client[v1.CreateWorkloadRunRequest, v1.CreateWorkloadRunResponse]
 	terminateWorkload              *connect.Client[v1.TerminateWorkloadRequest, v1.TerminateWorkloadResponse]
+	listCompute                    *connect.Client[v1.ListComputeRequest, v1.ListComputeResponse]
+	getComputePod                  *connect.Client[v1.GetComputePodRequest, v1.GetComputePodResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1211,6 +1233,16 @@ func (c *paprikaServiceClient) TerminateWorkload(ctx context.Context, req *conne
 	return c.terminateWorkload.CallUnary(ctx, req)
 }
 
+// ListCompute calls paprika.v1.PaprikaService.ListCompute.
+func (c *paprikaServiceClient) ListCompute(ctx context.Context, req *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error) {
+	return c.listCompute.CallUnary(ctx, req)
+}
+
+// GetComputePod calls paprika.v1.PaprikaService.GetComputePod.
+func (c *paprikaServiceClient) GetComputePod(ctx context.Context, req *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error) {
+	return c.getComputePod.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1285,6 +1317,8 @@ type PaprikaServiceHandler interface {
 	CreateWorkload(context.Context, *connect.Request[v1.CreateWorkloadRequest]) (*connect.Response[v1.CreateWorkloadResponse], error)
 	CreateWorkloadRun(context.Context, *connect.Request[v1.CreateWorkloadRunRequest]) (*connect.Response[v1.CreateWorkloadRunResponse], error)
 	TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error)
+	ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error)
+	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1726,6 +1760,18 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("TerminateWorkload")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListComputeHandler := connect.NewUnaryHandler(
+		PaprikaServiceListComputeProcedure,
+		svc.ListCompute,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListCompute")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetComputePodHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetComputePodProcedure,
+		svc.GetComputePod,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetComputePod")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -1872,6 +1918,10 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceCreateWorkloadRunHandler.ServeHTTP(w, r)
 		case PaprikaServiceTerminateWorkloadProcedure:
 			paprikaServiceTerminateWorkloadHandler.ServeHTTP(w, r)
+		case PaprikaServiceListComputeProcedure:
+			paprikaServiceListComputeHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetComputePodProcedure:
+			paprikaServiceGetComputePodHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2167,6 +2217,14 @@ func (UnimplementedPaprikaServiceHandler) CreateWorkloadRun(context.Context, *co
 
 func (UnimplementedPaprikaServiceHandler) TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.TerminateWorkload is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListCompute is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetComputePod is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

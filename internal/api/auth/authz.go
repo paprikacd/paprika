@@ -24,6 +24,7 @@ type Resource string
 
 const (
 	ResourceWorkloads    Resource = "workloads"
+	ResourceCompute      Resource = "compute"
 	ResourceApplications Resource = "applications"
 	ResourcePipelines    Resource = "pipelines"
 	ResourceReleases     Resource = "releases"
@@ -150,6 +151,10 @@ func (a *DenyAllAuthorizer) AuthorizedProjects(
 
 // Authorize checks if the principal can perform the action.
 func (r *RBACAuthorizer) Authorize(_ context.Context, p *Principal, action Action, resource Resource, namespace, project string) error {
+	if resource == ResourceCompute && project == "" {
+		// Compute reads Pods across the requested namespace.
+		project = "*"
+	}
 	for i := range r.rules {
 		rule := &r.rules[i]
 		if !r.matchesSubjects(rule, p) {
