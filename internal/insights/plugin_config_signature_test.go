@@ -17,7 +17,7 @@ func TestPluginConfigSignaturesAreStable(t *testing.T) {
 	bundle := pluginBundleDefs(t)
 	want := map[string]string{
 		"geo-heatmap":          "{aggregation?:count|sum|mean,gridColumns?:8..48,label?:string,latitude?:string,longitude?:string,maxRecords?:1..500,mode?:map|grid,radius?:8..36,value?:string}",
-		"kubernetes-placement": "{maxNodes?:1..64,pressure?:0.5..1,resource?:cpu|memory,showPods?:boolean}",
+		"kubernetes-placement": "{colorBy?:namespace|node|pod|pressure,groupBy?:zone|node|namespace|deployment,maxNodes?:1..64,pressure?:0.5..1,resource?:cpu|memory,showPods?:boolean}",
 		"record-table":         "{cellStyles?:{barColorMode?:gradient|value,column:string,display:bar|bar-segments|color-text|color-background|sparkline|status-badge,mappings?:{color?:string,status?:ok|info|warning|critical|unknown,value:string}[0..16],max?:number,min?:number,segments?:4..60,thresholdColumn?:string,thresholds?:{color?:string,label?:string,status?:ok|info|warning|critical|unknown,value:number}[1..12],unit?:string}[0..16],columns?:string[1..64],density?:compact|comfortable,pageSize?:5..100,rank?:{limit?:1..100,order?:descending|ascending,rail?:boolean,status:string,value?:string},showRowNumbers?:boolean,showSearch?:boolean,timeSelection?:{duration:string,durationUnit:milliseconds|seconds|minutes,paddingSeconds?:0..86400,start:string}}",
 	}
 	for id, signature := range want {
@@ -51,7 +51,7 @@ func TestAuthoringSchemaServesThePluginKind(t *testing.T) {
 
 	notes := strings.Join(response.Notes, "\n")
 	require.Contains(t, notes, "geo-heatmap (records) config {aggregation?:count|sum|mean,")
-	require.Contains(t, notes, "kubernetes-placement (metrics) config {maxNodes?:1..64,")
+	require.Contains(t, notes, "kubernetes-placement (metrics) config {colorBy?:namespace|node|pod|pressure,groupBy?:zone|node|namespace|deployment,maxNodes?:1..64,")
 	require.NotContains(t, notes, "slo-summary (", "slo-summary is checked by the dashboard schema, not a plugin signature")
 	require.Equal(t, 24, countNotesWith(response.Notes, " config {"), "one signature per configured built-in plugin")
 
