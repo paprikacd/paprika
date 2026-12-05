@@ -63,7 +63,9 @@ import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step";
 import { useStaggeredWindow } from "./refresh-stagger";
 import { prefetchSupported, useIdlePrefetch } from "./idle-prefetch";
 import type { QueryDiagnosticStore } from "./query-diagnostics";
-import { readableTextColor, widgetTextColor } from "./appearance";
+import { widgetTextColor } from "./appearance";
+import { statAccent } from "./stat-accent";
+import { useInsightsTheme } from "./insights-theme";
 import { canvasLayout, canvasMode, denseCanvasLayout, intrinsicStat, tileFootprint, type CanvasMode, type TileFootprint } from "./responsive-layout";
 import { GRID_COLUMNS, gridOf, pixelsToRows, rowsToPixels } from "./grid-geometry";
 import { AutoTileHeightProvider } from "./auto-tile-height";
@@ -404,6 +406,7 @@ const Tile = memo(function Tile({
   selectionScope?: SelectionScope;
 }) {
   const { start, end } = useStaggeredWindow(widget.id, boardStart, boardEnd, refreshStaggerMs);
+  const { resolvedTheme } = useInsightsTheme();
   const compactRecordDescription = referenceCompact && capabilitiesOf(widget).compactDescription?.(widget.config) === true;
   const element = useRef<HTMLDivElement>(null);
   const library = useSavedQueryLibrary();
@@ -578,15 +581,16 @@ const Tile = memo(function Tile({
   const attentionMark = isAttentionLevel(attention.state) ? (thresholdPaint(attention.band) ?? statusToken(attention.state)) : undefined;
   const statTone = widget.type === "stat" ? (widget.options?.statTone ?? "surface") : undefined;
   const statLabelPosition = widget.type === "stat" ? (widget.options?.statLabelPosition ?? "top-left") : undefined;
-  const statAccentPaint = thresholdPaint(attention.band) ?? widget.color ?? "#0e7490";
-  const statAccentHex = /^#[0-9a-f]{6}$/i.test(statAccentPaint) ? statAccentPaint : "#0e7490";
+  // The accent tile's ink is measured against the colour the tile is painted with in the active theme.
+  const accent = statAccent(attention.band, widget.color, resolvedTheme);
+  const statAccentPaint = accent.paint;
   const baseTextColor = widgetTextColor(widget.options);
   const textColor = statTone === "accent" && !widget.options?.background
-    ? (baseTextColor ?? readableTextColor(statAccentHex))
+    ? (baseTextColor ?? accent.ink)
     : baseTextColor;
   const tileBackground = widget.options?.background
     ?? (statTone === "accent"
-      ? `linear-gradient(155deg, ${statAccentPaint} 0%, color-mix(in srgb, ${statAccentPaint} 86%, #000000) 100%)`
+      ? accent.background
       : statTone === "subtle-fill"
         ? `linear-gradient(155deg, color-mix(in srgb, ${statAccentPaint} 18%, var(--gamma-surface, #ffffff)) 0%, color-mix(in srgb, ${statAccentPaint} 9%, var(--gamma-surface, #ffffff)) 100%)`
         : undefined);

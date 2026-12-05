@@ -10,7 +10,9 @@ import { StatSparkline, isSteadySeries } from "../stat-sparkline";
 import { useAnnotationEvents } from "../annotation-events";
 import { useEmbeddedWidget } from "../widget-presentation";
 import type { DrilldownContext } from "../drilldown";
-import { readableTextColor, widgetTextColor } from "../appearance";
+import { widgetTextColor } from "../appearance";
+import { statAccent } from "../stat-accent";
+import { useInsightsTheme } from "../insights-theme";
 import { metricContext, validTimestamp } from "../widget-context";
 import type { QueryResult, Widget } from "../schema";
 import { PALETTE, type Point, type Series } from "../chart-renderer-shared";
@@ -40,6 +42,7 @@ export function Stat({
   onContextChange?: (context: DrilldownContext) => void;
 }) {
   const embedded = useEmbeddedWidget();
+  const { resolvedTheme } = useInsightsTheme();
   const timeZone = useDashboardTimeZone();
   const sampleTime = useMemo(() => new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone, timeZoneName: "short" }), [timeZone]);
   // The earlier sample can be days away, so its title carries the date as well as the time.
@@ -218,9 +221,10 @@ export function Stat({
     : compact || tiny ? "gap-1"
     : "gap-2.5";
   const statTone = widget.options?.statTone ?? "surface";
-  const accentPaint = thresholdPaint(band) ?? widget.color ?? "#0e7490";
-  const accentHex = /^#[0-9a-f]{6}$/i.test(accentPaint) ? accentPaint : "#0e7490";
-  const accentInk = statTone === "accent" ? (textColor ?? readableTextColor(accentHex)) : textColor;
+  // The accent ink is measured against the colour the tile is painted with in the active theme (stat-accent.ts).
+  const accent = statAccent(band, widget.color, resolvedTheme);
+  const accentPaint = accent.paint;
+  const accentInk = statTone === "accent" ? (textColor ?? accent.ink) : textColor;
   const sparkColor = statTone === "accent"
     ? (accentInk === "#ffffff" ? "rgba(255,255,255,0.78)" : "rgba(17,24,39,0.5)")
     : (color ?? widgetSeriesColors(series, widget)[first.index]?.color ?? PALETTE[0]);
@@ -291,7 +295,7 @@ export function Stat({
                 style={{ color: accentInk, ...(oneRow && fit.readingPx ? { fontSize: `min(${fit.readingPx}px, clamp(16px, 8cqw, 21px))` } : {}) }}
               >
                 {statReading.value}
-                <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#52636f))]`} style={statTone === "accent" ? { opacity: 0.82 } : undefined}>{statReading.unit}</span>
+                <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#52636f))]`} >{statReading.unit}</span>
               </span>
               {chip}
             </span>

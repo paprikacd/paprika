@@ -126,6 +126,13 @@ export function thresholdInk(threshold: StatusMark | undefined): string | undefi
   return threshold.status === undefined ? undefined : statusToken(threshold.status, "-on");
 }
 
+/** The hex twin of thresholdInk for one theme block: the status's on-fill ink, or the readable ink for a hex override. */
+export function thresholdInkHex(threshold: StatusMark | undefined, theme: StatusTheme = "light"): string | undefined {
+  if (!threshold) return undefined;
+  if (threshold.color !== undefined) return readableTextColor(threshold.color);
+  return threshold.status === undefined ? undefined : statusHex(theme, threshold.status, "-on");
+}
+
 /**
  * A plain hex for a threshold in one theme block, for checks and swatches that need a number rather than a theme
  * token. It is the hue override, or that block's mark for a status-only threshold.

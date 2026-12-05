@@ -12,6 +12,7 @@ import { dashboardSchema } from "../schema"
 import { dashboardToOpenUI, parseOpenUIDashboard } from "../openui"
 import { parseDashboardBundle, serializeDashboardBundle } from "../workspace-transfer"
 import { INSIGHTS_THEME_KEY } from "../insights-theme"
+import { statusHex } from "../status"
 
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
 const widget: Widget = {
@@ -351,6 +352,46 @@ describe("status band cell fill", () => {
     expect(cell.getAttribute("style")).toContain("color: var(--gamma-status-critical-on)");
   });
 });
+
+describe("solid status badges", () => {
+  const column = { key: "state", label: "State", type: "string" as const }
+  const levels = ["ok", "info", "warning", "critical", "unknown"] as const
+  it.each(levels)("inks a solid %s badge with its on-fill token, which reaches 4.5:1 on the mark in every theme", (level) => {
+    const { container } = render(
+      <StyledRecordCell
+        value={`state-${level}`}
+        formatted={`state-${level}`}
+        column={column}
+        style={{ column: "state", display: "status-badge", mappings: [{ value: `state-${level}`, status: level }] }}
+        textColors={new Map()}
+        statusStyle="solid"
+      />,
+    )
+    const badge = container.querySelector("[data-status-style='solid']") as HTMLElement
+    expect(badge.getAttribute("style")).toContain(`color: var(--gamma-status-${level}-on)`)
+    for (const theme of ["light", "dark", "compact"] as const)
+      expect(contrastRatio(statusHex(theme, level, "-on"), statusHex(theme, level))).toBeGreaterThanOrEqual(4.5)
+  })
+  it("measures a solid badge's hue override and keeps it at 4.5:1", () => {
+    for (const color of ["#fff59d", "#808080", "#1f3a5f", "#d98219"]) {
+      const { container } = render(
+        <StyledRecordCell
+          value="custom"
+          formatted="custom"
+          column={column}
+          style={{ column: "state", display: "status-badge", mappings: [{ value: "custom", color }] }}
+          textColors={new Map()}
+          statusStyle="solid"
+        />,
+      )
+      const badge = container.querySelector("[data-status-style='solid']") as HTMLElement
+      const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(badge.style.color)
+      const ink = rgb ? `#${rgb.slice(1).map(c => Number(c).toString(16).padStart(2, "0")).join("")}` : badge.style.color
+      expect(contrastRatio(ink, color)).toBeGreaterThanOrEqual(4.5)
+      cleanup()
+    }
+  })
+})
 
 describe("column thresholds", () => {
   const availabilityWidget: Widget = {

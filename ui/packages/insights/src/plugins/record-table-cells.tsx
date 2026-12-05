@@ -272,7 +272,8 @@ export function StyledRecordCell({
     const activeStatusStyle = statusStyle ?? "pill"
 
     if (!missing && effectiveColor && activeStatusStyle === "solid") {
-      const solidInk = /^#[\da-f]{6}$/i.test(effectiveColor) ? readableTextColor(effectiveColor) : "#ffffff"
+      // A hex override is measured; a status mark takes its on-fill token, which reaches 4.5:1 on that mark in each theme.
+      const solidInk = thresholdInk(/^#[\da-f]{6}$/i.test(effectiveColor) ? { color: effectiveColor } : { status: effectiveStatus })
       return <span className={styles.statusSolidBadge} data-cell-display="status-badge" data-status-style="solid" data-status-state="mapped"
         title={nativeTitle ? `${column.label ?? column.key}: ${displayed}` : undefined}
         style={{ background: effectiveColor, color: solidInk }}>
