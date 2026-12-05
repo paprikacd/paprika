@@ -228,6 +228,216 @@
         "reference-network-hosts-traffic": {"box":[0,1184,356,280],"state":"loaded"}
       }
     },
+    "example/example-paprika-atlas-command/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "atlas-directional-traffic": {"box":[757,868,531,300],"state":"loaded"},
+        "atlas-hex-europe": {"box":[0,496,639,362],"state":"loaded"},
+        "atlas-kpi-blocked": {"box":[649,0,315,114],"state":"loaded"},
+        "atlas-kpi-connections": {"box":[974,0,314,114],"state":"loaded"},
+        "atlas-kpi-inbound": {"box":[0,0,315,114],"state":"loaded"},
+        "atlas-kpi-outbound": {"box":[325,0,314,114],"state":"loaded"},
+        "atlas-map-au-locked": {"box":[649,496,639,362],"state":"loaded"},
+        "atlas-map-global": {"box":[0,124,747,362],"state":"loaded"},
+        "atlas-map-us": {"box":[757,124,531,362],"state":"loaded"},
+        "atlas-pop-table": {"box":[0,868,747,300],"state":"loaded"},
+        "atlas-region-share": {"box":[865,1178,423,300],"state":"loaded"},
+        "atlas-request-pipeline": {"box":[0,1178,855,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-atlas-command/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "atlas-directional-traffic": {"box":[0,2254,358,300],"state":"loaded"},
+        "atlas-hex-europe": {"box":[0,1200,358,362],"state":"loaded"},
+        "atlas-kpi-blocked": {"box":[0,228,358,94],"state":"loaded"},
+        "atlas-kpi-connections": {"box":[0,332,358,114],"state":"loaded"},
+        "atlas-kpi-inbound": {"box":[0,0,358,114],"state":"loaded"},
+        "atlas-kpi-outbound": {"box":[0,124,358,94],"state":"loaded"},
+        "atlas-map-au-locked": {"box":[0,1572,358,362],"state":"loaded"},
+        "atlas-map-global": {"box":[0,456,358,362],"state":"loaded"},
+        "atlas-map-us": {"box":[0,828,358,362],"state":"loaded"},
+        "atlas-pop-table": {"box":[0,1944,358,300],"state":"loaded"},
+        "atlas-region-share": {"box":[0,2874,358,300],"state":"loaded"},
+        "atlas-request-pipeline": {"box":[0,2564,358,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-atlas-command/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "atlas-directional-traffic": {"box":[0,2046,728,300],"state":"loaded"},
+        "atlas-hex-europe": {"box":[0,992,728,362],"state":"loaded"},
+        "atlas-kpi-blocked": {"box":[0,124,359,114],"state":"loaded"},
+        "atlas-kpi-connections": {"box":[369,124,359,114],"state":"loaded"},
+        "atlas-kpi-inbound": {"box":[0,0,359,114],"state":"loaded"},
+        "atlas-kpi-outbound": {"box":[369,0,359,114],"state":"loaded"},
+        "atlas-map-au-locked": {"box":[0,1364,728,362],"state":"loaded"},
+        "atlas-map-global": {"box":[0,248,728,362],"state":"loaded"},
+        "atlas-map-us": {"box":[0,620,728,362],"state":"loaded"},
+        "atlas-pop-table": {"box":[0,1736,728,300],"state":"loaded"},
+        "atlas-region-share": {"box":[0,2666,728,300],"state":"loaded"},
+        "atlas-request-pipeline": {"box":[0,2356,728,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-atlas-command/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "atlas-directional-traffic": {"box":[757,868,531,300],"state":"loaded"},
+        "atlas-hex-europe": {"box":[0,496,639,362],"state":"loaded"},
+        "atlas-kpi-blocked": {"box":[649,0,315,114],"state":"loaded"},
+        "atlas-kpi-connections": {"box":[974,0,314,114],"state":"loaded"},
+        "atlas-kpi-inbound": {"box":[0,0,315,114],"state":"loaded"},
+        "atlas-kpi-outbound": {"box":[325,0,314,114],"state":"loaded"},
+        "atlas-map-au-locked": {"box":[649,496,639,362],"state":"loaded"},
+        "atlas-map-global": {"box":[0,124,747,362],"state":"loaded"},
+        "atlas-map-us": {"box":[757,124,531,362],"state":"loaded"},
+        "atlas-pop-table": {"box":[0,868,747,300],"state":"loaded"},
+        "atlas-region-share": {"box":[865,1178,423,300],"state":"loaded"},
+        "atlas-request-pipeline": {"box":[0,1178,855,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-atlas-command/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "atlas-directional-traffic": {"box":[0,2254,358,300],"state":"loaded"},
+        "atlas-hex-europe": {"box":[0,1200,358,362],"state":"loaded"},
+        "atlas-kpi-blocked": {"box":[0,228,358,94],"state":"loaded"},
+        "atlas-kpi-connections": {"box":[0,332,358,114],"state":"loaded"},
+        "atlas-kpi-inbound": {"box":[0,0,358,114],"state":"loaded"},
+        "atlas-kpi-outbound": {"box":[0,124,358,94],"state":"loaded"},
+        "atlas-map-au-locked": {"box":[0,1572,358,362],"state":"loaded"},
+        "atlas-map-global": {"box":[0,456,358,362],"state":"loaded"},
+        "atlas-map-us": {"box":[0,828,358,362],"state":"loaded"},
+        "atlas-pop-table": {"box":[0,1944,358,300],"state":"loaded"},
+        "atlas-region-share": {"box":[0,2874,358,300],"state":"loaded"},
+        "atlas-request-pipeline": {"box":[0,2564,358,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-atlas-command/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "atlas-directional-traffic": {"box":[0,2046,728,300],"state":"loaded"},
+        "atlas-hex-europe": {"box":[0,992,728,362],"state":"loaded"},
+        "atlas-kpi-blocked": {"box":[0,124,359,114],"state":"loaded"},
+        "atlas-kpi-connections": {"box":[369,124,359,114],"state":"loaded"},
+        "atlas-kpi-inbound": {"box":[0,0,359,114],"state":"loaded"},
+        "atlas-kpi-outbound": {"box":[369,0,359,114],"state":"loaded"},
+        "atlas-map-au-locked": {"box":[0,1364,728,362],"state":"loaded"},
+        "atlas-map-global": {"box":[0,248,728,362],"state":"loaded"},
+        "atlas-map-us": {"box":[0,620,728,362],"state":"loaded"},
+        "atlas-pop-table": {"box":[0,1736,728,300],"state":"loaded"},
+        "atlas-region-share": {"box":[0,2666,728,300],"state":"loaded"},
+        "atlas-request-pipeline": {"box":[0,2356,728,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-finops-mesh/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "finops-advisory-cards": {"box":[757,868,531,362],"state":"loaded"},
+        "finops-cost-treemap": {"box":[757,496,531,362],"state":"loaded"},
+        "finops-fleet-bars": {"box":[0,496,747,362],"state":"loaded"},
+        "finops-k8s-placement": {"box":[0,124,639,362],"state":"loaded"},
+        "finops-kpi-cpu": {"box":[649,0,315,114],"state":"loaded"},
+        "finops-kpi-mem": {"box":[974,0,314,114],"state":"loaded"},
+        "finops-kpi-nodes": {"box":[0,0,315,114],"state":"loaded"},
+        "finops-kpi-pods": {"box":[325,0,314,114],"state":"loaded"},
+        "finops-na-spend-map": {"box":[649,124,639,362],"state":"loaded"},
+        "finops-spend-table": {"box":[0,868,747,362],"state":"loaded"},
+        "finops-throttle-matrix": {"box":[0,1240,1288,238],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-finops-mesh/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "finops-advisory-cards": {"box":[0,2378,358,362],"state":"loaded"},
+        "finops-cost-treemap": {"box":[0,1634,358,362],"state":"loaded"},
+        "finops-fleet-bars": {"box":[0,1262,358,362],"state":"loaded"},
+        "finops-k8s-placement": {"box":[0,456,358,424],"state":"loaded"},
+        "finops-kpi-cpu": {"box":[0,228,358,94],"state":"loaded"},
+        "finops-kpi-mem": {"box":[0,332,358,114],"state":"loaded"},
+        "finops-kpi-nodes": {"box":[0,0,358,114],"state":"loaded"},
+        "finops-kpi-pods": {"box":[0,124,358,94],"state":"loaded"},
+        "finops-na-spend-map": {"box":[0,890,358,362],"state":"loaded"},
+        "finops-spend-table": {"box":[0,2006,358,362],"state":"loaded"},
+        "finops-throttle-matrix": {"box":[0,2750,358,362],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-finops-mesh/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "finops-advisory-cards": {"box":[0,2170,728,362],"state":"loaded"},
+        "finops-cost-treemap": {"box":[0,1426,728,362],"state":"loaded"},
+        "finops-fleet-bars": {"box":[0,1054,728,362],"state":"loaded"},
+        "finops-k8s-placement": {"box":[0,248,728,424],"state":"loaded"},
+        "finops-kpi-cpu": {"box":[0,124,359,114],"state":"loaded"},
+        "finops-kpi-mem": {"box":[369,124,359,114],"state":"loaded"},
+        "finops-kpi-nodes": {"box":[0,0,359,114],"state":"loaded"},
+        "finops-kpi-pods": {"box":[369,0,359,114],"state":"loaded"},
+        "finops-na-spend-map": {"box":[0,682,728,362],"state":"loaded"},
+        "finops-spend-table": {"box":[0,1798,728,362],"state":"loaded"},
+        "finops-throttle-matrix": {"box":[0,2542,728,362],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-finops-mesh/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "finops-advisory-cards": {"box":[757,868,531,362],"state":"loaded"},
+        "finops-cost-treemap": {"box":[757,496,531,362],"state":"loaded"},
+        "finops-fleet-bars": {"box":[0,496,747,362],"state":"loaded"},
+        "finops-k8s-placement": {"box":[0,124,639,362],"state":"loaded"},
+        "finops-kpi-cpu": {"box":[649,0,315,114],"state":"loaded"},
+        "finops-kpi-mem": {"box":[974,0,314,114],"state":"loaded"},
+        "finops-kpi-nodes": {"box":[0,0,315,114],"state":"loaded"},
+        "finops-kpi-pods": {"box":[325,0,314,114],"state":"loaded"},
+        "finops-na-spend-map": {"box":[649,124,639,362],"state":"loaded"},
+        "finops-spend-table": {"box":[0,868,747,362],"state":"loaded"},
+        "finops-throttle-matrix": {"box":[0,1240,1288,238],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-finops-mesh/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "finops-advisory-cards": {"box":[0,2378,358,362],"state":"loaded"},
+        "finops-cost-treemap": {"box":[0,1634,358,362],"state":"loaded"},
+        "finops-fleet-bars": {"box":[0,1262,358,362],"state":"loaded"},
+        "finops-k8s-placement": {"box":[0,456,358,424],"state":"loaded"},
+        "finops-kpi-cpu": {"box":[0,228,358,94],"state":"loaded"},
+        "finops-kpi-mem": {"box":[0,332,358,114],"state":"loaded"},
+        "finops-kpi-nodes": {"box":[0,0,358,114],"state":"loaded"},
+        "finops-kpi-pods": {"box":[0,124,358,94],"state":"loaded"},
+        "finops-na-spend-map": {"box":[0,890,358,362],"state":"loaded"},
+        "finops-spend-table": {"box":[0,2006,358,362],"state":"loaded"},
+        "finops-throttle-matrix": {"box":[0,2750,358,362],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-finops-mesh/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "finops-advisory-cards": {"box":[0,2170,728,362],"state":"loaded"},
+        "finops-cost-treemap": {"box":[0,1426,728,362],"state":"loaded"},
+        "finops-fleet-bars": {"box":[0,1054,728,362],"state":"loaded"},
+        "finops-k8s-placement": {"box":[0,248,728,424],"state":"loaded"},
+        "finops-kpi-cpu": {"box":[0,124,359,114],"state":"loaded"},
+        "finops-kpi-mem": {"box":[369,124,359,114],"state":"loaded"},
+        "finops-kpi-nodes": {"box":[0,0,359,114],"state":"loaded"},
+        "finops-kpi-pods": {"box":[369,0,359,114],"state":"loaded"},
+        "finops-na-spend-map": {"box":[0,682,728,362],"state":"loaded"},
+        "finops-spend-table": {"box":[0,1798,728,362],"state":"loaded"},
+        "finops-throttle-matrix": {"box":[0,2542,728,362],"state":"loaded"}
+      }
+    },
     "example/example-paprika-kubernetes-cluster/dark/1512": {
       "findings": [],
       "page": {"overflowPx":0},
@@ -598,6 +808,108 @@
         "requests": {"box":[0,0,728,354],"state":"loaded"},
         "states": {"box":[0,592,728,354],"state":"loaded"},
         "traces": {"box":[0,962,728,354],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-signal-lab/dark/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "lab-anatomy-table": {"box":[0,434,1288,362],"state":"loaded"},
+        "lab-api-matrix": {"box":[0,1116,855,362],"state":"loaded"},
+        "lab-directional-mix": {"box":[757,806,531,300],"state":"loaded"},
+        "lab-kpi-exp": {"box":[325,0,314,114],"state":"loaded"},
+        "lab-kpi-linear": {"box":[649,0,315,114],"state":"loaded"},
+        "lab-kpi-osc": {"box":[974,0,314,114],"state":"loaded"},
+        "lab-kpi-spikes": {"box":[0,0,315,114],"state":"loaded"},
+        "lab-live-summary-table": {"box":[865,1116,423,362],"state":"loaded"},
+        "lab-stacked-dynamics": {"box":[0,806,747,300],"state":"loaded"},
+        "lab-ts-growth": {"box":[649,124,639,300],"state":"loaded"},
+        "lab-ts-spikes": {"box":[0,124,639,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-signal-lab/dark/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "lab-anatomy-table": {"box":[0,1076,358,362],"state":"loaded"},
+        "lab-api-matrix": {"box":[0,2068,358,362],"state":"loaded"},
+        "lab-directional-mix": {"box":[0,1758,358,300],"state":"loaded"},
+        "lab-kpi-exp": {"box":[0,124,358,94],"state":"loaded"},
+        "lab-kpi-linear": {"box":[0,228,358,94],"state":"loaded"},
+        "lab-kpi-osc": {"box":[0,332,358,114],"state":"loaded"},
+        "lab-kpi-spikes": {"box":[0,0,358,114],"state":"loaded"},
+        "lab-live-summary-table": {"box":[0,2440,358,362],"state":"loaded"},
+        "lab-stacked-dynamics": {"box":[0,1448,358,300],"state":"loaded"},
+        "lab-ts-growth": {"box":[0,766,358,300],"state":"loaded"},
+        "lab-ts-spikes": {"box":[0,456,358,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-signal-lab/dark/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "lab-anatomy-table": {"box":[0,868,728,362],"state":"loaded"},
+        "lab-api-matrix": {"box":[0,1860,728,362],"state":"loaded"},
+        "lab-directional-mix": {"box":[0,1550,728,300],"state":"loaded"},
+        "lab-kpi-exp": {"box":[369,0,359,114],"state":"loaded"},
+        "lab-kpi-linear": {"box":[0,124,359,114],"state":"loaded"},
+        "lab-kpi-osc": {"box":[369,124,359,114],"state":"loaded"},
+        "lab-kpi-spikes": {"box":[0,0,359,114],"state":"loaded"},
+        "lab-live-summary-table": {"box":[0,2232,728,362],"state":"loaded"},
+        "lab-stacked-dynamics": {"box":[0,1240,728,300],"state":"loaded"},
+        "lab-ts-growth": {"box":[0,558,728,300],"state":"loaded"},
+        "lab-ts-spikes": {"box":[0,248,728,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-signal-lab/light/1512": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "lab-anatomy-table": {"box":[0,434,1288,362],"state":"loaded"},
+        "lab-api-matrix": {"box":[0,1116,855,362],"state":"loaded"},
+        "lab-directional-mix": {"box":[757,806,531,300],"state":"loaded"},
+        "lab-kpi-exp": {"box":[325,0,314,114],"state":"loaded"},
+        "lab-kpi-linear": {"box":[649,0,315,114],"state":"loaded"},
+        "lab-kpi-osc": {"box":[974,0,314,114],"state":"loaded"},
+        "lab-kpi-spikes": {"box":[0,0,315,114],"state":"loaded"},
+        "lab-live-summary-table": {"box":[865,1116,423,362],"state":"loaded"},
+        "lab-stacked-dynamics": {"box":[0,806,747,300],"state":"loaded"},
+        "lab-ts-growth": {"box":[649,124,639,300],"state":"loaded"},
+        "lab-ts-spikes": {"box":[0,124,639,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-signal-lab/light/390": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "lab-anatomy-table": {"box":[0,1076,358,362],"state":"loaded"},
+        "lab-api-matrix": {"box":[0,2068,358,362],"state":"loaded"},
+        "lab-directional-mix": {"box":[0,1758,358,300],"state":"loaded"},
+        "lab-kpi-exp": {"box":[0,124,358,94],"state":"loaded"},
+        "lab-kpi-linear": {"box":[0,228,358,94],"state":"loaded"},
+        "lab-kpi-osc": {"box":[0,332,358,114],"state":"loaded"},
+        "lab-kpi-spikes": {"box":[0,0,358,114],"state":"loaded"},
+        "lab-live-summary-table": {"box":[0,2440,358,362],"state":"loaded"},
+        "lab-stacked-dynamics": {"box":[0,1448,358,300],"state":"loaded"},
+        "lab-ts-growth": {"box":[0,766,358,300],"state":"loaded"},
+        "lab-ts-spikes": {"box":[0,456,358,300],"state":"loaded"}
+      }
+    },
+    "example/example-paprika-signal-lab/light/768": {
+      "findings": [],
+      "page": {"overflowPx":0},
+      "widgets": {
+        "lab-anatomy-table": {"box":[0,868,728,362],"state":"loaded"},
+        "lab-api-matrix": {"box":[0,1860,728,362],"state":"loaded"},
+        "lab-directional-mix": {"box":[0,1550,728,300],"state":"loaded"},
+        "lab-kpi-exp": {"box":[369,0,359,114],"state":"loaded"},
+        "lab-kpi-linear": {"box":[0,124,359,114],"state":"loaded"},
+        "lab-kpi-osc": {"box":[369,124,359,114],"state":"loaded"},
+        "lab-kpi-spikes": {"box":[0,0,359,114],"state":"loaded"},
+        "lab-live-summary-table": {"box":[0,2232,728,362],"state":"loaded"},
+        "lab-stacked-dynamics": {"box":[0,1240,728,300],"state":"loaded"},
+        "lab-ts-growth": {"box":[0,558,728,300],"state":"loaded"},
+        "lab-ts-spikes": {"box":[0,248,728,300],"state":"loaded"}
       }
     },
     "example/example-paprika-storefront-edge/dark/1512": {

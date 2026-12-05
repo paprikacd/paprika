@@ -475,7 +475,15 @@ for source in UP['primaryDashboards']:
    if k=='service-signals':
     op='service_signals';visual='record-table';config={'pageSize':10};data=frame([('serviceId','string'),('serviceName','string'),('availability','string'),('enabledMonitorCount','number'),('responseTimeMs','number'),('securityScore','number'),('securityRisk','string')],[['svc-api','Public API','Healthy',3,84,92,'Low'],['svc-web','Web app','Needs attention',2,410,65,'Medium'],['svc-worker','Worker','Waiting for data',1,None,None,None]])
    elif k=='needs-attention':
-    op='alert_events';visual='record-list';config={'title':'alertName','body':'status','subtitle':'triggeredAt'};data=frame([('alertName','string'),('status','string'),('triggeredAt','timestamp')],[['Web response latency','ALERT_EVENT_STATUS_TRIGGERED','2026-10-27T01:00:00Z']])
+    op='alert_events';visual='record-list';config={'title':'alertName','body':'status','subtitle':'triggeredAt'}
+    # Five alerts in every state, each with a summary and its p95 impact where it has one.
+    data=frame([('alertName','string'),('status','string'),('triggeredAt','timestamp'),('summary','string'),('impactMs','number','ms')],[
+     ['Web response latency','ALERT_EVENT_STATUS_TRIGGERED','2026-10-27T01:00:00Z','Origin checkout gateway exceeded 450 ms p95 across eu-west and us-east edge PoPs.',612],
+     ['Payment webhook retries','ALERT_EVENT_STATUS_WARNING','2026-10-27T00:42:00Z','Elevated 502 retry queue depth on Stripe settlement worker pool (18% above baseline).',284],
+     ['TLS certificate expiry','ALERT_EVENT_STATUS_WARNING','2026-10-26T22:15:00Z','Edge wildcard certificate for checkout.storefront.example renews in 9 days; ACME check pending.',None],
+     ['Read replica replication lag','ALERT_EVENT_STATUS_CRITICAL','2026-10-26T20:05:00Z','Primary-to-replica WAL replay fell 3.8 s behind in ap-southeast during catalog bulk sync.',3810],
+     ['Edge cache warm-up complete','ALERT_EVENT_STATUS_RESOLVED','2026-10-26T18:30:00Z','Hit ratio recovered to 98.4% following automated stale-while-revalidate purge.',24]])
+    data['columns'][4]={'key':'impactMs','label':'P95 impact','type':'number','unit':'ms'}
   elif is_slo:
    value={'total-services':'serviceCount','average-uptime':'averageUptime','sla-status':'onTrackCount','burn-alerts':'burnAlertCount'}.get(k)
    if not value:
@@ -674,6 +682,45 @@ workload=[
  k8s_widget('workload','pod-readiness','Pod readiness',POD_READY+'{'+WORKLOAD+'}',(4,9,4,4),options={'decimals':0,'thresholds':READY},plugin='status-history',config=k8s_history('pod',6)),
  k8s_widget('workload','restarts','Container restarts',POD_RESTARTS+'{'+WORKLOAD+'}',(8,9,4,4),type='table',options={'decimals':0},description='Current counters, not restarts within this range.'),
 ]
+# paprika-charts' fleet comparison: services of every kind against their requests and limits, labelled by service, tier,
+# team and region. One bursts over its CPU request, one presses on its memory limit, one has no limits and one idles.
+GIB=2**30
+K8S_FLEET_SERVICES=[ # service, tier, team, region, (cpu use, request, limit), (memory use, request, limit) in GiB; None for no limit
+ ('vllm-gpu-router','inference','ml-platform','us-east',(3.45,2.5,4),(7.2,6,8)),
+ ('postgres-primary','data','core-data','us-east',(1.62,2.5,4),(14.2,12,16)),
+ ('kafka-ingestor','streaming','core-data','eu-west',(2.35,2,None),(4.6,4,None)),
+ ('checkout-gateway','edge','commerce','us-east',(1.88,2,3),(2.1,2.5,4)),
+ ('search-indexer','data','discovery','eu-west',(1.45,1.5,3),(5.1,6,8)),
+ ('redis-session','cache','commerce','us-east',(.58,1,2),(6.8,8,10)),
+ ('edge-envoy','edge','platform','ap-south',(.95,1.5,2.5),(1.2,2,3)),
+ ('billing-cron','batch','finance','eu-west',(.14,1.5,3),(420/1024,3,4)),
+]
+K8S_FLEET_SHAPES={ # the CPU and the memory use shapes of each service
+ 'vllm-gpu-router':({'profile':'saturation','amount':.14,'incident':0,'max':4},{'profile':'sawtooth','amount':.05,'period':3600,'max':8*GIB}),
+ 'postgres-primary':({'profile':'saturation','amount':.12,'incident':0},{'profile':'level','amount':.02}),
+ 'kafka-ingestor':({'profile':'saturation','amount':.14,'incident':0},{'profile':'sawtooth','amount':.07,'period':4800}),
+ 'checkout-gateway':({'profile':'saturation','amount':.12,'incident':0},{'profile':'sawtooth','amount':.06,'period':4200}),
+ 'search-indexer':({'profile':'saturation','amount':.15,'incident':0},{'profile':'sawtooth','amount':.08,'period':5400}),
+ 'redis-session':({'profile':'level','amount':.08},{'profile':'level','amount':.03}),
+ 'edge-envoy':({'profile':'saturation','amount':.12,'incident':0},{'profile':'level','amount':.05}),
+ 'billing-cron':({'profile':'level','amount':.12},{'profile':'level','amount':.04}),
+}
+def k8s_fleet_series(service,tier,team,region,cpu,memory):
+ labels=lambda signal:{'service':service,'tier':tier,'team':team,'region':region,'signal':signal}
+ out=[]
+ for resource,(use,request,limit),shape,scale in [('cpu',cpu,K8S_FLEET_SHAPES[service][0],1),('memory',memory,K8S_FLEET_SHAPES[service][1],GIB)]:
+  amount=lambda value:int(value*scale) if scale>1 else value
+  out.append({'name':service,'labels':labels(resource+'-usage'),'base':amount(use),'shape':shape})
+  out.append({'name':service,'labels':labels(resource+'-request'),'base':amount(request)})
+  if limit is not None:out.append({'name':service,'labels':labels(resource+'-limit'),'base':amount(limit)})
+ return out
+# Added to FIXTURES after the studies' fixtures, where paprika-charts put it.
+K8S_FLEET={'id':'paprika-kubernetes-explorer-workload-fleet','metric':'paprika_example_kubernetes_workload_fleet','series':[item for row in K8S_FLEET_SERVICES for item in k8s_fleet_series(*row)]}
+K8S_FLEET_WIDGET={'id':'cluster-fleet-comparison','title':'Service fleet CPU & memory vs requests',
+ 'description':'Heterogeneous workloads: burst over request, memory pressure, missing limits, and idle headroom. Group by service, tier, team, or region.',
+ 'type':'plugin','providerId':'example-prometheus','query':K8S_FLEET['metric'],'unit':'','options':{'showTooltip':True,'decimals':2,'resourceLabelTheme':'badge-pills'},
+ 'layout':{'x':0,'y':17,'w':12,'h':7},'pluginId':'kubernetes-resource-bars','dataKind':'metrics',
+ 'config':{'groupLabel':'service','labelTheme':'badge-pills','maxGroups':8,'showLimits':True,'showValues':True}}
 K8S_NOTE='Illustrative data for a synthetic three-node Kubernetes cluster. '
 k8s_dashboards=[
  ('cluster','Cluster',K8S_NOTE+'Nodes, placement and namespaces. Choose a namespace or a deployment to open it.',None,cluster),
@@ -688,6 +735,8 @@ e={'id':K8S_ID,'title':'Kubernetes explorer','project':'paprika','description':'
 for name,title,_,_,widgets in k8s_dashboards:
  for widget in widgets:
   c=coverage(e,widget['id'],widget['title'],'paprika-feature',notes=[title+': supplemental synthetic capability example, not a cloned source dashboard.']);c['sampleWidgetIds'].append(widget['id']);c['status']='unsupported-live'
+# paprika-charts added the fleet comparison with no coverage entry of its own.
+cluster.append(K8S_FLEET_WIDGET)
 CATALOG.append(e)
 
 # The Storefront: realistic sample series, shared incidents and the chart types no source dashboard uses.
@@ -698,9 +747,17 @@ CATALOG.append(e);FIXTURES.extend(storefront_fixtures)
 import studies
 e,studies_fixtures=studies.build()
 CATALOG.append(e);FIXTURES.extend(studies_fixtures)
+FIXTURES.append(K8S_FLEET)
+# paprika-charts' presentation pass over the entries above: palettes, stat tones and icons, gauge and cell styles.
+import restyle
+for e in CATALOG: restyle.apply(e)
+# Paprika's high-density showcases, which paprika-charts added in their final style.
+import showcase
+e,showcase_fixtures=showcase.build()
+CATALOG.append(e);FIXTURES.extend(showcase_fixtures)
 
 # Strong generator invariants; runtime schemas and query execution are also covered in TypeScript tests.
-assert len(CATALOG)==19
+assert len(CATALOG)==20
 assert len({e['id'] for e in CATALOG})==len(CATALOG)
 assert len({f['metric'] for f in FIXTURES})==len(FIXTURES)
 assert sum(1 for e in CATALOG[:7] for c in e['coverage'] if c.get('language'))==96
@@ -710,12 +767,18 @@ for e in CATALOG:
   b=e[mode];widgets=[w for d in b['dashboards'] for w in d['widgets']]
   assert all(len(d['widgets'])<=48 for d in b['dashboards'])
   assert len({w['id'] for w in widgets})==len(widgets)
-  # A widget reads a saved query or carries its own; the Kubernetes explorer's and the Storefront's are written on the
-  # widgets. Every saved query is used, by a widget or as a source of event markers.
+  # A widget reads a saved query or carries its own; the Kubernetes explorer's, the Storefront's, the studies' and the
+  # showcases' are written on the widgets. Every saved query is used, by a widget or as a source of event markers.
   used=[w['queryRef']['id'] for w in widgets if 'queryRef' in w]
   marks={source['queryRef']['id'] for source in [d.get('annotationSource') for d in b['dashboards']]+[w.get('annotationSource') for w in widgets] if source}
   assert len(used)==len(set(used)) and {q['id'] for q in b.get('savedQueries',[])}==set(used)|marks
   assert all(len(q['query'])<=8192 for q in b.get('savedQueries',[]))
-for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':5,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
- path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+# Numbers are written as JavaScript writes them: a whole float such as 240.0 as 240.
+def js_numbers(value):
+ if isinstance(value,float) and value.is_integer() and abs(value)<2**53: return int(value)
+ if isinstance(value,dict): return {k:js_numbers(v) for k,v in value.items()}
+ if isinstance(value,list): return [js_numbers(v) for v in value]
+ return value
+for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':6,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
+ path.write_text(json.dumps(js_numbers(data),ensure_ascii=False,indent=2)+'\n')
 print(f'Generated {len(CATALOG)} entries, {len(FIXTURES)} fixtures and all 96 Grafana targets.')

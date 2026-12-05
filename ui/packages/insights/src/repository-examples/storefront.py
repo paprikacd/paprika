@@ -70,10 +70,11 @@ def build():
             label = '+Inf' if bound is None else str(bound)
             buckets.append(series('≤ ' + label + ' ms' if bound else 'All requests', {'service': service, 'le': label}, peak,
                 profile='histogram', median=median, spread=.5, group=group, **shop, **({'le': bound} if bound else {})))
-        # 0 only while a long incident is under way. It is a marker of those hours, not an uptime: requests still succeed.
-        up.append(series(service, {'service': service}, 1, profile='outage', scenario=service, amount=.8))
-        # 2 healthy, 0 during a long incident, and 1 recovering for eight hours after a major one.
-        state.append(series(service, {'service': service}, 2, profile='outage', scenario=service, amount=.8, dip=.5, hold=8))
+        # 0 while a severe incident is under way and 0.5 for two hours after a major one. It is a marker of those hours,
+        # not an uptime: requests still succeed.
+        up.append(series(service, {'service': service}, 1, profile='outage', scenario=service, amount=.62, dip=.45, hold=2))
+        # 2 healthy, 0 during a severe incident, and 1 recovering for six hours after any but the smallest.
+        state.append(series(service, {'service': service}, 2, profile='outage', scenario=service, amount=.55, dip=.25, hold=6))
         saturation.append(series(service, {'service': service}, 44 + 5 * position, profile='saturation', max=100, **shop))
         replicas.append(series(service, {'service': service}, max(4, round(peak / 70)), profile='replicas', min=3, **shop))
         queue.append(series(service, {'service': service}, 24 + 9 * position, profile='queue', **shop))

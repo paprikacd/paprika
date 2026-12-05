@@ -3,9 +3,9 @@
 Open **Insights → Examples** to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
 Overview, SLO and Reliability dashboards, a Shorted widget collection, a
-Paprika signal-interaction example, a Kubernetes explorer, a Storefront and
-three domain studies: 19 entries, 25 sample dashboards and 273 sample widgets
-in total.
+Paprika signal-interaction example, a Kubernetes explorer, a Storefront,
+three domain studies and four high-density showcases: 20 entries, 29 sample
+dashboards and 324 sample widgets in total.
 
 The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
 cluster, one namespace and one workload. Choose a namespace or a deployment on
@@ -27,6 +27,14 @@ electricity grid over a day, a fleet of GPUs serving language models, and the
 risk of an investment portfolio over a month. They show the same widgets
 reading other subjects. Every figure in them is invented, and so are the
 places, assets, models and companies. They have no live bundle.
+
+The high-density showcases are four dense dashboards that show many chart
+features at once: maps with borders, zoom and a locked view; an operations
+board of stats, heatmaps, objectives, traces and monitors; Kubernetes
+placement and cloud spend; and a lab of spiky, ramping, surging and
+oscillating signals to zoom by dragging. They read the Storefront's and the
+Kubernetes explorer's series, and records of their own. They have no live
+bundle.
 
 A number that one of these dashboards shows twice is the same number: a stat
 reads the series its chart draws, and the parts of a total add up to it.

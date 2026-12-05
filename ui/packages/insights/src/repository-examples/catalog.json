@@ -20370,7 +20370,7 @@
     "source": {
       "revision": "working-tree",
       "paths": [
-        "ui/src/features/insights/repository-examples/generate.py"
+        "ui/packages/insights/src/repository-examples/generate.py"
       ]
     },
     "sample": {
@@ -20616,7 +20616,7 @@
           "metadata": {
             "project": "paprika",
             "sourceRevision": "working-tree",
-            "sourcePath": "ui/src/features/insights/repository-examples/generate.py",
+            "sourcePath": "ui/packages/insights/src/repository-examples/generate.py",
             "sourcePanel": "requests",
             "dataMode": "synthetic sample"
           },
@@ -20644,7 +20644,7 @@
           "metadata": {
             "project": "paprika",
             "sourceRevision": "working-tree",
-            "sourcePath": "ui/src/features/insights/repository-examples/generate.py",
+            "sourcePath": "ui/packages/insights/src/repository-examples/generate.py",
             "sourcePanel": "errors",
             "dataMode": "synthetic sample"
           },
@@ -20672,7 +20672,7 @@
           "metadata": {
             "project": "paprika",
             "sourceRevision": "working-tree",
-            "sourcePath": "ui/src/features/insights/repository-examples/generate.py",
+            "sourcePath": "ui/packages/insights/src/repository-examples/generate.py",
             "sourcePanel": "latency",
             "dataMode": "synthetic sample"
           },
@@ -20700,7 +20700,7 @@
           "metadata": {
             "project": "paprika",
             "sourceRevision": "working-tree",
-            "sourcePath": "ui/src/features/insights/repository-examples/generate.py",
+            "sourcePath": "ui/packages/insights/src/repository-examples/generate.py",
             "sourcePanel": "states",
             "dataMode": "synthetic sample"
           },
@@ -20728,7 +20728,7 @@
           "metadata": {
             "project": "paprika",
             "sourceRevision": "working-tree",
-            "sourcePath": "ui/src/features/insights/repository-examples/generate.py",
+            "sourcePath": "ui/packages/insights/src/repository-examples/generate.py",
             "sourcePanel": "traces",
             "dataMode": "synthetic sample"
           },
@@ -20824,7 +20824,7 @@
     "source": {
       "revision": "working-tree",
       "paths": [
-        "ui/src/features/insights/repository-examples/generate.py"
+        "ui/packages/insights/src/repository-examples/generate.py"
       ]
     },
     "sample": {
@@ -22573,7 +22573,7 @@
     "source": {
       "revision": "working-tree",
       "paths": [
-        "ui/src/features/insights/repository-examples/storefront.py"
+        "ui/packages/insights/src/repository-examples/storefront.py"
       ]
     },
     "sample": {
@@ -23754,7 +23754,7 @@
                 "compare": {
                   "window": "1d"
                 },
-                "statIcon": "arrow-down",
+                "statIcon": "activity",
                 "statTone": "accent"
               },
               "layout": {
@@ -23779,7 +23779,7 @@
                 "compare": {
                   "window": "1d"
                 },
-                "statIcon": "arrow-up",
+                "statIcon": "activity",
                 "statTone": "subtle-fill"
               },
               "layout": {
@@ -25068,7 +25068,7 @@
     "source": {
       "revision": "working-tree",
       "paths": [
-        "ui/src/features/insights/repository-examples/studies.py"
+        "ui/packages/insights/src/repository-examples/studies.py"
       ]
     },
     "sample": {
@@ -25295,8 +25295,7 @@
                 "referenceLines": [
                   {
                     "value": 1150,
-                    "label": "Peak reserve",
-                    "color": "#d97706"
+                    "label": "Peak reserve"
                   }
                 ]
               },
@@ -27223,8 +27222,6 @@
       ]
     },
     "sample": {
-      "schemaVersion": 1,
-      "exportedAt": "2026-12-04T00:00:00Z",
       "dashboards": [
         {
           "schemaVersion": 1,
@@ -27273,7 +27270,7 @@
                 "showSparkline": true,
                 "sparklinePlacement": "background",
                 "statTone": "accent",
-                "statIcon": "arrow-down",
+                "statIcon": "activity",
                 "compare": {
                   "window": "previous",
                   "good": "up"
@@ -27307,7 +27304,7 @@
                 "showSparkline": true,
                 "sparklinePlacement": "background",
                 "statTone": "subtle-fill",
-                "statIcon": "arrow-up",
+                "statIcon": "activity",
                 "compare": {
                   "window": "previous",
                   "good": "up"
@@ -27644,8 +27641,7 @@
                 "referenceLines": [
                   {
                     "value": 900,
-                    "label": "Burst cap",
-                    "color": "#d97706"
+                    "label": "Burst cap"
                   }
                 ]
               },
@@ -28098,13 +28094,11 @@
                 "referenceLines": [
                   {
                     "value": 180,
-                    "label": "p95 budget",
-                    "color": "#d97706"
+                    "label": "p95 budget"
                   },
                   {
                     "value": 300,
-                    "label": "SLA breach",
-                    "color": "#dc2626"
+                    "label": "SLA breach"
                   }
                 ]
               },
@@ -28735,7 +28729,7 @@
                 "sparklinePlacement": "background",
                 "statTone": "subtle-fill",
                 "statLabelPosition": "top-right",
-                "statIcon": "arrow-up",
+                "statIcon": "activity",
                 "compare": {
                   "window": "previous",
                   "good": "down"
@@ -28847,13 +28841,11 @@
                 "referenceLines": [
                   {
                     "value": 1600,
-                    "label": "Autoscale trigger",
-                    "color": "#d97706"
+                    "label": "Autoscale trigger"
                   },
                   {
                     "value": 2600,
-                    "label": "Burst ceiling",
-                    "color": "#dc2626"
+                    "label": "Burst ceiling"
                   }
                 ]
               },
@@ -29046,8 +29038,7 @@
                 "referenceLines": [
                   {
                     "value": 1100,
-                    "label": "Ingress cap",
-                    "color": "#d97706"
+                    "label": "Ingress cap"
                   }
                 ]
               },

@@ -100,8 +100,9 @@ describe("source-derived repository example library", () => {
       for (const id of requiredBundleProviders(bundle).keys()) expect(providers.some(provider => provider.id === id)).toBe(true)
       for (const dashboard of bundle.dashboards) {
         for (const widget of dashboard.widgets) {
-          // The Kubernetes explorer, the Storefront and the domain studies write their queries on the widgets; every other example reads saved queries.
-          if (!["paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
+          // The Kubernetes explorer, the Storefront, the domain studies and paprika-charts' showcases write their queries on the widgets;
+          // every other example reads saved queries.
+          if (!["paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
           const query = widgetQuery(dashboard, widget, bundle.savedQueries)
           expect(query.query).not.toContain("{{")
           if (mode === "live") {

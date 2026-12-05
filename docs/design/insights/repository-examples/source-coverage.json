@@ -1,7 +1,7 @@
 {
   "version": 1,
   "canonicalDashboardCount": 14,
-  "supplementalCollections": 5,
+  "supplementalCollections": 6,
   "sourceGrafanaTargets": 96,
   "entries": [
     {
@@ -4620,6 +4620,20 @@
       "limitations": [
         "Supplementary synthetic coverage of other domains, after the widget lab's concept references. Every figure is invented, and so are the places, assets, models and companies; any resemblance to a real one is unintended. The queries are sample fixture selectors written on the widgets; there is no live provider equivalent."
       ]
+    },
+    {
+      "id": "paprika-showcase",
+      "title": "Paprika High-Density Showcases",
+      "project": "paprika",
+      "source": {
+        "revision": "showcase-v1",
+        "paths": [
+          "dashboards/showcase"
+        ]
+      },
+      "liveStatus": "unavailable",
+      "coverage": [],
+      "limitations": []
     }
   ]
 }

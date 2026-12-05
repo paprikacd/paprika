@@ -22896,7 +22896,7 @@
         "shape": {
           "profile": "walk",
           "amount": 0.00025,
-          "jitter": 0.00001,
+          "jitter": 1e-05,
           "max": 100,
           "incident": 0
         }
@@ -22935,7 +22935,7 @@
         "shape": {
           "profile": "walk",
           "amount": 0.00025,
-          "jitter": 0.00001,
+          "jitter": 1e-05,
           "max": 100,
           "incident": 0
         }
@@ -22974,7 +22974,7 @@
         "shape": {
           "profile": "walk",
           "amount": 0.00025,
-          "jitter": 0.00001,
+          "jitter": 1e-05,
           "max": 100,
           "incident": 0
         }
@@ -23013,7 +23013,7 @@
         "shape": {
           "profile": "walk",
           "amount": 0.00025,
-          "jitter": 0.00001,
+          "jitter": 1e-05,
           "max": 100,
           "incident": 0
         }
@@ -23052,7 +23052,7 @@
         "shape": {
           "profile": "walk",
           "amount": 0.00025,
-          "jitter": 0.00001,
+          "jitter": 1e-05,
           "max": 100,
           "incident": 0
         }
