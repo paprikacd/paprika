@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { GammaButton } from "./gamma/button";
 import { GammaSelect } from "./gamma/select";
@@ -47,14 +47,28 @@ function subscribeSystem(listener: () => void) {
 const systemDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 const serverDark = () => false;
 
+/**
+ * A theme the host sets, which neither the browser's stored preference nor the system setting can change. The embed
+ * uses it: it follows its own theme prop, whatever the host page's <html class> or prefers-color-scheme says.
+ */
+const ThemeLockContext = createContext<"light" | "dark" | null>(null);
+
+export function InsightsThemeLock({ theme, children }: { theme: "light" | "dark"; children?: ReactNode }) {
+  return <ThemeLockContext.Provider value={theme}>{children}</ThemeLockContext.Provider>;
+}
+
+const keepLockedTheme = () => {};
+
 /** Appearance is a browser preference, never part of a saved dashboard. */
 export function useInsightsTheme() {
+  const locked = useContext(ThemeLockContext);
   const demo = isPublicDemo(useHostBridge());
   const stored = useCallback(() => storedTheme(demo), [demo]);
   const server = useCallback(() => defaultTheme(demo), [demo]);
   const theme = useSyncExternalStore(subscribeTheme, stored, server);
   const dark = useSyncExternalStore(subscribeSystem, systemDark, serverDark);
-  return { theme, resolvedTheme: theme === "system" ? (dark ? "dark" : "light") : theme, setTheme };
+  if (locked) return { theme: locked as InsightsTheme, resolvedTheme: locked, setTheme: keepLockedTheme, locked: true };
+  return { theme, resolvedTheme: theme === "system" ? (dark ? "dark" : "light") : theme, setTheme, locked: false };
 }
 
 export function InsightsThemeControl({ value, onChange, className }: { value: InsightsTheme; onChange: (theme: InsightsTheme) => void; className?: string }) {
@@ -68,7 +82,9 @@ export function InsightsThemeControl({ value, onChange, className }: { value: In
 
 /** One click between light and dark, for a place where the three-way choice is more than a visitor needs. */
 export function InsightsThemeToggle({ className }: { className?: string }) {
-  const { resolvedTheme, setTheme } = useInsightsTheme();
+  const { resolvedTheme, setTheme, locked } = useInsightsTheme();
+  // The host owns a locked theme, so there is nothing for a visitor to switch.
+  if (locked) return null;
   const next = resolvedTheme === "dark" ? "light" : "dark";
   return <GammaButton iconOnly size="sm" variant="quiet" className={className} data-theme-toggle="" aria-label={`Switch to ${next} appearance`} title={`Switch to ${next} appearance`}
     onClick={() => setTheme(next)}>{resolvedTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}</GammaButton>;

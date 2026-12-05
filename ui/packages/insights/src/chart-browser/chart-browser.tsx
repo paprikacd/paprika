@@ -11,7 +11,7 @@ import styles from "../insights.module.css"
 import { InsightsThemeToggle, useInsightsTheme } from "../insights-theme"
 import type { Widget } from "../schema"
 import { seriesHex, type SeriesPaletteName } from "../series-palette"
-import { loadRepositoryWorkspace, type RepositoryWorkspace } from "../shell/lazy-panels"
+import type { RepositoryWorkspace } from "../shell/lazy-panels"
 import { useWidgetDefinitions, type WidgetDefinition } from "../widget-registry"
 import { chartIcon } from "./chart-icons"
 import { chartSourceKey, useChartSources, type ChartSourcesState } from "./chart-sources"
@@ -82,6 +82,10 @@ interface ChartType {
   readonly definition: WidgetDefinition
   readonly note: ChartTypeNote
 }
+
+// Its own loader for the example library, rather than the shell's lazy-panels module, whose other loaders would bring
+// every workspace panel (the editors, Build with AI, history) into the embed's bundle.
+const loadRepositoryWorkspace = (): Promise<RepositoryWorkspace> => import("../repository-workspace")
 
 export interface ChartBrowserProps {
   /** Where "Dashboards" goes: the workspace this browser was opened from. */

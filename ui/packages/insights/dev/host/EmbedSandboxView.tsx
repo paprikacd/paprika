@@ -2,15 +2,10 @@ import { useEffect, useState } from "react"
 import type { InsightsHostBridge } from "../../src/core"
 import type { MockInsightsEngine } from "../../src/mock"
 import type { Dashboard } from "../../src/schema"
-import { InsightsMicroFrontend } from "./InsightsMicroFrontend"
+import { InsightsViewer } from "../../src/embed"
 
-// The single-widget embed reads the dashboard from the address when it mounts, so the address is written before the
-// state change that remounts it.
-function showDashboard(id: string) {
-  const params = new URLSearchParams(window.location.search)
-  params.set("dashboard", id)
-  window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`)
-}
+// The single-widget view of the published embed (InsightsViewer, view "widget"). It keeps its view in memory, so the
+// dev host's address is not written.
 
 interface EmbedSandboxViewProps {
   engine: MockInsightsEngine
@@ -35,7 +30,6 @@ export function EmbedSandboxView({
       setDashboards(items)
       const current = items.find((d) => d.id === selectedDashboardId) ?? items[0]
       if (current) {
-        showDashboard(current.id)
         setSelectedDashboardId(current.id)
         if (!current.widgets.some((w) => w.id === selectedWidgetId)) {
           setSelectedWidgetId(current.widgets[0]?.id ?? "")
@@ -50,7 +44,6 @@ export function EmbedSandboxView({
   const widgets = activeDashboard?.widgets ?? []
 
   const handleDashboardChange = (nextId: string) => {
-    showDashboard(nextId)
     setSelectedDashboardId(nextId)
     const nextDash = dashboards.find((d) => d.id === nextId)
     if (nextDash && nextDash.widgets.length > 0) {
@@ -131,11 +124,13 @@ export function EmbedSandboxView({
           }`}
         >
           {selectedWidgetId ? (
-            <InsightsMicroFrontend
-              key={`${selectedDashboardId}:${selectedWidgetId}:${embedTheme}:${remountEpoch}`}
+            <InsightsViewer
+              key={`${selectedDashboardId}:${selectedWidgetId}:${remountEpoch}`}
               client={engine.client}
-              embed={{ widgetId: selectedWidgetId, theme: embedTheme }}
-              cache={{ seriesStore: false, snapshots: false }}
+              view="widget"
+              dashboardId={selectedDashboardId}
+              widgetId={selectedWidgetId}
+              theme={embedTheme}
               hostBridge={hostBridge}
             />
           ) : (

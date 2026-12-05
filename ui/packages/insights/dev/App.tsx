@@ -4,6 +4,7 @@ import type { InsightsHostBridge } from "../src/core"
 import { EmbedSandboxView } from "./host/EmbedSandboxView"
 import { HostTopBar, type HostViewId } from "./host/HostTopBar"
 import { InsightsMicroFrontend } from "./host/InsightsMicroFrontend"
+import { IntegrationGuideView } from "./host/IntegrationGuideView"
 import { MockWorkbenchDrawer } from "./host/MockWorkbenchDrawer"
 
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     if (params.get("view") === "charts") return "charts"
     if (params.get("hostView") === "embed") return "embed"
+    if (params.get("hostView") === "integration") return "integration"
     return "workspace"
   })
   const [mockDrawerOpen, setMockDrawerOpen] = useState(false)
@@ -126,7 +128,7 @@ export default function App() {
             onOpenApplication={(ref) =>
               setHostNotice(`Host bridge opened application ${ref.namespace}/${ref.name}`)
             }
-            onBack={() => handleSelectView("charts")}
+            onBack={() => handleSelectView("integration")}
           />
         )}
 
@@ -147,6 +149,9 @@ export default function App() {
             remountEpoch={remountEpoch}
             hostBridge={hostBridge}
           />
+        )}
+        {activeView === "integration" && (
+          <IntegrationGuideView engine={engine} remountEpoch={remountEpoch} />
         )}
       </main>
 

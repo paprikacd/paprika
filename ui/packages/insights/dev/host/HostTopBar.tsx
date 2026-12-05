@@ -1,6 +1,6 @@
 import { SlidersHorizontal } from "lucide-react"
 
-export type HostViewId = "workspace" | "charts" | "embed"
+export type HostViewId = "workspace" | "charts" | "embed" | "integration"
 
 interface HostTopBarProps {
   activeView: HostViewId
@@ -13,6 +13,7 @@ const NAV_ITEMS: readonly { id: HostViewId; label: string }[] = [
   { id: "workspace", label: "Workspace" },
   { id: "charts", label: "Chart Browser" },
   { id: "embed", label: "Embed Widget" },
+  { id: "integration", label: "Integration" },
 ]
 
 export function HostTopBar({
