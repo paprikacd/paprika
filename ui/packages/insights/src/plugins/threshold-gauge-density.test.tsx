@@ -72,7 +72,9 @@ describe("content-led horizontal gauge banks", () => {
     expect(rowBank).toContain("align-content: start");
     expect(rowBank).toContain("gap: 8px 12px");
     expect(rowBank).not.toContain("space-evenly");
-    expect(css).toContain('@container insight-widget (max-width: 420px)');
+    // The stacked-label tier ends below the 400 px short-wide row tier, so no container takes both.
+    expect(css).toContain('@container insight-widget (max-width: 399px)');
+    expect(css).toContain('@container insight-widget (min-width: 400px) and (max-height: 240px)');
     expect(css).toContain('@media (max-width: 600px) { .bank[data-gauge-bank-orientation="horizontal"] .reading.reading.reading { min-height: 44px; } }');
     expect(css).toMatch(/@media \(pointer: coarse\)[^}]+min-height: 44px/);
   });
