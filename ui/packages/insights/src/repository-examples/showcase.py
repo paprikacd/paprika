@@ -142,13 +142,13 @@ def ops():
                 'referenceLines': [{'value': 180, 'label': 'p95 budget'}, {'value': 300, 'label': 'SLA breach'}]}),
         widget('ops-endpoint-share', 'Endpoint Call Distribution · Raised Callouts', STOREFRONT + 'endpoint_rate' + service, (7, 10, 5, 4), unit='req/s', plugin='pie',
             options={'palette': 'paprika', 'pieHoverRaise': True, 'pieCallout': True}),
-        widget('ops-waterfall-traces', 'Slow Distributed Traces · Waterfall Timeline', '{ resource.paprika.fixture = "' + STOREFRONT + 'traces" && resource.service.name = {{service}} }', (0, 14, 8, 5),
+        widget('ops-waterfall-traces', 'Slow Distributed Traces · Waterfall Timeline', '{ resource.paprika.fixture = "' + STOREFRONT + 'traces" && resource.service.name = {{service}} }', (0, 14, 8, 8),
             type='traces', unit='ms', decimals=1, kind='traces', options={'traceView': 'waterfall', 'traceColorMode': 'duration'}),
-        widget('ops-incident-calendar', 'Incident Thermal Calendar', fixture_query(STOREFRONT + 'incident_history', kind='incident'), (8, 14, 4, 5), unit='min', plugin='incident-calendar', kind='records',
-            config={'date': 'started', 'value': 'duration', 'label': 'title', 'status': 'severity', 'aggregation': 'sum', 'months': 2}, options={'colorRamp': 'thermal'}),
-        widget('ops-monitor-grid', 'Fleet Synthetic Monitor Matrix (180 Checks)', STOREFRONT + 'monitor_up', (0, 19, 12, 3), plugin='status-grid', config={'maxSeries': 180},
+        widget('ops-incident-calendar', 'Incident Thermal Calendar', fixture_query(STOREFRONT + 'incident_history', kind='incident'), (8, 14, 4, 8), unit='min', plugin='incident-calendar', kind='records',
+            config={'date': 'started', 'value': 'duration', 'label': 'title', 'status': 'severity', 'aggregation': 'sum', 'months': 1}, options={'colorRamp': 'thermal'}),
+        widget('ops-monitor-grid', 'Fleet Synthetic Monitor Matrix (180 Checks)', STOREFRONT + 'monitor_up', (0, 22, 12, 3), plugin='status-grid', config={'maxSeries': 180},
             options={'cellSize': 'compact', 'maxFields': 3, 'thresholds': [{'value': 0, 'status': 'critical', 'label': 'Down'}, {'value': 1, 'status': 'ok', 'label': 'Healthy'}]}),
-        widget('ops-service-flow', 'Live Service Dependency Flow', fixture_query(STOREFRONT + 'request_path'), (0, 22, 12, 5), unit='req/s', plugin='pipeline-topology', kind='records',
+        widget('ops-service-flow', 'Live Service Dependency Flow', fixture_query(STOREFRONT + 'request_path'), (0, 25, 12, 5), unit='req/s', plugin='pipeline-topology', kind='records',
             config=FLOW, options={'pipelineStyle': 'flow'}),
     ])
 
