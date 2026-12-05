@@ -143,6 +143,16 @@ describe("prefetchModuleWhenIdle", () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it("skips the load while the browser is offline, where it could only fail", async () => {
+    const load = vi.fn(() => Promise.resolve({}));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      prefetchModuleWhenIdle(load, undefined);
+      await vi.runAllTimersAsync();
+      expect(load).not.toHaveBeenCalled();
+    } finally { onLine.mockRestore(); }
+  });
+
   it("swallows a failed chunk, which the lazy view reports when it is opened", async () => {
     const load = vi.fn(() => Promise.reject(new Error("chunk failed")));
     prefetchModuleWhenIdle(load, undefined);

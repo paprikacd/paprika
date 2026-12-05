@@ -13,6 +13,23 @@ export function reloadPage() {
 }
 
 /**
+ * A shared loader for one on-demand module, for an idle prefetch and the lazy view that opens it. A load in flight or
+ * done is reused; a failed load is dropped, so a prefetch that failed never becomes the answer the view gets later.
+ * (Turbopack's runtime still caches a chunk whose script failed for the rest of the page's life; the view then reports
+ * it through LazyPanelBoundary, whose recovery is a reload.)
+ */
+export function retryableImport<T>(load: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined
+  return () => {
+    pending ??= load().catch((error: unknown) => {
+      pending = undefined
+      throw error
+    })
+    return pending
+  }
+}
+
+/**
  * A chunk that could not be fetched or parsed. The bundler names it ChunkLoadError; browsers word a failed dynamic
  * import in their own way, which the message patterns cover.
  */

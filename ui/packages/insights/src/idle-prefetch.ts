@@ -36,12 +36,15 @@ function whenIdle(callback: () => void): () => void {
 
 /**
  * Loads an on-demand chunk when the browser is idle, so the view it holds opens without waiting for the network.
- * It never runs with Save-Data on. A failed load is ignored here: the lazy view reports it when it is opened.
+ * It never runs with Save-Data on, or while the browser is offline: the bundler keeps a failed chunk as failed for the
+ * page's life, so a load that could only fail would spoil the later open. A failed load is ignored here: pass a
+ * retryableImport loader so the view does not reuse it, and the lazy view reports its own failure when it is opened.
  * Returns a cancel function for an effect's cleanup.
  */
 export function prefetchModuleWhenIdle(load: () => Promise<unknown>, connection: { saveData?: boolean } | undefined): () => void {
   if (connection?.saveData === true) return () => {};
   return whenIdle(() => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     load().catch(() => undefined);
   });
 }

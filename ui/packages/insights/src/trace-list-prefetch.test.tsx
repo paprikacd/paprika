@@ -16,13 +16,12 @@ const trace = { traceId: "a".repeat(32), service: "api", operation: "GET /orders
 const widget = { title: "Traces" };
 
 describe("trace detail prefetch", () => {
-  it("warms the trace dialog and waterfall chunks when the list has a trace that can be opened", async () => {
+  it("warms the trace dialog chunk when the list has a trace that can be opened", async () => {
     render(<TraceList widget={widget} traces={[trace]} />);
     expect(prefetch).toHaveBeenCalledTimes(1);
     const [load] = prefetch.mock.calls[0];
-    const modules = (await load()) as [{ TraceDialog: unknown }, { TraceWaterfall: unknown }];
-    expect(modules[0].TraceDialog).toBeTypeOf("function");
-    expect(modules[1].TraceWaterfall).toBeTypeOf("function");
+    // The dialog chunk; the waterfall it holds is eager, since the waterfall view paints it on first render.
+    expect(await load()).toBeTypeOf("function");
   });
 
   it("prefetches nothing for an empty list or for ids the dialog cannot open", () => {

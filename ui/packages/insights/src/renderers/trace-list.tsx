@@ -4,7 +4,8 @@ import { ChartTable } from "../chart-table";
 import { type ComponentProps, Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefetchModuleWhenIdle } from "../idle-prefetch";
 import { useTraceFetcher } from "../trace-fetcher";
-import type { TraceWaterfall as TraceWaterfallView } from "../trace-waterfall";
+import { buildSyntheticSpans, TraceWaterfall } from "../trace-waterfall";
+import { LazyPanelBoundary, retryableImport } from "../lazy-panel";
 import type { TraceDialog as TraceDialogView } from "../trace-dialog";
 import { formatMetric, formatMetricDetails, fullDateTimeFormat, timeFormat } from "../chart-data";
 import { useEmbeddedWidget } from "../widget-presentation";
@@ -23,18 +24,12 @@ import { thresholdPaint } from "../status";
 import { seriesSlot } from "../series-palette";
 import { Trace, MAX_ROWS, statusReported } from "./shared";
 
-// The waterfall loads on demand, with the dialog that holds it: when a trace is opened, or when a widget shows the
-// waterfall view. Its fallback spans are built in the same chunk, from the trace summary.
-type FromTrace<Props> = Omit<Props, "fallbackSpans"> & { trace: Trace };
-const loadWaterfall = () => import("../trace-waterfall");
-const TraceWaterfall = lazy(() => loadWaterfall().then(({ TraceWaterfall: View, buildSyntheticSpans }) => ({
-  default: function TraceWaterfallForTrace({ trace, ...props }: FromTrace<ComponentProps<typeof TraceWaterfallView>>) {
-    return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
-  },
-})));
-const loadTraceDialog = () => Promise.all([import("../trace-dialog"), loadWaterfall()]);
-const TraceDialog = lazy(() => loadTraceDialog().then(([{ TraceDialog: View }, { buildSyntheticSpans }]) => ({
-  default: function TraceDialogForTrace({ trace, ...props }: FromTrace<ComponentProps<typeof TraceDialogView>>) {
+// The waterfall is painted on first render by the waterfall view, so it is eager. The dialog that holds it loads on
+// demand, when a trace is opened, and is warmed when the browser is idle. A failed load is contained by
+// LazyPanelBoundary, and a failed warm-up is not kept (retryableImport).
+const loadTraceDialog = retryableImport(() => import("../trace-dialog").then(({ TraceDialog }) => TraceDialog));
+const TraceDialog = lazy(() => loadTraceDialog().then((View) => ({
+  default: function TraceDialogForTrace({ trace, ...props }: Omit<ComponentProps<typeof TraceDialogView>, "fallbackSpans"> & { trace: Trace }) {
     return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
   },
 })));
@@ -192,16 +187,14 @@ export function TraceList({
           })}
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
-          <Suspense fallback={<div className={styles.state} role="status" aria-busy="true"><span>Loading waterfall…</span></div>}>
-            <TraceWaterfall
-              trace={activeTrace}
-              traceId={activeTrace.traceId}
-              decimals={widget.options?.decimals}
-              palette={palette}
-              colorMode={colorMode}
-              thresholds={thresholds}
-            />
-          </Suspense>
+          <TraceWaterfall
+            traceId={activeTrace.traceId}
+            fallbackSpans={buildSyntheticSpans(activeTrace)}
+            decimals={widget.options?.decimals}
+            palette={palette}
+            colorMode={colorMode}
+            thresholds={thresholds}
+          />
         </div>
       </div>
     );
@@ -264,7 +257,7 @@ export function TraceList({
                 onClick={(event) => {
                   // The waterfall toggle expands the trace and must not change filters. Portalled details are not part of the row.
                   const target = event.target as Element;
-                  if (!event.currentTarget.contains(target) || target.closest("[data-trace-waterfall-toggle], dialog")) return;
+                  if (!event.currentTarget.contains(target) || target.closest("[data-trace-waterfall-toggle], [data-trace-detail], dialog")) return;
                   activateTrace(trace);
                 }}
                 onKeyDown={(event) => {
@@ -367,17 +360,22 @@ export function TraceList({
                     {expandedTrace === trace.traceId ? "Close waterfall" : "Waterfall"}
                   </button>}
                   {!embedded && expandedTrace === trace.traceId && (
-                    <Suspense fallback={null}>
-                      <TraceDialog
-                        trace={trace}
-                        traceId={trace.traceId}
-                        decimals={widget.options?.decimals}
-                        palette={palette}
-                        colorMode={colorMode}
-                        thresholds={thresholds}
-                        onClose={() => setExpandedTrace(undefined)}
-                      />
-                    </Suspense>
+                    // The detail (or its failure) is not part of the row: a click inside it never activates the trace.
+                    <div data-trace-detail>
+                    <LazyPanelBoundary label="Trace detail" onClose={() => setExpandedTrace(undefined)}>
+                      <Suspense fallback={null}>
+                        <TraceDialog
+                          trace={trace}
+                          traceId={trace.traceId}
+                          decimals={widget.options?.decimals}
+                          palette={palette}
+                          colorMode={colorMode}
+                          thresholds={thresholds}
+                          onClose={() => setExpandedTrace(undefined)}
+                        />
+                      </Suspense>
+                    </LazyPanelBoundary>
+                    </div>
                   )}
                 </td>
                 <td>

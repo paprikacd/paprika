@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { lazy, Suspense, useState } from "react"
 import { describe, expect, it, vi } from "vitest"
-import { LazyPanelBoundary } from "./lazy-panel"
+import { LazyPanelBoundary, retryableImport } from "./lazy-panel"
 
 // A lazy import whose chunk failed: React.lazy caches the rejection, as it does for a blocked chunk.
 const BlockedEditor = lazy(() => Promise.reject(new Error("Failed to load chunk widget-editor")))
@@ -117,3 +117,17 @@ describe("LazyPanelBoundary error classification", () => {
   })
 })
 
+
+describe("retryableImport", () => {
+  it("shares a load in flight and its result, and drops a failed load so the next call tries again", async () => {
+    let attempt = 0
+    const load = vi.fn(() => ++attempt === 1 ? Promise.reject(new Error("Failed to load chunk trace-dialog")) : Promise.resolve(`module ${attempt}`))
+    const shared = retryableImport(load)
+    await expect(shared()).rejects.toThrow("Failed to load chunk")
+    const [first, second] = [shared(), shared()]
+    expect(first).toBe(second)
+    await expect(first).resolves.toBe("module 2")
+    await expect(shared()).resolves.toBe("module 2")
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+})
