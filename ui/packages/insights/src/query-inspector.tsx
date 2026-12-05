@@ -10,6 +10,7 @@ import type { QueryDiagnosticStore, QueryExecutionReceipt, QueryExecutionState }
 import type { QueryDiagnostics } from "./schema";
 import "./lazy-style-boundary.css?query-inspector";
 import styles from "./query-inspector.module.css";
+import { activeElementFrom, focusLeftWith } from "./platform/dom-root";
 
 const EMPTY_RECEIPTS: readonly QueryExecutionReceipt[] = [];
 const emptySnapshot = () => EMPTY_RECEIPTS;
@@ -65,12 +66,12 @@ export function QueryInspector({ store, cacheStats, onClose, synthetic = false }
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    const opener = document.activeElement;
+    const opener = activeElementFrom(element);
     element.showModal();
     close.current?.focus({ preventScroll: true });
     const unlock = lockBodyScroll(scrollRoot);
     return () => {
-      const restore = element.contains(document.activeElement) || document.activeElement === document.body;
+      const restore = focusLeftWith(element);
       element.close();
       unlock();
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });

@@ -13,6 +13,7 @@ import { useObservationOwner } from "./observation-owner";
 import { isRestoringTooltipFocus, restoreTooltipFocus, tooltipFocusOwner, withTooltipDismissReason, type TooltipDismissReason } from "./tooltip-focus";
 import { registerNestedPanel, TooltipOwnerContext, tooltipScopeFor, useProvidedTooltipScope } from "./tooltip-interaction";
 import { usePortalContainer, useShortcutTarget } from "./platform/portal-container";
+import { rootOf } from "./platform/dom-root";
 
 export {
   heatmapTooltipSizeLimit,
@@ -36,7 +37,8 @@ export function tooltipOverlapsOtherWidget(
   panel: Pick<DOMRect, "left" | "right" | "top" | "bottom">,
   owner: Element,
 ) {
-  return [...document.querySelectorAll("[data-widget-id]")].some(other => {
+  // The owner's own root: inside the embed's shadow root, a document-level query finds no widget at all.
+  return [...rootOf(owner).querySelectorAll("[data-widget-id]")].some(other => {
     if (other === owner || other.contains(owner) || owner.contains(other)) return false;
     const bounds = other.getBoundingClientRect();
     return bounds.width > 0 && bounds.height > 0 && panel.left < bounds.right && panel.right > bounds.left && panel.top < bounds.bottom && panel.bottom > bounds.top;
@@ -90,7 +92,7 @@ function canvasViewportAndObstacles(anchor: Element, widget: Element, visibleVie
   const canvasLeft = Math.max(visibleViewport.left ?? 0, canvasBounds?.left ?? (visibleViewport.left ?? 0));
   const canvasRight = Math.min((visibleViewport.left ?? 0) + visibleViewport.width, canvasBounds?.right ?? ((visibleViewport.left ?? 0) + visibleViewport.width));
   const viewport = canvasBounds && canvasRight - canvasLeft >= 240 ? { ...visibleViewport, left: canvasLeft, width: canvasRight - canvasLeft } : visibleViewport;
-  const obstacles: TooltipObstacle[] = [...document.querySelectorAll("[data-widget-id], [data-tooltip-obstacle]")].flatMap(other => {
+  const obstacles: TooltipObstacle[] = [...rootOf(anchor).querySelectorAll("[data-widget-id], [data-tooltip-obstacle]")].flatMap(other => {
     if (other === widget || other.contains(widget) || widget.contains(other)) return [];
     const bounds = other.getBoundingClientRect();
     const viewportLeft = viewport.left ?? 0, viewportTop = viewport.top ?? 0;

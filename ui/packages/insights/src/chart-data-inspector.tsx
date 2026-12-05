@@ -13,6 +13,7 @@ import { useDashboardTimeZone } from "./dashboard-time-zone";
 import type { Widget } from "./schema";
 import { contextKey, metricContext, validTimestamp } from "./widget-context";
 import type { Series } from "./chart-renderer-shared";
+import { activeElementFrom, focusLeftWith } from "./platform/dom-root";
 
 export function ChartDataInspector({
   widget,
@@ -108,14 +109,12 @@ function ChartDataDialog({
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    const opener = document.activeElement;
+    const opener = activeElementFrom(element);
     const unlock = lockBodyScroll(scrollRoot);
     element.showModal();
     close.current?.focus();
     return () => {
-      const restore =
-        element.contains(document.activeElement) ||
-        document.activeElement === document.body;
+      const restore = focusLeftWith(element);
       element.close();
       unlock();
       if (restore && opener instanceof HTMLElement && opener.isConnected)

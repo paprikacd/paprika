@@ -12,6 +12,7 @@ import { useDashboardTimeZone } from "./dashboard-time-zone"
 import type { QueryResult } from "./schema"
 import { validTimestamp } from "./widget-context"
 import styles from "./time-window-lens.module.css"
+import { activeElementFrom } from "./platform/dom-root"
 
 type Props = { title: string; series: Series[]; unit: string; decimals?: number; zoom?: ObservationWindow; onZoom: (window: ObservationWindow) => void; onReset: () => void; onOverlay?: (window: ObservationWindow, result: QueryResult) => void; canOverlay?: (current: Series[], previous: Series[], window: ObservationWindow) => boolean; overlayUnavailable?: string; maxSeries?: number; seriesUnits?: readonly string[] }
 
@@ -75,7 +76,7 @@ function WindowDialog({ title, series, unit, decimals, zoom, onZoom, onOverlay, 
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    const opener = document.activeElement, unlock = lockBodyScroll(scrollRoot)
+    const opener = activeElementFrom(element), unlock = lockBodyScroll(scrollRoot)
     element.showModal(); close.current?.focus()
     return () => { element.close(); unlock(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus() }
   }, [scrollRoot])

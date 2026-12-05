@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { ObservationDetails, ObservationTooltip, WidgetTooltipProvider } from "./observation-tooltip";
+import { ObservationDetails, ObservationTooltip, tooltipOverlapsOtherWidget, WidgetTooltipProvider } from "./observation-tooltip";
 
 afterEach(() => {
   cleanup();
@@ -263,5 +263,21 @@ describe("dismissal", () => {
     document.body.append(menu);
     fireEvent.keyDown(item, { key: "Escape" });
     expect(dismiss).not.toHaveBeenCalled();
+  });
+});
+
+describe("tooltipOverlapsOtherWidget inside a shadow root (finding 8)", () => {
+  it("finds the other widgets in the anchor's own shadow root, not only in the document", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: "open" });
+    const owner = document.createElement("div");
+    owner.setAttribute("data-widget-id", "a");
+    const other = document.createElement("div");
+    other.setAttribute("data-widget-id", "b");
+    shadow.append(owner, other);
+    stubBoxes((element) => (element === other ? new DOMRect(100, 0, 100, 100) : element === owner ? new DOMRect(0, 0, 100, 100) : undefined));
+    expect(tooltipOverlapsOtherWidget({ left: 50, right: 150, top: 10, bottom: 60 }, owner)).toBe(true);
+    expect(tooltipOverlapsOtherWidget({ left: 10, right: 90, top: 10, bottom: 60 }, owner)).toBe(false);
   });
 });

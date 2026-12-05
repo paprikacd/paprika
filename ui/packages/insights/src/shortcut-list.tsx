@@ -8,6 +8,7 @@ import { usePortalContainer } from "./platform/portal-container"
 import { labelFor, type ShortcutId } from "./shortcuts"
 import "./lazy-style-boundary.css?shortcut-list"
 import styles from "./shortcut-list.module.css"
+import { activeElementFrom, focusLeftWith } from "./platform/dom-root"
 
 export type ShortcutGroup = { title: string; rows: { label: string; keys: string }[] }
 
@@ -59,12 +60,12 @@ export function ShortcutList({ isMac, onClose }: { isMac: boolean; onClose: () =
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    const opener = document.activeElement
+    const opener = activeElementFrom(element)
     element.showModal()
     close.current?.focus()
     const unlock = lockBodyScroll(scrollRoot)
     return () => {
-      const restore = element.contains(document.activeElement) || document.activeElement === document.body
+      const restore = focusLeftWith(element)
       if (element.open) element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()

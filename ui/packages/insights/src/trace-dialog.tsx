@@ -9,6 +9,7 @@ import { TraceWaterfall, type Span, type TraceColorMode } from "./trace-waterfal
 import type { SeriesPaletteName } from "./series-palette"
 import type { Threshold } from "./schema"
 import styles from "./trace-dialog.module.css"
+import { activeElementFrom, focusLeftWith } from "./platform/dom-root"
 
 /** A trace needs a common time axis and enough room to compare its spans. */
 export function TraceDialog({
@@ -33,12 +34,12 @@ export function TraceDialog({
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    const opener = document.activeElement
+    const opener = activeElementFrom(element)
     element.showModal()
     close.current?.focus()
     const unlock = lockBodyScroll(scrollRoot)
     return () => {
-      const restore = element.contains(document.activeElement) || document.activeElement === document.body
+      const restore = focusLeftWith(element)
       if (element.open) element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()

@@ -5,6 +5,7 @@ import { GammaButton } from "./button"
 import styles from "./confirmation.module.css"
 import { lockBodyScroll } from "./scroll-lock"
 import { usePortalContainer } from "../platform/portal-container"
+import { activeElementFrom, focusLeftWith } from "../platform/dom-root"
 
 interface Confirmation {
   title: string
@@ -50,12 +51,12 @@ export function GammaConfirmation({ request, onResolve }: {
   useEffect(() => {
     const element = dialog.current
     if (!request || !element) return
-    const opener = document.activeElement
+    const opener = activeElementFrom(element)
     element.showModal()
     cancel.current?.focus()
     const unlock = lockBodyScroll(scrollRoot)
     return () => {
-      const restore = element.contains(document.activeElement) || document.activeElement === document.body
+      const restore = focusLeftWith(element)
       element.close()
       unlock()
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()
