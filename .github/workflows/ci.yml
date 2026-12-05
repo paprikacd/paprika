@@ -135,6 +135,14 @@ jobs:
         run: npm ci
         working-directory: ui
 
+      - name: Insights package checks
+        run: npm run test && npm run typecheck && npm run lint && npm run boundary && npm run test:scripts
+        working-directory: ui/packages/insights
+
+      - name: Build Insights embed bundle
+        run: npx vite build
+        working-directory: ui/packages/insights
+
       - name: Install widget lab dependencies
         run: npm ci
         working-directory: ui/packages/insights/lab

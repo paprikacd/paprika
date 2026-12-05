@@ -15,6 +15,9 @@ ci_npm_ci ui
 # ci.yml: Insights package checks
 (cd ui/packages/insights && npm run test && npm run typecheck && npm run lint && npm run boundary && npm run test:scripts)
 
+# ci.yml: Build Insights embed bundle (typecheck ran above, so vite build alone)
+(cd ui/packages/insights && npx vite build)
+
 # ci.yml: Install widget lab dependencies
 ci_npm_ci ui/packages/insights/lab
 
