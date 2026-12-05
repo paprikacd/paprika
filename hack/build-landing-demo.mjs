@@ -10,8 +10,8 @@
 //   PAPRIKA_DEMO_SKIP_BUILD  reuse ui/out as it is (it must have been built with the same base path)
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,7 +35,8 @@ if (!process.env.PAPRIKA_DEMO_SKIP_BUILD) {
   assert.equal(result.status, 0, 'The console build for the public demo failed');
 }
 
-const page = join(exported, 'dashboard', 'insights', 'index.html');
+const insights = join(exported, 'dashboard', 'insights');
+const page = join(insights, 'index.html');
 assert.ok(existsSync(page), `The console export has no Insights page: ${page}`);
 const source = readFileSync(page, 'utf8');
 assert.ok(source.includes(`${demoBase}/_next/`), `ui/out was not built with base path ${demoBase}; build it without PAPRIKA_DEMO_SKIP_BUILD`);
@@ -43,8 +44,29 @@ assert.ok(source.includes(`${demoBase}/_next/`), `ui/out was not built with base
 const demo = join(output, 'demo');
 rmSync(demo, { recursive: true, force: true });
 mkdirSync(join(demo, 'dashboard'), { recursive: true });
-cpSync(join(exported, '_next'), join(demo, '_next'), { recursive: true });
-cpSync(join(exported, 'dashboard', 'insights'), join(demo, 'dashboard', 'insights'), { recursive: true });
+const next = join(exported, '_next');
+// Include the Insights entry chunks and the chunks they reference for lazy loading.
+// Other routes are absent from this export, and their chunks count toward its size budget.
+const queue = readdirSync(insights, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile() && /\.(?:html|txt)$/.test(entry.name))
+  .map(entry => join(entry.parentPath, entry.name));
+const demoChunks = new Set();
+for (const file of queue) {
+  for (const chunk of readFileSync(file, 'utf8').match(/\bstatic\/chunks\/[\w.~-]+\.(?:js|css)\b/g) ?? []) {
+    if (demoChunks.has(chunk)) continue;
+    demoChunks.add(chunk);
+    queue.push(join(next, chunk));
+  }
+}
+assert.ok(demoChunks.size, 'No static chunks were found for the Insights demo');
+cpSync(next, join(demo, '_next'), {
+  recursive: true,
+  filter: path => {
+    const asset = relative(next, path).split(sep).join('/');
+    return !asset.startsWith('static/chunks/') || demoChunks.has(asset);
+  },
+});
+cpSync(insights, join(demo, 'dashboard', 'insights'), { recursive: true });
 for (const file of ['favicon.ico', 'icon.png']) if (existsSync(join(exported, file))) cpSync(join(exported, file), join(demo, file));
 
 // The console's API lives at its origin's root (/auth, /api), outside this site's prefix, and a static site has neither.
