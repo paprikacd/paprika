@@ -46,6 +46,16 @@ kind create cluster --name "$CI_CLUSTER"
 # ci.yml: Load manager image
 kind load docker-image "$IMG" --name "$CI_CLUSTER"
 
+# ci.yml: Exercise Pod scheduling and agent restart. ci.yml runs it as one step, so the umask stays inside
+# the subshell here, and the kubeconfig lands in the job's private temp directory.
+export RUNNER_TEMP="$CI_JOB_TMP"
+(
+umask 077
+kind get kubeconfig --name "$CI_CLUSTER" > "$RUNNER_TEMP/agent-kubeconfig"
+python3 hack/test-agent-pod-scheduling.py --kubeconfig "$RUNNER_TEMP/agent-kubeconfig" \
+  --context "kind-$CI_CLUSTER" --agent-image "$IMG"
+)
+
 # ci.yml: Verify split-plane metrics wiring
 bash hack/test-split-metrics.sh
 
