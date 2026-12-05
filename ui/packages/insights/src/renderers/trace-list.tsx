@@ -1,9 +1,10 @@
 import { NO_DATA } from "../benign-states";
 import { ArrowUpRight } from "lucide-react";
 import { ChartTable } from "../chart-table";
-import { Fragment, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { buildSyntheticSpans, TraceWaterfall, useTraceFetcher } from "../trace-waterfall";
-import { TraceDialog } from "../trace-dialog";
+import { type ComponentProps, Fragment, lazy, type ReactNode, Suspense, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTraceFetcher } from "../trace-fetcher";
+import type { TraceWaterfall as TraceWaterfallView } from "../trace-waterfall";
+import type { TraceDialog as TraceDialogView } from "../trace-dialog";
 import { formatMetric, formatMetricDetails, fullDateTimeFormat, timeFormat } from "../chart-data";
 import { useEmbeddedWidget } from "../widget-presentation";
 import { ObservationDetails } from "../observation-tooltip";
@@ -20,6 +21,21 @@ import { thresholdForValue } from "../chart-renderer-shared";
 import { thresholdPaint } from "../status";
 import { seriesSlot } from "../series-palette";
 import { Trace, MAX_ROWS, statusReported } from "./shared";
+
+// The waterfall loads on demand, with the dialog that holds it: when a trace is opened, or when a widget shows the
+// waterfall view. Its fallback spans are built in the same chunk, from the trace summary.
+type FromTrace<Props> = Omit<Props, "fallbackSpans"> & { trace: Trace };
+const loadWaterfall = () => import("../trace-waterfall");
+const TraceWaterfall = lazy(() => loadWaterfall().then(({ TraceWaterfall: View, buildSyntheticSpans }) => ({
+  default: function TraceWaterfallForTrace({ trace, ...props }: FromTrace<ComponentProps<typeof TraceWaterfallView>>) {
+    return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
+  },
+})));
+const TraceDialog = lazy(() => Promise.all([import("../trace-dialog"), loadWaterfall()]).then(([{ TraceDialog: View }, { buildSyntheticSpans }]) => ({
+  default: function TraceDialogForTrace({ trace, ...props }: FromTrace<ComponentProps<typeof TraceDialogView>>) {
+    return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
+  },
+})));
 
 export function TraceList({
   widget,
@@ -124,7 +140,6 @@ export function TraceList({
 
   if (traceView === "waterfall" && visibleTraces.length > 0) {
     const activeTrace = visibleTraces.find(t => t.traceId === selectedInlineId) ?? visibleTraces[0];
-    const fallbackSpans = buildSyntheticSpans(activeTrace);
     return (
       <div
         className={styles.traceListContainer}
@@ -163,14 +178,16 @@ export function TraceList({
           })}
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
-          <TraceWaterfall
-            traceId={activeTrace.traceId}
-            decimals={widget.options?.decimals}
-            fallbackSpans={fallbackSpans}
-            palette={palette}
-            colorMode={colorMode}
-            thresholds={thresholds}
-          />
+          <Suspense fallback={<div className={styles.state} role="status" aria-busy="true"><span>Loading waterfall…</span></div>}>
+            <TraceWaterfall
+              trace={activeTrace}
+              traceId={activeTrace.traceId}
+              decimals={widget.options?.decimals}
+              palette={palette}
+              colorMode={colorMode}
+              thresholds={thresholds}
+            />
+          </Suspense>
         </div>
       </div>
     );
@@ -336,15 +353,17 @@ export function TraceList({
                     {expandedTrace === trace.traceId ? "Close waterfall" : "Waterfall"}
                   </button>}
                   {!embedded && expandedTrace === trace.traceId && (
-                    <TraceDialog
-                      traceId={trace.traceId}
-                      decimals={widget.options?.decimals}
-                      fallbackSpans={buildSyntheticSpans(trace)}
-                      palette={palette}
-                      colorMode={colorMode}
-                      thresholds={thresholds}
-                      onClose={() => setExpandedTrace(undefined)}
-                    />
+                    <Suspense fallback={null}>
+                      <TraceDialog
+                        trace={trace}
+                        traceId={trace.traceId}
+                        decimals={widget.options?.decimals}
+                        palette={palette}
+                        colorMode={colorMode}
+                        thresholds={thresholds}
+                        onClose={() => setExpandedTrace(undefined)}
+                      />
+                    </Suspense>
                   )}
                 </td>
                 <td>

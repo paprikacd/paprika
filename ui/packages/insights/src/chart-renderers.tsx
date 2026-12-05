@@ -10,8 +10,7 @@
 import "./benign-states";
 import "./observation-owner";
 import "./chart-table";
-import "./trace-waterfall";
-import "./trace-dialog";
+import "./trace-fetcher";
 export { MetricDetails } from "./metric-tooltip-content";
 import "./tooltip-focus";
 import "./dashboard-window";

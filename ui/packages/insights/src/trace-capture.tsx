@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { GammaButton } from "./gamma/button"
 import { GammaInput } from "./gamma/input"
-import { TraceFetcherProvider } from "./trace-waterfall"
+import { TraceFetcherProvider } from "./trace-fetcher"
 import { TraceList } from "./renderers/trace-list"
 import { TraceFilterFields } from "./trace-search-controls"
 import { emptyTraceFilters, matchesRecording, recordingSummary, traceFilterError } from "./trace-search"

@@ -1,8 +1,14 @@
+import { lazy } from "react"
 import { ArrowDownUp, Grid2X2, Layers } from "lucide-react"
 import { getWidgetDefinition, registerWidgetPlugin, type WidgetSizing } from "../widget-registry"
 import { directionalConfigSchema, distributionConfigSchema, stackedConfigSchema } from "./rich-metrics-data"
 import { metricAnnotationEditor, seriesColorEditor } from "./sub-editors"
-import { DirectionalTraffic, DistributionHeatmap, StackedTimeseries } from "./rich-metrics-view"
+
+// The metric renderers and their stylesheets load when a widget of their type first renders, so the registry stays light.
+const loadView = () => import("./rich-metrics-view")
+const DistributionHeatmap = lazy(() => loadView().then((module) => ({ default: module.DistributionHeatmap })))
+const StackedTimeseries = lazy(() => loadView().then((module) => ({ default: module.StackedTimeseries })))
+const DirectionalTraffic = lazy(() => loadView().then((module) => ({ default: module.DirectionalTraffic })))
 
 /** Stacked and directional plots: a plot room, with a fifth narrow track when the statistics table sits below the chart. */
 const legendPlotSizing: WidgetSizing = {

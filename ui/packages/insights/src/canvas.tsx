@@ -39,7 +39,7 @@ import { comparisonOffset, priorWindowQuery, refineWindowQuery, statComparison, 
 import { StatComparisonContext, type StatComparisonState } from "./stat-comparison";
 import { BaselineContext, type BaselineState } from "./baseline-context";
 import { truncationOf } from "./truncation";
-import { TraceFetcherProvider } from "./trace-waterfall";
+import { TraceFetcherProvider } from "./trace-fetcher";
 import { AnnotationEventsProvider, useRecordedEvents, type AnnotationEventsRetention, type RetainedAnnotationEvents } from "./annotation-events";
 import {
   isApplicationLink,

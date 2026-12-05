@@ -4,7 +4,7 @@ import { axisScale, formatBounds, formatRangeBounds, ticksWithin } from "../unit
 import type { Widget } from "../schema";
 import { widgetSeriesColors } from "../series-colors";
 import { SERIES_PALETTE } from "../series-palette";
-import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useRegionBrush, type CellIndex } from "./region-brush";
 import { useDashboardWindow } from "../dashboard-window";
 import { useSavedQueryLibrary } from "../saved-query-context";
@@ -57,7 +57,9 @@ import chartEntrance from "../chart-entrance.module.css";
 import { getDensityRamp } from "../density-palette";
 import { thresholdForValue, gridDashArray } from "../chart-renderer-shared";
 import { thresholdPaint } from "../status";
-import { DistributionRegionPanel } from "./distribution-region-panel";
+
+// The region panel is loaded on first use, so the heatmap's first paint never carries it.
+const DistributionRegionPanel = lazy(() => import("./distribution-region-panel").then(module => ({ default: module.DistributionRegionPanel })));
 /** Histogram rows with at most this many buckets are shown while hovering; pinned rows always show them. */
 const hoverHistogramLimit = 12;
 /** Bar-mode caps are fixed-size and never encode a value. One per incomplete column, a gap above the partial stack. */

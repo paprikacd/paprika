@@ -19,10 +19,12 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 export const BUDGET = {
-  // Measured after the map land outline moved out of the first view.
-  jsRaw: 2_557_000, // measured 2,323,640 bytes
-  // Measured 718,184 bytes on the integration branch (Node zlib, level 9).
-  jsGzip: 733_600, // +600 approved by the owner for the Insights package split: the host bridge that replaces next/link and process.env (measured 733,046 at 5594d541; base 732,593).
+  // Measured after the map land outline moved out of the first view (2,323,640 bytes).
+  // measured 2,574,332 after the paprika-charts port (owner-approved 2026-12-05: lazy-load maps and new views, then measured + ~10%)
+  jsRaw: 2_832_000,
+  // Measured 718,184 bytes on the integration branch (Node zlib, level 9); 733,046 after the Insights package split.
+  // measured 754,761 after the paprika-charts port (owner-approved 2026-12-05: lazy-load maps and new views, then measured + ~10%)
+  jsGzip: 830_300,
   // Insights-specific stylesheets only; the global root sheets are excluded.
   // Plugin renderer stylesheets (operational records, rich metrics) load with their widget type, not with the page.
   cssRaw: 289_000, // measured 262,927 bytes

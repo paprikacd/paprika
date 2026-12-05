@@ -1,6 +1,7 @@
+import { createElement, lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { BarChart3, Grid2X2, Layers, LineChart } from "lucide-react";
 import type { Widget } from "../schema";
-import { getWidgetDefinition, registerWidgetPlugin, type WidgetConfigField } from "../widget-registry";
+import { getWidgetDefinition, registerWidgetPlugin, type WidgetConfigField, type WidgetRendererProps } from "../widget-registry";
 import { KUBERNETES_PLUGIN_IDS } from "./kubernetes-queries";
 import {
   placementConfigSchema,
@@ -12,8 +13,22 @@ import {
   throttleCells,
   throttleConfigSchema,
 } from "./kubernetes-data";
-import { KubernetesPlacement } from "./kubernetes-placement";
-import { KubernetesResourceBars, KubernetesResourceTrend, KubernetesThrottleMatrix } from "./kubernetes-widgets";
+
+/**
+ * The renderers are loaded on first use, so their code stays out of the Insights first view. The definitions, configs
+ * and input checks are eager: the editor and the registry need them before anything draws.
+ */
+const deferred = (load: () => Promise<{ default: ComponentType<WidgetRendererProps> }>): ComponentType<WidgetRendererProps> => {
+  const Component: LazyExoticComponent<ComponentType<WidgetRendererProps>> = lazy(load);
+  function Deferred(props: WidgetRendererProps) {
+    return createElement(Suspense, { fallback: null }, createElement(Component, props));
+  }
+  return Deferred;
+};
+const KubernetesPlacement = deferred(() => import("./kubernetes-placement").then(module => ({ default: module.KubernetesPlacement })));
+const KubernetesResourceBars = deferred(() => import("./kubernetes-widgets").then(module => ({ default: module.KubernetesResourceBars })));
+const KubernetesThrottleMatrix = deferred(() => import("./kubernetes-widgets").then(module => ({ default: module.KubernetesThrottleMatrix })));
+const KubernetesResourceTrend = deferred(() => import("./kubernetes-widgets").then(module => ({ default: module.KubernetesResourceTrend })));
 
 const LABEL = "Label name, such as pod or container.";
 const groupLabelField: WidgetConfigField = { key: "groupLabel", label: "Group label", kind: "text", placeholder: "pod", help: LABEL };

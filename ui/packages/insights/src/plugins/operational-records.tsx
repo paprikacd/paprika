@@ -1,7 +1,13 @@
+import { lazy } from "react"
 import { CalendarDays, Globe2, Network } from "lucide-react"
 import { getWidgetDefinition, registerWidgetPlugin, type WidgetConfigField, type WidgetPlugin } from "../widget-registry"
 import { connectionMapConfig, incidentCalendarConfig, pipelineTopologyConfig } from "./operational-records-data"
-import { ConnectionMap, IncidentCalendar, PipelineTopology } from "./operational-records-view"
+
+// The renderers and their stylesheet load when a widget of their type first renders, so the plugin registry stays light.
+const loadView = () => import("./operational-records-view")
+const ConnectionMap = lazy(() => loadView().then((module) => ({ default: module.ConnectionMap })))
+const PipelineTopology = lazy(() => loadView().then((module) => ({ default: module.PipelineTopology })))
+const IncidentCalendar = lazy(() => loadView().then((module) => ({ default: module.IncidentCalendar })))
 
 
 /**

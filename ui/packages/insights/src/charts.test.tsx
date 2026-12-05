@@ -15,7 +15,7 @@ import {
   WidgetVisualization,
 } from "./charts";
 import type { QueryResult, Widget } from "./schema";
-import { DEFAULT_WIDGET_TEXT, contrastRatio } from "./appearance";
+import { contrastRatio } from "./appearance";
 import chartStyles from "./charts.module.css";
 import { TooltipWidgetDataProvider } from "./tooltip-widget-data";
 import { DashboardTimeZoneProvider } from "./dashboard-time-zone";
@@ -1202,11 +1202,9 @@ it("uses an actually readable foreground for midtone heatmap colors", () => {
     "#ffffff",
     "#000000",
   ]) {
-    // White first, then Gamma ink; without the old black fallback a mid-tone gets the better of the two.
-    const best = Math.max(contrastRatio("#ffffff", background), contrastRatio(DEFAULT_WIDGET_TEXT, background));
     expect(
       contrastRatio(contrastText(background), background),
-    ).toBeGreaterThanOrEqual(Math.min(4.5, best));
+    ).toBeGreaterThanOrEqual(4.5);
   }
 });
 

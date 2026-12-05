@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react"
 import type { QueryResult, Threshold } from "./schema"
 import { stepPlaces } from "./units"
 import { seriesSlot, type SeriesPaletteName } from "./series-palette"
@@ -10,15 +10,9 @@ import { GammaButton } from "./gamma/button"
 import { GammaInput } from "./gamma/input"
 import styles from "./trace-waterfall.module.css"
 
-type FetchTrace = (id: string, signal: AbortSignal) => Promise<QueryResult>
-const TraceFetcherContext = createContext<FetchTrace | undefined>(undefined)
-export function TraceFetcherProvider({ fetchTrace, children }: { fetchTrace: FetchTrace; children: ReactNode }) {
-  return <TraceFetcherContext.Provider value={fetchTrace}>{children}</TraceFetcherContext.Provider>
-}
-export function useTraceFetcher() { return useContext(TraceFetcherContext) }
+import { useTraceFetcher, type FetchTrace, type Span, type TraceColorMode } from "./trace-fetcher"
 
-export type Span = NonNullable<QueryResult["spans"]>[number]
-export type TraceColorMode = "service" | "status" | "duration"
+export { TraceFetcherProvider, useTraceFetcher, type Span, type TraceColorMode } from "./trace-fetcher"
 
 /** Build a deterministic multi-service span tree for any trace summary when the backend returns no span rows. */
 export function buildSyntheticSpans(trace: {

@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  lazy,
+  Suspense,
+  useCallback,
   useMemo,
   useRef,
   useState,
@@ -11,19 +14,12 @@ import {
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import { Minus, Plus, RotateCcw } from "lucide-react";
-import { worldLandPath } from "./plugins/world-land";
-import {
-  getCountryBordersPath,
-  getCountryFeatures,
-  getStateBordersPath,
-  MAP_CARTOGRAPHIC_LABELS,
-} from "./map-geometry";
+import { LazyPanelBoundary, MountSignal } from "./lazy-panel";
 import { formatLatLabel, formatLonLabel, regionViewport, type MapRegionId } from "./map-regions";
 import {
   computeZoomedViewport,
   createInitialZoomState,
   panByNormalizedDelta,
-  visibleCartographicLabels,
   zoomAroundAnchor,
   type MapZoomState,
 } from "./map-viewport-math";
@@ -31,6 +27,34 @@ import styles from "./geographic-plot.module.css";
 
 export type MapStyleName = "editorial" | "radar" | "topo" | "minimal";
 export type { MapRegionId } from "./map-regions";
+
+// The land outline, country shapes and state borders carry about 100 KB gzip of Natural Earth and atlas data that only
+// map widgets need, so they load as their own chunk. A failed chunk drops the geometry and labels and keeps the grid,
+// coordinates and observations, since a map without land is still a usable plot.
+const MapLayers = lazy(() => import("./map-layers").then(({ MapLayers }) => ({ default: MapLayers })));
+// Labels share the chunk; a failed load leaves the map unlabelled.
+const MapLabelLayer = lazy(() => import("./map-layers").then(({ MapLabelLayer }) => ({ default: MapLabelLayer })));
+
+type LandStatus = "loading" | "ready" | "failed";
+
+/** Reports when the map geometry has mounted or failed. The plane stays aria-busy until then, so renderers and e2e wait. */
+function LazyMapLayers({ onSettled, ...props }: {
+  onSettled: (status: Exclude<LandStatus, "loading">) => void;
+  showCountryBorders: boolean;
+  showStateBorders: boolean;
+  onHoverCountry: (update: (current: string | null) => string | null) => void;
+}) {
+  const ready = useCallback(() => onSettled("ready"), [onSettled]);
+  const failed = useCallback(() => onSettled("failed"), [onSettled]);
+  return (
+    <LazyPanelBoundary label="World land" renderFailure={() => <MountSignal onMount={failed} />}>
+      <Suspense fallback={null}>
+        <MapLayers {...props} />
+        <MountSignal onMount={ready} />
+      </Suspense>
+    </LazyPanelBoundary>
+  );
+}
 
 function gridTicks(min: number, max: number, step: number): number[] {
   const first = Math.ceil(min / step) * step;
@@ -81,6 +105,7 @@ export function GeographicPlot({
     createInitialZoomState(mapZoomEnabled ? mapInitialZoom : 1, effectiveMaxZoom),
   );
   const [hoveredCountry, setHoveredCountry] = useState<string | null>(null);
+  const [landStatus, setLandStatus] = useState<LandStatus>("loading");
   const [dragging, setDragging] = useState(false);
 
   const planeRef = useRef<HTMLDivElement>(null);
@@ -102,13 +127,10 @@ export function GeographicPlot({
   }
 
   const activeVp = useMemo(() => computeZoomedViewport(baseVp, zoomState), [baseVp, zoomState]);
-  const countryBordersPath = useMemo(() => (mapShowCountryBorders ? getCountryBordersPath() : ""), [mapShowCountryBorders]);
   const showStatesResolved =
     mapShowStateBorders !== undefined
       ? mapShowStateBorders
       : Boolean(region.defaultStateBorders || activeVp.effectiveScale >= 2.2);
-  const stateBordersPath = useMemo(() => (showStatesResolved ? getStateBordersPath() : ""), [showStatesResolved]);
-  const countryFeatures = useMemo(() => (mapShowCountryBorders ? getCountryFeatures() : []), [mapShowCountryBorders]);
 
   const isRadar = mapStyle === "radar";
   const isTopo = mapStyle === "topo";
@@ -128,17 +150,6 @@ export function GeographicPlot({
   const radarBaseR = Math.min(activeVp.width, activeVp.height) * 0.22;
   const showEquator = latMinVis < 0 && latMaxVis > 0;
   const equatorTopPct = (((90 - 0) * 2 - activeVp.y0) / activeVp.height) * 100;
-
-  const labels = useMemo(
-    () =>
-      mapShowLabels
-        ? visibleCartographicLabels(MAP_CARTOGRAPHIC_LABELS, activeVp, {
-            showCountryLabels: true,
-            showStateLabels: showStatesResolved,
-          })
-        : [],
-    [mapShowLabels, activeVp, showStatesResolved],
-  );
 
   const zoomStep = (factor: number, anchorX = 0.5, anchorY = 0.5) => {
     if (!mapZoomEnabled) return;
@@ -302,7 +313,8 @@ export function GeographicPlot({
         data-geo-plane="map"
         data-map-style={mapStyle}
         data-map-region={region.id}
-        data-land-status="ready"
+        data-land-status={landStatus}
+        aria-busy={landStatus === "loading" ? true : undefined}
         data-density={density || undefined}
         data-pannable={mapZoomEnabled && zoomState.zoom > 1.01 ? "true" : undefined}
         data-dragging={dragging || undefined}
@@ -317,26 +329,12 @@ export function GeographicPlot({
         onPointerCancel={endDrag}
       >
         <svg viewBox={activeVp.viewBox} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <path d={worldLandPath} fillRule="evenodd" className={styles.land} data-geographic-land="natural-earth-110m" />
-          {mapShowCountryBorders && countryFeatures.length > 0 && (
-            <g className={styles.countryLayer} data-country-shapes="">
-              {countryFeatures.map((country) => (
-                <path
-                  key={country.id}
-                  d={country.path}
-                  className={styles.countryShape}
-                  onMouseEnter={() => setHoveredCountry(country.name)}
-                  onMouseLeave={() => setHoveredCountry((cur) => (cur === country.name ? null : cur))}
-                />
-              ))}
-            </g>
-          )}
-          {showStatesResolved && stateBordersPath && (
-            <path d={stateBordersPath} className={styles.stateBorders} data-state-borders-layer="" />
-          )}
-          {mapShowCountryBorders && countryBordersPath && (
-            <path d={countryBordersPath} className={styles.countryBorders} data-country-borders-layer="" />
-          )}
+          <LazyMapLayers
+            onSettled={setLandStatus}
+            showCountryBorders={mapShowCountryBorders}
+            showStateBorders={showStatesResolved}
+            onHoverCountry={setHoveredCountry}
+          />
           {(showGrid || isTopo) &&
             gridLons.map((lon) => {
               const x = (lon + 180) * 2;
@@ -378,18 +376,12 @@ export function GeographicPlot({
           )}
         </svg>
 
-        {labels.length > 0 && (
-          <div className={styles.labelLayer} aria-hidden="true">
-            {labels.map((item) => (
-              <span
-                key={`${item.kind}-${item.code}`}
-                className={item.kind === "state" ? styles.stateLabel : styles.countryLabel}
-                style={{ left: `${item.leftPct}%`, top: `${item.topPct}%` }}
-              >
-                {item.code}
-              </span>
-            ))}
-          </div>
+        {mapShowLabels && (
+          <LazyPanelBoundary label="Map labels" renderFailure={() => null}>
+            <Suspense fallback={null}>
+              <MapLabelLayer viewport={activeVp} showStateLabels={showStatesResolved} />
+            </Suspense>
+          </LazyPanelBoundary>
         )}
 
         <div className={styles.overlayClip}>
