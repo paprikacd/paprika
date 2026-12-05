@@ -90,7 +90,10 @@ Insights commit, so there is no upstream drift. Measured against that base, igno
 - Publishing to a package registry. The build produces a versioned tarball (`npm pack`); choosing a registry and the
   first publish are a later, separate decision.
 - Unifying the mock engine with the existing `insights:lab` fixture server.
-- Changing the Insights API, protobuf contracts or the Go side.
+- Changing the Insights API or protobuf contracts. (Amended 2026-12-05, owner's decision: the Go validator, plugin
+  signatures, Terraform printer, SDK types and guidance source DO gain the document options paprika-charts added, and the
+  served schema is shrunk to stay under its 64 KB cap. The first-view budget is reset to the measured size after
+  lazy-loading map data and heavy new views, with ~10% headroom.)
 
 ## Anti-goals (a failure even if it works)
 
