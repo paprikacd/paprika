@@ -193,6 +193,27 @@ class Telemetry:
                 ):
                     self.last_duration.set(elapsed, labels)
 
+    def begin_direct_pod_trace(self, uid, start):
+        from opentelemetry import context, trace
+
+        span = self.tracer.start_span(
+            "node.pod.reconcile", context=context.Context(), start_time=start,
+            attributes={**self.scope, "k8s.pod.uid": uid},
+        )
+        carrier = {}
+        self.propagator.inject(carrier, context=trace.set_span_in_context(span))
+        return span, carrier["traceparent"]
+
+    def record_intervals(self, traceparents, intervals, *, attributes=None):
+        # Some operations are shared, or their release context is resolved later.
+        for parent in sorted(set(traceparents)):
+            ctx = self.propagator.extract({"traceparent": parent})
+            for operation, start, end in intervals:
+                self.tracer.start_span(
+                    operation, context=ctx, start_time=start,
+                    attributes={**self.scope, **(attributes or {})},
+                ).end(end_time=max(start, end))
+
     def track_schedule(self, pods):
         from node_metrics import milliseconds
 
@@ -316,12 +337,17 @@ class Telemetry:
                     "command",
                     "create",
                     "inspect",
+                    "inventory_lock",
                     "start",
                     "ready",
                     "stop",
                     "rm",
                     "ps",
                     "version",
+                    "volume_create",
+                    "volume_inspect",
+                    "volume_ls",
+                    "volume_rm",
                 }
                 or type(start) is not int
                 or type(end) is not int

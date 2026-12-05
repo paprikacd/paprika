@@ -474,7 +474,7 @@ if __name__ == "__main__":
     parser.add_argument("--context", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--instance", required=True)
-    parser.add_argument("--provider", choices=("agent37", "sail"), default="agent37")
+    parser.add_argument("--provider", choices=("agent37", "sail", "boat"), default="agent37")
     parser.add_argument("--node", default=NODE)
     parser.add_argument("--metrics-url")
     parser.add_argument("--receipt", type=Path, required=True)

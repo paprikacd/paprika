@@ -1,0 +1,23 @@
+# Optional retained storage for replacement Pods on the same worker.
+# Short-lived build workers can use the emptyDir in build-job.yaml.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: micropod-local
+provisioner: storage.micropod.io
+volumeBindingMode: Immediate
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: micropod-data
+  namespace: paprika-lifecycle
+  labels:
+    compute.paprika.io/worker: paprika-boat
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: micropod-local
+  resources:
+    requests:
+      storage: 128Mi

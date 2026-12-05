@@ -76,6 +76,20 @@ In **Console, control plane and agent traces**, open a console request to see th
 4. Inspect `provider.exec`, then guest-timed `runtime.create`, `runtime.start` and `runtime.ready`. Runtime spans carry the Pod UID where known. A failing provider transport can prevent the guest from returning timings. The failed outer span remains. Credentials, workload commands, environment values and provider response bodies are excluded from worker telemetry. These spans cover orchestration. Application request traces require instrumentation in the workload.
 5. Inspect node CPU and memory alongside per-Pod CPU and working set. Docker cgroup v2 CPU needs two fresh samples from the same process. Micropod supplies its native samples. Drained Pods disappear from fresh gauges. Check the lifecycle journal for provider termination after a managed run.
 
+## Follow a build Job into Micropod
+
+Open **Fleet → Compute**, select the Job's Pod and open **Trace**. The worker bridge and Micropod engine must export to the trace backend configured in Insights. Open span details for the recorded tool and mount outcomes.
+
+| Operation | What it measures |
+| --- | --- |
+| `image.resolve` | Resolve the image before container creation. Separate this span from cache planning when comparing a template with a fresh guest. |
+| `container.cache_plan` | Inspect image facts and choose each cache. The details list the selected tools and whether the plan uses an environment variable or a path mount. |
+| `container.cache_attach` | Open the planned stores at container startup. The waterfall shows attached and skipped caches. Details show the outcome for each tool. |
+| `volume.ensure` | Create or reuse a named disk. A bounded scratch disk reserves its capacity here. |
+| `container.volume_attach` | Open the mounts used by the container. The waterfall reports the number of attached mounts. |
+
+An attached cache can be empty. Compare Job completion and build-stage timings across fresh containers with the same namespace, compatible toolchain and cache key. Inspect scope and mount paths on the engine. Volume traces cover both scratch and optional retained disks. [Boat benchmark and worker setup](compute-console.md#boat-benchmark-on-5-december-2026)
+
 ## Follow a rollout into its application
 
 In the trace waterfall, start at the client request and expand `ApplyBundle`, `Release.process` and `provider.exec`. The release controller places its span context on the applied Deployment or standalone Pod's top-level metadata. The bridge checks that context against the Release and workload identity. It sends a sampled W3C `traceparent` on the Pod's loopback HTTP readiness probe until the Pod reports ready. For a batch with several originating traces, each origin gets a `node.dispatch` span linked to the batch. Workloads with no resolved origin receive the ordinary readiness request.

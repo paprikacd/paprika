@@ -45,6 +45,20 @@ class Agent37:
             raise RuntimeError("Agent37 worker is unavailable")
         return instance
 
+    def vm_status(self, instance):
+        if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}", instance):
+            raise ValueError("invalid Agent37 instance id")
+        try:
+            info = self.request("GET", "/" + instance, timeout=3)
+        except ProviderError as err:
+            if err.status == 404:
+                return {"state": "not-found"}
+            raise OSError("Agent37 VM status unavailable") from None
+        if not isinstance(info, dict) or info.get("id") != instance:
+            raise ValueError("invalid Agent37 VM status identity")
+        state = info.get("status")
+        return {"state": state} if isinstance(state, str) else {}
+
     def __init__(self, key):
         self.key = key
         self.http = build_opener(NoRedirect())

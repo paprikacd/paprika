@@ -1,3 +1,4 @@
+import base64
 import copy
 import csv
 import json
@@ -5,6 +6,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
 import controller
@@ -329,6 +331,121 @@ class NodeContractTests(unittest.TestCase):
                     call("rm", "cid"),
                 ],
             )
+
+
+class ReconcileRaceTests(unittest.TestCase):
+    def setUp(self):
+        api = Mock()
+        api.name = "agent37"
+        with patch.object(controller.worker_telemetry, "configure", return_value=None):
+            self.ctl = controller.Controller(
+                SimpleNamespace(
+                    instance="worker", node=lifecycle.NODE, namespace=lifecycle.NS,
+                    kubeconfig="unused", context="unused",
+                ),
+                api,
+            )
+        self.ctl.uid, self.ctl.ns_uid = "node-uid", "ns-uid"
+        self.ctl.hostname, self.ctl.worker = "worker", "/worker.py"
+        self.ctl.metrics = Mock()
+        self.pods = []
+        for name in ("deleting", "contended", "healthy"):
+            pod = lifecycle.bundle("v1", 1)["spec"]["template"]
+            pod["spec"].update(nodeName=lifecycle.NODE, restartPolicy="Always")
+            pod["metadata"].update(name=name, uid=name + "-uid", resourceVersion="2")
+            self.pods.append(pod)
+        self.pods[0]["metadata"]["deletionTimestamp"] = "2026-12-04T00:00:01Z"
+        self.reads = [
+            json.dumps({"metadata": {"name": lifecycle.NODE, "uid": "node-uid", "resourceVersion": "1"}}),
+            json.dumps({"metadata": {"uid": "ns-uid"}}),
+            json.dumps({"items": self.pods}),
+        ]
+
+    @staticmethod
+    def reply(_instance, command):
+        snapshot = json.loads(base64.b64decode(command.split()[1]))
+        running = {
+            "ready": True, "id": "existing-container", "imageID": "image",
+            "restartCount": 0, "state": {"running": {"startedAt": "2026-12-04T00:00:00Z"}},
+        }
+        return json.dumps({
+            "hostname": "worker",
+            "sequence": snapshot["sequence"],
+            "pods": {uid: running for uid in snapshot["pods"]},
+        })
+
+    @staticmethod
+    def api_error(reason):
+        return subprocess.CalledProcessError(
+            1, ["kubectl"], stderr=f"Warning: test warning\nError from server ({reason}): details\n"
+        )
+
+    def test_stale_deletes_and_status_writes_do_not_block_healthy_peers(self):
+        for delete_reason in ("NotFound", "Conflict"):
+            with self.subTest(delete_reason=delete_reason):
+                self.ctl.api.execute.side_effect = self.reply
+                self.ctl.k = Mock(side_effect=[
+                    *self.reads,
+                    self.api_error(delete_reason),
+                    self.api_error("Conflict"),
+                    self.api_error("Conflict"),
+                    "",
+                ])
+                self.ctl.sync()
+                _, _, _, delete, node, contended, healthy = self.ctl.k.call_args_list
+                self.assertEqual(delete.kwargs["data"]["preconditions"], {"uid": "deleting-uid"})
+                self.assertIn("--type=strategic", node.args)
+                self.assertEqual(json.loads(contended.args[-1])["metadata"], {
+                    "uid": "contended-uid", "resourceVersion": "2",
+                })
+                status = json.loads(healthy.args[-1])["status"]
+                self.assertEqual(status["containerStatuses"][0]["containerID"], "docker://existing-container")
+                self.assertTrue(status["containerStatuses"][0]["ready"])
+
+    def test_unconfirmed_observations_do_not_finalize_pods_or_publish_runtime_status(self):
+        def incomplete(instance, command):
+            result = json.loads(self.reply(instance, command))
+            result["pods"]["healthy-uid"] = {}
+            return json.dumps(result)
+
+        failures = (
+            (controller.hosted.ProviderError, Mock(side_effect=controller.hosted.ProviderError(503))),
+            (RuntimeError, Mock(return_value="invalid JSON")),
+            (RuntimeError, Mock(return_value='{"hostname":"worker","pods":null}')),
+            (RuntimeError, incomplete),
+        )
+        for error, reply in failures:
+            with self.subTest(error=error, reply=reply):
+                self.ctl.api.execute.side_effect = reply
+                self.ctl.k = Mock(side_effect=self.reads)
+                with self.assertRaises(error):
+                    self.ctl.sync()
+                self.assertEqual(self.ctl.k.call_count, 3)
+                self.ctl.metrics.bind.assert_not_called()
+        self.ctl.api.execute.side_effect = self.reply
+        self.ctl.k = Mock(side_effect=[*self.reads, "", "", "", ""])
+        self.ctl.sync()
+        self.assertEqual(self.ctl.k.call_count, 7)
+
+    def test_other_api_errors_remain_visible(self):
+        self.ctl.k = Mock(side_effect=self.api_error("Forbidden"))
+        with patch("sys.stderr") as stderr, self.assertRaises(subprocess.CalledProcessError):
+            self.ctl.mutate("patch", "node")
+        self.assertIn("Forbidden", stderr.write.call_args.args[0])
+
+    def test_ordinary_shutdown_retains_worker_inventory(self):
+        self.ctl.close(drain=False)
+        self.ctl.api.execute.assert_not_called()
+        self.ctl.metrics.close.assert_called_once_with()
+
+    def test_explicit_drain_surfaces_unconfirmed_cleanup(self):
+        self.ctl.api.execute.side_effect = controller.hosted.ProviderError(503)
+        with self.assertRaises(controller.hosted.ProviderError):
+            self.ctl.close(drain=True)
+        snapshot = json.loads(base64.b64decode(self.ctl.api.execute.call_args.args[1].split()[1]))
+        self.assertEqual(snapshot["pods"], {})
+        self.ctl.metrics.bind.assert_not_called()
+        self.ctl.metrics.close.assert_called_once_with()
 
 
 if __name__ == "__main__":

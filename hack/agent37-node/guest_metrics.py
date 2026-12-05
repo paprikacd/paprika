@@ -16,6 +16,8 @@ SOCKET = "/var/lib/micropod/docker.sock"
 CONTAINERS = "/micropod/stats/containers?state=running&labels=none"
 MAX_RESPONSE = 1024 * 1024
 MAX_AGE_MS = 20_000
+MAX_PODS = 12
+MICROPOD_UNIT_PROCESSES = Path("/sys/fs/cgroup/system.slice/paprika-micropod.service/cgroup.procs")
 
 
 def node_counters(proc):
@@ -36,7 +38,7 @@ def node_counters(proc):
             if unit != "kB":
                 raise ValueError("unexpected memory unit")
             mem[key] = int(count) * 1024
-    return {
+    sample = {
         "timeMs": time.time_ns() // 1_000_000,
         "bootMs": boot * 1000,
         "cpuNs": ticks * 1_000_000_000 // os.sysconf("SC_CLK_TCK"),
@@ -49,6 +51,46 @@ def node_counters(proc):
             "availableBytes": mem["MemAvailable"],
         },
     }
+    return sample
+
+
+def micropod_footprint(proc, processes=MICROPOD_UNIT_PROCESSES):
+    # Count only the runner and its private containerd. Container tasks,
+    # shims, Boat services and transient reconciliation are measured separately.
+    runner = b"/opt/paprika-micropod/runner"
+    config = b"/opt/paprika-micropod/containerd.toml"
+    samples = {}
+    try:
+        pids = processes.read_text().split()
+    except OSError:
+        return None
+    for pid in pids:
+        if not pid.isdecimal():
+            continue
+        try:
+            entry = proc / pid
+            args = (entry / "cmdline").read_bytes().rstrip(b"\0").split(b"\0")
+            if args == [runner, b"engine"]:
+                name = "runner"
+            elif len(args) == 3 and args[0].rsplit(b"/", 1)[-1] == b"containerd" and args[1:] == [b"--config", config]:
+                name = "containerd"
+            else:
+                continue
+            if name in samples:
+                return None
+            fields = (entry / "stat").read_text().rsplit(") ", 1)[1].split()
+            ticks = int(fields[11]) + int(fields[12])
+            samples[name] = (pid, int(fields[19]), ticks, int(fields[21]))
+        except (OSError, IndexError, ValueError):
+            continue
+    if len(samples) != 2:
+        return None
+    ordered = sorted(samples.values())
+    return {
+        "generation": ":".join(f"{pid}/{started}" for pid, started, _, _ in ordered),
+        "cpuNs": sum(sample[2] for sample in ordered) * 1_000_000_000 // os.sysconf("SC_CLK_TCK"),
+        "rssBytes": sum(sample[3] for sample in ordered) * os.sysconf("SC_PAGE_SIZE"),
+    }
 
 
 class EngineConnection(http.client.HTTPConnection):
@@ -58,10 +100,10 @@ class EngineConnection(http.client.HTTPConnection):
         self.sock.connect(SOCKET)
 
 
-def read_engine():
+def read_engine(path=CONTAINERS):
     conn = EngineConnection("localhost", timeout=2)
     try:
-        conn.request("GET", CONTAINERS, headers={"Connection": "close"})
+        conn.request("GET", path, headers={"Connection": "close"})
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError("stats endpoint unavailable")
@@ -133,18 +175,69 @@ def docker_samples(ids, proc, root=Path("/sys/fs/cgroup")):
     return samples
 
 
+def micropod_samples(data, container_ids):
+    if data["schema"] != "micropod.stats.v1" or not isinstance(
+        data["containers"], list
+    ):
+        raise ValueError("unsupported sampler")
+    samples = {}
+    for row in data["containers"]:
+        if not isinstance(row, dict):
+            continue
+        cid = row.get("id")
+        if (
+            cid not in container_ids
+            or row.get("state") != "running"
+            or not isinstance(row.get("latest"), dict)
+        ):
+            continue
+        latest = row["latest"]
+        stamp = latest.get("t_unix_ms")
+        start = row.get("started_unix_ms")
+        # A retained sample may belong to the previous process under the same ID.
+        if (
+            type(stamp) is not int
+            or type(start) is not int
+            or not 0 < start <= stamp
+            or not 0 <= time.time_ns() // 1_000_000 - stamp <= MAX_AGE_MS
+        ):
+            continue
+        sample = {"timeMs": stamp, "startMs": start}
+        for src, dst, scale in (
+            ("cpu_cores", "usageNanoCores", 1_000_000_000),
+            ("mem_bytes", "usageBytes", 1),
+            ("mem_working_set_bytes", "workingSetBytes", 1),
+        ):
+            value = latest.get(src)
+            if type(value) in (int, float) and math.isfinite(value) and value >= 0:
+                sample[dst] = round(value * scale)
+        if len(sample) > 2:
+            samples[cid] = sample
+    return samples
+
+
 def collect(container_ids, proc=Path("/proc"), runtime="micropod"):
-    if len(container_ids) > 12 or any(
+    if len(container_ids) > MAX_PODS or any(
         not re.fullmatch("[0-9a-f]{64}", cid) for cid in container_ids
     ):
         raise ValueError("invalid container inventory")
     node = node_counters(proc)
+    # Sample the filesystem that backs the runtime's volumes and scratch.
+    root = Path("/var/lib/micropod" if runtime == "micropod" else "/var/lib/docker")
+    try:
+        disk = os.statvfs(root if root.is_dir() else "/")
+        node["disk"] = {"capacityBytes": disk.f_blocks * disk.f_frsize,
+                        "availableBytes": disk.f_bavail * disk.f_frsize}
+    except OSError:
+        pass
     result = {
         "hostname": socket.gethostname(),
         "node": node,
         "source": "idle",
         "containers": {},
     }
+    if runtime == "micropod" and (footprint := micropod_footprint(proc)) is not None:
+        result["micropod"] = footprint
     if not container_ids:
         return result
     try:
@@ -154,44 +247,7 @@ def collect(container_ids, proc=Path("/proc"), runtime="micropod"):
                 containers=docker_samples(container_ids, proc),
             )
             return result
-        data = read_engine()
-        if data["schema"] != "micropod.stats.v1" or not isinstance(
-            data["containers"], list
-        ):
-            raise ValueError("unsupported sampler")
-        samples = {}
-        for row in data["containers"]:
-            if not isinstance(row, dict):
-                continue
-            cid = row.get("id")
-            if (
-                cid not in container_ids
-                or row.get("state") != "running"
-                or not isinstance(row.get("latest"), dict)
-            ):
-                continue
-            latest = row["latest"]
-            stamp = latest.get("t_unix_ms")
-            start = row.get("started_unix_ms")
-            # A retained sample may belong to the previous process under the same ID.
-            if (
-                type(stamp) is not int
-                or type(start) is not int
-                or not 0 < start <= stamp
-                or not 0 <= time.time_ns() // 1_000_000 - stamp <= MAX_AGE_MS
-            ):
-                continue
-            sample = {"timeMs": stamp, "startMs": start}
-            for src, dst, scale in (
-                ("cpu_cores", "usageNanoCores", 1_000_000_000),
-                ("mem_bytes", "usageBytes", 1),
-                ("mem_working_set_bytes", "workingSetBytes", 1),
-            ):
-                value = latest.get(src)
-                if type(value) in (int, float) and math.isfinite(value) and value >= 0:
-                    sample[dst] = round(value * scale)
-            if len(sample) > 2:
-                samples[cid] = sample
+        samples = micropod_samples(read_engine(), container_ids)
         result.update(source="micropod", containers=samples)
     except (
         OSError,

@@ -49,7 +49,7 @@ These limits define the alpha API envelope. Project policy and provider capabili
 | Isolation, egress, quotas and credentials | Project policy and provider adapter | #279, #282, #284. Reject unmet requirements before dispatch, including restricted egress with no enforceable policy |
 | Exec, exit codes, artifacts and logs | Paprika execution controller and adapter | #283. A guest argv targets the bound instance. Artifact resolution is guest-scoped. Delivery requires verified provider support |
 | Ordinary Pods, Nodes and Services | Kubernetes scheduler, kubelet and network implementations | No Pod or Node is registered by this API. Native CNI routing, probes, host modes and Service discovery are outside this contract |
-| Filesystem and volumes | Provider | Ephemeral guest storage. PVCs, CSI, host mounts and snapshots require separate capability contracts |
+| Filesystem and volumes | Provider | Ephemeral guest storage for Sandbox resources. The attached-worker bridge supports bounded `emptyDir` and optional node-local PVCs on native Pods and Jobs. [Worker scratch storage](../guides/compute-console.md#use-scratch-disk-for-a-short-lived-worker) |
 | Pipeline executor and optional Pod projection | Paprika integrations | #285 keeps the current Job default. #287 separately evaluates an opt-in pool node and a restricted Pod subset |
 
 ## Versioning and migration

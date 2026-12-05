@@ -10,6 +10,8 @@ provider=${PAPRIKA_NODE_PROVIDER:-agent37}
 case "$provider" in
   agent37) instance=${PAPRIKA_NODE_INSTANCE:-${PAPRIKA_AGENT37_INSTANCE:?set the Agent37 worker ID}}; : "${AGENT37_API_KEY:?set the workspace credential}" ;;
   sail) instance=${PAPRIKA_NODE_INSTANCE:?set the Sailbox ID}; : "${SAIL_API_KEY:?set the Sail credential}" ;;
+  boat) instance=${PAPRIKA_NODE_INSTANCE:?set the Boat sandbox ID}; : "${BOAT_API_KEY:?set the Boat API key}" ;;
+  micropod-local) instance=local-micropod; [[ "$mode" == serve ]] || { echo "Use serve with the local Micropod worker" >&2; exit 2; } ;;
   *) echo "Unknown node provider" >&2; exit 2 ;;
 esac
 node="paprika-$provider"
@@ -74,14 +76,18 @@ spec:
     - server: "*"
       namespace: paprika-lifecycle
 YAML
-read -r api_port probe_port < <(python3 - <<'PY'
+read -r api_port probe_port default_metrics_port < <(python3 - <<'PY'
 import socket
-with socket.socket() as api, socket.socket() as probe:
+with socket.socket() as api, socket.socket() as probe, socket.socket() as metrics:
     api.bind(("127.0.0.1", 0))
     probe.bind(("127.0.0.1", 0))
-    print(api.getsockname()[1], probe.getsockname()[1])
+    metrics.bind(("127.0.0.1", 0))
+    print(api.getsockname()[1], probe.getsockname()[1], metrics.getsockname()[1])
 PY
 )
+bridge_metrics_port=${PAPRIKA_NODE_METRICS_PORT:-$default_metrics_port}
+if [[ "$bridge_metrics_port" == 0 ]]; then bridge_metrics_port=$default_metrics_port; fi
+if ! [[ "$bridge_metrics_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$bridge_metrics_port < 1 || 10#$bridge_metrics_port > 65535 )); then exit 2; fi
 otel_env=()
 manager_metrics=0
 if [[ -n "${PAPRIKA_NODE_OTLP_ENDPOINT:-}" ]]; then
@@ -100,7 +106,8 @@ PYURL
   otel_env=("OTEL_EXPORTER_OTLP_ENDPOINT=$collector" "OTEL_EXPORTER_OTLP_PROTOCOL=http"
             "OTEL_EXPORTER_OTLP_INSECURE=$insecure" "OTEL_SERVICE_NAME=paprika-operator")
 fi
-env ${otel_env[@]+"${otel_env[@]}"} ENABLE_WEBHOOKS=false PAPRIKA_CACHE_BACKEND=memory "$work/manager" operator \
+env ${otel_env[@]+"${otel_env[@]}"} ENABLE_WEBHOOKS=false PAPRIKA_CACHE_BACKEND=memory \
+  PAPRIKA_COMPUTE_BRIDGE_PORTS="$node=$bridge_metrics_port" "$work/manager" operator \
   --operator-namespace=paprika-system --metrics-bind-address="$manager_metrics" --metrics-secure=false --inline-webhook-bind-address= \
   --ui-bind-address="127.0.0.1:$api_port" --health-probe-bind-address="127.0.0.1:$probe_port" \
   >"$out/manager.log" 2>&1 &
@@ -112,8 +119,10 @@ for ((i=0; i<90; i++)); do
 done
 curl -fsS "http://127.0.0.1:$probe_port/readyz" >/dev/null
 python3 -u hack/agent37-node/controller.py --kubeconfig "$KUBECONFIG" --context "kind-$cluster" \
-  --metrics-url-file "$work/metrics-url" --metrics-port "${PAPRIKA_NODE_METRICS_PORT:-0}" \
-  --provider "$provider" --node "$node" --namespace paprika-lifecycle --instance "$instance" >"$out/worker.log" 2>&1 &
+  --metrics-url-file "$work/metrics-url" --metrics-port "$bridge_metrics_port" \
+  --provider "$provider" --node "$node" --namespace paprika-lifecycle --instance "$instance" \
+  --local-state-dir "$work/guest" \
+  --drain-on-exit >"$out/worker.log" 2>&1 &
 bridge_pid=$!
 for ((i=0; i<45; i++)); do
   if kubectl get node "$node" >/dev/null 2>&1; then break; fi

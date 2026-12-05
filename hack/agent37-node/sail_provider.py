@@ -135,6 +135,18 @@ class Sail:
             raise RuntimeError("Invalid Sail worker hostname")
         return hostname
 
+    def vm_status(self, instance):
+        try:
+            info = self.request("GET", box_path(instance), timeout=3)
+        except SailHTTPError as err:
+            if err.status == 404:
+                return {"state": "not-found"}
+            raise
+        if info.get("sailbox_id") != instance:
+            raise ValueError("invalid Sailbox status identity")
+        state = info.get("state")
+        return {"state": state} if isinstance(state, str) else {}
+
 
 if __name__ == "__main__":
     Sail(os.environ.get("SAIL_API_KEY")).request("GET", "/whoami")

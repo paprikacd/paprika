@@ -183,3 +183,132 @@ export const TerminateWorkloadResponse = /*@__PURE__*/ proto3.makeMessageType(
   [],
 );
 
+/**
+ * @generated from message paprika.v1.ListComputeRequest
+ */
+export const ListComputeRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListComputeRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ComputeWorker
+ */
+export const ComputeWorker = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ComputeWorker",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "provider", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "health", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "heartbeat_at", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "allocatable_cpu_millicores", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "allocatable_memory_bytes", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "allocatable_pods", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 9, name: "usage", kind: "message", T: WorkloadUsage },
+    { no: 10, name: "runtime", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "worker_agent", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "agent_usage", kind: "message", T: WorkloadUsage },
+    { no: 13, name: "assigned_pods", kind: "scalar", T: 5 /* ScalarType.INT32 */, opt: true },
+    { no: 14, name: "vm", kind: "message", T: ComputeVM },
+  ],
+);
+
+/**
+ * Guest capacity and provider lifecycle are sampled independently of Node readiness.
+ *
+ * @generated from message paprika.v1.ComputeVM
+ */
+export const ComputeVM = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ComputeVM",
+  () => [
+    { no: 1, name: "instance_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "build_profile", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scratch_enabled", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "booted_at", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "cpu_capacity_millicores", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 6, name: "memory_capacity_bytes", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 7, name: "memory_available_bytes", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 8, name: "disk_capacity_bytes", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 9, name: "disk_available_bytes", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 10, name: "provider_state", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "provider_health", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "provider_observed_at", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ComputePod
+ */
+export const ComputePod = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ComputePod",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "worker", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "provider", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "ready", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "created_at", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "trace_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "containers", kind: "message", T: ComputeContainer, repeated: true },
+    { no: 12, name: "runtime", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "worker_agent", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ComputeContainer
+ */
+export const ComputeContainer = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ComputeContainer",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "image", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "container_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "ready", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "restart_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "usage", kind: "message", T: WorkloadUsage },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListComputeResponse
+ */
+export const ListComputeResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListComputeResponse",
+  () => [
+    { no: 1, name: "workers", kind: "message", T: ComputeWorker, repeated: true },
+    { no: 2, name: "pods", kind: "message", T: ComputePod, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetComputePodRequest
+ */
+export const GetComputePodRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetComputePodRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "log_container", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetComputePodResponse
+ */
+export const GetComputePodResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetComputePodResponse",
+  () => [
+    { no: 1, name: "pod", kind: "message", T: ComputePod },
+    { no: 2, name: "log_tail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "logs_state", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+

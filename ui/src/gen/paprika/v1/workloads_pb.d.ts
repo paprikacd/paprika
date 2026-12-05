@@ -559,3 +559,438 @@ export declare class TerminateWorkloadResponse extends Message<TerminateWorkload
   static equals(a: TerminateWorkloadResponse | PlainMessage<TerminateWorkloadResponse> | undefined, b: TerminateWorkloadResponse | PlainMessage<TerminateWorkloadResponse> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.v1.ListComputeRequest
+ */
+export declare class ListComputeRequest extends Message<ListComputeRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  constructor(data?: PartialMessage<ListComputeRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListComputeRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListComputeRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListComputeRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListComputeRequest;
+
+  static equals(a: ListComputeRequest | PlainMessage<ListComputeRequest> | undefined, b: ListComputeRequest | PlainMessage<ListComputeRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ComputeWorker
+ */
+export declare class ComputeWorker extends Message<ComputeWorker> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string provider = 2;
+   */
+  provider: string;
+
+  /**
+   * @generated from field: string health = 3;
+   */
+  health: string;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string heartbeat_at = 5;
+   */
+  heartbeatAt: string;
+
+  /**
+   * @generated from field: int64 allocatable_cpu_millicores = 6;
+   */
+  allocatableCpuMillicores: bigint;
+
+  /**
+   * @generated from field: int64 allocatable_memory_bytes = 7;
+   */
+  allocatableMemoryBytes: bigint;
+
+  /**
+   * @generated from field: int32 allocatable_pods = 8;
+   */
+  allocatablePods: number;
+
+  /**
+   * @generated from field: paprika.v1.WorkloadUsage usage = 9;
+   */
+  usage?: WorkloadUsage;
+
+  /**
+   * @generated from field: string runtime = 10;
+   */
+  runtime: string;
+
+  /**
+   * @generated from field: string worker_agent = 11;
+   */
+  workerAgent: string;
+
+  /**
+   * Measured Micropod and private containerd process usage, when available.
+   *
+   * @generated from field: paprika.v1.WorkloadUsage agent_usage = 12;
+   */
+  agentUsage?: WorkloadUsage;
+
+  /**
+   * Non-terminal Pods bound to this dedicated worker, including pending Pods.
+   *
+   * @generated from field: optional int32 assigned_pods = 13;
+   */
+  assignedPods?: number;
+
+  /**
+   * @generated from field: paprika.v1.ComputeVM vm = 14;
+   */
+  vm?: ComputeVM;
+
+  constructor(data?: PartialMessage<ComputeWorker>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ComputeWorker";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ComputeWorker;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ComputeWorker;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ComputeWorker;
+
+  static equals(a: ComputeWorker | PlainMessage<ComputeWorker> | undefined, b: ComputeWorker | PlainMessage<ComputeWorker> | undefined): boolean;
+}
+
+/**
+ * Guest capacity and provider lifecycle are sampled independently of Node readiness.
+ *
+ * @generated from message paprika.v1.ComputeVM
+ */
+export declare class ComputeVM extends Message<ComputeVM> {
+  /**
+   * @generated from field: string instance_id = 1;
+   */
+  instanceId: string;
+
+  /**
+   * @generated from field: string build_profile = 2;
+   */
+  buildProfile: string;
+
+  /**
+   * @generated from field: bool scratch_enabled = 3;
+   */
+  scratchEnabled: boolean;
+
+  /**
+   * @generated from field: string booted_at = 4;
+   */
+  bootedAt: string;
+
+  /**
+   * @generated from field: optional int64 cpu_capacity_millicores = 5;
+   */
+  cpuCapacityMillicores?: bigint;
+
+  /**
+   * @generated from field: optional int64 memory_capacity_bytes = 6;
+   */
+  memoryCapacityBytes?: bigint;
+
+  /**
+   * @generated from field: optional int64 memory_available_bytes = 7;
+   */
+  memoryAvailableBytes?: bigint;
+
+  /**
+   * @generated from field: optional int64 disk_capacity_bytes = 8;
+   */
+  diskCapacityBytes?: bigint;
+
+  /**
+   * @generated from field: optional int64 disk_available_bytes = 9;
+   */
+  diskAvailableBytes?: bigint;
+
+  /**
+   * @generated from field: string provider_state = 10;
+   */
+  providerState: string;
+
+  /**
+   * @generated from field: string provider_health = 11;
+   */
+  providerHealth: string;
+
+  /**
+   * @generated from field: string provider_observed_at = 12;
+   */
+  providerObservedAt: string;
+
+  constructor(data?: PartialMessage<ComputeVM>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ComputeVM";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ComputeVM;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ComputeVM;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ComputeVM;
+
+  static equals(a: ComputeVM | PlainMessage<ComputeVM> | undefined, b: ComputeVM | PlainMessage<ComputeVM> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ComputePod
+ */
+export declare class ComputePod extends Message<ComputePod> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string uid = 3;
+   */
+  uid: string;
+
+  /**
+   * @generated from field: string worker = 4;
+   */
+  worker: string;
+
+  /**
+   * @generated from field: string provider = 5;
+   */
+  provider: string;
+
+  /**
+   * @generated from field: string phase = 6;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: bool ready = 7;
+   */
+  ready: boolean;
+
+  /**
+   * @generated from field: string reason = 8;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string created_at = 9;
+   */
+  createdAt: string;
+
+  /**
+   * @generated from field: string trace_id = 10;
+   */
+  traceId: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.ComputeContainer containers = 11;
+   */
+  containers: ComputeContainer[];
+
+  /**
+   * @generated from field: string runtime = 12;
+   */
+  runtime: string;
+
+  /**
+   * @generated from field: string worker_agent = 13;
+   */
+  workerAgent: string;
+
+  constructor(data?: PartialMessage<ComputePod>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ComputePod";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ComputePod;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ComputePod;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ComputePod;
+
+  static equals(a: ComputePod | PlainMessage<ComputePod> | undefined, b: ComputePod | PlainMessage<ComputePod> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ComputeContainer
+ */
+export declare class ComputeContainer extends Message<ComputeContainer> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string image = 2;
+   */
+  image: string;
+
+  /**
+   * @generated from field: string container_id = 3;
+   */
+  containerId: string;
+
+  /**
+   * @generated from field: bool ready = 4;
+   */
+  ready: boolean;
+
+  /**
+   * @generated from field: int32 restart_count = 5;
+   */
+  restartCount: number;
+
+  /**
+   * @generated from field: paprika.v1.WorkloadUsage usage = 6;
+   */
+  usage?: WorkloadUsage;
+
+  constructor(data?: PartialMessage<ComputeContainer>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ComputeContainer";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ComputeContainer;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ComputeContainer;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ComputeContainer;
+
+  static equals(a: ComputeContainer | PlainMessage<ComputeContainer> | undefined, b: ComputeContainer | PlainMessage<ComputeContainer> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListComputeResponse
+ */
+export declare class ListComputeResponse extends Message<ListComputeResponse> {
+  /**
+   * @generated from field: repeated paprika.v1.ComputeWorker workers = 1;
+   */
+  workers: ComputeWorker[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ComputePod pods = 2;
+   */
+  pods: ComputePod[];
+
+  constructor(data?: PartialMessage<ListComputeResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListComputeResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListComputeResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListComputeResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListComputeResponse;
+
+  static equals(a: ListComputeResponse | PlainMessage<ListComputeResponse> | undefined, b: ListComputeResponse | PlainMessage<ListComputeResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetComputePodRequest
+ */
+export declare class GetComputePodRequest extends Message<GetComputePodRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string uid = 3;
+   */
+  uid: string;
+
+  /**
+   * A declared container name requests a bounded log tail.
+   *
+   * @generated from field: string log_container = 4;
+   */
+  logContainer: string;
+
+  constructor(data?: PartialMessage<GetComputePodRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetComputePodRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetComputePodRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetComputePodRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetComputePodRequest;
+
+  static equals(a: GetComputePodRequest | PlainMessage<GetComputePodRequest> | undefined, b: GetComputePodRequest | PlainMessage<GetComputePodRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetComputePodResponse
+ */
+export declare class GetComputePodResponse extends Message<GetComputePodResponse> {
+  /**
+   * @generated from field: paprika.v1.ComputePod pod = 1;
+   */
+  pod?: ComputePod;
+
+  /**
+   * @generated from field: string log_tail = 2;
+   */
+  logTail: string;
+
+  /**
+   * @generated from field: string logs_state = 3;
+   */
+  logsState: string;
+
+  constructor(data?: PartialMessage<GetComputePodResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetComputePodResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetComputePodResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetComputePodResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetComputePodResponse;
+
+  static equals(a: GetComputePodResponse | PlainMessage<GetComputePodResponse> | undefined, b: GetComputePodResponse | PlainMessage<GetComputePodResponse> | undefined): boolean;
+}
+

@@ -47,6 +47,14 @@ def request(feed, path, subscribers=None, timeout=3):
 
 
 class MetricsTests(unittest.TestCase):
+    def test_provider_vm_state_remains_visible_without_guest_metrics(self):
+        self.feed.vm_status = {"state": "stopped", "observedAt": metrics.iso(self.ms)}
+        with request(self.feed, "/stats/summary") as response:
+            summary = json.load(response)
+        self.assertEqual(summary["status"], "unavailable")
+        self.assertEqual(summary["node"], {"nodeName": "node"})
+        self.assertEqual(summary["providerVM"]["state"], "stopped")
+
     def setUp(self):
         self.ms = time.time_ns() // 1_000_000 - 1000
         self.row = {
@@ -101,6 +109,56 @@ class MetricsTests(unittest.TestCase):
             value = guest.collect([CID], Path(self.proc.name))
         read.assert_called_once_with()
         return value
+
+    def test_micropod_footprint_excludes_workload_processes(self):
+        proc = Path(self.proc.name)
+        processes = proc / "unit-pids"
+        processes.write_text("101\n102\n103\n")
+        commands = (
+            b"/opt/paprika-micropod/runner\0engine\0",
+            b"containerd\0--config\0/opt/paprika-micropod/containerd.toml\0",
+            b"busybox\0httpd\0",
+        )
+        for pid, args in enumerate(commands, 101):
+            entry = proc / str(pid)
+            entry.mkdir()
+            (entry / "cmdline").write_bytes(args)
+            fields = ["0"] * 22
+            fields[11], fields[12], fields[19], fields[21] = "3", "2", "50", "4"
+            (entry / "stat").write_text(f"{pid} (process) " + " ".join(fields))
+        with patch.object(guest.os, "sysconf", side_effect={"SC_CLK_TCK": 100, "SC_PAGE_SIZE": 4096}.__getitem__):
+            result = guest.micropod_footprint(proc, processes)
+        self.assertEqual(result, {"generation": "101/50:102/50", "cpuNs": 100000000, "rssBytes": 32768})
+
+    def test_micropod_cpu_requires_a_sample_from_the_same_processes(self):
+        def sample(age, generation, cpu):
+            return {
+                "hostname": socket.gethostname(), "source": "idle", "containers": {},
+                "node": {"timeMs": self.ms + age, "memory": {}, "bootMs": 123},
+                "micropod": {"generation": generation, "rssBytes": 1024, "cpuNs": cpu},
+            }
+        self.feed.publish(sample(-200, "first", 1000000))
+        self.assertNotIn("cpu", self.feed.frame()["summary"]["agent"])
+        self.feed.publish(sample(-100, "first", 3000000))
+        self.assertEqual(self.feed.frame()["summary"]["agent"]["cpu"]["usageNanoCores"], 20000000)
+        self.feed.publish(sample(0, "replacement", 4000000))
+        self.assertNotIn("cpu", self.feed.frame()["summary"]["agent"])
+
+    def test_failed_sample_keeps_original_timestamp_until_expiry(self):
+        self.feed.publish({
+            "hostname": socket.gethostname(), "source": "idle", "containers": {},
+            "node": {"timeMs": self.ms, "memory": {}, "bootMs": 123},
+        })
+        stopped = threading.Event()
+
+        def fail(_ids):
+            stopped.set()
+            raise TimeoutError("transient failure")
+
+        self.feed.sample(fail, stopped)
+        self.assertEqual(self.feed.frame()["summary"]["node"]["memory"]["time"], metrics.iso(self.ms))
+        with patch.object(metrics.time, "time_ns", return_value=(self.ms + guest.MAX_AGE_MS + 1) * 1000000):
+            self.assertIsNone(self.feed.frame()["summary"])
 
     def test_batch_filters_foreign_containers_and_keeps_source_units(self):
         raw = self.collect(self.row, dict(self.row, id="b" * 64))

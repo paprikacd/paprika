@@ -3,8 +3,10 @@
 import csv
 import fcntl
 import io
+import ipaddress
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -24,6 +26,22 @@ IMAGE_REF = re.compile(
     r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?@sha256:[a-f0-9]{64}"
 )
 PULL_POLICIES = {"IfNotPresent": "missing", "Always": "always", "Never": "never"}
+BUILD_LIMITS = {"small": ("2", "3Gi"), "default": ("4", "6Gi")}
+GO_CACHE_ENV = {"gocache", "gomodcache"}
+CACHE_PROFILES = {
+    "go": ("go", "go", GO_CACHE_ENV),
+    "go-lint": ("go", "go,+golangci", GO_CACHE_ENV | {"golangci_lint_cache", "xdg_cache_home"}),
+    "npm": ("node", "npm", {"npm_config_cache"}),
+    "nextjs": ("node", "npm,+nextjs", {"npm_config_cache"}),
+}
+CACHE_TOOLS = frozenset(profile[1] for profile in CACHE_PROFILES.values())
+SCRATCH_POOL = "io.paprika.scratch-pool"
+SCRATCH_PREFIX = "paprika-scratch-"
+VOLUME_BYTES = "io.micropod.volume.bytes"
+VOLUME_OWNER = {"io.micropod.volume.uid": "65532", "io.micropod.volume.gid": "65532"}
+MOUNT_NAME = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+VOLUME_NAME = re.compile(r"paprika-pvc-[a-z0-9][a-z0-9_.-]{0,78}")
+MOUNT_ROOTS = ("/app", "/cache", "/data", "/mnt", "/scratch", "/source", "/work", "/workspace")
 PROBE_OUTCOMES = frozenset({"ready", "connection_refused", "http_error", "timeout", "command_failed"})
 
 
@@ -59,8 +77,50 @@ def valid_argv(values):
     )
 
 
+def valid_mounts(mounts):
+    if not isinstance(mounts, list) or len(mounts) > 4:
+        return False
+    names, targets = set(), set()
+    for mount in mounts:
+        if not isinstance(mount, dict):
+            return False
+        name, path = mount.get("name"), mount.get("mount")
+        if (
+            not isinstance(name, str) or not MOUNT_NAME.fullmatch(name) or name in names
+            or not isinstance(path, str) or len(path) > 256
+            or not re.fullmatch(r"/[A-Za-z0-9._/-]+", path)
+            or posixpath.normpath(path) != path
+            or not any(path == root or path.startswith(root + "/") for root in MOUNT_ROOTS)
+            or any(path == prior or path.startswith(prior + "/") or prior.startswith(path + "/") for prior in targets)
+            or type(mount.get("readOnly")) is not bool
+        ):
+            return False
+        names.add(name)
+        targets.add(path)
+        fields = set(mount) - {"name", "mount", "readOnly"}
+        if fields == {"bytes"}:
+            size = mount["bytes"]
+            if type(size) is not int or not 16 << 20 <= size <= 16 << 30 or size % 4096:
+                return False
+        elif fields in ({"volume", "pv", "namespace", "minBytes"}, {"volume", "claim", "namespace", "minBytes"}):
+            identity = mount.get("pv", mount.get("claim"))
+            size = mount["minBytes"]
+            if type(size) is not int or not 16 << 20 <= size <= 16 << 30:
+                return False
+            if not all(isinstance(value, str) for value in (mount["volume"], identity, mount["namespace"])):
+                return False
+            if not VOLUME_NAME.fullmatch(mount["volume"]) or not UID.fullmatch(identity) or not UID.fullmatch(mount["namespace"]):
+                return False
+        else:
+            return False
+    return True
+
+
 def valid_pod(pod):
     env = pod.get("env")
+    build = pod.get("build", "")
+    cache = pod.get("cache")
+    workdir = pod.get("workdir", "")
     return (
         isinstance(pod.get("image"), str)
         and len(pod["image"]) <= 512
@@ -81,6 +141,22 @@ def valid_pod(pod):
         and pod.get("probe") in (None, 8080)
         and type(pod.get("grace", 1)) is int
         and 0 <= pod.get("grace", 1) <= 30
+        and build in ("", *BUILD_LIMITS)
+        and (not build or pod.get("probe") is None)
+        and type(pod.get("retain", False)) is bool
+        and (not pod.get("retain") or build)
+        and isinstance(workdir, str)
+        and (not workdir or (
+            build and len(workdir) <= 256 and workdir.startswith("/")
+            and not workdir.startswith("//") and posixpath.normpath(workdir) == workdir
+            and not any(c in workdir for c in "\0\n\r")
+        ))
+        and (cache is None or (
+            build and isinstance(cache, dict) and set(cache) == {"tools", "scope"}
+            and cache["tools"] in CACHE_TOOLS and isinstance(cache["scope"], str)
+            and re.fullmatch(r"p-[a-f0-9]{32}", cache["scope"])
+        ))
+        and valid_mounts(pod.get("mounts", []))
     )
 
 
@@ -107,10 +183,11 @@ def timing(op, started_ns=None):
 
 
 def docker(*args):
-    with timing(args[0]):
+    op = "volume_" + args[1] if args[0] == "volume" else args[0]
+    with timing(op):
         options = {}
         parent = _runtime_parent.get()
-        if parent and args[0] in ("create", "start"):
+        if parent and op in ("create", "start", "volume_create"):
             headers = os.environ.get("DOCKER_CUSTOM_HEADERS", "")
             fields = next(csv.reader([headers]))
             fields = [h for h in fields if h.partition("=")[0].lower() != "traceparent"]
@@ -133,9 +210,67 @@ def waiting(reason, inspected=None):
     }
 
 
+def workload_flags(pod):
+    build = pod.get("build")
+    if not build:
+        return [
+            "--network=none", "--read-only",
+            "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,size=2m,mode=1777",
+            "--pids-limit=32", "--memory=32m", "--cpus=0.1", "--restart=unless-stopped",
+        ]
+    cpu, memory = BUILD_LIMITS[build]
+    flags = [
+        "--network=bridge", "--pids-limit=512", "--memory=" + memory.removesuffix("Gi") + "g",
+        "--cpus=" + cpu, "--restart=no",
+    ]
+    if os.path.isfile("/opt/paprika-ci/resolvers"):
+        with open("/opt/paprika-ci/resolvers") as resolvers:
+            for line in resolvers:
+                flags.extend(["--dns", str(ipaddress.IPv4Address(line.strip()))])
+    if pod.get("workdir"):
+        flags.extend(["--workdir", pod["workdir"]])
+    cache = pod.get("cache")
+    flags.extend(["--label", "io.micropod.cache=" + (cache["tools"] if cache else "off")])
+    if cache:
+        flags.extend(["--label", "io.micropod.cache.scope=" + cache["scope"]])
+    return flags
+
+
+def volume_flags(pool, uid, mounts):
+    if not mounts:
+        return []
+    flags = ["--label", "io.micropod.volume.require-existing=true"]
+    for mount in mounts:
+        if "bytes" in mount:
+            name = SCRATCH_PREFIX + uid + "-" + mount["name"]
+            required = {**VOLUME_OWNER, SCRATCH_POOL: pool, POD: uid, VOLUME_BYTES: str(mount["bytes"])}
+            labels = [part for key, value in required.items() for part in ("--label", key + "=" + value)]
+            docker("volume", "create", *labels, name)
+        else:
+            name = mount["volume"]
+            identity = {"io.paprika.pv": mount["pv"]} if "pv" in mount else {"io.paprika.claim-uid": mount["claim"]}
+            required = {**identity, "io.paprika.namespace-uid": mount["namespace"]}
+        info = json.loads(docker("volume", "inspect", name))[0]
+        if info["Name"] != name or any((info.get("Labels") or {}).get(k) != v for k, v in required.items()):
+            raise ValueError("volume does not match the requested storage identity")
+        if "minBytes" in mount and int((info.get("Labels") or {}).get(VOLUME_BYTES, "0")) < mount["minBytes"]:
+            raise ValueError("disk capacity is below the claim's provisioned size")
+        value = f"type=volume,source={name},target={mount['mount']},volume-nocopy"
+        if mount["readOnly"]:
+            value += ",readonly"
+        flags.extend(["--mount", value])
+    return flags
+
+
 def reconcile_pod(pool, uid, pod, cid, inspected=None):
     env = [part for k, v in sorted(pod["env"].items()) for part in ("-e", k + "=" + v)]
     if not cid:
+        if pod.get("retain"):
+            return waiting("CompletedContainerUnavailable")
+        try:
+            volumes = volume_flags(pool, uid, pod.get("mounts", []))
+        except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            return waiting("StorageUnavailable")
         try:
             cid = docker(
                 "create",
@@ -146,18 +281,12 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
                 LABEL + "=" + pool,
                 "--label",
                 POD + "=" + uid,
-                "--network=none",
-                "--read-only",
-                "--tmpfs",
-                "/tmp:rw,nosuid,nodev,noexec,size=2m,mode=1777",
+                *workload_flags(pod),
+                *volumes,
                 "--user",
                 "65532:65532",
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",
-                "--pids-limit=32",
-                "--memory=32m",
-                "--cpus=0.1",
-                "--restart=unless-stopped",
                 "--stop-timeout",
                 str(pod.get("grace", 1)),
                 *env,
@@ -180,7 +309,8 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
         )
     ):
         raise RuntimeError("existing container conflicts with immutable Pod")
-    if not inspected["State"]["Running"]:
+    finished_job = pod.get("build") and inspected["State"]["Status"] in ("exited", "dead")
+    if not inspected["State"]["Running"] and not finished_job and not pod.get("retain"):
         try:
             docker("start", cid)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
@@ -226,7 +356,8 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
                 "startedAt": state["StartedAt"],
                 "finishedAt": state["FinishedAt"],
                 "exitCode": state["ExitCode"],
-                "reason": state["Status"],
+                "reason": ("Completed" if state["ExitCode"] == 0 else "Error")
+                if pod.get("build") else state["Status"],
             }
         }
     )
@@ -284,20 +415,24 @@ def reconcile_inventory(snapshot, directory):
     pool = snapshot["pool"]
     generation = snapshot["sequence"]
     pods = snapshot["pods"]
+    storage = snapshot.get("storage", False)
     if (
         not UID.fullmatch(pool)
         or not isinstance(generation, int)
         or generation < 1
         or not isinstance(pods, dict)
+        or type(storage) is not bool
         or len(pods) > 12
         or any(
-            not UID.fullmatch(uid) or not valid_pod(pod) for uid, pod in pods.items()
+            not UID.fullmatch(uid) or not valid_pod(pod) or (pod.get("mounts") and not storage)
+            for uid, pod in pods.items()
         )
     ):
         raise ValueError("invalid controller snapshot")
     os.makedirs(directory, mode=0o700, exist_ok=True)
     with open(directory + "/" + pool + ".lock", "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        with timing("inventory_lock"):
+            fcntl.flock(lock, fcntl.LOCK_EX)
         path = directory + "/" + pool + ".json"
         previous = {}
         if os.path.isfile(path):
@@ -330,13 +465,20 @@ def reconcile_inventory(snapshot, directory):
                 _pod.set(uid)
                 docker("stop", details["Id"])
                 docker("rm", details["Id"])
+        if storage or previous.get("storage") is True:
+            names = docker("volume", "ls", "-q", "--filter", "label=" + SCRATCH_POOL + "=" + pool)
+            for name in names.splitlines():
+                uid = name[len(SCRATCH_PREFIX):len(SCRATCH_PREFIX) + 36]
+                if name.startswith(SCRATCH_PREFIX) and UID.fullmatch(uid) and uid not in pods:
+                    _pod.set(uid)
+                    docker("volume", "rm", name)
         result = {}
         for uid, pod in sorted(pods.items()):
             _pod.set(uid)
             details = seen.get(uid)
             cid = details["Id"] if details else None
             result[uid] = reconcile_pod(pool, uid, pod, cid, details)
-        if any("waiting" in obs["state"] for obs in result.values()):
+        if any("waiting" in obs["state"] and not pods[uid].get("retain") for uid, obs in result.items()):
             # A per-Pod error may also indicate a lost engine connection.
             docker("version", "--format", "{{.Server.Version}}")
         return {"hostname": os.uname().nodename, "sequence": generation, "pods": result}

@@ -806,6 +806,12 @@ const capturedSpanSchema = z.strictObject({
   status: z.enum(["ok", "error", "unknown"]),
   httpStatus: z.number().int().min(100).max(599).optional(),
   processId: z.number().int().min(1).max(2147483647).optional(),
+  probeOutcome: z.enum(["ready", "connection_refused", "http_error", "timeout", "command_failed"]).optional(),
+  exitCode: z.number().int().min(-64).max(255).optional(),
+  statusWrite: z.enum(["patched", "stale"]).optional(),
+  readiness: z.enum(["ready", "pending"]).optional(),
+  desiredPods: z.number().int().min(0).max(12).optional(),
+  reconcileWake: z.enum(["pod_watch", "timer"]).optional(),
 })
 const traceCaptureSchema = z.strictObject({
   traceId: z.string().regex(/^[0-9a-f]{32}$/),

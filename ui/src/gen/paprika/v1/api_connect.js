@@ -5,7 +5,7 @@
 
 import { AbortRolloutRequest, AbortRolloutResponse, ApplyBundleRequest, ApplyBundleResponse, ApplyResourcePatchRequest, ApplyResourcePatchResponse, ApproveGateRequest, ApproveGateResponse, CancelPipelineRequest, CancelPipelineResponse, CreateObservabilityProviderRequest, CreateObservabilityProviderResponse, GetAnalysisRunRequest, GetAnalysisRunResponse, GetApplicationLifecycleRequest, GetApplicationLifecycleResponse, GetApplicationOwnershipRequest, GetApplicationOwnershipResponse, GetApplicationRequest, GetApplicationResponse, GetApplicationSetRequest, GetApplicationSetResponse, GetArtifactRequest, GetArtifactResponse, GetClusterRequest, GetClusterResponse, GetDataSourcesRequest, GetDataSourcesResponse, GetObservabilityProviderTypeRequest, GetObservabilityProviderTypeResponse, GetObservabilityUsageRequest, GetObservabilityUsageResponse, GetPipelineRequest, GetPipelineResponse, GetPipelineRunRequest, GetPipelineRunResponse, GetResourceLogsRequest, GetResourceLogsResponse, GetResourceRequest, GetResourceResponse, GetResourceTreeDetailedRequest, GetResourceTreeDetailedResponse, GetResourceTreeRequest, GetResourceTreeResponse, GetRevisionInfoRequest, GetRevisionInfoResponse, GetRolloutHoldRequest, GetRolloutHoldResponse, GetRolloutRequest, GetRolloutResponse, GetStepLogsRequest, GetStepLogsResponse, GetSystemHealthRequest, GetSystemHealthResponse, GetSystemStatusRequest, GetSystemStatusResponse, GetWorkloadResponse, HoldRolloutRequest, HoldRolloutResponse, IgnoreDriftedFieldRequest, IgnoreDriftedFieldResponse, InvestigateRequest, InvestigateResponse, ListAnalysisRunsRequest, ListAnalysisRunsResponse, ListApplicationSetsRequest, ListApplicationSetsResponse, ListApplicationsRequest, ListApplicationsResponse, ListArtifactsRequest, ListArtifactsResponse, ListClustersRequest, ListClustersResponse, ListDriftDetailsRequest, ListDriftDetailsResponse, ListGateStatusRequest, ListGateStatusResponse, ListInvestigatorPluginsRequest, ListInvestigatorPluginsResponse, ListNotificationConfigsRequest, ListNotificationConfigsResponse, ListObservabilityProvidersRequest, ListObservabilityProvidersResponse, ListObservabilityProviderTypesRequest, ListObservabilityProviderTypesResponse, ListPipelineRunsRequest, ListPipelineRunsResponse, ListPipelinesRequest, ListPipelinesResponse, ListPoliciesRequest, ListPoliciesResponse, ListReleasesRequest, ListReleasesResponse, ListRolloutHistoryRequest, ListRolloutHistoryResponse, ListRolloutsRequest, ListRolloutsResponse, ListSourceEventsRequest, ListSourceEventsResponse, ListStagesRequest, ListStagesResponse, LogChunk, PromoteRolloutRequest, PromoteRolloutResponse, QueryApplicationSignalsRequest, QueryApplicationSignalsResponse, QueryApplicationsRequest, QueryApplicationsResponse, QueryCostRequest, QueryCostResponse, QueryFleetMapRequest, QueryFleetMapResponse, QueryFleetMatrixRequest, QueryFleetMatrixResponse, RejectGateRequest, RejectGateResponse, RenderRequest, RenderResponse, ResolveSourceRequest, ResolveSourceResponse, ResumeRolloutRequest, ResumeRolloutResponse, RetryStepRequest, RetryStepResponse, RollbackReleaseRequest, RollbackReleaseResponse, SatelliteFrame, SkipStepRequest, SkipStepResponse, StreamResourceLogsRequest, SyncApplicationRequest, SyncApplicationResponse, SyncResourcesRequest, SyncResourcesResponse, ValidateObservabilityProviderRequest, ValidateObservabilityProviderResponse } from "./api_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
-import { CreateWorkloadRequest, CreateWorkloadResponse, CreateWorkloadRunRequest, CreateWorkloadRunResponse, GetWorkloadRequest, ListWorkloadsRequest, ListWorkloadsResponse, TerminateWorkloadRequest, TerminateWorkloadResponse } from "./workloads_pb.js";
+import { CreateWorkloadRequest, CreateWorkloadResponse, CreateWorkloadRunRequest, CreateWorkloadRunResponse, GetComputePodRequest, GetComputePodResponse, GetWorkloadRequest, ListComputeRequest, ListComputeResponse, ListWorkloadsRequest, ListWorkloadsResponse, TerminateWorkloadRequest, TerminateWorkloadResponse } from "./workloads_pb.js";
 
 /**
  * @generated from service paprika.v1.PaprikaService
@@ -659,6 +659,24 @@ export const PaprikaService = {
       name: "TerminateWorkload",
       I: TerminateWorkloadRequest,
       O: TerminateWorkloadResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.v1.PaprikaService.ListCompute
+     */
+    listCompute: {
+      name: "ListCompute",
+      I: ListComputeRequest,
+      O: ListComputeResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.v1.PaprikaService.GetComputePod
+     */
+    getComputePod: {
+      name: "GetComputePod",
+      I: GetComputePodRequest,
+      O: GetComputePodResponse,
       kind: MethodKind.Unary,
     },
   }
