@@ -10,14 +10,16 @@ the FinOps tables and the Signal Lab, and the Signal Lab's shaped series. The ta
 paprika-charts wrote them, sparklines as their values. Every figure is invented. generate.py appends the entry this
 module builds, after the fixtures of every other entry.
 
-Against paprika-charts' hand-written entry, two things differ on purpose: the sample bundle carries no schemaVersion or
-exportedAt (a library bundle has neither, and the round trip in catalog.contract.test.ts drops them), and the Go lint's
-warnings are resolved: a stat that compares with an earlier window shows the activity icon instead of an arrow, and a
-reference line that looked like a status colour takes the default reference colour instead of its hex.
+Against paprika-charts' hand-written entry, four things differ on purpose: the sample bundle carries no schemaVersion or
+exportedAt (a library bundle has neither, and the round trip in catalog.contract.test.ts drops them); the Go lint's
+warnings are resolved (a stat that compares with an earlier window shows the activity icon instead of an arrow, and a
+reference line that looked like a status colour takes the default reference colour instead of its hex); the objective
+widget's query is the one its configuration compiles; and the figures name no real company or vendor product, as a
+public demo must not (an analytics store, an object store and a compute plan instead).
 """
 import json
 from datetime import datetime, timedelta, timezone
-from sample_kit import METRICS, TRACES, RECORDS, series, records
+from sample_kit import METRICS, TRACES, RECORDS, series, records, objective_query
 
 ID = 'paprika-showcase'
 BOARD = {'atlas': 'example-paprika-atlas-command', 'ops': 'example-paprika-platform-command', 'finops': 'example-paprika-finops-mesh', 'lab': 'example-paprika-signal-lab'}
@@ -115,14 +117,8 @@ def atlas():
 
 def ops():
     service = '{service={{service}}}'
-    # The objective's query is the one paprika-charts wrote: its 5m, 1h and 30d windows (lint: slo.query-stale, info).
     scope = STOREFRONT + 'requests{service=~"checkout|payments|catalog|search|cart"'
-    total, bad = scope + '}', scope + ',class="5xx"}'
-    relabel = lambda expression, part, window: 'label_replace(label_replace(%s, "slo_part", "%s", "", ""), "slo_window", "%s", "", "")' % (expression, part, window)
-    windows = []
-    for window in ['5m', '1h', '30d']:
-        all_ = 'sum by (service)(increase(%s[%s]))' % (total, window)
-        windows += [relabel(all_, 'total', window), relabel('(sum by (service)(increase(%s[%s])) or (0 * %s))' % (bad, window, all_), 'bad', window)]
+    objective = {'objective': 99.9, 'period': '30d', 'total': scope + '}', 'bad': scope + ',class="5xx"}', 'burnAlerts': 'page', 'groupBy': 'service', 'maxRows': 5}
     return ('Platform Command · High-Density Ops', 'Ultra-dense SRE operations center combining a 6-KPI telemetry strip, latency heatmaps, custom SLO burn budgets, LCD gauge tables, waterfall traces, monitor grids, and service flow topology.',
         'Showcase/Operations', 15, [{'name': 'service', 'label': 'Service', 'options': ['checkout', 'payments', 'catalog', 'search', 'cart'], 'defaultValue': 'checkout'},
             {'name': 'env', 'label': 'Environment', 'options': ['prod', 'staging'], 'defaultValue': 'prod'}], [
@@ -136,8 +132,8 @@ def ops():
             options={'palette': 'paprika', 'curve': 'monotone', 'gridStyle': 'dashed', 'fillOpacity': .24, 'legendStats': True}),
         widget('ops-latency-heatmap', 'Latency Distribution · Viridis Density Heatmap', STOREFRONT + 'latency_bucket' + service, (6, 2, 6, 4), unit='req/s', plugin='distribution-heatmap',
             config={'bucketLabel': 'le', 'bucketUnit': 'ms', 'densityUnit': 'req/s', 'colorScale': 'linear', 'maxBuckets': 9, 'maxColumns': 72}, options={'colorRamp': 'viridis'}),
-        widget('ops-slo-summary', '30-Day Availability SLO & Burn Windows', ' or '.join(windows), (0, 6, 6, 4), unit='%', decimals=2, plugin='slo-summary',
-            config={'objective': 99.9, 'period': '30d', 'total': total, 'bad': bad, 'burnAlerts': 'page', 'groupBy': 'service', 'maxRows': 5},
+        # The query is the one the objective compiles (compileSloQuery); paprika-charts wrote only its 5m, 1h and 30d windows.
+        widget('ops-slo-summary', '30-Day Availability SLO & Burn Windows', objective_query(objective), (0, 6, 6, 4), unit='%', decimals=2, plugin='slo-summary', config=objective,
             options={'sloColors': {'ok': '#059669', 'warning': '#d97706', 'critical': '#e11d48', 'track': '#e5e7eb'}}),
         widget('ops-endpoint-table', 'Endpoint Latency · Inline LCD Bar Gauges', STOREFRONT + 'endpoint_latency' + service, (6, 6, 6, 4), type='table', unit='ms', decimals=1,
             options={'tableDisplay': 'lcd-gauge', 'cellSize': 'compact', 'thresholds': statuses((0, 'ok'), (140, 'warning'), (240, 'critical'))}),
@@ -404,7 +400,7 @@ FINOPS_DOMAINS = [
     ("edge-waf-envoy", "Edge & Ingress", 24600, 84),
     ("cdn-origin-shield", "Edge & Ingress", 19800, 89),
     ("postgres-primary", "Data Platform", 44200, 81),
-    ("clickhouse-analytics", "Data Platform", 36100, 67),
+    ("analytics-store", "Data Platform", 36100, 67),
     ("kafka-event-bus", "Data Platform", 29300, 79),
     ("otel-collector", "Observability", 18700, 62),
     ("tempo-trace-store", "Observability", 14900, 74),
@@ -415,7 +411,7 @@ FINOPS_SPEND = [
     ("postgres-primary", "us-east-1", 44200, 84, [42, 43, 43, 44, 44, 44, 44], 16, "Optimal"),
     ("search-indexer", "us-west-2", 42900, 46, [36, 38, 40, 41, 42, 43, 43], 54, "Overprovisioned"),
     ("checkout-api", "us-east-1", 38400, 81, [35, 36, 37, 37, 38, 38, 38], 19, "Optimal"),
-    ("clickhouse-analytics", "ca-central-1", 36100, 58, [30, 31, 33, 34, 35, 36, 36], 42, "Review"),
+    ("analytics-store", "ca-central-1", 36100, 58, [30, 31, 33, 34, 35, 36, 36], 42, "Review"),
     ("payments-ledger", "us-east-1", 31200, 89, [30, 30, 31, 31, 31, 31, 31], 11, "Optimal"),
     ("kafka-event-bus", "us-east-2", 29300, 76, [27, 28, 28, 29, 29, 29, 29], 24, "Optimal"),
     ("embedding-workers", "us-west-2", 28500, 39, [22, 24, 25, 26, 27, 28, 29], 61, "Overprovisioned"),
@@ -425,10 +421,10 @@ FINOPS_SPEND = [
 FINOPS_ADVICE_COLUMNS = [('title', 'Recommendation', 'string'), ('subtitle', 'Target', 'string'), ('detail', 'Summary', 'string'), ('savings', 'Est. Savings/mo', 'number', 'USD'), ('emoji', 'Icon', 'string'), ('status', 'Priority', 'string')]
 FINOPS_ADVICE = [
     ("Right-size search-indexer memory requests", "us-west-2 · 24 pods", "P99 RSS peaked at 46% of 16Gi limit over 14d; step down to 10Gi saves 144GiB.", 9400, "⚡", "Warning"),
-    ("Migrate embedding-workers to Spot GPU pool", "us-west-2 · ml-batch", "Queue is checkpoint-resumable; 65% spot blend cuts compute burn immediately.", 8150, "🎯", "Critical"),
-    ("Enable ClickHouse cold-tier S3 compaction", "ca-central-1 · analytics", "Partitions older than 14 days account for 61% of GP3 NVMe volume spend.", 5620, "🧊", "Warning"),
+    ("Migrate embedding-workers to the spot GPU pool", "us-west-2 · ml-batch", "Queue is checkpoint-resumable; 65% spot blend cuts compute burn immediately.", 8150, "🎯", "Critical"),
+    ("Enable cold-tier compaction to the object store", "ca-central-1 · analytics", "Partitions older than 14 days account for 61% of NVMe block-volume spend.", 5620, "🧊", "Warning"),
     ("Consolidate otel-collector tail-sampling tier", "us-east-2 · observability", "Drop duplicate healthcheck spans before ingestion to trim trace storage 38%.", 4180, "📉", "Info"),
-    ("Commit 1-yr Savings Plan for checkout-api", "us-east-1 · prod-core", "Baseline floor held steady at 92 vCPU for 90d; lock 31% compute discount.", 3890, "🛡️", "Ok"),
+    ("Commit a 1-yr compute plan for checkout-api", "us-east-1 · prod-core", "Baseline floor held steady at 92 vCPU for 90d; lock 31% compute discount.", 3890, "🛡️", "Ok"),
 ]
 LAB_SPIKES = [  # name, labels, base, shape
     ("POST /checkout · bursts", {'route': '/checkout', 'pattern': 'spikes'}, 420, {'profile': 'spikes', 'amount': 5.4, 'jitter': 0.11, 'period': 1800}),
@@ -456,7 +452,7 @@ LAB_ANATOMY = [
     ("Linear Traffic Ramp", "Organic Growth", [17.31, 11.36, 26.64, 19.26, 20.23, 27.4, 25.33, 32.71, 37.42, 36.62, 39.12, 42.47, 45.06, 53.08, 52.76, 63.12, 61.54, 64.7, 69.91, 69.28, 69.66, 68.63, 78.39, 72.84, 76.02, 88.07, 83.89, 95.87], 140, 860, 8.9, 68, "Warning"),
     ("Canary Step-Change + Ringing", "Release Rollout", [25.81, 20.79, 22.55, 21.8, 23.35, 22.18, 24.59, 25.54, 22.97, 24.63, 74.24, 68.1, 62.29, 62.15, 62.36, 60.17, 61.22, 62.04, 60.34, 91.27, 86.09, 86.18, 84.28, 84.77, 86.07, 83.81, 85.68, 82.54], 220, 740, 5.1, 74, "Warning"),
     ("Autoscaler Harmonic Hunt", "HPA Controller", [49.13, 67.8, 86.38, 74.56, 62.3, 38.97, 21.21, 16.85, 26.12, 49.19, 73.83, 85.26, 76.97, 64.88, 39.03, 20.72, 14.93, 27.51, 50.87, 73.86, 79.39, 79.4, 57.92, 33.76, 19.57, 20.51, 27.63, 54.94], 340, 690, 7.6, 61, "Elevated"),
-    ("Bimodal Cache Miss Bursts", "Redis Tier", [28.57, 27.23, 23.34, 17.92, 74.13, 86.71, 74.9, 84.55, 14.25, 17.59, 23.51, 24.82, 70.78, 80.34, 77.35, 83.15, 28.34, 16.59, 26.77, 16.56, 76.33, 74.12, 71.39, 78.42, 13.03, 23.68, 24.42, 26.29], 180, 910, 14.8, 79, "Warning"),
+    ("Bimodal Cache Miss Bursts", "Cache Tier", [28.57, 27.23, 23.34, 17.92, 74.13, 86.71, 74.9, 84.55, 14.25, 17.59, 23.51, 24.82, 70.78, 80.34, 77.35, 83.15, 28.34, 16.59, 26.77, 16.56, 76.33, 74.12, 71.39, 78.42, 13.03, 23.68, 24.42, 26.29], 180, 910, 14.8, 79, "Warning"),
     ("Memory Leak Sawtooth (GC)", "JVM Heap", [22.71, 32.57, 45.27, 54.84, 64.19, 74.47, 88.33, 17.09, 33.19, 42.4, 55.8, 65.95, 79.15, 85.07, 19.5, 29.06, 43.67, 54.58, 62.87, 76.52, 88.94, 22.09, 29.33, 41.71, 56.81, 65.58, 79.65, 86.08], 210, 640, 4.2, 72, "Warning"),
     ("DDoS Volumetric Pulse", "WAF Shield", [10.33, 12.1, 9.98, 9.01, 13.32, 7.99, 8.16, 14.89, 12.66, 11.27, 13.28, 93.24, 100.56, 95.43, 99.12, 97.41, 9.5, 16.45, 10.74, 13.66, 14.68, 74.48, 72.56, 77.5, 9.81, 11.92, 7.52, 14.88], 510, 8420, 16.5, 94, "Critical"),
     ("Exponential Backoff Decay", "Dead-Letter Drain", [94.06, 82.94, 78.3, 66.86, 64.9, 56.46, 53.7, 51.88, 41.51, 37.79, 37.31, 33.43, 35.52, 33.27, 28.18, 28.15, 26.49, 19.83, 21.87, 17.77, 14.29, 14.43, 19.6, 18.29, 17.41, 13.43, 15.21, 9.49], 640, 1820, 6.8, 42, "Healthy"),

@@ -70,14 +70,15 @@ def frame(columns, rows):
 def metric_fixture(key, title, base=20, labels=None, variation=0, trend=0):
  return {'id':key,'metric':'paprika_example_'+key.replace('-','_'),'series':[{'name':title,'labels':labels or {},'base':base,'variation':variation,'trend':trend}]}
 # Sample series follow the absolute time (see example-shapes.ts): `shape` names the kind of signal a panel shows.
+# Sample hosts sit under .example and name no real site or vendor: the public demo shows them.
 SAMPLE_LABELS={
  'rpc_method':['GetTopShorts','GetStock','GetStockData','SearchStocks','GetIndustryTreeMap'],
  'rpc_connect_status_code':['unavailable','deadline_exceeded','not_found','internal'],
  'tier':['anonymous','free','pro'],'reason':['datacenter-ip','headless-browser','bad-user-agent','burst-pattern'],
  'method':['anonymous','session','api-key','oauth'],'http_route':['/','/shorts','/shorts/[code]','/api/search','/dashboards'],
  'sync_job':['asic-shorts','stock-prices','company-metadata','market-data'],'status':['success','failure'],
- 'http_host':['asx.com.au','marketindex.com.au','finance.yahoo.com','google.com'],'stealth_engine':['chromium','curl-impersonate','utls'],
- 'logo_source':['og-image','favicon','svg-inline','clearbit'],'logo_format':['svg','png','webp','ico'],
+ 'http_host':['exchange.example','market-news.example','quotes.example','search.example'],'stealth_engine':['chromium','curl-impersonate','utls'],
+ 'logo_source':['og-image','favicon','svg-inline','logo-api'],'logo_format':['svg','png','webp','ico'],
  'status_code':['200','302','404','500'],'state':['normal','pending','alerting'],'handler':['/api/ds/query','/api/dashboards/uid/:uid','/api/search','/api/live/ws','/login','/api/annotations','/api/user','/api/health'],
  'slice':['inner_eval','prepare_time','queue_time','result_sort'],'quantile':['0.5','0.9','0.99'],'version':['11.3.0'],'job':['prometheus','node','cadvisor','grafana','postgres'],
 }
@@ -479,7 +480,7 @@ for source in UP['primaryDashboards']:
     # Five alerts in every state, each with a summary and its p95 impact where it has one.
     data=frame([('alertName','string'),('status','string'),('triggeredAt','timestamp'),('summary','string'),('impactMs','number','ms')],[
      ['Web response latency','ALERT_EVENT_STATUS_TRIGGERED','2026-10-27T01:00:00Z','Origin checkout gateway exceeded 450 ms p95 across eu-west and us-east edge PoPs.',612],
-     ['Payment webhook retries','ALERT_EVENT_STATUS_WARNING','2026-10-27T00:42:00Z','Elevated 502 retry queue depth on Stripe settlement worker pool (18% above baseline).',284],
+     ['Payment webhook retries','ALERT_EVENT_STATUS_WARNING','2026-10-27T00:42:00Z','Elevated 502 retry queue depth on the payments provider settlement worker pool (18% above baseline).',284],
      ['TLS certificate expiry','ALERT_EVENT_STATUS_WARNING','2026-10-26T22:15:00Z','Edge wildcard certificate for checkout.storefront.example renews in 9 days; ACME check pending.',None],
      ['Read replica replication lag','ALERT_EVENT_STATUS_CRITICAL','2026-10-26T20:05:00Z','Primary-to-replica WAL replay fell 3.8 s behind in ap-southeast during catalog bulk sync.',3810],
      ['Edge cache warm-up complete','ALERT_EVENT_STATUS_RESOLVED','2026-10-26T18:30:00Z','Hit ratio recovered to 98.4% following automated stale-while-revalidate purge.',24]])
@@ -691,7 +692,7 @@ K8S_FLEET_SERVICES=[ # service, tier, team, region, (cpu use, request, limit), (
  ('kafka-ingestor','streaming','core-data','eu-west',(2.35,2,None),(4.6,4,None)),
  ('checkout-gateway','edge','commerce','us-east',(1.88,2,3),(2.1,2.5,4)),
  ('search-indexer','data','discovery','eu-west',(1.45,1.5,3),(5.1,6,8)),
- ('redis-session','cache','commerce','us-east',(.58,1,2),(6.8,8,10)),
+ ('session-cache','cache','commerce','us-east',(.58,1,2),(6.8,8,10)),
  ('edge-envoy','edge','platform','ap-south',(.95,1.5,2.5),(1.2,2,3)),
  ('billing-cron','batch','finance','eu-west',(.14,1.5,3),(420/1024,3,4)),
 ]
@@ -701,7 +702,7 @@ K8S_FLEET_SHAPES={ # the CPU and the memory use shapes of each service
  'kafka-ingestor':({'profile':'saturation','amount':.14,'incident':0},{'profile':'sawtooth','amount':.07,'period':4800}),
  'checkout-gateway':({'profile':'saturation','amount':.12,'incident':0},{'profile':'sawtooth','amount':.06,'period':4200}),
  'search-indexer':({'profile':'saturation','amount':.15,'incident':0},{'profile':'sawtooth','amount':.08,'period':5400}),
- 'redis-session':({'profile':'level','amount':.08},{'profile':'level','amount':.03}),
+ 'session-cache':({'profile':'level','amount':.08},{'profile':'level','amount':.03}),
  'edge-envoy':({'profile':'saturation','amount':.12,'incident':0},{'profile':'level','amount':.05}),
  'billing-cron':({'profile':'level','amount':.12},{'profile':'level','amount':.04}),
 }

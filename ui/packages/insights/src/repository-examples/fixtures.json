@@ -3918,9 +3918,9 @@
     "metric": "paprika_example_shorted_stealth_scraping_p5_t0",
     "series": [
       {
-        "name": "p50 asx.com.au",
+        "name": "p50 exchange.example",
         "labels": {
-          "http_host": "asx.com.au"
+          "http_host": "exchange.example"
         },
         "base": 0.34,
         "shape": {
@@ -3928,14 +3928,14 @@
           "q": 0.5,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/asx.com.au",
-          "group": "shorted-stealth-scraping/p5/asx.com.au"
+          "scenario": "shorted-stealth-scraping/exchange.example",
+          "group": "shorted-stealth-scraping/p5/exchange.example"
         }
       },
       {
-        "name": "p50 marketindex.com.au",
+        "name": "p50 market-news.example",
         "labels": {
-          "http_host": "marketindex.com.au"
+          "http_host": "market-news.example"
         },
         "base": 0.4590000000000001,
         "shape": {
@@ -3943,14 +3943,14 @@
           "q": 0.5,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/marketindex.com.au",
-          "group": "shorted-stealth-scraping/p5/marketindex.com.au"
+          "scenario": "shorted-stealth-scraping/market-news.example",
+          "group": "shorted-stealth-scraping/p5/market-news.example"
         }
       },
       {
-        "name": "p50 finance.yahoo.com",
+        "name": "p50 quotes.example",
         "labels": {
-          "http_host": "finance.yahoo.com"
+          "http_host": "quotes.example"
         },
         "base": 0.5780000000000001,
         "shape": {
@@ -3958,14 +3958,14 @@
           "q": 0.5,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/finance.yahoo.com",
-          "group": "shorted-stealth-scraping/p5/finance.yahoo.com"
+          "scenario": "shorted-stealth-scraping/quotes.example",
+          "group": "shorted-stealth-scraping/p5/quotes.example"
         }
       },
       {
-        "name": "p50 google.com",
+        "name": "p50 search.example",
         "labels": {
-          "http_host": "google.com"
+          "http_host": "search.example"
         },
         "base": 0.697,
         "shape": {
@@ -3973,8 +3973,8 @@
           "q": 0.5,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/google.com",
-          "group": "shorted-stealth-scraping/p5/google.com"
+          "scenario": "shorted-stealth-scraping/search.example",
+          "group": "shorted-stealth-scraping/p5/search.example"
         }
       }
     ]
@@ -3984,9 +3984,9 @@
     "metric": "paprika_example_shorted_stealth_scraping_p5_t1",
     "series": [
       {
-        "name": "p95 asx.com.au",
+        "name": "p95 exchange.example",
         "labels": {
-          "http_host": "asx.com.au"
+          "http_host": "exchange.example"
         },
         "base": 0.34,
         "shape": {
@@ -3994,14 +3994,14 @@
           "q": 0.95,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/asx.com.au",
-          "group": "shorted-stealth-scraping/p5/asx.com.au"
+          "scenario": "shorted-stealth-scraping/exchange.example",
+          "group": "shorted-stealth-scraping/p5/exchange.example"
         }
       },
       {
-        "name": "p95 marketindex.com.au",
+        "name": "p95 market-news.example",
         "labels": {
-          "http_host": "marketindex.com.au"
+          "http_host": "market-news.example"
         },
         "base": 0.4590000000000001,
         "shape": {
@@ -4009,14 +4009,14 @@
           "q": 0.95,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/marketindex.com.au",
-          "group": "shorted-stealth-scraping/p5/marketindex.com.au"
+          "scenario": "shorted-stealth-scraping/market-news.example",
+          "group": "shorted-stealth-scraping/p5/market-news.example"
         }
       },
       {
-        "name": "p95 finance.yahoo.com",
+        "name": "p95 quotes.example",
         "labels": {
-          "http_host": "finance.yahoo.com"
+          "http_host": "quotes.example"
         },
         "base": 0.5780000000000001,
         "shape": {
@@ -4024,14 +4024,14 @@
           "q": 0.95,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/finance.yahoo.com",
-          "group": "shorted-stealth-scraping/p5/finance.yahoo.com"
+          "scenario": "shorted-stealth-scraping/quotes.example",
+          "group": "shorted-stealth-scraping/p5/quotes.example"
         }
       },
       {
-        "name": "p95 google.com",
+        "name": "p95 search.example",
         "labels": {
-          "http_host": "google.com"
+          "http_host": "search.example"
         },
         "base": 0.697,
         "shape": {
@@ -4039,8 +4039,8 @@
           "q": 0.95,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/google.com",
-          "group": "shorted-stealth-scraping/p5/google.com"
+          "scenario": "shorted-stealth-scraping/search.example",
+          "group": "shorted-stealth-scraping/p5/search.example"
         }
       }
     ]
@@ -4081,55 +4081,55 @@
     "metric": "paprika_example_shorted_stealth_scraping_p7_t0",
     "series": [
       {
-        "name": "asx.com.au",
+        "name": "exchange.example",
         "labels": {
-          "http_host": "asx.com.au"
+          "http_host": "exchange.example"
         },
         "base": 0.35,
         "shape": {
           "profile": "errors",
           "amount": 0.6,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/asx.com.au"
+          "scenario": "shorted-stealth-scraping/exchange.example"
         }
       },
       {
-        "name": "marketindex.com.au",
+        "name": "market-news.example",
         "labels": {
-          "http_host": "marketindex.com.au"
+          "http_host": "market-news.example"
         },
         "base": 0.20299999999999999,
         "shape": {
           "profile": "errors",
           "amount": 0.6,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/marketindex.com.au"
+          "scenario": "shorted-stealth-scraping/market-news.example"
         }
       },
       {
-        "name": "finance.yahoo.com",
+        "name": "quotes.example",
         "labels": {
-          "http_host": "finance.yahoo.com"
+          "http_host": "quotes.example"
         },
         "base": 0.1295,
         "shape": {
           "profile": "errors",
           "amount": 0.6,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/finance.yahoo.com"
+          "scenario": "shorted-stealth-scraping/quotes.example"
         }
       },
       {
-        "name": "google.com",
+        "name": "search.example",
         "labels": {
-          "http_host": "google.com"
+          "http_host": "search.example"
         },
         "base": 0.08399999999999999,
         "shape": {
           "profile": "errors",
           "amount": 0.6,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/google.com"
+          "scenario": "shorted-stealth-scraping/search.example"
         }
       }
     ]
@@ -4271,16 +4271,16 @@
         }
       },
       {
-        "name": "clearbit",
+        "name": "logo-api",
         "labels": {
-          "logo_source": "clearbit"
+          "logo_source": "logo-api"
         },
         "base": 57.599999999999994,
         "shape": {
           "profile": "traffic",
           "night": 0.8,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/clearbit"
+          "scenario": "shorted-stealth-scraping/logo-api"
         }
       }
     ]
@@ -4393,9 +4393,9 @@
         }
       },
       {
-        "name": "p50 clearbit",
+        "name": "p50 logo-api",
         "labels": {
-          "logo_source": "clearbit"
+          "logo_source": "logo-api"
         },
         "base": 0.697,
         "shape": {
@@ -4403,8 +4403,8 @@
           "q": 0.5,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/clearbit",
-          "group": "shorted-stealth-scraping/p15/clearbit"
+          "scenario": "shorted-stealth-scraping/logo-api",
+          "group": "shorted-stealth-scraping/p15/logo-api"
         }
       }
     ]
@@ -4459,9 +4459,9 @@
         }
       },
       {
-        "name": "p95 clearbit",
+        "name": "p95 logo-api",
         "labels": {
-          "logo_source": "clearbit"
+          "logo_source": "logo-api"
         },
         "base": 0.697,
         "shape": {
@@ -4469,8 +4469,8 @@
           "q": 0.95,
           "spread": 0.55,
           "site": "shorted-stealth-scraping",
-          "scenario": "shorted-stealth-scraping/clearbit",
-          "group": "shorted-stealth-scraping/p15/clearbit"
+          "scenario": "shorted-stealth-scraping/logo-api",
+          "group": "shorted-stealth-scraping/p15/logo-api"
         }
       }
     ]
@@ -11708,7 +11708,7 @@
           "Payment webhook retries",
           "ALERT_EVENT_STATUS_WARNING",
           "2026-10-27T00:42:00Z",
-          "Elevated 502 retry queue depth on Stripe settlement worker pool (18% above baseline).",
+          "Elevated 502 retry queue depth on the payments provider settlement worker pool (18% above baseline).",
           284
         ],
         [
@@ -30169,9 +30169,9 @@
         "base": 8589934592
       },
       {
-        "name": "redis-session",
+        "name": "session-cache",
         "labels": {
-          "service": "redis-session",
+          "service": "session-cache",
           "tier": "cache",
           "team": "commerce",
           "region": "us-east",
@@ -30184,9 +30184,9 @@
         }
       },
       {
-        "name": "redis-session",
+        "name": "session-cache",
         "labels": {
-          "service": "redis-session",
+          "service": "session-cache",
           "tier": "cache",
           "team": "commerce",
           "region": "us-east",
@@ -30195,9 +30195,9 @@
         "base": 1
       },
       {
-        "name": "redis-session",
+        "name": "session-cache",
         "labels": {
-          "service": "redis-session",
+          "service": "session-cache",
           "tier": "cache",
           "team": "commerce",
           "region": "us-east",
@@ -30206,9 +30206,9 @@
         "base": 2
       },
       {
-        "name": "redis-session",
+        "name": "session-cache",
         "labels": {
-          "service": "redis-session",
+          "service": "session-cache",
           "tier": "cache",
           "team": "commerce",
           "region": "us-east",
@@ -30221,9 +30221,9 @@
         }
       },
       {
-        "name": "redis-session",
+        "name": "session-cache",
         "labels": {
-          "service": "redis-session",
+          "service": "session-cache",
           "tier": "cache",
           "team": "commerce",
           "region": "us-east",
@@ -30232,9 +30232,9 @@
         "base": 8589934592
       },
       {
-        "name": "redis-session",
+        "name": "session-cache",
         "labels": {
-          "service": "redis-session",
+          "service": "session-cache",
           "tier": "cache",
           "team": "commerce",
           "region": "us-east",
@@ -31830,7 +31830,7 @@
           81
         ],
         [
-          "clickhouse-analytics",
+          "analytics-store",
           "Data Platform",
           36100,
           67
@@ -31938,7 +31938,7 @@
           "Optimal"
         ],
         [
-          "clickhouse-analytics",
+          "analytics-store",
           "ca-central-1",
           36100,
           58,
@@ -32041,7 +32041,7 @@
           "Warning"
         ],
         [
-          "Migrate embedding-workers to Spot GPU pool",
+          "Migrate embedding-workers to the spot GPU pool",
           "us-west-2 · ml-batch",
           "Queue is checkpoint-resumable; 65% spot blend cuts compute burn immediately.",
           8150,
@@ -32049,9 +32049,9 @@
           "Critical"
         ],
         [
-          "Enable ClickHouse cold-tier S3 compaction",
+          "Enable cold-tier compaction to the object store",
           "ca-central-1 · analytics",
-          "Partitions older than 14 days account for 61% of GP3 NVMe volume spend.",
+          "Partitions older than 14 days account for 61% of NVMe block-volume spend.",
           5620,
           "🧊",
           "Warning"
@@ -32065,7 +32065,7 @@
           "Info"
         ],
         [
-          "Commit 1-yr Savings Plan for checkout-api",
+          "Commit a 1-yr compute plan for checkout-api",
           "us-east-1 · prod-core",
           "Baseline floor held steady at 92 vCPU for 90d; lock 31% compute discount.",
           3890,
@@ -32355,7 +32355,7 @@
         ],
         [
           "Bimodal Cache Miss Bursts",
-          "Redis Tier",
+          "Cache Tier",
           "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":28.57},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":27.23},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":23.34},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":17.92},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":74.13},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":86.71},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":74.9},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":84.55},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":14.25},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":17.59},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":23.51},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":24.82},{\"timestamp\":\"2026-11-01T06:00:00.000Z\",\"value\":70.78},{\"timestamp\":\"2026-11-01T06:30:00.000Z\",\"value\":80.34},{\"timestamp\":\"2026-11-01T07:00:00.000Z\",\"value\":77.35},{\"timestamp\":\"2026-11-01T07:30:00.000Z\",\"value\":83.15},{\"timestamp\":\"2026-11-01T08:00:00.000Z\",\"value\":28.34},{\"timestamp\":\"2026-11-01T08:30:00.000Z\",\"value\":16.59},{\"timestamp\":\"2026-11-01T09:00:00.000Z\",\"value\":26.77},{\"timestamp\":\"2026-11-01T09:30:00.000Z\",\"value\":16.56},{\"timestamp\":\"2026-11-01T10:00:00.000Z\",\"value\":76.33},{\"timestamp\":\"2026-11-01T10:30:00.000Z\",\"value\":74.12},{\"timestamp\":\"2026-11-01T11:00:00.000Z\",\"value\":71.39},{\"timestamp\":\"2026-11-01T11:30:00.000Z\",\"value\":78.42},{\"timestamp\":\"2026-11-01T12:00:00.000Z\",\"value\":13.03},{\"timestamp\":\"2026-11-01T12:30:00.000Z\",\"value\":23.68},{\"timestamp\":\"2026-11-01T13:00:00.000Z\",\"value\":24.42},{\"timestamp\":\"2026-11-01T13:30:00.000Z\",\"value\":26.29}]",
           180,
           910,
