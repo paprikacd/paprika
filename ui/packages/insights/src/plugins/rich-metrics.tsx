@@ -10,11 +10,15 @@ const DistributionHeatmap = lazy(() => loadView().then((module) => ({ default: m
 const StackedTimeseries = lazy(() => loadView().then((module) => ({ default: module.StackedTimeseries })))
 const DirectionalTraffic = lazy(() => loadView().then((module) => ({ default: module.DirectionalTraffic })))
 
-/** Stacked and directional plots: a plot room, with a fifth narrow track when the statistics table sits below the chart. */
+/**
+ * Stacked and directional plots: a plot room, with six narrow tracks when the statistics table sits below the chart. The
+ * plot keeps 128 px and the table its four rows (101 px); five tracks held them on the 58/16 grid (354 px), and six do on
+ * the 52/10 grid (362 px), where five are 300 px.
+ */
 const legendPlotSizing: WidgetSizing = {
   mode: "fill",
   denseRoom: () => "plot",
-  narrowMinRows: config => config?.legendDisplay === "table" ? 5 : undefined,
+  narrowMinRows: config => config?.legendDisplay === "table" ? 6 : undefined,
 };
 
 export function registerRichMetricPlugins() {

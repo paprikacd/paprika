@@ -1,7 +1,9 @@
+/* Lanes share the body and keep a 16 px floor (an 11 px label line), so six lanes and their 3 px gaps (111 px) fit the
+   lane region of a three-row tile on the 52/10 grid (119 px at 1600 px). */
 .lanes {
   --history-label-width: clamp(96px, 22%, 200px);
   min-height: 100%;
-  grid-auto-rows: minmax(18px, 1fr);
+  grid-auto-rows: minmax(16px, 1fr);
 }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .lanes.lanes { gap: 3px; }
@@ -52,4 +54,5 @@
   }
 }
 
-.lanes > div { grid-template-columns: var(--history-label-width) minmax(0, 1fr); }
+.lanes > div { grid-template-columns: var(--history-label-width) minmax(0, 1fr); min-height: 16px; }
+.lanes .cells { min-height: 16px; }

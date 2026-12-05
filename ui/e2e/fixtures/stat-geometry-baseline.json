@@ -633,7 +633,7 @@
      "x": 1,
      "y": 29,
      "w": 97,
-     "h": 29.9
+     "h": 25.6
     }
    },
    "value": {
@@ -642,21 +642,21 @@
     "rect": {
      "x": 9,
      "y": 31,
-     "w": 85.4,
-     "h": 25.9
+     "w": 72,
+     "h": 21.6
     },
-    "fontSize": "24px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 68.6,
-     "y": 41,
-     "w": 25.8,
-     "h": 14
+     "x": 59.5,
+     "y": 39,
+     "w": 21.5,
+     "h": 12
     },
-    "fontSize": "12px"
+    "fontSize": "10px"
    },
    "delta": {
     "present": false,
@@ -5922,7 +5922,7 @@
      "x": 1,
      "y": 29,
      "w": 96,
-     "h": 29.9
+     "h": 25.6
     }
    },
    "value": {
@@ -5931,21 +5931,21 @@
     "rect": {
      "x": 9,
      "y": 31,
-     "w": 87.7,
-     "h": 25.9
+     "w": 73.9,
+     "h": 21.6
     },
-    "fontSize": "24px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 68.6,
-     "y": 41,
-     "w": 28.1,
-     "h": 14
+     "x": 59.5,
+     "y": 39,
+     "w": 23.4,
+     "h": 12
     },
-    "fontSize": "12px"
+    "fontSize": "10px"
    },
    "delta": {
     "present": true,

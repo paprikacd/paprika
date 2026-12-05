@@ -446,7 +446,9 @@ export function TimeSeriesChart({
     return at <= eventEnd && Date.parse(event.endTimestamp ?? event.timestamp) >= eventStart;
   }) : [];
   const visibleEvents = eventsInView.slice(0, 20);
-  const eventTop = !showAxis ? 6 : separateUnit ? 14 : height < 130 ? 4 : 6;
+  // With an axis, a tick on the plot's top edge centres its 10.5 px label (a 13 px line box) there, so the inset holds
+  // half of it; a shorter inset cuts the label at the plot frame.
+  const eventTop = !showAxis ? 6 : separateUnit ? 14 : 7;
   const eventBottom = !showAxis ? 6 : options.xAxisLabel ? 36 : 21;
   // Drag across the plot to select a time window. The pointer maps onto the displayed domain, so a drag selects what the plot shows.
   const brush = useTimeWindowBrush({

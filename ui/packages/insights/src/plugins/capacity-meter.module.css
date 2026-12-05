@@ -66,13 +66,16 @@
 .bank[data-gauge-bank-orientation="horizontal"] .label { color: var(--widget-text, var(--gamma-ink)); font-size: 12px; line-height: 1.4; }
 /* Dense six-row horizontal capacity banks in short, wide dashboard tiles.
    Compact all six measured rows before opting into overflow: visible labels
-   must not extend beyond the scroll surface while scrollHeight reports zero. */
+   must not extend beyond the scroll surface while scrollHeight reports zero.
+   A 14 px reading on a 1.2 line keeps rows near 19 px, so six rows (127 px)
+   fit the 140 px bank of a three-row tile on the 52/10 grid. */
 @container insight-widget (min-width: 400px) and (max-height: 240px) {
   .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] {
     gap: 2px 8px;
     padding-block: 2px;
   }
-  .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] .item { min-height: 19px; }
+  .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] .item { min-height: 17px; }
+  .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] .value { font-size: 14px; line-height: 1.2; }
   .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] .body {
     gap: 4px;
   }
@@ -81,7 +84,7 @@
     font-size: 11px;
   }
   .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] .reading {
-    min-height: 18px;
+    min-height: 17px;
     padding: 0;
   }
   .bankContainer[data-gauge-bank-layout="rows"] .bank[data-gauge-bank-orientation="horizontal"] .track {

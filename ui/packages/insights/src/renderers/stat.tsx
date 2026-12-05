@@ -27,6 +27,8 @@ import { EmptyState } from "./empty-state";
 const CHIP = "min-w-0 max-w-full flex-[0_1_auto] in-data-[stat-density=one-row]:text-[10px]";
 const CHIP_BASE = "inline-flex min-w-0 max-w-full flex-[0_1_auto] items-center gap-[5px] text-[11px] leading-[1.4]";
 const CHIP_TEXT = "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-[550]";
+/** The widest card body, in pixels, that takes the tiny reading. */
+const TINY_STAT_WIDTH = 100;
 const CHIP_DOT = "size-2 flex-none rounded-full bg-[var(--gamma-muted,#52636f)]";
 
 export function Stat({
@@ -123,7 +125,9 @@ export function Stat({
   const width = measuredBox?.width;
   const narrowLane = width !== undefined && width <= 220;
   const hairline = width !== undefined && width <= 150;
-  const tiny = width !== undefined && width <= 90;
+  // The tiny tier is for a card too narrow for the compact reading (24 px at least, after its 8 px inset). The 52/10 grid
+  // made one column wider than the 90 px this tier began at (91 px at 1440 px), so it reaches 100 px.
+  const tiny = width !== undefined && width <= TINY_STAT_WIDTH;
   const extraRows = fit.extraRows;
   const shownSeries = extraRows + 1;
   // The reading may rescale its unit (ms to s, bytes to MiB), so the unit span shows the reading's unit, not the authored one.
@@ -158,7 +162,7 @@ export function Stat({
     {attention.partial && statTruncation !== "limit" && <StatNoticeChip visible={PARTIAL_CHIP} full={sourceNotice(statTruncation)} dataAttribute="data-partial-observation" />}
   </>;
   // The reading's size is one choice, so no two size classes compete on the same element. The tiers follow the previous layout's
-  // rules: a card of 90 px or less takes the tiny size and no letter-spacing, a side trend takes its own size and spacing, and a
+  // rules: a card of TINY_STAT_WIDTH or less takes the tiny size and no letter-spacing, a side trend takes its own size and spacing, and a
   // one-row card (21 px at most) keeps the compact spacing, losing it only when it is tiny and has no side trend authored.
   const sideAuthored = widget.options?.sparklinePlacement === "side" && !embedded;
   const readingSize = intrinsic
@@ -206,7 +210,7 @@ export function Stat({
           ? "px-[var(--stat-reading-inset,0px)] py-0.5"
           : "px-[var(--stat-reading-inset,0px)] pt-2 pb-3";
   const valueGap = embedded || compact && !sideTrend ? "gap-1" : intrinsic ? "gap-0.5" : sideTrend ? "gap-[3px]" : "gap-2.5";
-  // The root's padding and gap, by tier, as the previous layout set them: a card with a trend has no padding, a card of 90 px or
+  // The root's padding and gap, by tier, as the previous layout set them: a card with a trend has no padding, a card of TINY_STAT_WIDTH or
   // less has none beside its reading, and a one-row card has no gap (a bar sits in its own column).
   const sparkEnabled = !!widget.options?.showSparkline;
   const rootPadding = embedded || sparkEnabled

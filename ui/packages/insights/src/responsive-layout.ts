@@ -142,7 +142,7 @@ export function canvasLayout(widgets: readonly Widget[], mode: CanvasMode, width
       const w = metricWidths.get(widget.id) ?? halfWidths.get(widget.id) ?? 12
       const heatmapText = widget.type === "heatmap" &&
         (widget.options?.showLabels !== false || widget.options?.showValues !== false)
-      // A plugin's narrow minimum (a statistics table under a plot, a sparkline table) reserves a fifth track. This is a
+      // A plugin's narrow minimum (a statistics table under a plot, a sparkline table) reserves extra tracks. This is a
       // view projection and never changes the saved layout.
       const minimumHeight = widget.type === "stat" ? mode === "stacked" ? 2 : 1 : heatmapText ? mode === "compact" ? 5 : 6 : hints?.get(widget.id)?.narrowMinRows ?? 4
       const h = Math.max(minimumHeight, widget.layout.h, pixelsToRows(minimumHeights?.get(widget.id) ?? 0))

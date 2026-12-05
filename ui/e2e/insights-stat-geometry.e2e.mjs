@@ -3,7 +3,9 @@
 // The baseline was re-recorded (STAT_GEOMETRY_RECORDING) from the paprika-charts port, which deliberately changed every
 // card's geometry: the grid pitch went from 58/16 px to 52/10 px (dense 25/8/4 to 24/6/6), and the stat sparkline,
 // tones and padding were restyled. The earlier baseline came from the code before the stat card rewrite, and its
-// listed deviations described that code's scrolled bodies, so they went with it. Re-record it only for a deliberate
+// listed deviations described that code's scrolled bodies, so they went with it. It was re-recorded once more when the
+// tiny reading tier went from 90 to 100 px wide (the one-column cards' readings, which overhung their 91 px bodies at
+// 1440 px, take the tiny size; 18 values of the two one-column cards changed). Re-record it only for a deliberate
 // change to how stat cards look, and say which change in the commit.
 import assert from "node:assert/strict"
 import { readFileSync, writeFileSync } from "node:fs"

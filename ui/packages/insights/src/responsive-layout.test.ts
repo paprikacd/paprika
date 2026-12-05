@@ -140,8 +140,9 @@ describe("responsive canvas projection", () => {
     const widget: Widget = { ...exampleWidget("traffic"), id: "statistics", type: "plugin", pluginId: "stacked-timeseries", dataKind: "metrics", config: { legendDisplay: "table" }, layout: { x: 0, y: 0, w: 8, h: 4 } }
     const before = JSON.stringify(widget)
     expect(canvasLayout([widget], "wide")[0].h).toBe(4)
-    expect(canvasLayout([widget], "compact")[0].h).toBe(5)
-    expect(canvasLayout([widget], "stacked")[0].h).toBe(5)
+    // Six 52 px tracks hold the 128 px plot and the four-row statistics table; five were enough at the 58/16 pitch.
+    expect(canvasLayout([widget], "compact")[0].h).toBe(6)
+    expect(canvasLayout([widget], "stacked")[0].h).toBe(6)
     expect(JSON.stringify(widget)).toBe(before)
     expect(canvasLayout([{ ...widget, config: { legendDisplay: "list" } }], "stacked")[0].h).toBe(4)
   })
