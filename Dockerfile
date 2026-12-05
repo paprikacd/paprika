@@ -8,6 +8,8 @@ COPY ui/next.config.* ./
 # The Insights workspace package's manifest, and its react-grid-layout patch, which postinstall applies.
 COPY ui/packages/insights/package.json ./packages/insights/
 COPY ui/packages/insights/patches/ ./packages/insights/patches/
+# The package's own postinstall script (it patches only a standalone copy, so it exits at once here).
+COPY ui/packages/insights/scripts/apply-patch.mjs ./packages/insights/scripts/
 RUN npm ci
 
 # Build the UI
