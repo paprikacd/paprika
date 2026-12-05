@@ -972,6 +972,738 @@ func (*TerminateWorkloadResponse) Descriptor() ([]byte, []int) {
 	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{12}
 }
 
+type ListComputeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListComputeRequest) Reset() {
+	*x = ListComputeRequest{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListComputeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListComputeRequest) ProtoMessage() {}
+
+func (x *ListComputeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListComputeRequest.ProtoReflect.Descriptor instead.
+func (*ListComputeRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListComputeRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+type ComputeWorker struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	Name                     string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Provider                 string                 `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`
+	Health                   string                 `protobuf:"bytes,3,opt,name=health,proto3" json:"health,omitempty"`
+	Reason                   string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	HeartbeatAt              string                 `protobuf:"bytes,5,opt,name=heartbeat_at,json=heartbeatAt,proto3" json:"heartbeat_at,omitempty"`
+	AllocatableCpuMillicores int64                  `protobuf:"varint,6,opt,name=allocatable_cpu_millicores,json=allocatableCpuMillicores,proto3" json:"allocatable_cpu_millicores,omitempty"`
+	AllocatableMemoryBytes   int64                  `protobuf:"varint,7,opt,name=allocatable_memory_bytes,json=allocatableMemoryBytes,proto3" json:"allocatable_memory_bytes,omitempty"`
+	AllocatablePods          int32                  `protobuf:"varint,8,opt,name=allocatable_pods,json=allocatablePods,proto3" json:"allocatable_pods,omitempty"`
+	Usage                    *WorkloadUsage         `protobuf:"bytes,9,opt,name=usage,proto3" json:"usage,omitempty"`
+	Runtime                  string                 `protobuf:"bytes,10,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	WorkerAgent              string                 `protobuf:"bytes,11,opt,name=worker_agent,json=workerAgent,proto3" json:"worker_agent,omitempty"`
+	// Measured Micropod and private containerd process usage, when available.
+	AgentUsage *WorkloadUsage `protobuf:"bytes,12,opt,name=agent_usage,json=agentUsage,proto3" json:"agent_usage,omitempty"`
+	// Non-terminal Pods bound to this dedicated worker, including pending Pods.
+	AssignedPods  *int32     `protobuf:"varint,13,opt,name=assigned_pods,json=assignedPods,proto3,oneof" json:"assigned_pods,omitempty"`
+	Vm            *ComputeVM `protobuf:"bytes,14,opt,name=vm,proto3" json:"vm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ComputeWorker) Reset() {
+	*x = ComputeWorker{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ComputeWorker) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ComputeWorker) ProtoMessage() {}
+
+func (x *ComputeWorker) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ComputeWorker.ProtoReflect.Descriptor instead.
+func (*ComputeWorker) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ComputeWorker) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetHealth() string {
+	if x != nil {
+		return x.Health
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetHeartbeatAt() string {
+	if x != nil {
+		return x.HeartbeatAt
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetAllocatableCpuMillicores() int64 {
+	if x != nil {
+		return x.AllocatableCpuMillicores
+	}
+	return 0
+}
+
+func (x *ComputeWorker) GetAllocatableMemoryBytes() int64 {
+	if x != nil {
+		return x.AllocatableMemoryBytes
+	}
+	return 0
+}
+
+func (x *ComputeWorker) GetAllocatablePods() int32 {
+	if x != nil {
+		return x.AllocatablePods
+	}
+	return 0
+}
+
+func (x *ComputeWorker) GetUsage() *WorkloadUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+func (x *ComputeWorker) GetRuntime() string {
+	if x != nil {
+		return x.Runtime
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetWorkerAgent() string {
+	if x != nil {
+		return x.WorkerAgent
+	}
+	return ""
+}
+
+func (x *ComputeWorker) GetAgentUsage() *WorkloadUsage {
+	if x != nil {
+		return x.AgentUsage
+	}
+	return nil
+}
+
+func (x *ComputeWorker) GetAssignedPods() int32 {
+	if x != nil && x.AssignedPods != nil {
+		return *x.AssignedPods
+	}
+	return 0
+}
+
+func (x *ComputeWorker) GetVm() *ComputeVM {
+	if x != nil {
+		return x.Vm
+	}
+	return nil
+}
+
+// Guest capacity and provider lifecycle are sampled independently of Node readiness.
+type ComputeVM struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId            string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	BuildProfile          string                 `protobuf:"bytes,2,opt,name=build_profile,json=buildProfile,proto3" json:"build_profile,omitempty"`
+	ScratchEnabled        bool                   `protobuf:"varint,3,opt,name=scratch_enabled,json=scratchEnabled,proto3" json:"scratch_enabled,omitempty"`
+	BootedAt              string                 `protobuf:"bytes,4,opt,name=booted_at,json=bootedAt,proto3" json:"booted_at,omitempty"`
+	CpuCapacityMillicores *int64                 `protobuf:"varint,5,opt,name=cpu_capacity_millicores,json=cpuCapacityMillicores,proto3,oneof" json:"cpu_capacity_millicores,omitempty"`
+	MemoryCapacityBytes   *int64                 `protobuf:"varint,6,opt,name=memory_capacity_bytes,json=memoryCapacityBytes,proto3,oneof" json:"memory_capacity_bytes,omitempty"`
+	MemoryAvailableBytes  *int64                 `protobuf:"varint,7,opt,name=memory_available_bytes,json=memoryAvailableBytes,proto3,oneof" json:"memory_available_bytes,omitempty"`
+	DiskCapacityBytes     *int64                 `protobuf:"varint,8,opt,name=disk_capacity_bytes,json=diskCapacityBytes,proto3,oneof" json:"disk_capacity_bytes,omitempty"`
+	DiskAvailableBytes    *int64                 `protobuf:"varint,9,opt,name=disk_available_bytes,json=diskAvailableBytes,proto3,oneof" json:"disk_available_bytes,omitempty"`
+	ProviderState         string                 `protobuf:"bytes,10,opt,name=provider_state,json=providerState,proto3" json:"provider_state,omitempty"`
+	ProviderHealth        string                 `protobuf:"bytes,11,opt,name=provider_health,json=providerHealth,proto3" json:"provider_health,omitempty"`
+	ProviderObservedAt    string                 `protobuf:"bytes,12,opt,name=provider_observed_at,json=providerObservedAt,proto3" json:"provider_observed_at,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *ComputeVM) Reset() {
+	*x = ComputeVM{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ComputeVM) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ComputeVM) ProtoMessage() {}
+
+func (x *ComputeVM) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ComputeVM.ProtoReflect.Descriptor instead.
+func (*ComputeVM) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ComputeVM) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *ComputeVM) GetBuildProfile() string {
+	if x != nil {
+		return x.BuildProfile
+	}
+	return ""
+}
+
+func (x *ComputeVM) GetScratchEnabled() bool {
+	if x != nil {
+		return x.ScratchEnabled
+	}
+	return false
+}
+
+func (x *ComputeVM) GetBootedAt() string {
+	if x != nil {
+		return x.BootedAt
+	}
+	return ""
+}
+
+func (x *ComputeVM) GetCpuCapacityMillicores() int64 {
+	if x != nil && x.CpuCapacityMillicores != nil {
+		return *x.CpuCapacityMillicores
+	}
+	return 0
+}
+
+func (x *ComputeVM) GetMemoryCapacityBytes() int64 {
+	if x != nil && x.MemoryCapacityBytes != nil {
+		return *x.MemoryCapacityBytes
+	}
+	return 0
+}
+
+func (x *ComputeVM) GetMemoryAvailableBytes() int64 {
+	if x != nil && x.MemoryAvailableBytes != nil {
+		return *x.MemoryAvailableBytes
+	}
+	return 0
+}
+
+func (x *ComputeVM) GetDiskCapacityBytes() int64 {
+	if x != nil && x.DiskCapacityBytes != nil {
+		return *x.DiskCapacityBytes
+	}
+	return 0
+}
+
+func (x *ComputeVM) GetDiskAvailableBytes() int64 {
+	if x != nil && x.DiskAvailableBytes != nil {
+		return *x.DiskAvailableBytes
+	}
+	return 0
+}
+
+func (x *ComputeVM) GetProviderState() string {
+	if x != nil {
+		return x.ProviderState
+	}
+	return ""
+}
+
+func (x *ComputeVM) GetProviderHealth() string {
+	if x != nil {
+		return x.ProviderHealth
+	}
+	return ""
+}
+
+func (x *ComputeVM) GetProviderObservedAt() string {
+	if x != nil {
+		return x.ProviderObservedAt
+	}
+	return ""
+}
+
+type ComputePod struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Uid           string                 `protobuf:"bytes,3,opt,name=uid,proto3" json:"uid,omitempty"`
+	Worker        string                 `protobuf:"bytes,4,opt,name=worker,proto3" json:"worker,omitempty"`
+	Provider      string                 `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"`
+	Phase         string                 `protobuf:"bytes,6,opt,name=phase,proto3" json:"phase,omitempty"`
+	Ready         bool                   `protobuf:"varint,7,opt,name=ready,proto3" json:"ready,omitempty"`
+	Reason        string                 `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	TraceId       string                 `protobuf:"bytes,10,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	Containers    []*ComputeContainer    `protobuf:"bytes,11,rep,name=containers,proto3" json:"containers,omitempty"`
+	Runtime       string                 `protobuf:"bytes,12,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	WorkerAgent   string                 `protobuf:"bytes,13,opt,name=worker_agent,json=workerAgent,proto3" json:"worker_agent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ComputePod) Reset() {
+	*x = ComputePod{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ComputePod) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ComputePod) ProtoMessage() {}
+
+func (x *ComputePod) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ComputePod.ProtoReflect.Descriptor instead.
+func (*ComputePod) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ComputePod) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *ComputePod) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ComputePod) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *ComputePod) GetWorker() string {
+	if x != nil {
+		return x.Worker
+	}
+	return ""
+}
+
+func (x *ComputePod) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *ComputePod) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *ComputePod) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
+}
+
+func (x *ComputePod) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ComputePod) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *ComputePod) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+func (x *ComputePod) GetContainers() []*ComputeContainer {
+	if x != nil {
+		return x.Containers
+	}
+	return nil
+}
+
+func (x *ComputePod) GetRuntime() string {
+	if x != nil {
+		return x.Runtime
+	}
+	return ""
+}
+
+func (x *ComputePod) GetWorkerAgent() string {
+	if x != nil {
+		return x.WorkerAgent
+	}
+	return ""
+}
+
+type ComputeContainer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Image         string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	ContainerId   string                 `protobuf:"bytes,3,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	Ready         bool                   `protobuf:"varint,4,opt,name=ready,proto3" json:"ready,omitempty"`
+	RestartCount  int32                  `protobuf:"varint,5,opt,name=restart_count,json=restartCount,proto3" json:"restart_count,omitempty"`
+	Usage         *WorkloadUsage         `protobuf:"bytes,6,opt,name=usage,proto3" json:"usage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ComputeContainer) Reset() {
+	*x = ComputeContainer{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ComputeContainer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ComputeContainer) ProtoMessage() {}
+
+func (x *ComputeContainer) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ComputeContainer.ProtoReflect.Descriptor instead.
+func (*ComputeContainer) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ComputeContainer) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ComputeContainer) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+func (x *ComputeContainer) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+func (x *ComputeContainer) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
+}
+
+func (x *ComputeContainer) GetRestartCount() int32 {
+	if x != nil {
+		return x.RestartCount
+	}
+	return 0
+}
+
+func (x *ComputeContainer) GetUsage() *WorkloadUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+type ListComputeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Workers       []*ComputeWorker       `protobuf:"bytes,1,rep,name=workers,proto3" json:"workers,omitempty"`
+	Pods          []*ComputePod          `protobuf:"bytes,2,rep,name=pods,proto3" json:"pods,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListComputeResponse) Reset() {
+	*x = ListComputeResponse{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListComputeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListComputeResponse) ProtoMessage() {}
+
+func (x *ListComputeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListComputeResponse.ProtoReflect.Descriptor instead.
+func (*ListComputeResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListComputeResponse) GetWorkers() []*ComputeWorker {
+	if x != nil {
+		return x.Workers
+	}
+	return nil
+}
+
+func (x *ListComputeResponse) GetPods() []*ComputePod {
+	if x != nil {
+		return x.Pods
+	}
+	return nil
+}
+
+type GetComputePodRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Namespace string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Uid       string                 `protobuf:"bytes,3,opt,name=uid,proto3" json:"uid,omitempty"`
+	// A declared container name requests a bounded log tail.
+	LogContainer  string `protobuf:"bytes,4,opt,name=log_container,json=logContainer,proto3" json:"log_container,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetComputePodRequest) Reset() {
+	*x = GetComputePodRequest{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetComputePodRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetComputePodRequest) ProtoMessage() {}
+
+func (x *GetComputePodRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetComputePodRequest.ProtoReflect.Descriptor instead.
+func (*GetComputePodRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetComputePodRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *GetComputePodRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetComputePodRequest) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *GetComputePodRequest) GetLogContainer() string {
+	if x != nil {
+		return x.LogContainer
+	}
+	return ""
+}
+
+type GetComputePodResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pod           *ComputePod            `protobuf:"bytes,1,opt,name=pod,proto3" json:"pod,omitempty"`
+	LogTail       string                 `protobuf:"bytes,2,opt,name=log_tail,json=logTail,proto3" json:"log_tail,omitempty"`
+	LogsState     string                 `protobuf:"bytes,3,opt,name=logs_state,json=logsState,proto3" json:"logs_state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetComputePodResponse) Reset() {
+	*x = GetComputePodResponse{}
+	mi := &file_paprika_v1_workloads_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetComputePodResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetComputePodResponse) ProtoMessage() {}
+
+func (x *GetComputePodResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_workloads_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetComputePodResponse.ProtoReflect.Descriptor instead.
+func (*GetComputePodResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_workloads_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetComputePodResponse) GetPod() *ComputePod {
+	if x != nil {
+		return x.Pod
+	}
+	return nil
+}
+
+func (x *GetComputePodResponse) GetLogTail() string {
+	if x != nil {
+		return x.LogTail
+	}
+	return ""
+}
+
+func (x *GetComputePodResponse) GetLogsState() string {
+	if x != nil {
+		return x.LogsState
+	}
+	return ""
+}
+
 var File_paprika_v1_workloads_proto protoreflect.FileDescriptor
 
 const file_paprika_v1_workloads_proto_rawDesc = "" +
@@ -1066,7 +1798,86 @@ const file_paprika_v1_workloads_proto_rawDesc = "" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
 	"\x03uid\x18\x03 \x01(\tR\x03uid\"\x1b\n" +
-	"\x19TerminateWorkloadResponseB8Z6github.com/benebsworth/paprika/internal/api/paprika/v1b\x06proto3"
+	"\x19TerminateWorkloadResponse\"2\n" +
+	"\x12ListComputeRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\"\xc2\x04\n" +
+	"\rComputeWorker\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
+	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x16\n" +
+	"\x06health\x18\x03 \x01(\tR\x06health\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12!\n" +
+	"\fheartbeat_at\x18\x05 \x01(\tR\vheartbeatAt\x12<\n" +
+	"\x1aallocatable_cpu_millicores\x18\x06 \x01(\x03R\x18allocatableCpuMillicores\x128\n" +
+	"\x18allocatable_memory_bytes\x18\a \x01(\x03R\x16allocatableMemoryBytes\x12)\n" +
+	"\x10allocatable_pods\x18\b \x01(\x05R\x0fallocatablePods\x12/\n" +
+	"\x05usage\x18\t \x01(\v2\x19.paprika.v1.WorkloadUsageR\x05usage\x12\x18\n" +
+	"\aruntime\x18\n" +
+	" \x01(\tR\aruntime\x12!\n" +
+	"\fworker_agent\x18\v \x01(\tR\vworkerAgent\x12:\n" +
+	"\vagent_usage\x18\f \x01(\v2\x19.paprika.v1.WorkloadUsageR\n" +
+	"agentUsage\x12(\n" +
+	"\rassigned_pods\x18\r \x01(\x05H\x00R\fassignedPods\x88\x01\x01\x12%\n" +
+	"\x02vm\x18\x0e \x01(\v2\x15.paprika.v1.ComputeVMR\x02vmB\x10\n" +
+	"\x0e_assigned_pods\"\xb8\x05\n" +
+	"\tComputeVM\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12#\n" +
+	"\rbuild_profile\x18\x02 \x01(\tR\fbuildProfile\x12'\n" +
+	"\x0fscratch_enabled\x18\x03 \x01(\bR\x0escratchEnabled\x12\x1b\n" +
+	"\tbooted_at\x18\x04 \x01(\tR\bbootedAt\x12;\n" +
+	"\x17cpu_capacity_millicores\x18\x05 \x01(\x03H\x00R\x15cpuCapacityMillicores\x88\x01\x01\x127\n" +
+	"\x15memory_capacity_bytes\x18\x06 \x01(\x03H\x01R\x13memoryCapacityBytes\x88\x01\x01\x129\n" +
+	"\x16memory_available_bytes\x18\a \x01(\x03H\x02R\x14memoryAvailableBytes\x88\x01\x01\x123\n" +
+	"\x13disk_capacity_bytes\x18\b \x01(\x03H\x03R\x11diskCapacityBytes\x88\x01\x01\x125\n" +
+	"\x14disk_available_bytes\x18\t \x01(\x03H\x04R\x12diskAvailableBytes\x88\x01\x01\x12%\n" +
+	"\x0eprovider_state\x18\n" +
+	" \x01(\tR\rproviderState\x12'\n" +
+	"\x0fprovider_health\x18\v \x01(\tR\x0eproviderHealth\x120\n" +
+	"\x14provider_observed_at\x18\f \x01(\tR\x12providerObservedAtB\x1a\n" +
+	"\x18_cpu_capacity_millicoresB\x18\n" +
+	"\x16_memory_capacity_bytesB\x19\n" +
+	"\x17_memory_available_bytesB\x16\n" +
+	"\x14_disk_capacity_bytesB\x17\n" +
+	"\x15_disk_available_bytes\"\xfd\x02\n" +
+	"\n" +
+	"ComputePod\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x03 \x01(\tR\x03uid\x12\x16\n" +
+	"\x06worker\x18\x04 \x01(\tR\x06worker\x12\x1a\n" +
+	"\bprovider\x18\x05 \x01(\tR\bprovider\x12\x14\n" +
+	"\x05phase\x18\x06 \x01(\tR\x05phase\x12\x14\n" +
+	"\x05ready\x18\a \x01(\bR\x05ready\x12\x16\n" +
+	"\x06reason\x18\b \x01(\tR\x06reason\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\t \x01(\tR\tcreatedAt\x12\x19\n" +
+	"\btrace_id\x18\n" +
+	" \x01(\tR\atraceId\x12<\n" +
+	"\n" +
+	"containers\x18\v \x03(\v2\x1c.paprika.v1.ComputeContainerR\n" +
+	"containers\x12\x18\n" +
+	"\aruntime\x18\f \x01(\tR\aruntime\x12!\n" +
+	"\fworker_agent\x18\r \x01(\tR\vworkerAgent\"\xcb\x01\n" +
+	"\x10ComputeContainer\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12!\n" +
+	"\fcontainer_id\x18\x03 \x01(\tR\vcontainerId\x12\x14\n" +
+	"\x05ready\x18\x04 \x01(\bR\x05ready\x12#\n" +
+	"\rrestart_count\x18\x05 \x01(\x05R\frestartCount\x12/\n" +
+	"\x05usage\x18\x06 \x01(\v2\x19.paprika.v1.WorkloadUsageR\x05usage\"v\n" +
+	"\x13ListComputeResponse\x123\n" +
+	"\aworkers\x18\x01 \x03(\v2\x19.paprika.v1.ComputeWorkerR\aworkers\x12*\n" +
+	"\x04pods\x18\x02 \x03(\v2\x16.paprika.v1.ComputePodR\x04pods\"\x7f\n" +
+	"\x14GetComputePodRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x03 \x01(\tR\x03uid\x12#\n" +
+	"\rlog_container\x18\x04 \x01(\tR\flogContainer\"{\n" +
+	"\x15GetComputePodResponse\x12(\n" +
+	"\x03pod\x18\x01 \x01(\v2\x16.paprika.v1.ComputePodR\x03pod\x12\x19\n" +
+	"\blog_tail\x18\x02 \x01(\tR\alogTail\x12\x1d\n" +
+	"\n" +
+	"logs_state\x18\x03 \x01(\tR\tlogsStateB8Z6github.com/benebsworth/paprika/internal/api/paprika/v1b\x06proto3"
 
 var (
 	file_paprika_v1_workloads_proto_rawDescOnce sync.Once
@@ -1080,7 +1891,7 @@ func file_paprika_v1_workloads_proto_rawDescGZIP() []byte {
 	return file_paprika_v1_workloads_proto_rawDescData
 }
 
-var file_paprika_v1_workloads_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_paprika_v1_workloads_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_paprika_v1_workloads_proto_goTypes = []any{
 	(*Workload)(nil),                  // 0: paprika.v1.Workload
 	(*WorkloadCharge)(nil),            // 1: paprika.v1.WorkloadCharge
@@ -1095,20 +1906,36 @@ var file_paprika_v1_workloads_proto_goTypes = []any{
 	(*CreateWorkloadRunResponse)(nil), // 10: paprika.v1.CreateWorkloadRunResponse
 	(*TerminateWorkloadRequest)(nil),  // 11: paprika.v1.TerminateWorkloadRequest
 	(*TerminateWorkloadResponse)(nil), // 12: paprika.v1.TerminateWorkloadResponse
-	nil,                               // 13: paprika.v1.CreateWorkloadRequest.ProviderLabelsEntry
+	(*ListComputeRequest)(nil),        // 13: paprika.v1.ListComputeRequest
+	(*ComputeWorker)(nil),             // 14: paprika.v1.ComputeWorker
+	(*ComputeVM)(nil),                 // 15: paprika.v1.ComputeVM
+	(*ComputePod)(nil),                // 16: paprika.v1.ComputePod
+	(*ComputeContainer)(nil),          // 17: paprika.v1.ComputeContainer
+	(*ListComputeResponse)(nil),       // 18: paprika.v1.ListComputeResponse
+	(*GetComputePodRequest)(nil),      // 19: paprika.v1.GetComputePodRequest
+	(*GetComputePodResponse)(nil),     // 20: paprika.v1.GetComputePodResponse
+	nil,                               // 21: paprika.v1.CreateWorkloadRequest.ProviderLabelsEntry
 }
 var file_paprika_v1_workloads_proto_depIdxs = []int32{
 	2,  // 0: paprika.v1.Workload.usage:type_name -> paprika.v1.WorkloadUsage
 	1,  // 1: paprika.v1.WorkloadUsage.accrued_charge:type_name -> paprika.v1.WorkloadCharge
 	0,  // 2: paprika.v1.ListWorkloadsResponse.workloads:type_name -> paprika.v1.Workload
-	13, // 3: paprika.v1.CreateWorkloadRequest.provider_labels:type_name -> paprika.v1.CreateWorkloadRequest.ProviderLabelsEntry
+	21, // 3: paprika.v1.CreateWorkloadRequest.provider_labels:type_name -> paprika.v1.CreateWorkloadRequest.ProviderLabelsEntry
 	0,  // 4: paprika.v1.CreateWorkloadResponse.workload:type_name -> paprika.v1.Workload
 	3,  // 5: paprika.v1.CreateWorkloadRunResponse.run:type_name -> paprika.v1.WorkloadRun
-	6,  // [6:6] is the sub-list for method output_type
-	6,  // [6:6] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	2,  // 6: paprika.v1.ComputeWorker.usage:type_name -> paprika.v1.WorkloadUsage
+	2,  // 7: paprika.v1.ComputeWorker.agent_usage:type_name -> paprika.v1.WorkloadUsage
+	15, // 8: paprika.v1.ComputeWorker.vm:type_name -> paprika.v1.ComputeVM
+	17, // 9: paprika.v1.ComputePod.containers:type_name -> paprika.v1.ComputeContainer
+	2,  // 10: paprika.v1.ComputeContainer.usage:type_name -> paprika.v1.WorkloadUsage
+	14, // 11: paprika.v1.ListComputeResponse.workers:type_name -> paprika.v1.ComputeWorker
+	16, // 12: paprika.v1.ListComputeResponse.pods:type_name -> paprika.v1.ComputePod
+	16, // 13: paprika.v1.GetComputePodResponse.pod:type_name -> paprika.v1.ComputePod
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_paprika_v1_workloads_proto_init() }
@@ -1118,13 +1945,15 @@ func file_paprika_v1_workloads_proto_init() {
 	}
 	file_paprika_v1_workloads_proto_msgTypes[2].OneofWrappers = []any{}
 	file_paprika_v1_workloads_proto_msgTypes[3].OneofWrappers = []any{}
+	file_paprika_v1_workloads_proto_msgTypes[14].OneofWrappers = []any{}
+	file_paprika_v1_workloads_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_v1_workloads_proto_rawDesc), len(file_paprika_v1_workloads_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

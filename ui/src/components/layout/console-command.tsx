@@ -40,6 +40,13 @@ const DESTINATIONS: readonly Destination[] = [
     href: "/dashboard/workloads/",
   },
   {
+    id: "destination:compute",
+    label: "Compute",
+    group: "Go to",
+    description: "Provider workers, Pods and container health",
+    href: "/dashboard/compute/",
+  },
+  {
     id: "destination:map",
     label: "Fleet map",
     group: "Go to",

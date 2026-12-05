@@ -7,6 +7,29 @@ import (
 	"testing"
 )
 
+func TestMicropodStorageMetadata(t *testing.T) {
+	var attr tempoAttribute
+	err := json.Unmarshal([]byte(`{"key":"micropod.cache.outcomes","value":{"arrayValue":{"values":[
+		{"stringValue":"gomod:attached"},
+		{"stringValue":"nextjs:busy-exclusive"},
+		{"stringValue":"npm:untrusted-value"},
+		{"stringValue":"internal-namespace:attached"}
+	]}}}`), &attr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	attrs, _ := safeSpanAttributes([]tempoAttribute{attr})
+	if len(attrs) != 1 || attrs[0].Value != "gomod:attached, nextjs:busy-exclusive" {
+		t.Fatalf("cache metadata = %+v", attrs)
+	}
+	attr.Value.Array.Values = nil
+	attr.Value.String = `["gomod:attached","nextjs:busy-exclusive"]`
+	attrs, _ = safeSpanAttributes([]tempoAttribute{attr})
+	if len(attrs) != 1 || attrs[0].Value != "gomod:attached, nextjs:busy-exclusive" {
+		t.Fatalf("flight recorder cache metadata = %+v", attrs)
+	}
+}
+
 func TestTempoDetailBatchShapeParity(t *testing.T) {
 	for _, tc := range []struct {
 		body  string
@@ -92,6 +115,33 @@ func TestTempoAttributeNormalizationParity(t *testing.T) {
 	for i, want := range []string{"GET", "599", "100", "16"} {
 		if got[i].Value != want {
 			t.Fatalf("value%d=%q want%q", i, got[i].Value, want)
+		}
+	}
+}
+
+func TestTempoSandboxSpanDimensions(t *testing.T) {
+	var input []tempoAttribute
+	if err := json.Unmarshal([]byte(`[
+ {"key":"paprika.probe.outcome","value":{"stringValue":"secret"}},
+ {"key":"paprika.probe.outcome","value":{"stringValue":"connection_refused"}},
+ {"key":"process.exit.code","value":{"intValue":256}},
+ {"key":"process.exit.code","value":{"intValue":"1"}},
+ {"key":"paprika.pod.status_write","value":{"stringValue":"stale"}},
+ {"key":"paprika.pod.readiness","value":{"stringValue":"pending"}},
+ {"key":"paprika.pods.desired","value":{"intValue":12}},
+ {"key":"paprika.reconcile.wake","value":{"stringValue":"timer"}},
+ {"key":"provider","value":{"stringValue":"boat"}},
+ {"key":"k8s.pod.uid","value":{"stringValue":"private"}}
+ ]`), &input); err != nil {
+		t.Fatal(err)
+	}
+	got, omitted := safeSpanAttributes(input)
+	if omitted != 3 || len(got) != 7 {
+		t.Fatalf("unexpected sandbox metadata: %+v omitted=%d", got, omitted)
+	}
+	for i, want := range []string{"connection_refused", "1", "stale", "pending", "12", "timer", "boat"} {
+		if got[i].Value != want {
+			t.Fatalf("value %d = %q, want %q", i, got[i].Value, want)
 		}
 	}
 }

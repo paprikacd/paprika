@@ -1,0 +1,6 @@
+# Merge after otel-collector.yaml for an upstream that enforces the paprika tenant.
+# Receivers remain loopback-only. The collector owns the upstream tenant header.
+exporters:
+  otlphttp/tempo:
+    headers:
+      X-Scope-OrgID: paprika

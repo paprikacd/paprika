@@ -138,3 +138,7 @@ From the same directory on the resumed VM, rerun the shell definitions above and
 | Reclaim instances | Idle expiry and maximum lifetime each remove the Sandbox and its provider record. A deliberately held provider deletion keeps the Sandbox finalizer in place until cleanup finishes. The one-shot run checks for an empty inventory. |
 
 Kubernetes handles discovery, authentication, RBAC, schema validation, server-side apply, status writes and persistence. The emulator represents each instance and its execution receipts in one namespace-scoped ConfigMap. It models the sample BusyBox image, deny egress, up to 2 CPUs and 1 GiB, and the `/bin/echo`, `/bin/true` and `/bin/false` command fixtures. The provider simulates the command results in memory and commits them to Kubernetes. Workload containers, guest agents, cloud networking and resource isolation need a compute adapter. Production lifecycle and run controllers are tracked in [#281](https://github.com/paprikacd/paprika/issues/281) and [#283](https://github.com/paprikacd/paprika/issues/283).
+
+## Inspect registered sandbox workers
+
+For the local Micropod demo and the steps to attach a hosted worker, see [Compute provider demo](compute-console.md).
