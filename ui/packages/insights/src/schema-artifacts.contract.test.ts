@@ -49,13 +49,15 @@ describe("published dashboard authoring artifacts", () => {
       $schema: dashboard.$schema,
       $defs: dashboard.$defs,
     }
-    // Drop the four published refinements Zod cannot emit, then compare the generated remainder.
+    // Drop the four published refinements Zod cannot emit and the dashboard-only definition, then compare the generated remainder.
     const published = structuredClone(widget) as Record<string, unknown>
     const at = (...keys: string[]) => keys.reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], published) as Record<string, unknown>
     delete published.allOf
     delete at("properties", "options").allOf
     delete at("properties", "options", "properties", "thresholds", "items").anyOf
     delete at("properties", "options", "properties", "seriesColors", "items").oneOf
+    // The dashboard's shared trace recording definition; no widget member refers to it.
+    delete at("$defs").traceCapture
     expect(published).toEqual(z.toJSONSchema(widgetSchema))
   })
 

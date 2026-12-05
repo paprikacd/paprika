@@ -90,7 +90,24 @@ export function dashboardJSONSchema(): Json {
   ;(thresholds.items as Json).anyOf = structuredClone(THRESHOLD_ANY_OF)
   const seriesColors = propertyNode(options, "seriesColors") as Json
   ;(seriesColors.items as Json).oneOf = structuredClone(SERIES_RULE_ONE_OF)
+  shareTraceCaptureDefinition(generated)
   return { $schema: generated.$schema, ...DASHBOARD_METADATA, ...withoutSchema(generated) }
+}
+
+/**
+ * traceCapture is one recording or a list of them, and Zod inlines the recording schema in both branches. The published
+ * schema states it once, at $defs/traceCapture, and refers to it from both, which keeps the served authoring schema under
+ * its size cap. The two inlined copies must be identical; a difference means the model changed and this must follow.
+ */
+function shareTraceCaptureDefinition(generated: Json) {
+  const node = propertyNode(generated, "traceCapture")
+  const [single, list] = (node.anyOf ?? []) as Json[]
+  const items = list?.items as Json | undefined
+  if (!single || !items || JSON.stringify(single) !== JSON.stringify(items))
+    throw new Error("traceCapture no longer inlines one recording schema in both branches")
+  const ref = { $ref: "#/$defs/traceCapture" }
+  node.anyOf = [ref, { ...list, items: ref }]
+  generated.$defs = { ...((generated.$defs ?? {}) as Json), traceCapture: single }
 }
 
 /** The saved-query contract. */
