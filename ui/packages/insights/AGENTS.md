@@ -6,8 +6,8 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 
 - Import only inside the package. No `@/` alias, no paths outside it, no Next imports, no `process.env` in source.
   `scripts/check-boundary.mjs` enforces it (`task boundary`).
-- Code elsewhere in the repository imports the package only through `@paprika/insights-ui`, `/core`, `/app` or
-  `/testing`, never `src/` paths. Outside `ui/` (`hack/`, `demo/`) use `hack/insights-ui-testing.mjs` for `/testing`.
+- Code elsewhere in the repository imports the package only through `@paprika/insights-ui`, `/core`, `/app`, `/mock`,
+  `/embed` or `/testing`, never `src/` paths. Outside `ui/` (`hack/`, `demo/`) use `hack/insights-ui-testing.mjs` for `/testing`.
 - Load `/app` behind a dynamic import. Keep `/core` dependency-light. The first-view budget
   (`ui/scripts/check-insights-budget.mjs`) must stay green; raising it needs the owner's approval.
 - Reach repository files from tests only through `src/contract-paths.ts` (`repoPath(...)`), and only in
@@ -16,9 +16,32 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 ## Before claiming done
 
 - Run `task insights:check` from the repository root (or `task check` here). Not `vitest` alone.
+- `task insights:verify` is the gate for embed and shell changes: `src/embed/`, `embed.css`, `vite.config.ts`,
+  `embed-sandbox/`, `scripts/embed-check.mjs`, `src/platform/`, `src/shell/`, `insights-app.tsx`, and anything that
+  portals, locks scrolling or listens on `document`. It adds the lab tests and build, the embed build and the
+  Playwright isolation check.
 - Changes to the widget lab also need `task insights:lab:test` and `task insights:lab:build`.
-- `task insights:verify` is the full gate, but it fails until the `build` and `embed:check` tasks land.
-- Changes to the console's page or bundle: `cd ui && npm run insights-budget`.
+- Changes to the console's page or bundle: `cd ui && npm run check:insights-budget` after `npm run build`.
+
+## Host and embed rules
+
+- No module-level host state. The host bridge comes from `useHostBridge()` (or is passed in), so two embeds on one page
+  keep their own `basePath`, routing and `onNavigate`.
+- Under `routing: "memory"` (the embed) nothing writes `location`, `history` or `document.title`; read the view from
+  the bridge's `initialView`, and send links out through `HostLink` / `onNavigate`.
+- Anything rendered outside its own tree (menus, tooltips, floating panels) portals to `usePortalContainer()`, and scroll
+  locks take it too. Document-level keyboard listeners listen on `useShortcutTarget()`. Outside-click and focus tests on
+  document listeners read `composedTarget(event)`, because a shadow root retargets events to its host.
+- The viewer (`src/embed/viewer.tsx`) must not import the editors, Build with AI or dashboard history;
+  `src/embed/viewer.test.tsx` checks its module graph. Load anything heavy and optional lazily.
+- The embed's theme comes only from its `theme` prop (`InsightsThemeLock`); never read or write the host's `<html>`
+  class or follow `prefers-color-scheme` inside it.
+- `src/embed/embed.css` copies the console's tokens from `ui/src/app/globals.css`; keep them in step.
+
+## Servers
+
+`task dev` (4317), `task embed:sandbox` (4318) and `task lab:dev` (3000) refuse a busy port and print their LISTEN pid.
+Confirm the pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN` before trusting a result, and stop every server you start.
 
 ## Generated files
 
