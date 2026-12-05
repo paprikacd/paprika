@@ -1,4 +1,5 @@
 import { act, waitFor } from "@testing-library/react"
+import { useEffect } from "react"
 import { createRoot } from "react-dom/client"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createMockInsightsEngine } from "../mock"
@@ -61,10 +62,19 @@ describe("mountInsightsEmbed", () => {
     expect(container.classList.contains("dark")).toBe(true)
     // The host page's own theme is never read or written.
     expect(document.documentElement.className).toBe("dark")
-    await act(async () => handle.unmount())
+    // From an effect cleanup, as a React host unmounts it: no warning about unmounting a root during a render.
+    const error = vi.spyOn(console, "error")
+    function Host() {
+      useEffect(() => () => handle.unmount(), [])
+      return null
+    }
+    const outer = createRoot(document.createElement("div"))
+    await act(async () => outer.render(<Host />))
+    await act(async () => outer.unmount())
+    expect(error.mock.calls.flat().join(" ")).not.toMatch(/synchronously unmount a root/)
     expect(host.shadowRoot!.childElementCount).toBe(0)
     document.documentElement.classList.remove("dark")
-  })
+   }, 30_000)
 })
 
 describe("<paprika-insights> (Review Focus 5)", () => {

@@ -91,7 +91,7 @@ function adoptStyles(shadow: ShadowRoot) {
 export interface MountedInsightsEmbed {
   /** Updates the props of the live viewer without tearing it down. */
   update(next: Partial<InsightsEmbedProps>): void
-  /** Unmounts the React root and removes everything this mount added to the shadow root and the document. */
+  /** Unmounts the React root and removes what this mount added to the shadow root, in a microtask (safe in an effect cleanup). */
   unmount(): void
 }
 
@@ -147,9 +147,13 @@ export function mountInsightsEmbed(host: HTMLElement, props: InsightsEmbedProps)
     unmount() {
       if (!mounted) return
       mounted = false
-      root.unmount()
-      container.remove()
-      portal.remove()
+      // A React host calls this from an effect cleanup, while React is committing; unmounting another root then would
+      // race that commit. The teardown runs in a microtask, right after the current task.
+      queueMicrotask(() => {
+        root.unmount()
+        container.remove()
+        portal.remove()
+      })
     },
   }
 }
