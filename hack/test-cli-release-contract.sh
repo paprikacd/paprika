@@ -152,7 +152,7 @@ func main() {
 		fail("Dockerfile.goreleaser must set ENTRYPOINT [\"/manager\"] to match the Helm deployments")
 	}
 	for _, base := range []string{
-		"alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a",
+		"alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
 	} {
 		if !strings.Contains(string(dockerfile), "FROM "+base) { fail("Dockerfile.goreleaser base %q must retain its verified digest", base) }
 	}
