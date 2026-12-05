@@ -4,6 +4,8 @@ COPY package*.json ./
 # The Insights package owns the react-grid-layout patch; postinstall (npm ci) applies it from there.
 COPY packages/insights/package.json ./packages/insights/
 COPY packages/insights/patches/ ./packages/insights/patches/
+# The package's own postinstall (it patches only a standalone copy, so it exits at once here).
+COPY packages/insights/scripts/apply-patch.mjs ./packages/insights/scripts/
 RUN npm ci
 COPY . .
 RUN npm run build

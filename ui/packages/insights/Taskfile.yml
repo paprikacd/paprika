@@ -1,7 +1,7 @@
 version: '3'
 
 # Insights package tasks. Included from the root Taskfile as `insights:*`, with dir ui/packages/insights.
-# Each task wraps one npm script. dev, build, pack and the embed scripts arrive in Tasks 10 and 13.
+# Each task wraps one npm script. Servers print their URL and LISTEN pid and refuse an occupied port.
 
 tasks:
   setup:
@@ -12,10 +12,9 @@ tasks:
       - cd '{{.TASKFILE_DIR}}/lab' && npm ci
 
   dev:
-    desc: Run the package dev server (not yet available).
+    desc: Run the dev host on the mock engine at http://localhost:4317/ (prints its LISTEN pid; refuses a busy port).
     cmds:
-      - echo "not yet available"
-      - exit 1
+      - npm run dev
 
   test:
     desc: Run both vitest projects.
@@ -77,10 +76,10 @@ tasks:
       - exit 1
 
   lab:dev:
-    desc: Run the widget lab dev server.
+    desc: Run the widget lab dev server at http://localhost:3000/ (prints its LISTEN pid; refuses a busy port).
     dir: '{{.TASKFILE_DIR}}/lab'
     cmds:
-      - npm run dev
+      - node ../scripts/serve.mjs 3000 npm run dev
 
   lab:build:
     desc: Build the widget lab gallery.
