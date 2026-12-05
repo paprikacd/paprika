@@ -11,9 +11,13 @@ export function PortalContainerProvider({ container, children }: { container: HT
   return <PortalContainerContext.Provider value={container}>{children}</PortalContainerContext.Provider>
 }
 
-/** The portal container, or document.body when no provider names one. */
+/**
+ * The portal container, or document.body when no provider names one. Without a DOM (server rendering, node tests) it is
+ * undefined; every caller uses it in an effect or behind a document check, which do not run there.
+ */
 export function usePortalContainer(): HTMLElement {
-  return useContext(PortalContainerContext) ?? document.body
+  const container = useContext(PortalContainerContext)
+  return container ?? (typeof document === "undefined" ? (undefined as unknown as HTMLElement) : document.body)
 }
 
 /**
@@ -23,7 +27,8 @@ export function usePortalContainer(): HTMLElement {
 export function useShortcutTarget(): EventTarget {
   const container = useContext(PortalContainerContext)
   const root = container?.getRootNode()
-  return root instanceof ShadowRoot ? root : document
+  if (typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot) return root
+  return typeof document === "undefined" ? (undefined as unknown as EventTarget) : document
 }
 
 /**
