@@ -13,13 +13,15 @@ let lastPage;
 const start = Date.UTC(2026, 10, 7), end = start + 3600000;
 const series = Array.from({ length: 8 }, (_, index) => ({ name: `worker-${index + 1}`, labels: { node: `worker-${index + 1}` }, points: Array.from({ length: 61 }, (_, i) => ({ timestamp: start + i * 60000, value: 30 + index * 10 + 9 * Math.sin(i / 5 + index) })) }));
 const widget = (id, title, type, layout, extra = {}) => ({ id, title, type, ...(type === 'plugin' ? { dataKind: 'metrics' } : {}), providerId: 'example-prometheus', query: id, unit: '%', layout, ...extra });
+// The stacked tiles are five rows: the ported grid's rows are 52px with 10px gaps (four rows were 280px at 58px/16px,
+// five are now 300px), so they keep the physical height the plot budget below was written for.
 const dashboard = { schemaVersion: 1, id: 'polish-regression', title: 'Operations · local test fixture', description: 'Deterministic samples for layout and interaction checks.', timeZone: 'Australia/Melbourne', timeRange: '1h', customTimeRange: { from: new Date(start).toISOString(), to: new Date(end).toISOString() }, refreshInterval: 0, widgets: [
   widget('trend-a', 'Workload CPU', 'timeseries', { x: 0, y: 0, w: 6, h: 5 }, { options: { decimals: 1 } }),
   widget('trend-b', 'Service latency', 'timeseries', { x: 6, y: 0, w: 6, h: 5 }, { unit: 'ms', options: { decimals: 1 } }),
-  widget('stack-wide', 'CPU by node', 'plugin', { x: 0, y: 5, w: 7, h: 4 }, { pluginId: 'stacked-timeseries', config: { legendDisplay: 'table', legendPosition: 'right', maxSeries: 8 } }),
-  widget('stack-narrow', 'Memory by node', 'plugin', { x: 7, y: 5, w: 5, h: 4 }, { pluginId: 'stacked-timeseries', config: { legendDisplay: 'table', legendPosition: 'right', maxSeries: 8 } }),
-  widget('gauges', 'Memory / request', 'plugin', { x: 0, y: 9, w: 6, h: 4 }, { pluginId: 'threshold-gauge', config: { seriesMode: 'all', maxSeries: 8, display: 'linear' }, options: { min: 0, max: 200, decimals: 2 } }),
-  widget('history', 'Service availability', 'plugin', { x: 6, y: 9, w: 6, h: 6 }, { pluginId: 'status-history', config: { showTimeAxis: true, labelField: 'node', segmented: false }, options: { thresholds: [{ value: 0, color: '#b4473d', label: 'Unavailable' }, { value: 1, color: '#238269', label: 'Healthy' }] } }),
+  widget('stack-wide', 'CPU by node', 'plugin', { x: 0, y: 5, w: 7, h: 5 }, { pluginId: 'stacked-timeseries', config: { legendDisplay: 'table', legendPosition: 'right', maxSeries: 8 } }),
+  widget('stack-narrow', 'Memory by node', 'plugin', { x: 7, y: 5, w: 5, h: 5 }, { pluginId: 'stacked-timeseries', config: { legendDisplay: 'table', legendPosition: 'right', maxSeries: 8 } }),
+  widget('gauges', 'Memory / request', 'plugin', { x: 0, y: 10, w: 6, h: 4 }, { pluginId: 'threshold-gauge', config: { seriesMode: 'all', maxSeries: 8, display: 'linear' }, options: { min: 0, max: 200, decimals: 2 } }),
+  widget('history', 'Service availability', 'plugin', { x: 6, y: 10, w: 6, h: 6 }, { pluginId: 'status-history', config: { showTimeAxis: true, labelField: 'node', segmented: false }, options: { thresholds: [{ value: 0, color: '#b4473d', label: 'Unavailable' }, { value: 1, color: '#238269', label: 'Healthy' }] } }),
 ] };
 try {
   for (const width of [1512, 768, 390]) for (const theme of ['light', 'dark']) {
