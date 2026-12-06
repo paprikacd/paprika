@@ -138,7 +138,14 @@ async function open(width = 1512, id) {
   })
   await page.goto(`${baseURL}/dashboard/insights/${id ? `?dashboard=${id}` : ""}`, { waitUntil: "networkidle" })
   // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
-  await page.getByText("Connected workspace", { exact: true }).waitFor()
+  // The phone shell keeps the sidebar in a drawer, so a narrow page opens the drawer to read it and closes it again.
+  const navigation = page.locator("#insights-navigation")
+  if (width < 600) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
+  await navigation.getByText("Connected workspace", { exact: true }).waitFor()
+  if (width < 600) {
+    await navigation.getByRole("button", { name: "Close navigation", exact: true }).click()
+    await navigation.waitFor({ state: "hidden" })
+  }
   await page.getByRole("region", { name: "Dashboard workspace", exact: true }).getByRole("heading", { level: 1 }).waitFor()
   await page.bringToFront()
 }

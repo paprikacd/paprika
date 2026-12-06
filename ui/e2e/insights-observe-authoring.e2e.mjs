@@ -178,7 +178,15 @@ async function openBrowser(width = 1512, dashboardId) {
   })
   await page.goto(`${fixture.baseURL}/dashboard/insights/${dashboardId ? `?dashboard=${dashboardId}` : ""}`, { waitUntil: "domcontentloaded" })
   // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
-  await page.getByText("Connected workspace", { exact: true }).waitFor()
+  // The phone shell keeps the sidebar in a drawer, so a narrow page opens the drawer to read it and closes it again.
+  const navigation = page.locator("#insights-navigation")
+  const drawer = width < 600
+  if (drawer) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
+  await navigation.getByText("Connected workspace", { exact: true }).waitFor()
+  if (drawer) {
+    await navigation.getByRole("button", { name: "Close navigation", exact: true }).click()
+    await navigation.waitFor({ state: "hidden" })
+  }
   if (!dashboardId) await page.getByRole("heading", { name: "Untitled dashboard", exact: true }).waitFor()
   await page.bringToFront()
 }
