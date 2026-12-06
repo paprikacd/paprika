@@ -1,4 +1,4 @@
-import { applyWidgetChanges, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, setDashboardTheme, setInsightsThemePreference, dashboardSaveButton } from "./gamma-controls.mjs";
 // Real authenticated Insights -> Observe MCP -> application connectors. Shorted
 // and Uptime use local HTTP sources; PostgreSQL uses a disposable real database.
 // Optional live Uptime reads use the existing source E2E password login only.
@@ -310,7 +310,7 @@ try {
     assert.equal(savedSQL.document.query, nativeTemplate)
     assert.deepEqual(savedSQL.document.parameters, params)
     for (const theme of ["Light", "Dark"]) {
-      await setDashboardTheme(page, theme)
+      await setInsightsThemePreference(page, theme)
       const appearance = await expectSQLTheme(theme)
       const geometry = await bindings.evaluate(element => {
         const editor = element.closest('[data-query-code-editor]')
@@ -324,7 +324,7 @@ try {
     }
     await page.setViewportSize({ width: 390, height: 844 })
     for (const theme of ["Light", "Dark"]) {
-      await setDashboardTheme(page, theme)
+      await setInsightsThemePreference(page, theme)
       await expectSQLTheme(theme, "mobile")
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "SQL workspace must not overflow horizontally on mobile")
       await sqlEditor.scrollIntoViewIfNeeded()
@@ -361,7 +361,7 @@ try {
     await explorer().getByText("Query saved.", { exact: true }).waitFor()
     assert.equal((await tool("get_saved_query", { id: "uptime-records" })).document.query, jsonTemplate)
     for (const theme of ["Light", "Dark"]) {
-      await setDashboardTheme(page, theme)
+      await setInsightsThemePreference(page, theme)
       await page.screenshot({ path: join(output, `application-editor-${theme.toLowerCase()}.png`), fullPage: false })
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     }

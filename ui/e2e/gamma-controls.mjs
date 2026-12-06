@@ -142,6 +142,18 @@ export async function setDashboardTheme(page, theme) {
 }
 
 /**
+ * Set the Light, Dark or System theme from a view that has no Dashboard settings menu, such as Explore. The theme is a
+ * browser preference (paprika-insights-theme in localStorage, applied on the paprika-insights-theme-change event), and
+ * since paprika-charts only the dashboard's settings menu offers it; console-session.e2e.mjs sets it the same way.
+ */
+export async function setInsightsThemePreference(page, theme) {
+  await page.evaluate(value => {
+    localStorage.setItem("paprika-insights-theme", value)
+    window.dispatchEvent(new Event("paprika-insights-theme-change"))
+  }, theme.toLowerCase())
+}
+
+/**
  * The visible Save control: the header's "Save" (paprika-charts renamed it from "Save dashboard"), or the chart
  * workbench's own "Save dashboard" while a chart is focused.
  */
