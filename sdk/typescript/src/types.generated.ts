@@ -64,6 +64,12 @@ export interface Dashboard {
       status: "ok" | "error" | "unknown"
       httpStatus?: number
       processId?: number
+      probeOutcome?: "ready" | "connection_refused" | "http_error" | "timeout" | "command_failed"
+      exitCode?: number
+      statusWrite?: "patched" | "stale"
+      readiness?: "ready" | "pending"
+      desiredPods?: number
+      reconcileWake?: "pod_watch" | "timer"
     })[]
   } | ({
     traceId: string
@@ -84,6 +90,12 @@ export interface Dashboard {
       status: "ok" | "error" | "unknown"
       httpStatus?: number
       processId?: number
+      probeOutcome?: "ready" | "connection_refused" | "http_error" | "timeout" | "command_failed"
+      exitCode?: number
+      statusWrite?: "patched" | "stale"
+      readiness?: "ready" | "pending"
+      desiredPods?: number
+      reconcileWake?: "pod_watch" | "timer"
     })[]
   })[]
   annotationSource?: {
