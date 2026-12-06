@@ -4,6 +4,7 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 taskfile=$repo_root/Taskfile.yml
+insights_taskfile=$repo_root/ui/packages/insights/Taskfile.yml
 real_make=$(command -v make)
 
 fail() {
@@ -126,21 +127,32 @@ assert_log "make|$repo_root|generate"
 run_task ui:dev
 assert_log "npm|$repo_root/ui|run dev"
 
+# The UI test and lint tasks also run the Insights package's checks (insights:check), in the package directory and in
+# this exact order.
+insights_check="npm|$repo_root/ui/packages/insights|run typecheck
+npm|$repo_root/ui/packages/insights|run lint
+npm|$repo_root/ui/packages/insights|run boundary
+npm|$repo_root/ui/packages/insights|run test:scripts
+npm|$repo_root/ui/packages/insights|run test"
+
 run_task ui:test
-assert_log "npm|$repo_root/ui|run test"
+assert_log "npm|$repo_root/ui|run test
+$insights_check"
 
 run_task ui:build
 assert_log "npm|$repo_root/ui|run build"
 
 run_task lint
 assert_log "make|$repo_root|lint
-npm|$repo_root/ui|run lint"
+npm|$repo_root/ui|run lint
+$insights_check"
 
 run_task check
 assert_log "make|$repo_root|generate
 make|$repo_root|test
 make|$repo_root|lint
-npm|$repo_root/ui|run lint"
+npm|$repo_root/ui|run lint
+$insights_check"
 
 run_task docker:build IMG=example.invalid/paprika:contract
 assert_log "make|$repo_root|docker-build"
@@ -232,10 +244,18 @@ fi
 [[ ! -s "$container_log" && ! -e "$task_injection" ]] ||
   fail 'task docker:build allowed IMG to reach execution'
 
+# A fixture needs the root Taskfile and the Insights Taskfile it includes, or task refuses to load at all.
+install_taskfiles() {
+  local root=$1
+  cp "$taskfile" "$root/Taskfile.yml"
+  mkdir -p "$root/ui/packages/insights"
+  cp "$insights_taskfile" "$root/ui/packages/insights/Taskfile.yml"
+}
+
 clean_root=$temp_dir/clean-fixture
 mkdir -p "$clean_root/bin" "$clean_root/.goreleaser-dist" "$clean_root/ui/out" \
   "$clean_root/ui/coverage" "$clean_root/dist"
-cp "$taskfile" "$clean_root/Taskfile.yml"
+install_taskfiles "$clean_root"
 touch "$clean_root/bin/paprika" "$clean_root/cover.out" "$clean_root/coverage.out" \
   "$clean_root/.goreleaser-dist/archive" "$clean_root/ui/out/index.html" \
   "$clean_root/ui/coverage/index.html"
@@ -258,10 +278,13 @@ for symlink_parent in bin .goreleaser-dist ui ui/out ui/coverage; do
   external_root=$temp_dir/external-${symlink_parent//\//-}
   mkdir -p "$symlink_root/bin" "$symlink_root/.goreleaser-dist" \
     "$symlink_root/ui/out" "$symlink_root/ui/coverage" "$external_root"
-  cp "$taskfile" "$symlink_root/Taskfile.yml"
   printf 'external canary\n' >"$external_root/canary"
   rm -rf "${symlink_root:?}/$symlink_parent"
   ln -s "$external_root" "$symlink_root/$symlink_parent"
+  # Installed after the link, so the fixture loads and a refusal below comes from the symlink guard alone.
+  install_taskfiles "$symlink_root"
+  task --silent --dir "$symlink_root" --list >/dev/null 2>&1 ||
+    fail "the symlink fixture for $symlink_parent does not load"
 
   if task --silent --dir "$symlink_root" clean >/dev/null 2>&1; then
     fail "clean accepted symlinked scoped parent: $symlink_parent"
