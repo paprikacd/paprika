@@ -553,6 +553,8 @@
   .legendButton { min-height: 32px; }
   /* The bar footer is short: three touch rows at 32px would scroll it, so its rows keep a 28px target. */
   .barLegend .legendButton { min-height: 28px; }
+  /* Three 28px rows, their two 2px gaps and the 1px padding above and below: the footer holds them without scrolling. */
+  .chartFooter > .barLegend { max-height: 90px; }
 }
 .legendAction { display: flex; min-width: 0; }
 .chartFooter[data-timeseries-footer] .legendButton {

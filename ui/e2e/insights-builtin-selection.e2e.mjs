@@ -163,6 +163,13 @@ try {
     await page.waitForTimeout(400)
     assert.notEqual(page.url(), start, `${tag}: heatmap Enter filters`)
     await page.goBack(); await page.waitForTimeout(400)
+    // Enter also pins the cell's inspector. On a phone the tiles stack, so the pinned panel can sit over the trace
+    // table below; close it with Escape, as a keyboard user would, before pressing a trace row.
+    const pinned = page.getByRole("tooltip").filter({ hasText: "Pinned" })
+    if (await pinned.count()) {
+      await page.keyboard.press("Escape")
+      await pinned.waitFor({ state: "detached" })
+    }
 
     await act(tile("traces").locator("tbody tr", { hasText: "GET /worker" }).first())
     await page.waitForFunction(() => location.search.includes("worker"), null, { timeout: 10000 })
