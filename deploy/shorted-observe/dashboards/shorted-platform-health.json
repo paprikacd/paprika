@@ -1,5 +1,5 @@
 {
-  "description": "Cloud Run and Kubernetes jobs, housing crawlers and the company enrichment queue. Endpoint checks cover the public API, both Cloud Run origins, the web origin and the job reporter. The schedule filter applies to Kubernetes concurrency, CPU and memory.",
+  "description": "Public stock delivery, web uptime and Telesis paid-feature checks, followed by API responses, infrastructure and scheduled jobs. The schedule filter applies to Kubernetes CPU, memory and concurrency.",
   "folder": "Shorted",
   "id": "shorted-platform-health",
   "refreshInterval": 60,
@@ -24,6 +24,194 @@
   ],
   "widgets": [
     {
+      "id": "stock-reads-passing",
+      "title": "Public stock checks",
+      "description": "BHP and CBA chart data plus the published BHP page. All three checks need a current result.",
+      "query": "sum(label_replace(max by (stock) (shorted_app_stock_serving_ok{job=\"shorted-app-health\"}), \"check\", \"$1 chart\", \"stock\", \"(.+)\") or label_replace(max(shorted_app_stock_page_ok{job=\"shorted-app-health\"}), \"check\", \"BHP page\", \"\", \"\")) and (count(label_replace(max by (stock) (shorted_app_stock_serving_ok{job=\"shorted-app-health\"}), \"check\", \"$1 chart\", \"stock\", \"(.+)\") or label_replace(max(shorted_app_stock_page_ok{job=\"shorted-app-health\"}), \"check\", \"BHP page\", \"\", \"\")) == 3)",
+      "providerId": "observe-53af43813bb536c78c9f23775bb20bd2cf0298aa7fe4d506f3384abef0c4dec4",
+      "type": "stat",
+      "unit": "of 3",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 150,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Investigate"
+          },
+          {
+            "value": 3,
+            "status": "ok",
+            "label": "Passing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "paid-checks-passing",
+      "title": "Paid features passing",
+      "description": "Five scheduled Telesis monitors. All five must have a known outcome to show a count.",
+      "query": "sum(shorted_app_telesis_monitor_ok{job=\"shorted-app-health\"}) and (count(shorted_app_telesis_monitor_ok{job=\"shorted-app-health\"}) == 5)",
+      "providerId": "observe-53af43813bb536c78c9f23775bb20bd2cf0298aa7fe4d506f3384abef0c4dec4",
+      "type": "stat",
+      "unit": "of 5",
+      "layout": {
+        "x": 3,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": false,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 150,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Investigate"
+          },
+          {
+            "value": 5,
+            "status": "ok",
+            "label": "Passing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "web-availability-hour",
+      "title": "Web uptime · 1h",
+      "description": "Share of observed Vercel web-origin probes that returned the healthy Shorted response in the past hour.",
+      "query": "100 * min(avg_over_time(shorted_platform_probe_ok{job=\"shorted-observe\",target=\"Vercel web\"}[1h])) and min(shorted_platform_probe_ok{job=\"shorted-observe\",target=\"Vercel web\"})",
+      "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
+      "type": "stat",
+      "unit": "%",
+      "layout": {
+        "x": 6,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 1,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 150
+      }
+    },
+    {
+      "id": "oldest-paid-check",
+      "title": "Oldest paid run",
+      "description": "Minutes since the oldest of the five latest Telesis runs. The monitors run every two hours.",
+      "query": "((time() - min(shorted_app_telesis_last_run_timestamp_seconds{job=\"shorted-app-health\"})) / 60) and (count(shorted_app_telesis_last_run_timestamp_seconds{job=\"shorted-app-health\"}) == 5)",
+      "providerId": "observe-53af43813bb536c78c9f23775bb20bd2cf0298aa7fe4d506f3384abef0c4dec4",
+      "type": "stat",
+      "unit": "min",
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
+      "options": {
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "side",
+        "staleAfterSeconds": 150
+      }
+    },
+    {
+      "id": "stock-serving-history",
+      "title": "Public stock serving",
+      "description": "Public chart payloads are checked every minute. Every five minutes the BHP page must render its stock heading and short-interest percentage.",
+      "providerId": "observe-53af43813bb536c78c9f23775bb20bd2cf0298aa7fe4d506f3384abef0c4dec4",
+      "query": "label_replace(max by (stock) (shorted_app_stock_serving_ok{job=\"shorted-app-health\"}), \"check\", \"$1 chart\", \"stock\", \"(.+)\") or label_replace(max(shorted_app_stock_page_ok{job=\"shorted-app-health\"}), \"check\", \"BHP page\", \"\", \"\")",
+      "type": "plugin",
+      "dataKind": "metrics",
+      "pluginId": "status-history",
+      "unit": "",
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 5,
+        "h": 4
+      },
+      "config": {
+        "maxSeries": 3,
+        "maxPoints": 110,
+        "labelField": "check",
+        "segmented": false,
+        "showTimeAxis": true
+      },
+      "options": {
+        "decimals": 0,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Failed"
+          },
+          {
+            "value": 1,
+            "status": "ok",
+            "label": "Passed"
+          }
+        ],
+        "staleAfterSeconds": 150
+      }
+    },
+    {
+      "id": "paid-journey-history",
+      "title": "Telesis paid checks",
+      "description": "Monitor state as read every minute. Late or failed runs show failed. Missing, paused and running monitors leave gaps. The feed row tracks the Telesis API read.",
+      "providerId": "observe-53af43813bb536c78c9f23775bb20bd2cf0298aa7fe4d506f3384abef0c4dec4",
+      "query": "max by (check) (shorted_app_telesis_monitor_ok{job=\"shorted-app-health\"}) or label_replace(max(shorted_app_telesis_read_ok{job=\"shorted-app-health\"}), \"check\", \"Telesis feed\", \"\", \"\")",
+      "type": "plugin",
+      "dataKind": "metrics",
+      "pluginId": "status-history",
+      "unit": "",
+      "layout": {
+        "x": 5,
+        "y": 2,
+        "w": 7,
+        "h": 4
+      },
+      "config": {
+        "maxSeries": 6,
+        "maxPoints": 110,
+        "labelField": "check",
+        "segmented": false,
+        "showTimeAxis": true
+      },
+      "options": {
+        "decimals": 0,
+        "thresholds": [
+          {
+            "value": 0,
+            "status": "critical",
+            "label": "Failed"
+          },
+          {
+            "value": 1,
+            "status": "ok",
+            "label": "Passed"
+          }
+        ],
+        "staleAfterSeconds": 150
+      }
+    },
+    {
       "id": "critical-jobs",
       "title": "Critical jobs",
       "type": "stat",
@@ -32,7 +220,7 @@
       "query": "{\"operation\":\"admin_fleet\",\"projection\":{\"value\":\"critical_jobs\"}}",
       "layout": {
         "x": 0,
-        "y": 0,
+        "y": 6,
         "w": 3,
         "h": 2
       },
@@ -63,7 +251,7 @@
       "query": "{\"operation\":\"admin_fleet\",\"projection\":{\"value\":\"overdue_jobs\"}}",
       "layout": {
         "x": 3,
-        "y": 0,
+        "y": 6,
         "w": 3,
         "h": 2
       },
@@ -94,7 +282,7 @@
       "query": "{\"operation\":\"admin_fleet\",\"projection\":{\"value\":\"active_jobs\"}}",
       "layout": {
         "x": 6,
-        "y": 0,
+        "y": 6,
         "w": 3,
         "h": 2
       },
@@ -113,7 +301,7 @@
       "query": "histogram_quantile(0.95, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shorted-api\"}[5m])))",
       "layout": {
         "x": 9,
-        "y": 0,
+        "y": 6,
         "w": 3,
         "h": 2
       },
@@ -143,7 +331,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 2,
+        "y": 8,
         "w": 6,
         "h": 5
       },
@@ -230,7 +418,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 2,
+        "y": 8,
         "w": 6,
         "h": 5
       }
@@ -239,7 +427,7 @@
       "id": "api-responses",
       "layout": {
         "x": 0,
-        "y": 7,
+        "y": 13,
         "w": 6,
         "h": 4
       },
@@ -277,7 +465,7 @@
       "id": "kubernetes-executions",
       "layout": {
         "x": 6,
-        "y": 7,
+        "y": 13,
         "w": 6,
         "h": 4
       },
@@ -349,7 +537,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 14
+        "y": 20
       },
       "options": {
         "showTooltip": true,
@@ -387,7 +575,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 11,
+        "y": 17,
         "w": 6,
         "h": 3
       }
@@ -427,7 +615,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 11,
+        "y": 17,
         "w": 6,
         "h": 3
       }
@@ -448,7 +636,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 20,
+        "y": 26,
         "w": 6,
         "h": 4
       }
@@ -469,7 +657,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 20,
+        "y": 26,
         "w": 6,
         "h": 4
       }
@@ -502,7 +690,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 24,
+        "y": 30,
         "w": 6,
         "h": 4
       }
@@ -529,7 +717,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 24,
+        "y": 30,
         "w": 6,
         "h": 4
       }
