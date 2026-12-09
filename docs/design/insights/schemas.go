@@ -28,7 +28,7 @@ func PluginConfigSchemas() json.RawMessage {
 }
 
 // widgetPluginList is the committed list of plugin ids the UI registers by
-// default. The UI test widget-plugin-list.test.ts regenerates and checks it.
+// default. The UI test widget-plugin-list.contract.test.ts regenerates and checks it.
 //
 //go:embed widget-plugins.json
 var widgetPluginList []byte
@@ -47,7 +47,7 @@ func BuiltInWidgetPlugins() ([]string, error) {
 // BuiltInWidgetPluginCapabilities returns the document capabilities of the built-in
 // plugins, keyed by plugin id and then by capability name ("annotations",
 // "tooltipView", "selection"). Only supported capabilities appear. It is generated
-// from ui/src/features/insights/plugins/plugin-capabilities.ts.
+// from ui/packages/insights/src/plugins/plugin-capabilities.ts.
 func BuiltInWidgetPluginCapabilities() (map[string]map[string]bool, error) {
 	list, err := decodeWidgetPluginList()
 	if err != nil {

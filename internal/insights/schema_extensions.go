@@ -191,7 +191,7 @@ func supportsWidgetAnnotationSource(widget map[string]json.RawMessage) bool {
 }
 
 // annotationFamilyTypes are the built-in widget types that accept an event query. They mirror ANNOTATION_WIDGET_TYPES
-// in ui/src/features/insights/schema.ts. Plugins come from the generated capability list (builtInPluginCapabilities).
+// in ui/packages/insights/src/schema.ts. Plugins come from the generated capability list (builtInPluginCapabilities).
 var annotationFamilyTypes = []string{"timeseries", "stat"}
 
 func validateWidgetAnnotationSource(widget map[string]json.RawMessage, raw json.RawMessage) error {
@@ -302,7 +302,7 @@ func validateWidgetOptions(raw json.RawMessage) error {
 			return in("baseline", err)
 		}
 	}
-	for _, check := range []func(map[string]json.RawMessage) error{validateWidgetAxisLabels, validateWidgetTooltipPresentation, validateWidgetTooltipPlacement, validateWidgetFlags, validateWidgetAppearance, validateWidgetRenderingOptions, validateWidgetNumbers, validateWidgetThresholds, validateWidgetSeriesColors} {
+	for _, check := range []func(map[string]json.RawMessage) error{validateWidgetAxisLabels, validateWidgetTooltipPresentation, validateWidgetTooltipPlacement, validateWidgetFlags, validateWidgetAppearance, validateWidgetRenderingOptions, validateWidgetStyleOptions, validateWidgetNumbers, validateWidgetThresholds, validateWidgetSeriesColors} {
 		if err := check(options); err != nil {
 			return err
 		}
@@ -771,7 +771,7 @@ func validateWidgetSeriesColors(options map[string]json.RawMessage) error {
 	return nil
 }
 
-// seriesColorRoles mirrors the --gamma-series-<role> aliases in ui/src/features/insights/series-palette.ts. The
+// seriesColorRoles mirrors the --gamma-series-<role> aliases in ui/packages/insights/src/series-palette.ts. The
 // shared fixture docs/design/insights/conformance/series-rules.json lists the same roles, and the Go test checks it.
 var seriesColorRoles = []string{"traffic", "success", "client-error", "server-error", "p50", "p95", "p99"}
 
@@ -849,8 +849,8 @@ func validateWidgetThresholds(options map[string]json.RawMessage) error {
 	return nil
 }
 
-// statusLevels are the semantic threshold statuses. They mirror the Zod statusLevels in ui/src/features/insights/status.ts,
-// and the shared status-tokens.json levels. schema_conformance_test.go and ui schema-conformance.test.ts fail if they drift.
+// statusLevels are the semantic threshold statuses. They mirror the Zod statusLevels in ui/packages/insights/src/status.ts,
+// and the shared status-tokens.json levels. schema_conformance_test.go and ui schema-conformance.contract.test.ts fail if they drift.
 var statusLevels = []string{"ok", "info", "warning", "critical", "unknown"}
 
 // validateWidgetThreshold mirrors thresholdSchema in schema.ts: value is required; status (a semantic level) and

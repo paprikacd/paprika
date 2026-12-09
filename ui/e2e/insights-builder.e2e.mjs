@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, dashboardSaveButton, dashboardEditButton } from "./gamma-controls.mjs"
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorGeometry, queryEditorValue } from "./query-editor.mjs"
 // Builder surface review. Deterministic normalized API fixtures isolate authored
@@ -103,13 +103,12 @@ async function surfaceAudit(width) {
   const record = { name: "builder surface geometry and control states", width, measurements: {}, contrast: {}, popups: {} }
   try {
     await capture(page, `workspace-${width}`)
-    // Phone widths keep Edit in the Dashboard actions menu, so that trigger anchors the toolbar measurement there.
-    const control = width <= 600 ? "Dashboard actions" : "Edit dashboard"
-    const toolbar = page.getByRole("button", { name: control, exact: true }).locator("..")
+    // Phone widths keep Edit in the Dashboard settings menu, so that trigger anchors the toolbar measurement there.
+    const edit = width <= 600 ? page.getByRole("button", { name: "Dashboard settings", exact: true }) : dashboardEditButton(page)
+    const toolbar = edit.locator("..")
     await capture(page, `toolbar-${width}`, toolbar)
     record.measurements.toolbar = await metrics(toolbar.getByRole("button"))
     record.contrast.toolbar = await textContrast(toolbar)
-    const edit = page.getByRole("button", { name: control, exact: true })
     await edit.hover(); record.measurements.toolbarHover = await metrics(edit)
     await edit.focus(); await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab")
     record.measurements.toolbarFocus = await metrics(edit)
@@ -222,7 +221,7 @@ async function widgetEditor(page, title) {
 }
 async function save(page) {
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await page.getByText("All changes saved", { exact: true }).waitFor()
 }
 async function inViewport(page, locator) {
@@ -593,13 +592,14 @@ async function keyboardShortcuts(width) {
   })
 }
 // The workbench preview draws the tile at its staged footprint. The canvas measures its own width before the editor opens,
-// so the expected box is computed from the grid: 12 columns, 16px gutters and a 74px row pitch with a 16px tail.
+// so the expected box is computed from the grid: 12 columns, 10px gutters and a 62px row pitch with a 10px tail
+// (paprika-charts' grid pitch; it was 16px gutters and a 74px pitch).
 async function previewFootprint(width) {
   await check("preview size box matches the staged footprint and grows with Height", width, async ({ page }) => {
     const canvasWidth = await page.getByTestId("dashboard-canvas").evaluate(element => element.clientWidth)
-    const columnWidth = (canvasWidth - 11 * 16) / 12
-    const footprintWidth = columns => columns * columnWidth + (columns - 1) * 16
-    const footprintHeight = rows => rows * 74 - 16
+    const columnWidth = (canvasWidth - 11 * 10) / 12
+    const footprintWidth = columns => columns * columnWidth + (columns - 1) * 10
+    const footprintHeight = rows => rows * 62 - 10
     const panel = await widgetEditor(page, "Request traffic")
     await panel.getByRole("group", { name: "Preview size", exact: true }).getByRole("button", { name: "Dashboard size", exact: true }).click()
     const sized = () => page.evaluate(() => {

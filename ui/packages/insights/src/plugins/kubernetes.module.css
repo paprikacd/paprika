@@ -1,0 +1,123 @@
+/* The Kubernetes renderers load on first use, so this module ships in their chunk, not the Insights first view. It is a
+   CSS module rather than Tailwind utilities so the widget lab and the public gallery, which have no Tailwind, draw it too. */
+.widget { display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; min-height: 0; min-width: 0; font-size: 12px; line-height: 1.35; color: var(--widget-text, var(--gamma-ink)); container-type: inline-size; }
+.muted { color: var(--gamma-muted); }
+.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--gamma-muted); }
+.truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.mark { appearance: none; display: block; min-width: 0; padding: 0; border: 0; cursor: pointer; }
+.mark:focus-visible { outline: 2px solid var(--gamma-ink); outline-offset: 1px; z-index: 1; }
+.svgMark { cursor: pointer; outline: none; }
+.svgMark:focus-visible, .svgMark:focus-visible rect { stroke: var(--gamma-ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+
+/* Resource bars: one row per group, name then a CPU and a memory cell. Narrow tiles put the name on its own line. */
+.groups { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.group { display: grid; grid-template-columns: minmax(5.5rem, 1.05fr) minmax(0, 1.5fr) minmax(0, 1.5fr); align-items: end; gap: 12px; padding: 2px 0; }
+.groupMeta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.groupName { font-weight: 550; letter-spacing: -0.01em; color: var(--widget-text, var(--gamma-ink)); }
+.groupSub { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.2; color: var(--gamma-muted); min-width: 0; }
+.memberCount { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 3px; font-family: var(--gamma-font-code, ui-monospace, monospace); font-size: 9.5px; font-weight: 600; background: color-mix(in srgb, var(--gamma-border) 55%, transparent); color: var(--gamma-ink); }
+.cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cellHead { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; color: var(--gamma-muted); }
+/* The value keeps its unit: in a narrow cell the name gives way first, and a long "of request" value ends in an ellipsis. */
+.cellName, .cellValue { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cellName { flex: 0 1 auto; font-size: 11px; }
+.cellValue { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.ofRequest { color: var(--gamma-muted); }
+.pctBadge { display: inline-flex; align-items: center; padding: 0 4px; border-radius: 3px; font-size: 10px; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.pctBadge[data-tone="ok"] { color: #059669; background: color-mix(in srgb, #059669 14%, transparent); }
+.pctBadge[data-tone="warning"] { color: #b45309; background: color-mix(in srgb, #f59e0b 18%, transparent); }
+.pctBadge[data-tone="critical"] { color: #dc2626; background: color-mix(in srgb, #ef4444 16%, transparent); }
+.pctBadge[data-tone="muted"] { color: var(--gamma-muted); background: color-mix(in srgb, var(--gamma-border) 55%, transparent); }
+
+.track { position: relative; height: 10px; width: 100%; border-radius: 3px; background: var(--gamma-chart-empty); }
+.fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; transition: width 180ms ease-out; }
+.hatch { position: absolute; inset: 0; border-radius: 3px; background-image: repeating-linear-gradient(135deg, var(--gamma-chart-hatch) 0 2px, transparent 2px 6px); }
+.request { position: absolute; top: -2px; bottom: -2px; width: 1.5px; background: var(--gamma-ink); }
+.limit { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1.5px dashed var(--gamma-muted); }
+
+/* Theme: Editorial (refined dividers + crisp tabular values) */
+[data-label-theme="editorial"] .group + .group { border-top: 1px solid color-mix(in srgb, var(--gamma-border) 55%, transparent); padding-top: 7px; }
+[data-label-theme="editorial"] .cellValue { color: var(--widget-text, var(--gamma-ink)); font-weight: 500; }
+[data-label-theme="editorial"] .ofRequest { font-weight: 400; }
+
+/* Theme: Terminal Mono (telemetry console aesthetic) */
+[data-label-theme="mono-terminal"] .groups { gap: 7px; }
+[data-label-theme="mono-terminal"] .groupName { font-family: var(--gamma-font-code, ui-monospace, monospace); font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; }
+[data-label-theme="mono-terminal"] .groupSub { font-family: var(--gamma-font-code, ui-monospace, monospace); text-transform: uppercase; letter-spacing: 0.06em; font-size: 9.5px; }
+[data-label-theme="mono-terminal"] .cellName { font-family: var(--gamma-font-code, ui-monospace, monospace); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; font-weight: 600; }
+[data-label-theme="mono-terminal"] .cellValue { font-family: var(--gamma-font-code, ui-monospace, monospace); font-size: 11px; color: var(--widget-text, var(--gamma-ink)); }
+[data-label-theme="mono-terminal"] .pctBadge { background: transparent; padding: 0; font-family: var(--gamma-font-code, ui-monospace, monospace); font-size: 10.5px; }
+[data-label-theme="mono-terminal"] .track, [data-label-theme="mono-terminal"] .fill { border-radius: 1px; height: 8px; }
+
+/* Theme: Badge Pills (pill-framed group titles + utilization chips) */
+[data-label-theme="badge-pills"] .groups { gap: 6px; }
+[data-label-theme="badge-pills"] .group { padding: 1px 0; }
+[data-label-theme="badge-pills"] .groupName { display: inline-flex; align-items: center; max-width: 100%; padding: 1px 7px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--gamma-border) 85%, transparent); background: color-mix(in srgb, var(--gamma-chart-empty) 75%, transparent); font-size: 11.5px; font-weight: 600; }
+[data-label-theme="badge-pills"] .groupSub { padding-left: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; font-size: 9.5px; }
+[data-label-theme="badge-pills"] .cellName { font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+[data-label-theme="badge-pills"] .cellValue { font-weight: 550; color: var(--widget-text, var(--gamma-ink)); }
+[data-label-theme="badge-pills"] .pctBadge { border-radius: 999px; padding: 0 6px; }
+[data-label-theme="badge-pills"] .track, [data-label-theme="badge-pills"] .fill { height: 10px; border-radius: 999px; }
+
+/* Theme: High Contrast (NOC wallboard readability) */
+[data-label-theme="high-contrast"] .groups { gap: 10px; }
+[data-label-theme="high-contrast"] .group { padding: 3px 0; }
+[data-label-theme="high-contrast"] .groupName { font-size: 13px; font-weight: 700; letter-spacing: -0.015em; }
+[data-label-theme="high-contrast"] .cellName { font-size: 11px; font-weight: 700; color: var(--widget-text, var(--gamma-ink)); }
+[data-label-theme="high-contrast"] .cellValue { font-size: 12.5px; font-weight: 700; color: var(--widget-text, var(--gamma-ink)); }
+[data-label-theme="high-contrast"] .ofRequest { font-weight: 500; font-size: 11px; }
+[data-label-theme="high-contrast"] .track, [data-label-theme="high-contrast"] .fill { height: 13px; border-radius: 4px; }
+[data-label-theme="high-contrast"] .request { width: 2.5px; top: -3px; bottom: -3px; }
+[data-label-theme="high-contrast"] .limit { border-left-width: 2px; top: -3px; bottom: -3px; }
+
+/* Theme: Accent Ink (series-colored labels + left accent stripe per row) */
+[data-label-theme="accent-ink"] .groups { gap: 7px; }
+[data-label-theme="accent-ink"] .group { padding: 4px 8px; border-left: 3px solid var(--group-accent, var(--gamma-accent)); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--gamma-chart-empty) 45%, transparent); }
+[data-label-theme="accent-ink"] .groupName { font-weight: 650; }
+[data-label-theme="accent-ink"] .groupSub { font-style: italic; }
+[data-label-theme="accent-ink"] .cellName { font-weight: 700; font-size: 10.5px; letter-spacing: 0.03em; text-transform: uppercase; }
+[data-label-theme="accent-ink"] .cellValue { font-weight: 600; color: var(--widget-text, var(--gamma-ink)); }
+[data-label-theme="accent-ink"] .track, [data-label-theme="accent-ink"] .fill { height: 10px; border-radius: 3px; }
+
+/* Theme: Compact Muted (dense multi-service ops table) */
+[data-label-theme="compact-muted"] .groups { gap: 4px; }
+[data-label-theme="compact-muted"] .group { gap: 10px; padding: 1px 0; }
+[data-label-theme="compact-muted"] .groupName { font-size: 11.5px; font-weight: 500; color: var(--gamma-muted); }
+[data-label-theme="compact-muted"] .cell { gap: 2px; }
+[data-label-theme="compact-muted"] .cellHead { font-size: 10.5px; }
+[data-label-theme="compact-muted"] .cellName { font-size: 10px; }
+[data-label-theme="compact-muted"] .cellValue { font-size: 10.5px; }
+[data-label-theme="compact-muted"] .track, [data-label-theme="compact-muted"] .fill { height: 7px; border-radius: 2px; }
+
+@container (max-width: 420px) {
+  .group { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 2px; }
+  .groupMeta { grid-column: 1 / -1; }
+}
+/* In a two-column tile or a phone the cell shows usage only; the request stays on the tick, the title and the tooltip. */
+@container (max-width: 360px) { .ofRequest { display: none; } .cellValue { flex-shrink: 0; } }
+
+/* Throttle matrix. */
+/* Each row is one line: names truncate, the Total column keeps its width, and the renderer reduces the time columns to
+   what fits, so nothing wraps or scrolls sideways. */
+.matrix { display: grid; gap: 1px; min-width: 0; align-items: center; }
+.row { display: contents; }
+.rowName { padding-right: 8px; line-height: 16px; }
+.throttleCell { height: 16px; }
+.total { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 16px; }
+.legendRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--gamma-muted); }
+.pager { display: flex; align-items: center; gap: 8px; }
+.pager button { appearance: none; padding: 2px 6px; border: 1px solid var(--gamma-border); border-radius: 4px; background: transparent; color: var(--gamma-ink); font: inherit; cursor: pointer; }
+.pager button:disabled { opacity: 0.4; cursor: default; }
+
+/* Resource trend strips. */
+.strip { display: flex; flex-direction: column; gap: 4px; }
+.stripHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stripTitle { font-weight: 500; }
+.readings { display: flex; flex-wrap: wrap; column-gap: 12px; color: var(--gamma-muted); }
+.stripPlot { display: block; overflow: visible; }
+.detailList { display: flex; flex-direction: column; }
+
+/* Placement treemap. */
+.plot { position: relative; flex: 1 1 0; min-height: 200px; width: 100%; overflow: hidden; }
+.plot > svg { display: block; width: 100%; height: 100%; max-width: 100%; }

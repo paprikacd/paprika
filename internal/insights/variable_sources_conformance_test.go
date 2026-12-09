@@ -9,7 +9,7 @@ import (
 )
 
 // variableSourceConformance mirrors docs/design/insights/conformance/variable-sources.json, which
-// schema.ts (variable-sources-conformance.test.ts) also runs.
+// schema.ts (variable-sources-conformance.contract.test.ts) also runs.
 type variableSourceConformance struct {
 	Cases []struct {
 		Name      string          `json:"name"`

@@ -1,6 +1,6 @@
 // Structural visual baseline for Insights dashboards.
 //
-// Renders the 25 repository example dashboards (sample mode) and the 4 reference dashboards (imported
+// Renders the 29 repository example dashboards (sample mode) and the 4 reference dashboards (imported
 // through the real UI into the Go fixture workspace) in light and dark at 1512, 768 and 390 px,
 // plus an edit-mode pass on two reference dashboards at 1512 and 768 px. Each render is judged by
 // the DOM probe (ui/dashboard-probe.mjs) and summarised as probe findings, page scroll overflow,
@@ -45,15 +45,15 @@ import { chromium } from "playwright"
 import { dashboardProbe } from "../dashboard-probe.mjs"
 import { tileNotReadySelector } from "../render-worker.mjs"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
-import { referenceDashboards, resultForReferenceQuery } from "./fixtures/reference-dashboard-data.ts"
+import { referenceDashboards, resultForReferenceQuery } from "@paprika/insights-ui/testing"
 import { compareMatrix, errorRenders, formatReport, serializeBaseline } from "./fixtures/visual-matrix-diff.mjs"
-import { selectGammaOption, openDashboardEditor } from "./gamma-controls.mjs"
+import { selectGammaOption, openDashboardEditor, activateDashboardAction } from "./gamma-controls.mjs"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const baselinePath = fileURLToPath(new URL("./baselines/visual-matrix.json", import.meta.url))
 const output = join(repository, "artifacts/insights/visual-matrix")
 const screenshotDirectory = join(output, "screenshots")
-const catalogPath = join(repository, "ui/src/features/insights/repository-examples/catalog.json")
+const catalogPath = join(repository, "ui/packages/insights/src/repository-examples/catalog.json")
 const widths = [1512, 768, 390]
 const editWidths = [1512, 768]
 const themes = ["light", "dark"]
@@ -164,7 +164,7 @@ async function importReferenceDashboards(environment, browser) {
     page.setDefaultTimeout(15000)
     await environment.installQueryFixture(page, resultForReferenceQuery)
     await page.goto(`${environment.baseURL}/dashboard/insights/`, { waitUntil: "networkidle" })
-    await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+    await activateDashboardAction(page, "Manage dashboards")
     const importer = page.getByRole("region", { name: "Portable dashboard import", exact: true })
     await selectGammaOption(page, importer.getByRole("combobox", { name: "Library import format", exact: true }), "JSON")
     await importer.getByRole("textbox", { name: "Library import source", exact: true }).fill(JSON.stringify(generated))
@@ -194,7 +194,7 @@ try {
   const references = await importReferenceDashboards(environment, browser)
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"))
   const examples = catalog.flatMap(entry => entry.sample.dashboards.map(board => ({ id: board.id })))
-  assert.equal(examples.length, 25, "the repository examples catalog must hold 25 dashboards")
+  assert.equal(examples.length, 29, "the repository examples catalog must hold 29 dashboards")
   assert.equal(references.length, 4, "the reference set must hold 4 dashboards")
 
   for (const theme of themes) for (const width of widths) {

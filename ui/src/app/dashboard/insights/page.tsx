@@ -1,17 +1,40 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import Link from "next/link"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { applicationURL } from "@/lib/application-url"
 import { consoleInsightsClient as client } from "@/lib/insights-console-client"
 import { getServerSessionSnapshot, getSessionSnapshot, subscribeSession } from "@/lib/browser-session"
-import { readEmbedRequest, type EmbedRequest } from "@/features/insights/embed-request"
+// Only the dependency-light entry is imported statically. The workspace loads below from ./app, not the root entry,
+// whose export table would otherwise join the first view.
+import {
+  HostBridgeProvider,
+  readEmbedRequest,
+  type EmbedRequest,
+  type HostLinkProps,
+  type InsightsHostBridge,
+} from "@paprika/insights-ui/core"
 
-const InsightsApp = dynamic(() => import("@/features/insights/insights-app"), {
+const InsightsApp = dynamic(() => import("@paprika/insights-ui/app"), {
   ssr: false,
   loading: () => <p className="p-10 text-sm text-muted-foreground">Opening Insights…</p>,
 })
+
+/**
+ * The bridge's paths are browser paths, so they carry the build's base path. next/link and the router add the base path
+ * themselves, so it comes off before a path reaches them.
+ */
+function routerPath(href: string): string {
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
+  if (!base || (href !== base && !href.startsWith(`${base}/`))) return href
+  return href.slice(base.length) || "/"
+}
+
+function ConsoleLink({ href, ...rest }: HostLinkProps) {
+  return <Link href={routerPath(href)} {...rest} />
+}
 
 export default function InsightsPage() {
   const router = useRouter()
@@ -27,6 +50,17 @@ export default function InsightsPage() {
   // The demo has no control plane to dry-run a dashboard against. Without validate the import review shows no server
   // checks, instead of a check that fails.
   const insightsClient = useMemo(() => (demoHome ? { ...client, validate: undefined } : client), [demoHome])
+  const bridge = useMemo<InsightsHostBridge>(() => {
+    const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
+    return {
+      basePath: `${base}/dashboard/insights/`,
+      observabilityPath: `${base}/dashboard/observability/`,
+      demoHome,
+      // Without a base path, next/link takes the bridge's paths as they are.
+      LinkComponent: base ? ConsoleLink : Link,
+      onNavigate: (href) => router.push(routerPath(href)),
+    }
+  }, [demoHome, router])
   useEffect(() => {
     queueMicrotask(() => {
       const search = window.location.search
@@ -37,20 +71,22 @@ export default function InsightsPage() {
   }, [demoHome])
   if (start === null) return null
   return (
-    <InsightsApp
-      key={JSON.stringify([session.identityKey, session.identityEpoch])}
-      client={insightsClient}
-      cache={cache}
-      initialExample={start.example}
-      // An application page frames one widget: the workspace around it does not load.
-      embed={start.embed}
-      view={start.view}
-      onOpenApplication={(ref) => router.push(applicationURL(ref))}
-      // A renewed token is a new revision: a banner waiting on sign-in reloads its sources.
-      sessionRevision={session.revision}
-      // Stable across token renewals; variable values are cached per principal.
-      principal={JSON.stringify([session.identityKey, session.identityEpoch])}
-      onBack={() => { if (demoHome) window.location.assign(demoHome); else router.push("/dashboard/") }}
-    />
+    <HostBridgeProvider bridge={bridge}>
+      <InsightsApp
+        key={JSON.stringify([session.identityKey, session.identityEpoch])}
+        client={insightsClient}
+        cache={cache}
+        initialExample={start.example}
+        // An application page frames one widget: the workspace around it does not load.
+        embed={start.embed}
+        view={start.view}
+        onOpenApplication={(ref) => router.push(applicationURL(ref))}
+        // A renewed token is a new revision: a banner waiting on sign-in reloads its sources.
+        sessionRevision={session.revision}
+        // Stable across token renewals; variable values are cached per principal.
+        principal={JSON.stringify([session.identityKey, session.identityEpoch])}
+        onBack={() => { if (demoHome) window.location.assign(demoHome); else router.push("/dashboard/") }}
+      />
+    </HostBridgeProvider>
   )
 }

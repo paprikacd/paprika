@@ -11,7 +11,7 @@ import (
 const guidanceSelection = "selectionBindings activate only on a timeseries, bar, table, heatmap or traces widget, or a selectable plugin; on any other widget they are retained but inactive. Do not let a selecting widget read the variable it sets; drive filtered panels from an unfiltered overview chart grouped by that label."
 
 // selectableWidgetTypes and selectablePluginIDs are the widgets whose renderers can activate a selection. The built-in
-// types mirror selectableBuiltins in ui/src/features/insights/selection-support.ts. The plugins come from the
+// types mirror selectableBuiltins in ui/packages/insights/src/selection-support.ts. The plugins come from the
 // generated capability list, which mirrors PLUGIN_DOCUMENT_CAPABILITIES. TestSelectableWidgetsMatchTheUI reads both
 // UI sources so neither list can drift.
 var selectableWidgetTypes = map[string]bool{"timeseries": true, "bar": true, "table": true, "heatmap": true, "traces": true}

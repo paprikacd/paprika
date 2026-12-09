@@ -1,6 +1,6 @@
 // Command gen-time-zones writes the dashboard time zone allowlist that both
 // halves of Insights share: internal/insights/timezones_generated.go for the
-// server and ui/src/features/insights/time-zones.generated.ts for the UI.
+// server and ui/packages/insights/src/time-zones.generated.ts for the UI.
 //
 // Source: the Go toolchain's lib/time/zoneinfo.zip. That archive is what
 // time/tzdata embeds, so the server accepts exactly these names, and the
@@ -42,7 +42,7 @@ import (
 )
 
 const (
-	uiPath = "ui/src/features/insights/time-zones.generated.ts"
+	uiPath = "ui/packages/insights/src/time-zones.generated.ts"
 	goPath = "internal/insights/timezones_generated.go"
 )
 

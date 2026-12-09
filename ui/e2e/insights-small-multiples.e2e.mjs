@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { selectGammaOption } from "./gamma-controls.mjs";
+import { selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs";
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
@@ -26,7 +26,7 @@ try {
       if (width === 1512 && theme === "Light") Object.assign(widget.options, { background: "#f5f8f1", textColor: "#1c2630" });
       await page.goto(`${base}/dashboard/insights/?dashboard=${dashboard.id}`, { waitUntil: "networkidle" });
       await page.getByRole("heading", { name: dashboard.title, exact: true }).waitFor();
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+      await setDashboardTheme(page, theme);
       const tile = page.locator('[data-widget-id="node-cpu"]'); await tile.scrollIntoViewIfNeeded();
       await tile.locator("[data-multiple-series]").first().waitFor();
       assert.equal(await tile.locator("[data-multiple-series]").count(), 6);

@@ -33,15 +33,15 @@ type workflowRunStep struct {
 
 var pinnedActionRevisions = map[string]string{
 	"actions/checkout":                   "3d3c42e5aac5ba805825da76410c181273ba90b1",
-	"anchore/sbom-action/download-syft":  "a930d0ac434e3182448fe678398ba5713717112a",
+	"anchore/sbom-action/download-syft":  "dfcb83b97731532d72be422cbc51ee64adb6fd56",
 	"actions/upload-artifact":            "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-	"actions/setup-go":                   "b7ad1dad31e06c5925ef5d2fc7ad053ef454303e",
-	"actions/setup-node":                 "820762786026740c76f36085b0efc47a31fe5020",
+	"actions/setup-go":                   "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
+	"actions/setup-node":                 "949feb2413d6458794dcd2491c4babbbce0c15c1",
 	"hashicorp/setup-terraform":          "dfe3c3f87815947d99a8997f908cb6525fc44e9e",
-	"azure/setup-helm":                   "9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310",
+	"azure/setup-helm":                   "2f5e7bc67f1f9972ab16657bb795f36d8f04de0e",
 	"docker/build-push-action":           "53b7df96c91f9c12dcc8a07bcb9ccacbed38856a",
 	"docker/login-action":                "81c6f93d4bc991e510b342a00b419b3bb4efc5c6",
-	"docker/setup-buildx-action":         "bb05f3f5519dd87d3ba754cc423b652a5edd6d2c",
+	"docker/setup-buildx-action":         "f87e5991a6d7451dcb8d9637bfbc97413f497069",
 	"google-github-actions/auth":         "7c6bc770dae815cd3e89ee6cdf493a5fab2cc093",
 	"google-github-actions/setup-gcloud": "aa5489c8933f4cc7a4f7d45035b3b1440c9c10db",
 	"go-task/setup-task":                 "a00fbb05ce67b35648be3c78cbc9fd85354c757e",
@@ -299,7 +299,7 @@ func testGeneratedDriftDetection(t *testing.T) {
 		"command -v protoc-gen-connect-go",
 		"command -v ui/node_modules/.bin/protoc-gen-es",
 		"command -v ui/node_modules/.bin/protoc-gen-connect-es",
-		"rm -rf -- internal/api/paprika ui/src/gen",
+		"rm -rf -- internal/api/paprika ui/src/gen ui/packages/insights/src/gen",
 		"make generate-proto",
 		"npm run schema:generate",
 		"git diff --exit-code",
@@ -929,9 +929,9 @@ func testDownstreamActionPins(t *testing.T) {
 
 	const (
 		checkoutRevision    = "3d3c42e5aac5ba805825da76410c181273ba90b1"
-		setupGoRevision     = "b7ad1dad31e06c5925ef5d2fc7ad053ef454303e"
-		setupHelmRevision   = "9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310"
-		setupBuildxRevision = "bb05f3f5519dd87d3ba754cc423b652a5edd6d2c"
+		setupGoRevision     = "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"
+		setupHelmRevision   = "2f5e7bc67f1f9972ab16657bb795f36d8f04de0e"
+		setupBuildxRevision = "f87e5991a6d7451dcb8d9637bfbc97413f497069"
 		buildPushRevision   = "53b7df96c91f9c12dcc8a07bcb9ccacbed38856a"
 	)
 	assertActionRevision(t, loadWorkflow(t, "deploy-vke.yml"), "actions/checkout", checkoutRevision)
@@ -1278,6 +1278,7 @@ func testPrivilegedManualEntrypoints(t *testing.T) {
 		"deploy-cloudrun.yml":   "deploy-cloudrun",
 		"helm-publish.yml":      "publish-helm",
 		"gh-pages.yml":          "publish-pages",
+		"agent37-e2e.yml":       "agent37-e2e",
 	}
 	for name, eventType := range contracts {
 		name, eventType := name, eventType

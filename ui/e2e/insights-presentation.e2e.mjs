@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 import { installRichChartFixtureAPI } from './fixtures/rich-chart-api.mjs';
 
-import { applyDashboardPatch } from '../src/features/insights/dashboard-patch.ts';
+import { applyDashboardPatch } from '@paprika/insights-ui/testing';
 
 const patchSet = JSON.parse(await readFile(new URL('../../hack/dashboard-presentation/patches.json', import.meta.url), 'utf8'));
 const editsFor = id => patchSet.dashboards.find(item => item.id === id).widget_edits;
@@ -72,13 +72,18 @@ try {
           await chart.scrollIntoViewIfNeeded();
           const legend = chart.getByRole('list', { name: 'Latest values by series' });
           await legend.waitFor();
+          // paprika-charts' footer keeps the legend on one row beside Compare window and Inspect data, and the legend
+          // scrolls sideways when the row is full. Each name and value must be whole within that scrolling row: never cut
+          // vertically, and inside the legend's scroll width.
           const readings = await legend.evaluate(el => {
             const clip = el.getBoundingClientRect();
+            const right = clip.left - el.scrollLeft + el.scrollWidth;
             return [...el.querySelectorAll('[role="listitem"]')].map(item => ({ text: item.textContent, color: item.firstElementChild.style.background, fits: [...item.children].every(child => {
               const range = window.document.createRange(); range.selectNodeContents(child);
-              return [...range.getClientRects()].every(box => box.left >= clip.left - 1 && box.right <= clip.right + 1 && box.top >= clip.top - 1 && box.bottom <= clip.bottom + 1);
+              return [...range.getClientRects()].every(box => box.left >= clip.left - el.scrollLeft - 1 && box.right <= right + 1 && box.top >= clip.top - 1 && box.bottom <= clip.bottom + 1);
             }) }));
           });
+          assert.ok(['auto', 'scroll'].includes(await legend.evaluate(el => getComputedStyle(el).overflowX)), `${width}px ${theme}: a legend wider than its row must scroll`);
           assert.ok(readings.every(reading => reading.fits), `${width}px ${theme}: all short legend names and values must be visible: ${JSON.stringify(readings)}`);
           // Patched series name semantic roles, so the swatch carries the role token (p99, p50, p95 and server-error, client-error).
           assert.deepEqual(readings.map(reading => reading.color), id === 'latency-percentiles' ? ['var(--gamma-series-p99, #900b69)', 'var(--gamma-series-p50, #0c8d9e)', 'var(--gamma-series-p95, #9457ce)'] : ['var(--gamma-series-server-error, #de5f79)', 'var(--gamma-series-client-error, #d95f19)']);
@@ -100,7 +105,9 @@ try {
           const tile = page.locator(`[data-widget-id="${item.id}"]`); await tile.scrollIntoViewIfNeeded();
           const plot = tile.locator('svg[role="group"]'); await plot.waitFor();
           const box = await plot.boundingBox(); plots.push(box);
-          assert.ok(box.height >= 160, `${width}px ${item.id}: useful resource plotting height (${box.height})`);
+          // paprika-charts shrank the grid pitch from 58/16 to 52/10 px, so these h5 tiles are 300 px tall, not 354 px;
+          // the floor scales with them (160 × 300 / 354).
+          assert.ok(box.height >= 136, `${width}px ${item.id}: useful resource plotting height (${box.height})`);
           const legend = tile.getByRole('region', { name: 'Series statistics' });
           await legend.focus(); await page.keyboard.press('End');
           await page.waitForFunction(id => { const el = window.document.querySelector(`[data-widget-id="${id}"] [aria-label="Series statistics"]`); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2; }, item.id);

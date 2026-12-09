@@ -37,10 +37,14 @@ try {
       const markers = structuredClone(fixture.dashboard.widgets.find(widget => widget.id === 'markers'));
       const host = structuredClone(fixture.dashboard.widgets.find(widget => widget.id === 'honeycomb'));
       const spacer = structuredClone(fixture.dashboard.widgets.find(widget => widget.id === 'records'));
+      // The spacers push the host far enough down for a mark to sit in the lower half of a 2034 px window. paprika-charts
+      // shrank the grid pitch from 58/16 to 52/10 px, so they take 14 rows (858 px) where one 12-row spacer (872 px) did
+      // before; a tile is at most 12 rows.
       spacer.layout = { x: 0, y: 0, w: 12, h: 12 };
-      host.layout = { x: 0, y: 12, w: 12, h: 12 };
+      const spacerMore = { ...spacer, id: 'records-more', layout: { x: 0, y: 12, w: 12, h: 2 } };
+      host.layout = { x: 0, y: 14, w: 12, h: 12 };
       host.options.tooltipView = { type: 'stat', source: { type: 'query', providerId: 'example-prometheus', query: 'tooltip_motion_value{location={{location}}}', bindings: [{ variable: 'location', field: 'series' }] } };
-      fixture.dashboard.widgets = [spacer, host, { ...spacer, id: 'after-records', layout: { ...spacer.layout, y: 24 } }];
+      fixture.dashboard.widgets = [spacer, spacerMore, host, { ...spacer, id: 'after-records', layout: { ...spacer.layout, y: 26 } }, { ...spacerMore, id: 'after-records-more', layout: { ...spacerMore.layout, y: 38 } }];
       await page.route(`${new URL(base).origin}/api/insights/query`, async route => {
         const request = route.request().postDataJSON();
         if (!request.query.startsWith('tooltip_motion_value{')) return route.fallback();
@@ -55,6 +59,13 @@ try {
           await page.mouse.move(1, 1);
           await page.goto(`${base}/dashboard/insights/?dashboard=${fixture.dashboard.id}`);
           const marks = page.locator('[data-geo-cell]');
+          // With the taller spacer the host starts below a 1050 px window, and offscreen tiles mount when scrolled near.
+          await page.getByTestId('dashboard-canvas').waitFor();
+          await page.evaluate(() => {
+            let scroll = document.querySelector('[data-testid="dashboard-canvas"]');
+            while (scroll && !(scroll.scrollHeight > scroll.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroll).overflowY))) scroll = scroll.parentElement;
+            (scroll || window).scrollBy(0, 600);
+          });
           await marks.first().waitFor();
           const index = await marks.evaluateAll(nodes => nodes.findIndex(node => {
             const r = node.getBoundingClientRect(); return r.x > 350 && r.right < innerWidth - 360;

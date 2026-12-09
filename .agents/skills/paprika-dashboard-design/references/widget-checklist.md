@@ -13,7 +13,7 @@ and [portable bundles](../../../../docs/design/insights/portable-bundles.md). Th
 
 - No connection metadata on the widget canvas: no provider or source names, IDs, endpoints, query text or
   connection badges in headers, footers or tooltips. An actionable connection error may name what to fix.
-- Reuse the Gamma adapters (`ui/src/features/insights/gamma/README.md`). For a missing control, follow
+- Reuse the Gamma adapters (`ui/packages/insights/src/gamma/README.md`). For a missing control, follow
   [Gamma discovery](../../../../docs/design/insights/gamma-discovery.md); do not call a look-alike "Gamma".
 - Renderers consume normalized `QueryResult` data. The host owns provider access, scheduling and persistence.
   Extensions register through `registerWidgetPlugin` with a stable ID, a data kind and `parseConfig`. A
@@ -53,7 +53,7 @@ and [portable bundles](../../../../docs/design/insights/portable-bundles.md). Th
 ## Plugins
 
 The built-in plugin IDs are listed in [widget-plugins.json](../../../../docs/design/insights/widget-plugins.json)
-(generated from the registry by `widget-plugin-list.test.ts`). Apply the shared rows and this one to each,
+(generated from the registry by `widget-plugin-list.contract.test.ts`). Apply the shared rows and this one to each,
 plus the plugin's own contract where it has one ([Kubernetes widgets](../../../../docs/design/insights/kubernetes-widgets.md),
 SLO cards in UX-CONTRACT.md).
 
@@ -89,6 +89,6 @@ settings, Tooltips, Add tooltip widget, mapping, removal.
 
 The browser suites, their tags and how to run them are in
 [the Insights dev loop](../../../../docs/guides/insights-dev-loop.md). Unit tests sit beside their owners under
-`ui/src/features/insights/` (for example `charts.test.tsx`, `tooltip-widgets.test.tsx`, `widget-registry.test.tsx`,
-`schema-artifacts.test.ts`, `openui.test.ts`). Service changes need the matching `internal/insights` tests.
+`ui/packages/insights/src/` (for example `charts.test.tsx`, `tooltip-widgets.test.tsx`, `widget-registry.test.tsx`,
+`schema-artifacts.contract.test.ts`, `openui.test.ts`). Service changes need the matching `internal/insights` tests.
 Deterministic provider fixtures prove the real service path, not compatibility with a given production install.

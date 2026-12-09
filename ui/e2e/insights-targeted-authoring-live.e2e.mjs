@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs"
 
 assert.ok(process.env.INSIGHTS_SERVICE_OVERVIEW_CONFIG, "Provide private service overview configuration")
 const config = JSON.parse(await readFile(process.env.INSIGHTS_SERVICE_OVERVIEW_CONFIG, "utf8"))
@@ -152,7 +152,7 @@ try {
     assert.ok(directTraces.every(trace => trace.service === "uptime-api"))
     const filter = page.getByRole("form", { name: "Dashboard variables", exact: true }).getByRole("combobox", { name: "Service", exact: true })
     for (const theme of ["Light", "Dark"]) {
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       await selectGammaOption(page, filter, "brandbrain-api")
       await until(async () => (await tile().innerText()).includes("No data"), "Service filter did not update the request card")
       await selectGammaOption(page, filter, "uptime-api")

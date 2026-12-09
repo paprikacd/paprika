@@ -1,6 +1,6 @@
 /**
  * A link to one Insights dashboard, with its variable values. It writes the same query string as
- * buildDashboardURL in features/insights/drilldown.ts, which the Insights page reads. This module
+ * buildDashboardURL in @paprika/insights-ui, which the Insights page reads. This module
  * imports nothing, so the console does not load the Insights schema to build a link.
  */
 export function insightsDashboardHref(id: string, variables: Record<string, string>): string {
@@ -10,7 +10,7 @@ export function insightsDashboardHref(id: string, variables: Record<string, stri
   return `/dashboard/insights/?${search}`
 }
 
-// The Insights schema's rules (features/insights/schema.ts), repeated so this module stays import-free.
+// The Insights schema's rules (@paprika/insights-ui schema.ts), repeated so this module stays import-free.
 const IDENTIFIER = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
 const RESERVED_NAMES = new Set(["__proto__", "prototype", "constructor"])

@@ -70,6 +70,7 @@ var tfTopFields = []tfField{
 	{key: "variables", attr: "variables", kind: tfFree},
 	{key: "annotationSource", attr: "annotation_source", kind: tfFree},
 	{key: "covers", attr: "covers", kind: tfFree},
+	{key: "traceCapture", attr: "trace_capture", kind: tfFree},
 }
 
 // tfWidgetFields are the widget keys the typed form covers, in the order they are printed. The layout follows extra

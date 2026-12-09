@@ -13,7 +13,7 @@ import (
 	insightsschema "github.com/benebsworth/paprika/docs/design/insights"
 )
 
-// The shared fixtures in docs/design/insights/conformance are also run through Zod (ui schema-conformance.test.ts).
+// The shared fixtures in docs/design/insights/conformance are also run through Zod (ui schema-conformance.contract.test.ts).
 // Every case must reach the same verdict on the Go validator and on the embedded dashboard JSON Schema.
 func TestThresholdConformanceFixtures(t *testing.T) {
 	fixtures := readConformanceCases(t, "../../docs/design/insights/conformance/thresholds.json")

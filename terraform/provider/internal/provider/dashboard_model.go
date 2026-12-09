@@ -38,7 +38,7 @@ const (
 var (
 	documentTopKeys = []string{
 		"schemaVersion", "id", "title", "description", "folder", "customTimeRange", "timeZone", "covers",
-		"annotationSource", "variables", "timeRange", "refreshInterval", "widgets",
+		"traceCapture", "annotationSource", "variables", "timeRange", "refreshInterval", "widgets",
 	}
 	documentWidgetKeys = []string{
 		"id", "title", "type", "providerId", "query", "unit", "queryRef", "annotationSource", "description", "color",
@@ -61,6 +61,7 @@ var (
 		"variables":         "variables",
 		"annotation_source": "annotationSource",
 		"covers":            "covers",
+		"trace_capture":     "traceCapture",
 	}
 	widgetStringAttrs = map[string]string{
 		"id":          "id",
@@ -117,6 +118,7 @@ func typedSchemaAttributes() map[string]schema.Attribute {
 		"variables":         jsonAttribute("The dashboard variables, a JSON value written with jsonencode()."),
 		"annotation_source": jsonAttribute("The annotation source, a JSON value written with jsonencode()."),
 		"covers":            jsonAttribute("The covers, a JSON value written with jsonencode()."),
+		"trace_capture":     jsonAttribute("The recorded traces (traceCapture), a JSON value written with jsonencode()."),
 		extraAttribute:      jsonAttribute("A JSON object merged into the document last, written with jsonencode(). A key the typed form writes is refused."),
 	}
 }

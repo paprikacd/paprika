@@ -3,9 +3,11 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { applyDashboardPatch, mergePatch } from "../../ui/src/features/insights/dashboard-patch.ts"
+import insights from "../insights-ui-testing.mjs"
 import { apply, plan, validatePatchSet } from "./apply.mjs"
 import { runCli } from "./cli.mjs"
+
+const { applyDashboardPatch, mergePatch } = insights
 
 const etag = (n) => `"${String(n).padStart(64, "0")}"`
 const widget = (id, title, y = 0) => ({ id, title, type: "stat", providerId: "metrics", query: "up", unit: "", options: { decimals: 2 }, layout: { x: 0, y, w: 6, h: 4 } })

@@ -1,11 +1,11 @@
 # Leaving react-grid-layout
 
-Status: plan. No code depends on this yet beyond `ui/src/features/insights/grid-geometry.ts`, which holds
+Status: plan. No code depends on this yet beyond `ui/packages/insights/src/grid-geometry.ts`, which holds
 the pixel geometry (row height, gaps, column width) that the canvas and its footprints share.
 
 ## Why the patch exists
 
-The canvas pins `react-grid-layout` 2.3.0 and carries `ui/patches/react-grid-layout+2.3.0.patch`. The patch
+The canvas pins `react-grid-layout` 2.3.0 and carries `ui/packages/insights/patches/react-grid-layout+2.3.0.patch`. The patch
 forwards react-draggable's `enableUserSelectHack` option through `dragConfig` and `resizeConfig`, and Paprika
 sets it to off. With the hack on, every press adds a body class and a global `*::selection { all: inherit }`
 rule, which restyles thousands of chart descendants on each press and release. The canvas gesture surface
@@ -34,5 +34,5 @@ already prevents native text selection, so the hack only costs time. The default
 - No viewport-width mode. The canvas projection (`canvasMode`) decides wide, compact or stacked from the
   measured canvas width, and that stays the same whichever grid is in use.
 - The geometry in `grid-geometry.ts` is the single source for row height, gaps and column width. A replacement
-  grid must read those values rather than add new literals, and `responsive-layout-parity.test.ts` must still
+  grid must read those values rather than add new literals, and `responsive-layout-parity.contract.test.ts` must still
   pass without regenerating its snapshot.

@@ -1,7 +1,7 @@
 package observabilitygateway
 
-// The same cases run against the TypeScript module ui/src/features/insights/dashboard-patch.ts
-// (dashboard-patch.test.ts). Keep the two in step through docs/design/insights/conformance/dashboard-patch.json.
+// The same cases run against the TypeScript module ui/packages/insights/src/dashboard-patch.ts
+// (dashboard-patch.contract.test.ts). Keep the two in step through docs/design/insights/conformance/dashboard-patch.json.
 
 import (
 	"context"

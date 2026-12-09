@@ -1,9 +1,8 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 // Exercise result-column discovery in the real widget editor and conditional
 // persistence. Only unique dashboards in the isolated local store are changed.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
 
 const origin = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1")
 const app = new URL(process.env.INSIGHTS_E2E_URL || origin.href)
@@ -35,7 +34,7 @@ try {
     })
     try {
       await page.goto(`${app.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="composition"]')
       await tile.scrollIntoViewIfNeeded()
       await tile.getByRole("group", { name: "Company composition by market cap" }).waitFor()
@@ -57,7 +56,7 @@ try {
       await editor.getByRole("button", { name: "Apply changes" }).click()
       const write = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/insights/dashboards/${id}` && response.ok())
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+      await dashboardSaveButton(page).click()
       await write
       const saved = await api(`/api/insights/dashboards/${id}`)
       const savedETag = saved.headers.get("x-paprika-document-etag") ?? saved.headers.get("etag")

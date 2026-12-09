@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   // Sharing the directory lets a production build erase the dev server cache.
   distDir: ".next",
   basePath,
+  transpilePackages: ["@paprika/insights-ui"],
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
 };
 

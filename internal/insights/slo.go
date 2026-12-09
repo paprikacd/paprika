@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// This file ports ui/src/features/insights/slo.ts. Both implementations run the shared cases in
+// This file ports ui/packages/insights/src/slo.ts. Both implementations run the shared cases in
 // docs/design/insights/conformance/slo.json, so they cannot silently diverge. Errors carry the
 // same codes as the UI: the error message is the code.
 

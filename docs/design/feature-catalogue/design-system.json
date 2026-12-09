@@ -96,7 +96,7 @@
   "runtimeOwners": {
     "mainTokens": "ui/src/app/globals.css",
     "fonts": "ui/src/app/layout.tsx",
-    "insightsTheme": "ui/src/features/insights/gamma/gamma-theme.module.css",
+    "insightsTheme": "ui/packages/insights/src/gamma/gamma-theme.module.css",
     "insightsBehavior": "docs/design/insights/UX-CONTRACT.md"
   }
 }

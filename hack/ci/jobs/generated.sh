@@ -26,7 +26,7 @@ export PATH="$GOBIN:$PATH"
 ci_npm_ci ui
 
 # ci.yml: Install Go protobuf plugins
-go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
 go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.20.0
 
 # ci.yml: Verify protobuf generators
@@ -36,7 +36,7 @@ command -v ui/node_modules/.bin/protoc-gen-es
 command -v ui/node_modules/.bin/protoc-gen-connect-es
 
 # ci.yml: Remove committed generated outputs
-rm -rf -- internal/api/paprika ui/src/gen
+rm -rf -- internal/api/paprika ui/src/gen ui/packages/insights/src/gen
 
 # ci.yml: Regenerate protobuf clients
 make generate-proto
@@ -55,4 +55,4 @@ export TMPDIR="$CI_JOB_TMP"
 work="$(mktemp -d)"
 node --experimental-strip-types demo/insights-gallery/export-documents.mjs "$work/gallery"
 node --experimental-strip-types ui/e2e/fixtures/export-reference-documents.mjs "$work/reference"
-go run ./cmd/paprika-insights lint --served-schema-examples ui/src/features/insights/repository-examples/catalog.json internal/insights/starters "$work/gallery" "$work/reference"
+go run ./cmd/paprika-insights lint --served-schema-examples ui/packages/insights/src/repository-examples/catalog.json internal/insights/starters "$work/gallery" "$work/reference"

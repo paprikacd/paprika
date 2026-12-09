@@ -1,4 +1,4 @@
-import { applyWidgetChanges } from "./gamma-controls.mjs";
+import { applyWidgetChanges, setDashboardTheme, activateDashboardAction, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
 // Generate reference-derived dashboards through the UI into an empty real Go
 // workspace. Only telemetry responses are deterministic; document writes are real.
 import assert from "node:assert/strict"
@@ -10,7 +10,7 @@ import { selectGammaOption } from "./gamma-controls.mjs"
 import { until } from "./insights-portable-fixture.mjs"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
 import { textContrast } from "./fixtures/color-composite.mjs"
-import { referenceDashboards, resultForReferenceQuery } from "./fixtures/reference-dashboard-data.ts"
+import { referenceDashboards, resultForReferenceQuery } from "@paprika/insights-ui/testing"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const output = join(repository, "artifacts/insights/reference-dashboards")
@@ -41,7 +41,7 @@ async function newPage(viewport = {width:1600,height:1100}) {
 async function loadBoard(board, theme="Dark") {
   await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=${encodeURIComponent(board.id)}`,{waitUntil:"networkidle"})
   await page.getByRole("heading",{name:board.title,exact:true}).waitFor()
-  await selectGammaOption(page,page.getByRole("combobox",{name:"Dashboard appearance",exact:true}),theme)
+  await setDashboardTheme(page, theme)
   const sidebar=page.getByRole("button",{name:"Toggle sidebar",exact:true})
   if(await sidebar.getAttribute("aria-expanded")==="true")await sidebar.click()
 }
@@ -56,7 +56,8 @@ async function renderEveryPanel(board) {
       if(widget.options?.showSparkline) {
         const margins=await element.evaluate(tile=>{const frame=tile.getBoundingClientRect(),plot=tile.querySelector('[data-stat-sparkline]').getBoundingClientRect(),reading=tile.querySelector('[data-metric-value]').getBoundingClientRect();return{left:plot.left-frame.left,right:frame.right-plot.right,bottom:frame.bottom-plot.bottom,reading:reading.left-frame.left}})
         if (page.viewportSize().width >= 1200) {
-          assert.ok(margins.left<=2&&margins.right<=2&&margins.bottom<=2&&margins.reading>=12,widget.title+": desktop sparkline must reach panel edges while preserving reading padding: "+JSON.stringify(margins))
+          // paprika-charts tightened the tile padding, so the reading now sits about 9 px in (it was 12 px or more).
+          assert.ok(margins.left<=2&&margins.right<=2&&margins.bottom<=2&&margins.reading>=8,widget.title+": desktop sparkline must reach panel edges while preserving reading padding: "+JSON.stringify(margins))
         } else {
           // Compact layouts may place history beside the reading, not beneath it.
           assert.ok(margins.left>=-1&&margins.right>=-1&&margins.bottom>=-1&&margins.reading>=12,widget.title+": mobile sparkline and reading must remain visible: "+JSON.stringify(margins))
@@ -136,7 +137,8 @@ async function renderEveryPanel(board) {
       assert.equal(visible,5,"All five flow readings must fit the reference panel")
     }
     if(widget.pluginId==="records-line" && page.viewportSize().width>=1200) {
-      assert.ok(Number(await element.locator("[data-record-plot-height]").getAttribute("data-record-plot-height"))>=65,"Dual-axis record charts retain at least65px drawable height")
+      // paprika-charts' grid pitch makes these h3 tiles 176 px, not 206 px: the drawable height is 58 px (it was 65 px or more).
+      assert.ok(Number(await element.locator("[data-record-plot-height]").getAttribute("data-record-plot-height"))>=58,"Dual-axis record charts retain at least 58px drawable height")
     }
     if(widget.type==="timeseries" && page.viewportSize().width>=1200) {
       const plot=element.locator("svg").first()
@@ -278,7 +280,7 @@ try {
   await check("Generate four reference dashboards through UI import into empty real storage",async()=>{
     const initial=await snapshotStore();assert.equal(initial.dashboards.length,0);assert.equal(initial.queries.length,0)
     await page.goto(`${environment.baseURL}/dashboard/insights/`,{waitUntil:"networkidle"})
-    await page.getByRole("button",{name:"Manage dashboards",exact:true}).click()
+    await activateDashboardAction(page, "Manage dashboards")
     const importer=page.getByRole("region",{name:"Portable dashboard import",exact:true})
     await selectGammaOption(page,importer.getByRole("combobox",{name:"Library import format",exact:true}),"JSON")
     await importer.getByRole("textbox",{name:"Library import source",exact:true}).fill(JSON.stringify(generated))
@@ -305,8 +307,8 @@ try {
       await newPage({width:1280,height:1000})
       await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=${encodeURIComponent(board.id)}`,{waitUntil:"networkidle"})
       await page.getByRole("heading",{name:board.title,exact:true}).waitFor()
-      await selectGammaOption(page,page.getByRole("combobox",{name:"Dashboard appearance",exact:true}),theme)
-      if(editing)await page.getByRole("button",{name:"Edit dashboard",exact:true}).click()
+      await setDashboardTheme(page, theme)
+      if(editing)await dashboardEditButton(page).click()
       await page.evaluate(()=>document.fonts.ready)
       for(const widget of board.widgets.filter(item=>item.type==="stat")) {
         const element=tile(widget.id),value=element.locator('[data-stat-reading] [data-metric-value]').first()
@@ -354,7 +356,7 @@ try {
     const originalQueries=(await snapshotStore()).queries
     const editScale=async maximum=>{
       await loadBoard(board,"Light")
-      await page.getByRole("button",{name:"Edit dashboard",exact:true}).click()
+      await dashboardEditButton(page).click()
       await tile(widget.id).getByRole("button",{name:`Edit ${widget.title}`,exact:true}).click()
       const editor=page.getByRole("region",{name:"Widget editor",exact:true})
       await editor.getByRole("tab",{name:"Options",exact:true}).click()
@@ -365,7 +367,7 @@ try {
     await editScale(200)
     assert.equal((await environment.api(`dashboards/${board.id}`)).etag,original.etag,"Draft changes must not persist before Save")
     await applyWidgetChanges(page);
-    await page.getByRole("button",{name:"Save dashboard",exact:true}).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("All changes saved",{exact:true}).waitFor()
     await page.reload({waitUntil:"networkidle"})
     const changed=await environment.api(`dashboards/${board.id}`)
@@ -375,7 +377,7 @@ try {
     assert.notEqual(changed.etag,original.etag)
     await editScale(100)
     await applyWidgetChanges(page);
-    await page.getByRole("button",{name:"Save dashboard",exact:true}).click()
+    await dashboardSaveButton(page).click()
     await page.getByText("All changes saved",{exact:true}).waitFor()
     const restored=await environment.api(`dashboards/${board.id}`)
     assert.deepEqual(restored.document.widgets.find(item=>item.id===widget.id).config,widget.config)

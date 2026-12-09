@@ -2,6 +2,7 @@
 // saved dashboard, using the real isolated Insights service and providers.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
+import { activateDashboardAction } from "./gamma-controls.mjs"
 
 const origin = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1")
 assert.equal(origin.hostname, "127.0.0.1", "Only the isolated local gallery is permitted")
@@ -17,7 +18,7 @@ try {
       const page = await context.newPage(), errors = []
       page.on("pageerror", error => errors.push(error.message))
       await page.goto(new URL("/dashboard/insights/?dashboard=local-gallery-reliability-room", origin).href, { waitUntil: "networkidle" })
-      await page.getByRole("button", { name: "Build with AI", exact: true }).click()
+      await activateDashboardAction(page, "Build with AI")
       const panel = page.getByRole("region", { name: "Build with AI", exact: true })
       await panel.getByRole("textbox", { name: "What would you like to build?" }).fill("Show a grouped treemap and a horizontal gauge bank.")
       await panel.getByRole("button", { name: "Copy AI prompt", exact: true }).click()

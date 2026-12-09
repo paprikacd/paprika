@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, dashboardSaveButton } from "./gamma-controls.mjs";
 // Local visual/interaction loop, backed by real Insights persistence and synthetic queries.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -122,15 +122,10 @@ try {
         const expected = polishQuery({ query: 'fixture_percentiles' }).series.find(item => item.name === series).points.find(point => point.timestamp === timestamp);
         assert.equal(Number(reading), expected.value, 'Navigation uses the exact historical observation');
         assert.ok(timestamp < Date.parse(polishRange.to), 'The selected observation is historical, not the latest value');
-        await tip.getByRole('button', { name: 'Use sample for dashboard links', exact: true }).click();
-        const selected = tile('percentiles').getByRole('status');
-        assert.match(await selected.innerText(), /UTC/);
+        // paprika-charts dropped "Use sample for dashboard links" and the selected-sample status: a pinned tooltip lists the links itself, each carrying the pinned sample.
+        const link = tip.locator('[data-tooltip-drilldowns]').getByRole('button', { name: /Inspect workload/ });
+        assert.match(await link.getAttribute('title'), /Keeps active variables & time range/);
         await page.screenshot({ path: join(output, `selection-${theme}-${width}.png`) });
-        const explore = tile('percentiles').getByRole('button', { name: 'Open related dashboard from Request latency', exact: true });
-        assert.match(await explore.innerText(), /Explore/);
-        await explore.click();
-        const link = page.getByRole('menuitem', { name: /Inspect workload/ });
-        assert.match(await link.innerText(), /Current time range/);
         await link.click();
         await page.getByRole('heading', { name: 'Workload detail', exact: true }).waitFor();
         await page.getByRole('img', { name: 'Latency for selected service', exact: true }).waitFor();
@@ -277,7 +272,7 @@ try {
         assert.equal(environment.queryCalls.length, count, 'Appearance controls issue no provider queries');
         const styleQueryCount = environment.queryCalls.length - count;
         await applyWidgetChanges(page);
-        await page.getByRole('button', { name: 'Save dashboard', exact: true }).click();
+        await dashboardSaveButton(page).click();
         await page.getByText('All changes saved', { exact: true }).waitFor();
         const saved = await environment.api(`dashboards/${boards[0].id}`);
         const original = before.document.widgets.find(w => w.id === 'percentiles'), changed = saved.document.widgets.find(w => w.id === 'percentiles');

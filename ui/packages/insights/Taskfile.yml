@@ -1,0 +1,117 @@
+version: '3'
+
+# Insights package tasks. Included from the root Taskfile as `insights:*`, with dir ui/packages/insights.
+# Each task wraps one npm script. Servers print their URL and LISTEN pid and refuse an occupied port.
+
+tasks:
+  setup:
+    desc: Install the workspace dependencies, the widget lab's own, and Playwright's Chromium for embed:check.
+    cmds:
+      # Task honours `dir` per task, not per command, so each install changes directory itself.
+      - cd '{{.TASKFILE_DIR}}/../..' && npm ci
+      - cd '{{.TASKFILE_DIR}}/lab' && npm ci
+      # Playwright's own bundled browser (never a personal profile); a no-op when it is already installed.
+      - cd '{{.TASKFILE_DIR}}' && npx playwright install chromium
+
+  dev:
+    desc: Run the dev host on the mock engine at http://localhost:4317/ (prints its LISTEN pid; refuses a busy port).
+    cmds:
+      - npm run dev
+
+  dev:check:
+    desc: Playwright smoke test of the dev host on mock data (starts and stops its own server on 4317).
+    cmds:
+      - npm run dev:check
+
+  test:
+    desc: Run both vitest projects.
+    cmds:
+      - npm run test
+
+  test:unit:
+    desc: Run the unit project.
+    cmds:
+      - npm run test:unit
+
+  test:contract:
+    desc: Run the contract project.
+    cmds:
+      - npm run test:contract
+
+  test:scripts:
+    desc: Run the boundary-script and ./testing loadability tests.
+    cmds:
+      - npm run test:scripts
+
+  typecheck:
+    desc: Typecheck the package.
+    cmds:
+      - npm run typecheck
+
+  lint:
+    desc: Lint the package.
+    cmds:
+      - npm run lint
+
+  boundary:
+    desc: Check the package import boundary.
+    cmds:
+      - npm run boundary
+
+  build:
+    desc: Typecheck, then build the embed bundle into dist/embed (element.js, chunks/, insights-embed.css).
+    cmds:
+      - npm run build
+
+  pack:
+    desc: Build, then pack a versioned tarball into dist/ (paprika-insights-ui-<version>.tgz).
+    cmds:
+      - task: build
+      - npm run pack
+
+  embed:sandbox:
+    desc: Serve the built embed beside hostile host CSS at http://localhost:4318/ (needs `task build`; prints its LISTEN pid).
+    cmds:
+      - npm run embed:sandbox
+
+  embed:check:
+    desc: Playwright isolation check of the built embed in the sandbox (needs `task build`; starts and stops its own server).
+    cmds:
+      - npm run embed:check
+
+  lab:dev:
+    desc: Run the widget lab dev server at http://localhost:3000/ (prints its LISTEN pid; refuses a busy port).
+    dir: '{{.TASKFILE_DIR}}/lab'
+    cmds:
+      - node ../scripts/serve.mjs 3000 npm run dev
+
+  lab:build:
+    desc: Build the widget lab gallery.
+    dir: '{{.TASKFILE_DIR}}/lab'
+    cmds:
+      - npm run build
+
+  lab:test:
+    desc: Run the widget lab tests.
+    dir: '{{.TASKFILE_DIR}}/lab'
+    cmds:
+      - npm test -- --maxWorkers=2
+
+  check:
+    desc: Typecheck, lint, boundary, script tests and unit/contract tests (no browser, no server).
+    cmds:
+      - task: typecheck
+      - task: lint
+      - task: boundary
+      - task: test:scripts
+      - task: test
+
+  verify:
+    desc: check, then the lab tests and build, the package build, the embed check and the dev host smoke test.
+    cmds:
+      - task: check
+      - task: lab:test
+      - task: lab:build
+      - task: build
+      - task: embed:check
+      - task: dev:check

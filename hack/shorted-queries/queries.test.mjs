@@ -6,7 +6,7 @@ import { join } from "node:path"
 import test from "node:test"
 
 const patches = JSON.parse(await readFile(new URL("./queries.json", import.meta.url), "utf8"))
-const catalog = JSON.parse(await readFile(new URL("../../ui/src/features/insights/repository-examples/catalog.json", import.meta.url), "utf8"))
+const catalog = JSON.parse(await readFile(new URL("../../ui/packages/insights/src/repository-examples/catalog.json", import.meta.url), "utf8"))
 const sourceQueries = new Map(catalog.slice(0, 2).flatMap(entry => entry.live.savedQueries).map(query => [query.id, query]))
 // Match Omega's native OTLP receiver (Prometheus 3.1).
 const image = "prom/prometheus@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218"

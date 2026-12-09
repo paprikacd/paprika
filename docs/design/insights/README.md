@@ -1,6 +1,6 @@
 # Paprika Insights
 
-Insights is an observability dashboard workspace inside Paprika. Its UI lives behind a small `InsightsApp` entry point and `InsightsClient` interface in `ui/src/features/insights`. Provider requests and dashboard persistence run in the separate `paprika-insights` Go component. The route is `/dashboard/insights/`.
+Insights is an observability dashboard workspace inside Paprika. Its UI lives behind a small `InsightsApp` entry point and `InsightsClient` interface in `ui/packages/insights/src`. Provider requests and dashboard persistence run in the separate `paprika-insights` Go component. The route is `/dashboard/insights/`.
 
 The design context is the root [DESIGN.md](../../../DESIGN.md). The October 2026 wireframes that set the first visual direction are kept as evidence in [receipts/prompts.md](./receipts/prompts.md); they contain illustrative data, not implemented behaviour.
 
@@ -241,7 +241,7 @@ Time-series, bar, metrics-table and heatmap tooltips can embed any built-in visu
 Trusted application code can register additional React renderers through the feature's public entry point:
 
 ```tsx
-import { registerWidgetPlugin } from "@/features/insights"
+import { registerWidgetPlugin } from "@paprika/insights-ui"
 
 const unregister = registerWidgetPlugin({
   id: "team-status",
@@ -255,7 +255,7 @@ const unregister = registerWidgetPlugin({
 
 Registration makes the widget available to the library, visualization picker, and AI context. A bundled **Threshold gauge** exercises this extension path with configuration validation, bounds, and threshold colors. Renderer failures are contained to the widget. Imported documents can reference installed plugin IDs but cannot download or execute JavaScript. Plugin schemas should validate their own settings; the shared contract always applies JSON size/depth limits.
 
-The editor now uses Gamma source adaptations for searchable selects, query comboboxes, buttons, input fields, textareas, tabs, switches and action menus. Source and token provenance is recorded in [the Gamma adapter README](../../../ui/src/features/insights/gamma/README.md). Paprika scopes their CSS and tokens locally, caps rendered search results, positions menus in viewport-aware portals, and retains keyboard and reduced-motion behavior. The installed `explore-gamma` skill and registered local MCP provide maintained component discovery; see [Gamma setup and retrieval](gamma-discovery.md). The production frontend has no runtime dependency on the Gamma explorer app.
+The editor now uses Gamma source adaptations for searchable selects, query comboboxes, buttons, input fields, textareas, tabs, switches and action menus. Source and token provenance is recorded in [the Gamma adapter README](../../../ui/packages/insights/src/gamma/README.md). Paprika scopes their CSS and tokens locally, caps rendered search results, positions menus in viewport-aware portals, and retains keyboard and reduced-motion behavior. The installed `explore-gamma` skill and registered local MCP provide maintained component discovery; see [Gamma setup and retrieval](gamma-discovery.md). The production frontend has no runtime dependency on the Gamma explorer app.
 
 Widgets can link to another dashboard through their **Links** tab. Links carry a fixed time range and selected labels, series names, observations or constants into declared destination variables. The URL preserves that view through reload and browser history without changing saved defaults. [Dashboard variables and drilldowns](drilldowns.md) documents the visual workflow, JSON/YAML contract, safe query interpolation, plugin context and library link remapping.
 

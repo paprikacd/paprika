@@ -1,4 +1,4 @@
-import { applyWidgetChanges, activateDashboardAction, openDashboardEditor, selectGammaOption } from "./gamma-controls.mjs"
+import { applyWidgetChanges, activateDashboardAction, chooseDashboardSetting, openDashboardEditor, selectGammaOption, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs"
 // Run from ui/ against a fresh production export or development server:
 // INSIGHTS_E2E_URL=http://127.0.0.1:3015 node e2e/insights-responsive.e2e.mjs
 // Responsive and interaction tests use fresh browser contexts. The tooltip
@@ -89,7 +89,7 @@ async function applyWidget() {
 }
 async function save() {
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await page.getByText("All changes saved", { exact: true }).waitFor()
 }
 async function geometry(width, withEditor, original) {
@@ -117,7 +117,9 @@ async function geometry(width, withEditor, original) {
       panel: panel ? { ...rect(panel), overflow: panel.scrollWidth - panel.clientWidth } : null,
       topbar: {
         breadcrumb: rect(document.querySelector('[aria-label="Toggle sidebar"]').parentElement),
-        actions: rect(document.querySelector('[aria-label="Copy dashboard link"]').parentElement),
+        // paprika-charts moved Copy dashboard link and the theme out of the topbar; its right side is now the optional
+        // Linked dashboards row.
+        links: document.querySelector('[aria-label="Linked dashboards"]') ? rect(document.querySelector('[aria-label="Linked dashboards"]')) : null,
       },
       heatmap: (() => {
         const group = document.querySelector('[role="group"][aria-label="Service health heatmap"]')
@@ -136,7 +138,7 @@ async function geometry(width, withEditor, original) {
   })
   const where = `${width}px ${withEditor ? "with editor" : "view mode"}`
   assert.ok(result.overflow <= 1, `${where}: page overflowed by ${result.overflow}px; ${JSON.stringify(result.overflowElements)}`)
-  assert.ok(result.topbar.breadcrumb.x + result.topbar.breadcrumb.width <= result.topbar.actions.x + 1, `${where}: breadcrumb overlaps dashboard actions`)
+  if (result.topbar.links) assert.ok(result.topbar.breadcrumb.x + result.topbar.breadcrumb.width <= result.topbar.links.x + 1, `${where}: breadcrumb overlaps the linked dashboards`)
   assert.equal(result.widgets.length, withEditor ? 1 : original.widgets.length, `${where}: focus shows only the selected chart; the dashboard shows every widget`)
   for (const widget of result.widgets) {
     const definition = original.widgets.find((item) => item.id === widget.id)
@@ -319,7 +321,7 @@ try {
     return { combinations: ["values only", "labels only", "neither"], survivesReload: true }
   })
   await check("export and import retain hidden heatmap text options", async () => {
-    await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+    await activateDashboardAction(page, "Manage dashboards")
     const manager = page.getByRole("region", { name: "Manage dashboards", exact: true })
     const downloading = page.waitForEvent("download")
     await manager.getByRole("button", { name: "JSON", exact: true }).click()
@@ -490,9 +492,12 @@ async function documentIn(target) {
 // and it must not query again. The sidebar yields only while a panel needs its room, and returns when the panel closes.
 const builderPanels = ["Manage dashboards", "Code", "Build with AI", "Data sources", "Add widget", "Examples"]
 const panelBar = (target) => target.locator('[aria-label="Builder panel"]')
+// paprika-charts moved Manage, Build with AI and the toolbar's Code button into the Dashboard settings menu.
+const settingsPanels = { "Manage dashboards": "Manage dashboards", "Build with AI": "Build with AI", Code: "Dashboard as code" }
 async function openPanel(target, name) {
   const loose = name === "Data sources" || name === "Examples"
-  await target.getByRole("button", { name: loose ? new RegExp(`^${name}`) : name, exact: !loose }).first().click()
+  if (settingsPanels[name]) await chooseDashboardSetting(target, settingsPanels[name])
+  else await target.getByRole("button", { name: loose ? new RegExp(`^${name}`) : name, exact: !loose }).first().click()
   await panelBar(target).waitFor()
   await stableGeometry(target)
 }
@@ -525,7 +530,7 @@ const panelContext = await browser.newContext({ viewport: { width: 1512, height:
 const panelPage = await panelContext.newPage()
 observe(panelPage)
 await panelPage.goto(`${baseURL}/dashboard/insights/?example=1`, { waitUntil: "networkidle" })
-await panelPage.getByRole("button", { name: "Edit dashboard", exact: true }).click().catch(() => {})
+await dashboardEditButton(panelPage).click().catch(() => {})
 await settle(panelPage)
 
 await check("every side panel keeps the wide canvas and its drag handles at 1280, 1512 and 1600", async () => {
@@ -549,20 +554,21 @@ await check("every side panel keeps the wide canvas and its drag handles at 1280
   return { checked: evidence.length, evidence }
 })
 
-await check("the wide grid starts at 1270px for Manage and at 1368px for the 440px Code panel", async () => {
+// paprika-charts narrowed the shell gutters by 16 px in all, so both breakpoints moved down 16 px (from 1270 and 1368).
+await check("the wide grid starts at 1254px for Manage and at 1352px for the 440px Code panel", async () => {
   const rows = []
-  for (const [width, name] of [[1269, "Manage dashboards"], [1270, "Manage dashboards"], [1367, "Code"], [1368, "Code"]]) {
+  for (const [width, name] of [[1253, "Manage dashboards"], [1254, "Manage dashboards"], [1351, "Code"], [1352, "Code"]]) {
     await resizeCanvasHost(panelPage, width)
     await openPanel(panelPage, name)
     rows.push({ width, name, ...(await canvasState(panelPage)) })
     await closePanel(panelPage)
   }
   const row = (width, name) => rows.find((item) => item.width === width && item.name === name)
-  assert.equal(row(1269, "Manage dashboards").mode, "compact", "Manage must not keep the wide grid at 1269px")
-  assert.equal(row(1270, "Manage dashboards").mode, "wide", "Manage must keep the wide grid at 1270px")
-  assert.equal(row(1367, "Code").panel, 342, "Code narrows to the standard panel below 1368px")
-  assert.equal(row(1367, "Code").mode, "wide", "Narrowed Code keeps the wide grid at 1367px")
-  assert.equal(row(1368, "Code").panel, 440, "Code takes its 440px width from 1368px")
+  assert.equal(row(1253, "Manage dashboards").mode, "compact", "Manage must not keep the wide grid at 1253px")
+  assert.equal(row(1254, "Manage dashboards").mode, "wide", "Manage must keep the wide grid at 1254px")
+  assert.equal(row(1351, "Code").panel, 342, "Code narrows to the standard panel below 1352px")
+  assert.equal(row(1351, "Code").mode, "wide", "Narrowed Code keeps the wide grid at 1351px")
+  assert.equal(row(1352, "Code").panel, 440, "Code takes its 440px width from 1352px")
   return rows
 })
 
@@ -783,8 +789,7 @@ for (const theme of ["dark", "light"]) await check(`the compact rail yields to a
     await closePanel(target)
     assert.equal(await focusedOpenerName(target), "providers", "Focus returns to the rail's Data sources control")
     // Build with AI turns editing on, which leaves Compact view. The sidebar is then planned again, before paint.
-    await target.getByRole("button", { name: "Dashboard actions", exact: true }).click()
-    await target.getByRole("menuitem", { name: /Build with AI/ }).click()
+    await chooseDashboardSetting(target, "Build with AI")
     await stableGeometry(target)
     const ai = await canvasState(target)
     assert.equal(ai.mode, "wide", `Build with AI from Compact view keeps the wide grid, got ${ai.canvas}px`)

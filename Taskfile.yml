@@ -1,5 +1,10 @@
 version: '3'
 
+includes:
+  insights:
+    taskfile: ./ui/packages/insights/Taskfile.yml
+    dir: ./ui/packages/insights
+
 vars:
   DEFAULT_IMG: ghcr.io/paprikacd/paprika:latest
 
@@ -101,12 +106,14 @@ tasks:
     internal: true
     cmds:
       - npm run lint
+      - task: insights:check
     dir: ui
 
   ui:test:
     desc: Run UI tests.
     cmds:
       - npm run test
+      - task: insights:check
     dir: ui
 
   ui:build:

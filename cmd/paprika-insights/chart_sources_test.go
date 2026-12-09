@@ -13,8 +13,8 @@ import (
 // chartSourcesPath is the file the chart browser loads for its TypeScript form. chartSourcesCatalog is the example
 // library it is generated from.
 const (
-	chartSourcesPath    = "../../ui/src/features/insights/chart-browser/chart-sources.generated.json"
-	chartSourcesCatalog = "../../ui/src/features/insights/repository-examples/catalog.json"
+	chartSourcesPath    = "../../ui/packages/insights/src/chart-browser/chart-sources.generated.json"
+	chartSourcesCatalog = "../../ui/packages/insights/src/repository-examples/catalog.json"
 )
 
 var update = flag.Bool("update", false, "rewrite the generated chart browser sources")

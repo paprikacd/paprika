@@ -48,6 +48,8 @@ test("serves the compiled shell with exact links that all resolve", async ({ pag
   const expectedLinks = [
     ["Overview", "/dashboard/"],
     ["Applications", "/dashboard/applications/"],
+    ["Workloads", "/dashboard/workloads/"],
+    ["Compute", "/dashboard/compute/"],
     ["Fleet map", "/dashboard/map/"],
     ["Insights", "/dashboard/insights/"],
     ["Pipelines", "/dashboard/pipelines/"],

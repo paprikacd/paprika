@@ -1,7 +1,7 @@
 # Insights patch applier
 
 Reviewed repairs for live dashboards and saved queries. Every dashboard change is
-merged with the same code the UI uses (`ui/src/features/insights/dashboard-patch.ts`),
+merged with the same code the UI uses (`ui/packages/insights/src/dashboard-patch.ts`),
 checked against the Go port by `docs/design/insights/conformance/dashboard-patch.json`.
 
 ## Usage

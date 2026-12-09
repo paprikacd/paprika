@@ -1,0 +1,31 @@
+.wrapper { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; min-width: 0; gap: 8px; color: var(--widget-text, var(--gamma-ink)); }
+.scroll { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; scrollbar-width: thin; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12px, 1fr)); grid-auto-rows: 11px; gap: 3px 2px; padding: 2px; align-content: start; }
+.grid[data-cell-size="comfortable"][data-max-fields="0"] { grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); grid-auto-rows: 16px; gap: 4px; }
+.grid[data-cell-size="spacious"][data-max-fields="0"] { grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); grid-auto-rows: 24px; gap: 5px; }
+.grid[data-max-fields="1"] { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: 26px; gap: 4px; }
+.grid[data-max-fields="1"][data-cell-size="comfortable"] { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); grid-auto-rows: 32px; gap: 5px; }
+.grid[data-max-fields="1"][data-cell-size="spacious"] { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); grid-auto-rows: 38px; gap: 6px; }
+.grid[data-max-fields="2"] { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-auto-rows: 40px; gap: 5px; }
+.grid[data-max-fields="2"][data-cell-size="comfortable"] { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); grid-auto-rows: 48px; gap: 6px; }
+.grid[data-max-fields="2"][data-cell-size="spacious"] { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); grid-auto-rows: 56px; gap: 7px; }
+.grid[data-max-fields="3"] { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); grid-auto-rows: 52px; gap: 5px; }
+.grid[data-max-fields="3"][data-cell-size="comfortable"] { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); grid-auto-rows: 62px; gap: 6px; }
+.grid[data-max-fields="3"][data-cell-size="spacious"] { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); grid-auto-rows: 74px; gap: 8px; }
+.cell { appearance: none; display: block; min-width: 0; min-height: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 3px; background: var(--status-color, var(--gamma-chart-2)); color: var(--status-ink, #fff); cursor: pointer; box-shadow: var(--status-inset, 0 0 #0000); text-align: left; }
+.cellCard { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 7px; border-radius: 5px; overflow: hidden; }
+.cellName { font-size: 10.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cellValue { font-size: 11px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.94; }
+.cellStatus { font-size: 9.5px; font-weight: 500; line-height: 1.15; opacity: 0.82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.03em; }
+.cell:hover { filter: brightness(1.08); }
+.cell:focus-visible { outline: 2px solid var(--gamma-ink); outline-offset: 2px; z-index: 1; }
+.cell[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gamma-ink), var(--status-inset, 0 0 #0000); z-index: 1; }
+.unknown, .unknownKey { background: repeating-linear-gradient(135deg, var(--gamma-surface-2) 0 3px, var(--gamma-muted) 3px 4px); border: 1px solid var(--gamma-border); }
+.footer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 10px; line-height: 1.4; color: var(--widget-text, var(--gamma-muted)); }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.legend b { font-weight: 600; color: var(--widget-text, var(--gamma-ink)); font-variant-numeric: tabular-nums; }
+.tooltipHint { padding: 6px var(--tooltip-gutter, 14px) 0; font-size: 10px; color: var(--gamma-muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (pointer: coarse) { .grid[data-max-fields="0"] { grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); grid-auto-rows: 24px; gap: 4px; } }

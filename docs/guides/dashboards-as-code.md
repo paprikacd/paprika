@@ -270,8 +270,8 @@ exceptions: `dashboard_id` is the document's `id`, and a widget's `provider` is
 its `providerId`. The parts of a dashboard whose shape depends on the chart type
 are JSON, written with `jsonencode()`: `options`, `config`, `query_ref`,
 `drilldowns`, `selection_bindings` and `annotation_source` on a widget, and
-`variables`, `custom_time_range`, `annotation_source` and `covers` on the
-dashboard. `extra`, at either level, takes any key the typed form does not
+`variables`, `custom_time_range`, `annotation_source`, `covers` and
+`trace_capture` on the dashboard. `extra`, at either level, takes any key the typed form does not
 name. A widget's `layout` is written in full; rows are for the document form.
 
 A saved query is a document:

@@ -60,10 +60,7 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 		if apierrors.IsNotFound(err) && uid == "" && version == "" {
 			createCtx, span := otel.Tracer("paprika.agent").Start(ctx, "k8s.pod.create", trace.WithSpanKind(trace.SpanKindClient))
 			live, err = pods.Create(createCtx, desired, metav1.CreateOptions{FieldManager: podCreateManager})
-			if err != nil {
-				span.SetStatus(codes.Error, "")
-			}
-			span.End()
+			endPodSpan(span, err)
 		}
 		if err != nil {
 			return fmt.Errorf("get or create: %w", err)
@@ -81,10 +78,7 @@ func applyControlledPod(ctx context.Context, pods dynamic.ResourceInterface, des
 		patch.SetResourceVersion(live.GetResourceVersion())
 		applyCtx, span := otel.Tracer("paprika.agent").Start(ctx, "k8s.pod.apply", trace.WithSpanKind(trace.SpanKindClient))
 		_, err = pods.Apply(applyCtx, name, patch, metav1.ApplyOptions{FieldManager: "paprika", Force: true})
-		if err != nil {
-			span.SetStatus(codes.Error, "")
-		}
-		span.End()
+		endPodSpan(span, err)
 		return podOperationError("patch", err)
 	})
 	return podOperationError("reconcile controlled pod", err)
@@ -106,6 +100,14 @@ func upgradePodFieldManager(ctx context.Context, pods dynamic.ResourceInterface,
 		return nil, fmt.Errorf("migrate create field ownership: %w", err)
 	}
 	return obj, nil
+}
+
+// endPodSpan ends a Kubernetes client span, marking it failed when the call returned an error.
+func endPodSpan(span trace.Span, err error) {
+	if err != nil {
+		span.SetStatus(codes.Error, "")
+	}
+	span.End()
 }
 
 func podOperationError(op string, err error) error {

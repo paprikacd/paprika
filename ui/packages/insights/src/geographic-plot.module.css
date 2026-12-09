@@ -1,0 +1,320 @@
+.surface {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  /* A 4-row tile (238 px with the 52 px row and 10 px gap) holds the title, this surface and one notes line. A 185 px floor
+     pushed the notes line ("Marker size: ...") out of the tile; 160 px still keeps the zoom controls and coordinates. */
+  min-height: 160px;
+  position: relative;
+  padding: 6px;
+  background: var(--widget-background, var(--gamma-bg));
+  border: 1px solid var(--gamma-chart-grid);
+  border-radius: var(--gamma-radius-small);
+  overflow: hidden;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.surface[data-coordinates] { padding: 18px 28px 24px 34px; }
+.plane {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--map-aspect, 2)));
+  height: min(calc(100cqw / var(--map-aspect, 2)), 100cqh);
+  aspect-ratio: var(--map-aspect, 2);
+  user-select: none;
+}
+.plane[data-pannable="true"] { cursor: grab; }
+.plane[data-dragging="true"] { cursor: grabbing; }
+.plane > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+
+.overlayClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.overlayLayer {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.overlayLayer > * {
+  pointer-events: auto;
+}
+
+.hudTopRight {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.regionBadge,
+.zoomReadout {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--gamma-surface, var(--gamma-bg)) 88%, transparent);
+  color: var(--gamma-ink);
+  border: 1px solid color-mix(in srgb, var(--gamma-border) 85%, transparent);
+  backdrop-filter: blur(4px);
+}
+.zoomReadout {
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  color: var(--gamma-accent);
+}
+
+.zoomControls {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gamma-surface, var(--gamma-bg)) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gamma-border) 88%, transparent);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.zoomBtn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--gamma-ink);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.zoomBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gamma-accent) 14%, transparent);
+  color: var(--gamma-accent);
+}
+.zoomBtn:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: -1px;
+}
+.zoomBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.hoverRegion {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  z-index: 6;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--gamma-ink);
+  background: color-mix(in srgb, var(--gamma-surface, var(--gamma-bg)) 84%, transparent);
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--gamma-border) 75%, transparent);
+  pointer-events: none;
+}
+
+.land {
+  fill: var(--gamma-map-land);
+  stroke: var(--gamma-map-coast);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+  transition: fill 180ms ease, stroke 180ms ease;
+}
+.countryLayer {
+  pointer-events: visiblePainted;
+}
+.countryShape {
+  fill: transparent;
+  stroke: none;
+  transition: fill 120ms ease;
+}
+.countryShape:hover {
+  fill: color-mix(in srgb, var(--gamma-accent) 13%, transparent);
+}
+.countryBorders {
+  fill: none;
+  stroke: color-mix(in srgb, var(--gamma-map-coast) 82%, var(--gamma-ink) 22%);
+  stroke-width: 0.65;
+  stroke-opacity: 0.68;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.stateBorders {
+  fill: none;
+  stroke: color-mix(in srgb, var(--gamma-map-coast) 70%, var(--gamma-muted) 30%);
+  stroke-width: 0.55;
+  stroke-dasharray: 2.5 2;
+  stroke-opacity: 0.56;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.labelLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.countryLabel,
+.stateLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--gamma-font-ui);
+  line-height: 1;
+}
+.countryLabel {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--gamma-ink) 56%, transparent);
+  text-shadow: 0 0 3px var(--widget-background, var(--gamma-bg));
+}
+.stateLabel {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--gamma-muted) 78%, var(--gamma-ink) 15%);
+  text-shadow: 0 0 2px var(--widget-background, var(--gamma-bg));
+}
+
+.grid { stroke: var(--gamma-chart-grid); stroke-width: 0.6; vector-effect: non-scaling-stroke; pointer-events: none; }
+.radarOverlay { fill: none; stroke: color-mix(in srgb, #2dd4bf 32%, transparent); stroke-width: 0.75; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+/* Editorial atlas: subtle warm ocean tint with crisp landmass & borders */
+.surface[data-map-style="editorial"] {
+  background: color-mix(in srgb, var(--gamma-chart-2) 5%, var(--widget-background, var(--gamma-bg)));
+}
+.surface[data-map-style="editorial"] .land {
+  fill: color-mix(in srgb, var(--gamma-map-land) 85%, var(--gamma-surface-2));
+  stroke: color-mix(in srgb, var(--gamma-map-coast) 120%, var(--gamma-ink) 12%);
+  stroke-width: 0.75;
+}
+.surface[data-map-style="editorial"] .countryBorders {
+  stroke: color-mix(in srgb, var(--gamma-ink) 28%, var(--gamma-map-coast));
+  stroke-opacity: 0.72;
+}
+.surface[data-map-style="editorial"] .stateBorders {
+  stroke: color-mix(in srgb, var(--gamma-ink) 20%, var(--gamma-map-coast));
+  stroke-opacity: 0.52;
+}
+
+/* Radar telemetry: deep slate oceanic grid with teal vector coastlines & borders */
+.surface[data-map-style="radar"] {
+  background: radial-gradient(ellipse at 50% 50%, #10212b 0%, #09131a 100%);
+  border-color: color-mix(in srgb, #2dd4bf 30%, var(--gamma-border));
+}
+.surface[data-map-style="radar"] .land {
+  fill: #17303d;
+  stroke: #2dd4bf;
+  stroke-opacity: 0.6;
+  stroke-width: 0.8;
+}
+.surface[data-map-style="radar"] .countryShape:hover {
+  fill: rgba(45, 212, 191, 0.16);
+}
+.surface[data-map-style="radar"] .countryBorders {
+  stroke: #5eead4;
+  stroke-opacity: 0.42;
+  stroke-width: 0.7;
+}
+.surface[data-map-style="radar"] .stateBorders {
+  stroke: #2dd4bf;
+  stroke-opacity: 0.34;
+  stroke-width: 0.55;
+}
+.surface[data-map-style="radar"] .countryLabel,
+.surface[data-map-style="radar"] .stateLabel {
+  color: rgba(167, 243, 208, 0.72);
+  text-shadow: 0 0 4px #09131a;
+}
+.surface[data-map-style="radar"] .grid {
+  stroke: rgba(45, 212, 191, 0.14);
+}
+.surface[data-map-style="radar"] .coordinate {
+  color: rgba(148, 226, 213, 0.78);
+}
+.surface[data-map-style="radar"] .zoomControls,
+.surface[data-map-style="radar"] .regionBadge,
+.surface[data-map-style="radar"] .zoomReadout,
+.surface[data-map-style="radar"] .hoverRegion {
+  background: rgba(9, 19, 26, 0.82);
+  border-color: rgba(45, 212, 191, 0.32);
+  color: #ccf6ef;
+}
+.surface[data-map-style="radar"] .zoomBtn {
+  color: #ccf6ef;
+}
+.surface[data-map-style="radar"] .zoomBtn:hover:not(:disabled) {
+  background: rgba(45, 212, 191, 0.22);
+  color: #5eead4;
+}
+
+/* Topographic: earthy cartographic sage land, warm water, fine graticule */
+.surface[data-map-style="topo"] {
+  background: color-mix(in srgb, #0ea5e9 9%, var(--widget-background, var(--gamma-bg)));
+}
+.surface[data-map-style="topo"] .land {
+  fill: color-mix(in srgb, #65a30d 18%, var(--gamma-map-land));
+  stroke: color-mix(in srgb, #3f6212 45%, var(--gamma-map-coast));
+  stroke-width: 0.9;
+}
+.surface[data-map-style="topo"] .countryBorders {
+  stroke: color-mix(in srgb, #365314 55%, var(--gamma-map-coast));
+  stroke-opacity: 0.72;
+}
+.surface[data-map-style="topo"] .stateBorders {
+  stroke: color-mix(in srgb, #4d7c0f 45%, var(--gamma-map-coast));
+  stroke-opacity: 0.56;
+}
+.surface[data-map-style="topo"] .grid {
+  stroke: color-mix(in srgb, #0369a1 22%, var(--gamma-chart-grid));
+}
+
+/* Minimal blueprint: clean silhouette outlines only */
+.surface[data-map-style="minimal"] {
+  background: var(--widget-background, var(--gamma-bg));
+}
+.surface[data-map-style="minimal"] .land {
+  fill: transparent;
+  stroke: var(--gamma-muted);
+  stroke-opacity: 0.55;
+  stroke-width: 0.85;
+}
+.surface[data-map-style="minimal"] .countryBorders {
+  stroke: var(--gamma-muted);
+  stroke-opacity: 0.42;
+}
+.surface[data-map-style="minimal"] .stateBorders {
+  stroke: var(--gamma-muted);
+  stroke-opacity: 0.28;
+}
+.surface[data-map-style="minimal"] .grid {
+  stroke: var(--gamma-chart-grid);
+  stroke-opacity: 0.45;
+}
+
+.coordinate { position: absolute; color: var(--widget-text, var(--gamma-chart-axis)); font-size: 10px; pointer-events: none; }
+.north { top: -5px; left: -29px; }
+.south { bottom: -5px; left: -29px; }
+.west { left: 0; bottom: -19px; }
+.east { right: 0; bottom: -19px; }
+.equator { top: 50%; left: -21px; transform: translateY(-50%); }
+@media (forced-colors: active) { .land { fill: Canvas; stroke: CanvasText; } .grid { stroke: GrayText; } .countryBorders, .stateBorders { stroke: CanvasText; } }

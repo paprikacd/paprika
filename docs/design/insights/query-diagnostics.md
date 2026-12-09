@@ -206,15 +206,15 @@ Run the focused checks from the repository root:
 go test ./internal/insights -run 'Test(QueryDiagnostics|ObserveTransportReceipt|QueryReceipt)' -count=1
 go test ./internal/api -run 'TestInsightsQueryProxy' -count=1
 
-npm --prefix ui test -- \
-  src/features/insights/query-diagnostics.test.ts \
-  src/features/insights/query-diagnostics-client.test.ts \
-  src/features/insights/query-inspector.test.tsx \
-  src/features/insights/query.test.tsx \
-  src/features/insights/query-series.test.tsx \
-  src/features/insights/client.test.ts \
-  src/features/insights/client-capacity.test.ts \
-  src/features/insights/gamma/scroll-lock.test.ts
+(cd ui/packages/insights && npx vitest run \
+  src/query-diagnostics.test.ts \
+  src/query-diagnostics-client.test.ts \
+  src/query-inspector.test.tsx \
+  src/query.test.tsx \
+  src/query-series.test.tsx \
+  src/client.test.ts \
+  src/client-capacity.test.ts \
+  src/gamma/scroll-lock.test.ts)
 
 npm --prefix ui run test:e2e:insights -- e2e/insights-query-inspector.e2e.mjs
 ```

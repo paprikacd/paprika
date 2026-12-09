@@ -1,7 +1,7 @@
 # Paprika public website
 
 The landing page, console tour, documentation and engineering blog are static
-HTML. The chart gallery is built from `labs/widget-lab` and published alongside
+HTML. The chart gallery is built from `ui/packages/insights/lab` and published alongside
 them at <https://paprikacd.github.io/paprika/>.
 
 ## Build and check
@@ -10,7 +10,7 @@ From the repository root, with Node.js 22:
 
 ```sh
 npm ci --prefix landing --no-audit --no-fund
-npm ci --prefix labs/widget-lab --no-audit --no-fund
+npm ci --prefix ui/packages/insights/lab --no-audit --no-fund
 npm ci --prefix ui --no-audit --no-fund   # the demo console is the product's own build
 npm test --prefix landing
 bash hack/test-landing-install.sh

@@ -18,13 +18,14 @@ current `DESIGN.md` and applicable directory instructions.
 skill procedure (`plugins/paprika-observe/skills/paprika-observe/SKILL.md`). Composition rules
 are served by `get_insights_schema` and the observe server instructions; this file does not restate them.
 
-- Lint: `go run ./cmd/paprika-insights lint --served-schema-examples ui/src/features/insights/repository-examples/catalog.json internal/insights/starters`.
+- Lint: `go run ./cmd/paprika-insights lint --served-schema-examples ui/packages/insights/src/repository-examples/catalog.json internal/insights/starters`.
   CI also lints the gallery export and the reference fixtures.
 - Visual matrix: `ui/e2e/insights-visual-matrix-linux.sh` (Docker; `--update` records the baseline).
 - Playground: `cd ui && npm run insights:lab` (hot-reloading, synthetic fixtures).
 - Dev loop (unit tests, lint, browser suites and tags, visual matrix): `docs/guides/insights-dev-loop.md`.
 - Local loop: `docs/guides/local-dashboard-polish.md`. `render_dashboard` needs
   `PAPRIKA_OBSERVE_RENDER_URL` and `PAPRIKA_OBSERVE_RENDER_SECRET`; see `docs/guides/observe-browser-renderer.md`.
+- Package rules, tasks and setup: `ui/packages/insights/AGENTS.md` and `README.md`.
 - Contracts, guides and dated evidence are indexed in `docs/design/insights/README.md`. Dated evidence lives in
   `docs/design/insights/receipts/`, not here.
 

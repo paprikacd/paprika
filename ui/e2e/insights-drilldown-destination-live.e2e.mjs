@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 // Verify destination changes preserve a live query's drilldown bindings until
 // explicitly confirmed, and that only saving the dashboard persists them.
 import assert from "node:assert/strict"
@@ -47,7 +47,7 @@ try {
       }
       const before = await read(ids[0])
       await page.goto(`${app.origin}/dashboard/insights/?dashboard=${ids[0]}`, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="node-cpu"]')
       await tile.scrollIntoViewIfNeeded()
       await tile.getByRole("img", { name: "CPU utilization by node", exact: true }).waitFor()
@@ -76,7 +76,7 @@ try {
       assert.deepEqual(await read(ids[0]), before)
       const write = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/insights/dashboards/${ids[0]}` && response.ok())
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+      await dashboardSaveButton(page).click()
       await write
       const saved = await read(ids[0])
       assert.ok(before.etag && saved.etag && before.etag !== saved.etag)

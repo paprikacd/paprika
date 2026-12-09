@@ -95,7 +95,7 @@ try {
       assert.equal(Date.parse(destination.searchParams.get("to")), end)
       const traces = page.locator('[data-widget-id="incident-traces"]')
       await traces.scrollIntoViewIfNeeded()
-      await traces.getByRole("button", { name: "View waterfall" }).first().waitFor({ timeout: 30000 })
+      await traces.getByRole("button", { name: "Waterfall", exact: true }).first().waitFor({ timeout: 30000 })
       assert.ok(requests.some(entry => entry.request.kind === "traces" && entry.request.query?.includes('"catalog"') && entry.request.start === start / 1000 && entry.request.end === end / 1000), "The destination must query real traces for the selected series and carried range")
       assert.deepEqual(await readDashboard("local-gallery-service-pulse"), source)
       assert.deepEqual(await readDashboard("local-gallery-reliability-room"), target)

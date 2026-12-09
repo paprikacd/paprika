@@ -9,7 +9,7 @@ import (
 )
 
 // pluginCapabilityConformance mirrors docs/design/insights/conformance/plugin-capabilities.json, which
-// ui/src/features/insights/plugin-capability-conformance.test.ts writes from Zod and the UI capability table.
+// ui/packages/insights/src/plugin-capability-conformance.contract.test.ts writes from Zod and the UI capability table.
 type pluginCapabilityConformance struct {
 	Cases []struct {
 		Name            string          `json:"name"`

@@ -1,4 +1,4 @@
-import { applyWidgetChanges } from "./gamma-controls.mjs";
+import { applyWidgetChanges, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { selectGammaOption } from "./gamma-controls.mjs";
@@ -27,7 +27,7 @@ try {
   await selectGammaOption(page, page.getByRole("combobox", { name: "Environment", exact: true }), "staging");
   await page.waitForFunction(() => document.querySelector('[data-widget-id="sample-monitor-grid"] [data-status-index="8"]')?.getAttribute("data-status-value") === "unknown");
   assert.ok(queries.some(query => query.includes('scope="staging"')), "shared variable must reach the saved query");
-  await page.getByRole("button", { name: "Edit dashboard", exact: true }).click();
+  await dashboardEditButton(page).click();
   await page.getByRole("button", { name: "Add widget", exact: true }).click();
   const library = page.getByRole("region", { name: "Widget library" });
   for (const name of ["Monitor status grid", "Uptime calendar", "Uptime timeline"]) assert.ok(await library.getByRole("button", { name: new RegExp(name) }).isVisible(), `${name} is available in the builder`);
@@ -39,7 +39,7 @@ try {
   await editor.getByRole("button", { name: "Apply changes", exact: true }).click();
   await grid.getByRole("button", { name: /Down for review/ }).first().waitFor();
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click();
+  await dashboardSaveButton(page).click();
   await page.getByText("All changes saved", { exact: true }).waitFor();
   const written = fixture.documents.get("local-uptime-study");
   assert.equal(written.widgets.find(widget => widget.id === "sample-monitor-grid").options.thresholds[0].label, "Down for review");

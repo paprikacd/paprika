@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { resolve, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -47,7 +47,7 @@ try {
     page.on("request", request => { if (!request.url().startsWith(base) && !request.url().startsWith("data:")) external.push(request.url()) })
     await page.goto(`${base}/dashboard/insights/?dashboard=example-artboard-service-pulse`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Service Pulse · Test fixture", exact: true }).waitFor()
-    await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+    await setDashboardTheme(page, theme)
     const heatmap = page.locator('[data-widget-id="latency-distribution"]')
     await heatmap.scrollIntoViewIfNeeded()
     await until(async () => await heatmap.locator('[data-bucket-value]').count() > 20, "Distribution cells did not render")

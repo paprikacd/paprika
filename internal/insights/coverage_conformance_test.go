@@ -9,7 +9,7 @@ import (
 )
 
 // coverageConformance mirrors docs/design/insights/conformance/coverage.json, which
-// schema.ts (coverage-conformance.test.ts) also runs.
+// schema.ts (coverage-conformance.contract.test.ts) also runs.
 type coverageConformance struct {
 	Cases []struct {
 		Name          string          `json:"name"`

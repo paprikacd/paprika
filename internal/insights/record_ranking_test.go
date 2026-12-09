@@ -14,7 +14,7 @@ import (
 )
 
 // recordRankingConformance mirrors docs/design/insights/conformance/record-ranking.json, which the UI
-// test record-ranking-conformance.test.ts runs against rowStatus and rankRows.
+// test record-ranking-conformance.contract.test.ts runs against rowStatus and rankRows.
 type recordRankingConformance struct {
 	Cases []struct {
 		Name string `json:"name"`
@@ -71,7 +71,7 @@ func TestRecordRankingMatchesTheSharedConformanceCases(t *testing.T) {
 // TestRecordRowRankMatchesTheUIStatusOrder pins the Go level order to the UI's STATUS_RANK, which the
 // attention reducer and the record ranking share.
 func TestRecordRowRankMatchesTheUIStatusOrder(t *testing.T) {
-	raw, err := os.ReadFile("../../ui/src/features/insights/status.ts")
+	raw, err := os.ReadFile("../../ui/packages/insights/src/status.ts")
 	require.NoError(t, err)
 	match := regexp.MustCompile(`STATUS_RANK[^=]*=\s*\{([^}]*)\}`).FindStringSubmatch(string(raw))
 	require.NotNil(t, match, "UI source no longer declares STATUS_RANK")

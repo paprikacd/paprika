@@ -13,7 +13,7 @@ import (
 	"github.com/benebsworth/paprika/internal/dataframe"
 )
 
-// This file ports the record-table ranking the UI applies (ui/src/features/insights/plugins/record-ranking.ts)
+// This file ports the record-table ranking the UI applies (ui/packages/insights/src/plugins/record-ranking.ts)
 // to query_dashboard. The shared cases in docs/design/insights/conformance/record-ranking.json pin both.
 
 // recordRankBasis states what a ranking counts, so no reader takes it for a health verdict.

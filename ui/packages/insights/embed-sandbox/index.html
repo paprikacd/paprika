@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Insights embed sandbox</title>
+    <link id="hostile" rel="stylesheet" href="./hostile.css" />
+  </head>
+  <body>
+    <h1>Hostile host page</h1>
+    <p>Two &lt;paprika-insights&gt; elements on the mock engine, beside host CSS that tries to reach them.</p>
+    <button id="host-button" type="button">A host button</button>
+    <main>
+      <section>
+        <h2>Dashboard</h2>
+        <paprika-insights id="dashboard-embed" theme="light"></paprika-insights>
+      </section>
+      <section>
+        <h2>Chart browser</h2>
+        <paprika-insights id="charts-embed" theme="light"></paprika-insights>
+      </section>
+    </main>
+    <h2>Host navigation log</h2>
+    <ol id="navigations"></ol>
+    <script type="module" src="./sandbox.ts"></script>
+  </body>
+</html>

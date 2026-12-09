@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { redirectInsightsToLogin } from "./auth"
 import { consumeReturnTo } from "@/lib/auth-context"
 import { authReturnDestination } from "@/lib/auth-return-to"
-import { buildDashboardURL, parseDashboardURL } from "@/features/insights/drilldown"
+import { buildDashboardURL, parseDashboardURL } from "@paprika/insights-ui"
 
 const originalLocation = window.location
 beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
@@ -25,7 +25,7 @@ describe("Insights login handoff", () => {
       dashboardId: "service-overview", variables: { service: "brandbrain-api" },
       customTimeRange: { from: "2026-10-26T10:00:00Z", to: "2026-10-26T11:00:00Z" },
     }
-    const destination = buildDashboardURL(navigation) + "#traces"
+    const destination = buildDashboardURL(navigation, "/dashboard/insights/") + "#traces"
     const url = new URL(destination, "https://paprika.example.test")
     location(url.pathname, url.search, url.hash)
     localStorage.setItem("paprika_id_token", "expired-or-revoked-token")

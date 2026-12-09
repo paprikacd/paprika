@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectDashboardVariable, selectGammaOption } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectDashboardVariable, selectGammaOption, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs"
 // Rich chart integration uses test-only HTTP fixtures and the actual application.
 // These compositions are not dashboard templates and are never shipped in the public gallery.
 import assert from "node:assert/strict"
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
-import { chartFixtures } from "./fixtures/rich-chart-data.ts"
+import { chartFixtures } from "@paprika/insights-ui/testing"
 import { widgetRendered } from "./widget-readiness.ts"
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -521,7 +521,7 @@ try {
     for (const theme of ["Light", "Dark"]) for (const study of studies) {
       await check(`${study.title}: ${theme.toLowerCase()} ${width}px saved-query render and shared filter`, async () => {
         const board = await open(study)
-        await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+        await setDashboardTheme(page, theme)
         await until(async () => await page.locator(`[data-insights-theme="${theme.toLowerCase()}"]`).count() > 0, "Appearance did not change")
         const byId = fixtureAPI.savedQueries
         for (const widget of board.widgets) {
@@ -586,7 +586,7 @@ try {
         assert.equal(histogram.config.maxColumns, 24)
         assert.equal(histogram.queryRef.id, "ab-service-pulse-latency-buckets")
         await applyWidgetChanges(page);
-        await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+        await dashboardSaveButton(page).click()
         await page.getByText("All changes saved", { exact: true }).waitFor()
         await page.reload({ waitUntil: "networkidle" })
         await page.getByRole("heading", { name: "Service Pulse · Test fixture", exact: true }).waitFor()
@@ -628,7 +628,7 @@ try {
         assert.deepEqual(authored.widgets.find(widget => widget.id === "cpu-meter").queryRef, originalGauge.queryRef)
         assert.equal(authored.widgets.find(widget => widget.id === "cpu-meter").config.display, "radial")
         await applyWidgetChanges(page);
-        await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+        await dashboardSaveButton(page).click()
         await page.getByText("All changes saved", { exact: true }).waitFor()
         await page.reload({ waitUntil: "networkidle" })
         await page.getByRole("heading", { name: "Fleet Atlas · Test fixture", exact: true }).waitFor()

@@ -13,23 +13,16 @@
 // Screenshots go to $REVIEW_REST_RESPONSIVE_OUTPUT (default artifacts/insights/review-rest-responsive).
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
-import { registerHooks } from "node:module"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import * as insights from "@paprika/insights-ui/testing"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
+import { activateDashboardAction } from "./gamma-controls.mjs"
 
-// The Kubernetes fixtures are TypeScript with extensionless relative imports; resolve those to .ts files.
-registerHooks({
-  resolve(specifier, context, next) {
-    try { return next(specifier, context) } catch (error) {
-      if (/^\.\.?\//.test(specifier) && !/\.[a-z]+$/.test(specifier)) return next(`${specifier}.ts`, context)
-      throw error
-    }
-  },
-})
-const { kubernetesFixture } = await import("../src/features/insights/plugins/kubernetes-fixtures.ts")
-const queries = await import("../src/features/insights/plugins/kubernetes-queries.ts")
+// The Kubernetes fixtures and the queries their widgets carry.
+const queries = insights
+const { kubernetesFixture } = insights
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const output = resolve(process.env.REVIEW_REST_RESPONSIVE_OUTPUT || join(repository, "artifacts/insights/review-rest-responsive"))
@@ -365,12 +358,9 @@ async function goto(page, path, tiles = true) {
   } else await settle(page)
 }
 
-/** A dashboard action: its button where the header shows one, otherwise the Dashboard actions menu (phones, compact). */
+/** A dashboard action: its header button where one is shown, otherwise the Dashboard settings menu (paprika-charts moved History, Manage and the phone actions there). */
 async function action(page, button, menuItem = button) {
-  const direct = page.getByRole("button", { name: button, exact: true })
-  if (await direct.isVisible().catch(() => false)) return direct.click()
-  await page.getByRole("button", { name: "Dashboard actions", exact: true }).click()
-  await page.getByRole("menuitem", { name: menuItem, exact: true }).click()
+  return activateDashboardAction(page, menuItem)
 }
 
 // ---- Scenes ------------------------------------------------------------------------------------------------------
@@ -501,7 +491,7 @@ const scenes = {
   // Embed mode as the application page frames it: one tile filling a frame of its saved height.
   async embed(page, key, theme) {
     for (const [board, widget, rows] of [[k8sBoard.id, "throttle-4", 6], [k8sBoard.id, "bars-3", 6], [signalsBoard.id, "requests", 2], [signalsBoard.id, "traffic", 5]]) {
-      await page.setViewportSize({ width: page.viewportSize().width, height: Math.min(560, Math.max(120, rows * 74 - 16 + 28)) })
+      await page.setViewportSize({ width: page.viewportSize().width, height: Math.min(560, Math.max(120, insights.rowsToPixels(rows) + 28)) })
       const search = new URLSearchParams({ dashboard: board, embed: widget, theme })
       await page.goto(`${environment.baseURL}/dashboard/insights/?${search}`, { waitUntil: "domcontentloaded" })
       await page.locator(`[data-widget-id="${widget}"]`).waitFor()

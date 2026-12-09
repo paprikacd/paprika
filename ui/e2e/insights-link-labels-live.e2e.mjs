@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 // Author a dashboard link from the loaded Prometheus label names, save it
 // conditionally and follow the exact selected node into a real dashboard.
 import assert from "node:assert/strict"
@@ -38,7 +38,7 @@ try {
     })
     try {
       await page.goto(`${app.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="node-cpu"]')
       await tile.scrollIntoViewIfNeeded()
       const chart = tile.getByRole("img", { name: "CPU utilization by node", exact: true })
@@ -58,7 +58,7 @@ try {
       await editor.getByRole("button", { name: "Apply changes" }).click()
       const write = page.waitForResponse(response => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/insights/dashboards/${id}` && response.ok())
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+      await dashboardSaveButton(page).click()
       await write
       const saved = await read(id)
       assert.ok(initialETag && saved.etag && initialETag !== saved.etag)

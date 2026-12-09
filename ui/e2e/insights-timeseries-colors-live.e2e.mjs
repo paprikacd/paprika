@@ -1,4 +1,4 @@
-import { applyWidgetChanges, closeDashboardVariables, openDashboardEditor, openDashboardVariables } from "./gamma-controls.mjs";
+import { applyWidgetChanges, closeDashboardVariables, openDashboardEditor, openDashboardVariables, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
 // Exact-label series colors through the real Insights store and Prometheus.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -30,7 +30,7 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     try {
       await page.goto(`${origin.origin}/dashboard/insights/?dashboard=${id}`, { waitUntil: "networkidle" });
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+      await setDashboardTheme(page, theme);
       const tile = page.locator('[data-widget-id="burn"]'); await tile.scrollIntoViewIfNeeded();
       const legend = tile.getByRole("list", { name: "Latest values by series" });
       const colorFor = name => legend.getByRole("listitem", { name: new RegExp(name) }).locator('[aria-hidden="true"]').first().evaluate(el => getComputedStyle(el).backgroundColor);
@@ -58,7 +58,7 @@ try {
       await editor.getByRole("textbox", { name: "Color rule 1 color" }).fill("#297ac0");
       await editor.getByRole("button", { name: "Apply changes" }).click();
       await applyWidgetChanges(page);
-      await page.getByRole("button", { name: "Save dashboard", exact: true }).click();
+      await dashboardSaveButton(page).click();
       const savedResponse = await api(`/api/insights/dashboards/${id}`);
       const saved = await savedResponse.json();
       assert.equal(saved.widgets.find(widget => widget.id === "burn").options.seriesColors[0].color, "#297ac0");

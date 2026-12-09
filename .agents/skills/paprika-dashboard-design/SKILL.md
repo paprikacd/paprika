@@ -47,7 +47,7 @@ linked below; the references load on demand.
 | A dashboard | Name the audience, decision and shared scope; map each evidence role to an implemented family before layout. |
 | A chart family | Data adapter, renderer, config validation, exact inspection, context emission and tests as one capability, shown on independent data. |
 | An audit | Inspect the real target; report reproducible findings with severity, impact, evidence and remedy. |
-| Reproduce a supplied screenshot | Literal reproduction mode in the widget lab: [reference fidelity](../../../labs/widget-lab/docs/references/reference-fidelity.md) and [pixel reproduction](../../../labs/widget-lab/docs/references/pixel-reproduction.md). |
+| Reproduce a supplied screenshot | Literal reproduction mode in the widget lab: [reference fidelity](../../../ui/packages/insights/lab/docs/references/reference-fidelity.md) and [pixel reproduction](../../../ui/packages/insights/lab/docs/references/pixel-reproduction.md). |
 
 Ask only when an unknown fact changes the outcome and the repository or data cannot answer it.
 

@@ -2,7 +2,7 @@
 
 Time-based widgets can overlay recorded events from a saved records query: time
 series, stat sparklines, and plugins that declare the `annotations` capability in
-`ui/src/features/insights/plugins/plugin-capabilities.ts` (for example stacked
+`ui/packages/insights/src/plugins/plugin-capabilities.ts` (for example stacked
 time series, directional traffic, the distribution heatmap, small multiples and
 status history). The document field is `annotationSource`: `queryRef`,
 `timestampColumn`, `labelColumn`, and optional `endColumn` (for an interval) and

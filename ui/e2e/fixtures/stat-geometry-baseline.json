@@ -7,8 +7,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 58
+     "w": 423,
+     "h": 52
     }
    },
    "root": {
@@ -16,48 +16,48 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28,
-     "w": 411,
-     "h": 29
+     "y": 31,
+     "w": 421,
+     "h": 20
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 347,
-     "h": 18.2
+     "w": 373,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 15,
      "y": 31,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 15,
      "y": 31,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     },
-    "fontSize": "21px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 103.8,
-     "y": 39,
+     "x": 65.5,
+     "y": 37,
      "w": 25.8,
      "h": 14
     },
@@ -77,9 +77,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 141.5,
-     "y": 32.5,
-     "w": 258.5,
+     "x": 103.3,
+     "y": 31,
+     "w": 306.7,
      "h": 20
     }
    },
@@ -110,11 +110,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 411,
-   "clientWidth": 411
+   "overflowY": "hidden",
+   "scrollHeight": 22,
+   "clientHeight": 20,
+   "scrollWidth": 421,
+   "clientWidth": 421
   }
  },
  "compact-kpi/1512/background": {
@@ -125,8 +125,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 414,
-     "h": 58
+     "w": 422,
+     "h": 52
     }
    },
    "root": {
@@ -135,18 +135,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 412,
-     "h": 29
+     "w": 420,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 384,
-     "h": 18.2
+     "w": 400,
+     "h": 16.3
     }
    },
    "reading": {
@@ -154,9 +154,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -164,9 +164,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -175,7 +175,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -196,8 +196,8 @@
     "visible": true,
     "rect": {
      "x": 105.5,
-     "y": 32.5,
-     "w": 295.5,
+     "y": 29.5,
+     "w": 303.5,
      "h": 20
     }
    },
@@ -228,11 +228,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 412,
-   "clientWidth": 412
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 420,
+   "clientWidth": 420
   }
  },
  "compact-kpi/1512/plain": {
@@ -243,57 +243,57 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 58
+     "w": 423,
+     "h": 52
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 28,
-     "w": 347,
-     "h": 29
+     "x": 15,
+     "y": 31,
+     "w": 393,
+     "h": 20
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 347,
-     "h": 18.2
+     "w": 373,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
+     "x": 19,
      "y": 30,
-     "w": 155.9,
-     "h": 23.1
+     "w": 153.6,
+     "h": 20
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
+     "x": 19,
      "y": 30,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     },
-    "fontSize": "21px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 107.8,
-     "y": 38,
+     "x": 69.5,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -323,9 +323,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 218.9,
-     "y": 38,
-     "w": 167.1,
+     "x": 180.6,
+     "y": 36.5,
+     "w": 215.4,
      "h": 7
     }
    },
@@ -348,19 +348,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 141.5,
-     "y": 34.5,
+     "x": 103.3,
+     "y": 33,
      "w": 69.3,
      "h": 14
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 347,
-   "clientWidth": 347
+   "overflowY": "hidden",
+   "scrollHeight": 21,
+   "clientHeight": 20,
+   "scrollWidth": 393,
+   "clientWidth": 393
   }
  },
  "compact-kpi/1512/roomy": {
@@ -371,8 +371,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 132
+     "w": 423,
+     "h": 114
     }
    },
    "root": {
@@ -380,19 +380,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28,
-     "w": 411,
-     "h": 103
+     "y": 31,
+     "w": 421,
+     "h": 82
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 347,
-     "h": 18.2
+     "w": 373,
+     "h": 16.3
     }
    },
    "reading": {
@@ -400,28 +400,28 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 61.8,
-     "w": 155.6,
-     "h": 35.5
+     "y": 53.8,
+     "w": 121.4,
+     "h": 36.4
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 61.8,
-     "w": 105.6,
-     "h": 35.5
+     "x": 15,
+     "y": 53.8,
+     "w": 107.4,
+     "h": 36.4
     },
-    "fontSize": "32.88px"
+    "fontSize": "33.68px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 130.8,
-     "y": 79.8,
+     "x": 96.6,
+     "y": 72.8,
      "w": 25.8,
      "h": 14
     },
@@ -441,10 +441,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 170.6,
-     "y": 28,
-     "w": 233.4,
-     "h": 103
+     "x": 136.4,
+     "y": 31,
+     "w": 277.6,
+     "h": 82
     }
    },
    "steady": {
@@ -474,11 +474,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 411,
-   "clientWidth": 411
+   "overflowY": "hidden",
+   "scrollHeight": 82,
+   "clientHeight": 82,
+   "scrollWidth": 421,
+   "clientWidth": 421
   }
  },
  "compact-kpi/1512/explore": {
@@ -489,8 +489,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 414,
-     "h": 58
+     "w": 422,
+     "h": 52
     }
    },
    "root": {
@@ -499,47 +499,47 @@
     "rect": {
      "x": 1,
      "y": 35,
-     "w": 412,
-     "h": 22
+     "w": 420,
+     "h": 16
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 293.5,
-     "h": 18.2
+     "w": 311.5,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 35.5,
-     "w": 78.5,
-     "h": 23.1
+     "x": 1,
+     "y": 35,
+     "w": 420,
+     "h": 16
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 35.5,
-     "w": 78.5,
-     "h": 23.1
+     "x": 1,
+     "y": 35,
+     "w": 67.2,
+     "h": 16
     },
-    "fontSize": "21px"
+    "fontSize": "16px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 67.8,
-     "y": 43.5,
+     "x": 42.4,
+     "y": 37,
      "w": 25.8,
      "h": 14
     },
@@ -556,14 +556,9 @@
     "rect": null
    },
    "sparkline": {
-    "present": true,
-    "visible": true,
-    "rect": {
-     "x": 105.5,
-     "y": 37,
-     "w": 295.5,
-     "h": 20
-    }
+    "present": false,
+    "visible": false,
+    "rect": null
    },
    "steady": {
     "present": false,
@@ -592,11 +587,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 26,
-   "clientHeight": 22,
-   "scrollWidth": 412,
-   "clientWidth": 412
+   "overflowY": "hidden",
+   "scrollHeight": 17,
+   "clientHeight": 16,
+   "scrollWidth": 420,
+   "clientWidth": 420
   }
  },
  "compact-kpi/1512/narrow": {
@@ -607,8 +602,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 91,
-     "h": 132
+     "w": 99,
+     "h": 114
     }
    },
    "root": {
@@ -616,9 +611,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 89,
-     "h": 98
+     "y": 27,
+     "w": 97,
+     "h": 86
     }
    },
    "title": {
@@ -627,8 +622,8 @@
     "rect": {
      "x": 8,
      "y": 9,
-     "w": 75,
-     "h": 15.4
+     "w": 83,
+     "h": 14.3
     }
    },
    "reading": {
@@ -636,8 +631,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 69.2,
-     "w": 89,
+     "y": 29,
+     "w": 97,
      "h": 25.6
     }
    },
@@ -645,8 +640,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 8,
-     "y": 71.2,
+     "x": 9,
+     "y": 31,
      "w": 72,
      "h": 21.6
     },
@@ -656,8 +651,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 58.5,
-     "y": 79.2,
+     "x": 59.5,
+     "y": 39,
      "w": 21.5,
      "h": 12
     },
@@ -678,9 +673,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 89,
-     "h": 98
+     "y": 27,
+     "w": 97,
+     "h": 86
     }
    },
    "steady": {
@@ -710,11 +705,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 89,
-   "clientWidth": 89
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 97,
+   "clientWidth": 97
   }
  },
  "compact-kpi/1512/titleFit": {
@@ -725,8 +720,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 306,
-     "h": 58
+     "w": 314,
+     "h": 52
     }
    },
    "root": {
@@ -735,18 +730,18 @@
     "rect": {
      "x": 15,
      "y": 28,
-     "w": 276,
-     "h": 29
+     "w": 284,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 276,
-     "h": 18.2
+     "w": 292,
+     "h": 16.3
     }
    },
    "reading": {
@@ -754,9 +749,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
-     "w": 268,
-     "h": 23.1
+     "y": 28,
+     "w": 276,
+     "h": 21
     }
    },
    "value": {
@@ -764,9 +759,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
+     "y": 28,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -775,7 +770,7 @@
     "visible": true,
     "rect": {
      "x": 71.8,
-     "y": 38,
+     "y": 35,
      "w": 25.8,
      "h": 14
     },
@@ -823,11 +818,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 276,
-   "clientWidth": 276
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 284,
+   "clientWidth": 284
   }
  },
  "compact-kpi/1512/breach": {
@@ -838,8 +833,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 199,
-     "h": 58
+     "w": 206,
+     "h": 52
     }
    },
    "root": {
@@ -848,18 +843,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 197,
-     "h": 29
+     "w": 204,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 169,
-     "h": 18.2
+     "w": 184,
+     "h": 16.3
     }
    },
    "reading": {
@@ -867,9 +862,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 33.7,
-     "w": 131,
-     "h": 17.6
+     "y": 30.8,
+     "w": 138,
+     "h": 17.4
     }
    },
    "value": {
@@ -877,18 +872,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 33.7,
-     "w": 67.2,
-     "h": 17.6
+     "y": 30.8,
+     "w": 67.9,
+     "h": 16.3
     },
-    "fontSize": "16px"
+    "fontSize": "16.32px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 56.4,
-     "y": 36.7,
+     "x": 57.1,
+     "y": 32.8,
      "w": 25.8,
      "h": 14
     },
@@ -908,8 +903,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 158,
-     "y": 32.5,
+     "x": 165,
+     "y": 29.5,
      "w": 28,
      "h": 20
     }
@@ -943,19 +938,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 90.2,
-     "y": 33.8,
-     "w": 55.8,
+     "x": 90.9,
+     "y": 30.8,
+     "w": 62.1,
      "h": 17.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 197,
-   "clientWidth": 197
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 204,
+   "clientWidth": 204
   }
  },
  "compact-kpi/1512/barTall": {
@@ -966,37 +961,37 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 132
+     "w": 423,
+     "h": 114
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 37,
-     "w": 347,
-     "h": 84
+     "x": 15,
+     "y": 32,
+     "w": 393,
+     "h": 75
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 11,
-     "w": 347,
-     "h": 18.2
+     "x": 39,
+     "y": 8,
+     "w": 373,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
-     "w": 339,
+     "x": 19,
+     "y": 32,
+     "w": 385,
      "h": 34.5
     }
    },
@@ -1004,8 +999,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
+     "x": 19,
+     "y": 32,
      "w": 103.6,
      "h": 34.5
     },
@@ -1015,8 +1010,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 132.8,
-     "y": 55,
+     "x": 96.8,
+     "y": 50,
      "w": 25.8,
      "h": 14
     },
@@ -1046,9 +1041,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 112,
-     "w": 339,
+     "x": 19,
+     "y": 98,
+     "w": 385,
      "h": 7
     }
    },
@@ -1071,19 +1066,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 166.6,
-     "y": 46.6,
+     "x": 130.6,
+     "y": 41.6,
      "w": 75,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 347,
-   "clientWidth": 347
+   "overflowY": "hidden",
+   "scrollHeight": 75,
+   "clientHeight": 75,
+   "scrollWidth": 393,
+   "clientWidth": 393
   }
  },
  "compact-kpi/1512/fleet": {
@@ -1094,8 +1089,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 306,
-     "h": 132
+     "w": 315,
+     "h": 114
     }
    },
    "root": {
@@ -1103,19 +1098,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 304,
-     "h": 98
+     "y": 27,
+     "w": 313,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 276,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 293,
+     "h": 16.3
     }
    },
    "reading": {
@@ -1123,8 +1118,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 53.6,
-     "w": 304,
+     "y": 29,
+     "w": 313,
      "h": 38.5
     }
    },
@@ -1133,7 +1128,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 55.6,
+     "y": 31,
      "w": 103.6,
      "h": 34.5
     },
@@ -1144,7 +1139,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 73.6,
+     "y": 49,
      "w": 25.8,
      "h": 14
     },
@@ -1165,9 +1160,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 304,
-     "h": 79.7
+     "y": 27,
+     "w": 313,
+     "h": 67.7
     }
    },
    "steady": {
@@ -1181,7 +1176,7 @@
     "rect": null
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -1195,33 +1190,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
-     "w": 304,
+     "y": 98.7,
+     "w": 313,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-2": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 304,
-   "clientWidth": 304
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 313,
+   "clientWidth": 313
   }
  },
  "compact-kpi/1512/band": {
@@ -1232,8 +1212,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 199,
-     "h": 58
+     "w": 206,
+     "h": 52
     }
    },
    "root": {
@@ -1242,18 +1222,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 197,
-     "h": 29
+     "w": 204,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 169,
-     "h": 18.2
+     "w": 184,
+     "h": 16.3
     }
    },
    "reading": {
@@ -1261,9 +1241,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 33.7,
-     "w": 131,
-     "h": 17.6
+     "y": 31.3,
+     "w": 138,
+     "h": 16.3
     }
    },
    "value": {
@@ -1271,18 +1251,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 33.7,
-     "w": 67.2,
-     "h": 17.6
+     "y": 31.3,
+     "w": 67.9,
+     "h": 16.3
     },
-    "fontSize": "16px"
+    "fontSize": "16.32px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 56.4,
-     "y": 36.7,
+     "x": 57.1,
+     "y": 33.3,
      "w": 25.8,
      "h": 14
     },
@@ -1302,8 +1282,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 158,
-     "y": 32.5,
+     "x": 165,
+     "y": 29.5,
      "w": 28,
      "h": 20
     }
@@ -1337,19 +1317,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 90.2,
-     "y": 35.5,
-     "w": 55.8,
+     "x": 90.9,
+     "y": 32.5,
+     "w": 62.1,
      "h": 14
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 197,
-   "clientWidth": 197
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 204,
+   "clientWidth": 204
   }
  },
  "compact-kpi/1024/side": {
@@ -1360,8 +1340,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -1369,48 +1349,48 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28,
-     "w": 394,
-     "h": 29
+     "y": 31,
+     "w": 397,
+     "h": 20
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 330,
-     "h": 18.2
+     "w": 349,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 15,
      "y": 31,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 15,
      "y": 31,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     },
-    "fontSize": "21px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 103.8,
-     "y": 39,
+     "x": 65.5,
+     "y": 37,
      "w": 25.8,
      "h": 14
     },
@@ -1430,9 +1410,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 141.5,
-     "y": 32.5,
-     "w": 241.5,
+     "x": 103.3,
+     "y": 31,
+     "w": 282.7,
      "h": 20
     }
    },
@@ -1463,11 +1443,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 22,
+   "clientHeight": 20,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/background": {
@@ -1478,8 +1458,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -1488,18 +1468,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 29
+     "w": 397,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -1507,9 +1487,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -1517,9 +1497,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -1528,7 +1508,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -1549,8 +1529,8 @@
     "visible": true,
     "rect": {
      "x": 105.5,
-     "y": 32.5,
-     "w": 277.5,
+     "y": 29.5,
+     "w": 280.5,
      "h": 20
     }
    },
@@ -1581,11 +1561,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/plain": {
@@ -1596,57 +1576,57 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 28,
-     "w": 330,
-     "h": 29
+     "x": 15,
+     "y": 31,
+     "w": 369,
+     "h": 20
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 330,
-     "h": 18.2
+     "w": 349,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
+     "x": 19,
      "y": 30,
-     "w": 155.9,
-     "h": 23.1
+     "w": 153.6,
+     "h": 20
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
+     "x": 19,
      "y": 30,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     },
-    "fontSize": "21px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 107.8,
-     "y": 38,
+     "x": 69.5,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -1676,9 +1656,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 218.9,
-     "y": 38,
-     "w": 150.1,
+     "x": 180.6,
+     "y": 36.5,
+     "w": 191.4,
      "h": 7
     }
    },
@@ -1701,19 +1681,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 141.5,
-     "y": 34.5,
+     "x": 103.3,
+     "y": 33,
      "w": 69.3,
      "h": 14
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 330,
-   "clientWidth": 330
+   "overflowY": "hidden",
+   "scrollHeight": 21,
+   "clientHeight": 20,
+   "scrollWidth": 369,
+   "clientWidth": 369
   }
  },
  "compact-kpi/1024/roomy": {
@@ -1724,8 +1704,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -1733,19 +1713,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28,
-     "w": 394,
-     "h": 103
+     "y": 31,
+     "w": 397,
+     "h": 82
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 330,
-     "h": 18.2
+     "w": 349,
+     "h": 16.3
     }
    },
    "reading": {
@@ -1753,28 +1733,28 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.5,
-     "w": 152.5,
-     "h": 34
+     "y": 54.8,
+     "w": 117,
+     "h": 34.3
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 62.5,
-     "w": 102.5,
-     "h": 34
+     "x": 15,
+     "y": 54.8,
+     "w": 103,
+     "h": 34.3
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 127.7,
-     "y": 80.5,
+     "x": 92.3,
+     "y": 72.8,
      "w": 25.8,
      "h": 14
     },
@@ -1794,10 +1774,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 167.5,
-     "y": 28,
-     "w": 219.5,
-     "h": 103
+     "x": 132,
+     "y": 31,
+     "w": 258,
+     "h": 82
     }
    },
    "steady": {
@@ -1827,11 +1807,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 82,
+   "clientHeight": 82,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/explore": {
@@ -1842,8 +1822,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -1852,47 +1832,47 @@
     "rect": {
      "x": 1,
      "y": 35,
-     "w": 394,
-     "h": 22
+     "w": 397,
+     "h": 16
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 275.5,
-     "h": 18.2
+     "w": 288.5,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 35.5,
-     "w": 78.5,
-     "h": 23.1
+     "x": 1,
+     "y": 35,
+     "w": 397,
+     "h": 16
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 35.5,
-     "w": 78.5,
-     "h": 23.1
+     "x": 1,
+     "y": 35,
+     "w": 67.2,
+     "h": 16
     },
-    "fontSize": "21px"
+    "fontSize": "16px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 67.8,
-     "y": 43.5,
+     "x": 42.4,
+     "y": 37,
      "w": 25.8,
      "h": 14
     },
@@ -1909,14 +1889,9 @@
     "rect": null
    },
    "sparkline": {
-    "present": true,
-    "visible": true,
-    "rect": {
-     "x": 105.5,
-     "y": 37,
-     "w": 277.5,
-     "h": 20
-    }
+    "present": false,
+    "visible": false,
+    "rect": null
    },
    "steady": {
     "present": false,
@@ -1945,11 +1920,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 26,
-   "clientHeight": 22,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 17,
+   "clientHeight": 16,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/narrow": {
@@ -1960,8 +1935,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -1969,19 +1944,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -1989,8 +1964,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.7,
-     "w": 394,
+     "y": 29,
+     "w": 397,
      "h": 38.5
     }
    },
@@ -1999,7 +1974,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.7,
+     "y": 31,
      "w": 103.6,
      "h": 34.5
     },
@@ -2010,7 +1985,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 82.7,
+     "y": 49,
      "w": 25.8,
      "h": 14
     },
@@ -2031,9 +2006,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "steady": {
@@ -2063,11 +2038,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/titleFit": {
@@ -2078,8 +2053,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -2088,18 +2063,18 @@
     "rect": {
      "x": 15,
      "y": 28,
-     "w": 366,
-     "h": 29
+     "w": 369,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -2107,9 +2082,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
-     "w": 358,
-     "h": 23.1
+     "y": 28,
+     "w": 361,
+     "h": 21
     }
    },
    "value": {
@@ -2117,9 +2092,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
+     "y": 28,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -2128,7 +2103,7 @@
     "visible": true,
     "rect": {
      "x": 71.8,
-     "y": 38,
+     "y": 35,
      "w": 25.8,
      "h": 14
     },
@@ -2176,11 +2151,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 366,
-   "clientWidth": 366
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 369,
+   "clientWidth": 369
   }
  },
  "compact-kpi/1024/breach": {
@@ -2191,8 +2166,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -2201,18 +2176,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 29
+     "w": 397,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -2220,9 +2195,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 305,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -2230,9 +2205,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -2241,7 +2216,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -2262,8 +2237,8 @@
     "visible": true,
     "rect": {
      "x": 332,
-     "y": 32.5,
-     "w": 51,
+     "y": 29.5,
+     "w": 54,
      "h": 20
     }
    },
@@ -2297,18 +2272,18 @@
     "visible": true,
     "rect": {
      "x": 101.5,
-     "y": 33.8,
+     "y": 30.8,
      "w": 218.5,
      "h": 17.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/barTall": {
@@ -2319,37 +2294,37 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 37,
-     "w": 330,
-     "h": 84
+     "x": 15,
+     "y": 32,
+     "w": 369,
+     "h": 75
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 11,
-     "w": 330,
-     "h": 18.2
+     "x": 39,
+     "y": 8,
+     "w": 349,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
-     "w": 322,
+     "x": 19,
+     "y": 32,
+     "w": 361,
      "h": 34.5
     }
    },
@@ -2357,8 +2332,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
+     "x": 19,
+     "y": 32,
      "w": 103.6,
      "h": 34.5
     },
@@ -2368,8 +2343,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 132.8,
-     "y": 55,
+     "x": 96.8,
+     "y": 50,
      "w": 25.8,
      "h": 14
     },
@@ -2399,9 +2374,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 112,
-     "w": 322,
+     "x": 19,
+     "y": 98,
+     "w": 361,
      "h": 7
     }
    },
@@ -2424,19 +2399,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 166.6,
-     "y": 46.6,
+     "x": 130.6,
+     "y": 41.6,
      "w": 75,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 330,
-   "clientWidth": 330
+   "overflowY": "hidden",
+   "scrollHeight": 75,
+   "clientHeight": 75,
+   "scrollWidth": 369,
+   "clientWidth": 369
   }
  },
  "compact-kpi/1024/fleet": {
@@ -2447,8 +2422,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -2456,19 +2431,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -2476,8 +2451,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 53.6,
-     "w": 394,
+     "y": 29,
+     "w": 397,
      "h": 38.5
     }
    },
@@ -2486,7 +2461,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 55.6,
+     "y": 31,
      "w": 103.6,
      "h": 34.5
     },
@@ -2497,7 +2472,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 73.6,
+     "y": 49,
      "w": 25.8,
      "h": 14
     },
@@ -2518,9 +2493,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 79.7
+     "y": 27,
+     "w": 397,
+     "h": 67.7
     }
    },
    "steady": {
@@ -2534,7 +2509,7 @@
     "rect": null
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -2548,33 +2523,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
-     "w": 394,
+     "y": 98.7,
+     "w": 397,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-2": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/1024/band": {
@@ -2585,8 +2545,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -2595,18 +2555,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 29
+     "w": 397,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -2614,9 +2574,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 155.3,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -2624,9 +2584,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -2635,7 +2595,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -2656,8 +2616,8 @@
     "visible": true,
     "rect": {
      "x": 182.3,
-     "y": 32.5,
-     "w": 200.7,
+     "y": 29.5,
+     "w": 203.7,
      "h": 20
     }
    },
@@ -2691,18 +2651,18 @@
     "visible": true,
     "rect": {
      "x": 101.5,
-     "y": 35.5,
+     "y": 32.5,
      "w": 68.8,
      "h": 14
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compact-kpi/768/side": {
@@ -2713,8 +2673,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -2722,48 +2682,48 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28,
-     "w": 354,
-     "h": 29
+     "y": 31,
+     "w": 357,
+     "h": 20
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 290,
-     "h": 18.2
+     "w": 309,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 15,
      "y": 31,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 15,
      "y": 31,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     },
-    "fontSize": "21px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 103.8,
-     "y": 39,
+     "x": 65.5,
+     "y": 37,
      "w": 25.8,
      "h": 14
     },
@@ -2783,9 +2743,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 141.5,
-     "y": 32.5,
-     "w": 201.5,
+     "x": 103.3,
+     "y": 31,
+     "w": 242.7,
      "h": 20
     }
    },
@@ -2816,11 +2776,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 22,
+   "clientHeight": 20,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/background": {
@@ -2831,8 +2791,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -2841,18 +2801,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 29
+     "w": 357,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -2860,9 +2820,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -2870,9 +2830,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -2881,7 +2841,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -2902,8 +2862,8 @@
     "visible": true,
     "rect": {
      "x": 105.5,
-     "y": 32.5,
-     "w": 237.5,
+     "y": 29.5,
+     "w": 240.5,
      "h": 20
     }
    },
@@ -2934,11 +2894,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/plain": {
@@ -2949,57 +2909,57 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 28,
-     "w": 290,
-     "h": 29
+     "x": 15,
+     "y": 31,
+     "w": 329,
+     "h": 20
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 290,
-     "h": 18.2
+     "w": 309,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
+     "x": 19,
      "y": 30,
-     "w": 155.9,
-     "h": 23.1
+     "w": 153.6,
+     "h": 20
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
+     "x": 19,
      "y": 30,
-     "w": 78.5,
-     "h": 23.1
+     "w": 76.3,
+     "h": 20
     },
-    "fontSize": "21px"
+    "fontSize": "20px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 107.8,
-     "y": 38,
+     "x": 69.5,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -3029,9 +2989,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 218.9,
-     "y": 38,
-     "w": 110.1,
+     "x": 180.6,
+     "y": 36.5,
+     "w": 151.4,
      "h": 7
     }
    },
@@ -3054,19 +3014,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 141.5,
-     "y": 34.5,
+     "x": 103.3,
+     "y": 33,
      "w": 69.3,
      "h": 14
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 290,
-   "clientWidth": 290
+   "overflowY": "hidden",
+   "scrollHeight": 21,
+   "clientHeight": 20,
+   "scrollWidth": 329,
+   "clientWidth": 329
   }
  },
  "compact-kpi/768/roomy": {
@@ -3077,8 +3037,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -3086,19 +3046,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28,
-     "w": 354,
-     "h": 103
+     "y": 31,
+     "w": 357,
+     "h": 82
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 290,
-     "h": 18.2
+     "w": 309,
+     "h": 16.3
     }
    },
    "reading": {
@@ -3106,28 +3066,28 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 64.2,
-     "w": 145.2,
-     "h": 30.6
+     "y": 56.6,
+     "w": 109.8,
+     "h": 30.8
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 64.2,
-     "w": 95.2,
-     "h": 30.6
+     "x": 15,
+     "y": 56.6,
+     "w": 95.8,
+     "h": 30.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 120.4,
-     "y": 78.2,
+     "x": 85,
+     "y": 70.6,
      "w": 25.8,
      "h": 14
     },
@@ -3147,10 +3107,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 160.2,
-     "y": 28,
-     "w": 186.8,
-     "h": 103
+     "x": 124.8,
+     "y": 31,
+     "w": 225.3,
+     "h": 82
     }
    },
    "steady": {
@@ -3180,11 +3140,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 82,
+   "clientHeight": 82,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/explore": {
@@ -3195,8 +3155,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -3205,47 +3165,47 @@
     "rect": {
      "x": 1,
      "y": 35,
-     "w": 354,
-     "h": 22
+     "w": 357,
+     "h": 16
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 235.5,
-     "h": 18.2
+     "w": 248.5,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 35.5,
-     "w": 78.5,
-     "h": 23.1
+     "x": 1,
+     "y": 35,
+     "w": 357,
+     "h": 16
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 35.5,
-     "w": 78.5,
-     "h": 23.1
+     "x": 1,
+     "y": 35,
+     "w": 67.2,
+     "h": 16
     },
-    "fontSize": "21px"
+    "fontSize": "16px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 67.8,
-     "y": 43.5,
+     "x": 42.4,
+     "y": 37,
      "w": 25.8,
      "h": 14
     },
@@ -3262,14 +3222,9 @@
     "rect": null
    },
    "sparkline": {
-    "present": true,
-    "visible": true,
-    "rect": {
-     "x": 105.5,
-     "y": 37,
-     "w": 237.5,
-     "h": 20
-    }
+    "present": false,
+    "visible": false,
+    "rect": null
    },
    "steady": {
     "present": false,
@@ -3298,11 +3253,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 26,
-   "clientHeight": 22,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 17,
+   "clientHeight": 16,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/narrow": {
@@ -3313,8 +3268,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -3322,19 +3277,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -3342,8 +3297,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.7,
-     "w": 354,
+     "y": 29,
+     "w": 357,
      "h": 38.5
     }
    },
@@ -3352,7 +3307,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.7,
+     "y": 31,
      "w": 103.6,
      "h": 34.5
     },
@@ -3363,7 +3318,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 82.7,
+     "y": 49,
      "w": 25.8,
      "h": 14
     },
@@ -3384,9 +3339,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "steady": {
@@ -3416,11 +3371,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/titleFit": {
@@ -3431,8 +3386,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -3441,18 +3396,18 @@
     "rect": {
      "x": 15,
      "y": 28,
-     "w": 326,
-     "h": 29
+     "w": 329,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -3460,9 +3415,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
-     "w": 318,
-     "h": 23.1
+     "y": 28,
+     "w": 321,
+     "h": 21
     }
    },
    "value": {
@@ -3470,9 +3425,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
+     "y": 28,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -3481,7 +3436,7 @@
     "visible": true,
     "rect": {
      "x": 71.8,
-     "y": 38,
+     "y": 35,
      "w": 25.8,
      "h": 14
     },
@@ -3529,11 +3484,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 326,
-   "clientWidth": 326
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 329,
+   "clientWidth": 329
   }
  },
  "compact-kpi/768/breach": {
@@ -3544,8 +3499,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -3554,18 +3509,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 29
+     "w": 357,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -3573,9 +3528,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
-     "w": 288,
-     "h": 23.1
+     "y": 29,
+     "w": 291,
+     "h": 21
     }
    },
    "value": {
@@ -3583,9 +3538,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -3594,7 +3549,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -3614,8 +3569,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 315,
-     "y": 32.5,
+     "x": 318,
+     "y": 29.5,
      "w": 28,
      "h": 20
     }
@@ -3650,18 +3605,18 @@
     "visible": true,
     "rect": {
      "x": 101.5,
-     "y": 33.8,
-     "w": 201.5,
+     "y": 30.8,
+     "w": 204.5,
      "h": 17.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/barTall": {
@@ -3672,37 +3627,37 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 37,
-     "w": 290,
-     "h": 84
+     "x": 15,
+     "y": 32,
+     "w": 329,
+     "h": 75
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 11,
-     "w": 290,
-     "h": 18.2
+     "x": 39,
+     "y": 8,
+     "w": 309,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
-     "w": 282,
+     "x": 19,
+     "y": 32,
+     "w": 321,
      "h": 34.5
     }
    },
@@ -3710,19 +3665,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
-     "w": 103.3,
+     "x": 19,
+     "y": 32,
+     "w": 103.6,
      "h": 34.5
     },
-    "fontSize": "31.9px"
+    "fontSize": "32px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 132.6,
-     "y": 55,
+     "x": 96.8,
+     "y": 50,
      "w": 25.8,
      "h": 14
     },
@@ -3752,9 +3707,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 112,
-     "w": 282,
+     "x": 19,
+     "y": 98,
+     "w": 321,
      "h": 7
     }
    },
@@ -3777,19 +3732,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 166.3,
-     "y": 46.5,
+     "x": 130.6,
+     "y": 41.6,
      "w": 75,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 290,
-   "clientWidth": 290
+   "overflowY": "hidden",
+   "scrollHeight": 75,
+   "clientHeight": 75,
+   "scrollWidth": 329,
+   "clientWidth": 329
   }
  },
  "compact-kpi/768/fleet": {
@@ -3800,8 +3755,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -3809,19 +3764,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -3829,8 +3784,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 53.6,
-     "w": 354,
+     "y": 29,
+     "w": 357,
      "h": 38.5
     }
    },
@@ -3839,7 +3794,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 55.6,
+     "y": 31,
      "w": 103.6,
      "h": 34.5
     },
@@ -3850,7 +3805,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 73.6,
+     "y": 49,
      "w": 25.8,
      "h": 14
     },
@@ -3871,9 +3826,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 79.7
+     "y": 27,
+     "w": 357,
+     "h": 67.7
     }
    },
    "steady": {
@@ -3887,7 +3842,7 @@
     "rect": null
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -3901,33 +3856,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
-     "w": 354,
+     "y": 98.7,
+     "w": 357,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-2": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/768/band": {
@@ -3938,8 +3878,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -3948,18 +3888,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 29
+     "w": 357,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -3967,9 +3907,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 155.3,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -3977,9 +3917,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 78.5,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -3988,7 +3928,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 25.8,
      "h": 14
     },
@@ -4009,8 +3949,8 @@
     "visible": true,
     "rect": {
      "x": 182.3,
-     "y": 32.5,
-     "w": 160.7,
+     "y": 29.5,
+     "w": 163.7,
      "h": 20
     }
    },
@@ -4044,18 +3984,18 @@
     "visible": true,
     "rect": {
      "x": 101.5,
-     "y": 35.5,
+     "y": 32.5,
      "w": 68.8,
      "h": 14
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compact-kpi/390/side": {
@@ -4075,7 +4015,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 32,
      "w": 356,
      "h": 48
     }
@@ -4084,29 +4024,29 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 10,
-     "w": 292,
-     "h": 18.2
+     "w": 308,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 36.8,
-     "w": 96.5,
-     "h": 30.8
+     "x": 15,
+     "y": 40.1,
+     "w": 95.8,
+     "h": 31.8
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 36.8,
-     "w": 96.5,
+     "x": 15,
+     "y": 40.1,
+     "w": 95.8,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -4115,8 +4055,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 121.7,
-     "y": 50.8,
+     "x": 85,
+     "y": 54.1,
      "w": 25.8,
      "h": 14
     },
@@ -4136,9 +4076,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 161.5,
-     "y": 28.2,
-     "w": 179.5,
+     "x": 124.8,
+     "y": 32,
+     "w": 216.2,
      "h": 48
     }
    },
@@ -4193,7 +4133,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -4202,10 +4142,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -4213,9 +4153,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 95.8,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "value": {
@@ -4223,7 +4163,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 95.8,
      "h": 30.8
     },
@@ -4234,7 +4174,7 @@
     "visible": true,
     "rect": {
      "x": 85,
-     "y": 50.8,
+     "y": 50.1,
      "w": 25.8,
      "h": 14
     },
@@ -4255,7 +4195,7 @@
     "visible": true,
     "rect": {
      "x": 124.8,
-     "y": 28.2,
+     "y": 28,
      "w": 216.2,
      "h": 48
     }
@@ -4303,36 +4243,36 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 132
+     "h": 114
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 28,
-     "w": 292,
-     "h": 103
+     "x": 15,
+     "y": 31,
+     "w": 328,
+     "h": 82
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 9,
-     "w": 292,
-     "h": 18.2
+     "w": 308,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 28,
-     "w": 284,
+     "x": 19,
+     "y": 31,
+     "w": 320,
      "h": 34.5
     }
    },
@@ -4340,8 +4280,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 28,
+     "x": 19,
+     "y": 31,
      "w": 103.6,
      "h": 34.5
     },
@@ -4351,8 +4291,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 132.8,
-     "y": 46,
+     "x": 96.8,
+     "y": 49,
      "w": 25.8,
      "h": 14
     },
@@ -4382,9 +4322,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 122,
-     "w": 284,
+     "x": 19,
+     "y": 104,
+     "w": 320,
      "h": 7
     }
    },
@@ -4407,19 +4347,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 166.6,
-     "y": 37.6,
+     "x": 130.6,
+     "y": 40.6,
      "w": 75,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 292,
-   "clientWidth": 292
+   "overflowY": "hidden",
+   "scrollHeight": 82,
+   "clientHeight": 82,
+   "scrollWidth": 328,
+   "clientWidth": 328
   }
  },
  "compact-kpi/390/roomy": {
@@ -4439,7 +4379,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 32,
      "w": 356,
      "h": 48
     }
@@ -4448,29 +4388,29 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
+     "x": 39,
      "y": 10,
-     "w": 292,
-     "h": 18.2
+     "w": 308,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 36.8,
-     "w": 96.5,
-     "h": 30.8
+     "x": 15,
+     "y": 40.1,
+     "w": 95.8,
+     "h": 31.8
     }
    },
    "value": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 36.8,
-     "w": 96.5,
+     "x": 15,
+     "y": 40.1,
+     "w": 95.8,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -4479,8 +4419,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 121.7,
-     "y": 50.8,
+     "x": 85,
+     "y": 54.1,
      "w": 25.8,
      "h": 14
     },
@@ -4500,9 +4440,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 161.5,
-     "y": 28.2,
-     "w": 179.5,
+     "x": 124.8,
+     "y": 32,
+     "w": 216.2,
      "h": 48
     }
    },
@@ -4549,7 +4489,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 132
+     "h": 114
     }
    },
    "root": {
@@ -4559,17 +4499,17 @@
      "x": 1,
      "y": 36,
      "w": 356,
-     "h": 95
+     "h": 77
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 237.5,
-     "h": 18.2
+     "w": 247.5,
+     "h": 16.3
     }
    },
    "reading": {
@@ -4577,7 +4517,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 64.2,
+     "y": 38,
      "w": 356,
      "h": 38.5
     }
@@ -4587,7 +4527,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 66.2,
+     "y": 40,
      "w": 103.6,
      "h": 34.5
     },
@@ -4598,7 +4538,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 84.2,
+     "y": 58,
      "w": 25.8,
      "h": 14
     },
@@ -4621,7 +4561,7 @@
      "x": 1,
      "y": 36,
      "w": 356,
-     "h": 95
+     "h": 77
     }
    },
    "steady": {
@@ -4651,9 +4591,9 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 95,
-   "clientHeight": 95,
+   "overflowY": "hidden",
+   "scrollHeight": 77,
+   "clientHeight": 77,
    "scrollWidth": 356,
    "clientWidth": 356
   }
@@ -4675,7 +4615,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -4684,10 +4624,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -4695,9 +4635,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 95.8,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "value": {
@@ -4705,7 +4645,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 95.8,
      "h": 30.8
     },
@@ -4716,7 +4656,7 @@
     "visible": true,
     "rect": {
      "x": 85,
-     "y": 50.8,
+     "y": 50.1,
      "w": 25.8,
      "h": 14
     },
@@ -4737,7 +4677,7 @@
     "visible": true,
     "rect": {
      "x": 124.8,
-     "y": 28.2,
+     "y": 28,
      "w": 216.2,
      "h": 48
     }
@@ -4793,19 +4733,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.2,
+     "y": 28,
      "w": 328,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -4813,9 +4753,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 28.2,
+     "y": 28,
      "w": 320,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "value": {
@@ -4823,7 +4763,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 28.2,
+     "y": 28,
      "w": 95.8,
      "h": 30.8
     },
@@ -4834,7 +4774,7 @@
     "visible": true,
     "rect": {
      "x": 89,
-     "y": 42.2,
+     "y": 42,
      "w": 25.8,
      "h": 14
     },
@@ -4883,8 +4823,8 @@
   },
   "body": {
    "overflowY": "visible",
-   "scrollHeight": 32,
-   "clientHeight": 31,
+   "scrollHeight": 33,
+   "clientHeight": 32,
    "scrollWidth": 328,
    "clientWidth": 328
   }
@@ -4906,7 +4846,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -4915,10 +4855,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -4926,9 +4866,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 216,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "value": {
@@ -4936,8 +4876,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 96.5,
+     "y": 36.1,
+     "w": 95.8,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -4946,8 +4886,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 85.7,
-     "y": 50.8,
+     "x": 85,
+     "y": 50.1,
      "w": 25.8,
      "h": 14
     },
@@ -4968,7 +4908,7 @@
     "visible": true,
     "rect": {
      "x": 245,
-     "y": 28.2,
+     "y": 28,
      "w": 96,
      "h": 48
     }
@@ -5002,9 +4942,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 119.5,
-     "y": 43.5,
-     "w": 111.5,
+     "x": 118.8,
+     "y": 42.8,
+     "w": 112.2,
      "h": 17.4
     }
    }
@@ -5026,36 +4966,36 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 132
+     "h": 114
     }
    },
    "root": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 37,
-     "w": 292,
-     "h": 84
+     "x": 15,
+     "y": 32,
+     "w": 328,
+     "h": 75
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 51,
-     "y": 11,
-     "w": 292,
-     "h": 18.2
+     "x": 39,
+     "y": 8,
+     "w": 308,
+     "h": 16.3
     }
    },
    "reading": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
-     "w": 284,
+     "x": 19,
+     "y": 32,
+     "w": 320,
      "h": 34.5
     }
    },
@@ -5063,8 +5003,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 37,
+     "x": 19,
+     "y": 32,
      "w": 103.6,
      "h": 34.5
     },
@@ -5074,8 +5014,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 132.8,
-     "y": 55,
+     "x": 96.8,
+     "y": 50,
      "w": 25.8,
      "h": 14
     },
@@ -5105,9 +5045,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 55,
-     "y": 112,
-     "w": 284,
+     "x": 19,
+     "y": 98,
+     "w": 320,
      "h": 7
     }
    },
@@ -5130,19 +5070,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 166.6,
-     "y": 46.6,
+     "x": 130.6,
+     "y": 41.6,
      "w": 75,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 292,
-   "clientWidth": 292
+   "overflowY": "hidden",
+   "scrollHeight": 75,
+   "clientHeight": 75,
+   "scrollWidth": 328,
+   "clientWidth": 328
   }
  },
  "compact-kpi/390/fleet": {
@@ -5154,7 +5094,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 145
+     "h": 144.8
     }
    },
    "root": {
@@ -5162,7 +5102,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 107.8
     }
@@ -5171,10 +5111,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -5182,9 +5122,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 95.8,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "value": {
@@ -5192,7 +5132,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 95.8,
      "h": 30.8
     },
@@ -5203,7 +5143,7 @@
     "visible": true,
     "rect": {
      "x": 85,
-     "y": 50.8,
+     "y": 50.1,
      "w": 25.8,
      "h": 14
     },
@@ -5224,7 +5164,7 @@
     "visible": true,
     "rect": {
      "x": 124.8,
-     "y": 28.2,
+     "y": 28,
      "w": 216.2,
      "h": 48
     }
@@ -5244,7 +5184,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 80.2,
+     "y": 80,
      "w": 356,
      "h": 55.8
     }
@@ -5255,7 +5195,7 @@
     "rect": null
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -5264,7 +5204,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 80.2,
+     "y": 80,
      "w": 356,
      "h": 15.9
     }
@@ -5274,7 +5214,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 100.1,
+     "y": 99.9,
      "w": 356,
      "h": 15.9
     }
@@ -5284,7 +5224,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 120.1,
+     "y": 119.9,
      "w": 356,
      "h": 15.9
     }
@@ -5315,7 +5255,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -5324,10 +5264,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -5335,9 +5275,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 178.8,
-     "h": 30.8
+     "y": 36.1,
+     "w": 178.1,
+     "h": 31.8
     }
    },
    "value": {
@@ -5345,8 +5285,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 96.5,
+     "y": 36.1,
+     "w": 95.8,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -5355,8 +5295,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 85.7,
-     "y": 50.8,
+     "x": 85,
+     "y": 50.1,
      "w": 25.8,
      "h": 14
     },
@@ -5376,9 +5316,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 207.8,
-     "y": 28.2,
-     "w": 133.2,
+     "x": 207.1,
+     "y": 28,
+     "w": 133.9,
      "h": 48
     }
    },
@@ -5411,8 +5351,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 119.5,
-     "y": 44.5,
+     "x": 118.8,
+     "y": 43.8,
      "w": 74.4,
      "h": 15.4
     }
@@ -5434,8 +5374,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 91,
-     "h": 58
+     "w": 98,
+     "h": 52
     }
    },
    "root": {
@@ -5444,8 +5384,8 @@
     "rect": {
      "x": 8,
      "y": 28,
-     "w": 75,
-     "h": 29
+     "w": 82,
+     "h": 23
     }
    },
    "title": {
@@ -5454,8 +5394,8 @@
     "rect": {
      "x": 8,
      "y": 9,
-     "w": 75,
-     "h": 15.4
+     "w": 82,
+     "h": 14.3
     }
    },
    "reading": {
@@ -5463,9 +5403,9 @@
     "visible": true,
     "rect": {
      "x": 8,
-     "y": 32.7,
-     "w": 75,
-     "h": 17.6
+     "y": 30.5,
+     "w": 82,
+     "h": 16
     }
    },
    "value": {
@@ -5473,9 +5413,9 @@
     "visible": true,
     "rect": {
      "x": 8,
-     "y": 32.7,
+     "y": 30.5,
      "w": 64.2,
-     "h": 17.6
+     "h": 16
     },
     "fontSize": "16px"
    },
@@ -5484,7 +5424,7 @@
     "visible": true,
     "rect": {
      "x": 48.8,
-     "y": 37.7,
+     "y": 34.5,
      "w": 23.4,
      "h": 12
     },
@@ -5532,11 +5472,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 75,
-   "clientWidth": 75
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 82,
+   "clientWidth": 82
   }
  },
  "compare-compact/1512/w2h1": {
@@ -5547,8 +5487,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 199,
-     "h": 58
+     "w": 207,
+     "h": 52
     }
    },
    "root": {
@@ -5557,18 +5497,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 197,
-     "h": 29
+     "w": 205,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 169,
-     "h": 18.2
+     "w": 185,
+     "h": 16.3
     }
    },
    "reading": {
@@ -5576,9 +5516,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 33.7,
-     "w": 69.5,
-     "h": 17.6
+     "y": 31.3,
+     "w": 132.3,
+     "h": 16.4
     }
    },
    "value": {
@@ -5586,18 +5526,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 33.7,
-     "w": 69.5,
-     "h": 17.6
+     "y": 31.3,
+     "w": 70.4,
+     "h": 16.4
     },
-    "fontSize": "16px"
+    "fontSize": "16.4px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 56.4,
-     "y": 36.7,
+     "x": 57.3,
+     "y": 33.3,
      "w": 28.1,
      "h": 14
     },
@@ -5605,8 +5545,13 @@
    },
    "delta": {
     "present": true,
-    "visible": false,
-    "rect": null
+    "visible": true,
+    "rect": {
+     "x": 93.4,
+     "y": 31.7,
+     "w": 53.9,
+     "h": 15.6
+    }
    },
    "caption": {
     "present": true,
@@ -5617,9 +5562,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 96.5,
-     "y": 32.5,
-     "w": 89.5,
+     "x": 159.3,
+     "y": 29.5,
+     "w": 34.7,
      "h": 20
     }
    },
@@ -5650,11 +5595,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 197,
-   "clientWidth": 197
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 205,
+   "clientWidth": 205
   }
  },
  "compare-compact/1512/w3h1breach": {
@@ -5665,8 +5610,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 306,
-     "h": 58
+     "w": 314,
+     "h": 52
     }
    },
    "root": {
@@ -5675,18 +5620,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 304,
-     "h": 29
+     "w": 312,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 276,
-     "h": 18.2
+     "w": 292,
+     "h": 16.3
     }
    },
    "reading": {
@@ -5694,9 +5639,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
-     "w": 238,
-     "h": 23.1
+     "y": 29,
+     "w": 246,
+     "h": 21
     }
    },
    "value": {
@@ -5704,9 +5649,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 84.6,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -5715,7 +5660,7 @@
     "visible": true,
     "rect": {
      "x": 71.5,
-     "y": 39,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -5735,8 +5680,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 265,
-     "y": 32.5,
+     "x": 273,
+     "y": 29.5,
      "w": 28,
      "h": 20
     }
@@ -5771,8 +5716,8 @@
     "visible": true,
     "rect": {
      "x": 107.6,
-     "y": 33.8,
-     "w": 99.7,
+     "y": 30.8,
+     "w": 105.4,
      "h": 17.4
     }
    },
@@ -5780,19 +5725,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 215.3,
-     "y": 34.8,
-     "w": 37.7,
+     "x": 220.9,
+     "y": 31.8,
+     "w": 40.1,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 304,
-   "clientWidth": 304
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 312,
+   "clientWidth": 312
   }
  },
  "compare-compact/1512/w2h2breach": {
@@ -5803,8 +5748,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 199,
-     "h": 132
+     "w": 207,
+     "h": 114
     }
    },
    "root": {
@@ -5812,19 +5757,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
-     "w": 169,
-     "h": 84
+     "y": 29,
+     "w": 177,
+     "h": 78
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 169,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 185,
+     "h": 16.3
     }
    },
    "reading": {
@@ -5832,9 +5777,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 47.1,
-     "w": 161,
-     "h": 61.8
+     "y": 36.6,
+     "w": 169,
+     "h": 60.8
     }
    },
    "value": {
@@ -5842,7 +5787,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 47.1,
+     "y": 36.6,
      "w": 87.7,
      "h": 25.9
     },
@@ -5853,7 +5798,7 @@
     "visible": true,
     "rect": {
      "x": 78.6,
-     "y": 57.1,
+     "y": 46.6,
      "w": 28.1,
      "h": 14
     },
@@ -5864,7 +5809,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 75,
+     "y": 63.5,
      "w": 53.9,
      "h": 15.6
     }
@@ -5874,8 +5819,8 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 94.6,
-     "w": 161,
+     "y": 83.1,
+     "w": 169,
      "h": 14.3
     }
    },
@@ -5914,8 +5859,8 @@
     "visible": true,
     "rect": {
      "x": 114.7,
-     "y": 51.3,
-     "w": 44.9,
+     "y": 40.8,
+     "w": 50.9,
      "h": 17.4
     }
    },
@@ -5923,19 +5868,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 167.6,
-     "y": 52.3,
-     "w": 12.4,
+     "x": 173.6,
+     "y": 41.8,
+     "w": 14.4,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 169,
-   "clientWidth": 169
+   "overflowY": "hidden",
+   "scrollHeight": 78,
+   "clientHeight": 78,
+   "scrollWidth": 177,
+   "clientWidth": 177
   }
  },
  "compare-compact/1512/w1h2": {
@@ -5946,8 +5891,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 92,
-     "h": 132
+     "w": 98,
+     "h": 114
     }
    },
    "root": {
@@ -5955,9 +5900,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 90,
-     "h": 98
+     "y": 27,
+     "w": 96,
+     "h": 86
     }
    },
    "title": {
@@ -5966,8 +5911,8 @@
     "rect": {
      "x": 8,
      "y": 9,
-     "w": 76,
-     "h": 15.4
+     "w": 82,
+     "h": 14.3
     }
    },
    "reading": {
@@ -5975,8 +5920,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 69.2,
-     "w": 90,
+     "y": 29,
+     "w": 96,
      "h": 25.6
     }
    },
@@ -5984,8 +5929,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 8,
-     "y": 71.2,
+     "x": 9,
+     "y": 31,
      "w": 73.9,
      "h": 21.6
     },
@@ -5995,8 +5940,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 58.5,
-     "y": 79.2,
+     "x": 59.5,
+     "y": 39,
      "w": 23.4,
      "h": 12
     },
@@ -6017,9 +5962,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 90,
-     "h": 98
+     "y": 27,
+     "w": 96,
+     "h": 86
     }
    },
    "steady": {
@@ -6049,11 +5994,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 90,
-   "clientWidth": 90
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 96,
+   "clientWidth": 96
   }
  },
  "compare-compact/1512/w3h2": {
@@ -6064,8 +6009,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 306,
-     "h": 132
+     "w": 314,
+     "h": 114
     }
    },
    "root": {
@@ -6074,18 +6019,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 304,
-     "h": 103
+     "w": 312,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 276,
-     "h": 18.2
+     "w": 292,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6093,9 +6038,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 56.7,
+     "y": 48.2,
      "w": 124.2,
-     "h": 45.7
+     "h": 44.7
     }
    },
    "value": {
@@ -6103,7 +6048,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 56.7,
+     "y": 48.2,
      "w": 46.3,
      "h": 28.1
     },
@@ -6114,7 +6059,7 @@
     "visible": true,
     "rect": {
      "x": 33.2,
-     "y": 68.7,
+     "y": 60.2,
      "w": 28.1,
      "h": 14
     },
@@ -6125,7 +6070,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 86.7,
+     "y": 77.2,
      "w": 110.2,
      "h": 15.6
     }
@@ -6141,8 +6086,8 @@
     "rect": {
      "x": 139.2,
      "y": 28,
-     "w": 157.8,
-     "h": 103
+     "w": 165.8,
+     "h": 85
     }
    },
    "steady": {
@@ -6172,11 +6117,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 304,
-   "clientWidth": 304
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 312,
+   "clientWidth": 312
   }
  },
  "compare-compact/1024/w1h1": {
@@ -6187,8 +6132,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -6197,18 +6142,18 @@
     "rect": {
      "x": 15,
      "y": 28,
-     "w": 366,
-     "h": 29
+     "w": 369,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6216,9 +6161,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
-     "w": 358,
-     "h": 23.1
+     "y": 28,
+     "w": 361,
+     "h": 21
     }
    },
    "value": {
@@ -6226,9 +6171,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
+     "y": 28,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -6237,7 +6182,7 @@
     "visible": true,
     "rect": {
      "x": 71.8,
-     "y": 38,
+     "y": 35,
      "w": 28.1,
      "h": 14
     },
@@ -6248,7 +6193,7 @@
     "visible": true,
     "rect": {
      "x": 107.9,
-     "y": 33.7,
+     "y": 30.7,
      "w": 150.5,
      "h": 15.6
     }
@@ -6290,11 +6235,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 366,
-   "clientWidth": 366
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 369,
+   "clientWidth": 369
   }
  },
  "compare-compact/1024/w2h1": {
@@ -6305,8 +6250,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -6315,18 +6260,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 29
+     "w": 397,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6334,9 +6279,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 238.8,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -6344,9 +6289,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -6355,7 +6300,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -6366,7 +6311,7 @@
     "visible": true,
     "rect": {
      "x": 103.9,
-     "y": 34.7,
+     "y": 31.7,
      "w": 150,
      "h": 15.6
     }
@@ -6381,8 +6326,8 @@
     "visible": true,
     "rect": {
      "x": 265.8,
-     "y": 32.5,
-     "w": 117.2,
+     "y": 29.5,
+     "w": 120.2,
      "h": 20
     }
    },
@@ -6413,11 +6358,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compare-compact/1024/w3h1breach": {
@@ -6428,8 +6373,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -6438,18 +6383,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 29
+     "w": 397,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6457,9 +6402,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
-     "w": 328,
-     "h": 23.1
+     "y": 29,
+     "w": 331,
+     "h": 21
     }
    },
    "value": {
@@ -6467,9 +6412,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 84.6,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -6478,7 +6423,7 @@
     "visible": true,
     "rect": {
      "x": 71.5,
-     "y": 39,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -6498,8 +6443,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 355,
-     "y": 32.5,
+     "x": 358,
+     "y": 29.5,
      "w": 28,
      "h": 20
     }
@@ -6534,8 +6479,8 @@
     "visible": true,
     "rect": {
      "x": 107.6,
-     "y": 33.8,
-     "w": 163.5,
+     "y": 30.8,
+     "w": 165.6,
      "h": 17.4
     }
    },
@@ -6543,19 +6488,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 279,
-     "y": 34.8,
-     "w": 64,
+     "x": 281.2,
+     "y": 31.8,
+     "w": 64.8,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compare-compact/1024/w2h2breach": {
@@ -6566,8 +6511,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -6575,19 +6520,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
-     "w": 366,
-     "h": 84
+     "y": 29,
+     "w": 369,
+     "h": 78
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6595,9 +6540,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 42.8,
-     "w": 358,
-     "h": 70.4
+     "y": 32.3,
+     "w": 361,
+     "h": 69.4
     }
    },
    "value": {
@@ -6605,7 +6550,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 42.8,
+     "y": 32.3,
      "w": 105.9,
      "h": 34.5
     },
@@ -6616,7 +6561,7 @@
     "visible": true,
     "rect": {
      "x": 96.8,
-     "y": 60.8,
+     "y": 50.3,
      "w": 28.1,
      "h": 14
     },
@@ -6627,7 +6572,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 79.3,
+     "y": 67.8,
      "w": 150.5,
      "h": 15.6
     }
@@ -6637,8 +6582,8 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 98.9,
-     "w": 358,
+     "y": 87.4,
+     "w": 361,
      "h": 14.3
     }
    },
@@ -6677,8 +6622,8 @@
     "visible": true,
     "rect": {
      "x": 132.9,
-     "y": 51.4,
-     "w": 178.7,
+     "y": 40.9,
+     "w": 181,
      "h": 17.4
     }
    },
@@ -6686,19 +6631,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 319.6,
-     "y": 52.4,
-     "w": 57.4,
+     "x": 321.9,
+     "y": 41.9,
+     "w": 58.1,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 366,
-   "clientWidth": 366
+   "overflowY": "hidden",
+   "scrollHeight": 78,
+   "clientHeight": 78,
+   "scrollWidth": 369,
+   "clientWidth": 369
   }
  },
  "compare-compact/1024/w1h2": {
@@ -6709,8 +6654,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -6718,19 +6663,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6738,9 +6683,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 53.9,
-     "w": 394,
-     "h": 56.1
+     "y": 29,
+     "w": 397,
+     "h": 55.1
     }
    },
    "value": {
@@ -6748,7 +6693,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 55.9,
+     "y": 31,
      "w": 105.9,
      "h": 34.5
     },
@@ -6759,7 +6704,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 73.9,
+     "y": 49,
      "w": 28.1,
      "h": 14
     },
@@ -6770,7 +6715,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 92.5,
+     "y": 66.5,
      "w": 150.5,
      "h": 15.6
     }
@@ -6785,9 +6730,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "steady": {
@@ -6817,11 +6762,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compare-compact/1024/w3h2": {
@@ -6832,8 +6777,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -6842,18 +6787,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 103
+     "w": 397,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6861,9 +6806,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 53.7,
+     "y": 45,
      "w": 124.2,
-     "h": 51.6
+     "h": 50.9
     }
    },
    "value": {
@@ -6871,18 +6816,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 53.7,
-     "w": 49.1,
-     "h": 34
+     "y": 45,
+     "w": 49.2,
+     "h": 34.3
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 36,
-     "y": 71.7,
+     "x": 36.1,
+     "y": 63,
      "w": 28.1,
      "h": 14
     },
@@ -6893,7 +6838,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 89.7,
+     "y": 80.3,
      "w": 110.2,
      "h": 15.6
     }
@@ -6909,8 +6854,8 @@
     "rect": {
      "x": 139.2,
      "y": 28,
-     "w": 247.8,
-     "h": 103
+     "w": 250.8,
+     "h": 85
     }
    },
    "steady": {
@@ -6940,11 +6885,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "compare-compact/768/w1h1": {
@@ -6955,8 +6900,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -6965,18 +6910,18 @@
     "rect": {
      "x": 15,
      "y": 28,
-     "w": 326,
-     "h": 29
+     "w": 329,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -6984,9 +6929,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
-     "w": 318,
-     "h": 23.1
+     "y": 28,
+     "w": 321,
+     "h": 21
     }
    },
    "value": {
@@ -6994,9 +6939,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 30,
+     "y": 28,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -7005,7 +6950,7 @@
     "visible": true,
     "rect": {
      "x": 71.8,
-     "y": 38,
+     "y": 35,
      "w": 28.1,
      "h": 14
     },
@@ -7016,7 +6961,7 @@
     "visible": true,
     "rect": {
      "x": 107.9,
-     "y": 33.7,
+     "y": 30.7,
      "w": 150.5,
      "h": 15.6
     }
@@ -7058,11 +7003,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 326,
-   "clientWidth": 326
+   "overflowY": "hidden",
+   "scrollHeight": 23,
+   "clientHeight": 23,
+   "scrollWidth": 329,
+   "clientWidth": 329
   }
  },
  "compare-compact/768/w2h1": {
@@ -7073,8 +7018,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -7083,18 +7028,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 29
+     "w": 357,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7102,9 +7047,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 238.8,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -7112,9 +7057,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -7123,7 +7068,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 39,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -7134,7 +7079,7 @@
     "visible": true,
     "rect": {
      "x": 103.9,
-     "y": 34.7,
+     "y": 31.7,
      "w": 150,
      "h": 15.6
     }
@@ -7149,8 +7094,8 @@
     "visible": true,
     "rect": {
      "x": 265.8,
-     "y": 32.5,
-     "w": 77.2,
+     "y": 29.5,
+     "w": 80.2,
      "h": 20
     }
    },
@@ -7181,11 +7126,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compare-compact/768/w3h1breach": {
@@ -7196,8 +7141,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -7206,18 +7151,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 29
+     "w": 357,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7225,9 +7170,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
-     "w": 288,
-     "h": 23.1
+     "y": 29,
+     "w": 291,
+     "h": 21
     }
    },
    "value": {
@@ -7235,9 +7180,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 31,
+     "y": 29,
      "w": 84.6,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -7246,7 +7191,7 @@
     "visible": true,
     "rect": {
      "x": 71.5,
-     "y": 39,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -7266,8 +7211,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 315,
-     "y": 32.5,
+     "x": 318,
+     "y": 29.5,
      "w": 28,
      "h": 20
     }
@@ -7302,8 +7247,8 @@
     "visible": true,
     "rect": {
      "x": 107.6,
-     "y": 33.8,
-     "w": 135.1,
+     "y": 30.8,
+     "w": 137.2,
      "h": 17.4
     }
    },
@@ -7311,19 +7256,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 250.7,
-     "y": 34.8,
-     "w": 52.3,
+     "x": 252.8,
+     "y": 31.8,
+     "w": 53.2,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 29,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compare-compact/768/w2h2breach": {
@@ -7334,8 +7279,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -7343,19 +7288,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
-     "w": 326,
-     "h": 84
+     "y": 29,
+     "w": 329,
+     "h": 78
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7363,9 +7308,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 42.8,
-     "w": 318,
-     "h": 70.4
+     "y": 32.3,
+     "w": 321,
+     "h": 69.4
     }
    },
    "value": {
@@ -7373,7 +7318,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 42.8,
+     "y": 32.3,
      "w": 105.9,
      "h": 34.5
     },
@@ -7384,7 +7329,7 @@
     "visible": true,
     "rect": {
      "x": 96.8,
-     "y": 60.8,
+     "y": 50.3,
      "w": 28.1,
      "h": 14
     },
@@ -7395,7 +7340,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 79.3,
+     "y": 67.8,
      "w": 150.5,
      "h": 15.6
     }
@@ -7405,8 +7350,8 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 98.9,
-     "w": 318,
+     "y": 87.4,
+     "w": 321,
      "h": 14.3
     }
    },
@@ -7445,8 +7390,8 @@
     "visible": true,
     "rect": {
      "x": 132.9,
-     "y": 51.4,
-     "w": 148.8,
+     "y": 40.9,
+     "w": 151,
      "h": 17.4
     }
    },
@@ -7454,19 +7399,19 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 289.7,
-     "y": 52.4,
-     "w": 47.3,
+     "x": 291.9,
+     "y": 41.9,
+     "w": 48.1,
      "h": 15.4
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 84,
-   "clientHeight": 84,
-   "scrollWidth": 326,
-   "clientWidth": 326
+   "overflowY": "hidden",
+   "scrollHeight": 78,
+   "clientHeight": 78,
+   "scrollWidth": 329,
+   "clientWidth": 329
   }
  },
  "compare-compact/768/w1h2": {
@@ -7477,8 +7422,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -7486,19 +7431,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7506,9 +7451,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 53.9,
-     "w": 354,
-     "h": 56.1
+     "y": 29,
+     "w": 357,
+     "h": 55.1
     }
    },
    "value": {
@@ -7516,7 +7461,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 55.9,
+     "y": 31,
      "w": 105.9,
      "h": 34.5
     },
@@ -7527,7 +7472,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 73.9,
+     "y": 49,
      "w": 28.1,
      "h": 14
     },
@@ -7538,7 +7483,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 92.5,
+     "y": 66.5,
      "w": 150.5,
      "h": 15.6
     }
@@ -7553,9 +7498,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "steady": {
@@ -7585,11 +7530,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compare-compact/768/w3h2": {
@@ -7600,8 +7545,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -7610,18 +7555,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 103
+     "w": 357,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7629,9 +7574,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 55.4,
+     "y": 46.8,
      "w": 124.2,
-     "h": 48.2
+     "h": 47.4
     }
    },
    "value": {
@@ -7639,18 +7584,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 55.4,
-     "w": 47.5,
-     "h": 30.6
+     "y": 46.8,
+     "w": 47.6,
+     "h": 30.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 34.4,
-     "y": 69.4,
+     "x": 34.5,
+     "y": 60.8,
      "w": 28.1,
      "h": 14
     },
@@ -7661,7 +7606,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 88,
+     "y": 78.6,
      "w": 110.2,
      "h": 15.6
     }
@@ -7677,8 +7622,8 @@
     "rect": {
      "x": 139.2,
      "y": 28,
-     "w": 207.8,
-     "h": 103
+     "w": 210.8,
+     "h": 85
     }
    },
    "steady": {
@@ -7708,11 +7653,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "compare-compact/390/w1h1": {
@@ -7732,19 +7677,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.2,
+     "y": 28,
      "w": 328,
-     "h": 47.4
+     "h": 48.4
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7752,9 +7697,9 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 28.2,
+     "y": 28,
      "w": 320,
-     "h": 47.4
+     "h": 48.4
     }
    },
    "value": {
@@ -7762,7 +7707,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 28.2,
+     "y": 28,
      "w": 98.1,
      "h": 30.8
     },
@@ -7773,7 +7718,7 @@
     "visible": true,
     "rect": {
      "x": 89,
-     "y": 42.2,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -7784,7 +7729,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 60,
+     "y": 59.8,
      "w": 150.5,
      "h": 15.6
     }
@@ -7827,8 +7772,8 @@
   },
   "body": {
    "overflowY": "visible",
-   "scrollHeight": 47,
-   "clientHeight": 47,
+   "scrollHeight": 49,
+   "clientHeight": 48,
    "scrollWidth": 328,
    "clientWidth": 328
   }
@@ -7850,19 +7795,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
-     "h": 48
+     "h": 48.4
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7870,9 +7815,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.5,
+     "y": 28,
      "w": 150,
-     "h": 47.4
+     "h": 48.4
     }
    },
    "value": {
@@ -7880,8 +7825,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.5,
-     "w": 98.8,
+     "y": 28,
+     "w": 98.1,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -7890,8 +7835,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 85.7,
-     "y": 42.5,
+     "x": 85,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -7902,7 +7847,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 60.3,
+     "y": 59.8,
      "w": 150,
      "h": 15.6
     }
@@ -7950,7 +7895,7 @@
   },
   "body": {
    "overflowY": "visible",
-   "scrollHeight": 48,
+   "scrollHeight": 49,
    "clientHeight": 48,
    "scrollWidth": 356,
    "clientWidth": 356
@@ -7965,7 +7910,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 103.1
+     "h": 102.9
     }
    },
    "root": {
@@ -7973,7 +7918,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 65.9
     }
@@ -7982,10 +7927,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -7993,7 +7938,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.2,
+     "y": 28,
      "w": 216,
      "h": 65.9
     }
@@ -8003,8 +7948,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.2,
-     "w": 103.7,
+     "y": 28,
+     "w": 103,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -8013,8 +7958,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 90.7,
-     "y": 42.2,
+     "x": 90,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -8025,7 +7970,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 60,
+     "y": 59.8,
      "w": 150.5,
      "h": 15.6
     }
@@ -8035,7 +7980,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 77.6,
+     "y": 77.4,
      "w": 216,
      "h": 16.5
     }
@@ -8045,7 +7990,7 @@
     "visible": true,
     "rect": {
      "x": 245,
-     "y": 37.1,
+     "y": 36.9,
      "w": 96,
      "h": 48
     }
@@ -8079,9 +8024,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 126.7,
-     "y": 34.9,
-     "w": 70.5,
+     "x": 126,
+     "y": 34.7,
+     "w": 71,
      "h": 17.4
     }
    },
@@ -8089,9 +8034,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 205.3,
-     "y": 35.9,
-     "w": 25.7,
+     "x": 205.1,
+     "y": 35.7,
+     "w": 25.9,
      "h": 15.4
     }
    }
@@ -8113,7 +8058,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 103.1
+     "h": 102.9
     }
    },
    "root": {
@@ -8121,7 +8066,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.2,
+     "y": 28,
      "w": 328,
      "h": 65.9
     }
@@ -8130,10 +8075,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8141,7 +8086,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 28.2,
+     "y": 28,
      "w": 320,
      "h": 65.9
     }
@@ -8151,7 +8096,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 28.2,
+     "y": 28,
      "w": 98.1,
      "h": 30.8
     },
@@ -8162,7 +8107,7 @@
     "visible": true,
     "rect": {
      "x": 89,
-     "y": 42.2,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -8173,7 +8118,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 60,
+     "y": 59.8,
      "w": 150.5,
      "h": 15.6
     }
@@ -8183,7 +8128,7 @@
     "visible": true,
     "rect": {
      "x": 19,
-     "y": 77.6,
+     "y": 77.4,
      "w": 320,
      "h": 16.5
     }
@@ -8223,7 +8168,7 @@
     "visible": true,
     "rect": {
      "x": 125.1,
-     "y": 34.9,
+     "y": 34.7,
      "w": 156.1,
      "h": 17.4
     }
@@ -8233,7 +8178,7 @@
     "visible": true,
     "rect": {
      "x": 289.2,
-     "y": 35.9,
+     "y": 35.7,
      "w": 49.8,
      "h": 15.4
     }
@@ -8264,19 +8209,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
-     "h": 48
+     "h": 48.4
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8284,9 +8229,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.5,
+     "y": 28,
      "w": 150.5,
-     "h": 47.4
+     "h": 48.4
     }
    },
    "value": {
@@ -8294,7 +8239,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.5,
+     "y": 28,
      "w": 98.1,
      "h": 30.8
     },
@@ -8305,7 +8250,7 @@
     "visible": true,
     "rect": {
      "x": 85,
-     "y": 42.5,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -8316,7 +8261,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 60.3,
+     "y": 59.8,
      "w": 150.5,
      "h": 15.6
     }
@@ -8364,7 +8309,7 @@
   },
   "body": {
    "overflowY": "visible",
-   "scrollHeight": 48,
+   "scrollHeight": 49,
    "clientHeight": 48,
    "scrollWidth": 356,
    "clientWidth": 356
@@ -8387,19 +8332,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
-     "h": 48
+     "h": 48.4
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8407,9 +8352,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.5,
+     "y": 28,
      "w": 110.2,
-     "h": 47.4
+     "h": 48.4
     }
    },
    "value": {
@@ -8417,8 +8362,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.5,
-     "w": 49.3,
+     "y": 28,
+     "w": 49.2,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -8427,8 +8372,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 36.2,
-     "y": 42.5,
+     "x": 36.1,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -8439,7 +8384,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 60.3,
+     "y": 59.8,
      "w": 110.2,
      "h": 15.6
     }
@@ -8487,7 +8432,7 @@
   },
   "body": {
    "overflowY": "visible",
-   "scrollHeight": 48,
+   "scrollHeight": 49,
    "clientHeight": 48,
    "scrollWidth": 356,
    "clientWidth": 356
@@ -8501,8 +8446,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 280
+     "w": 423,
+     "h": 238
     }
    },
    "root": {
@@ -8510,19 +8455,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 411,
-     "h": 246
+     "y": 27,
+     "w": 421,
+     "h": 210
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 383,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 401,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8530,9 +8475,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 78.3,
-     "w": 411,
-     "h": 84.6
+     "y": 29,
+     "w": 421,
+     "h": 84.8
     }
    },
    "value": {
@@ -8540,18 +8485,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 86.3,
-     "w": 132.2,
-     "h": 47.3
+     "y": 37,
+     "w": 134.5,
+     "h": 48.4
     },
-    "fontSize": "41.1px"
+    "fontSize": "42.1px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 114.5,
-     "y": 112.3,
+     "x": 116.7,
+     "y": 64,
      "w": 32.8,
      "h": 17
     },
@@ -8562,7 +8507,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 135.5,
+     "y": 86.4,
      "w": 83,
      "h": 15.4
     }
@@ -8577,9 +8522,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 411,
-     "h": 175.2
+     "y": 27,
+     "w": 421,
+     "h": 139.2
     }
    },
    "steady": {
@@ -8592,8 +8537,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 214.2,
-     "w": 383,
+     "y": 172.2,
+     "w": 393,
      "h": 7
     }
    },
@@ -8602,8 +8547,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
-     "w": 411,
+     "y": 185.2,
+     "w": 421,
      "h": 51.8
     }
    },
@@ -8611,14 +8556,14 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 213.3,
-     "y": 263.1,
+     "x": 223.3,
+     "y": 221.1,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -8627,8 +8572,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
-     "w": 411,
+     "y": 185.2,
+     "w": 421,
      "h": 15.9
     }
    },
@@ -8637,18 +8582,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 245.1,
-     "w": 411,
+     "y": 203.1,
+     "w": 421,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 246,
-   "clientHeight": 246,
-   "scrollWidth": 411,
-   "clientWidth": 411
+   "overflowY": "hidden",
+   "scrollHeight": 210,
+   "clientHeight": 210,
+   "scrollWidth": 421,
+   "clientWidth": 421
   }
  },
  "stat-parts/1512/compact": {
@@ -8659,8 +8604,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 414,
-     "h": 132
+     "w": 422,
+     "h": 114
     }
    },
    "root": {
@@ -8668,19 +8613,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 412,
-     "h": 98
+     "y": 27,
+     "w": 420,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 384,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 400,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8688,9 +8633,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 37.4,
-     "w": 412,
-     "h": 55.9
+     "y": 29,
+     "w": 420,
+     "h": 54.9
     }
    },
    "value": {
@@ -8698,7 +8643,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 39.4,
+     "y": 31,
      "w": 105.9,
      "h": 34.5
     },
@@ -8709,7 +8654,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 57.4,
+     "y": 49,
      "w": 28.1,
      "h": 14
     },
@@ -8720,7 +8665,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 75.9,
+     "y": 66.5,
      "w": 83,
      "h": 15.4
     }
@@ -8735,9 +8680,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 412,
-     "h": 64.7
+     "y": 27,
+     "w": 420,
+     "h": 52.7
     }
    },
    "steady": {
@@ -8750,18 +8695,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 103.7,
-     "w": 384,
+     "y": 85.7,
+     "w": 392,
      "h": 7
     }
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -8770,28 +8715,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
-     "w": 412,
+     "y": 98.7,
+     "w": 420,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 412,
-   "clientWidth": 412
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 420,
+   "clientWidth": 420
   }
  },
  "stat-parts/1512/oneRow": {
@@ -8802,8 +8737,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 58
+     "w": 423,
+     "h": 52
     }
    },
    "root": {
@@ -8812,18 +8747,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 411,
-     "h": 29
+     "w": 421,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 383,
-     "h": 18.2
+     "w": 401,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8831,9 +8766,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 29.5,
+     "y": 29,
      "w": 171.8,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -8841,9 +8776,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 29.5,
+     "y": 29,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -8852,7 +8787,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 37.5,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -8863,7 +8798,7 @@
     "visible": true,
     "rect": {
      "x": 103.9,
-     "y": 33.3,
+     "y": 31.8,
      "w": 83,
      "h": 15.4
     }
@@ -8878,8 +8813,8 @@
     "visible": true,
     "rect": {
      "x": 198.8,
-     "y": 31,
-     "w": 201.2,
+     "y": 29.5,
+     "w": 211.2,
      "h": 20
     }
    },
@@ -8894,42 +8829,27 @@
     "rect": null
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "compactNote": {
-    "present": true,
-    "visible": true,
-    "rect": {
-     "x": 1,
-     "y": 54,
-     "w": 411,
-     "h": 14.3
-    }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
     "present": true,
     "visible": false,
     "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 40,
-   "clientHeight": 29,
-   "scrollWidth": 411,
-   "clientWidth": 411
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 421,
+   "clientWidth": 421
   }
  },
  "stat-parts/1512/regularNoBar": {
@@ -8940,8 +8860,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 413,
-     "h": 280
+     "w": 423,
+     "h": 238
     }
    },
    "root": {
@@ -8949,19 +8869,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
-     "w": 383,
-     "h": 232
+     "y": 29,
+     "w": 393,
+     "h": 202
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 383,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 401,
+     "h": 16.3
     }
    },
    "reading": {
@@ -8969,9 +8889,9 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 89.4,
-     "w": 371,
-     "h": 61.4
+     "y": 66.3,
+     "w": 381,
+     "h": 61.6
     }
    },
    "value": {
@@ -8979,18 +8899,18 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 89.4,
-     "w": 125.9,
-     "h": 44
+     "y": 66.3,
+     "w": 128.2,
+     "h": 45.2
     },
-    "fontSize": "38.3px"
+    "fontSize": "39.3px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 114.2,
-     "y": 112.4,
+     "x": 116.4,
+     "y": 90.3,
      "w": 32.8,
      "h": 17
     },
@@ -9001,7 +8921,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 135.4,
+     "y": 112.5,
      "w": 83,
      "h": 15.4
     }
@@ -9031,8 +8951,8 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 160.8,
-     "w": 371,
+     "y": 137.9,
+     "w": 381,
      "h": 51.8
     }
    },
@@ -9040,14 +8960,14 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 193.3,
-     "y": 196.7,
+     "x": 203.3,
+     "y": 173.8,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -9056,8 +8976,8 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 160.8,
-     "w": 371,
+     "y": 137.9,
+     "w": 381,
      "h": 15.9
     }
    },
@@ -9066,18 +8986,18 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 178.7,
-     "w": 371,
+     "y": 155.8,
+     "w": 381,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 232,
-   "clientHeight": 232,
-   "scrollWidth": 383,
-   "clientWidth": 383
+   "overflowY": "hidden",
+   "scrollHeight": 202,
+   "clientHeight": 202,
+   "scrollWidth": 393,
+   "clientWidth": 393
   }
  },
  "stat-parts/1024/regular": {
@@ -9088,8 +9008,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 280
+     "w": 399,
+     "h": 238
     }
    },
    "root": {
@@ -9097,19 +9017,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 246
+     "y": 27,
+     "w": 397,
+     "h": 210
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -9117,9 +9037,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 79.2,
-     "w": 394,
-     "h": 82.7
+     "y": 29,
+     "w": 397,
+     "h": 82
     }
    },
    "value": {
@@ -9127,18 +9047,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 87.2,
-     "w": 128.4,
-     "h": 45.3
+     "y": 37,
+     "w": 129.1,
+     "h": 45.7
     },
-    "fontSize": "39.4px"
+    "fontSize": "39.7px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 110.7,
-     "y": 111.2,
+     "x": 111.3,
+     "y": 61,
      "w": 32.8,
      "h": 17
     },
@@ -9149,7 +9069,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 134.5,
+     "y": 83.7,
      "w": 83,
      "h": 15.4
     }
@@ -9164,9 +9084,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 175.2
+     "y": 27,
+     "w": 397,
+     "h": 139.2
     }
    },
    "steady": {
@@ -9179,8 +9099,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 214.2,
-     "w": 366,
+     "y": 172.2,
+     "w": 369,
      "h": 7
     }
    },
@@ -9189,8 +9109,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
-     "w": 394,
+     "y": 185.2,
+     "w": 397,
      "h": 51.8
     }
    },
@@ -9198,14 +9118,14 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 196.3,
-     "y": 263.1,
+     "x": 199.3,
+     "y": 221.1,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -9214,8 +9134,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
-     "w": 394,
+     "y": 185.2,
+     "w": 397,
      "h": 15.9
     }
    },
@@ -9224,18 +9144,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 245.1,
-     "w": 394,
+     "y": 203.1,
+     "w": 397,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 246,
-   "clientHeight": 246,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 210,
+   "clientHeight": 210,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-parts/1024/compact": {
@@ -9246,8 +9166,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -9255,19 +9175,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -9275,9 +9195,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 37.4,
-     "w": 394,
-     "h": 55.9
+     "y": 29,
+     "w": 397,
+     "h": 54.9
     }
    },
    "value": {
@@ -9285,7 +9205,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 39.4,
+     "y": 31,
      "w": 105.9,
      "h": 34.5
     },
@@ -9296,7 +9216,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 57.4,
+     "y": 49,
      "w": 28.1,
      "h": 14
     },
@@ -9307,7 +9227,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 75.9,
+     "y": 66.5,
      "w": 83,
      "h": 15.4
     }
@@ -9322,9 +9242,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 64.7
+     "y": 27,
+     "w": 397,
+     "h": 52.7
     }
    },
    "steady": {
@@ -9337,18 +9257,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 103.7,
-     "w": 366,
+     "y": 85.7,
+     "w": 369,
      "h": 7
     }
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -9357,28 +9277,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
-     "w": 394,
+     "y": 98.7,
+     "w": 397,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-parts/1024/oneRow": {
@@ -9389,8 +9299,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 58
+     "w": 399,
+     "h": 52
     }
    },
    "root": {
@@ -9399,18 +9309,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 29
+     "w": 397,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -9418,9 +9328,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 29.5,
+     "y": 29,
      "w": 171.8,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -9428,9 +9338,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 29.5,
+     "y": 29,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -9439,7 +9349,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 37.5,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -9450,7 +9360,7 @@
     "visible": true,
     "rect": {
      "x": 103.9,
-     "y": 33.3,
+     "y": 31.8,
      "w": 83,
      "h": 15.4
     }
@@ -9465,8 +9375,8 @@
     "visible": true,
     "rect": {
      "x": 198.8,
-     "y": 31,
-     "w": 184.2,
+     "y": 29.5,
+     "w": 187.2,
      "h": 20
     }
    },
@@ -9481,42 +9391,27 @@
     "rect": null
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "compactNote": {
-    "present": true,
-    "visible": true,
-    "rect": {
-     "x": 1,
-     "y": 54,
-     "w": 394,
-     "h": 14.3
-    }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
     "present": true,
     "visible": false,
     "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 40,
-   "clientHeight": 29,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-parts/1024/regularNoBar": {
@@ -9527,8 +9422,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 280
+     "w": 399,
+     "h": 238
     }
    },
    "root": {
@@ -9536,19 +9431,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
-     "w": 366,
-     "h": 232
+     "y": 29,
+     "w": 369,
+     "h": 202
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -9556,9 +9451,9 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 90.4,
-     "w": 354,
-     "h": 59.5
+     "y": 67.7,
+     "w": 357,
+     "h": 58.8
     }
    },
    "value": {
@@ -9566,18 +9461,18 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 90.4,
-     "w": 122.1,
-     "h": 42.1
+     "y": 67.7,
+     "w": 122.8,
+     "h": 42.4
     },
-    "fontSize": "36.6px"
+    "fontSize": "36.9px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 110.3,
-     "y": 112.4,
+     "x": 111,
+     "y": 89.7,
      "w": 32.8,
      "h": 17
     },
@@ -9588,7 +9483,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 134.4,
+     "y": 111.1,
      "w": 83,
      "h": 15.4
     }
@@ -9618,8 +9513,8 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 159.8,
-     "w": 354,
+     "y": 136.5,
+     "w": 357,
      "h": 51.8
     }
    },
@@ -9627,14 +9522,14 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 176.3,
-     "y": 195.7,
+     "x": 179.3,
+     "y": 172.4,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -9643,8 +9538,8 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 159.8,
-     "w": 354,
+     "y": 136.5,
+     "w": 357,
      "h": 15.9
     }
    },
@@ -9653,18 +9548,18 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 177.8,
-     "w": 354,
+     "y": 154.4,
+     "w": 357,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 232,
-   "clientHeight": 232,
-   "scrollWidth": 366,
-   "clientWidth": 366
+   "overflowY": "hidden",
+   "scrollHeight": 202,
+   "clientHeight": 202,
+   "scrollWidth": 369,
+   "clientWidth": 369
   }
  },
  "stat-parts/768/regular": {
@@ -9675,8 +9570,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 280
+     "w": 359,
+     "h": 238
     }
    },
    "root": {
@@ -9684,19 +9579,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 246
+     "y": 27,
+     "w": 357,
+     "h": 210
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -9704,9 +9599,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 81.5,
-     "w": 354,
-     "h": 78.1
+     "y": 29,
+     "w": 357,
+     "h": 77.4
     }
    },
    "value": {
@@ -9714,18 +9609,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 89.5,
-     "w": 119.4,
-     "h": 40.7
+     "y": 37,
+     "w": 120.1,
+     "h": 41
     },
-    "fontSize": "35.4px"
+    "fontSize": "35.7px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 101.7,
-     "y": 109.5,
+     "x": 102.3,
+     "y": 58,
      "w": 32.8,
      "h": 17
     },
@@ -9736,7 +9631,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 132.3,
+     "y": 79,
      "w": 83,
      "h": 15.4
     }
@@ -9751,9 +9646,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 175.2
+     "y": 27,
+     "w": 357,
+     "h": 139.2
     }
    },
    "steady": {
@@ -9766,8 +9661,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 214.2,
-     "w": 326,
+     "y": 172.2,
+     "w": 329,
      "h": 7
     }
    },
@@ -9776,8 +9671,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
-     "w": 354,
+     "y": 185.2,
+     "w": 357,
      "h": 51.8
     }
    },
@@ -9785,14 +9680,14 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 156.3,
-     "y": 263.1,
+     "x": 159.3,
+     "y": 221.1,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -9801,8 +9696,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
-     "w": 354,
+     "y": 185.2,
+     "w": 357,
      "h": 15.9
     }
    },
@@ -9811,18 +9706,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 245.1,
-     "w": 354,
+     "y": 203.1,
+     "w": 357,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 246,
-   "clientHeight": 246,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 210,
+   "clientHeight": 210,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-parts/768/compact": {
@@ -9833,8 +9728,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -9842,19 +9737,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -9862,9 +9757,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 37.4,
-     "w": 354,
-     "h": 55.9
+     "y": 29,
+     "w": 357,
+     "h": 54.9
     }
    },
    "value": {
@@ -9872,7 +9767,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 39.4,
+     "y": 31,
      "w": 105.9,
      "h": 34.5
     },
@@ -9883,7 +9778,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 57.4,
+     "y": 49,
      "w": 28.1,
      "h": 14
     },
@@ -9894,7 +9789,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 75.9,
+     "y": 66.5,
      "w": 83,
      "h": 15.4
     }
@@ -9909,9 +9804,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 64.7
+     "y": 27,
+     "w": 357,
+     "h": 52.7
     }
    },
    "steady": {
@@ -9924,18 +9819,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 103.7,
-     "w": 326,
+     "y": 85.7,
+     "w": 329,
      "h": 7
     }
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -9944,28 +9839,18 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
-     "w": 354,
+     "y": 98.7,
+     "w": 357,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-parts/768/oneRow": {
@@ -9976,8 +9861,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 58
+     "w": 359,
+     "h": 52
     }
    },
    "root": {
@@ -9986,18 +9871,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 29
+     "w": 357,
+     "h": 23
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10005,9 +9890,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 29.5,
+     "y": 29,
      "w": 171.8,
-     "h": 23.1
+     "h": 21
     }
    },
    "value": {
@@ -10015,9 +9900,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 29.5,
+     "y": 29,
      "w": 80.9,
-     "h": 23.1
+     "h": 21
     },
     "fontSize": "21px"
    },
@@ -10026,7 +9911,7 @@
     "visible": true,
     "rect": {
      "x": 67.8,
-     "y": 37.5,
+     "y": 36,
      "w": 28.1,
      "h": 14
     },
@@ -10037,7 +9922,7 @@
     "visible": true,
     "rect": {
      "x": 103.9,
-     "y": 33.3,
+     "y": 31.8,
      "w": 83,
      "h": 15.4
     }
@@ -10052,8 +9937,8 @@
     "visible": true,
     "rect": {
      "x": 198.8,
-     "y": 31,
-     "w": 144.2,
+     "y": 29.5,
+     "w": 147.2,
      "h": 20
     }
    },
@@ -10068,42 +9953,27 @@
     "rect": null
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "compactNote": {
-    "present": true,
-    "visible": true,
-    "rect": {
-     "x": 1,
-     "y": 54,
-     "w": 354,
-     "h": 14.3
-    }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
     "present": true,
     "visible": false,
     "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 40,
-   "clientHeight": 29,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 24,
+   "clientHeight": 23,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-parts/768/regularNoBar": {
@@ -10114,8 +9984,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 280
+     "w": 359,
+     "h": 238
     }
    },
    "root": {
@@ -10123,19 +9993,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
-     "w": 326,
-     "h": 232
+     "y": 29,
+     "w": 329,
+     "h": 202
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10143,9 +10013,9 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 92.7,
-     "w": 314,
-     "h": 54.9
+     "y": 70,
+     "w": 317,
+     "h": 54.2
     }
    },
    "value": {
@@ -10153,18 +10023,18 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 92.7,
-     "w": 113.1,
-     "h": 37.5
+     "y": 70,
+     "w": 113.8,
+     "h": 37.8
     },
-    "fontSize": "32.6px"
+    "fontSize": "32.9px"
    },
    "unit": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 101.3,
-     "y": 109.7,
+     "x": 102,
+     "y": 87,
      "w": 32.8,
      "h": 17
     },
@@ -10175,7 +10045,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 132.1,
+     "y": 108.8,
      "w": 83,
      "h": 15.4
     }
@@ -10205,8 +10075,8 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 157.5,
-     "w": 314,
+     "y": 134.2,
+     "w": 317,
      "h": 51.8
     }
    },
@@ -10214,14 +10084,14 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 136.3,
-     "y": 193.4,
+     "x": 139.3,
+     "y": 170.1,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -10230,8 +10100,8 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 157.5,
-     "w": 314,
+     "y": 134.2,
+     "w": 317,
      "h": 15.9
     }
    },
@@ -10240,18 +10110,18 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 175.5,
-     "w": 314,
+     "y": 152.1,
+     "w": 317,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 232,
-   "clientHeight": 232,
-   "scrollWidth": 326,
-   "clientWidth": 326
+   "overflowY": "hidden",
+   "scrollHeight": 202,
+   "clientHeight": 202,
+   "scrollWidth": 329,
+   "clientWidth": 329
   }
  },
  "stat-parts/390/regular": {
@@ -10263,7 +10133,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 280
+     "h": 238
     }
    },
    "root": {
@@ -10271,19 +10141,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
+     "y": 27,
      "w": 356,
-     "h": 246
+     "h": 210
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 328,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10291,9 +10161,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 81.4,
+     "y": 29,
      "w": 356,
-     "h": 78.3
+     "h": 77.3
     }
    },
    "value": {
@@ -10301,7 +10171,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 89.4,
+     "y": 37,
      "w": 119.8,
      "h": 40.9
     },
@@ -10312,7 +10182,7 @@
     "visible": true,
     "rect": {
      "x": 102.1,
-     "y": 109.4,
+     "y": 57,
      "w": 32.8,
      "h": 17
     },
@@ -10323,7 +10193,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 132.4,
+     "y": 78.9,
      "w": 83,
      "h": 15.4
     }
@@ -10338,9 +10208,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
+     "y": 27,
      "w": 356,
-     "h": 175.2
+     "h": 139.2
     }
    },
    "steady": {
@@ -10353,7 +10223,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 214.2,
+     "y": 172.2,
      "w": 328,
      "h": 7
     }
@@ -10363,7 +10233,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
+     "y": 185.2,
      "w": 356,
      "h": 51.8
     }
@@ -10373,13 +10243,13 @@
     "visible": true,
     "rect": {
      "x": 158.3,
-     "y": 263.1,
+     "y": 221.1,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -10388,7 +10258,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 227.2,
+     "y": 185.2,
      "w": 356,
      "h": 15.9
     }
@@ -10398,16 +10268,16 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 245.1,
+     "y": 203.1,
      "w": 356,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 246,
-   "clientHeight": 246,
+   "overflowY": "hidden",
+   "scrollHeight": 210,
+   "clientHeight": 210,
    "scrollWidth": 356,
    "clientWidth": 356
   }
@@ -10421,7 +10291,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 132
+     "h": 114
     }
    },
    "root": {
@@ -10429,19 +10299,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
+     "y": 27,
      "w": 356,
-     "h": 98
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 328,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10449,9 +10319,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 37.4,
+     "y": 29,
      "w": 356,
-     "h": 55.9
+     "h": 54.9
     }
    },
    "value": {
@@ -10459,7 +10329,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 39.4,
+     "y": 31,
      "w": 105.9,
      "h": 34.5
     },
@@ -10470,7 +10340,7 @@
     "visible": true,
     "rect": {
      "x": 92.8,
-     "y": 57.4,
+     "y": 49,
      "w": 28.1,
      "h": 14
     },
@@ -10481,7 +10351,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 75.9,
+     "y": 66.5,
      "w": 83,
      "h": 15.4
     }
@@ -10496,9 +10366,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
+     "y": 27,
      "w": 356,
-     "h": 64.7
+     "h": 52.7
     }
    },
    "steady": {
@@ -10511,18 +10381,18 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 103.7,
+     "y": 85.7,
      "w": 328,
      "h": 7
     }
    },
    "extras": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
    "note": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -10531,26 +10401,16 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 116.7,
+     "y": 98.7,
      "w": 356,
      "h": 14.3
     }
-   },
-   "extra-row-0": {
-    "present": true,
-    "visible": false,
-    "rect": null
-   },
-   "extra-row-1": {
-    "present": true,
-    "visible": false,
-    "rect": null
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
    "scrollWidth": 356,
    "clientWidth": 356
   }
@@ -10572,19 +10432,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
-     "h": 107.8
+     "h": 108
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10592,9 +10452,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.6,
-     "w": 98.8,
-     "h": 47.2
+     "y": 28,
+     "w": 98.1,
+     "h": 48.2
     }
    },
    "value": {
@@ -10602,8 +10462,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 28.6,
-     "w": 98.8,
+     "y": 28,
+     "w": 98.1,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -10612,8 +10472,8 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 85.7,
-     "y": 42.6,
+     "x": 85,
+     "y": 42,
      "w": 28.1,
      "h": 14
     },
@@ -10624,7 +10484,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 60.4,
+     "y": 59.8,
      "w": 83,
      "h": 15.4
     }
@@ -10638,9 +10498,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 127.8,
-     "y": 28.2,
-     "w": 213.2,
+     "x": 127.1,
+     "y": 28.1,
+     "w": 213.9,
      "h": 48
     }
    },
@@ -10675,7 +10535,7 @@
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -10717,7 +10577,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 280
+     "h": 238
     }
    },
    "root": {
@@ -10725,19 +10585,19 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 37,
+     "y": 29,
      "w": 328,
-     "h": 232
+     "h": 202
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 328,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10745,9 +10605,9 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 92.5,
+     "y": 70,
      "w": 316,
-     "h": 55.1
+     "h": 54.1
     }
    },
    "value": {
@@ -10755,7 +10615,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 92.5,
+     "y": 70,
      "w": 113.6,
      "h": 37.7
     },
@@ -10766,7 +10626,7 @@
     "visible": true,
     "rect": {
      "x": 101.8,
-     "y": 109.5,
+     "y": 87,
      "w": 32.8,
      "h": 17
     },
@@ -10777,7 +10637,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 132.3,
+     "y": 108.8,
      "w": 83,
      "h": 15.4
     }
@@ -10807,7 +10667,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 157.6,
+     "y": 134.1,
      "w": 316,
      "h": 51.8
     }
@@ -10817,13 +10677,13 @@
     "visible": true,
     "rect": {
      "x": 138.3,
-     "y": 193.5,
+     "y": 170,
      "w": 198.7,
      "h": 15.9
     }
    },
    "compactNote": {
-    "present": true,
+    "present": false,
     "visible": false,
     "rect": null
    },
@@ -10832,7 +10692,7 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 157.6,
+     "y": 134.1,
      "w": 316,
      "h": 15.9
     }
@@ -10842,16 +10702,16 @@
     "visible": true,
     "rect": {
      "x": 21,
-     "y": 175.6,
+     "y": 152.1,
      "w": 316,
      "h": 15.9
     }
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 232,
-   "clientHeight": 232,
+   "overflowY": "hidden",
+   "scrollHeight": 202,
+   "clientHeight": 202,
    "scrollWidth": 328,
    "clientWidth": 328
   }
@@ -10864,8 +10724,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 306,
-     "h": 132
+     "w": 315,
+     "h": 114
     }
    },
    "root": {
@@ -10874,18 +10734,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 304,
-     "h": 103
+     "w": 313,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 276,
-     "h": 18.2
+     "w": 293,
+     "h": 16.3
     }
    },
    "reading": {
@@ -10893,7 +10753,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 65.5,
+     "y": 56.5,
      "w": 58.6,
      "h": 28.1
     }
@@ -10903,7 +10763,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 65.5,
+     "y": 56.5,
      "w": 44.6,
      "h": 28.1
     },
@@ -10931,8 +10791,8 @@
     "rect": {
      "x": 73.6,
      "y": 28,
-     "w": 223.4,
-     "h": 103
+     "w": 232.4,
+     "h": 85
     }
    },
    "steady": {
@@ -10962,11 +10822,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 304,
-   "clientWidth": 304
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 313,
+   "clientWidth": 313
   }
  },
  "stat-wide-tile/1512/wide-quarter-b": {
@@ -10977,8 +10837,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 306,
-     "h": 132
+     "w": 314,
+     "h": 114
     }
    },
    "root": {
@@ -10987,18 +10847,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 304,
-     "h": 103
+     "w": 312,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 276,
-     "h": 18.2
+     "w": 292,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11006,7 +10866,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 65.5,
+     "y": 56.5,
      "w": 58.6,
      "h": 28.1
     }
@@ -11016,7 +10876,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 65.5,
+     "y": 56.5,
      "w": 44.6,
      "h": 28.1
     },
@@ -11044,8 +10904,8 @@
     "rect": {
      "x": 73.6,
      "y": 28,
-     "w": 223.4,
-     "h": 103
+     "w": 231.4,
+     "h": 85
     }
    },
    "steady": {
@@ -11075,11 +10935,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 304,
-   "clientWidth": 304
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 312,
+   "clientWidth": 312
   }
  },
  "stat-wide-tile/1512/wide-half": {
@@ -11090,8 +10950,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 628,
-     "h": 132
+     "w": 639,
+     "h": 114
     }
    },
    "root": {
@@ -11100,18 +10960,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 626,
-     "h": 103
+     "w": 637,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 598,
-     "h": 18.2
+     "w": 617,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11119,7 +10979,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 59,
+     "y": 50,
      "w": 76.9,
      "h": 41
     }
@@ -11129,7 +10989,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 59,
+     "y": 50,
      "w": 62.9,
      "h": 41
     },
@@ -11157,8 +11017,8 @@
     "rect": {
      "x": 91.9,
      "y": 28,
-     "w": 527.1,
-     "h": 103
+     "w": 538.1,
+     "h": 85
     }
    },
    "steady": {
@@ -11188,11 +11048,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 626,
-   "clientWidth": 626
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 637,
+   "clientWidth": 637
   }
  },
  "stat-wide-tile/1512/wide-full": {
@@ -11203,8 +11063,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 1272,
-     "h": 132
+     "w": 1288,
+     "h": 114
     }
    },
    "root": {
@@ -11213,18 +11073,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 1270,
-     "h": 103
+     "w": 1286,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 1242,
-     "h": 18.2
+     "w": 1266,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11232,7 +11092,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 59,
+     "y": 50,
      "w": 76.9,
      "h": 41
     }
@@ -11242,7 +11102,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 59,
+     "y": 50,
      "w": 62.9,
      "h": 41
     },
@@ -11270,8 +11130,8 @@
     "rect": {
      "x": 91.9,
      "y": 28,
-     "w": 1171.1,
-     "h": 103
+     "w": 1187.1,
+     "h": 85
     }
    },
    "steady": {
@@ -11301,11 +11161,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 1270,
-   "clientWidth": 1270
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 1286,
+   "clientWidth": 1286
   }
  },
  "stat-wide-tile/1512/wide-tall": {
@@ -11316,8 +11176,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 628,
-     "h": 206
+     "w": 639,
+     "h": 176
     }
    },
    "root": {
@@ -11326,18 +11186,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 626,
-     "h": 177
+     "w": 637,
+     "h": 147
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 598,
-     "h": 18.2
+     "w": 617,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11345,7 +11205,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 94.7,
+     "y": 79.7,
      "w": 78.9,
      "h": 43.7
     }
@@ -11355,7 +11215,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 94.7,
+     "y": 79.7,
      "w": 64.9,
      "h": 43.7
     },
@@ -11382,8 +11242,8 @@
     "visible": true,
     "rect": {
      "x": 93.9,
-     "y": 50.5,
-     "w": 525.1,
+     "y": 35.5,
+     "w": 536.1,
      "h": 132
     }
    },
@@ -11414,11 +11274,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 177,
-   "clientHeight": 177,
-   "scrollWidth": 626,
-   "clientWidth": 626
+   "overflowY": "hidden",
+   "scrollHeight": 147,
+   "clientHeight": 147,
+   "scrollWidth": 637,
+   "clientWidth": 637
   }
  },
  "stat-wide-tile/1512/wide-background": {
@@ -11429,8 +11289,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 628,
-     "h": 132
+     "w": 639,
+     "h": 114
     }
    },
    "root": {
@@ -11438,19 +11298,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 626,
-     "h": 98
+     "y": 27,
+     "w": 637,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 598,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 617,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11458,8 +11318,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.7,
-     "w": 626,
+     "y": 29,
+     "w": 637,
      "h": 38.5
     }
    },
@@ -11468,7 +11328,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.7,
+     "y": 31,
      "w": 53.8,
      "h": 34.5
     },
@@ -11495,9 +11355,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 626,
-     "h": 98
+     "y": 27,
+     "w": 637,
+     "h": 86
     }
    },
    "steady": {
@@ -11527,11 +11387,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 626,
-   "clientWidth": 626
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 637,
+   "clientWidth": 637
   }
  },
  "stat-wide-tile/1024/wide-quarter-a": {
@@ -11542,8 +11402,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -11552,18 +11412,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 103
+     "w": 397,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11571,9 +11431,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.5,
-     "w": 67,
-     "h": 34
+     "y": 53.3,
+     "w": 67.4,
+     "h": 34.3
     }
    },
    "value": {
@@ -11581,11 +11441,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 62.5,
-     "w": 53,
-     "h": 34
+     "y": 53.3,
+     "w": 53.4,
+     "h": 34.3
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
@@ -11607,10 +11467,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 82,
+     "x": 82.4,
      "y": 28,
-     "w": 305,
-     "h": 103
+     "w": 307.6,
+     "h": 85
     }
    },
    "steady": {
@@ -11640,11 +11500,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-wide-tile/1024/wide-quarter-b": {
@@ -11655,8 +11515,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -11665,18 +11525,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 103
+     "w": 397,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11684,9 +11544,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.5,
-     "w": 67,
-     "h": 34
+     "y": 53.3,
+     "w": 67.4,
+     "h": 34.3
     }
    },
    "value": {
@@ -11694,11 +11554,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 62.5,
-     "w": 53,
-     "h": 34
+     "y": 53.3,
+     "w": 53.4,
+     "h": 34.3
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
@@ -11720,10 +11580,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 82,
+     "x": 82.4,
      "y": 28,
-     "w": 305,
-     "h": 103
+     "w": 307.6,
+     "h": 85
     }
    },
    "steady": {
@@ -11753,11 +11613,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-wide-tile/1024/wide-half": {
@@ -11768,8 +11628,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -11778,18 +11638,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 103
+     "w": 397,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11797,9 +11657,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.5,
-     "w": 67,
-     "h": 34
+     "y": 53.3,
+     "w": 67.4,
+     "h": 34.3
     }
    },
    "value": {
@@ -11807,11 +11667,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 62.5,
-     "w": 53,
-     "h": 34
+     "y": 53.3,
+     "w": 53.4,
+     "h": 34.3
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
@@ -11833,10 +11693,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 82,
+     "x": 82.4,
      "y": 28,
-     "w": 305,
-     "h": 103
+     "w": 307.6,
+     "h": 85
     }
    },
    "steady": {
@@ -11866,11 +11726,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-wide-tile/1024/wide-full": {
@@ -11881,8 +11741,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -11891,18 +11751,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 103
+     "w": 397,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -11910,9 +11770,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.5,
-     "w": 67,
-     "h": 34
+     "y": 53.3,
+     "w": 67.4,
+     "h": 34.3
     }
    },
    "value": {
@@ -11920,11 +11780,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 62.5,
-     "w": 53,
-     "h": 34
+     "y": 53.3,
+     "w": 53.4,
+     "h": 34.3
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
@@ -11946,10 +11806,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 82,
+     "x": 82.4,
      "y": 28,
-     "w": 305,
-     "h": 103
+     "w": 307.6,
+     "h": 85
     }
    },
    "steady": {
@@ -11979,11 +11839,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-wide-tile/1024/wide-tall": {
@@ -11994,8 +11854,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 206
+     "w": 399,
+     "h": 176
     }
    },
    "root": {
@@ -12004,18 +11864,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 394,
-     "h": 177
+     "w": 397,
+     "h": 147
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 366,
-     "h": 18.2
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12023,9 +11883,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 98.4,
-     "w": 69,
-     "h": 36.2
+     "y": 83.2,
+     "w": 69.4,
+     "h": 36.5
     }
    },
    "value": {
@@ -12033,11 +11893,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 98.4,
-     "w": 55,
-     "h": 36.2
+     "y": 83.2,
+     "w": 55.4,
+     "h": 36.5
     },
-    "fontSize": "31.52px"
+    "fontSize": "31.76px"
    },
    "unit": {
     "present": true,
@@ -12059,9 +11919,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 84,
-     "y": 50.5,
-     "w": 303,
+     "x": 84.4,
+     "y": 35.5,
+     "w": 305.6,
      "h": 132
     }
    },
@@ -12092,11 +11952,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 177,
-   "clientHeight": 177,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 147,
+   "clientHeight": 147,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-wide-tile/1024/wide-background": {
@@ -12107,8 +11967,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 396,
-     "h": 132
+     "w": 399,
+     "h": 114
     }
    },
    "root": {
@@ -12116,19 +11976,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 366,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 377,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12136,8 +11996,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.7,
-     "w": 394,
+     "y": 29,
+     "w": 397,
      "h": 38.5
     }
    },
@@ -12146,7 +12006,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.7,
+     "y": 31,
      "w": 53.8,
      "h": 34.5
     },
@@ -12173,9 +12033,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 394,
-     "h": 98
+     "y": 27,
+     "w": 397,
+     "h": 86
     }
    },
    "steady": {
@@ -12205,11 +12065,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 394,
-   "clientWidth": 394
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 397,
+   "clientWidth": 397
   }
  },
  "stat-wide-tile/768/wide-quarter-a": {
@@ -12220,8 +12080,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -12230,18 +12090,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 103
+     "w": 357,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12249,9 +12109,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 64.2,
-     "w": 62.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 62.5,
+     "h": 30.8
     }
    },
    "value": {
@@ -12259,11 +12119,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.2,
-     "w": 48.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 48.5,
+     "h": 30.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
@@ -12285,10 +12145,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 77.2,
+     "x": 77.5,
      "y": 28,
-     "w": 269.8,
-     "h": 103
+     "w": 272.5,
+     "h": 85
     }
    },
    "steady": {
@@ -12318,11 +12178,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-wide-tile/768/wide-quarter-b": {
@@ -12333,8 +12193,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -12343,18 +12203,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 103
+     "w": 357,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12362,9 +12222,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 64.2,
-     "w": 62.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 62.5,
+     "h": 30.8
     }
    },
    "value": {
@@ -12372,11 +12232,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.2,
-     "w": 48.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 48.5,
+     "h": 30.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
@@ -12398,10 +12258,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 77.2,
+     "x": 77.5,
      "y": 28,
-     "w": 269.8,
-     "h": 103
+     "w": 272.5,
+     "h": 85
     }
    },
    "steady": {
@@ -12431,11 +12291,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-wide-tile/768/wide-half": {
@@ -12446,8 +12306,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -12456,18 +12316,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 103
+     "w": 357,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12475,9 +12335,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 64.2,
-     "w": 62.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 62.5,
+     "h": 30.8
     }
    },
    "value": {
@@ -12485,11 +12345,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.2,
-     "w": 48.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 48.5,
+     "h": 30.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
@@ -12511,10 +12371,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 77.2,
+     "x": 77.5,
      "y": 28,
-     "w": 269.8,
-     "h": 103
+     "w": 272.5,
+     "h": 85
     }
    },
    "steady": {
@@ -12544,11 +12404,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-wide-tile/768/wide-full": {
@@ -12559,8 +12419,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -12569,18 +12429,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 103
+     "w": 357,
+     "h": 85
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12588,9 +12448,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 64.2,
-     "w": 62.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 62.5,
+     "h": 30.8
     }
    },
    "value": {
@@ -12598,11 +12458,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.2,
-     "w": 48.2,
-     "h": 30.6
+     "y": 55.1,
+     "w": 48.5,
+     "h": 30.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
@@ -12624,10 +12484,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 77.2,
+     "x": 77.5,
      "y": 28,
-     "w": 269.8,
-     "h": 103
+     "w": 272.5,
+     "h": 85
     }
    },
    "steady": {
@@ -12657,11 +12517,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 103,
-   "clientHeight": 103,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 85,
+   "clientHeight": 85,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-wide-tile/768/wide-tall": {
@@ -12672,8 +12532,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 206
+     "w": 359,
+     "h": 176
     }
    },
    "root": {
@@ -12682,18 +12542,18 @@
     "rect": {
      "x": 1,
      "y": 28,
-     "w": 354,
-     "h": 177
+     "w": 357,
+     "h": 147
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 326,
-     "h": 18.2
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12701,9 +12561,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 100.2,
-     "w": 64.2,
-     "h": 32.5
+     "y": 85.1,
+     "w": 64.5,
+     "h": 32.8
     }
    },
    "value": {
@@ -12711,11 +12571,11 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 100.2,
-     "w": 50.2,
-     "h": 32.5
+     "y": 85.1,
+     "w": 50.5,
+     "h": 32.8
     },
-    "fontSize": "28.32px"
+    "fontSize": "28.56px"
    },
    "unit": {
     "present": true,
@@ -12737,9 +12597,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 79.2,
-     "y": 50.5,
-     "w": 267.8,
+     "x": 79.5,
+     "y": 35.5,
+     "w": 270.5,
      "h": 132
     }
    },
@@ -12770,11 +12630,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 177,
-   "clientHeight": 177,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 147,
+   "clientHeight": 147,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-wide-tile/768/wide-background": {
@@ -12785,8 +12645,8 @@
     "rect": {
      "x": 0,
      "y": 0,
-     "w": 356,
-     "h": 132
+     "w": 359,
+     "h": 114
     }
    },
    "root": {
@@ -12794,19 +12654,19 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
-     "y": 11,
-     "w": 326,
-     "h": 18.2
+     "x": 11,
+     "y": 8,
+     "w": 337,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12814,8 +12674,8 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 62.7,
-     "w": 354,
+     "y": 29,
+     "w": 357,
      "h": 38.5
     }
    },
@@ -12824,7 +12684,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 64.7,
+     "y": 31,
      "w": 53.8,
      "h": 34.5
     },
@@ -12851,9 +12711,9 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 33,
-     "w": 354,
-     "h": 98
+     "y": 27,
+     "w": 357,
+     "h": 86
     }
    },
    "steady": {
@@ -12883,11 +12743,11 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 98,
-   "clientHeight": 98,
-   "scrollWidth": 354,
-   "clientWidth": 354
+   "overflowY": "hidden",
+   "scrollHeight": 86,
+   "clientHeight": 86,
+   "scrollWidth": 357,
+   "clientWidth": 357
   }
  },
  "stat-wide-tile/390/wide-quarter-a": {
@@ -12907,7 +12767,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -12916,10 +12776,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -12927,9 +12787,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
-     "h": 30.8
+     "y": 36.1,
+     "w": 49.3,
+     "h": 31.8
     }
    },
    "value": {
@@ -12937,8 +12797,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
+     "y": 36.1,
+     "w": 49.3,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -12963,9 +12823,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 78.7,
-     "y": 28.2,
-     "w": 262.3,
+     "x": 78.3,
+     "y": 28,
+     "w": 262.7,
      "h": 48
     }
    },
@@ -13020,7 +12880,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -13029,10 +12889,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -13040,9 +12900,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
-     "h": 30.8
+     "y": 36.1,
+     "w": 49.3,
+     "h": 31.8
     }
    },
    "value": {
@@ -13050,8 +12910,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
+     "y": 36.1,
+     "w": 49.3,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -13076,9 +12936,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 78.7,
-     "y": 28.2,
-     "w": 262.3,
+     "x": 78.3,
+     "y": 28,
+     "w": 262.7,
      "h": 48
     }
    },
@@ -13133,7 +12993,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -13142,10 +13002,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -13153,9 +13013,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
-     "h": 30.8
+     "y": 36.1,
+     "w": 49.3,
+     "h": 31.8
     }
    },
    "value": {
@@ -13163,8 +13023,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
+     "y": 36.1,
+     "w": 49.3,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -13189,9 +13049,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 78.7,
-     "y": 28.2,
-     "w": 262.3,
+     "x": 78.3,
+     "y": 28,
+     "w": 262.7,
      "h": 48
     }
    },
@@ -13246,7 +13106,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -13255,10 +13115,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -13266,9 +13126,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
-     "h": 30.8
+     "y": 36.1,
+     "w": 49.3,
+     "h": 31.8
     }
    },
    "value": {
@@ -13276,8 +13136,8 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
-     "w": 49.7,
+     "y": 36.1,
+     "w": 49.3,
      "h": 30.8
     },
     "fontSize": "28px"
@@ -13302,9 +13162,9 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 78.7,
-     "y": 28.2,
-     "w": 262.3,
+     "x": 78.3,
+     "y": 28,
+     "w": 262.7,
      "h": 48
     }
    },
@@ -13351,7 +13211,7 @@
      "x": 0,
      "y": 0,
      "w": 358,
-     "h": 206
+     "h": 176
     }
    },
    "root": {
@@ -13361,17 +13221,17 @@
      "x": 1,
      "y": 28,
      "w": 356,
-     "h": 177
+     "h": 147
     }
    },
    "title": {
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 9,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -13379,7 +13239,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 100.1,
+     "y": 85.1,
      "w": 64.4,
      "h": 32.8
     }
@@ -13389,7 +13249,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 100.1,
+     "y": 85.1,
      "w": 50.4,
      "h": 32.8
     },
@@ -13416,7 +13276,7 @@
     "visible": true,
     "rect": {
      "x": 79.4,
-     "y": 50.5,
+     "y": 35.5,
      "w": 269.6,
      "h": 132
     }
@@ -13448,9 +13308,9 @@
    }
   },
   "body": {
-   "overflowY": "auto",
-   "scrollHeight": 177,
-   "clientHeight": 177,
+   "overflowY": "hidden",
+   "scrollHeight": 147,
+   "clientHeight": 147,
    "scrollWidth": 356,
    "clientWidth": 356
   }
@@ -13472,7 +13332,7 @@
     "visible": true,
     "rect": {
      "x": 1,
-     "y": 28.2,
+     "y": 28,
      "w": 356,
      "h": 48
     }
@@ -13481,10 +13341,10 @@
     "present": true,
     "visible": true,
     "rect": {
-     "x": 15,
+     "x": 11,
      "y": 10,
-     "w": 328,
-     "h": 18.2
+     "w": 336,
+     "h": 16.3
     }
    },
    "reading": {
@@ -13492,9 +13352,9 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 49.3,
-     "h": 30.8
+     "h": 31.8
     }
    },
    "value": {
@@ -13502,7 +13362,7 @@
     "visible": true,
     "rect": {
      "x": 15,
-     "y": 36.8,
+     "y": 36.1,
      "w": 49.3,
      "h": 30.8
     },
@@ -13529,7 +13389,7 @@
     "visible": true,
     "rect": {
      "x": 78.3,
-     "y": 28.2,
+     "y": 28,
      "w": 262.7,
      "h": 48
     }

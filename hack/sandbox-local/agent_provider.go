@@ -14,11 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/benebsworth/paprika/internal/observability"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
-
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -39,6 +37,7 @@ import (
 	api "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
 	agentserver "github.com/benebsworth/paprika/internal/agent/server"
 	"github.com/benebsworth/paprika/internal/agentclient"
+	"github.com/benebsworth/paprika/internal/observability"
 )
 
 const (
@@ -425,14 +424,7 @@ func (p *agentProvider) dispatch(ctx context.Context, run *api.SandboxRun, box *
 }
 
 func (p *agentProvider) collectRun(ctx context.Context, run *api.SandboxRun, box *api.Sandbox, pod *corev1.Pod, deadline time.Time) error {
-	execCtx, cancel := context.WithDeadline(ctx, deadline)
-	defer cancel()
-	execCtx, span := otel.Tracer("paprika.agentclient").Start(observability.WorkloadTraceContext(execCtx, run.Annotations), "sandbox.provider.exec", trace.WithSpanKind(trace.SpanKindClient))
-	output, code, execErr := p.exec(execCtx, pod, run.Spec.Command)
-	if execErr != nil || code != 0 {
-		span.SetStatus(codes.Error, "")
-	}
-	span.End()
+	output, code, execErr := p.tracedExec(ctx, run, pod, deadline)
 	after, err := p.pod(ctx, box)
 	if err != nil && !errors.Is(err, errPodOwnership) {
 		return err
@@ -448,6 +440,20 @@ func (p *agentProvider) collectRun(ctx context.Context, run *api.SandboxRun, box
 		output = "Container exited successfully"
 	}
 	return finishRun(ctx, p.controller, run, api.RunSucceeded, "Completed", output)
+}
+
+// tracedExec runs the run's command in the workload container before the deadline, inside a provider exec span that
+// continues the workload's trace and records an error for a failed or non-zero exec.
+func (p *agentProvider) tracedExec(ctx context.Context, run *api.SandboxRun, pod *corev1.Pod, deadline time.Time) (output string, code int32, err error) {
+	execCtx, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	execCtx, span := otel.Tracer("paprika.agentclient").Start(observability.WorkloadTraceContext(execCtx, run.Annotations), "sandbox.provider.exec", trace.WithSpanKind(trace.SpanKindClient))
+	defer span.End()
+	output, code, err = p.exec(execCtx, pod, run.Spec.Command)
+	if err != nil || code != 0 {
+		span.SetStatus(codes.Error, "")
+	}
+	return output, code, err
 }
 
 func minTime(a, b time.Time) time.Time {

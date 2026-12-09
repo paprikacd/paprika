@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, dashboardSaveButton, dashboardEditButton } from "./gamma-controls.mjs"
 import assert from "node:assert/strict"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
@@ -52,7 +52,7 @@ async function document() {
 }
 async function save() {
   await applyWidgetChanges(page);
-  await page.getByRole("button", { name: "Save dashboard", exact: true }).click()
+  await dashboardSaveButton(page).click()
   await page.getByText("All changes saved", { exact: true }).waitFor()
 }
 try {
@@ -75,7 +75,8 @@ try {
     await page.getByRole("tooltip").locator("strong").filter({ hasText: /^worker-west$/ }).waitFor()
       assert.equal(
         await unavailable.evaluate((el) => getComputedStyle(el).backgroundColor),
-        "rgb(192, 100, 79)",
+        // paprika-charts' example gives the Unavailable threshold a hue override, #e11d48.
+        "rgb(225, 29, 72)",
       )
       await openDashboardEditor(page)
       await page.getByRole("button", { name: "Edit Service health", exact: true }).click()
@@ -127,6 +128,15 @@ try {
         max: 2000,
         curve: "step",
         background: "#f5f8f1",
+        // The rest is paprika-charts' restyle of the example's Traffic widget, which the edits above keep.
+        fillOpacity: 0.2,
+        gridStyle: "dashed",
+        legendStats: true,
+        palette: "paprika",
+        referenceLines: [
+          { value: 1100, label: "Capacity warn", color: "#c98219" },
+          { value: 1380, label: "Peak limit", color: "#c43d2d" },
+        ],
       })
     },
   )
@@ -174,8 +184,8 @@ try {
       // A toolbar window is a view: the saved dashboard keeps its own range until the author sets it as the default.
       assert.equal((await document()).customTimeRange, undefined)
       // Earlier checks leave the dashboard in edit mode, where the default action is offered.
-      if (await page.getByRole("button", { name: "Edit dashboard", exact: true }).count()) await openDashboardEditor(page)
-      await page.getByRole("button", { name: "Set as dashboard default", exact: true }).click()
+      if (await dashboardEditButton(page).count()) await openDashboardEditor(page)
+      await page.getByRole("button", { name: "Save default", exact: true }).click()
       await save()
       await page.reload({ waitUntil: "networkidle" })
       assert.deepEqual((await document()).customTimeRange, {
@@ -187,17 +197,17 @@ try {
   await check(
     "dashboard filetree supports rename, nested folders, duplication, and drag moves",
     async () => {
-      await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+      await activateDashboardAction(page, "Manage dashboards")
       await manager().getByLabel("Name", { exact: true }).fill("Production overview")
       await manager().getByLabel("Folder", { exact: true }).fill("Production/Payments")
       await save()
       const tree = page.getByRole("navigation", { name: "Dashboard library" })
       await tree.getByRole("button", { name: "Production", exact: true }).waitFor()
       await tree.getByRole("button", { name: "Payments", exact: true }).waitFor()
-      await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+      await activateDashboardAction(page, "Manage dashboards")
       await manager().getByRole("button", { name: "Duplicate", exact: true }).click()
       await page.getByLabel("Dashboard title", { exact: true }).fill("Staging overview")
-      await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+      await activateDashboardAction(page, "Manage dashboards")
       await manager().getByLabel("Folder", { exact: true }).fill("Staging")
       await save()
       await tree
@@ -213,7 +223,7 @@ try {
   await check(
     "library export/import remaps providers, creates new identities, and preserves widget options",
     async () => {
-      await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+      await activateDashboardAction(page, "Manage dashboards")
       const downloadPromise = page.waitForEvent("download")
       await manager().getByRole("button", { name: "JSON", exact: true }).click()
       const download = await downloadPromise
@@ -256,7 +266,7 @@ try {
       const current = await document()
       assert.notEqual(current.id, imported.id)
       assert.deepEqual(current.widgets, production.widgets)
-      await page.getByRole("button", { name: "Manage dashboards", exact: true }).click()
+      await activateDashboardAction(page, "Manage dashboards")
       await manager().getByRole("button", { name: "Delete dashboard", exact: true }).click()
       await respondToGammaConfirmation(page, "Delete dashboard")
       await page.getByText("Dashboard deleted.", { exact: true }).waitFor()
@@ -273,8 +283,7 @@ try {
     await page.getByRole("navigation", { name: "Dashboard library" }).getByRole("button", { name: "Production overview", exact: true }).click()
     await page.screenshot({ path: resolve(output, "dashboard-advanced-desktop.png"), fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole("button", { name: "Dashboard actions", exact: true }).click()
-    await page.getByRole("menuitem", { name: "Manage dashboards", exact: true }).click()
+    await activateDashboardAction(page, "Manage dashboards")
     await manager().waitFor()
     await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, undefined, { timeout: 5000 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

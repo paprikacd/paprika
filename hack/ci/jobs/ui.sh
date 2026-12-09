@@ -12,20 +12,26 @@ ci_job_init ui
 # ci.yml: Install dependencies
 ci_npm_ci ui
 
+# ci.yml: Insights package checks
+(cd ui/packages/insights && npm run test && npm run typecheck && npm run lint && npm run boundary && npm run test:scripts)
+
+# ci.yml: Build Insights embed bundle (typecheck ran above, so vite build alone)
+(cd ui/packages/insights && npx vite build)
+
 # ci.yml: Install widget lab dependencies
-ci_npm_ci labs/widget-lab
+ci_npm_ci ui/packages/insights/lab
 
 # ci.yml: Test
 (cd ui && npm test)
 
 # ci.yml: Widget lab tests
-(cd labs/widget-lab && npm test -- --maxWorkers=2)
+(cd ui/packages/insights/lab && npm test -- --maxWorkers=2)
 
 # ci.yml: Build widget lab gallery
-(cd labs/widget-lab && npm run build)
+(cd ui/packages/insights/lab && npm run build)
 
 # ci.yml: Check gallery size budget
-node hack/verify-landing-charts.mjs --gallery labs/widget-lab/dist
+node hack/verify-landing-charts.mjs --gallery ui/packages/insights/lab/dist
 
 # ci.yml: Browser-render worker and visual probe tests
 (cd ui && node --test render-worker.test.mjs dashboard-probe.test.mjs e2e/fixtures/visual-matrix-diff.test.mjs)

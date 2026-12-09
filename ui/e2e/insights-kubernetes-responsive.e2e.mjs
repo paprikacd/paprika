@@ -1,10 +1,10 @@
 // Responsive check for the four Kubernetes widgets. It starts the widget lab's Vite dev server (no Go, no gallery),
-// opens labs/widget-lab/tests/browser/kubernetes-responsive.html, which draws the production renderers with the
+// opens ui/packages/insights/lab/tests/browser/kubernetes-responsive.html, which draws the production renderers with the
 // production fixtures at the content widths of 2, 3, 4, 6 and 12 column tiles, and checks each viewport and theme:
 // no horizontal overflow on a widget or any row, every throttle row on one line, the throttle header over its columns,
 // and bar cells on one line. It also opens the lab's Kubernetes Fleet lens at each viewport.
 //
-// Needs labs/widget-lab/node_modules (npm ci --prefix labs/widget-lab). Screenshots go to
+// Needs ui/packages/insights/lab/node_modules (npm ci --prefix ui/packages/insights/lab). Screenshots go to
 // artifacts/insights/kubernetes-responsive, or $KUBERNETES_RESPONSIVE_OUTPUT.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 
 const repository = resolve(fileURLToPath(new URL("../..", import.meta.url)))
-const lab = join(repository, "labs/widget-lab")
+const lab = join(repository, "ui/packages/insights/lab")
 const output = resolve(process.env.KUBERNETES_RESPONSIVE_OUTPUT || join(repository, "artifacts/insights/kubernetes-responsive"))
 
 // Canvas geometry (responsive-layout.ts): 12 columns with 16 px gaps. A 1512 px window leaves about 1464 px of canvas.

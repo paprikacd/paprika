@@ -1,8 +1,7 @@
-import { applyWidgetChanges } from "./gamma-controls.mjs";
+import { applyWidgetChanges, setDashboardTheme, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
 // End-to-end widget authoring using deterministic, intercepted provider responses.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { selectGammaOption } from "./gamma-controls.mjs";
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs";
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015";
@@ -21,7 +20,7 @@ try {
       Object.assign(widget, { type: "plugin", pluginId: "stacked-timeseries", dataKind: "metrics", config: { annotations: [{ timestamp: time, label: "Deployment", severity: "warning" }] }, options: { showTooltip: true, showLegend: true } });
       await page.goto(`${base}/dashboard/insights/?dashboard=${dashboard.id}`, { waitUntil: "networkidle" });
       await page.getByRole("heading", { name: dashboard.title, exact: true }).waitFor();
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+      await setDashboardTheme(page, theme);
       const tile = page.locator('[data-widget-id="node-cpu"]');
       const marker = tile.locator("[data-annotation-timestamp]");
       await marker.waitFor({ state: "attached" });
@@ -37,14 +36,14 @@ try {
       await page.getByRole("region", { name: "Observation details" }).waitFor();
       await page.keyboard.press("Escape");
       if (theme === "Light") {
-        await page.getByRole("button", { name: "Edit dashboard", exact: true }).click();
+        await dashboardEditButton(page).click();
         await tile.getByRole("button", { name: "Edit CPU utilization by node", exact: true }).click();
         const editor = page.getByRole("region", { name: "Widget editor", exact: true });
         await editor.getByRole("tab", { name: "Options", exact: true }).click();
         await editor.getByLabel("Event 1 label").fill("Deploy v2");
         await editor.getByRole("button", { name: "Apply changes", exact: true }).click();
         await applyWidgetChanges(page);
-        await page.getByRole("button", { name: "Save dashboard", exact: true }).click();
+        await dashboardSaveButton(page).click();
         await page.getByText("All changes saved", { exact: true }).waitFor();
         await page.reload({ waitUntil: "networkidle" });
         const persisted = fixture.documents.get(dashboard.id).widgets.find(item => item.id === "node-cpu");

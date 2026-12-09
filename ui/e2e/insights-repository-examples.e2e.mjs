@@ -8,7 +8,7 @@ import { chromium } from "playwright"
 const root=resolve(fileURLToPath(new URL("../../",import.meta.url)))
 const base=process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output=join(root,"artifacts/insights/repository-examples/browser")
-const catalog=JSON.parse(await readFile(join(root,"ui/src/features/insights/repository-examples/catalog.json"),"utf8"))
+const catalog=JSON.parse(await readFile(join(root,"ui/packages/insights/src/repository-examples/catalog.json"),"utf8"))
 const reports=[],errors=[],liveRequests=[]
 await mkdir(output,{recursive:true})
 const browser=await chromium.launch({headless:true})
@@ -120,7 +120,9 @@ try{
     await page.getByRole("heading",{name:"Service health · Sample",exact:true}).waitFor()
     const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika-insights-example-v1")))
     assert.equal(stored.dashboards[0].title,"My preserved example")
-    assert.deepEqual(stored.dashboards.slice(1).map(item=>item.id),["example-paprika-kubernetes-cluster","example-paprika-kubernetes-namespace","example-paprika-kubernetes-workload","example-paprika-storefront-service","example-paprika-storefront-reliability","example-paprika-storefront-edge","example-paprika-studies-grid","example-paprika-studies-inference","example-paprika-studies-market"])
+    assert.deepEqual(stored.dashboards.slice(1).map(item=>item.id),["example-paprika-kubernetes-cluster","example-paprika-kubernetes-namespace","example-paprika-kubernetes-workload","example-paprika-storefront-service","example-paprika-storefront-reliability","example-paprika-storefront-edge","example-paprika-studies-grid","example-paprika-studies-inference","example-paprika-studies-market",
+      // paprika-charts added the paprika-showcase collection, offered to returning visitors as a library addition.
+      "example-paprika-atlas-command","example-paprika-platform-command","example-paprika-finops-mesh","example-paprika-signal-lab"])
     // The dashboards' event markers read saved queries, which arrive with the dashboards.
     const queries=await page.evaluate(()=>JSON.parse(localStorage.getItem("paprika.insights.example-queries.v1")))
     for(const id of ["ex-paprika-storefront-events","ex-paprika-storefront-incidents","ex-paprika-studies-inference-events"]) assert.ok(queries.some(query=>query.id===id),`The added dashboards' saved query ${id} must be added with them`)

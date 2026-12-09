@@ -2,11 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
+import { TraceFetcherProvider, TraceWaterfall } from "@paprika/insights-ui/trace"
 
 import { BoardHeader } from "@/components/ui/blueprint"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
-import { TraceFetcherProvider, TraceWaterfall } from "@/features/insights/trace-waterfall"
 import type { ComputePod } from "@/gen/paprika/v1/workloads_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"

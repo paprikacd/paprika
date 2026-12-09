@@ -52,9 +52,9 @@ const total = files.reduce((sum, file) => sum + file.bytes, 0);
 assert.ok(total <= BUDGET.directoryTotal, `The demo directory is ${total} B; the budget is ${BUDGET.directoryTotal} B`);
 
 // 2. The example library the demo opens: the repository examples and the service overview.
-const catalog = JSON.parse(readFileSync(join(project, 'ui/src/features/insights/repository-examples/catalog.json'), 'utf8'));
+const catalog = JSON.parse(readFileSync(join(project, 'ui/packages/insights/src/repository-examples/catalog.json'), 'utf8'));
 const widgets = new Map(catalog.flatMap(entry => entry.sample.dashboards).map(dashboard => [dashboard.id, dashboard.widgets.length]));
-const exampleSource = readFileSync(join(project, 'ui/src/features/insights/example.ts'), 'utf8');
+const exampleSource = readFileSync(join(project, 'ui/packages/insights/src/example.ts'), 'utf8');
 const overview = exampleSource.match(/export const exampleDashboard: Dashboard = \{[\s\S]{0,200}?\bid: "([a-z][a-z0-9-]*)"/);
 assert.ok(overview, 'example.ts no longer declares exampleDashboard with a literal id');
 const library = new Set([overview[1], ...widgets.keys()]);
@@ -83,7 +83,7 @@ for (const id of library) assert.ok(listed.has(id), `Landing page does not list 
 assert.equal(decode(frame[1]), links[0].href, 'The demo frame must open the first listed dashboard');
 // The chapter also opens the chart browser, and states how many chart types it shows.
 assert.match(landing, /<a href="\.\/demo\/dashboard\/insights\/\?view=charts" data-demo-view="charts" data-demo-description="[^"]{20,}"/, 'Landing page needs a tab that opens the chart browser');
-const chartTypes = (readFileSync(join(project, 'ui/src/features/insights/chart-browser/chart-types.ts'), 'utf8').match(/^    group: "/gm) ?? []).length;
+const chartTypes = (readFileSync(join(project, 'ui/packages/insights/src/chart-browser/chart-types.ts'), 'utf8').match(/^    group: "/gm) ?? []).length;
 const statedCharts = landing.match(/<strong data-demo-charts>(\d+)<\/strong>/);
 assert.ok(chartTypes > 0 && statedCharts && Number(statedCharts[1]) === chartTypes, `Landing page states ${statedCharts?.[1]} chart types; the chart browser has ${chartTypes}`);
 const stated = landing.match(/<strong data-demo-count>(\d+)<\/strong>/);

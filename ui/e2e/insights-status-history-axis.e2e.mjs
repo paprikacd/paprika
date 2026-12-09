@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises"
 import { resolve, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
 import { fillFloor, focusRingEvidence, markFillEvidence } from "./fixtures/mark-fill.mjs"
 
@@ -42,7 +42,7 @@ try {
     })
     await page.goto(`${base}/dashboard/insights/?dashboard=example-artboard-service-pulse`,{waitUntil:"networkidle"})
     await page.getByRole("heading",{name:"Service Pulse · Test fixture",exact:true}).waitFor()
-    await selectGammaOption(page,page.getByRole("combobox",{name:"Dashboard appearance",exact:true}),theme)
+    await setDashboardTheme(page, theme)
     const graph=page.locator('[data-widget-id="request-history"]'), band=graph.locator('[data-annotation-interval="true"]')
     await graph.scrollIntoViewIfNeeded()
     const threshold=graph.locator('[data-threshold-value="2"]'); await threshold.waitFor({state:"attached"})
@@ -116,8 +116,10 @@ try {
     await checkCritical(`${theme} ${width}px`)
     await checkRings(`${theme} ${width}px`)
     if(width===1512&&theme==="Dark"){
-      const compact=page.getByRole("button",{name:"Compact view",exact:true})
-      assert.equal(await compact.isEnabled(),true,"Compact view is available on the wide canvas")
+      // paprika-charts moved the toolbar's Compact view toggle into the Dashboard settings menu as Compact density.
+      await page.getByRole("button",{name:"Dashboard settings",exact:true}).click()
+      const compact=page.getByRole("menu",{name:"Dashboard settings",exact:true}).getByRole("menuitemradio",{name:/^Compact density/})
+      assert.notEqual(await compact.getAttribute("aria-disabled"),"true","Compact density is available on the wide canvas")
       await compact.click()
       await page.waitForFunction(()=>document.querySelector('[data-insights-theme="dark"][data-density="compact"]')!==null)
       await checkCritical("Compact dark 1512px")

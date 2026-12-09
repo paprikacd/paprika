@@ -8,7 +8,7 @@ import { getSessionSnapshot } from "@/lib/browser-session"
 // client. Only fetch, Next's routing and Next's dynamic import are replaced.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("next/dynamic", async () => {
-  const mod = await import("@/features/insights/insights-app")
+  const mod = await import("@paprika/insights-ui/app")
   return { default: () => mod.default }
 })
 
@@ -85,7 +85,7 @@ describe("a catalog 401 in the real console host", () => {
     const addListener = vi.spyOn(window, "addEventListener")
     render(createElement(InsightsPage))
     await screen.findByRole("heading", { name: "Dashboard A" }, { timeout: 10000 })
-    fireEvent.click(screen.getByRole("button", { name: "Edit dashboard" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     const titleInput = screen.getByLabelText("Dashboard title")
     fireEvent.change(titleInput, { target: { value: "Unsaved title" } })
     expect(addListener.mock.calls.some(([type]) => type === "beforeunload")).toBe(true)
@@ -107,5 +107,6 @@ describe("a catalog 401 in the real console host", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in again" }))
     await waitFor(() => expect(href).toBe("/login/"))
     expect(readAuthReturnTo()).toContain("/dashboard/insights/")
-  })
+    // A cold run transforms the whole workspace before the first render, so the default 5 s is too tight.
+  }, 30_000)
 })

@@ -15,7 +15,7 @@ import (
 )
 
 // The Go half of docs/design/insights/conformance/contract-differential.json, which the UI test
-// contract-differential.test.ts writes from the canonical Zod schema. Every shipped example document and every
+// contract-differential.contract.test.ts writes from the canonical Zod schema. Every shipped example document and every
 // mutation of the base document must get the Zod verdict from three places:
 //
 //   - validateDashboard, the hand-written Go validator a save runs: always the same verdict.

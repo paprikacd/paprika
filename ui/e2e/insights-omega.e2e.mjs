@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectDashboardVariable, selectGammaOption } from "./gamma-controls.mjs"
+import { selectDashboardVariable, setDashboardTheme } from "./gamma-controls.mjs"
 import { plannedStep } from "./query-step.mjs";
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -215,7 +215,7 @@ try {
   for (const width of [1512, 390]) {
     await open(width)
     for (const theme of ["Light", "Dark"]) await check(`${theme} live service filter and sparkline render correctly at ${width}px`, async () => {
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const before = await selectService(services[0])
       const after = await selectService(services[1])
       assert.notEqual(before.query, after.query)

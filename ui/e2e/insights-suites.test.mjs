@@ -83,7 +83,7 @@ test("perf suites run against the static export", () => {
 test("smoke skip globs match only the paths they name", () => {
   const cases = [
     ["**/*.md", "README.md", true],
-    ["**/*.md", "ui/src/features/insights/gamma/README.md", true],
+    ["**/*.md", "ui/packages/insights/src/gamma/README.md", true],
     ["**/*.md", "ui/src/notes.md.ts", false],
     ["**/*.md", "README.MD", false],
     ["docs/**/*.png", "docs/a.png", true],

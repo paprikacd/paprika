@@ -1,7 +1,7 @@
 // Provider-generated label sets remain distinguishable without losing exact identity.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { selectGammaOption } from "./gamma-controls.mjs";
+import { setDashboardTheme } from "./gamma-controls.mjs";
 const origin = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1");
 const app = new URL(process.env.INSIGHTS_E2E_URL || origin.href);
 assert.equal(origin.hostname, "127.0.0.1"); assert.equal(app.hostname, "127.0.0.1");
@@ -19,7 +19,7 @@ try {
         await route.fulfill({ response: await route.fetch({ url: destination.href, headers }) });
       });
       await page.goto(new URL("/dashboard/insights/?dashboard=local-gallery-collection-control", app).href, { waitUntil: "networkidle" });
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme);
+      await setDashboardTheme(page, theme);
       const tile = page.locator('[data-widget-id="source-freshness"]');
       await tile.scrollIntoViewIfNeeded();
       const plot = tile.getByRole("img", { name: "Freshness by source" }); await plot.waitFor();

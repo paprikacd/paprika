@@ -5,8 +5,8 @@ import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
-import { chartFixtures } from "./fixtures/rich-chart-data.ts"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { chartFixtures } from "@paprika/insights-ui/testing"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output = resolve(fileURLToPath(new URL("../../artifacts/insights/tooltip-peers", import.meta.url)))
@@ -35,14 +35,15 @@ try {
       }))
       await page.goto(base + "/dashboard/insights/?dashboard=example-artboard-fleet-atlas", { waitUntil: "networkidle" })
       await page.getByRole("heading", { name: "Fleet Atlas · Test fixture", exact: true }).waitFor()
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="node-cpu"]')
       await tile.scrollIntoViewIfNeeded()
       await page.mouse.move(0, 0)
       const plot = tile.getByRole("img", { name: "CPU utilization by node", exact: true })
       await plot.focus()
       const tip = page.getByRole("tooltip")
-      await tip.getByText("Other plotted series at this time").waitFor()
+      // paprika-charts renamed the peer caption "Other plotted series at this time" to "Coincident series (N)".
+      await tip.getByText(/^Coincident series \(\d+\)$/).waitFor()
       const timestamp = Number(await tip.locator("[data-observation-timestamp]").getAttribute("data-observation-timestamp"))
       const selected = await tip.locator("[data-observation-series]").getAttribute("data-observation-series")
       const legend = new Map(await tile.getByRole("list", { name: "Latest values by series" }).getByRole("listitem").evaluateAll(rows => rows.map(row => [row.title, {

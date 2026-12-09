@@ -388,7 +388,7 @@ func terraformCorpus(t *testing.T) []tfPrintedCase {
 		}
 		cases = append(cases, tfPrintedCase{Name: "starter/" + strings.TrimSuffix(filepath.Base(path), ".json"), JSON: compactJSON(t, data)})
 	}
-	data, err := os.ReadFile("../../../ui/src/features/insights/repository-examples/catalog.json")
+	data, err := os.ReadFile("../../../ui/packages/insights/src/repository-examples/catalog.json")
 	if err != nil {
 		t.Fatal(err)
 	}

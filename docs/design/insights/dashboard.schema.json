@@ -119,292 +119,14 @@
     "traceCapture": {
       "anyOf": [
         {
-          "type": "object",
-          "properties": {
-            "traceId": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            },
-            "openOnLoad": {
-              "description": "Open this recording's waterfall when viewing the dashboard. Only one recording can open on load.",
-              "type": "boolean"
-            },
-            "source": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "title": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "description": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 500
-            },
-            "spans": {
-              "minItems": 1,
-              "maxItems": 500,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "spanId": {
-                    "type": "string",
-                    "pattern": "^[0-9a-f]{16}$"
-                  },
-                  "parentSpanId": {
-                    "type": "string",
-                    "pattern": "^[0-9a-f]{16}$"
-                  },
-                  "service": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
-                  },
-                  "operation": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 256
-                  },
-                  "startTime": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 8640000000000000
-                  },
-                  "durationMs": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 8640000000000000
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "ok",
-                      "error",
-                      "unknown"
-                    ]
-                  },
-                  "httpStatus": {
-                    "type": "integer",
-                    "minimum": 100,
-                    "maximum": 599
-                  },
-                  "processId": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 2147483647
-                  },
-                  "probeOutcome": {
-                    "type": "string",
-                    "enum": [
-                      "ready",
-                      "connection_refused",
-                      "http_error",
-                      "timeout",
-                      "command_failed"
-                    ]
-                  },
-                  "exitCode": {
-                    "type": "integer",
-                    "minimum": -64,
-                    "maximum": 255
-                  },
-                  "statusWrite": {
-                    "type": "string",
-                    "enum": [
-                      "patched",
-                      "stale"
-                    ]
-                  },
-                  "readiness": {
-                    "type": "string",
-                    "enum": [
-                      "ready",
-                      "pending"
-                    ]
-                  },
-                  "desiredPods": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 12
-                  },
-                  "reconcileWake": {
-                    "type": "string",
-                    "enum": [
-                      "pod_watch",
-                      "timer"
-                    ]
-                  }
-                },
-                "required": [
-                  "spanId",
-                  "service",
-                  "operation",
-                  "startTime",
-                  "durationMs",
-                  "status"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": [
-            "traceId",
-            "source",
-            "title",
-            "description",
-            "spans"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/traceCapture"
         },
         {
           "minItems": 1,
           "maxItems": 12,
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "traceId": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{32}$"
-              },
-              "openOnLoad": {
-                "description": "Open this recording's waterfall when viewing the dashboard. Only one recording can open on load.",
-                "type": "boolean"
-              },
-              "source": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120
-              },
-              "description": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 500
-              },
-              "spans": {
-                "minItems": 1,
-                "maxItems": 500,
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "spanId": {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{16}$"
-                    },
-                    "parentSpanId": {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{16}$"
-                    },
-                    "service": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "operation": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256
-                    },
-                    "startTime": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 8640000000000000
-                    },
-                    "durationMs": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 8640000000000000
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "ok",
-                        "error",
-                        "unknown"
-                      ]
-                    },
-                    "httpStatus": {
-                      "type": "integer",
-                      "minimum": 100,
-                      "maximum": 599
-                    },
-                    "processId": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 2147483647
-                    },
-                    "probeOutcome": {
-                      "type": "string",
-                      "enum": [
-                        "ready",
-                        "connection_refused",
-                        "http_error",
-                        "timeout",
-                        "command_failed"
-                      ]
-                    },
-                    "exitCode": {
-                      "type": "integer",
-                      "minimum": -64,
-                      "maximum": 255
-                    },
-                    "statusWrite": {
-                      "type": "string",
-                      "enum": [
-                        "patched",
-                        "stale"
-                      ]
-                    },
-                    "readiness": {
-                      "type": "string",
-                      "enum": [
-                        "ready",
-                        "pending"
-                      ]
-                    },
-                    "desiredPods": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 12
-                    },
-                    "reconcileWake": {
-                      "type": "string",
-                      "enum": [
-                        "pod_watch",
-                        "timer"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "spanId",
-                    "service",
-                    "operation",
-                    "startTime",
-                    "durationMs",
-                    "status"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "traceId",
-              "source",
-              "title",
-              "description",
-              "spans"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/traceCapture"
           }
         }
       ]
@@ -1661,6 +1383,260 @@
               "gridX": {
                 "type": "boolean"
               },
+              "gridStyle": {
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "dashed",
+                  "dotted"
+                ]
+              },
+              "showPoints": {
+                "type": "boolean"
+              },
+              "legendStats": {
+                "type": "boolean"
+              },
+              "palette": {
+                "type": "string",
+                "enum": [
+                  "paprika",
+                  "ocean",
+                  "ember",
+                  "forest",
+                  "vivid",
+                  "mono"
+                ]
+              },
+              "barRadius": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "barGap": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.8
+              },
+              "stacked": {
+                "type": "boolean"
+              },
+              "cellSize": {
+                "type": "string",
+                "enum": [
+                  "compact",
+                  "comfortable",
+                  "spacious"
+                ]
+              },
+              "maxFields": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "tableDisplay": {
+                "type": "string",
+                "enum": [
+                  "plain",
+                  "gauge",
+                  "gradient-gauge",
+                  "lcd-gauge",
+                  "color-bg"
+                ]
+              },
+              "recordSparklineStyle": {
+                "type": "string",
+                "enum": [
+                  "line",
+                  "area",
+                  "smooth-area"
+                ]
+              },
+              "recordGaugeMode": {
+                "type": "string",
+                "enum": [
+                  "basic",
+                  "gradient",
+                  "lcd",
+                  "segments"
+                ]
+              },
+              "recordStatusStyle": {
+                "type": "string",
+                "enum": [
+                  "pill",
+                  "solid",
+                  "dot",
+                  "subtle"
+                ]
+              },
+              "recordCardStyle": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "grid",
+                  "compact",
+                  "featured"
+                ]
+              },
+              "recordCardMedia": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "emoji",
+                  "icon",
+                  "image",
+                  "none"
+                ]
+              },
+              "treemapSizeBy": {
+                "type": "string",
+                "enum": [
+                  "value",
+                  "sqrt",
+                  "log",
+                  "equal"
+                ]
+              },
+              "colorRamp": {
+                "type": "string",
+                "enum": [
+                  "paprika",
+                  "viridis",
+                  "thermal",
+                  "ocean",
+                  "emerald",
+                  "plasma"
+                ]
+              },
+              "mapStyle": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "radar",
+                  "topo",
+                  "minimal"
+                ]
+              },
+              "mapRegion": {
+                "type": "string",
+                "enum": [
+                  "global",
+                  "north-america",
+                  "europe",
+                  "asia-pacific",
+                  "south-america",
+                  "africa",
+                  "oceania",
+                  "us",
+                  "ca",
+                  "uk",
+                  "de",
+                  "au",
+                  "jp",
+                  "in",
+                  "br"
+                ]
+              },
+              "mapZoomEnabled": {
+                "type": "boolean"
+              },
+              "mapMaxZoom": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 16
+              },
+              "mapInitialZoom": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "mapShowCountryBorders": {
+                "type": "boolean"
+              },
+              "mapShowStateBorders": {
+                "type": "boolean"
+              },
+              "mapShowLabels": {
+                "type": "boolean"
+              },
+              "pipelineStyle": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "flow",
+                  "compact"
+                ]
+              },
+              "sloColors": {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "warning": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "critical": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "track": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "traceView": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "waterfall"
+                ]
+              },
+              "traceColorMode": {
+                "type": "string",
+                "enum": [
+                  "service",
+                  "status",
+                  "duration"
+                ]
+              },
+              "resourceLabelTheme": {
+                "type": "string",
+                "enum": [
+                  "editorial",
+                  "mono-terminal",
+                  "badge-pills",
+                  "high-contrast",
+                  "accent-ink",
+                  "compact-muted"
+                ]
+              },
+              "pieHoverRaise": {
+                "type": "boolean"
+              },
+              "pieCallout": {
+                "type": "boolean"
+              },
+              "statTone": {
+                "type": "string",
+                "enum": [
+                  "surface",
+                  "subtle-fill",
+                  "accent"
+                ]
+              },
+              "statLabelPosition": {
+                "type": "string",
+                "enum": [
+                  "top-left",
+                  "top-right"
+                ]
+              },
               "timeAxis": {
                 "type": "string",
                 "enum": [
@@ -2180,6 +2156,148 @@
           }
         }
       ]
+    },
+    "traceCapture": {
+      "type": "object",
+      "properties": {
+        "traceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "openOnLoad": {
+          "description": "Open this recording's waterfall when viewing the dashboard. Only one recording can open on load.",
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "spans": {
+          "minItems": 1,
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "spanId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "parentSpanId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "service": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "operation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "startTime": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8640000000000000
+              },
+              "durationMs": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8640000000000000
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "error",
+                  "unknown"
+                ]
+              },
+              "httpStatus": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              },
+              "processId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "probeOutcome": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "connection_refused",
+                  "http_error",
+                  "timeout",
+                  "command_failed"
+                ]
+              },
+              "exitCode": {
+                "type": "integer",
+                "minimum": -64,
+                "maximum": 255
+              },
+              "statusWrite": {
+                "type": "string",
+                "enum": [
+                  "patched",
+                  "stale"
+                ]
+              },
+              "readiness": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "pending"
+                ]
+              },
+              "desiredPods": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "reconcileWake": {
+                "type": "string",
+                "enum": [
+                  "pod_watch",
+                  "timer"
+                ]
+              }
+            },
+            "required": [
+              "spanId",
+              "service",
+              "operation",
+              "startTime",
+              "durationMs",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "traceId",
+        "source",
+        "title",
+        "description",
+        "spans"
+      ],
+      "additionalProperties": false
     }
   }
 }

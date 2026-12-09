@@ -79,7 +79,7 @@ func TestUnfilteredSourceDoesNotSelfFilter(t *testing.T) {
 // TestSelectableWidgetsMatchTheUI keeps the Go selectable lists equal to the lists the canvas uses to offer selection:
 // the built-in types in selection-support.ts and the plugins that declare the selection capability in the table.
 func TestSelectableWidgetsMatchTheUI(t *testing.T) {
-	source, err := os.ReadFile("../../ui/src/features/insights/selection-support.ts")
+	source, err := os.ReadFile("../../ui/packages/insights/src/selection-support.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestSelectableWidgetsMatchTheUI(t *testing.T) {
 	if !slices.Equal(sortedKeys(selectableWidgetTypes), builtins) {
 		t.Fatalf("selectableWidgetTypes = %v, UI selectableBuiltins = %v", sortedKeys(selectableWidgetTypes), builtins)
 	}
-	table, err := os.ReadFile("../../ui/src/features/insights/plugins/plugin-capabilities.ts")
+	table, err := os.ReadFile("../../ui/packages/insights/src/plugins/plugin-capabilities.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

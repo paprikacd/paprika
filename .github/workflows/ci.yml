@@ -135,9 +135,17 @@ jobs:
         run: npm ci
         working-directory: ui
 
+      - name: Insights package checks
+        run: npm run test && npm run typecheck && npm run lint && npm run boundary && npm run test:scripts
+        working-directory: ui/packages/insights
+
+      - name: Build Insights embed bundle
+        run: npx vite build
+        working-directory: ui/packages/insights
+
       - name: Install widget lab dependencies
         run: npm ci
-        working-directory: labs/widget-lab
+        working-directory: ui/packages/insights/lab
 
       - name: Test
         run: npm test
@@ -145,14 +153,14 @@ jobs:
 
       - name: Widget lab tests
         run: npm test -- --maxWorkers=2
-        working-directory: labs/widget-lab
+        working-directory: ui/packages/insights/lab
 
       - name: Build widget lab gallery
         run: npm run build
-        working-directory: labs/widget-lab
+        working-directory: ui/packages/insights/lab
 
       - name: Check gallery size budget
-        run: node hack/verify-landing-charts.mjs --gallery labs/widget-lab/dist
+        run: node hack/verify-landing-charts.mjs --gallery ui/packages/insights/lab/dist
 
       - name: Browser-render worker and visual probe tests
         run: node --test render-worker.test.mjs dashboard-probe.test.mjs e2e/fixtures/visual-matrix-diff.test.mjs
@@ -247,7 +255,7 @@ jobs:
 
       - name: Install Go protobuf plugins
         run: |
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
           go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.20.0
 
       - name: Verify protobuf generators
@@ -258,7 +266,7 @@ jobs:
           command -v ui/node_modules/.bin/protoc-gen-connect-es
 
       - name: Remove committed generated outputs
-        run: rm -rf -- internal/api/paprika ui/src/gen
+        run: rm -rf -- internal/api/paprika ui/src/gen ui/packages/insights/src/gen
 
       - name: Regenerate protobuf clients
         run: make generate-proto
@@ -283,7 +291,7 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
           node --experimental-strip-types demo/insights-gallery/export-documents.mjs "$work/gallery"
           node --experimental-strip-types ui/e2e/fixtures/export-reference-documents.mjs "$work/reference"
-          go run ./cmd/paprika-insights lint --served-schema-examples ui/src/features/insights/repository-examples/catalog.json internal/insights/starters "$work/gallery" "$work/reference"
+          go run ./cmd/paprika-insights lint --served-schema-examples ui/packages/insights/src/repository-examples/catalog.json internal/insights/starters "$work/gallery" "$work/reference"
 
   chart:
     name: Helm chart
@@ -299,7 +307,7 @@ jobs:
         uses: ./.github/actions/reclaim-runner-disk
 
       - name: Set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.21.2
 
@@ -436,7 +444,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: labs/widget-lab/package-lock.json
+          cache-dependency-path: ui/packages/insights/lab/package-lock.json
 
       - name: Verify distribution entrypoints
         run: |
@@ -705,7 +713,7 @@ jobs:
           cache: true
 
       - name: Set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.21.2
 

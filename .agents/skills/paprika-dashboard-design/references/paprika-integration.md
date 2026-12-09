@@ -20,12 +20,12 @@ Read installed versions from `ui/package.json` (Next.js 16, React 19, `@tanstack
 
 ## Find the canonical owner
 
-Paths below are relative to `ui/src/features/insights/` unless qualified. This table maps code owners. The UI behaviour owners (observation owner, tooltips, footers, tables, layout, shortcuts) and their verification are in [UX-CONTRACT.md](../../../../docs/design/insights/UX-CONTRACT.md); do not copy them here.
+Paths below are relative to `ui/packages/insights/src/` unless qualified. This table maps code owners. The UI behaviour owners (observation owner, tooltips, footers, tables, layout, shortcuts) and their verification are in [UX-CONTRACT.md](../../../../docs/design/insights/UX-CONTRACT.md); do not copy them here.
 
 | Capability | Canonical owner | Integration rule |
 | --- | --- | --- |
 | Dashboard and result types | `schema.ts` | Validate the current document and normalized result shapes; do not author from a copied schema. |
-| Portable schema | `docs/design/insights/dashboard.schema.json`; `schema-artifacts.test.ts` | Preserve generation and drift checks when changing the runtime contract. |
+| Portable schema | `docs/design/insights/dashboard.schema.json`; `schema-artifacts.contract.test.ts` | Preserve generation and drift checks when changing the runtime contract. |
 | Service validation | `internal/insights/schema.go`, `schema_extensions.go`, `types.go` | Update backend acceptance with frontend schema changes. |
 | Widget lifecycle | `charts.tsx` | Retain the shared pending, failure, empty, unavailable-plugin, truncation and renderer-boundary behavior. |
 | Built-in visualization | `chart-renderers.tsx` | Extend the existing renderer rather than duplicating its chart/inspection shell. |
@@ -46,7 +46,7 @@ The current persisted built-in types are `timeseries`, `bar`, `stat`, `table`, `
 
 Rich renderers are persisted as `type: "plugin"`, with a registered `pluginId`, explicit `dataKind` and bounded `config`. They are not new values in the built-in type enum.
 
-The built-in plugin IDs are listed in [`docs/design/insights/widget-plugins.json`](../../../../docs/design/insights/widget-plugins.json), which `widget-plugin-list.test.ts` regenerates from the registry. Read the registration in `plugins/` for each one's config.
+The built-in plugin IDs are listed in [`docs/design/insights/widget-plugins.json`](../../../../docs/design/insights/widget-plugins.json), which `widget-plugin-list.contract.test.ts` regenerates from the registry. Read the registration in `plugins/` for each one's config.
 
 Reuse an existing renderer when it expresses the data truthfully. For a new trusted plugin:
 
@@ -87,13 +87,13 @@ Compose with the existing `paprika-observe` skill for live discovery, provider-s
 
 Read `docs/design/insights/premium-ui.json` first. It requires unit, E2E, typecheck and build; targeted checks accelerate iteration but do not replace a required project gate. Resolve missing wrappers or prerequisites explicitly and never report an unrun check as passed.
 
-Run these targeted examples from `ui/`, selecting files affected by the change:
+Run these targeted examples, selecting files affected by the change. The unit tests run from `ui/packages/insights` and the E2E suites from `ui/`:
 
 ```sh
-npm test -- src/features/insights/charts.test.tsx src/features/insights/numeric-precision.test.tsx src/features/insights/chart-cursor.test.tsx
-npm test -- src/features/insights/plugins/rich-metrics-data.test.ts src/features/insights/plugins/rich-metrics.test.tsx
-npm test -- src/features/insights/schema.test.ts src/features/insights/schema-artifacts.test.ts src/features/insights/widget-registry.test.tsx
-npm test -- src/features/insights/responsive-layout.test.ts src/features/insights/query.test.tsx
+npx vitest run src/charts.test.tsx src/numeric-precision.test.tsx src/chart-cursor.test.tsx
+npx vitest run src/plugins/rich-metrics-data.test.ts src/plugins/rich-metrics.test.tsx
+npx vitest run src/schema.test.ts src/schema-artifacts.contract.test.ts src/widget-registry.test.tsx
+npx vitest run src/responsive-layout.test.ts src/query.test.tsx
 node e2e/run-insights.mjs e2e/insights-rich-charts.e2e.mjs e2e/insights-responsive.e2e.mjs
 ```
 
@@ -113,8 +113,8 @@ Keep numerical fixtures, interaction checks and visual evidence distinct. Existi
 ## Primary sources
 
 - [DESIGN.md](../../../../DESIGN.md) and [UX-CONTRACT.md](../../../../docs/design/insights/UX-CONTRACT.md).
-- [Runtime schema](../../../../ui/src/features/insights/schema.ts) and [trusted widget registry](../../../../ui/src/features/insights/widget-registry.tsx).
-- [Chart transforms](../../../../ui/src/features/insights/chart-data.ts), [built-in renderers](../../../../ui/src/features/insights/chart-renderers.tsx) and [rich metric fixtures](../../../../ui/src/features/insights/plugins/rich-metrics-data.test.ts).
-- [Theme adapter](../../../../ui/src/features/insights/gamma/gamma-theme.module.css) and [query scheduler](../../../../ui/src/features/insights/query.ts).
+- [Runtime schema](../../../../ui/packages/insights/src/schema.ts) and [trusted widget registry](../../../../ui/packages/insights/src/widget-registry.tsx).
+- [Chart transforms](../../../../ui/packages/insights/src/chart-data.ts), [built-in renderers](../../../../ui/packages/insights/src/chart-renderers.tsx) and [rich metric fixtures](../../../../ui/packages/insights/src/plugins/rich-metrics-data.test.ts).
+- [Theme adapter](../../../../ui/packages/insights/src/gamma/gamma-theme.module.css) and [query scheduler](../../../../ui/packages/insights/src/query.ts).
 - [Observe skill](../../../../plugins/paprika-observe/skills/paprika-observe/SKILL.md).
 - [Verification configuration](../../../../docs/design/insights/premium-ui.json), [E2E runner](../../../../ui/e2e/run-insights.mjs) and [the Insights dev loop](../../../../docs/guides/insights-dev-loop.md).

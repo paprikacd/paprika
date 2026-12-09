@@ -6,7 +6,7 @@ import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { installRichChartFixtureAPI } from "./fixtures/rich-chart-api.mjs"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { setDashboardTheme } from "./gamma-controls.mjs"
 
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
 const output = resolve(fileURLToPath(new URL("../../artifacts/insights/observation-drilldown", import.meta.url)))
@@ -31,7 +31,7 @@ try {
       documents.set(target.id, target)
       chart.drilldowns = [{ id: "detail", title: "Selected observation destination", dashboardId: target.id, carryTimeRange: false, bindings: [{ variable: "reading", source: "value" }, { variable: "node", source: "label", value: "node" }] }]
       await page.goto(`${base}/dashboard/insights/?dashboard=${source.id}`, { waitUntil: "networkidle" })
-      await selectGammaOption(page, page.getByRole("combobox", { name: "Dashboard appearance", exact: true }), theme)
+      await setDashboardTheme(page, theme)
       const tile = page.locator('[data-widget-id="node-cpu"]')
       await tile.scrollIntoViewIfNeeded()
       const plot = tile.getByRole("img", { name: "CPU utilization by node", exact: true })
@@ -39,7 +39,7 @@ try {
       const tooltip = page.getByRole("tooltip")
       await tooltip.waitFor()
       for (let step = 0; step < 8; step++) await plot.press("ArrowRight")
-      assert.equal(await tooltip.getByRole("button", { name: "Use sample for dashboard links" }).count(), 0, "A preview must not offer a committed selection")
+      assert.equal(await tooltip.locator("[data-tooltip-drilldowns]").count(), 0, "A preview must not offer the links of a committed selection")
       const observation = tooltip.locator("[data-observation-value]")
       const reading = await observation.getAttribute("data-observation-value")
       assert.ok(Number.isFinite(Number(reading)))
@@ -49,11 +49,11 @@ try {
       assert.ok(series && series.points.length > 5, "Expected the selected source series")
       assert.notEqual(Number(reading), series.points.at(-1).value, "Select an observation that differs from the latest sample")
       await plot.press("Enter")
-      await tooltip.getByRole("button", { name: "Use sample for dashboard links" }).click()
-      await tile.getByText("Links use selected sample at", { exact: false }).waitFor()
+      // paprika-charts dropped "Use sample for dashboard links" and the selected-sample status: a pinned tooltip lists the links itself, each carrying the pinned sample.
+      const link = tooltip.locator("[data-tooltip-drilldowns]").getByRole("button", { name: /Selected observation destination/ })
+      await link.waitFor()
       await page.screenshot({ path: `${output}/${theme.toLowerCase()}-${width}.png` })
-      await tile.getByRole("button", { name: "Open related dashboard from CPU utilization by node" }).click()
-      await page.getByRole("menuitem", { name: /Selected observation destination/ }).click()
+      await link.click()
       await page.waitForURL(url => url.searchParams.get("dashboard") === target.id)
       const parameters = JSON.parse(new URL(page.url()).searchParams.get("vars"))
       assert.equal(parameters.reading, reading, "Destination must get the selected point, not the latest sample")

@@ -7,7 +7,7 @@ import (
 )
 
 // layoutCompactionFixture is the parity fixture the TypeScript compactor
-// generates (ui/src/features/insights/layout-compaction.test.ts).
+// generates (ui/packages/insights/src/layout-compaction.contract.test.ts).
 type layoutCompactionFixture struct {
 	SchemaVersion int `json:"schemaVersion"`
 	Columns       int `json:"columns"`
