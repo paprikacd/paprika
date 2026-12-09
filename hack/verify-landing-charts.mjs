@@ -12,8 +12,10 @@ const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Gallery size budget, measured on the widget lab build on 2026-11-24:
 //   JS total 2,468,209 B; largest JS file 852,755 B (assets/index-*.js); fonts 1,176,152 B; directory 4,727,693 B.
 // Each limit is the measurement plus 10%. Per-file limits: PNG 300 KiB, any other image 400 KiB.
+// jsTotal re-measured 2026-12-09 after the paprika-charts port: 2,856,790 B (limit 3,142,469 B).
+// The +234 KB over master is the lazily loaded country/state map layers; owner-approved.
 const BUDGET = {
-  jsTotal: 2715030,
+  jsTotal: 3142469,
   jsLargest: 937031,
   fontsTotal: 1293767,
   directoryTotal: 5200462,
