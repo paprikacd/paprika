@@ -5,6 +5,15 @@
 Operate and improve Paprika on the VKE cluster. Fix bugs, add features,
 deploy changes safely, and keep the shared `paprika-e2e` namespace healthy.
 
+## Investigating Shorted production
+
+Start with the [Shorted health runbook](docs/guides/shorted-health.md). Use the
+read-only Paprika Observe `query_dashboard` examples there for stock delivery,
+paid journeys, job failures and cache utilisation. Record the UTC window, source
+freshness and affected route or job. For cache findings, give the denominator
+and origin fetch count for the same completed window. Keep missing observations
+unknown and use the scoped production connection for Telesis.
+
 ## Dashboard Design
 
 For Insights dashboards, charts, maps, tooltips, responsive layouts, and panel
