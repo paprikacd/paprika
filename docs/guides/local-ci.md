@@ -218,13 +218,17 @@ writes `artifacts/deploy/<commit12>.json`. That report holds no secrets.
 ### Deploying without the kind job
 
 `cluster-integration` builds the image, starts a kind cluster and installs the chart. kind needs a Docker engine
-that grants privileged containers and an IPv6 network. A shared engine does not: micropod answers
-`--privileged is not available on a shared engine` and `unsupported Docker option EnableIPv6`, and the job fails
-there whatever the change is. So that one job may be skipped for one deploy, by name and with a reason:
+that grants privileged containers. Micropod (0.14.6) grants them only where the Mac's owner has set
+`micropod machine cache policy --privileged host`; that is off on the shared CI rigs, where the job fails with
+`--privileged is not available on a shared engine` whatever the change is. (IPv6 is no longer an obstacle: since
+Micropod 0.14.3 the engine answers kind's IPv6 network request as a dockerd without IPv6 does, and kind creates its
+network IPv4 only.) Do not change the policy yourself, and do not run the job on another engine (OrbStack, Docker
+Desktop, Colima): on the owner's Macs every container runs on Micropod. So that one job may be skipped for one
+deploy, by name and with a reason:
 
 ```
 PAPRIKA_DEPLOY_SKIP_JOBS=cluster-integration \
-PAPRIKA_DEPLOY_SKIP_REASON="kind cannot run on the shared micropod engine" \
+PAPRIKA_DEPLOY_SKIP_REASON="the shared micropod engine does not allow privileged containers (kind)" \
 PAPRIKA_DEPLOY_KUBECONFIG=$HOME/.kube/paprika-vke task deploy
 ```
 
@@ -238,8 +242,8 @@ PAPRIKA_DEPLOY_KUBECONFIG=$HOME/.kube/paprika-vke task deploy
 - When the job did pass, the variables change nothing.
 
 What a skipped deploy has not checked: that the image starts in a cluster and that the chart installs on a fresh
-one. The deploy's own rollout wait, health checks and digest check still run against the real cluster. On an
-engine that can run kind, run the job and deploy without the skip.
+one. The deploy's own rollout wait, health checks and digest check still run against the real cluster. On a
+Micropod machine whose owner allows privileged containers, run the job and deploy without the skip.
 
 ### One-time kubeconfig setup
 
@@ -265,8 +269,8 @@ commit. A gitignored file in the developer checkout is never deployed.
 
 Registry login: the deploy logs in to `ghcr.io` with a Docker config of its own, in its private temporary
 directory (mode 0700), which is removed when the deploy ends. That config carries the buildx builders, the CLI
-plugins and the Docker contexts of the developer's config, so the `desktop-linux` and `cuttlefish-gha-job` builders
-still work, but none of its credentials or credential helpers. The developer's keychain and `config.json` are never
+plugins and the Docker contexts of the developer's config, so the `micropod` context's builder (and any named buildx
+builder) still works, but none of its credentials or credential helpers. The developer's keychain and `config.json` are never
 read for `ghcr.io` credentials or changed, and a `ghcr.io` login that already exists stays as it is.
 
 The deploy takes no arguments; anything after `task deploy` is refused. Its cluster steps (`hack/deploy/vke-cluster.sh`)

@@ -31,8 +31,8 @@ ci_cleanup() {
 
 # ci.yml: Checkout / Set up Go / Set up Helm (v3.21.2) -> snapshot and tools.sh.
 
-# ci.yml: Set up Docker Buildx -> the Docker Desktop builder.
-docker info >/dev/null 2>&1 || ci_die "Docker is not running; start Docker Desktop"
+# ci.yml: Set up Docker Buildx -> the current context's builder (micropod on the owner's Macs).
+docker info >/dev/null 2>&1 || ci_die "the Docker engine of context $(docker context show 2>/dev/null) does not answer; on the owner's Macs it is Micropod: check micropod machine status (never switch to another engine)"
 docker buildx version >/dev/null
 
 # ci.yml: Build manager image (push: false, load: true). CI builds linux/amd64; here the host platform.

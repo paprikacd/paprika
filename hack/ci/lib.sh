@@ -375,7 +375,7 @@ ci_stop_children() {
 
 # ci_docker_config_for_build <dir>: writes a Docker client config into <dir> (created mode 0700) for one
 # deploy. It carries the buildx builders, the CLI plugins (buildx itself) and the Docker contexts of the developer's
-# config (so a builder such as desktop-linux or cuttlefish-gha-job stays usable), but none of its credentials or
+# config (so the micropod context's builder, or a named buildx builder, stays usable), but none of its credentials or
 # credential helpers.
 # A `docker login` against that config therefore writes only into <dir>: the developer's keychain and
 # config.json are never read for credentials or changed.

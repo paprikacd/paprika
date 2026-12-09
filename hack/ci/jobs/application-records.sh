@@ -19,7 +19,7 @@ ci_cleanup() {
 # Upload application records evidence (ci.yml) -> copied on exit.
 ci_collect artifacts/insights/application-records artifacts/insights/source-provenance
 
-docker info >/dev/null 2>&1 || ci_die "Docker is not running; start Docker Desktop"
+docker info >/dev/null 2>&1 || ci_die "the Docker engine of context $(docker context show 2>/dev/null) does not answer; on the owner's Macs it is Micropod: check micropod machine status (never switch to another engine)"
 
 # ci.yml: services.postgres (postgres:16-alpine, same POSTGRES_* values). GitHub maps a random host
 # port; here Docker picks a free loopback port and the job reads it back.
