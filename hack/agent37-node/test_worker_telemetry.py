@@ -199,6 +199,21 @@ class WireTest(unittest.TestCase):
             _, trace_id, span_id, _ = value.split("-")
             self.assertEqual(trace_id, parents[uid].split("-")[1])
             self.assertEqual(format(handoffs[span_id].parent.span_id, "016x"), "b" * 16)
+        batch = "00-" + "a" * 32 + "-" + "b" * 16 + "-01"
+        tel.runtime_events([
+            {"op": "create", "pod": "one", "start": 1, "end": 2, "ok": True},
+            {"op": "storage_prepare", "pod": "two", "start": 1, "end": 2, "ok": False},
+            {"op": "ps", "pod": "", "start": 1, "end": 2, "ok": True},
+        ], batch, probes)
+        tel.traces.force_flush()
+        runtime = {span.name: span for span in spans.get_finished_spans()
+                   if span.name.startswith("runtime.")}
+        for operation, carrier in (("create", probes["one"]),
+                                   ("storage_prepare", probes["two"]), ("ps", batch)):
+            _, trace_id, span_id, _ = carrier.split("-")
+            self.assertEqual(runtime["runtime." + operation].context.trace_id, int(trace_id, 16))
+            self.assertEqual(runtime["runtime." + operation].parent.span_id, int(span_id, 16))
+        self.assertEqual(runtime["runtime.storage_prepare"].status.status_code.name, "ERROR")
         ctl.observe(desired)
         self.assertEqual(ctl.dispatch.call_args.args[1], {})
 

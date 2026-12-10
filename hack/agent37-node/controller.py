@@ -650,7 +650,8 @@ class Controller:
             if probes:
                 snapshot["probeTraceparents"] = probes
         payload = base64.b64encode(json.dumps(snapshot).encode()).decode()
-        with (self.telemetry.operation("provider.exec.http") if self.telemetry else nullcontext()) as request:
+        transport = "local" if self.api.name == "micropod-local" else "http"
+        with (self.telemetry.operation("provider.exec." + transport) if self.telemetry else nullcontext()) as request:
             try:
                 response = self.api.execute(
                     self.instance,
@@ -676,7 +677,7 @@ class Controller:
                 raise RuntimeError("worker response identity or inventory mismatch")
         parent = snapshot.get("traceparent")
         if parent and result.get("traceparent") == parent:
-            self.telemetry.runtime_events(result.get("runtimeEvents", []), parent)
+            self.telemetry.runtime_events(result.get("runtimeEvents", []), parent, probes or {})
         return result
 
     def watch_pods(self, stopped, changed):

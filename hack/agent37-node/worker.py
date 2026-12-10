@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 
 COMMAND_STARTED_NS = time.time_ns() if __name__ == "__main__" else None
@@ -186,7 +186,7 @@ def docker(*args):
     op = "volume_" + args[1] if args[0] == "volume" else args[0]
     with timing(op):
         options = {}
-        parent = _runtime_parent.get()
+        parent = (_probe_parents.get() or {}).get(_pod.get()) or _runtime_parent.get()
         if parent and op in ("create", "start", "volume_create"):
             headers = os.environ.get("DOCKER_CUSTOM_HEADERS", "")
             fields = next(csv.reader([headers]))
@@ -268,7 +268,9 @@ def reconcile_pod(pool, uid, pod, cid, inspected=None):
         if pod.get("retain"):
             return waiting("CompletedContainerUnavailable")
         try:
-            volumes = volume_flags(pool, uid, pod.get("mounts", []))
+            mounts = pod.get("mounts", [])
+            with timing("storage_prepare") if mounts else nullcontext():
+                volumes = volume_flags(pool, uid, mounts)
         except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
             return waiting("StorageUnavailable")
         try:

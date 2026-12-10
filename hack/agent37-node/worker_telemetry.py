@@ -323,12 +323,16 @@ class Telemetry:
             "paprika.worker.bridge.memory", unit="By", callbacks=[bridge_memory]
         )
 
-    def runtime_events(self, events, parent):
+    def runtime_events(self, events, parent, pod_parents=None):
         from opentelemetry.trace import Status, StatusCode
         from worker import PROBE_OUTCOMES
 
-        ctx = self.propagator.extract({"traceparent": parent})
+        if not isinstance(events, list):
+            return
+        contexts = {}
         for event in events[:120]:
+            if not isinstance(event, dict):
+                continue
             op = event.get("op")
             start, end = event.get("start"), event.get("end")
             if (
@@ -344,6 +348,7 @@ class Telemetry:
                     "rm",
                     "ps",
                     "version",
+                    "storage_prepare",
                     "volume_create",
                     "volume_inspect",
                     "volume_ls",
@@ -370,11 +375,17 @@ class Telemetry:
                     value = event.get(field)
                     if type(value) is int and low <= value <= high:
                         dimensions[key] = value
+            pod_uid = event.get("pod")
+            if not isinstance(pod_uid, str):
+                continue
+            carrier = (pod_parents or {}).get(pod_uid, parent)
+            if carrier not in contexts:
+                contexts[carrier] = self.propagator.extract({"traceparent": carrier})
             span = self.tracer.start_span(
                 "runtime." + op,
-                context=ctx,
+                context=contexts[carrier],
                 start_time=start,
-                attributes={**attrs, **dimensions, "k8s.pod.uid": event.get("pod", "")},
+                attributes={**attrs, **dimensions, "k8s.pod.uid": pod_uid},
             )
             if outcome == "error":
                 span.set_status(Status(StatusCode.ERROR))
