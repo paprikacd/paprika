@@ -47,6 +47,13 @@ export const LIBRARY_ADDITIONS: readonly (readonly string[])[] = [
     "example-paprika-studies-grid", "example-paprika-studies-inference", "example-paprika-studies-market",
   ],
   ["example-paprika-atlas-command", "example-paprika-platform-command", "example-paprika-finops-mesh", "example-paprika-signal-lab"],
+  ["example-paprika-postgres-analytics", "example-paprika-frontend-rum", "example-paprika-product-delivery", "example-paprika-component-detail"],
+  [
+    "example-paprika-postgres-disk",
+    "example-paprika-postgres-queries",
+    "example-paprika-postgres-sessions",
+    "example-paprika-postgres-replication",
+  ],
 ]
 
 /**

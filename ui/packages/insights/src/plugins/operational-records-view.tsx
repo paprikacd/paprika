@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react"
 import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
 import { EmptyState, formatMetric, thresholdForValue } from "../chart-renderers"
@@ -12,12 +12,13 @@ import type { DrilldownContext } from "../drilldown"
 import type { QueryResult } from "../schema"
 import { truncationNote, type TruncationSource } from "../truncation"
 import {
-  buildConnectionMap, buildIncidentCalendar, buildPipelineTopology,
+  buildConnectionMap, buildIncidentCalendar, buildPipelineTopology, computeTopologyFitScale,
   connectionMapConfig, incidentCalendarConfig, pipelineTopologyConfig, statusTone,
 } from "./operational-records-data"
+import { TopologyEdgeTooltip, TopologyNodeTooltip } from "./topology-tooltip-charts"
 import "../lazy-style-boundary.css?operational-records"
 import styles from "./operational-records.module.css"
-import { ObservationDetails } from "../observation-tooltip"
+import { ObservationDetails, type TooltipPlacementOptions } from "../observation-tooltip"
 import { TooltipDetail, TooltipFact } from "../tooltip-content"
 import { formatBounds } from "../units"
 import { GeographicPlot } from "../geographic-plot"
@@ -31,11 +32,11 @@ const metric = (value: number | null, unit: string, decimals?: number) => value 
 // continues to carry the original unrounded source coordinate.
 const coordinate = (value: number) => String(Number(value.toFixed(4)))
 
-function Inspect({label, context, details, children, className, props, selectOnFocus, avoidWidget, tabIndex, mark, observationKey}: {
-  label: string; context: DrilldownContext; details: ReactNode; children: ReactNode; className?: string; props: WidgetRendererProps; selectOnFocus?: boolean; avoidWidget?: boolean; tabIndex?: number; mark?: boolean; observationKey?: string
+function Inspect({label, context, details, children, className, props, selectOnFocus, avoidWidget, tabIndex, mark, observationKey, options}: {
+  label: string; context: DrilldownContext; details: ReactNode; children: ReactNode; className?: string; props: WidgetRendererProps; selectOnFocus?: boolean; avoidWidget?: boolean; tabIndex?: number; mark?: boolean; observationKey?: string; options?: TooltipPlacementOptions
 }) {
   return <ObservationDetails label={label} className={className} details={details} revision={props.result} observationKey={observationKey}
-    selectOnFocus={selectOnFocus} avoidWidget={avoidWidget} tabIndex={tabIndex} mark={mark}
+    selectOnFocus={selectOnFocus} avoidWidget={avoidWidget} tabIndex={tabIndex} mark={mark} options={options}
     enabled={!props.embedded && props.widget.options?.showTooltip !== false}
     onSelect={!props.embedded && props.onContextChange ? () => props.onContextChange!(context) : undefined}>{children}</ObservationDetails>
 }
@@ -54,23 +55,36 @@ function Notes({children, result, truncated}: {children: ReactNode; result: Trun
   return <div className={styles.notes} role="status">{children}{note && <span>{note}</span>}</div>
 }
 
-function PipelineViewport({children, width, height, embedded}: {children: ReactNode; width: number; height: number; embedded?: boolean}) {
+function PipelineViewport({children, width, height, embedded, scaleMode, onFitScaleChange}: {
+  children: ReactNode; width: number; height: number; embedded?: boolean; scaleMode: "fit" | "actual"; onFitScaleChange?: (fitScale: number) => void
+}) {
   const id = useId()
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
+  const [viewportSize, setViewportSize] = useState({width: 0, height: 0})
   const [position, setPosition] = useState({left: 0, maximum: 0, verticalMaximum: 0})
   useLayoutEffect(() => {
     if (!viewport) return
-    const measure = () => {
+    const measureScroll = () => {
       const left = viewport.scrollLeft, maximum = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
       const verticalMaximum = Math.max(0, viewport.scrollHeight - viewport.clientHeight)
       setPosition(previous => previous.left === left && previous.maximum === maximum && previous.verticalMaximum === verticalMaximum ? previous : {left, maximum, verticalMaximum})
     }
-    measure()
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure)
+    const measureSize = () => {
+      const cw = viewport.clientWidth, ch = viewport.clientHeight
+      setViewportSize(previous => previous.width === cw && previous.height === ch ? previous : {width: cw, height: ch})
+      measureScroll()
+    }
+    measureSize()
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measureSize)
     observer?.observe(viewport)
-    viewport.addEventListener("scroll", measure, {passive: true})
-    return () => { observer?.disconnect(); viewport.removeEventListener("scroll", measure) }
-  }, [viewport, width, height])
+    viewport.addEventListener("scroll", measureScroll, {passive: true})
+    return () => { observer?.disconnect(); viewport.removeEventListener("scroll", measureScroll) }
+  }, [viewport, width, height, scaleMode])
+  const fitScale = useMemo(() => computeTopologyFitScale(width, height, viewportSize.width, viewportSize.height), [width, height, viewportSize.width, viewportSize.height])
+  useLayoutEffect(() => { onFitScaleChange?.(fitScale) }, [fitScale, onFitScaleChange])
+  const scale = scaleMode === "fit" ? fitScale : 1
+  const scaledWidth = Math.ceil(width * scale)
+  const scaledHeight = Math.ceil(height * scale)
   const move = (direction: number) => viewport?.scrollBy({left: direction * Math.max(120, viewport.clientWidth * .8)})
   return <>
     {(position.maximum > 1 || position.verticalMaximum > 1) && !embedded && <div className={styles.diagramNavigation}>
@@ -78,7 +92,13 @@ function PipelineViewport({children, width, height, embedded}: {children: ReactN
       {position.maximum > 1 && <><GammaButton size="sm" iconOnly variant="quiet" aria-label="Previous pipeline stages" aria-controls={id} disabled={position.left <= 1} onClick={() => move(-1)}><ChevronLeft size={15}/></GammaButton>
       <GammaButton size="sm" iconOnly variant="quiet" aria-label="Next pipeline stages" aria-controls={id} disabled={position.left >= position.maximum - 1} onClick={() => move(1)}><ChevronRight size={15}/></GammaButton></>}
     </div>}
-    <div ref={setViewport} id={id} className={styles.topologyScroll} style={{minHeight: `min(${height + 2}px, 65%)`}} role="region" aria-label="Pipeline diagram" aria-describedby={!embedded && (position.maximum > 1 || position.verticalMaximum > 1) ? `${id}-guidance` : undefined} tabIndex={embedded ? undefined : 0}>{children}</div>
+    <div ref={setViewport} id={id} className={styles.topologyScroll} data-topology-scale={scaleMode} style={{minHeight: `min(${scaledHeight + 14}px, 65%)`}} role="region" aria-label="Pipeline diagram" aria-describedby={!embedded && (position.maximum > 1 || position.verticalMaximum > 1) ? `${id}-guidance` : undefined} tabIndex={embedded ? undefined : 0}>
+      <div className={styles.topologyStage} style={{width: scaledWidth, height: scaledHeight}}>
+        <div className={styles.topologyPlane} style={{width, height, transform: scale < 0.999 ? `scale(${scale})` : undefined, transformOrigin: "top left"}}>
+          {children}
+        </div>
+      </div>
+    </div>
   </>
 }
 
@@ -203,10 +223,14 @@ export function ConnectionMap(props: WidgetRendererProps) {
 export function PipelineTopology(props: WidgetRendererProps) {
   const {widget, result} = props
   const arrowId = useId()
+  const [scaleMode, setScaleMode] = useState<"fit" | "actual">("fit")
+  const [fitScale, setFitScale] = useState(1)
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null)
   const config = useMemo(() => pipelineTopologyConfig.parse(widget.config ?? {}), [widget.config])
   const data = useMemo(() => result.records ? buildPipelineTopology(result.records, config) : undefined, [result.records, config])
   if (!data) return <EmptyState/>
   const unit = widget.unit || data.valueUnit, decimals = widget.options?.decimals
+  const formatVal = (value: number | null) => metric(value, unit, decimals)
   const pipelineStyle = widget.options?.pipelineStyle ?? "editorial"
   const palette = widget.options?.palette
   const thresholds = widget.options?.thresholds ?? []
@@ -230,61 +254,177 @@ export function PipelineTopology(props: WidgetRendererProps) {
   const edgeColors = data.edges.map((edge, idx) => edgeColorFor(edge, idx))
   const uniqueColors = [...new Set(edgeColors)]
   const markerIdFor = (color: string) => `${arrowId}-${uniqueColors.indexOf(color)}`
+  const connectedNodes = useMemo(() => {
+    if (!hoveredNode) return null
+    const set = new Set<string>([hoveredNode])
+    for (const edge of data.edges) {
+      if (edge.source === hoveredNode) set.add(edge.target)
+      if (edge.target === hoveredNode) set.add(edge.source)
+    }
+    return set
+  }, [hoveredNode, data.edges])
+  const hasDrilldowns = Boolean(widget.drilldowns?.length && !props.embedded)
+  const tooltipOpts: TooltipPlacementOptions = { maxWidth: 348, maxHeight: 520 }
   return <div className={styles.wrapper} data-operational-chart="pipeline-topology" data-pipeline-style={pipelineStyle}>
-    <div className={styles.caption}><span>{data.nodes.length} stages · {data.edges.length} connections</span>{data.cycles>0 && <span>{data.cycles} cyclic {data.cycles===1 ? "group" : "groups"}</span>}</div>
+    <div className={styles.caption}>
+      <span>
+        {data.nodes.length} stages · {data.edges.length} connections
+        {hasDrilldowns && <span className={styles.captionHint}> · Click any stage to inspect &amp; drill down</span>}
+      </span>
+      <span className={styles.captionRight}>
+        {data.cycles>0 && <span>{data.cycles} cyclic {data.cycles===1 ? "group" : "groups"}</span>}
+        {!props.embedded && fitScale < 0.99 && (
+          <GammaButton
+            size="sm"
+            variant="quiet"
+            className={styles.scaleToggle}
+            aria-label={scaleMode === "fit" ? "Switch topology to 100% scale" : "Fit full topology to view"}
+            onClick={() => setScaleMode(mode => mode === "fit" ? "actual" : "fit")}
+          >
+            {scaleMode === "fit" ? <><Maximize2 size={11} aria-hidden="true"/> Fit {Math.round(fitScale * 100)}%</> : <><Minimize2 size={11} aria-hidden="true"/> 100%</>}
+          </GammaButton>
+        )}
+      </span>
+    </div>
     {data.nodes.length ? <>
-      <PipelineViewport width={data.width} height={data.height} embedded={props.embedded}><div className={styles.topologyPlane} style={{width:data.width,height:data.height}}>
+      <PipelineViewport width={data.width} height={data.height} embedded={props.embedded} scaleMode={scaleMode} onFitScaleChange={setFitScale}>
         <svg width={data.width} height={data.height} aria-hidden="true">
           <defs>
             {uniqueColors.map((color, idx) => (
-              <marker key={idx} id={`${arrowId}-${idx}`} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-                <path d="M0,0 L7,3.5 L0,7" fill={color}/>
+              <marker key={idx} id={`${arrowId}-${idx}`} markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="7.6" refY="4" orient="auto">
+                <path d="M0.6,0.9 L8.2,4 L0.6,7.1 z" fill={color}/>
               </marker>
             ))}
           </defs>
-          {data.edges.map((edge, idx) => {
-            const source=nodeById.get(edge.source)!,target=nodeById.get(edge.target)!,x=source.x+128,y=source.y+31,tx=target.x,ty=target.y+31
-            const selfLoop = edge.source === edge.target
-            const path = selfLoop ? `M${x},${y-12} C${x+40},${y-28} ${x+40},${y+28} ${x},${y+12}` : `M${x},${y} C${x+34},${y} ${tx-34},${ty} ${tx},${ty}`
-            const color = edgeColors[idx]
-            const mag = Math.abs(edge.value ?? edge.observations)
-            const weight = pipelineStyle === "flow" ? 1.8 + (mag / maxEdgeVal) * 4.4 : pipelineStyle === "compact" ? 1.4 : 2
-            const midX = selfLoop ? x + 38 : (source.x + 138 + tx) / 2
-            const midY = selfLoop ? y : (y + ty) / 2
-            const pillText = config.value && edge.value !== null ? metric(edge.value, unit, decimals) : `${edge.observations}`
-            const pillWidth = Math.max(28, pillText.length * 5.6 + 8)
-            return <g key={edge.key}>
-              {pipelineStyle === "flow" && (
-                <path d={path} fill="none" stroke={color} strokeWidth={weight + 3.5} strokeOpacity={0.14} />
-              )}
-              <path d={path} fill="none" className={styles.connection}
-                stroke={color} strokeWidth={weight}
-                strokeDasharray={source.cyclic&&target.cyclic ? "5 4" : undefined}
-                markerEnd={`url(#${markerIdFor(color)})`}/>
-              {pipelineStyle === "flow" && (
-                <g transform={`translate(${midX}, ${midY})`}>
-                  <rect x={-pillWidth / 2} y={-8} width={pillWidth} height={16} rx={4} className={styles.edgePillBg} stroke={color} />
-                  <text textAnchor="middle" dy="0.34em" className={styles.edgePillText}>{pillText}</text>
-                </g>
-              )}
-            </g>
-          })}
+          {(() => {
+            const placedPills: { x1: number; y1: number; x2: number; y2: number }[] = []
+            const cubicAt = (x0: number, y0: number, cx1: number, cy1: number, cx2: number, cy2: number, x3: number, y3: number, t: number) => {
+              const u = 1 - t
+              const uu = u * u, tt = t * t
+              return {
+                x: uu * u * x0 + 3 * uu * t * cx1 + 3 * u * tt * cx2 + tt * t * x3,
+                y: uu * u * y0 + 3 * uu * t * cy1 + 3 * u * tt * cy2 + tt * t * y3,
+              }
+            }
+            const pickLabelPos = (x0: number, y0: number, cx1: number, cy1: number, cx2: number, cy2: number, x3: number, y3: number, pillWidth: number, selfLoop: boolean) => {
+              if (selfLoop) return { x: x0 + 44, y: y0 }
+              const candidates = [0.5, 0.28, 0.72, 0.22, 0.78]
+              const halfW = pillWidth / 2 + 4
+              const halfH = 12
+              for (const t of candidates) {
+                const pt = cubicAt(x0, y0, cx1, cy1, cx2, cy2, x3, y3, t)
+                const box = { x1: pt.x - halfW, y1: pt.y - halfH, x2: pt.x + halfW, y2: pt.y + halfH }
+                const collides = placedPills.some(other => box.x1 < other.x2 && box.x2 > other.x1 && box.y1 < other.y2 && box.y2 > other.y1)
+                if (!collides) {
+                  placedPills.push(box)
+                  return pt
+                }
+              }
+              const fallback = cubicAt(x0, y0, cx1, cy1, cx2, cy2, x3, y3, 0.5)
+              placedPills.push({ x1: fallback.x - halfW, y1: fallback.y - halfH, x2: fallback.x + halfW, y2: fallback.y + halfH })
+              return fallback
+            }
+            return data.edges.map((edge, idx) => {
+              const source=nodeById.get(edge.source)!,target=nodeById.get(edge.target)!
+              const x=source.x+164, y=source.y+31, tx=target.x, ty=target.y+31
+              const selfLoop = edge.source === edge.target
+              const spanX = Math.max(42, Math.abs(tx - x))
+              const curvePull = Math.min(82, spanX * 0.46)
+              const endX = tx - 4
+              const path = selfLoop
+                ? `M${x},${y-12} C${x+48},${y-34} ${x+48},${y+34} ${x},${y+12}`
+                : `M${x},${y} C${x+curvePull},${y} ${endX-curvePull},${ty} ${endX},${ty}`
+              const color = edgeColors[idx]
+              const mag = Math.abs(edge.value ?? edge.observations)
+              const ratio = Math.min(1, mag / maxEdgeVal)
+              const weight = pipelineStyle === "flow" ? 1.8 + ratio * 3.0 : pipelineStyle === "compact" ? 1.4 : 2
+              const pillText = config.value && edge.value !== null ? formatVal(edge.value) : `${edge.observations}`
+              const pillWidth = Math.max(36, pillText.length * 6.1 + 14)
+              const labelPos = pipelineStyle === "flow"
+                ? pickLabelPos(x, y, x + curvePull, y, endX - curvePull, ty, endX, ty, pillWidth, selfLoop)
+                : { x: (x + tx) / 2, y: (y + ty) / 2 }
+              const isHighlighted = !hoveredNode || edge.source === hoveredNode || edge.target === hoveredNode
+              const isFocusedEdge = Boolean(hoveredNode && (edge.source === hoveredNode || edge.target === hoveredNode))
+              const flowSeconds = Number((2.55 - ratio * 1.35).toFixed(2))
+              const particleSeconds = Number((3.1 - ratio * 1.45).toFixed(2))
+              return <g key={edge.key} style={{opacity: isHighlighted ? 1 : 0.22, transition: "opacity 180ms ease"}}>
+                {pipelineStyle === "flow" && (
+                  <path d={path} fill="none" stroke={color} strokeWidth={weight + 5.5} strokeLinecap="round" strokeOpacity={isFocusedEdge ? 0.22 : 0.1} />
+                )}
+                <path d={path} fill="none" className={styles.connection}
+                  stroke={color} strokeWidth={isFocusedEdge ? weight + 0.65 : weight}
+                  strokeOpacity={pipelineStyle === "flow" ? 0.48 : 0.85}
+                  strokeDasharray={source.cyclic&&target.cyclic ? "5 4" : undefined}
+                  markerEnd={`url(#${markerIdFor(color)})`}/>
+                {pipelineStyle === "flow" && !source.cyclic && (
+                  <path d={path} fill="none" className={styles.flowStream}
+                    stroke={color} strokeWidth={Math.max(1.5, weight * 0.78)}
+                    strokeLinecap="round"
+                    style={{"--flow-duration": `${flowSeconds}s`} as CSSProperties}
+                  />
+                )}
+                {pipelineStyle === "flow" && !props.embedded && (
+                  <>
+                    <circle r={isFocusedEdge ? 3.1 : 2.5} fill={color} className={styles.flowParticle}>
+                      <animateMotion dur={`${particleSeconds}s`} repeatCount="indefinite" path={path} />
+                    </circle>
+                    {ratio >= 0.45 && (
+                      <circle r={2.1} fill={color} opacity={0.75} className={styles.flowParticle}>
+                        <animateMotion dur={`${particleSeconds}s`} begin={`${(particleSeconds / 2).toFixed(2)}s`} repeatCount="indefinite" path={path} />
+                      </circle>
+                    )}
+                  </>
+                )}
+                <circle cx={x} cy={y} r={3} className={styles.portDot} stroke={color} />
+                <circle cx={tx} cy={ty} r={3} className={styles.portDot} stroke={color} />
+                {pipelineStyle === "flow" && (
+                  <g transform={`translate(${labelPos.x}, ${labelPos.y})`}>
+                    <rect x={-pillWidth / 2} y={-9.5} width={pillWidth} height={19} rx={9.5} className={styles.edgePillBg} stroke={color} />
+                    <text textAnchor="middle" dy="0.34em" className={styles.edgePillText}>{pillText}</text>
+                  </g>
+                )}
+              </g>
+            })
+          })()}
         </svg>
         {data.nodes.map((node, nodeIdx) => {
           const accent = toneColor(statusTone(node.status)) ?? (palette ? seriesSlot(nodeIdx % 6, palette) : "var(--gamma-chart-2)")
-          return <div key={node.id} className={styles.node} style={{left:node.x,top:node.y,"--node-accent":accent} as CSSProperties}>
-            <Inspect props={props} className={styles.nodeTrigger} label={`Inspect stage ${node.id}`} context={{series:node.id,value:null,labels:{node:node.id}}} details={<Detail title={node.id}><Fact label="Incoming connections">{node.incoming}</Fact><Fact label="Outgoing connections">{node.outgoing}</Fact>{node.status&&<Status value={node.status}/>}<span>{node.cyclic ? "Part of a recorded cycle" : "Recorded pipeline stage"}</span><span>Open Connections below to inspect an observed value.</span></Detail>}>
-              <span className={styles.nodeHeader}><i data-tone={statusTone(node.status)} style={palette ? {background: accent} : undefined} aria-hidden="true"/><span>{node.id}</span></span>
-              <small>{node.incoming} in · {node.outgoing} out{node.cyclic ? " · Cycle" : ""}</small>
+          const nodeContext: DrilldownContext = {series:node.id,value:null,labels:{node:node.id}}
+          const dimmed = connectedNodes !== null && !connectedNodes.has(node.id)
+          const volume = config.value ? (node.inboundTotal ?? node.outboundTotal) : null
+          const tone = statusTone(node.status)
+          return <div key={node.id} className={styles.node} data-dimmed={dimmed || undefined} data-tone={tone}
+            style={{left:node.x,top:node.y,"--node-accent":accent} as CSSProperties}
+            onPointerEnter={() => setHoveredNode(node.id)}
+            onPointerLeave={() => setHoveredNode(current => current === node.id ? null : current)}
+          >
+            <Inspect props={props} selectOnFocus={false} avoidWidget={false} options={tooltipOpts} observationKey={`stage:${node.id}`} className={styles.nodeTrigger} label={`Inspect stage ${node.id}`} context={nodeContext}
+              details={<TopologyNodeTooltip node={node} widget={widget} context={nodeContext} accent={accent} hasValue={Boolean(config.value)} unit={unit} formatValue={formatVal} />}>
+              <span className={styles.nodeHeader}>
+                <i data-tone={tone} style={palette ? {background: accent} : undefined} aria-hidden="true"/>
+                <span>{node.id}</span>
+                {hasDrilldowns && <ArrowUpRight size={12} className={styles.nodeDrillIcon} aria-hidden="true"/>}
+              </span>
+              <div className={styles.nodeMetaRow}>
+                <small className={styles.nodeVolume}>
+                  {volume !== null ? `${formatVal(volume)}` : `${node.incoming} in · ${node.outgoing} out`}
+                  {node.cyclic ? " · Cycle" : ""}
+                </small>
+                {node.latencyMs !== null && (
+                  <span className={styles.nodeLatencyPill} data-tone={node.latencyMs >= 180 ? "warning" : "neutral"}>
+                    {Math.round(node.latencyMs)} ms
+                  </span>
+                )}
+              </div>
             </Inspect>
           </div>
         })}
-      </div></PipelineViewport>
+      </PipelineViewport>
       <details className={styles.edgeDisclosure}><summary>Connections · {data.edges.length}</summary><div className={styles.edgeList} role="region" aria-label="Connection observations" tabIndex={props.embedded ? undefined : 0}>
-        {data.edges.map(edge => <Inspect key={edge.key} props={props} label={`Inspect connection ${edge.source} to ${edge.target}: ${config.value ? metric(edge.value, unit, decimals) : `${edge.observations} observations`}`} context={edge.context} className={styles.edgeRow}
-          details={<Detail title={`${edge.source} → ${edge.target}`}><Fact label={config.value ? "Sum of observed values" : "Records"}>{config.value ? metric(edge.value, unit, decimals) : edge.observations}</Fact><Fact label="Source records">{edge.observations}</Fact>{edge.status&&<Status value={edge.status}/>}<span>Duplicate directed connections are combined. Missing values remain unknown.</span></Detail>}>
+        {data.edges.map((edge, idx) => <Inspect key={edge.key} props={props} options={tooltipOpts} label={`Inspect connection ${edge.source} to ${edge.target}: ${config.value ? formatVal(edge.value) : `${edge.observations} observations`}`} context={edge.context} className={styles.edgeRow}
+          details={<TopologyEdgeTooltip edge={edge} widget={widget} accent={edgeColors[idx]} hasValue={Boolean(config.value)} unit={unit} formatValue={formatVal} />}>
           <span className={styles.name}>{edge.source}<span className={styles.muted}> → </span>{edge.target}</span>
-          <span className={styles.value}>{config.value ? metric(edge.value, unit, decimals) : `${edge.observations} records`}</span>
+          <span className={styles.value}>{config.value ? formatVal(edge.value) : `${edge.observations} records`}</span>
           {edge.status&&<Status value={edge.status}/>}
         </Inspect>)}
       </div></details>

@@ -6,6 +6,7 @@ import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
 import { usePortalContainer } from "./platform/portal-container"
 import { TraceWaterfall, type Span, type TraceColorMode } from "./trace-waterfall"
+import type { TraceIconConfig } from "./trace-icons"
 import type { SeriesPaletteName } from "./series-palette"
 import type { Threshold } from "./schema"
 import styles from "./trace-dialog.module.css"
@@ -20,6 +21,7 @@ export function TraceDialog({
   palette,
   colorMode,
   thresholds,
+  iconConfig,
 }: {
   traceId: string
   onClose: () => void
@@ -28,6 +30,7 @@ export function TraceDialog({
   palette?: SeriesPaletteName
   colorMode?: TraceColorMode
   thresholds?: readonly Threshold[]
+  iconConfig?: TraceIconConfig
 }) {
   const dialog = useRef<HTMLDialogElement>(null), close = useRef<HTMLButtonElement>(null), id = useId()
   const scrollRoot = usePortalContainer()
@@ -58,6 +61,7 @@ export function TraceDialog({
         palette={palette}
         colorMode={colorMode}
         thresholds={thresholds}
+        iconConfig={iconConfig}
       />
     </div>
   </dialog>

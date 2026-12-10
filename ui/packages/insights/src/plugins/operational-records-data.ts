@@ -79,11 +79,103 @@ export function buildConnectionMap(input: RecordFrame, config: ConnectionMapConf
   return { frame, locations: valid.slice(0, config.maxPoints), invalid, omitted: Math.max(0, valid.length - config.maxPoints), valueUnit: value < 0 ? "" : frame.columns[value].unit ?? "" }
 }
 
+export interface TopologyTrendPoint {
+  timestamp?: string
+  value: number
+}
+export interface PipelineNodePeer {
+  id: string
+  value: number | null
+  observations: number
+  status: string
+}
 export interface PipelineEdge {
-  key: string; source: string; target: string; value: number | null; observations: number; status: string; context: DrilldownContext
+  key: string; source: string; target: string; value: number | null; observations: number; status: string
+  latencyMs: number | null; errorPct: number | null; trend: TopologyTrendPoint[]
+  context: DrilldownContext
 }
 export interface PipelineNode {
   id: string; x: number; y: number; incoming: number; outgoing: number; cyclic: boolean; status: string
+  inboundTotal: number | null; outboundTotal: number | null
+  incomingPeers: PipelineNodePeer[]; outgoingPeers: PipelineNodePeer[]
+  latencyMs: number | null; errorPct: number | null; trend: TopologyTrendPoint[]
+}
+
+/** Computes a crisp fit-to-view scale factor for a topology diagram inside a measured viewport. */
+export function computeTopologyFitScale(
+  contentWidth: number,
+  contentHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  padding = 24,
+): number {
+  if (contentWidth <= 0 || contentHeight <= 0 || viewportWidth <= 0 || viewportHeight <= 0) return 1
+  const availableWidth = Math.max(1, viewportWidth - padding)
+  const availableHeight = Math.max(1, viewportHeight - padding)
+  const raw = Math.min(1, availableWidth / contentWidth, availableHeight / contentHeight)
+  const clamped = Math.max(0.42, Math.min(1, raw))
+  return Math.round(clamped * 10000) / 10000
+}
+
+/** Parses an optional JSON sparkline / trend cell into finite points. */
+export function parseTopologyTrend(raw: unknown): TopologyTrendPoint[] {
+  if (typeof raw !== "string") return []
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith("[")) return []
+  try {
+    const parsed: unknown = JSON.parse(trimmed)
+    if (!Array.isArray(parsed)) return []
+    const points: TopologyTrendPoint[] = []
+    for (const item of parsed) {
+      if (typeof item === "number" && Number.isFinite(item)) {
+        points.push({ value: item })
+      } else if (item && typeof item === "object") {
+        const value = (item as { value?: unknown }).value
+        const timestamp = (item as { timestamp?: unknown }).timestamp
+        if (typeof value === "number" && Number.isFinite(value)) {
+          points.push({ value, ...(typeof timestamp === "string" ? { timestamp } : {}) })
+        }
+      }
+    }
+    return points
+  } catch {
+    return []
+  }
+}
+
+function findColumnByKeys(frame: RecordFrame, keys: string[], type?: "number" | "string"): number {
+  for (const key of keys) {
+    const index = frame.columns.findIndex(item => item.key === key && (!type || item.type === type))
+    if (index >= 0) return index
+  }
+  return -1
+}
+
+function averageNumbers(values: (number | null)[]): number | null {
+  const valid = values.filter((item): item is number => item !== null && Number.isFinite(item))
+  if (!valid.length) return null
+  return valid.reduce((sum, item) => sum + item, 0) / valid.length
+}
+
+function combineTrends(seriesList: TopologyTrendPoint[][]): TopologyTrendPoint[] {
+  const nonEmpty = seriesList.filter(series => series.length >= 2)
+  if (!nonEmpty.length) return []
+  if (nonEmpty.length === 1) return nonEmpty[0]
+  const length = nonEmpty[0].length
+  if (nonEmpty.every(series => series.length === length)) {
+    return Array.from({ length }, (_, idx) => ({
+      ...(nonEmpty[0][idx].timestamp ? { timestamp: nonEmpty[0][idx].timestamp } : {}),
+      value: nonEmpty.reduce((sum, series) => sum + series[idx].value, 0),
+    }))
+  }
+  return nonEmpty[0]
+}
+
+function sumOptionalValues(edges: PipelineEdge[]): number | null {
+  if (!edges.length) return null
+  const numbers = edges.map(edge => edge.value)
+  if (!numbers.some(finite)) return null
+  return numbers.reduce<number>((total, item) => total + (finite(item) ? item : 0), 0)
 }
 
 /** SCC condensation keeps cycles explicit while assigning deterministic acyclic layers. */
@@ -116,16 +208,35 @@ function layoutPipeline(ids: string[], edges: PipelineEdge[]) {
   components.forEach((_, index) => rank(index))
   const groups = new Map<number, string[]>()
   ids.forEach(id => { const level = ranks.get(componentById.get(id)!)!; groups.set(level, [...groups.get(level) ?? [], id]) })
-  const width = Math.max(440, (Math.max(0, ...groups.keys()) + 1) * 176 + 32)
-  // Keep a small bottom inset after the last stage, without allocating an
-  // additional empty row that turns a fitted diagram into a scrolling one.
-  const height = (Math.max(1, ...[...groups.values()].map(group => group.length)) - 1) * 88 + 98
+  const maxGroupLen = Math.max(1, ...[...groups.values()].map(group => group.length))
+  const width = Math.max(460, Math.max(0, ...groups.keys()) * 254 + 164 + 56)
+  // Keep a balanced vertical inset around the tallest stage column.
+  const height = (maxGroupLen - 1) * 92 + 62 + 56
   const nodes: PipelineNode[] = ids.map(id => {
     const component = componentById.get(id)!, level = ranks.get(component)!, group = groups.get(level)!
     const incoming = edges.filter(edge => edge.target === id), outgoing = edges.filter(edge => edge.source === id)
-    return { id, x: 24 + level * 176, y: 24 + group.indexOf(id) * 88, incoming: incoming.length, outgoing: outgoing.length,
+    const yOffset = ((maxGroupLen - group.length) * 92) / 2
+    const metricEdges = incoming.length > 0 ? incoming : outgoing
+    return {
+      id,
+      x: 28 + level * 254,
+      y: 28 + yOffset + group.indexOf(id) * 92,
+      incoming: incoming.length,
+      outgoing: outgoing.length,
       cyclic: components[component].length > 1 || outgoing.some(edge => edge.target === id),
-      status: [...new Set([...incoming, ...outgoing].flatMap(edge => edge.status ? [edge.status] : []))].join(" · ") }
+      status: [...new Set([...incoming, ...outgoing].flatMap(edge => edge.status ? [edge.status] : []))].join(" · "),
+      inboundTotal: sumOptionalValues(incoming),
+      outboundTotal: sumOptionalValues(outgoing),
+      incomingPeers: incoming
+        .map(edge => ({ id: edge.source, value: edge.value, observations: edge.observations, status: edge.status }))
+        .sort((a, b) => (b.value ?? b.observations) - (a.value ?? a.observations)),
+      outgoingPeers: outgoing
+        .map(edge => ({ id: edge.target, value: edge.value, observations: edge.observations, status: edge.status }))
+        .sort((a, b) => (b.value ?? b.observations) - (a.value ?? a.observations)),
+      latencyMs: averageNumbers(metricEdges.map(edge => edge.latencyMs)),
+      errorPct: averageNumbers(metricEdges.map(edge => edge.errorPct)),
+      trend: combineTrends(metricEdges.map(edge => edge.trend)),
+    }
   })
   return { nodes, width, height, cycles: components.filter(component => component.length > 1 || edges.some(edge => edge.source === component[0] && edge.target === component[0])).length }
 }
@@ -133,6 +244,9 @@ function layoutPipeline(ids: string[], edges: PipelineEdge[]) {
 export function buildPipelineTopology(input: RecordFrame, config: PipelineTopologyConfig) {
   const frame = parseRecordFrame(input), source = column(frame, config.source), target = column(frame, config.target)
   const value = optionalColumn(frame, config.value, "number"), status = optionalColumn(frame, config.status)
+  const latencyCol = findColumnByKeys(frame, ["latency_ms", "p95_ms", "duration_ms"], "number")
+  const errorCol = findColumnByKeys(frame, ["error_pct", "error_rate", "err_pct"], "number")
+  const trendCol = findColumnByKeys(frame, ["trend", "sparkline"], "string")
   let invalid = 0
   const groups = new Map<string, {source: string; target: string; rows: Row[]}>()
   frame.rows.forEach(row => {
@@ -149,8 +263,14 @@ export function buildPipelineTopology(input: RecordFrame, config: PipelineTopolo
     const sum = numbers.every(finite) ? (numbers as number[]).reduce((total, item) => total + item, 0) : null
     const numeric = finite(sum) ? sum : null
     const observedStatus = [...new Set(group.rows.map(row => labelValue(row[status])).filter(Boolean))].join(" · ")
-    const labels = { ...commonLabels(frame, group.rows, config.value), [config.source]: group.source, [config.target]: group.target }
+    const rawLabels = commonLabels(frame, group.rows, config.value)
+    if (trendCol >= 0) delete rawLabels[frame.columns[trendCol].key]
+    const labels = { ...rawLabels, [config.source]: group.source, [config.target]: group.target }
+    const latencyMs = latencyCol >= 0 ? averageNumbers(group.rows.map(row => finite(row[latencyCol]) ? (row[latencyCol] as number) : null)) : null
+    const errorPct = errorCol >= 0 ? averageNumbers(group.rows.map(row => finite(row[errorCol]) ? (row[errorCol] as number) : null)) : null
+    const trend = trendCol >= 0 ? combineTrends(group.rows.map(row => parseTopologyTrend(row[trendCol]))) : []
     return { key, source: group.source, target: group.target, value: numeric, observations: group.rows.length, status: observedStatus,
+      latencyMs, errorPct, trend,
       context: {series: `${group.source} → ${group.target}`, labels, value: numeric} }
   }).sort((left, right) => left.source.localeCompare(right.source) || left.target.localeCompare(right.target))
   const edges = allEdges.filter(edge => allowed.has(edge.source) && allowed.has(edge.target)).slice(0, config.maxEdges)

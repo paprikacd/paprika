@@ -1,15 +1,18 @@
 {
   "schemaVersion": 1,
   "pluginIds": [
+    "box-plot",
     "connection-map",
     "directional-traffic",
     "distribution-heatmap",
     "geo-heatmap",
+    "histogram",
     "incident-calendar",
     "kubernetes-placement",
     "kubernetes-resource-bars",
     "kubernetes-resource-trend",
     "kubernetes-throttle-matrix",
+    "lock-tree",
     "pie",
     "pipeline-topology",
     "record-list",
@@ -18,16 +21,21 @@
     "record-treemap",
     "records-bar",
     "records-line",
+    "scatter-quadrant",
     "slo-summary",
     "small-multiples",
     "stacked-timeseries",
     "status-grid",
     "status-history",
+    "streamgraph",
     "threshold-gauge",
     "uptime-calendar",
     "uptime-timeline"
   ],
   "capabilities": {
+    "box-plot": {
+      "selection": true
+    },
     "connection-map": {
       "selection": true
     },
@@ -41,6 +49,9 @@
       "selection": true,
       "tooltipView": true
     },
+    "histogram": {
+      "selection": true
+    },
     "incident-calendar": {},
     "kubernetes-placement": {
       "selection": true
@@ -52,6 +63,9 @@
       "selection": true
     },
     "kubernetes-throttle-matrix": {
+      "selection": true
+    },
+    "lock-tree": {
       "selection": true
     },
     "pie": {
@@ -76,6 +90,9 @@
     "records-line": {
       "selection": true
     },
+    "scatter-quadrant": {
+      "selection": true
+    },
     "slo-summary": {},
     "small-multiples": {
       "annotations": true
@@ -86,6 +103,9 @@
     "status-grid": {},
     "status-history": {
       "annotations": true,
+      "selection": true
+    },
+    "streamgraph": {
       "selection": true
     },
     "threshold-gauge": {},

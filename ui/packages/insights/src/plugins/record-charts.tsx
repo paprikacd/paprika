@@ -20,6 +20,7 @@ import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } f
 import { seriesShown } from "../benign-states"
 import { useObservationOwner } from "../observation-owner"
 import { isRestoringTooltipFocus } from "../tooltip-focus"
+import { useAppliedFilter } from "../selection-state"
 import styles from "./records.module.css"
 import tooltipStyles from "../chart-styles.module.css"
 
@@ -203,7 +204,10 @@ function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererPro
   const ticks=(data.category?[minX,positions[Math.floor((positions.length-1)/2)],maxX]:[minX,identifierX?nearestId:midX,maxX]).filter((x,i,list)=>list.indexOf(x)===i)
   const xAxis=numericX?axisScale([minX,maxX],"",{decimals:widget.options?.decimals,ticks}):undefined
   const xTickText=(x:number)=>xAxis?(identifierX?(Number.isInteger(x)?String(x):xAxis.label(x).replace(/,(?=\d{3})/g,"")):xAxis.label(x)):xText(x)
-  const select=(entry:PlotSeries,point:Datum)=>onContextChange?.({series:entry.name,value:point.value,labels:Object.fromEntries(frame.columns.flatMap((column,i)=>point.row[i]===null?[]:[[column.key,String(point.row[i])]])),...(data.xColumn.type==="timestamp"?{timestamp:point.x}:{})})
+  const isApplied = useAppliedFilter()
+  const contextOf=(entry:PlotSeries,point:Datum)=>({series:entry.name,value:point.value,labels:Object.fromEntries(frame.columns.flatMap((column,i)=>point.row[i]===null?[]:[[column.key,String(point.row[i])]])),...(data.xColumn.type==="timestamp"?{timestamp:point.x}:{})})
+  const select=(entry:PlotSeries,point:Datum)=>onContextChange?.(contextOf(entry,point))
+  const hasFilteredMark=series.some(entry=>entry.points.some(point=>point.value!==null&&isApplied(contextOf(entry,point))))
   const keyOf=(seriesIndex:number,point:Datum)=>`${seriesIndex}:${series[seriesIndex].points.indexOf(point)}`
   const openPosition=owner.active?.key.split(":").map(Number)
   const openPoint=openPosition?series[openPosition[0]]?.points[openPosition[1]]:undefined
@@ -262,7 +266,7 @@ function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererPro
     const y=scale(stacked ? stacked.y1 : point.value!, entry.right)
     return new DOMRect(box.left+x*box.width/bounds.width-3,box.top+y*box.height/bounds.height-3,6,6)
   }
-  return <div className={styles.wrapper} data-record-chart-host="" data-bar-stacked={isStacked || undefined}><svg ref={plot} className={styles.recordChart} viewBox={`0 0 ${bounds.width} ${bounds.height}`} role="group" aria-label={widget.title} aria-describedby={current?tooltipId:undefined} tabIndex={tooltipEnabled?0:undefined}
+  return <div className={styles.wrapper} data-record-chart-host="" data-bar-stacked={isStacked || undefined}><svg ref={plot} className={styles.recordChart} viewBox={`0 0 ${bounds.width} ${bounds.height}`} role="group" aria-label={widget.title} aria-describedby={current?tooltipId:undefined} tabIndex={tooltipEnabled?0:undefined} data-record-has-filter={hasFilteredMark ? "true" : undefined}
     onPointerMove={event=>{if(event.pointerType==="touch"||!plot.current||current?.pinned)return;const hit=nearest(event.clientX,event.clientY);if(hit&&tooltipEnabled)owner.engage(keyOf(hit.seriesIndex,hit.point),plot.current,"pointer");else if(owner.active)owner.engage(owner.active.key,plot.current,"pointer");else owner.leave(plot.current,"pointer")}}
     onPointerLeave={()=>{if(plot.current)owner.leave(plot.current,"pointer")}}
     onBlur={()=>{if(plot.current)owner.leave(plot.current,"focus")}}
@@ -289,7 +293,8 @@ function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererPro
         const gapTrim = isStacked && rawHeight > 3 ? 1.5 : 0
         const rectTop = Math.min(y0, y1) + gapTrim / 2
         const rectHeight = Math.max(1, rawHeight - gapTrim)
-        const props={onClick:()=>togglePoint(index,point),onFocus:()=>focusPoint(index,point),onKeyDown:(event:React.KeyboardEvent<SVGElement>)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();togglePoint(index,point)}},role:onContextChange?"button" as const:"img" as const,tabIndex:onContextChange?0:undefined,"aria-label":title,"data-record-mark":true,fill:color}
+        const filteredHere = isApplied(contextOf(entry, point))
+        const props={onClick:()=>togglePoint(index,point),onFocus:()=>focusPoint(index,point),onKeyDown:(event:React.KeyboardEvent<SVGElement>)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();togglePoint(index,point)}},role:onContextChange?"button" as const:"img" as const,tabIndex:onContextChange?0:undefined,"aria-label":title,"data-record-mark":true,"data-record-filtered":filteredHere ? "true" : undefined,fill:color}
         return bar?<rect key={i} {...props} x={barXOf(point.x, index)} y={rectTop} width={barWidth} height={rectHeight} rx={barRadius} ry={barRadius}/>:<circle key={i} {...props} cx={xScale(point.x)} cy={y1} r={entry.points.length<80?2.5:1.5}/>
       })}</g>
     })}

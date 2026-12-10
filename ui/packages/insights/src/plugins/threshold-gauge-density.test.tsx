@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryResult, Widget } from "../schema";
-import { ThresholdGauge } from "./threshold-gauge";
+import { gaugeHeadroomSummary, ThresholdGauge } from "./threshold-gauge";
 
 afterEach(cleanup);
 
@@ -77,5 +77,18 @@ describe("content-led horizontal gauge banks", () => {
     expect(css).toContain('@container insight-widget (min-width: 400px) and (max-height: 240px)');
     expect(css).toContain('@media (max-width: 600px) { .bank[data-gauge-bank-orientation="horizontal"] .reading.reading.reading { min-height: 44px; } }');
     expect(css).toMatch(/@media \(pointer: coarse\)[^}]+min-height: 44px/);
+  });
+
+  it("computes threshold headroom below next tier and overshoot above highest tier", () => {
+    const thresholds = [
+      { value: 0, status: "ok" as const },
+      { value: 75, status: "warning" as const },
+      { value: 88, status: "critical" as const },
+    ];
+    const fmt = (n: number) => `${n.toFixed(1)}%`;
+    expect(gaugeHeadroomSummary(70, thresholds, fmt, fmt)).toBe("5.0% to Warning (75.0%)");
+    expect(gaugeHeadroomSummary(86.5, thresholds, fmt, fmt)).toBe("11.5% above Warning (75.0%) · 1.5% to Critical (88.0%)");
+    expect(gaugeHeadroomSummary(91.2, thresholds, fmt, fmt)).toBe("3.2% above Critical (88.0%)");
+    expect(gaugeHeadroomSummary(50, [], fmt, fmt)).toBeUndefined();
   });
 });

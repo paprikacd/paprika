@@ -2,6 +2,7 @@ import type { Threshold, Widget, WidgetOptions } from "../schema"
 import { COLOR_RAMP_NAMES, type ColorRampName } from "../density-palette"
 import { MAP_REGION_OPTIONS, type MapRegionId } from "../map-regions"
 import { SERIES_PALETTE_NAMES, seriesHex, type SeriesPaletteName } from "../series-palette"
+import type { TraceIconMode, TraceIconRule } from "../trace-icons"
 
 type ReferenceLine = NonNullable<WidgetOptions["referenceLines"]>[number]
 
@@ -15,6 +16,7 @@ export type MapRegionOption = MapRegionId
 export type PipelineStyleOption = "editorial" | "flow" | "compact"
 export type TraceViewOption = "list" | "waterfall"
 export type TraceColorModeOption = "service" | "status" | "duration"
+export type TraceIconModeOption = TraceIconMode
 export type RecordSparklineStyleOption = "line" | "area" | "smooth-area"
 export type RecordGaugeModeOption = "basic" | "gradient" | "lcd" | "segments"
 export type RecordStatusStyleOption = "pill" | "solid" | "dot" | "subtle"
@@ -123,6 +125,9 @@ export interface WidgetStylePatch {
   sloColors?: SloColorSet | null
   traceView?: TraceViewOption
   traceColorMode?: TraceColorModeOption
+  traceIconMode?: TraceIconModeOption
+  traceIcons?: TraceIconRule[] | null
+  traceFaviconTemplate?: string | null
   resourceLabelTheme?: ResourceLabelThemeOption
   recordSparklineStyle?: RecordSparklineStyleOption
   recordGaugeMode?: RecordGaugeModeOption
@@ -317,6 +322,105 @@ export const STYLE_LOOKS: readonly StyleLook[] = [
       colorRamp: "viridis",
     },
   },
+  {
+    id: "postgres-dba",
+    label: "Postgres DBA",
+    summary: "Deep ocean lines, Viridis latency heatmaps, LCD pool gauges & duration traces",
+    patch: {
+      palette: "ocean",
+      display: "line",
+      curve: "step",
+      lineWidth: 2,
+      fillOpacity: 0.16,
+      showPoints: false,
+      showGrid: true,
+      gridX: false,
+      gridStyle: "dashed",
+      showLegend: true,
+      legendStats: true,
+      barRadius: 3,
+      barGap: 0.18,
+      statTone: "subtle-fill",
+      showSparkline: true,
+      sparklinePlacement: "background",
+      mapStyle: "topo",
+      pipelineStyle: "flow",
+      colorRamp: "viridis",
+      tableDisplay: "lcd-gauge",
+      recordGaugeMode: "lcd",
+      recordSparklineStyle: "smooth-area",
+      recordStatusStyle: "pill",
+      traceView: "waterfall",
+      traceColorMode: "duration",
+      traceIconMode: "auto",
+    },
+  },
+  {
+    id: "frontend-rum",
+    label: "Frontend RUM",
+    summary: "Vivid CWV curves, Plasma LCP heatmaps, gradient gauges & editorial geo",
+    patch: {
+      palette: "vivid",
+      display: "area",
+      curve: "monotone",
+      lineWidth: 2.25,
+      fillOpacity: 0.2,
+      showPoints: false,
+      showGrid: true,
+      gridX: false,
+      gridStyle: "dotted",
+      showLegend: true,
+      legendStats: true,
+      barRadius: 5,
+      barGap: 0.24,
+      statTone: "subtle-fill",
+      showSparkline: true,
+      sparklinePlacement: "background",
+      mapStyle: "editorial",
+      pipelineStyle: "editorial",
+      colorRamp: "plasma",
+      tableDisplay: "gradient-gauge",
+      recordGaugeMode: "gradient",
+      recordSparklineStyle: "smooth-area",
+      recordStatusStyle: "pill",
+      traceView: "waterfall",
+      traceColorMode: "service",
+      traceIconMode: "auto",
+    },
+  },
+  {
+    id: "k8s-ops",
+    label: "K8s Ops",
+    summary: "Forest telemetry, terminal resource labels, segmented gauges & radar maps",
+    patch: {
+      palette: "forest",
+      display: "line",
+      curve: "linear",
+      lineWidth: 2,
+      fillOpacity: 0.14,
+      showPoints: false,
+      showGrid: true,
+      gridX: true,
+      gridStyle: "dashed",
+      showLegend: true,
+      legendStats: true,
+      barRadius: 2,
+      barGap: 0.14,
+      statTone: "surface",
+      showSparkline: true,
+      sparklinePlacement: "side",
+      mapStyle: "radar",
+      pipelineStyle: "flow",
+      colorRamp: "emerald",
+      resourceLabelTheme: "mono-terminal",
+      recordGaugeMode: "segments",
+      recordStatusStyle: "dot",
+      recordCardStyle: "compact",
+      traceView: "waterfall",
+      traceColorMode: "status",
+      traceIconMode: "auto",
+    },
+  },
 ]
 
 const CURVES: readonly CurveOption[] = ["linear", "monotone", "step"]
@@ -336,6 +440,7 @@ const MAP_REGIONS_RANDOM: readonly MapRegionOption[] = ["global", "north-america
 const PIPELINE_STYLES: readonly PipelineStyleOption[] = ["editorial", "flow", "compact"]
 const TRACE_VIEWS: readonly TraceViewOption[] = ["waterfall", "list"]
 const TRACE_COLOR_MODES: readonly TraceColorModeOption[] = ["service", "status", "duration"]
+const TRACE_ICON_MODES: readonly TraceIconModeOption[] = ["auto", "icons", "favicons", "emoji"]
 const RECORD_SPARKLINE_STYLES: readonly RecordSparklineStyleOption[] = ["line", "area", "smooth-area"]
 const RECORD_GAUGE_MODES: readonly RecordGaugeModeOption[] = ["basic", "gradient", "lcd", "segments"]
 const RECORD_STATUS_STYLES: readonly RecordStatusStyleOption[] = ["pill", "solid", "dot", "subtle"]
@@ -626,6 +731,17 @@ export function applyWidgetStylePatch(widget: Widget, patch: WidgetStylePatch): 
   if (kind === "traces") {
     setOpt("traceView", patch.traceView)
     setOpt("traceColorMode", patch.traceColorMode)
+    setOpt("traceIconMode", patch.traceIconMode)
+    if (patch.traceIcons === null || (Array.isArray(patch.traceIcons) && patch.traceIcons.length === 0)) {
+      delete nextOptions.traceIcons
+    } else if (patch.traceIcons !== undefined) {
+      nextOptions.traceIcons = patch.traceIcons
+    }
+    if (patch.traceFaviconTemplate === null || (typeof patch.traceFaviconTemplate === "string" && patch.traceFaviconTemplate.trim() === "")) {
+      delete nextOptions.traceFaviconTemplate
+    } else if (patch.traceFaviconTemplate !== undefined) {
+      nextOptions.traceFaviconTemplate = patch.traceFaviconTemplate.trim()
+    }
   }
   if (kind === "pie") {
     setOpt("pieHoverRaise", patch.pieHoverRaise)
@@ -808,10 +924,12 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
   if (kind === "traces") {
     const traceView = pickDifferent(rng, TRACE_VIEWS, currentOptions.traceView)
     const traceColorMode = pickDifferent(rng, TRACE_COLOR_MODES, currentOptions.traceColorMode)
+    const traceIconMode = pickDifferent(rng, TRACE_ICON_MODES, currentOptions.traceIconMode)
     return applyWidgetStylePatch(widget, {
       palette,
       traceView,
       traceColorMode,
+      traceIconMode,
       thresholds: buildThresholdsForScheme(widget, thresholdScheme),
     })
   }
@@ -1074,6 +1192,12 @@ export function describeWidgetStyle(widget: Widget): string[] {
   } else if (kind === "traces") {
     if (options.traceView) parts.push(options.traceView === "waterfall" ? "Waterfall view" : "List view")
     if (options.traceColorMode) parts.push(`Color by ${options.traceColorMode}`)
+    if (options.traceIconMode && options.traceIconMode !== "auto") {
+      parts.push(options.traceIconMode === "none" ? "Icons off" : `${options.traceIconMode} icons`)
+    }
+    if (options.traceIcons?.length) {
+      parts.push(`${options.traceIcons.length} custom ${options.traceIcons.length === 1 ? "icon" : "icons"}`)
+    }
   } else if (kind === "distribution-heatmap" || kind === "kubernetes-throttle-matrix") {
     if (options.thresholds?.length) parts.push("Threshold bands")
     else if (options.colorRamp) parts.push(`${options.colorRamp} ramp`)

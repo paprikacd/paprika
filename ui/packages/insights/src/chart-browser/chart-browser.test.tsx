@@ -68,7 +68,12 @@ describe("chart browser", () => {
     expect(within(panel).getByRole("heading", { level: 2, name: "Time series" })).toBeInTheDocument()
     expect(await within(panel).findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
     // The chosen chart type is shown in tabs: one for each example, named after its widget, then the rest.
-    expect(views("Time series").map(tab => tab.textContent)).toEqual(["Latency percentiles", "Availability burn rate", "Demand: observed and forecast"])
+    expect(views("Time series").map(tab => tab.textContent)).toEqual([
+      "Latency percentiles",
+      "Availability burn rate",
+      "Core Web Vitals Trend (LCP, FCP, TTFB)",
+      "API Golden Signals Latency (p50 / p95 / p99)",
+    ])
     // When to use it is at the foot of the pane, in view under every tab.
     expect(within(panel).getByText(CHART_TYPE_NOTES.timeseries.goodFor)).toBeVisible()
     expect(within(panel).getByText(CHART_TYPE_NOTES.timeseries.needs)).toBeVisible()
@@ -146,7 +151,13 @@ describe("chart browser", () => {
     const panel = screen.getByRole("tabpanel", { name: "Distribution heatmap" })
     // The first example shows first, with its source.
     expect(await screen.findByRole("link", { name: "Service health · Sample" })).toHaveAttribute("href", exampleHref("example-paprika-storefront-service"))
-    expect(views("Distribution heatmap").map(tab => tab.textContent)).toEqual(["Latency distribution", "Time to first token", "Settings"])
+    expect(views("Distribution heatmap").map(tab => tab.textContent)).toEqual([
+      "Latency distribution",
+      "Time to first token",
+      "Query Execution Latency Distribution",
+      "Page Load LCP Distribution",
+      "Settings",
+    ])
     expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeVisible()
     expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeVisible()
     // The plugin's own settings are a tab of their own, with the help the editor shows. The example is hidden behind it.

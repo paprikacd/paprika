@@ -163,7 +163,12 @@
 .cellHistoryState { color: var(--gamma-muted); font-size: 11px; }
 .cellHistoryMeaning { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .recordCellValue { font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.recordTooltip { width: min(300px, calc(100vw - 24px)); }
+.recordCellCode { display: block; font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11px; line-height: 1.5; padding: 6px 8px; border-radius: 4px; background: color-mix(in srgb, var(--gamma-ink) 5%, transparent); border: 1px solid color-mix(in srgb, var(--gamma-border) 80%, transparent); overflow-wrap: anywhere; white-space: pre-wrap; }
+.recordRowContext { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--gamma-border); }
+.recordTooltip { width: min(360px, calc(100vw - 24px)); }
+.wrapper[data-record-table] tbody tr { transition: background-color 120ms ease; }
+.wrapper[data-record-table] tbody tr:hover { background: color-mix(in srgb, var(--gamma-accent, #53876a) 5%, transparent); }
+.wrapper[data-record-table] td[data-record-cell-row]:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #53876a) 35%, transparent); border-radius: 2px; }
 .wrapper td[data-record-cell-row] svg { pointer-events: none; }
 .cellOverflow { color: var(--gamma-muted); font-size: 10px; }
 .visualCell[data-cell-missing] { color: var(--gamma-muted); }
@@ -222,14 +227,14 @@
   grid-template-columns: 1fr;
 }
 .cardList[data-card-style="grid"] {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 10px;
 }
 .cardList[data-card-style="compact"] {
   gap: 4px;
 }
 .cardList[data-card-style="featured"] {
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 10px;
 }
 .cardItem {
@@ -245,7 +250,8 @@
 }
 .cardItem:hover {
   border-color: color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 55%, var(--gamma-border));
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--gamma-ink) 7%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--gamma-ink) 8%, transparent);
 }
 .cardItem[data-featured="true"] {
   grid-column: 1 / -1;
@@ -329,7 +335,8 @@
   line-height: 1.35;
   font-weight: 600;
   color: var(--widget-text, var(--gamma-ink));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .cardItem[data-featured="true"] .cardTitle {
   font-size: 14.5px;
@@ -440,6 +447,48 @@
 }
 .treemap g[role="button"] {
   cursor: pointer;
+  transition: opacity 140ms ease;
+}
+.treemap g[data-treemap-dimmed="true"] {
+  opacity: 0.72;
+}
+.treemap g[data-treemap-active="true"] rect,
+.treemap g[data-treemap-filtered="true"] rect {
+  stroke: var(--gamma-ink, #1d2c25);
+  stroke-width: 2;
+  filter: brightness(1.04);
+}
+.treemap rect {
+  transition: filter 140ms ease, stroke-width 120ms ease;
+}
+.tooltipMeter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tooltipMeterTrack {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-ink) 14%, transparent);
+}
+.tooltipMeterMarker {
+  position: absolute;
+  top: -2px;
+  width: 4px;
+  height: 11px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--gamma-ink, #1d2c25);
+  box-shadow: 0 0 0 1.5px var(--gamma-surface, #fff);
+}
+.tooltipMeterLabel {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: var(--gamma-muted);
+  font-variant-numeric: tabular-nums;
 }
 .tileText {
   font: 12px var(--gamma-font-ui);
@@ -450,16 +499,45 @@
 .treeColorGradient { width: 96px; height: 8px; border-radius: 3px; background: linear-gradient(90deg, rgb(220, 238, 225), rgb(180, 61, 50)); display: inline-block; }
 .treeSizeNote { opacity: 0.78; font-size: 10.5px; }
 .treeMissingKey { display: inline-flex; align-items: center; gap: 4px; }
+.matrix {
+  height: 100%;
+}
+.matrix thead tr {
+  height: 24px;
+}
 .matrix th {
-  max-width: 110px;
+  max-width: 120px;
   font-size: 10.5px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.matrix th[data-matrix-crosshair="true"] {
+  background: color-mix(in srgb, var(--gamma-accent, #53876a) 13%, transparent);
+  color: var(--gamma-ink);
+  font-weight: 650;
 }
 .matrix td {
   text-align: center;
   min-width: 56px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  transition: background-color 140ms ease;
+  transition: background-color 140ms ease, filter 120ms ease, box-shadow 120ms ease;
+}
+.matrix td[data-matrix-active="true"] {
+  position: relative;
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--gamma-ink, #1d2c25);
+  filter: brightness(1.06);
+}
+.matrix tbody[data-matrix-has-filter="true"] tr:not([data-matrix-row-filtered="true"]) {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+.matrix tbody[data-matrix-has-filter="true"] tr:not([data-matrix-row-filtered="true"]):hover {
+  opacity: 0.92;
+}
+.matrix tbody tr[data-matrix-row-filtered="true"] th {
+  box-shadow: inset 2px 0 0 0 var(--gamma-accent, #b65332);
+  font-weight: 700;
 }
 [data-cell-size="compact"] .matrix td {
   min-width: 44px;
@@ -597,6 +675,17 @@
 }
 .recordChart [role="button"] {
   cursor: pointer;
+  transition: opacity 140ms ease, filter 140ms ease;
+}
+.recordChart [role="button"]:hover {
+  filter: brightness(1.08);
+}
+.recordChart[data-record-has-filter="true"] [data-record-mark]:not([data-record-filtered="true"]) {
+  opacity: 0.32;
+}
+.recordChart[data-record-has-filter="true"] [data-record-mark][data-record-filtered="true"] {
+  stroke: var(--gamma-ink, #1d2c25);
+  stroke-width: 1.5;
 }
 @media (forced-colors: active) {
   .cellBar { border: 1px solid CanvasText; }

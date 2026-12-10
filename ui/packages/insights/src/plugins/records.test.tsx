@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { RecordTable, RecordList, RecordTreemap, RecordMatrix, registerRecordWidgetPlugins } from "./records"
+import { AppliedFilterProvider } from "../selection-state"
 import { getWidgetDefinition } from "../widget-registry"
 import { PluginConfigEditor } from "../plugin-config-editor"
 import { parseRecordFrame } from "../record-data"
@@ -380,4 +381,40 @@ describe("record truncation notes", () => {
     expect(screen.getByText("Partial source response")).toBeInTheDocument()
     expect(screen.queryByText(/Source row limit/)).not.toBeInTheDocument()
   })
+
+  it("highlights the active filtered table row in RecordMatrix and leaf in RecordTreemap", () => {
+    cleanup()
+    const isOrders = (context: { labels?: Record<string, string> }) => context.labels?.table_name === "orders"
+    const matrixResult: QueryResult = {
+      records: {
+        columns: [{ key: "table_name", type: "string" }, { key: "lock_mode", type: "string" }, { key: "wait_ms", type: "number" }],
+        rows: [["orders", "TupleLock", 142.3], ["sessions", "TupleLock", 12.0]],
+        truncated: false,
+      },
+    }
+    const matrixWidget = { ...widget, pluginId: "record-matrix", config: { x: "lock_mode", y: "table_name", value: "wait_ms" } } as Widget
+    const { container: matrixContainer } = render(
+      <AppliedFilterProvider value={isOrders}>
+        <RecordMatrix widget={matrixWidget} result={matrixResult} />
+      </AppliedFilterProvider>,
+    )
+    expect(matrixContainer.querySelector('tbody[data-matrix-has-filter="true"]')).toBeInTheDocument()
+    expect(matrixContainer.querySelectorAll('tr[data-matrix-row-filtered="true"]')).toHaveLength(1)
+    cleanup()
+    const treeResult: QueryResult = {
+      records: {
+        columns: [{ key: "table_name", type: "string" }, { key: "schema_name", type: "string" }, { key: "size_gib", type: "number" }],
+        rows: [["orders", "public", 142], ["sessions", "public", 78]],
+        truncated: false,
+      },
+    }
+    const treeWidget = { ...widget, pluginId: "record-treemap", config: { label: "table_name", group: "schema_name", value: "size_gib" } } as Widget
+    const { container: treeContainer } = render(
+      <AppliedFilterProvider value={isOrders}>
+        <RecordTreemap widget={treeWidget} result={treeResult} />
+      </AppliedFilterProvider>,
+    )
+    expect(treeContainer.querySelectorAll('g[data-treemap-filtered="true"]')).toHaveLength(1)
+  })
 })
+

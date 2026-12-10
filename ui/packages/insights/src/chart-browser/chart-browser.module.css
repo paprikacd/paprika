@@ -294,7 +294,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 11px 16px 8px;
+  padding: 10px 14px 6px;
 }
 .detailIcon {
   display: grid;
@@ -339,22 +339,22 @@
   border-radius: 999px;
   font-size: 11px;
 }
-/* The tabs: one for each example, then settings. The tab row stays pinned; tab content scrolls cleanly above .facts. */
+/* The tabs: one for each example, then settings. Sizes naturally to the specimen and only scrolls when taller than the pane. */
 .views {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
   padding: 0 14px;
 }
 .views > div {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
 }
 .views [role="tabpanel"] {
-  padding: 12px 4px 16px;
+  padding: 10px 4px 12px;
 }
 .views [role="tabpanel"]:focus-visible {
   outline: 2px solid var(--gamma-accent);
@@ -371,14 +371,14 @@
   color: var(--gamma-muted);
   font-size: 13px;
 }
-/* When to use the chart type: always visible at the foot of the detail pane with clear hierarchy. */
+/* When to use the chart type: sits tightly below the active example, and stays visible when tall specimens scroll. */
 .facts {
   display: grid;
   flex: none;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 8px 24px;
   margin: 0;
-  padding: 10px 16px 12px;
+  padding: 9px 14px 10px;
   border-top: 1px solid var(--gamma-border);
   background: var(--gamma-bg);
 }
@@ -401,18 +401,24 @@
 .styleStudio {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  margin-bottom: 12px;
-  padding: 9px 11px;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
   background: var(--gamma-bg);
+}
+.traceIconsPanel {
+  margin-top: 2px;
+  padding-top: 9px;
+  border-top: 1px solid var(--gamma-border);
 }
 .styleStudioTop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 6px 10px;
 }
 .randomiseButton {
   display: inline-flex;
@@ -466,7 +472,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
 }
 .styleLooksLabel {
   display: inline-flex;
@@ -673,13 +678,16 @@
   gap: 10px;
 }
 .sourceHead strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--gamma-ink);
   font-weight: 600;
 }
 .sourceHead button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 4px 9px;
   border: 1px solid var(--gamma-border);
   border-radius: 6px;
@@ -690,9 +698,10 @@
 .sourceHead button:hover {
   background: var(--gamma-surface-2);
 }
-/* The header keeps its label, the JSON or YAML switch and Copy on one line, even at the narrowest source column. */
+/* The header keeps its label, the format switch and Copy on one line, wrapping gracefully only on very narrow columns. */
 .sourceHead {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 .sourceHead strong,
 .sourceHead button {
@@ -702,7 +711,7 @@
 .sourceHead strong {
   margin-right: auto;
 }
-/* JSON or YAML: two small adjoining buttons, the chosen one filled. */
+/* JSON / YAML / TS / TF format switcher with crisp language icons. */
 .sourceHead .formSwitch {
   display: inline-flex;
   flex: none;
@@ -712,6 +721,9 @@
   background: var(--gamma-surface);
 }
 .sourceHead .formSwitch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 7px;
   border: 0;
   border-radius: 0;
@@ -719,6 +731,7 @@
   color: var(--gamma-muted);
   font-family: var(--gamma-font-code, ui-monospace, monospace);
   font-size: 11px;
+  cursor: pointer;
 }
 .sourceHead .formSwitch button + button {
   border-left: 1px solid var(--gamma-border);
@@ -735,6 +748,38 @@
 .sourceHead .formSwitch button:focus-visible {
   outline: 2px solid var(--gamma-accent);
   outline-offset: -2px;
+}
+.sourceFormIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+}
+.sourceIconJson {
+  color: #b86e00;
+}
+.sourceIconYaml {
+  color: #b8326a;
+}
+.sourceIconTs {
+  color: #2f74c0;
+}
+.sourceIconTf {
+  color: #7b42bc;
+}
+:global([data-insights-theme="dark"]) .sourceIconJson {
+  color: #f4b740;
+}
+:global([data-insights-theme="dark"]) .sourceIconYaml {
+  color: #f07aa6;
+}
+:global([data-insights-theme="dark"]) .sourceIconTs {
+  color: #60a5fa;
+}
+:global([data-insights-theme="dark"]) .sourceIconTf {
+  color: #b78bfa;
 }
 /* Said above the JSON when a form has no program for the widget. */
 .unavailable {
@@ -821,16 +866,17 @@
   }
 }
 
-/* Side by side: the two panes fill the window below the header and stay strictly inside it. The console gives the page
-   no height of its own, so the page takes the window's (and a workable minimum, past which the document scrolls).
-   The chart side-nav scrolls independently inside .chooser, the active example scrolls inside .views, and Good for /
-   What it needs (.facts) stays completely visible at the bottom of the detail pane without ever getting cut off. */
+/* Side by side: the two panes fill the window below any host header and stay strictly inside it.
+   When mounted inside a height-constrained container (such as the dev host or an embed), max-height: 100% keeps
+   the browser inside its parent; when mounted on an unconstrained page, --chart-browser-top subtracts the host
+   header height so neither the vertical side-nav (.chooser) nor Good for / What it needs (.facts) ever gets cut off. */
 @media (min-width: 900px) {
   .page.page {
     display: flex;
     flex-direction: column;
-    height: max(100dvh, 560px);
+    height: max(480px, calc(100dvh - var(--chart-browser-top, 0px)));
     min-height: 0;
+    max-height: 100%;
     overflow: hidden;
   }
   .main {
@@ -839,7 +885,7 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
+    padding: 10px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
   }
   .layout {
     flex: 1;
@@ -878,7 +924,7 @@
     min-height: 0;
     flex-direction: column;
     gap: 2px;
-    padding: 8px 6px 14px 8px;
+    padding: 8px 6px 20px 8px;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -909,8 +955,10 @@
     mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
   }
   .detail {
+    align-self: start;
     min-height: 0;
-    height: 100%;
+    height: auto;
+    max-height: 100%;
     overflow: hidden;
   }
   .views {
@@ -920,8 +968,9 @@
     overflow: hidden;
   }
   .views [role="tabpanel"]:not([hidden]) {
-    flex: 1;
+    flex: 0 1 auto;
     min-height: 0;
+    padding: 10px 4px 14px;
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;

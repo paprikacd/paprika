@@ -703,6 +703,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
   const gutter = useAxisGutter(tickLabels, ref, width);
   const left = showAxis ? gutter : 4, right = 12, top = showAxis ? 14 : 4, bottom = showAxis ? 29 : 4;
   const plotWidth = Math.max(1, width - left - right), plotHeight = Math.max(1, height - top - bottom);
+  const { apply: applyDashboardWindow } = useDashboardWindow();
   const brush = useTimeWindowBrush({
     enabled: !props.embedded && !embeddedChart && !emptyZoom && span > 0 && plotWidth > 0,
     revision: result,
@@ -718,8 +719,15 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
       return { x: clampedX, y: localY, timestamp, inPlot };
     },
     commit: (candidate) => {
-      if (candidate.end <= candidate.start) return false;
-      setSelection({ source: result, window: candidate });
+      const start = Math.min(candidate.start, candidate.end);
+      const end = Math.max(candidate.start, candidate.end);
+      if (end - start < 1000) return false;
+      if (applyDashboardWindow) {
+        setSelection(undefined);
+        applyDashboardWindow({ start, end });
+        return true;
+      }
+      setSelection({ source: result, window: { start, end } });
       return true;
     },
     onStart: () => inspection.dismiss("escape"),

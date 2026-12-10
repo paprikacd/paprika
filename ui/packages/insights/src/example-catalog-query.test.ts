@@ -240,4 +240,33 @@ describe("application record fixtures", () => {
     expect((await run('{"fixture":"paprika_example_records"}')).records!.rows[0][1]).toBe(0)
     expect(await client.metadata("example-records", { kind: "metrics" }, signal)).toEqual({ values: [] })
   })
+
+  it("treats allFilterValues sentinel as unfiltered across metrics, traces and records", async () => {
+    const multi: readonly FixtureDefinition[] = [
+      {
+        id: "pg-vac", metric: "paprika_example_pg_vac", allFilterValues: { table: "all" },
+        series: [
+          { name: "orders", labels: { table: "orders" }, base: 420 },
+          { name: "sessions", labels: { table: "sessions" }, base: 890 },
+        ],
+      },
+      {
+        id: "pg-tr", metric: "paprika_example_pg_tr", allFilterValues: { table: "all" },
+        traces: [
+          { traceId: "t1", service: "pg", operation: "SELECT orders", durationMs: 42, status: "ok", offsetSeconds: 10, labels: { table: "orders" } },
+          { traceId: "t2", service: "pg", operation: "DELETE sessions", durationMs: 88, status: "ok", offsetSeconds: 20, labels: { table: "sessions" } },
+        ],
+      },
+    ]
+    const allClient = createExampleCatalogQuery(multi, { now: () => range.end * 1000 })
+    const allSeries = await allClient.query({ ...range, providerId: "example-prometheus", kind: "metrics", query: 'paprika_example_pg_vac{table="all"}' }, signal)
+    expect(allSeries.series?.map(s => s.name)).toEqual(["orders", "sessions"])
+    const oneSeries = await allClient.query({ ...range, providerId: "example-prometheus", kind: "metrics", query: 'paprika_example_pg_vac{table="orders"}' }, signal)
+    expect(oneSeries.series?.map(s => s.name)).toEqual(["orders"])
+    const allTraces = await allClient.query({ ...range, providerId: "example-tempo", kind: "traces", query: '{ resource.paprika.fixture = "paprika_example_pg_tr" && resource.table = "all" }' }, signal)
+    expect(allTraces.traces?.map(t => t.traceId)).toEqual(["t1", "t2"])
+    const oneTrace = await allClient.query({ ...range, providerId: "example-tempo", kind: "traces", query: '{ resource.paprika.fixture = "paprika_example_pg_tr" && resource.table = "orders" }' }, signal)
+    expect(oneTrace.traces?.map(t => t.traceId)).toEqual(["t1"])
+  })
 })
+

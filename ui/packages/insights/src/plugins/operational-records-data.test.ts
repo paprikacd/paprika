@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { RecordFrame } from "../schema"
-import { buildConnectionMap, buildIncidentCalendar, buildPipelineTopology, connectionMapConfig, incidentCalendarConfig, pipelineTopologyConfig, utcDay } from "./operational-records-data"
+import { buildConnectionMap, buildIncidentCalendar, buildPipelineTopology, computeTopologyFitScale, connectionMapConfig, incidentCalendarConfig, parseTopologyTrend, pipelineTopologyConfig, utcDay } from "./operational-records-data"
 
 const mapFrame = (rows: RecordFrame["rows"]): RecordFrame => ({columns:[{key:"label",type:"string"},{key:"latitude",type:"number"},{key:"longitude",type:"number"},{key:"value",type:"number"},{key:"service",type:"string"}],rows})
 const edgeFrame = (rows: RecordFrame["rows"]): RecordFrame => ({columns:[{key:"source",type:"string"},{key:"target",type:"string"},{key:"value",type:"number"},{key:"service",type:"string"}],rows})
@@ -47,6 +47,35 @@ describe("pipeline topology data",()=>{
     const data=buildPipelineTopology(edgeFrame([["a","b",1,"api"],["a","b",2,"worker"]]),pipelineTopologyConfig.parse({value:"value"}))
     expect(data.edges[0].context.labels).toEqual({source:"a",target:"b"})
     expect(()=>pipelineTopologyConfig.parse({maxNodes:65})).toThrow()
+  })
+  it("computes bounded fit-to-view scale factors cleanly",()=>{
+    expect(computeTopologyFitScale(912, 274, 0, 0)).toBe(1)
+    expect(computeTopologyFitScale(440, 186, 800, 320)).toBe(1)
+    expect(computeTopologyFitScale(912, 274, 560, 300)).toBeCloseTo((560 - 24) / 912, 3)
+    expect(computeTopologyFitScale(2400, 600, 400, 200)).toBe(0.42)
+  })
+  it("parses sparkline trends and aggregates per-node inbound, outbound, latency and error metrics",()=>{
+    expect(parseTopologyTrend('[{"timestamp":"2026-11-01T00:00:00Z","value":10},{"timestamp":"2026-11-01T01:00:00Z","value":20}]')).toHaveLength(2)
+    expect(parseTopologyTrend("invalid")).toEqual([])
+    const enriched: RecordFrame = {
+      columns: [
+        {key:"source",type:"string"},{key:"target",type:"string"},{key:"value",type:"number",unit:"req/s"},
+        {key:"status",type:"string"},{key:"latency_ms",type:"number"},{key:"error_pct",type:"number"},{key:"trend",type:"string"},
+      ],
+      rows: [
+        ["BFF","Checkout",1200,"Healthy",140,0.12,'[900,1050,1200]'],
+        ["Checkout","Postgres",980,"Healthy",18,0.04,'[800,900,980]'],
+        ["Checkout","Stripe",420,"Warning",182,0.22,'[350,390,420]'],
+      ],
+    }
+    const data = buildPipelineTopology(enriched, pipelineTopologyConfig.parse({value:"value",status:"status"}))
+    const checkout = data.nodes.find(node => node.id === "Checkout")!
+    expect(checkout.inboundTotal).toBe(1200)
+    expect(checkout.outboundTotal).toBe(1400)
+    expect(checkout.latencyMs).toBeCloseTo(140)
+    expect(checkout.errorPct).toBeCloseTo(0.12)
+    expect(checkout.trend.map(point => point.value)).toEqual([900, 1050, 1200])
+    expect(checkout.outgoingPeers.map(peer => peer.id)).toEqual(["Postgres", "Stripe"])
   })
 })
 

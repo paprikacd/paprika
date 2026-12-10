@@ -55,6 +55,47 @@ export function smallMultiplesPath(points: readonly Point[], domain: Domains) {
     return `${command}${x.toFixed(2)},${y.toFixed(2)}`;
   }).filter(Boolean).join(" ");
 }
+export function smallMultiplesAreaPath(points: readonly Point[], domain: Domains) {
+  const segments: string[] = [];
+  let run: { x: number; y: number }[] = [];
+  const flush = () => {
+    if (run.length < 2) { run = []; return; }
+    const first = run[0], last = run[run.length - 1];
+    segments.push(
+      `M${first.x.toFixed(2)},${bottom.toFixed(2)} ` +
+      run.map(pt => `L${pt.x.toFixed(2)},${pt.y.toFixed(2)}`).join(" ") +
+      ` L${last.x.toFixed(2)},${bottom.toFixed(2)} Z`
+    );
+    run = [];
+  };
+  for (const point of points) {
+    const { x, y } = coordinates(point, domain);
+    if (y === undefined) flush();
+    else run.push({ x, y });
+  }
+  flush();
+  return segments.join(" ");
+}
+export function smallMultipleStats(points: readonly Point[], selectedIndex?: number) {
+  let min = Infinity, max = -Infinity, sum = 0, count = 0;
+  for (const point of points) {
+    if (typeof point.value === "number" && Number.isFinite(point.value)) {
+      min = Math.min(min, point.value);
+      max = Math.max(max, point.value);
+      sum += point.value;
+      count++;
+    }
+  }
+  if (!count) return undefined;
+  let prevValue: number | undefined;
+  if (selectedIndex !== undefined) {
+    for (let i = selectedIndex - 1; i >= 0; i--) {
+      const candidate = points[i]?.value;
+      if (typeof candidate === "number" && Number.isFinite(candidate)) { prevValue = candidate; break; }
+    }
+  }
+  return { min, max, avg: sum / count, count, prevValue };
+}
 
 function SmallMultiple({ entry, index, color, displayName, domain, widget, result, maxPoints, interactive, detailsEnabled, onContextChange }: { entry: Series; index: number; color: string; displayName: string; domain: Domains; widget: Widget; result: QueryResult; maxPoints: number; interactive: boolean; detailsEnabled: boolean; onContextChange: WidgetRendererProps["onContextChange"] }) {
   const points = useMemo(() => downsamplePoints(entry.points, maxPoints), [entry.points, maxPoints]);
@@ -63,7 +104,8 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
   // One owner per panel: its single anchor is the plot. The owner is retained by the result revision, as before.
   const owner = useObservationOwner({ enabled: interactive, retention: { revision: result } });
   const current = owner.active;
-  const selected = current ? points[Number(current.key)] : undefined;
+  const selectedIndex = current ? Number(current.key) : undefined;
+  const selected = selectedIndex !== undefined ? points[selectedIndex] : undefined;
   // Event ticks mark the panel's time, and the pinned sample names the events that cover its time.
   const eventData = useAnnotationEvents();
   const eventTolerance = points.length > 1 ? Math.abs(points[1].timestamp - points[0].timestamp) / 2 : 0;
@@ -90,6 +132,10 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
     } else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(position, event.currentTarget); }
   };
   const path = smallMultiplesPath(points, domain), coordinatesOfSelected = selected ? coordinates(selected, domain) : undefined;
+  const showArea = widget.options?.display === "area";
+  const areaPath = showArea ? smallMultiplesAreaPath(points, domain) : "";
+  const fillOpacity = Math.max(0.06, Math.min(0.42, widget.options?.fillOpacity ?? 0.2));
+  const stats = useMemo(() => smallMultipleStats(points, selectedIndex), [points, selectedIndex]);
   // A singleton observation has no line segment; draw it explicitly without
   // connecting it across missing samples.
   const isolated = points.flatMap((point, pointIndex) => {
@@ -99,7 +145,9 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
   });
   // Both extremes share one scale and reading precision, so the pair compares in one unit. Authored decimals stay exact.
   const [topLabel, bottomLabel] = formatSharedScale([domain.max, domain.min], widget.unit, { decimals: widget.options?.decimals });
-  return <section className={styles.panel} data-multiple-series={name}>
+  const selectedNumeric = typeof selected?.value === "number" && Number.isFinite(selected.value) ? selected.value : undefined;
+  const stepDelta = selectedNumeric !== undefined && stats?.prevValue !== undefined ? selectedNumeric - stats.prevValue : undefined;
+  return <section className={styles.panel} data-multiple-series={name} data-multiple-active={current ? "true" : undefined} style={{ "--multiple-color": color } as CSSProperties}>
     <div className={styles.heading}><span className={styles.name} title={name} aria-label={name}>{displayName}</span><span className={styles.value}>{latest ? formatMetric(latest.value, widget.unit, false, widget.options?.decimals) : NO_DATA}</span></div>
     <div className={styles.plotLayout}><div className={styles.yAxis} aria-hidden="true"><span>{topLabel}</span><span>{bottomLabel}</span></div>
     <svg className={styles.plot} viewBox="0 0 600 100" preserveAspectRatio="none" role="group" aria-label={`${name} trend. Shared scales.${interactive && points.length ? " Arrow keys inspect samples; Enter pins." : ""}`} aria-describedby={detailsEnabled && selected ? id : undefined} tabIndex={interactive && points.length ? 0 : undefined}
@@ -108,16 +156,29 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
       onBlur={event => owner.leave(event.currentTarget, "focus")} onKeyDown={onKey}
       onPointerMove={event => { if (event.pointerType === "touch") return; const point = pointAt(event); if (point !== undefined) owner.engage(String(point), event.currentTarget, "pointer"); else owner.leave(event.currentTarget, "pointer"); }}
       onPointerLeave={event => owner.leave(event.currentTarget, "pointer")} onClick={event => { const point = pointAt(event as unknown as PointerEvent<SVGSVGElement>); if (point !== undefined) select(point, event.currentTarget); }}>
-      <defs><clipPath id={`${id}-plot`}><rect x={left} y={top} width={right-left} height={bottom-top} /></clipPath></defs>
+      <defs>
+        <clipPath id={`${id}-plot`}><rect x={left} y={top} width={right-left} height={bottom-top} /></clipPath>
+        {showArea && <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={fillOpacity} /><stop offset="100%" stopColor={color} stopOpacity={0.02} /></linearGradient>}
+      </defs>
       {widget.options?.showGrid !== false && [top, (top + bottom) / 2, bottom].map(y => <line key={y} x1={left} x2={right} y1={y} y2={y} className={styles.gridLine} />)}
-      <g clipPath={`url(#${id}-plot)`}><path d={path} className={styles.line} stroke={color} data-multiple-path="true" />
-      {isolated.map(({x,y}, pointIndex) => <circle key={pointIndex} cx={x} cy={y} r="3" fill={color} className={styles.point} data-isolated-sample="true" />)}
-      {coordinatesOfSelected?.y !== undefined && <circle cx={coordinatesOfSelected.x} cy={coordinatesOfSelected.y} r="3" fill={color} className={styles.point} />}</g>
+      <g clipPath={`url(#${id}-plot)`}>
+        {showArea && areaPath && <path d={areaPath} fill={`url(#${id}-fill)`} data-multiple-area="true" />}
+        <path d={path} className={styles.line} stroke={color} data-multiple-path="true" />
+        {isolated.map(({x,y}, pointIndex) => <circle key={pointIndex} cx={x} cy={y} r="3" fill={color} className={styles.point} data-isolated-sample="true" />)}
+        {coordinatesOfSelected !== undefined && <line x1={coordinatesOfSelected.x} x2={coordinatesOfSelected.x} y1={top} y2={bottom} stroke={color} className={styles.crosshair} data-multiple-crosshair="true" />}
+        {coordinatesOfSelected?.y !== undefined && <><circle cx={coordinatesOfSelected.x} cy={coordinatesOfSelected.y} r="6" fill={color} fillOpacity={0.22} className={styles.pointHalo} /><circle cx={coordinatesOfSelected.x} cy={coordinatesOfSelected.y} r="3.5" fill={color} className={styles.point} /></>}
+      </g>
       {eventData.events.length > 0 && <EventTicks events={eventData.events} range={domain} x={timestamp => coordinates({ timestamp, value: null }, domain).x} top={top} bottom={bottom} />}
     </svg>
     <div className={styles.xAxis} aria-hidden="true"><span>{formatTimeTick(domain.start, domain.end - domain.start)}</span><span>{formatTimeTick(domain.end, domain.end - domain.start)}</span></div></div>
     {detailsEnabled && current && selected && <ObservationTooltip id={id} anchor={current.anchor} avoidWidget pinned={current.pinned} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
-      <MetricDetails widget={widget} series={entry} index={index} point={selected} unit={widget.unit} decimals={widget.options?.decimals} description="Recorded sample" />
+      <MetricDetails widget={widget} series={entry} index={index} point={selected} unit={widget.unit} decimals={widget.options?.decimals} description="Recorded sample">
+        {stats && <div className={styles.tooltipSummary} data-multiple-summary="true">
+          <span>Peak <b>{formatMetric(stats.max, widget.unit, false, widget.options?.decimals)}</b></span>
+          <span>Avg <b>{formatMetric(stats.avg, widget.unit, false, widget.options?.decimals)}</b></span>
+          {stepDelta !== undefined && <span data-delta-sign={stepDelta > 0 ? "up" : stepDelta < 0 ? "down" : "flat"}>{stepDelta > 0 ? "+" : ""}{formatMetric(stepDelta, widget.unit, false, widget.options?.decimals)} vs prev</span>}
+        </div>}
+      </MetricDetails>
       <InspectorEvents events={eventsAt(eventData.events, selected.timestamp, eventTolerance)} />
     </ObservationTooltip>}
   </section>;

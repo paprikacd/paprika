@@ -71,7 +71,7 @@ interface PersistedMockWorkspace {
   managed: Record<string, ManagedRecord>
 }
 
-const STORAGE_KEY = "paprika-insights-mfe-mock-workspace-v7"
+const STORAGE_KEY = "paprika-insights-mfe-mock-workspace-v12"
 const MAX_TRACE_ENTRIES = 120
 
 function deepClone<T>(value: T): T {

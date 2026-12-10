@@ -336,8 +336,11 @@ export function createExampleCatalogQuery(
         const fixture = fixtureFor(parsed.metric, "traces")
         return { traces: fixture.traces!.filter(trace => {
           const timestamp = request.end - trace.offsetSeconds
-          return timestamp >= request.start && timestamp <= request.end && [...parsed.labels].every(([key, value]) =>
-            (key === "resource.service.name" ? trace.service : trace.labels?.[key.slice("resource.".length)]) === value)
+          return timestamp >= request.start && timestamp <= request.end && [...parsed.labels].every(([key, value]) => {
+            const labelKey = key === "resource.service.name" ? "service.name" : key.slice("resource.".length)
+            if (Object.hasOwn(fixture.allFilterValues ?? {}, labelKey) && fixture.allFilterValues![labelKey] === value) return true
+            return (key === "resource.service.name" ? trace.service : trace.labels?.[labelKey]) === value
+          })
         }).map(({ labels: _labels, offsetSeconds, ...trace }) => {
           void _labels
           return { ...trace, startTime: (request.end - offsetSeconds) * 1000 }
@@ -381,7 +384,9 @@ export function createExampleCatalogQuery(
       }
       const series = fixture.series!.flatMap((source, index) => {
         const labels: Record<string, string> = { ...source.labels, __name__: fixture.metric }
-        if (![...parsed.labels].every(([key, match]) => labelMatches(match, labelOf(labels, key)))) return []
+        if (![...parsed.labels].every(([key, match]) =>
+          (Object.hasOwn(fixture.allFilterValues ?? {}, key) && "exact" in match && fixture.allFilterValues![key] === match.exact) ||
+          labelMatches(match, labelOf(labels, key)))) return []
         const shaped = source.shape && seeds.get(source)
         const points = Array.from({ length: count }, (_, i) => {
           const fraction = count === 1 ? 1 : i / (count - 1)

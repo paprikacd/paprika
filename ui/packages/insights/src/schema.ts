@@ -615,6 +615,18 @@ export const widgetOptionsSchema = z
     }).optional(),
     traceView: z.enum(["list", "waterfall"]).optional(),
     traceColorMode: z.enum(["service", "status", "duration"]).optional(),
+    traceIconMode: z.enum(["auto", "icons", "favicons", "emoji", "none"]).optional(),
+    traceIcons: z.array(
+      z.strictObject({
+        match: z.string().trim().min(1).max(120),
+        target: z.enum(["any", "service", "operation", "host", "attribute"]).optional(),
+        attributeKey: z.string().trim().min(1).max(120).optional(),
+        kind: z.enum(["favicon", "emoji", "icon"]),
+        value: z.string().trim().min(1).max(32768),
+        label: z.string().trim().min(1).max(80).optional(),
+      }),
+    ).max(32).optional(),
+    traceFaviconTemplate: z.string().trim().min(1).max(256).optional(),
     resourceLabelTheme: z.enum(["editorial", "mono-terminal", "badge-pills", "high-contrast", "accent-ink", "compact-muted"]).optional(),
     pieHoverRaise: z.boolean().optional(),
     pieCallout: z.boolean().optional(),

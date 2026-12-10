@@ -125,6 +125,7 @@ export default function App() {
             principal="mfe-sandbox-operator"
             sessionRevision={remountEpoch}
             hostBridge={hostBridge}
+            style={{ ["--insights-viewport-height" as string]: "calc(100dvh - 2.75rem)" }}
             onOpenApplication={(ref) =>
               setHostNotice(`Host bridge opened application ${ref.namespace}/${ref.name}`)
             }
@@ -140,6 +141,7 @@ export default function App() {
             initialExample={false}
             cache={{ seriesStore: false, snapshots: false }}
             hostBridge={hostBridge}
+            style={{ ["--insights-viewport-height" as string]: "calc(100dvh - 2.75rem)" }}
           />
         )}
 

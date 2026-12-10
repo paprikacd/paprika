@@ -1,7 +1,7 @@
 import {
-  ArrowUpDown, Boxes, CalendarCheck, CalendarX, ChartArea, ChartBarStacked, ChartColumn, ChartGantt, ChartLine, ChartPie, ChartSpline, Cpu, Flame,
-  Gauge, Grid2X2, Grid3X3, Grip, Hash, Hexagon, LayoutDashboard, LayoutGrid, List, ListTree, MapPin, Rows3, Scale, Shapes, Table2, TableProperties, Target,
-  TrendingUp, Workflow, type LucideIcon,
+  ArrowUpDown, Boxes, CalendarCheck, CalendarX, ChartArea, ChartBarStacked, ChartColumn, ChartColumnIncreasing, ChartGantt, ChartLine, ChartPie, ChartScatter, ChartSpline, Cpu, Flame,
+  Gauge, GitFork, Grid2X2, Grid3X3, Grip, Hash, Hexagon, LayoutDashboard, LayoutGrid, List, ListTree, MapPin, Rows3, Scale, Shapes, SlidersHorizontal, Table2, TableProperties, Target,
+  TrendingUp, Waves, Workflow, type LucideIcon,
 } from "lucide-react"
 
 /**
@@ -14,6 +14,7 @@ export const CHART_ICONS: Readonly<Record<string, LucideIcon>> = {
   "small-multiples": LayoutGrid,
   "directional-traffic": ArrowUpDown,
   "records-line": ChartSpline,
+  streamgraph: Waves,
   stat: Hash,
   "threshold-gauge": Gauge,
   "slo-summary": Target,
@@ -22,7 +23,10 @@ export const CHART_ICONS: Readonly<Record<string, LucideIcon>> = {
   "records-bar": ChartBarStacked,
   "record-treemap": LayoutDashboard,
   "record-matrix": Grid3X3,
+  "scatter-quadrant": ChartScatter,
   "distribution-heatmap": Flame,
+  histogram: ChartColumnIncreasing,
+  "box-plot": SlidersHorizontal,
   heatmap: Grid2X2,
   "status-grid": Grip,
   "status-history": Rows3,
@@ -36,6 +40,7 @@ export const CHART_ICONS: Readonly<Record<string, LucideIcon>> = {
   "geo-heatmap": Hexagon,
   "connection-map": MapPin,
   "pipeline-topology": Workflow,
+  "lock-tree": GitFork,
   "kubernetes-placement": Boxes,
   "kubernetes-resource-bars": Scale,
   "kubernetes-throttle-matrix": Cpu,

@@ -1605,6 +1605,74 @@
                   "duration"
                 ]
               },
+              "traceIconMode": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "icons",
+                  "favicons",
+                  "emoji",
+                  "none"
+                ]
+              },
+              "traceIcons": {
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "match": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "any",
+                        "service",
+                        "operation",
+                        "host",
+                        "attribute"
+                      ]
+                    },
+                    "attributeKey": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "favicon",
+                        "emoji",
+                        "icon"
+                      ]
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32768
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "required": [
+                    "match",
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "traceFaviconTemplate": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
               "resourceLabelTheme": {
                 "type": "string",
                 "enum": [

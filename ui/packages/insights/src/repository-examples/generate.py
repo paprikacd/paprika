@@ -756,9 +756,13 @@ for e in CATALOG: restyle.apply(e)
 import showcase
 e,showcase_fixtures=showcase.build()
 CATALOG.append(e);FIXTURES.extend(showcase_fixtures)
+# Engineering & Product Packs: PostgreSQL Analytics, Frontend Health (Web Vitals & RUM), Product & API Delivery.
+import engineering_packs
+e,engineering_fixtures=engineering_packs.build()
+CATALOG.append(e);FIXTURES.extend(engineering_fixtures)
 
 # Strong generator invariants; runtime schemas and query execution are also covered in TypeScript tests.
-assert len(CATALOG)==20
+assert len(CATALOG)==21
 assert len({e['id'] for e in CATALOG})==len(CATALOG)
 assert len({f['metric'] for f in FIXTURES})==len(FIXTURES)
 assert sum(1 for e in CATALOG[:7] for c in e['coverage'] if c.get('language'))==96
@@ -768,8 +772,8 @@ for e in CATALOG:
   b=e[mode];widgets=[w for d in b['dashboards'] for w in d['widgets']]
   assert all(len(d['widgets'])<=48 for d in b['dashboards'])
   assert len({w['id'] for w in widgets})==len(widgets)
-  # A widget reads a saved query or carries its own; the Kubernetes explorer's, the Storefront's, the studies' and the
-  # showcases' are written on the widgets. Every saved query is used, by a widget or as a source of event markers.
+  # A widget reads a saved query or carries its own; the Kubernetes explorer's, the Storefront's, the studies', the
+  # showcases' and the engineering packs' are written on the widgets. Every saved query is used, by a widget or as a source of event markers.
   used=[w['queryRef']['id'] for w in widgets if 'queryRef' in w]
   marks={source['queryRef']['id'] for source in [d.get('annotationSource') for d in b['dashboards']]+[w.get('annotationSource') for w in widgets] if source}
   assert len(used)==len(set(used)) and {q['id'] for q in b.get('savedQueries',[])}==set(used)|marks
@@ -780,6 +784,90 @@ def js_numbers(value):
  if isinstance(value,dict): return {k:js_numbers(v) for k,v in value.items()}
  if isinstance(value,list): return [js_numbers(v) for v in value]
  return value
-for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':6,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
+for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':7,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
  path.write_text(json.dumps(js_numbers(data),ensure_ascii=False,indent=2)+'\n')
+
+# Also keep chart-sources.generated.json populated with TypeScript and Terraform snippets for engineering packs.
+def _ts_val(v,indent=2):
+ pad=' '*indent
+ if isinstance(v,bool): return 'true' if v else 'false'
+ if v is None: return 'null'
+ if isinstance(v,(int,float)): return str(int(v) if isinstance(v,float) and v.is_integer() else v)
+ if isinstance(v,str): return json.dumps(v,ensure_ascii=False)
+ if isinstance(v,list):
+  if not v: return '[]'
+  if all(isinstance(x,(str,int,float,bool)) for x in v) and sum(len(str(x)) for x in v)<64:
+   return '['+', '.join(_ts_val(x,indent) for x in v)+']'
+  return '[\n'+',\n'.join(pad+'  '+_ts_val(x,indent+2) for x in v)+',\n'+pad+']'
+ if isinstance(v,dict):
+  if not v: return '{}'
+  items=[f'{k if k.isidentifier() else json.dumps(k)}: {_ts_val(val,indent+2)}' for k,val in v.items()]
+  if all(isinstance(val,(str,int,float,bool)) for val in v.values()) and sum(len(s) for s in items)<72:
+   return '{ '+', '.join(items)+' }'
+  return '{\n'+',\n'.join(pad+'  '+it for it in items)+',\n'+pad+'}'
+ return json.dumps(v)
+
+def _tf_val(v,indent=2):
+ pad=' '*indent
+ if isinstance(v,bool): return 'true' if v else 'false'
+ if v is None: return 'null'
+ if isinstance(v,(int,float)): return str(int(v) if isinstance(v,float) and v.is_integer() else v)
+ if isinstance(v,str): return json.dumps(v,ensure_ascii=False)
+ if isinstance(v,list):
+  if not v: return '[]'
+  if all(isinstance(x,(str,int,float,bool)) for x in v) and sum(len(str(x)) for x in v)<64:
+   return '['+', '.join(_tf_val(x,indent) for x in v)+']'
+  return '[\n'+',\n'.join(pad+'  '+_tf_val(x,indent+2) for x in v)+',\n'+pad+']'
+ if isinstance(v,dict):
+  if not v: return '{}'
+  items=[(k if k.isidentifier() else json.dumps(k), _tf_val(val,indent+2)) for k,val in v.items()]
+  if all(isinstance(val,(str,int,float,bool)) for val in v.values()) and sum(len(k)+len(val) for k,val in items)<68:
+   return '{ '+', '.join(f'{k} = {val}' for k,val in items)+' }'
+  w=max(len(k) for k,_ in items)
+  return '{\n'+'\n'.join(f'{pad}  {k.ljust(w)} = {val}' for k,val in items)+'\n'+pad+'}'
+ return json.dumps(v)
+
+def _render_widget_sources(widget):
+ wtype=widget['type']
+ wid=widget['id']
+ title=widget['title']
+ fn='plugin' if wtype=='plugin' else wtype
+ ts_body=[]
+ if widget.get('description'): ts_body.append(f'  description: {json.dumps(widget["description"],ensure_ascii=False)},')
+ if widget.get('dataKind'): ts_body.append(f'  dataKind: {json.dumps(widget["dataKind"])},')
+ ts_body.append(f'  providerId: {json.dumps(widget["providerId"])},')
+ ts_body.append(f'  query: {json.dumps(widget["query"],ensure_ascii=False)},')
+ ts_body.append(f'  unit: {json.dumps(widget.get("unit",""))},')
+ if 'config' in widget: ts_body.append(f'  config: {_ts_val(widget["config"],2)},')
+ if 'options' in widget: ts_body.append(f'  options: {_ts_val(widget["options"],2)},')
+ ts_body.append(f'  layout: {_ts_val(widget["layout"],2)},')
+ call_head=f'plugin({json.dumps(widget["pluginId"])}, {json.dumps(wid)}, {json.dumps(title,ensure_ascii=False)}, {{' if wtype=='plugin' else f'{fn}({json.dumps(wid)}, {json.dumps(title,ensure_ascii=False)}, {{'
+ ts=f'import {{ {fn} }} from "@paprika/insights"\n\nexport const widget = {call_head}\n'+'\n'.join(ts_body)+'\n})\n'
+ tf_lines=[
+  f'  id = {json.dumps(wid)}',
+  f'  title = {json.dumps(title,ensure_ascii=False)}',
+ ]
+ if widget.get('description'): tf_lines.append(f'  description = {json.dumps(widget["description"],ensure_ascii=False)}')
+ tf_lines.append(f'  type = {json.dumps(wtype)}')
+ if wtype=='plugin': tf_lines.append(f'  plugin_id = {json.dumps(widget["pluginId"])}')
+ tf_lines.append(f'  provider = {json.dumps(widget["providerId"])}')
+ tf_lines.append(f'  query = {json.dumps(widget["query"],ensure_ascii=False)}')
+ if widget.get('dataKind'): tf_lines.append(f'  data_kind = {json.dumps(widget["dataKind"])}')
+ tf_lines.append(f'  unit = {json.dumps(widget.get("unit",""))}')
+ if 'options' in widget: tf_lines.append(f'  options = jsonencode({_tf_val(widget["options"],2)})')
+ if 'config' in widget: tf_lines.append(f'  config = jsonencode({_tf_val(widget["config"],2)})')
+ tf_lines.append(f'  layout = {_tf_val(widget["layout"],2)}')
+ tf='widget {\n'+'\n'.join(tf_lines)+'\n}\n'
+ return {'typescript':ts,'terraform':tf}
+
+sources_path=OUT.parent/'chart-browser'/'chart-sources.generated.json'
+if sources_path.exists():
+ sources=json.loads(sources_path.read_text())
+ for entry in CATALOG:
+  if entry['id']!=engineering_packs.ID: continue
+  for dashboard in entry['sample']['dashboards']:
+   for widget in dashboard['widgets']:
+    sources[f'{dashboard["id"]}/{widget["id"]}']=_render_widget_sources(js_numbers(widget))
+ sources_path.write_text(json.dumps(dict(sorted(sources.items())),ensure_ascii=False,indent=2)+'\n')
+
 print(f'Generated {len(CATALOG)} entries, {len(FIXTURES)} fixtures and all 96 Grafana targets.')

@@ -22,6 +22,8 @@ import type { Widget } from "../schema";
 import { thresholdForValue } from "../chart-renderer-shared";
 import { thresholdPaint } from "../status";
 import { seriesSlot } from "../series-palette";
+import { resolveTraceIcon, type TraceIconConfig } from "../trace-icons";
+import { TraceSpanIcon } from "../trace-span-icon";
 import { Trace, MAX_ROWS, statusReported } from "./shared";
 
 // The waterfall is painted on first render by the waterfall view, so it is eager. The dialog that holds it loads on
@@ -45,7 +47,7 @@ export function TraceList({
   onContextChange,
   onActivate,
 }: {
-  widget: Pick<Widget, "title" | "options" | "drilldowns">;
+  widget: Pick<Widget, "title" | "options" | "drilldowns"> & { id?: string; description?: string };
   traces: (Trace & { httpCodes?: number[] })[];
   initialTraceId?: string;
   emptyState?: ReactNode;
@@ -67,6 +69,11 @@ export function TraceList({
   const colorMode = widget.options?.traceColorMode ?? "service";
   const palette = widget.options?.palette;
   const thresholds = widget.options?.thresholds;
+  const iconConfig = useMemo<TraceIconConfig>(() => ({
+    mode: widget.options?.traceIconMode,
+    rules: widget.options?.traceIcons,
+    faviconTemplate: widget.options?.traceFaviconTemplate,
+  }), [widget.options?.traceIconMode, widget.options?.traceIcons, widget.options?.traceFaviconTemplate]);
 
   const servicePalette = useMemo(() => {
     const map = new Map<string, string>();
@@ -164,6 +171,7 @@ export function TraceList({
           {visibleTraces.slice(0, 6).map((trace) => {
             const selected = trace.traceId === activeTrace.traceId;
             const dotColor = traceFieldColor(trace);
+            const traceIcon = resolveTraceIcon(trace, iconConfig);
             return (
               <button
                 key={trace.traceId}
@@ -179,17 +187,15 @@ export function TraceList({
                     : "border-[var(--gamma-border)] bg-[var(--gamma-surface)] text-[var(--gamma-muted)] hover:text-[var(--gamma-ink)]"
                 }`}
               >
-                <span className="size-2 rounded-full flex-none" style={{ background: dotColor }} aria-hidden="true" />
+                {traceIcon ? <TraceSpanIcon icon={traceIcon} size={12} /> : <span className="size-2 rounded-full flex-none" style={{ background: dotColor }} aria-hidden="true" />}
                 <span className="max-w-[110px] truncate">{trace.service || trace.traceId.slice(0, 8)}</span>
                 <span className="tabular-nums opacity-80">{formatMetric(trace.durationMs, "ms", false, widget.options?.decimals)}</span>
               </button>
             );
           })}
         </div>
-        {/* A trace's spans can outgrow a short tile. Like the list view's, this scroller is a named region a keyboard
-            can reach, so its scrolling is by design rather than a body that silently scrolls. */}
         <div
-          className="min-h-0 flex-1 overflow-auto"
+          className="min-h-0 flex-1 overflow-auto flex flex-col"
           tabIndex={0}
           role="region"
           aria-label={`${widget.title} waterfall`}
@@ -201,6 +207,10 @@ export function TraceList({
             palette={palette}
             colorMode={colorMode}
             thresholds={thresholds}
+            iconConfig={iconConfig}
+            fitHeight
+            widgetId={widget.id}
+            hasDescription={Boolean(widget.description)}
           />
         </div>
       </div>
@@ -246,6 +256,7 @@ export function TraceList({
                 : styles.statusNeutral;
             const fieldColor = traceFieldColor(trace);
             const serviceColor = servicePalette.get(trace.service || "Unknown service") ?? fieldColor;
+            const traceIcon = resolveTraceIcon(trace, iconConfig);
             return (
               <Fragment key={`${trace.traceId}-${index}`}><tr
                 tabIndex={activate || canOpen(trace) ? 0 : undefined}
@@ -348,11 +359,9 @@ export function TraceList({
                     }
                   >
                     <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <span
-                        className="size-2 rounded-full flex-none"
-                        style={{ background: colorMode === "service" ? serviceColor : fieldColor }}
-                        aria-hidden="true"
-                      />
+                      {traceIcon ? <TraceSpanIcon icon={traceIcon} size={13} /> : (
+                        <span className="size-2 rounded-full flex-none" style={{ background: colorMode === "service" ? serviceColor : fieldColor }} aria-hidden="true" />
+                      )}
                       <span className="min-w-0 truncate">
                         <span style={colorMode === "service" ? { color: serviceColor, fontWeight: 600 } : undefined}>
                           {trace.service || "Unknown service"}
@@ -367,7 +376,6 @@ export function TraceList({
                     {expandedTrace === trace.traceId ? "Close waterfall" : "Waterfall"}
                   </button>}
                   {!embedded && expandedTrace === trace.traceId && (
-                    // The detail (or its failure) is not part of the row: a click inside it never activates the trace.
                     <div data-trace-detail>
                     <LazyPanelBoundary label="Trace detail" onClose={() => setExpandedTrace(undefined)}>
                       <Suspense fallback={null}>
@@ -378,6 +386,7 @@ export function TraceList({
                           palette={palette}
                           colorMode={colorMode}
                           thresholds={thresholds}
+                          iconConfig={iconConfig}
                           onClose={() => setExpandedTrace(undefined)}
                         />
                       </Suspense>

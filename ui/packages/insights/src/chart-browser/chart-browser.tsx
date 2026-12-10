@@ -1,7 +1,7 @@
 "use client"
 
-import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, RotateCcw, Search, Shuffle, Sparkles } from "lucide-react"
+import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, RotateCcw, Search, Shuffle, Sparkles } from "lucide-react"
 import { stringify } from "yaml"
 import gammaTheme from "../gamma/gamma-theme.module.css"
 import { GammaSelect } from "../gamma/select"
@@ -49,11 +49,13 @@ import {
   type StatToneOption,
   type TableDisplayOption,
   type TraceColorModeOption,
+  type TraceIconModeOption,
   type TraceViewOption,
   type TreemapSizeByOption,
   type WidgetStylePatch,
 } from "./style-randomizer"
 import type { ColorRampName } from "../density-palette"
+import { TraceIconConfigEditor } from "../trace-icon-config-editor"
 import css from "./chart-browser.module.css"
 import { HostLink, hostLinksNavigate, useHostBridge } from "../platform/host-bridge"
 
@@ -185,14 +187,33 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const filtered = group !== "all" || kind !== "all" || term !== ""
   const clear = () => { setSearch(""); setGroup("all"); setKind("all") }
 
+  const pageRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
     // An embedded browser leaves the host page's title alone.
     if (memoryRouting) return
     document.title = selected ? `${selected.definition.label} · Chart types` : "Chart types"
   }, [selected, memoryRouting])
 
+  useLayoutEffect(() => {
+    const el = pageRef.current
+    if (!el || typeof window === "undefined") return
+    const syncTop = () => {
+      const top = Math.max(0, Math.round(el.getBoundingClientRect().top))
+      el.style.setProperty("--chart-browser-top", `${top}px`)
+    }
+    syncTop()
+    window.addEventListener("resize", syncTop)
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncTop) : null
+    if (observer && el.parentElement) observer.observe(el.parentElement)
+    return () => {
+      window.removeEventListener("resize", syncTop)
+      observer?.disconnect()
+    }
+  }, [])
+
   return (
-    <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
+    <div ref={pageRef} className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="">
       <header className={css.header}>
         {canLeave && <PageLink className={css.back} href={dashboardsHref}><ArrowLeft size={15} aria-hidden="true" /> Dashboards</PageLink>}
         <div className={css.heading}>
@@ -565,7 +586,10 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
           <figcaption className={css.source}>
             <p>From <PageLink href={exampleHref(effectiveFound.dashboard.id)}>{effectiveFound.dashboard.title}</PageLink></p>
             <div className={css.sourceHead}>
-              <strong>{isCustomized ? `${shownName} · styled` : `Widget ${shownName}`}</strong>
+              <strong>
+                <SourceFormIcon form={shown} />
+                {isCustomized ? `${shownName} · styled` : `Widget ${shownName}`}
+              </strong>
               <SourceFormSwitch value={form} onChange={onForm} />
               <button type="button" onClick={copy} disabled={waiting}>
                 {copied === "done" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
@@ -785,30 +809,34 @@ function StyleStudio({
   }, [options.sloColors])
 
   const hasRefLines = Boolean(options.referenceLines && options.referenceLines.length > 0)
+  const [traceIconsOpen, setTraceIconsOpen] = useState(false)
+  const traceRuleCount = options.traceIcons?.length ?? 0
 
   return (
     <div className={css.styleStudio} data-testid="chart-style-studio" aria-label="Style studio">
       <div className={css.styleStudioTop}>
-        <button
-          type="button"
-          className={css.randomiseButton}
-          data-testid="randomise-style"
-          onClick={onRandomise}
-        >
-          <Shuffle size={13} aria-hidden="true" />
-          Randomise style
-        </button>
-        {isCustomized && (
+        <div className="inline-flex items-center gap-1.5">
           <button
             type="button"
-            className={css.resetStyleButton}
-            data-testid="reset-style"
-            onClick={onReset}
+            className={css.randomiseButton}
+            data-testid="randomise-style"
+            onClick={onRandomise}
           >
-            <RotateCcw size={12} aria-hidden="true" />
-            Reset
+            <Shuffle size={13} aria-hidden="true" />
+            Randomise style
           </button>
-        )}
+          {isCustomized && (
+            <button
+              type="button"
+              className={css.resetStyleButton}
+              data-testid="reset-style"
+              onClick={onReset}
+            >
+              <RotateCcw size={12} aria-hidden="true" />
+              Reset
+            </button>
+          )}
+        </div>
         <div className={css.styleLooks} role="group" aria-label="Style presets">
           <span className={css.styleLooksLabel}>
             <Sparkles size={11} aria-hidden="true" />
@@ -1536,6 +1564,38 @@ function StyleStudio({
                 ))}
               </span>
             </span>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Icons</span>
+              <span className={css.styleSegment} role="group" aria-label="Trace icon mode">
+                {([
+                  ["auto", "Auto"],
+                  ["icons", "Icons"],
+                  ["favicons", "Favicons"],
+                  ["emoji", "Emoji"],
+                  ["none", "Off"],
+                ] as readonly [TraceIconModeOption, string][]).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={(options.traceIconMode ?? "auto") === mode}
+                    onClick={() => onPatch({ traceIconMode: mode })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-expanded={traceIconsOpen}
+              aria-pressed={traceIconsOpen || traceRuleCount > 0}
+              data-testid="configure-trace-favicons"
+              onClick={() => setTraceIconsOpen((prev) => !prev)}
+            >
+              <ImageIcon size={12} aria-hidden="true" />
+              {traceRuleCount > 0 ? `Favicons & rules (${traceRuleCount})` : "Configure favicons"}
+            </button>
           </>
         )}
 
@@ -1919,6 +1979,18 @@ function StyleStudio({
           </span>
         )}
       </div>
+      {isTraces && traceIconsOpen && (
+        <div className={css.traceIconsPanel} data-testid="trace-favicon-config-panel">
+          <TraceIconConfigEditor
+            compact
+            mode={options.traceIconMode ?? "auto"}
+            rules={options.traceIcons ?? []}
+            faviconTemplate={options.traceFaviconTemplate}
+            onChangeRules={(nextRules) => onPatch({ traceIcons: nextRules.length ? nextRules : null })}
+            onChangeFaviconTemplate={(template) => onPatch({ traceFaviconTemplate: template ?? null })}
+          />
+        </div>
+      )}
     </div>
   )
 }
@@ -1927,6 +1999,56 @@ function StyleStudio({
 function unavailableReason(form: SourceFormId, sources: ChartSourcesState, name: string): string {
   if (sources.status === "ready" && form === "terraform") return "Terraform is not available: the widget's layout is not four whole numbers, so it has no widget block."
   return `${name} is not available for this example.`
+}
+
+/** Crisp, language-distinct 13px vector marks for JSON, YAML, TypeScript, and Terraform. */
+function SourceFormIcon({ form }: { form: SourceFormId }) {
+  if (form === "json") {
+    return (
+      <span className={`${css.sourceFormIcon} ${css.sourceIconJson}`} data-source-icon="json" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5.5 3C4.2 3 3.8 3.8 3.8 4.8v1.6c0 .8-.5 1.4-1.3 1.6.8.2 1.3.8 1.3 1.6v1.6c0 1 .4 1.8 1.7 1.8" />
+          <path d="M10.5 3c1.3 0 1.7.8 1.7 1.8v1.6c0 .8.5 1.4 1.3 1.6-.8.2-1.3.8-1.3 1.6v1.6c0 1-.4 1.8-1.7 1.8" />
+          <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+    )
+  }
+  if (form === "yaml") {
+    return (
+      <span className={`${css.sourceFormIcon} ${css.sourceIconYaml}`} data-source-icon="yaml" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          <path d="M2.5 4h3.5M8.5 4h5" />
+          <path d="M4.5 8h2.5M9.5 8h4" />
+          <path d="M4.5 12h4M11 12h2.5" />
+          <circle cx="7.2" cy="4" r="0.85" fill="currentColor" stroke="none" />
+          <circle cx="8.2" cy="8" r="0.85" fill="currentColor" stroke="none" />
+          <circle cx="9.7" cy="12" r="0.85" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+    )
+  }
+  if (form === "typescript") {
+    return (
+      <span className={`${css.sourceFormIcon} ${css.sourceIconTs}`} data-source-icon="typescript" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none">
+          <rect x="1.5" y="1.5" width="13" height="13" rx="2.6" fill="currentColor" />
+          <path d="M4.1 6.4h4.2M6.2 6.4v5.2" stroke="#fff" strokeWidth="1.45" strokeLinecap="round" />
+          <path d="M12.2 7.2c-.3-.5-.9-.8-1.6-.8-.9 0-1.5.5-1.5 1.2 0 .7.5 1 1.4 1.2l.6.15c.7.15 1.1.5 1.1 1.15 0 .85-.7 1.45-1.7 1.45-.85 0-1.55-.35-1.85-.95" stroke="#fff" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    )
+  }
+  return (
+    <span className={`${css.sourceFormIcon} ${css.sourceIconTf}`} data-source-icon="terraform" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+        <polygon points="2.2,2 6,4.2 6,8.5 2.2,6.3" opacity="0.72" />
+        <polygon points="6.6,4.6 10.4,6.8 10.4,11.1 6.6,8.9" />
+        <polygon points="6.6,9.7 10.4,11.9 10.4,15 6.6,12.8" opacity="0.88" />
+        <polygon points="11,6.8 14.4,4.8 14.4,9.1 11,11.1" opacity="0.78" />
+      </svg>
+    </span>
+  )
 }
 
 /** A radio group of the source forms: Left and Right move between them, and the chosen one is the tab stop. */
@@ -1946,7 +2068,8 @@ function SourceFormSwitch({ value, onChange }: { value: SourceFormId; onChange: 
         const chosen = item.id === value
         return (
           <button key={item.id} type="button" role="radio" aria-label={item.name} aria-checked={chosen} tabIndex={chosen ? 0 : -1} onClick={() => onChange(item.id)}>
-            {item.label}
+            <SourceFormIcon form={item.id} />
+            <span>{item.label}</span>
           </button>
         )
       })}

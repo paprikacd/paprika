@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from "react"
+import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from "react"
 import InsightsApp, { type InsightsAppProps } from "../../src/app"
 import { HostBridgeProvider, type InsightsHostBridge } from "../../src/core"
 
@@ -9,6 +9,8 @@ export interface InsightsMicroFrontendProps extends InsightsAppProps {
   hostBridge?: InsightsHostBridge
   /** Optional wrapper class name for sizing inside a host layout container. */
   className?: string
+  /** Optional inline styles (e.g. --insights-viewport-height) for host layout containers. */
+  style?: CSSProperties
 }
 
 interface ErrorBoundaryState {
@@ -52,9 +54,13 @@ class MicroFrontendErrorBoundary extends Component<{ children: ReactNode; onRese
   }
 }
 
-export function InsightsMicroFrontend({ hostBridge = {}, className, ...appProps }: InsightsMicroFrontendProps) {
+export function InsightsMicroFrontend({ hostBridge = {}, className, style, ...appProps }: InsightsMicroFrontendProps) {
   return (
-    <div className={className ?? "h-full w-full min-h-0"}>
+    <div
+      data-insights-scroll-container="true"
+      className={className ?? "h-full w-full min-h-0 overflow-y-auto overflow-x-hidden"}
+      style={style}
+    >
       <MicroFrontendErrorBoundary>
         <HostBridgeProvider bridge={hostBridge}>
           <InsightsApp {...appProps} />

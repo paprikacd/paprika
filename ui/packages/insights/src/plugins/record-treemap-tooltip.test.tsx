@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { QueryResult, Widget } from "../schema"
 import { getWidgetDefinition } from "../widget-registry"
-import { RecordTreemap, registerRecordWidgetPlugins } from "./records"
+import { RecordTreemap, registerRecordWidgetPlugins, treemapTileMetrics } from "./records"
 
 afterEach(cleanup)
 const widget: Widget = { id: "market", title: "Market", type: "plugin", pluginId: "record-treemap", dataKind: "records", providerId: "records", query: "select", unit: "", layout: { x: 0, y: 0, w: 6, h: 4 }, options: { decimals: 2 }, config: { label: "ticker", value: "market_cap", colorField: "short_interest", group: "sector" } }
@@ -78,5 +78,17 @@ describe("record treemap tooltip", () => {
         expect(value.accessible).toContain("B AUD")
       }
     } finally { bounds.mockRestore() }
+  })
+  it("computes share-of-total metrics and dims sibling tiles while inspecting a tile", () => {
+    expect(treemapTileMetrics(100, 400, 22.5, 0, 45)).toEqual({ sharePct: 25, colorRatio: 0.5 })
+    expect(treemapTileMetrics(50, 0, null, 0, 45)).toEqual({ sharePct: 0, colorRatio: null })
+    const { container } = render(<RecordTreemap widget={widget} result={result} />)
+    const tileA = screen.getByRole("button", { name: /AAA:/ })
+    fireEvent.focus(tileA)
+    const tip = screen.getByRole("tooltip")
+    expect(tip).toHaveTextContent("Share of total")
+    expect(tip).toHaveTextContent("66.7%")
+    expect(tileA).toHaveAttribute("data-treemap-active", "true")
+    expect(container.querySelectorAll('[data-treemap-dimmed="true"]')).toHaveLength(1)
   })
 })

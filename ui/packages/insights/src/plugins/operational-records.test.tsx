@@ -4,6 +4,7 @@ import { registerOperationalRecordPlugins } from "./operational-records"
 import { ConnectionMap, IncidentCalendar, PipelineTopology } from "./operational-records-view"
 import { getWidgetDefinition } from "../widget-registry"
 import { PluginConfigEditor } from "../plugin-config-editor"
+import { WidgetDrilldownProvider } from "../widget-drilldown"
 import type { QueryResult, Widget } from "../schema"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -191,6 +192,34 @@ describe("operational record renderers",()=>{
     expect(screen.getByRole("tooltip")).toHaveTextContent("Sum of observed values")
     fireEvent.click(screen.getByRole("button",{name:"Inspect stage collector"}))
     expect(select).toHaveBeenLastCalledWith({series:"collector",value:null,labels:{node:"collector"}})
+  })
+  it("renders sub-charts and interactive drilldowns inside pinned topology node tooltips",()=>{
+    const openDrilldown=vi.fn()
+    const enrichedEdges: QueryResult={records:{columns:[
+      {key:"source",type:"string"},{key:"target",type:"string"},{key:"value",type:"number",unit:"req/s"},
+      {key:"status",type:"string"},{key:"latency_ms",type:"number"},{key:"error_pct",type:"number"},{key:"trend",type:"string"},
+    ],rows:[
+      ["GraphQL BFF","Checkout Flow",1240,"Healthy",144.6,0.14,'[980,1110,1240]'],
+      ["Checkout Flow","Postgres Primary",980,"Healthy",18.4,0.04,'[820,910,980]'],
+    ]}}
+    const drillWidget: Widget={
+      ...widget,
+      pluginId:"pipeline-topology",
+      unit:"req/s",
+      config:{value:"value",status:"status"},
+      drilldowns:[{id:"dd-comp",title:"Inspect component deep dive",dashboardId:"example-paprika-component-detail",carryTimeRange:true,bindings:[{variable:"component",source:"label",value:"node"}]}],
+    }
+    render(<WidgetDrilldownProvider open={openDrilldown}><PipelineTopology widget={drillWidget} result={enrichedEdges}/></WidgetDrilldownProvider>)
+    fireEvent.click(screen.getByRole("button",{name:"Inspect stage Checkout Flow"}))
+    const tooltip=screen.getByRole("tooltip")
+    expect(tooltip.querySelector('[data-topology-subchart="sparkline"]')).not.toBeNull()
+    expect(tooltip.querySelector('[data-topology-subchart="flow-split"]')).not.toBeNull()
+    expect(tooltip.querySelectorAll('[data-topology-subchart="peers"]').length).toBe(2)
+    expect(tooltip).toHaveTextContent("145 ms")
+    expect(tooltip).toHaveTextContent("0.14%")
+    const drillButton=screen.getByRole("button",{name:"Inspect component deep dive"})
+    fireEvent.click(drillButton)
+    expect(openDrilldown).toHaveBeenCalledWith(drillWidget.drilldowns![0],{series:"Checkout Flow",value:null,labels:{node:"Checkout Flow"}})
   })
   it("shows missing days separately and emits the exact aggregated calendar value",()=>{
     const select=vi.fn(),result:QueryResult={records:{columns:[{key:"date",type:"string"},{key:"value",type:"number"}],rows:[["2026-10-03",2.123],["2026-10-03",3.456],["2026-10-04",0]]}}

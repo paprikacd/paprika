@@ -43,6 +43,11 @@ export const PLUGIN_DOCUMENT_CAPABILITIES = Object.freeze({
   "threshold-gauge": {},
   "uptime-calendar": {},
   "uptime-timeline": {},
+  "histogram": { selection: true },
+  "box-plot": { selection: true },
+  "scatter-quadrant": { selection: true },
+  "lock-tree": { selection: true },
+  "streamgraph": { selection: true },
 } satisfies Record<string, PluginDocumentCapabilities>);
 
 /** True when the plugin id is listed in the table with the capability set. Unknown ids support nothing. */

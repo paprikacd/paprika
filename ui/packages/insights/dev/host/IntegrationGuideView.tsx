@@ -209,7 +209,7 @@ export function IntegrationGuideView({ engine, remountEpoch }: IntegrationGuideV
             </div>
 
             <div className="relative mt-4 h-[340px] w-full overflow-hidden border border-[#d4d4d7] bg-[#f5f7f7]">
-              <div ref={sandboxRef} className="h-full w-full" />
+              <div ref={sandboxRef} className="h-full w-full overflow-y-auto" />
               {!sandboxMounted && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-[#5d5d60]">
                   <p>The embed is unmounted (no React root, no listeners).</p>

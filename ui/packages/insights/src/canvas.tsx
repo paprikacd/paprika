@@ -67,8 +67,14 @@ import { widgetTextColor } from "./appearance";
 import { statAccent } from "./stat-accent";
 import { useInsightsTheme } from "./insights-theme";
 import { canvasLayout, canvasMode, denseCanvasLayout, intrinsicStat, tileFootprint, type CanvasMode, type TileFootprint } from "./responsive-layout";
-import { GRID_COLUMNS, gridOf, pixelsToRows, rowsToPixels } from "./grid-geometry";
-import { AutoTileHeightProvider } from "./auto-tile-height";
+import { GRID_COLUMNS, gridOf, rowsToPixels } from "./grid-geometry";
+import {
+  AutoTileHeightProvider,
+  effectiveAutoMinimumHeights,
+  resolveAutoExpandedWidgets,
+  type AutoTileHeightOptions,
+  type AutoTileHeightRequest,
+} from "./auto-tile-height";
 import { layoutHintsOf } from "./layout-hints";
 import {
   dragSettle,
@@ -1089,32 +1095,37 @@ export function DashboardCanvas({
   // Subscribing re-renders the canvas when the registry changes. The heights themselves come from every registered
   // definition, listed or not: an unlisted plugin still sizes its saved widgets.
   const definitions = useWidgetDefinitions();
-  // Intelligent height expansion for status grids in view mode: tiles report their content-driven ideal pixel height
-  // and the canvas adjusts their row height + compacts cleanly so sibling widgets below never overlap.
-  const [autoHeights, setAutoHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
+  // Intelligent height expansion in view mode: tiles report their content-driven ideal pixel height.
+  // "always" expands and compacts siblings below; "if-unobstructed" expands only when nothing sits below the tile.
+  const [autoHeights, setAutoHeights] = useState<ReadonlyMap<string, AutoTileHeightRequest>>(() => new Map());
   // Reset while rendering when the dashboard changes, as the shown mode is, so no frame uses another dashboard's heights.
   const [autoHeightsFor, setAutoHeightsFor] = useState(dashboard.id);
   if (autoHeightsFor !== dashboard.id) {
     setAutoHeightsFor(dashboard.id);
     setAutoHeights(new Map());
   }
-  const reportAutoHeight = useCallback((widgetId: string, heightPx: number) => {
+  const reportAutoHeight = useCallback((widgetId: string, heightPx: number, options?: AutoTileHeightOptions) => {
+    const policy = options?.policy ?? "always";
+    const maxRows = options?.maxRows ?? 10;
     setAutoHeights((current) => {
       const prev = current.get(widgetId);
-      if (prev !== undefined && Math.abs(prev - heightPx) <= 4) return current;
+      if (
+        prev !== undefined &&
+        Math.abs(prev.idealHeightPx - heightPx) <= 4 &&
+        prev.policy === policy &&
+        prev.maxRows === maxRows
+      ) {
+        return current;
+      }
       const next = new Map(current);
-      next.set(widgetId, heightPx);
+      next.set(widgetId, { idealHeightPx: heightPx, policy, maxRows });
       return next;
     });
   }, []);
   const minimumHeights = useMemo(() => {
     const base = minimumHeightsOf(dashboard.widgets);
     if (editing || focus || autoHeights.size === 0) return base;
-    const merged = new Map(base);
-    for (const [id, px] of autoHeights) {
-      merged.set(id, Math.max(merged.get(id) ?? 0, px));
-    }
-    return merged;
+    return effectiveAutoMinimumHeights(base, dashboard.widgets, autoHeights);
     // definitions is a deliberate dependency: the heights read the registry, so a registry change must recompute them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashboard.widgets, definitions, editing, focus, autoHeights]);
@@ -1122,22 +1133,13 @@ export function DashboardCanvas({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const layoutHints = useMemo(() => layoutHintsOf(dashboard.widgets), [dashboard.widgets, definitions]);
   const layout = useMemo(() => {
-    let widgetsForLayout = dashboard.widgets;
-    let expandedAny = false;
-    if (!editing && !focus && mode === "wide" && autoHeights.size > 0) {
-      widgetsForLayout = dashboard.widgets.map((widget) => {
-        const px = autoHeights.get(widget.id);
-        if (!px) return widget;
-        const neededRows = Math.min(10, pixelsToRows(px, false));
-        if (neededRows <= widget.layout.h) return widget;
-        expandedAny = true;
-        return { ...widget, layout: { ...widget.layout, h: neededRows } };
-      });
-    }
+    const expansion = !editing && !focus && mode === "wide" && autoHeights.size > 0
+      ? resolveAutoExpandedWidgets(dashboard.widgets, autoHeights)
+      : { widgets: dashboard.widgets, expandedAny: false, needsCompact: false };
     const computed = dense && !editing
-      ? denseCanvasLayout(widgetsForLayout, mode, width, referenceCompact, minimumHeights, layoutHints)
-      : canvasLayout(widgetsForLayout, mode, width, minimumHeights, layoutHints);
-    if (expandedAny && !dense && mode === "wide") {
+      ? denseCanvasLayout(expansion.widgets, mode, width, referenceCompact, minimumHeights, layoutHints)
+      : canvasLayout(expansion.widgets, mode, width, minimumHeights, layoutHints);
+    if (expansion.needsCompact && !dense && mode === "wide") {
       return verticalCompactor.compact(computed, GRID_COLUMNS);
     }
     return computed;

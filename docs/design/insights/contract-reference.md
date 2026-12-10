@@ -79,6 +79,9 @@
 | tooltipValueLabel | string |  | no |
 | tooltipView | object |  | no |
 | traceColorMode | enum | service, status, duration | no |
+| traceFaviconTemplate | string |  | no |
+| traceIconMode | enum | auto, icons, favicons, emoji, none | no |
+| traceIcons | array of object | 0..32 | no |
 | traceView | enum | list, waterfall | no |
 | treemapSizeBy | enum | value, sqrt, log, equal | no |
 | xAxisLabel | string |  | no |

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSIGHTS_THEME_KEY, InsightsThemeControl, InsightsThemeToggle, useInsightsTheme } from "./insights-theme";
 import { inheritGammaTheme } from "./gamma/inherit-theme";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { contrastRatio } from "./appearance";
 import { SERIES_HEX, SERIES_PALETTE, SERIES_ROLES, SERIES_ROLE_SLOT, seriesSlot } from "./series-palette";
 import { repoPath } from "./contract-paths"
@@ -495,3 +495,46 @@ describe("query editor syntax tokens", () => {
     expect(source).not.toMatch(/var\(--gamma-chart-/);
   });
 });
+
+describe("plugin Gamma token and dark-mode tooltip contract", () => {
+  const themeCss = readFileSync("src/gamma/gamma-theme.module.css", "utf8");
+  const definedTokens = new Set([...themeCss.matchAll(/(--gamma-[a-z0-9-]+)\s*:/g)].map((match) => match[1]));
+  const pluginFiles = readdirSync("src/plugins")
+    .filter((name) => /\.(css|ts|tsx)$/.test(name) && !name.includes(".test."))
+    .sort();
+
+  it("never references an undefined --gamma-* custom property in any plugin CSS or component", () => {
+    const violations: string[] = [];
+    for (const file of pluginFiles) {
+      const content = readFileSync(`src/plugins/${file}`, "utf8");
+      const refs = [...new Set([...content.matchAll(/var\((--gamma-[a-z0-9-]+)/g)].map((match) => match[1]))];
+      const missing = refs.filter((token) => !definedTokens.has(token));
+      if (missing.length > 0) violations.push(`${file}: ${missing.join(", ")}`);
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("uses dark-mode-defined Gamma surface and ink tokens with WCAG AA contrast on every plugin tooltip", () => {
+    const sets = themeTokenSets();
+    for (const file of pluginFiles.filter((name) => name.endsWith(".module.css"))) {
+      const css = readFileSync(`src/plugins/${file}`, "utf8");
+      const tooltipMatches = [...css.matchAll(/\.tooltip\s*\{([^}]*)\}/g)];
+      for (const match of tooltipMatches) {
+        const body = match[1];
+        const bgToken = body.match(/background\s*:\s*var\((--gamma-[a-z0-9-]+)/)?.[1];
+        const fgToken = body.match(/(?:^|;)\s*color\s*:\s*var\((--gamma-[a-z0-9-]+)/)?.[1];
+        expect(bgToken, `${file} .tooltip must use a defined Gamma surface background token`).toBeDefined();
+        expect(fgToken, `${file} .tooltip must use a defined Gamma ink color token`).toBeDefined();
+        expect(body, `${file} .tooltip must not hardcode a light #fff/#ffffff background fallback`).not.toMatch(/background\s*:[^;]*#(?:fff|ffffff)\b/i);
+        for (const [block, tokens] of Object.entries(sets)) {
+          const bgHex = tokens[bgToken!];
+          const fgHex = tokens[fgToken!];
+          expect(bgHex, `${file} .tooltip background ${bgToken} missing in ${block}`).toBeDefined();
+          expect(fgHex, `${file} .tooltip color ${fgToken} missing in ${block}`).toBeDefined();
+          expect(contrastRatio(fgHex, bgHex), `${file} .tooltip contrast in ${block}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+});
+

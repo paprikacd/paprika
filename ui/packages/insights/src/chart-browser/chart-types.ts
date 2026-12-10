@@ -42,6 +42,13 @@ const workload = "example-paprika-kubernetes-workload"
 const grid = "example-paprika-studies-grid"
 const inference = "example-paprika-studies-inference"
 const market = "example-paprika-studies-market"
+const postgres = "example-paprika-postgres-analytics"
+const postgresDisk = "example-paprika-postgres-disk"
+const postgresQueries = "example-paprika-postgres-queries"
+const postgresSessions = "example-paprika-postgres-sessions"
+const postgresReplication = "example-paprika-postgres-replication"
+const frontendRum = "example-paprika-frontend-rum"
+const productDelivery = "example-paprika-product-delivery"
 
 /** Keyed by the widget type, or by the plugin id for a plugin. */
 export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
@@ -49,31 +56,54 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "time",
     goodFor: "How a signal moved, and when it changed. Add a reference line for an objective, a baseline band to compare with yesterday, and event markers for incidents or releases.",
     needs: "Metric series with samples over the range. One line for each series.",
-    specimens: [{ dashboard: service, widget: "service-latency-quantiles" }, { dashboard: reliability, widget: "reliability-burn" }, { dashboard: grid, widget: "grid-demand-forecast" }],
+    specimens: [
+      { dashboard: service, widget: "service-latency-quantiles" },
+      { dashboard: reliability, widget: "reliability-burn" },
+      { dashboard: frontendRum, widget: "fe-cwv-trend" },
+      { dashboard: productDelivery, widget: "prod-api-latency" },
+    ],
   },
   "stacked-timeseries": {
     group: "time",
     goodFor: "Parts of a whole over time, when the total matters as much as each part. Areas for continuous signals, bars for counts in each interval.",
     needs: "Metric series that add up to a meaningful total, such as requests by status class.",
-    specimens: [{ dashboard: service, widget: "service-requests-by-class" }, { dashboard: grid, widget: "grid-mix" }, { dashboard: edge, widget: "edge-outcomes" }],
+    specimens: [
+      { dashboard: service, widget: "service-requests-by-class" },
+      { dashboard: postgres, widget: "pg-tx-tuples" },
+      { dashboard: grid, widget: "grid-mix" },
+    ],
   },
   "small-multiples": {
     group: "time",
     goodFor: "The same signal for many things, side by side on one scale, when overlaid lines would tangle.",
     needs: "Metric series, one small chart for each. They share the time and value axes.",
-    specimens: [{ dashboard: edge, widget: "edge-region-latency" }, { dashboard: inference, widget: "inference-ttft-by-model" }, { dashboard: workload, widget: "workload-cpu-by-pod" }],
+    specimens: [
+      { dashboard: edge, widget: "edge-region-latency" },
+      { dashboard: postgres, widget: "pg-autovacuum-multiples" },
+      { dashboard: inference, widget: "inference-ttft-by-model" },
+    ],
   },
   "directional-traffic": {
     group: "time",
     goodFor: "Two opposite flows on one chart: inbound above zero and outbound below.",
     needs: "Nonnegative metric series with a direction label. The series whose label has the outbound value is drawn below zero.",
-    specimens: [{ dashboard: edge, widget: "edge-traffic" }, { dashboard: grid, widget: "grid-battery" }],
+    specimens: [
+      { dashboard: edge, widget: "edge-traffic" },
+      { dashboard: postgres, widget: "pg-wal-directional" },
+      { dashboard: grid, widget: "grid-battery" },
+    ],
   },
   "records-line": {
     group: "time",
     goodFor: "A line chart from query rows, not from metric samples: dated records from a database or an application API.",
     needs: "Records with an x column (a number, a time or a category) and one to eight numeric columns.",
     specimens: [{ dashboard: "example-shorted-housing-feature", widget: "bank-short-basket" }],
+  },
+  streamgraph: {
+    group: "time",
+    goodFor: "How relative workload mix ebbs and flows over time around a centered axis, making surges and handoffs between categories stand out immediately.",
+    needs: "Nonnegative metric series over time; each series becomes one smooth organic ribbon.",
+    specimens: [{ dashboard: postgresSessions, widget: "pgsess-wait-stream" }],
   },
   stat: {
     group: "value",
@@ -85,13 +115,21 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "value",
     goodFor: "A bounded reading against its limits, such as use against capacity, for one thing or a short list.",
     needs: "Metric series with a known minimum and maximum, and thresholds for the warning and critical bands.",
-    specimens: [{ dashboard: edge, widget: "edge-pop-load" }, { dashboard: grid, widget: "grid-charge" }, { dashboard: workload, widget: "workload-memory-limit-share" }],
+    specimens: [
+      { dashboard: edge, widget: "edge-pop-load" },
+      { dashboard: postgres, widget: "pg-pool-gauges" },
+      { dashboard: workload, widget: "workload-memory-limit-share" },
+    ],
   },
   "slo-summary": {
     group: "value",
     goodFor: "Whether a service meets its objective: availability over the period, the error budget left and the burn rate over each alert window.",
     needs: "A total selector and a bad or good selector. The widget writes its own query from them, so it needs no query text.",
-    specimens: [{ dashboard: service, widget: "service-objective" }, { dashboard: reliability, widget: "reliability-objectives" }],
+    specimens: [
+      { dashboard: service, widget: "service-objective" },
+      { dashboard: reliability, widget: "reliability-objectives" },
+      { dashboard: productDelivery, widget: "prod-api-slo" },
+    ],
   },
   bar: {
     group: "compare",
@@ -109,25 +147,69 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "compare",
     goodFor: "Bars from query rows: counts by week, by team or by any category the query returns.",
     needs: "Records with an x column and one to eight numeric columns. A group column makes one set of bars for each value.",
-    specimens: [{ dashboard: reliability, widget: "reliability-releases" }, { dashboard: market, widget: "market-liquidity-ladder" }],
+    specimens: [
+      { dashboard: reliability, widget: "reliability-releases" },
+      { dashboard: productDelivery, widget: "prod-dora-cadence" },
+      { dashboard: frontendRum, widget: "fe-browser-errors" },
+    ],
   },
   "record-treemap": {
     group: "compare",
     goodFor: "Many parts of a whole at once, nested in groups, when their sizes differ widely.",
     needs: "Records with a label, a positive numeric value and optionally a group.",
-    specimens: [{ dashboard: market, widget: "market-holdings" }, { dashboard: grid, widget: "grid-network" }, { dashboard: edge, widget: "edge-transfer" }],
+    specimens: [
+      { dashboard: postgres, widget: "pg-table-bloat-treemap" },
+      { dashboard: frontendRum, widget: "fe-bundle-treemap" },
+      { dashboard: market, widget: "market-holdings" },
+    ],
   },
   "record-matrix": {
     group: "compare",
     goodFor: "A value for every pair of two categories, such as a correlation or a region by service table.",
     needs: "Records with two category columns and a numeric value.",
-    specimens: [{ dashboard: market, widget: "market-correlation" }, { dashboard: "example-shorted-widget-catalog", widget: "correlation-matrix" }],
+    specimens: [
+      { dashboard: productDelivery, widget: "prod-dep-matrix" },
+      { dashboard: market, widget: "market-correlation" },
+      { dashboard: "example-shorted-widget-catalog", widget: "correlation-matrix" },
+    ],
+  },
+  "scatter-quadrant": {
+    group: "compare",
+    goodFor: "Finding high-impact outliers across two dimensions at once—like call frequency vs. latency or seq scans vs. bloat—sized by a third metric and split into action quadrants.",
+    needs: "Records with a label column, numeric x and y columns, and optional bubble size and status columns.",
+    specimens: [
+      { dashboard: postgresQueries, widget: "pgq-impact-scatter" },
+      { dashboard: postgres, widget: "pg-table-risk-scatter" },
+    ],
   },
   "distribution-heatmap": {
     group: "distribution",
     goodFor: "The whole shape of a latency or size distribution over time, not only one percentile. A slow tail and a split into two modes both show.",
     needs: "Cumulative histogram buckets: one metric series for each bucket boundary, with the boundary in a label such as le.",
-    specimens: [{ dashboard: service, widget: "service-latency-distribution" }, { dashboard: inference, widget: "inference-ttft-distribution" }],
+    specimens: [
+      { dashboard: service, widget: "service-latency-distribution" },
+      { dashboard: inference, widget: "inference-ttft-distribution" },
+      { dashboard: postgres, widget: "pg-query-latency-dist" },
+      { dashboard: frontendRum, widget: "fe-lcp-dist" },
+    ],
+  },
+  histogram: {
+    group: "distribution",
+    goodFor: "Exposing bimodal latency peaks, long SLA breach tails, and shifts against a prior baseline with automatic p50, p95, and p99 markers.",
+    needs: "Records with a bucket label column and a numeric count column, plus optional lower/upper bounds and prior-period baseline counts.",
+    specimens: [
+      { dashboard: postgresQueries, widget: "pgq-duration-histogram" },
+      { dashboard: postgresReplication, widget: "pgrepl-ckpt-histogram" },
+    ],
+  },
+  "box-plot": {
+    group: "distribution",
+    goodFor: "Comparing spread, skew, median, interquartile range, and extreme outlier spikes side by side across tables, endpoints, or standbys.",
+    needs: "Records with category, min, q1, median, q3, and max numeric columns, plus optional mean and outlier values.",
+    specimens: [
+      { dashboard: postgres, widget: "pg-latency-boxplot" },
+      { dashboard: postgresDisk, widget: "pgdisk-table-boxplot" },
+    ],
   },
   heatmap: {
     group: "status",
@@ -163,7 +245,10 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "status",
     goodFor: "How often something happened and how bad each day was: incidents, failed jobs or pages by day.",
     needs: "Records with a date column. A numeric column can be summed for each day.",
-    specimens: [{ dashboard: reliability, widget: "reliability-incident-days" }],
+    specimens: [
+      { dashboard: reliability, widget: "reliability-incident-days" },
+      { dashboard: frontendRum, widget: "fe-release-calendar" },
+    ],
   },
   table: {
     group: "records",
@@ -173,21 +258,34 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
   },
   "record-table": {
     group: "records",
-    goodFor: "Rows a reader will scan, filter and page through: incidents, orders, deployments.",
+    goodFor: "Rows a reader will scan, filter and page through: slow queries, web routes, incidents, components.",
     needs: "Records. Choose the columns to show and their order.",
-    specimens: [{ dashboard: edge, widget: "edge-risk" }, { dashboard: market, widget: "market-positions" }, { dashboard: reliability, widget: "reliability-incidents" }],
+    specimens: [
+      { dashboard: postgres, widget: "pg-slow-queries" },
+      { dashboard: frontendRum, widget: "fe-route-table" },
+      { dashboard: productDelivery, widget: "prod-component-table" },
+      { dashboard: edge, widget: "edge-risk" },
+    ],
   },
   "record-list": {
     group: "records",
     goodFor: "A few records as cards, each with a title and a line of detail, where a table would be too dense.",
     needs: "Records with a title column and optionally a body column.",
-    specimens: [{ dashboard: "example-uptime-overview", widget: "needs-attention" }],
+    specimens: [
+      { dashboard: postgres, widget: "pg-dba-advisories" },
+      { dashboard: productDelivery, widget: "prod-rollout-cards" },
+      { dashboard: "example-uptime-overview", widget: "needs-attention" },
+    ],
   },
   traces: {
     group: "records",
-    goodFor: "Recent requests with their duration and status, as a way into one trace.",
+    goodFor: "Recent requests with their duration, status and provider icons, as a way into one waterfall trace.",
     needs: "A trace query to a tracing provider.",
-    specimens: [{ dashboard: service, widget: "service-traces" }],
+    specimens: [
+      { dashboard: postgres, widget: "pg-query-traces" },
+      { dashboard: frontendRum, widget: "fe-rum-traces" },
+      { dashboard: service, widget: "service-traces" },
+    ],
   },
   "geo-heatmap": {
     group: "place",
@@ -199,13 +297,26 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "place",
     goodFor: "Where things are: named places sized by a value and coloured by a state, or thousands of connections as compact dots.",
     needs: "Records with latitude, longitude and a label, and optionally a numeric value and a status.",
-    specimens: [{ dashboard: edge, widget: "edge-geography" }],
+    specimens: [
+      { dashboard: edge, widget: "edge-geography" },
+      { dashboard: frontendRum, widget: "fe-geo-ux" },
+    ],
   },
   "pipeline-topology": {
     group: "place",
     goodFor: "What calls what, or which stage feeds which, with the volume on each connection.",
     needs: "Records with a source and a target column, and optionally a numeric value and a status for each connection.",
-    specimens: [{ dashboard: edge, widget: "edge-request-path" }, { dashboard: inference, widget: "inference-routing" }],
+    specimens: [
+      { dashboard: postgres, widget: "pg-replication-topology" },
+      { dashboard: productDelivery, widget: "prod-component-flow" },
+      { dashboard: edge, widget: "edge-request-path" },
+    ],
+  },
+  "lock-tree": {
+    group: "place",
+    goodFor: "Tracing root blockers and cascading wait chains in a horizontal hierarchy tree so on-call engineers immediately spot which upstream session or task is stalling downstream work.",
+    needs: "Records with id, parent, and label columns, plus optional lock mode, wait duration, table, and status columns.",
+    specimens: [{ dashboard: postgresSessions, widget: "pgsess-lock-tree" }],
   },
   "kubernetes-placement": {
     group: "kubernetes",

@@ -943,6 +943,203 @@
       "selectionActive": true
     },
     {
+      "name": "box-plot",
+      "feature": "base",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "box-plot",
+            "dataKind": "records",
+            "config": {
+              "category": "category",
+              "min": "min",
+              "q1": "q1",
+              "median": "median",
+              "q3": "q3",
+              "max": "max"
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "box-plot",
+      "feature": "annotations",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "box-plot",
+            "dataKind": "records",
+            "config": {
+              "category": "category",
+              "min": "min",
+              "q1": "q1",
+              "median": "median",
+              "q3": "q3",
+              "max": "max"
+            },
+            "annotationSource": {
+              "queryRef": {
+                "id": "deploys"
+              },
+              "timestampColumn": "time",
+              "labelColumn": "version"
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "box-plot",
+      "feature": "tooltipView",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "box-plot",
+            "dataKind": "records",
+            "config": {
+              "category": "category",
+              "min": "min",
+              "q1": "q1",
+              "median": "median",
+              "q3": "q3",
+              "max": "max"
+            },
+            "options": {
+              "tooltipView": {
+                "type": "stat",
+                "source": {
+                  "type": "query",
+                  "providerId": "prom",
+                  "query": "up"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "box-plot",
+      "feature": "selection",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "box-plot",
+            "dataKind": "records",
+            "config": {
+              "category": "category",
+              "min": "min",
+              "q1": "q1",
+              "median": "median",
+              "q3": "q3",
+              "max": "max"
+            },
+            "selectionBindings": [
+              {
+                "variable": "service",
+                "source": "label",
+                "value": "service"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true,
+      "selectionActive": true
+    },
+    {
       "name": "connection-map",
       "feature": "base",
       "dashboard": {
@@ -1712,6 +1909,195 @@
               "longitude": "longitude",
               "label": "label",
               "aggregation": "count"
+            },
+            "selectionBindings": [
+              {
+                "variable": "service",
+                "source": "label",
+                "value": "service"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true,
+      "selectionActive": true
+    },
+    {
+      "name": "histogram",
+      "feature": "base",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "histogram",
+            "dataKind": "records",
+            "config": {
+              "bucket": "bucket",
+              "count": "count",
+              "showQuantiles": true,
+              "showBaseline": true
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "histogram",
+      "feature": "annotations",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "histogram",
+            "dataKind": "records",
+            "config": {
+              "bucket": "bucket",
+              "count": "count",
+              "showQuantiles": true,
+              "showBaseline": true
+            },
+            "annotationSource": {
+              "queryRef": {
+                "id": "deploys"
+              },
+              "timestampColumn": "time",
+              "labelColumn": "version"
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "histogram",
+      "feature": "tooltipView",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "histogram",
+            "dataKind": "records",
+            "config": {
+              "bucket": "bucket",
+              "count": "count",
+              "showQuantiles": true,
+              "showBaseline": true
+            },
+            "options": {
+              "tooltipView": {
+                "type": "stat",
+                "source": {
+                  "type": "query",
+                  "providerId": "prom",
+                  "query": "up"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "histogram",
+      "feature": "selection",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "histogram",
+            "dataKind": "records",
+            "config": {
+              "bucket": "bucket",
+              "count": "count",
+              "showQuantiles": true,
+              "showBaseline": true
             },
             "selectionBindings": [
               {
@@ -2582,6 +2968,191 @@
             "pluginId": "kubernetes-throttle-matrix",
             "dataKind": "metrics",
             "config": {},
+            "selectionBindings": [
+              {
+                "variable": "service",
+                "source": "label",
+                "value": "service"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true,
+      "selectionActive": true
+    },
+    {
+      "name": "lock-tree",
+      "feature": "base",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "lock-tree",
+            "dataKind": "records",
+            "config": {
+              "id": "id",
+              "parent": "parent",
+              "label": "label"
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "lock-tree",
+      "feature": "annotations",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "lock-tree",
+            "dataKind": "records",
+            "config": {
+              "id": "id",
+              "parent": "parent",
+              "label": "label"
+            },
+            "annotationSource": {
+              "queryRef": {
+                "id": "deploys"
+              },
+              "timestampColumn": "time",
+              "labelColumn": "version"
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "lock-tree",
+      "feature": "tooltipView",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "lock-tree",
+            "dataKind": "records",
+            "config": {
+              "id": "id",
+              "parent": "parent",
+              "label": "label"
+            },
+            "options": {
+              "tooltipView": {
+                "type": "stat",
+                "source": {
+                  "type": "query",
+                  "providerId": "prom",
+                  "query": "up"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "lock-tree",
+      "feature": "selection",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "lock-tree",
+            "dataKind": "records",
+            "config": {
+              "id": "id",
+              "parent": "parent",
+              "label": "label"
+            },
             "selectionBindings": [
               {
                 "variable": "service",
@@ -3972,6 +4543,199 @@
       "selectionActive": true
     },
     {
+      "name": "scatter-quadrant",
+      "feature": "base",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "scatter-quadrant",
+            "dataKind": "records",
+            "config": {
+              "label": "label",
+              "x": "x",
+              "y": "y",
+              "xScale": "linear",
+              "yScale": "linear"
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "scatter-quadrant",
+      "feature": "annotations",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "scatter-quadrant",
+            "dataKind": "records",
+            "config": {
+              "label": "label",
+              "x": "x",
+              "y": "y",
+              "xScale": "linear",
+              "yScale": "linear"
+            },
+            "annotationSource": {
+              "queryRef": {
+                "id": "deploys"
+              },
+              "timestampColumn": "time",
+              "labelColumn": "version"
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "scatter-quadrant",
+      "feature": "tooltipView",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "scatter-quadrant",
+            "dataKind": "records",
+            "config": {
+              "label": "label",
+              "x": "x",
+              "y": "y",
+              "xScale": "linear",
+              "yScale": "linear"
+            },
+            "options": {
+              "tooltipView": {
+                "type": "stat",
+                "source": {
+                  "type": "query",
+                  "providerId": "prom",
+                  "query": "up"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "scatter-quadrant",
+      "feature": "selection",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "scatter-quadrant",
+            "dataKind": "records",
+            "config": {
+              "label": "label",
+              "x": "x",
+              "y": "y",
+              "xScale": "linear",
+              "yScale": "linear"
+            },
+            "selectionBindings": [
+              {
+                "variable": "service",
+                "source": "label",
+                "value": "service"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true,
+      "selectionActive": true
+    },
+    {
       "name": "slo-summary",
       "feature": "base",
       "dashboard": {
@@ -4875,6 +5639,187 @@
             "pluginId": "status-history",
             "dataKind": "metrics",
             "config": {},
+            "selectionBindings": [
+              {
+                "variable": "service",
+                "source": "label",
+                "value": "service"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true,
+      "selectionActive": true
+    },
+    {
+      "name": "streamgraph",
+      "feature": "base",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "streamgraph",
+            "dataKind": "metrics",
+            "config": {
+              "offset": "silhouette",
+              "maxSeries": 8
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "streamgraph",
+      "feature": "annotations",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "streamgraph",
+            "dataKind": "metrics",
+            "config": {
+              "offset": "silhouette",
+              "maxSeries": 8
+            },
+            "annotationSource": {
+              "queryRef": {
+                "id": "deploys"
+              },
+              "timestampColumn": "time",
+              "labelColumn": "version"
+            }
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "streamgraph",
+      "feature": "tooltipView",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "streamgraph",
+            "dataKind": "metrics",
+            "config": {
+              "offset": "silhouette",
+              "maxSeries": 8
+            },
+            "options": {
+              "tooltipView": {
+                "type": "stat",
+                "source": {
+                  "type": "query",
+                  "providerId": "prom",
+                  "query": "up"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "streamgraph",
+      "feature": "selection",
+      "dashboard": {
+        "schemaVersion": 1,
+        "id": "capabilities",
+        "title": "Capabilities",
+        "timeRange": "1h",
+        "refreshInterval": 30,
+        "variables": [
+          {
+            "name": "service"
+          }
+        ],
+        "widgets": [
+          {
+            "id": "subject",
+            "title": "Subject",
+            "providerId": "prom",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "w": 6,
+              "h": 4
+            },
+            "type": "plugin",
+            "pluginId": "streamgraph",
+            "dataKind": "metrics",
+            "config": {
+              "offset": "silhouette",
+              "maxSeries": 8
+            },
             "selectionBindings": [
               {
                 "variable": "service",

@@ -1,0 +1,377 @@
+/* Shared Gamma-aligned styles for Visx-inspired analytical chart plugins */
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--gamma-ink);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.canvasWrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 150px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--gamma-chart-grid);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.axisLine {
+  stroke: var(--gamma-border);
+  stroke-width: 1;
+}
+
+.axisTick {
+  fill: var(--gamma-chart-axis);
+  font-size: 10.5px;
+  font-family: inherit;
+}
+
+.axisTitle {
+  fill: var(--gamma-chart-axis);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Histogram bars & overlays */
+.histBar {
+  transition: opacity 140ms ease, filter 140ms ease;
+  cursor: pointer;
+}
+
+.histBar:hover,
+.histBarActive {
+  filter: brightness(1.06);
+}
+
+.histBaselineLine {
+  fill: none;
+  stroke: var(--gamma-muted);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.quantileLine {
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.quantileBadge {
+  font-size: 9.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.slaLine {
+  stroke: var(--gamma-danger);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+
+.slaShade {
+  fill: color-mix(in srgb, var(--gamma-danger) 8%, transparent);
+  pointer-events: none;
+}
+
+/* Box Plot */
+.boxGroup {
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.boxGroupDimmed {
+  opacity: 0.28;
+}
+
+.boxRect {
+  transition: stroke-width 140ms ease, filter 140ms ease;
+}
+
+.boxGroup:hover .boxRect,
+.boxGroupActive .boxRect {
+  filter: brightness(1.06);
+}
+
+/* Scatter & Bubble Quadrant */
+.quadrantDivider {
+  stroke: color-mix(in srgb, var(--gamma-muted) 42%, var(--gamma-border));
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+.quadrantHot {
+  fill: color-mix(in srgb, var(--gamma-danger) 6%, transparent);
+  pointer-events: none;
+}
+
+.quadrantLabel {
+  fill: var(--gamma-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.quadrantLabelHot {
+  fill: var(--gamma-status-critical-text);
+}
+
+.bubbleGroup {
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.bubbleDimmed {
+  opacity: 0.22;
+}
+
+.bubbleCircle {
+  transition: r 140ms ease, stroke-width 140ms ease, filter 140ms ease;
+}
+
+.bubbleLabel {
+  fill: var(--gamma-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.crosshair {
+  stroke: var(--gamma-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+/* Lock-Chain Tree */
+@keyframes lockFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.treeLink {
+  fill: none;
+  stroke-linecap: round;
+  transition: opacity 160ms ease, stroke-width 160ms ease;
+}
+
+.treeLinkPulse {
+  fill: none;
+  stroke-dasharray: 4 8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.root:hover .treeLinkPulse {
+  animation: lockFlow 1.6s linear infinite;
+}
+
+.treeLinkDimmed {
+  opacity: 0.18;
+}
+
+.treeNode {
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.treeNodeDimmed {
+  opacity: 0.25;
+}
+
+.treeCard {
+  fill: var(--gamma-surface);
+  stroke: var(--gamma-border);
+  stroke-width: 1.25;
+  transition: stroke 140ms ease, filter 140ms ease;
+}
+
+.treeCardActive {
+  stroke-width: 2;
+  filter: drop-shadow(0 3px 8px rgb(0 0 0 / 24%));
+}
+
+.treeNodeTitle {
+  fill: var(--gamma-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.treeNodeMeta {
+  fill: var(--gamma-muted);
+  font-size: 9.8px;
+}
+
+/* Streamgraph */
+.streamLayer {
+  transition: opacity 160ms ease;
+  cursor: pointer;
+}
+
+.streamLayerDimmed {
+  opacity: 0.24;
+}
+
+.streamScrubber {
+  stroke: var(--gamma-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Footer strip & legend */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 6px 2px 2px;
+  font-size: 11px;
+  color: var(--gamma-muted);
+  border-top: 1px solid var(--gamma-border);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 1px 3px;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.legendItem:hover {
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+}
+
+.legendSwatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legendValue {
+  font-weight: 600;
+  color: var(--gamma-ink);
+}
+
+.summaryStats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--gamma-ink);
+}
+
+.statChipCritical {
+  color: var(--gamma-status-critical-text);
+}
+
+/* Floating Tooltip — exclusively uses canonical Gamma tokens for light/dark/compact parity */
+.tooltip {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  min-width: 180px;
+  max-width: 280px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 9px 11px;
+  border-radius: var(--gamma-radius-panel);
+  background: var(--gamma-surface);
+  border: 1px solid color-mix(in srgb, var(--gamma-muted) 32%, var(--gamma-border));
+  box-shadow: var(--gamma-shadow-high);
+  color: var(--gamma-ink);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.tooltipTitle {
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 5px;
+  color: var(--gamma-ink);
+  word-break: break-word;
+}
+
+.tooltipSub {
+  font-size: 10.5px;
+  color: var(--gamma-muted);
+  margin-bottom: 6px;
+  font-family: var(--gamma-font-code);
+  word-break: break-word;
+}
+
+.tooltipRows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+  align-items: baseline;
+}
+
+.tooltipKey {
+  color: var(--gamma-muted);
+  font-size: 11px;
+}
+
+.tooltipVal {
+  text-align: right;
+  font-weight: 600;
+  color: var(--gamma-ink);
+}
+
+.tooltipHint {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--gamma-border);
+  font-size: 10px;
+  color: var(--gamma-muted);
+}

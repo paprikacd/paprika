@@ -1,7 +1,7 @@
 {
   "version": 1,
   "canonicalDashboardCount": 14,
-  "supplementalCollections": 6,
+  "supplementalCollections": 7,
   "sourceGrafanaTargets": 96,
   "entries": [
     {
@@ -4634,6 +4634,1597 @@
       "liveStatus": "unavailable",
       "coverage": [],
       "limitations": []
+    },
+    {
+      "id": "paprika-engineering-packs",
+      "title": "Engineering & Product Packs",
+      "project": "paprika",
+      "source": {
+        "revision": "working-tree",
+        "paths": [
+          "ui/packages/insights/src/repository-examples/engineering_packs.py",
+          "ui/packages/insights/src/repository-examples/postgres_drilldowns.py"
+        ]
+      },
+      "liveStatus": "unavailable",
+      "coverage": [
+        {
+          "sourceId": "pg-kpi-conns",
+          "sourceTitle": "Connections",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-kpi-conns"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-kpi-cache",
+          "sourceTitle": "Cache Hit",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-kpi-cache"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-kpi-tps",
+          "sourceTitle": "Tx / sec",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-kpi-tps"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-kpi-replag",
+          "sourceTitle": "Repl Lag",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-kpi-replag"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-kpi-xid",
+          "sourceTitle": "XID Age",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-kpi-xid"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-kpi-locks",
+          "sourceTitle": "Lock Waits",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-kpi-locks"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-wait-events",
+          "sourceTitle": "Active Sessions by Wait Event (pg_stat_activity)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-wait-events"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-query-latency-dist",
+          "sourceTitle": "Query Execution Latency Distribution",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-query-latency-dist"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-tx-tuples",
+          "sourceTitle": "Transactions & Tuple Operations",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-tx-tuples"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-wal-directional",
+          "sourceTitle": "WAL Write vs Streaming Replica Replay",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-wal-directional"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-table-risk-scatter",
+          "sourceTitle": "Table Risk Quadrant · Seq Scans vs Dead-Tuple Bloat",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-table-risk-scatter"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-latency-boxplot",
+          "sourceTitle": "Query Latency Spread & Outliers by Table (ms)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-latency-boxplot"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-slow-queries",
+          "sourceTitle": "Top Slow Queries (pg_stat_statements)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-slow-queries"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-lock-matrix",
+          "sourceTitle": "Table × Lock-Mode Contention Heatmap (ms)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-lock-matrix"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-scan-efficiency",
+          "sourceTitle": "Index vs Sequential Scans by Table",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-scan-efficiency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-table-bloat-treemap",
+          "sourceTitle": "Table Footprint & Dead-Tuple Bloat by Schema",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-table-bloat-treemap"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-pool-gauges",
+          "sourceTitle": "Pool, Buffer & Wraparound Saturation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-pool-gauges"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-autovacuum-multiples",
+          "sourceTitle": "Autovacuum & Dead-Tuple Sawtooth by Table",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-autovacuum-multiples"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-replication-topology",
+          "sourceTitle": "Pooler & Streaming Replication Topology",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-replication-topology"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-dba-advisories",
+          "sourceTitle": "DBA Index & Vacuum Advisories",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-dba-advisories"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pg-query-traces",
+          "sourceTitle": "Slow SQL & Multi-Provider Traces",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pg-query-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL Analytics · Primary & Replicas: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-kpi-lcp",
+          "sourceTitle": "LCP p75",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-kpi-lcp"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-kpi-inp",
+          "sourceTitle": "INP p75",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-kpi-inp"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-kpi-cls",
+          "sourceTitle": "CLS p75",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-kpi-cls"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-kpi-err",
+          "sourceTitle": "JS Error Rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-kpi-err"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-kpi-api",
+          "sourceTitle": "API Fetch p95",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-kpi-api"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-kpi-sessions",
+          "sourceTitle": "Active Sessions",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-kpi-sessions"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-cwv-trend",
+          "sourceTitle": "Core Web Vitals Trend (LCP, FCP, TTFB)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-cwv-trend"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-lcp-dist",
+          "sourceTitle": "Page Load LCP Distribution",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-lcp-dist"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-route-table",
+          "sourceTitle": "Route Performance & Hydration Health",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-route-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-bundle-treemap",
+          "sourceTitle": "JS Bundle Footprint & Unused Code by Chunk",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-bundle-treemap"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-browser-errors",
+          "sourceTitle": "Frontend Errors by Browser & Failure Class",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-browser-errors"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-geo-ux",
+          "sourceTitle": "Global Real User Experience (LCP by Metro)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-geo-ux"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-rum-traces",
+          "sourceTitle": "Browser-to-Edge-to-API RUM Traces",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-rum-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "fe-release-calendar",
+          "sourceTitle": "Frontend Regression & Error-Spike Calendar",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "fe-release-calendar"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Frontend Health · Web Vitals & RUM: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-kpi-deploys",
+          "sourceTitle": "Deploy Frequency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-kpi-deploys"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-kpi-lead",
+          "sourceTitle": "Lead Time",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-kpi-lead"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-kpi-cfr",
+          "sourceTitle": "Change Failure",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-kpi-cfr"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-kpi-avail",
+          "sourceTitle": "API Availability",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-kpi-avail"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-kpi-conv",
+          "sourceTitle": "Checkout Conv.",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-kpi-conv"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-kpi-rollouts",
+          "sourceTitle": "Active Rollouts",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-kpi-rollouts"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-dora-cadence",
+          "sourceTitle": "Weekly Deployments, Canaries & Rollbacks (DORA)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-dora-cadence"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-api-slo",
+          "sourceTitle": "30-Day Product API Availability SLOs",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-api-slo"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-component-table",
+          "sourceTitle": "Product Component Health & Usage",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-component-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-dep-matrix",
+          "sourceTitle": "Component × Backend Dependency Latency (ms)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-dep-matrix"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-component-flow",
+          "sourceTitle": "Product Capability & Dependency Flow",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-component-flow"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-api-latency",
+          "sourceTitle": "API Golden Signals Latency (p50 / p95 / p99)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-api-latency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-rollout-cards",
+          "sourceTitle": "Active Canary Rollouts & Feature Experiments",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-rollout-cards"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "prod-traces",
+          "sourceTitle": "End-to-End CI, K8s & External Provider Traces",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "prod-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Product & API Delivery · Component View: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-kpi-rps",
+          "sourceTitle": "Request Rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-kpi-rps"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-kpi-p95",
+          "sourceTitle": "p95 Latency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-kpi-p95"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-kpi-err",
+          "sourceTitle": "Error Rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-kpi-err"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-kpi-slo",
+          "sourceTitle": "30d Availability",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-kpi-slo"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-kpi-cpu",
+          "sourceTitle": "CPU Saturation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-kpi-cpu"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-kpi-pods",
+          "sourceTitle": "Active Instances",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-kpi-pods"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-traffic-split",
+          "sourceTitle": "Request Volume by Response Class (2xx / 4xx / 5xx)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-traffic-split"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-latency-quantiles",
+          "sourceTitle": "Latency Percentiles (p50 / p95 / p99)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-latency-quantiles"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-local-topology",
+          "sourceTitle": "Upstream & Downstream Dependency Neighborhood",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-local-topology"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-directional-calls",
+          "sourceTitle": "Inbound Requests vs Outbound Downstream Calls",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-directional-calls"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-endpoints-table",
+          "sourceTitle": "Component Operations & Endpoint Latency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-endpoints-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-saturation-gauges",
+          "sourceTitle": "Resource & Pool Headroom",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-saturation-gauges"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "comp-traces",
+          "sourceTitle": "Component Distributed Traces · Waterfall",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "comp-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Component Deep Dive · Telemetry & Traces: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-kpi-used",
+          "sourceTitle": "Disk Used",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-kpi-used"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-kpi-iops",
+          "sourceTitle": "NVMe Disk IOPS",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-kpi-iops"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-kpi-bloat",
+          "sourceTitle": "Dead-Tuple Bloat",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-kpi-bloat"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-kpi-workers",
+          "sourceTitle": "Autovacuum Workers",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-kpi-workers"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-kpi-xid",
+          "sourceTitle": "XID Wraparound Age",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-kpi-xid"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-kpi-temp",
+          "sourceTitle": "Temp Spill",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-kpi-temp"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-io-throughput",
+          "sourceTitle": "NVMe Disk Read vs Write Throughput",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-io-throughput"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-saturation",
+          "sourceTitle": "Tablespace, WAL & Wraparound Saturation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-saturation"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-vacuum-history",
+          "sourceTitle": "Autovacuum & Freeze Phase History by Table",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-vacuum-history"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-table-boxplot",
+          "sourceTitle": "Vacuum Cycle Duration Spread by Table (s)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-table-boxplot"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-bloat-treemap",
+          "sourceTitle": "Table Footprint & Dead-Tuple Bloat by Schema",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-bloat-treemap"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-vacuum-sawtooth",
+          "sourceTitle": "Autovacuum & Dead-Tuple Sawtooth",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-vacuum-sawtooth"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-table-inventory",
+          "sourceTitle": "Table Storage, Index Overhead & Autovacuum Inventory",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-table-inventory"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgdisk-advisories",
+          "sourceTitle": "Storage Reclaim, Vacuum & Index Bloat Advisories",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgdisk-advisories"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Storage, Disk & Vacuum: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-kpi-qps",
+          "sourceTitle": "Query Rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-kpi-qps"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-kpi-p95",
+          "sourceTitle": "p95 Query Latency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-kpi-p95"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-kpi-seq",
+          "sourceTitle": "Seq Scan Share",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-kpi-seq"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-kpi-cache",
+          "sourceTitle": "Buffer Cache Hit",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-kpi-cache"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-kpi-temp",
+          "sourceTitle": "Temp Sorts",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-kpi-temp"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-kpi-plan",
+          "sourceTitle": "Mean Plan Time",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-kpi-plan"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-latency-slo",
+          "sourceTitle": "30-Day Query Latency SLO (< 50 ms by Workload Tier)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-latency-slo"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-duration-histogram",
+          "sourceTitle": "Query Duration Distribution Histogram (ms)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-duration-histogram"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-impact-scatter",
+          "sourceTitle": "Statement Impact Quadrant · Calls/s vs Mean Latency",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-impact-scatter"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-latency-quantiles",
+          "sourceTitle": "Query Latency Percentiles (p50 / p95 / p99)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-latency-quantiles"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-latency-dist",
+          "sourceTitle": "Query Execution Latency Distribution",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-latency-dist"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-scan-efficiency",
+          "sourceTitle": "Index vs Sequential Scans by Table",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-scan-efficiency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-dbtime-treemap",
+          "sourceTitle": "DB Time Share & Mean Latency by Table",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-dbtime-treemap"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-statements-table",
+          "sourceTitle": "pg_stat_statements Execution & Plan Breakdown",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-statements-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgq-traces",
+          "sourceTitle": "Slow SQL & Plan Execution Traces",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgq-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Query Performance & Plans: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-kpi-active",
+          "sourceTitle": "Backends",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-kpi-active"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-kpi-idle-tx",
+          "sourceTitle": "Idle in Transaction",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-kpi-idle-tx"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-kpi-waitq",
+          "sourceTitle": "PgBouncer Queue",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-kpi-waitq"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-kpi-blocked",
+          "sourceTitle": "Blocked Sessions",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-kpi-blocked"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-kpi-longtx",
+          "sourceTitle": "Longest Open Tx",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-kpi-longtx"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-kpi-maxconn",
+          "sourceTitle": "Max Conns Used",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-kpi-maxconn"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-lock-tree",
+          "sourceTitle": "Live Blocking Lock Chain (pg_blocking_pids)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-lock-tree"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-wait-stream",
+          "sourceTitle": "Wait-Event Workload Streamgraph",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-wait-stream"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-states",
+          "sourceTitle": "Session States Over Time (pg_stat_activity)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-states"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-wait-events",
+          "sourceTitle": "Active Sessions by Wait Event",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-wait-events"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-lock-matrix",
+          "sourceTitle": "Table × Lock-Mode Contention Heatmap (ms)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-lock-matrix"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-pool-gauges",
+          "sourceTitle": "PgBouncer & Backend Pool Saturation",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-pool-gauges"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-blocking-table",
+          "sourceTitle": "Active Sessions, Lock Waits & Blocking Chains",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-blocking-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgsess-pool-topology",
+          "sourceTitle": "Connection Pooler Routing & Client Session Flow",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgsess-pool-topology"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · Connections, Pools & Sessions: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-kpi-wal",
+          "sourceTitle": "WAL Rate",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-kpi-wal"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-kpi-synclag",
+          "sourceTitle": "Sync Replica Lag",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-kpi-synclag"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-kpi-asynclag",
+          "sourceTitle": "Async Replica Lag",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-kpi-asynclag"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-kpi-ckpt",
+          "sourceTitle": "Checkpoint Write",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-kpi-ckpt"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-kpi-archive",
+          "sourceTitle": "Unarchived WAL",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-kpi-archive"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-kpi-slot",
+          "sourceTitle": "Slot WAL",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-kpi-slot"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-freshness-slo",
+          "sourceTitle": "30-Day Replication Freshness SLO (< 100 ms Lag)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-freshness-slo"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-ckpt-histogram",
+          "sourceTitle": "Checkpoint Sync Duration Distribution (s)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-ckpt-histogram"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-wal-directional",
+          "sourceTitle": "WAL Write vs Streaming Replica Replay",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-wal-directional"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-lag-by-replica",
+          "sourceTitle": "Standby Replay & Apply Lag by Replica",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-lag-by-replica"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-replica-history",
+          "sourceTitle": "Standby & Replication Slot Health History",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-replica-history"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-wal-composition",
+          "sourceTitle": "WAL Volume Composition by Operation Type",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-wal-composition"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-checkpoints",
+          "sourceTitle": "Checkpoint & BgWriter Buffer Flushes",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-checkpoints"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-slot-gauges",
+          "sourceTitle": "Replication Slot Retention & WAL Headroom",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-slot-gauges"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-slots-table",
+          "sourceTitle": "Streaming Standbys & Logical Replication Slots",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-slots-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        },
+        {
+          "sourceId": "pgrepl-topology",
+          "sourceTitle": "Primary-to-Standby & WAL Archive Topology",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "pgrepl-topology"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "PostgreSQL · WAL, Checkpoints & Replication: domain engineering pack dashboard with synthetic fixtures."
+          ]
+        }
+      ],
+      "limitations": [
+        "Domain engineering packs built with synthetic fixtures covering PostgreSQL (with interactive table filtering and four drilldown views), Frontend Web Vitals / RUM, Product & API Delivery, and per-component drilldowns."
+      ]
     }
   ]
 }

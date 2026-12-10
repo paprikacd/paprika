@@ -22,6 +22,7 @@ import { exactMetric } from "../chart-data"
 import { formatRecordValue, isIdentifierColumn, recordNumberText, sharedScale, unitSuffix, valueCellText } from "../units"
 import { TooltipDetail, TooltipFact } from "../tooltip-content"
 import { useEmbeddedWidget } from "../widget-presentation"
+import { useAppliedFilter } from "../selection-state"
 import type { RecordFrame, Threshold } from "../schema"
 import { truncationNote, type TruncationSource } from "../truncation"
 import styles from "./records.module.css"
@@ -94,6 +95,23 @@ export function treemapColor(value: number, min: number, max: number) {
   const ink = (light + .05) / .05 >= 1.05 / (light + .05) ? "#000000" : "#ffffff"
   return { fill: `rgb(${channels.join(", ")})`, ink }
 }
+
+/** Share-of-total percentage and normalized color-scale ratio (0..1) for treemap inspection tooltips. */
+export function treemapTileMetrics(
+  value: number,
+  totalValue: number,
+  colorValue: number | null,
+  colorMin: number,
+  colorMax: number,
+): { sharePct: number; colorRatio: number | null } {
+  const sharePct = totalValue > 0 && Number.isFinite(value) ? Math.max(0, (value / totalValue) * 100) : 0
+  if (colorValue === null || !Number.isFinite(colorValue)) return { sharePct, colorRatio: null }
+  const colorRatio = colorMax === colorMin
+    ? 0.5
+    : Math.max(0, Math.min(1, (colorValue - colorMin) / (colorMax - colorMin)))
+  return { sharePct, colorRatio }
+}
+
 const matrixConfig = z
   .strictObject({
     x: key,
@@ -540,16 +558,34 @@ export function RecordTable({
         )}
       </div>
       {horizontalOverflow && <div id={overflowHintId} className={styles.scrollHint}><ArrowRight size={12} aria-hidden="true" /> Scroll horizontally to see more columns</div>}
-      {activeCell && activeColumn && <ObservationTooltip id={cellTooltipId} anchor={activeCell.anchor} className={styles.recordTooltip} avoidWidget pinned={activeCell.pinned} pinHint={false} role={activeCell.pinned ? "region" : "tooltip"} ariaLabel={activeCell.pinned ? "Record cell details" : undefined} tabIndex={activeCell.pinned ? 0 : undefined} panelRef={element => { cellPanel.current = element }} onDismiss={() => { if (cellPanel.current?.contains(document.activeElement)) restoreTooltipFocus(activeCell.anchor); hideCell() }} onEnter={() => cellOwner.panelEnter()} onLeave={() => cellOwner.panelLeave()}>
-        <TooltipDetail title={activeColumn.label ?? activeColumn.key}>
-          <span className={styles.recordCellValue}>{formattedValue}</span>
-          {typeof activeValue === "number" && Number.isFinite(activeValue) && <TooltipFact label="Recorded value">{recordedValueText(activeValue, activeUnit, activeColumn.key)}</TooltipFact>}
-          {history?.state === "valid" && <small>{history.points.length} recorded {history.points.length === 1 ? "sample" : "samples"} · latest {new Date(history.points[history.points.length - 1].timestamp).toLocaleString()}</small>}
-          {history?.state === "invalid" && <small>History must be an ordered JSON array of timestamped numeric or null observations.</small>}
-          {cellMeaning && <small>{cellMeaning}</small>}
-          {activeCell.pinned && <GammaButton size="sm" variant="quiet" type="button" onClick={() => { restoreTooltipFocus(activeCell.anchor); hideCell() }}>Close</GammaButton>}
-        </TooltipDetail>
-      </ObservationTooltip>}
+      {activeCell && activeColumn && (() => {
+        const activeRow = displayedRows[activeCell.row]
+        const isLongCodeText = typeof activeValue === "string" && activeValue.length >= 28
+        const siblingFacts = activeRow
+          ? indexes
+            .filter((idx) => idx !== indexes[activeCell.column] && cellStyles.get(frame.columns[idx].key)?.display !== "sparkline")
+            .slice(0, 4)
+            .map((idx) => ({
+              key: frame.columns[idx].key,
+              label: frame.columns[idx].label ?? frame.columns[idx].key,
+              value: cell(frame, activeRow, idx, widget.options?.decimals),
+            }))
+            .filter((fact) => fact.value !== "—" && fact.value.length <= 64)
+          : []
+        return <ObservationTooltip id={cellTooltipId} anchor={activeCell.anchor} className={styles.recordTooltip} avoidWidget pinned={activeCell.pinned} pinHint={false} role={activeCell.pinned ? "region" : "tooltip"} ariaLabel={activeCell.pinned ? "Record cell details" : undefined} tabIndex={activeCell.pinned ? 0 : undefined} panelRef={element => { cellPanel.current = element }} onDismiss={() => { if (cellPanel.current?.contains(document.activeElement)) restoreTooltipFocus(activeCell.anchor); hideCell() }} onEnter={() => cellOwner.panelEnter()} onLeave={() => cellOwner.panelLeave()}>
+          <TooltipDetail title={activeColumn.label ?? activeColumn.key}>
+            <span className={isLongCodeText ? styles.recordCellCode : styles.recordCellValue}>{formattedValue}</span>
+            {typeof activeValue === "number" && Number.isFinite(activeValue) && <TooltipFact label="Recorded value">{recordedValueText(activeValue, activeUnit, activeColumn.key)}</TooltipFact>}
+            {history?.state === "valid" && <small>{history.points.length} recorded {history.points.length === 1 ? "sample" : "samples"} · latest {new Date(history.points[history.points.length - 1].timestamp).toLocaleString()}</small>}
+            {history?.state === "invalid" && <small>History must be an ordered JSON array of timestamped numeric or null observations.</small>}
+            {cellMeaning && <small>{cellMeaning}</small>}
+            {siblingFacts.length > 0 && <div className={styles.recordRowContext} data-record-row-context="true">
+              {siblingFacts.map((fact) => <TooltipFact key={fact.key} label={fact.label}>{fact.value}</TooltipFact>)}
+            </div>}
+            {activeCell.pinned && <GammaButton size="sm" variant="quiet" type="button" onClick={() => { restoreTooltipFocus(activeCell.anchor); hideCell() }}>Close</GammaButton>}
+          </TooltipDetail>
+        </ObservationTooltip>
+      })()}
       {(frame.truncated || !embedded && rows.length > pageSize) && <Note frame={frame} result={result}>
         {!embedded && rows.length > pageSize && (
           <>
@@ -932,8 +968,17 @@ export function RecordTreemap({
     const colorDetail = color >= 0 ? `${colorLabel}: ${colorValue === null ? NO_DATA : cell(frame, row, color, widget.options?.decimals)}` : undefined
     return { row, name, formatted, colorValue, colorLabel, colorDetail }
   }
+  const isApplied = useAppliedFilter()
+  const totalPositiveValue = numericValues.reduce((sum, n) => sum + n, 0)
+  const leafFiltered = leaves.map(leaf => {
+    const { row, name } = describeTile(leaf)
+    return isApplied({ labels: labels(frame, row), value: row[value] as number, series: name })
+  })
+  const hasFilteredLeaf = leafFiltered.some(Boolean)
+  const activeTileKey = owner.active?.key
   const openLeaf = owner.active ? leaves[Number(owner.active.key)] : undefined
   const openTile = openLeaf ? describeTile(openLeaf) : undefined
+  const openTileMetrics = openTile ? treemapTileMetrics(openTile.row[value] as number, totalPositiveValue, openTile.colorValue, colorMin, colorMax) : undefined
   const activeGradient = colorRamp
     ? densityRampGradient(colorRamp, resolvedTheme)
     : "linear-gradient(90deg, rgb(220, 238, 225), rgb(180, 61, 50))"
@@ -963,7 +1008,9 @@ export function RecordTreemap({
               value: rawVal,
               series: name,
             })
-          const tileKey = String(index), tile = owner.trigger(tileKey), openHere = owner.active?.key === tileKey
+          const tileKey = String(index), tile = owner.trigger(tileKey), openHere = activeTileKey === tileKey
+          const filteredHere = leafFiltered[index]
+          const dimmed = (activeTileKey !== undefined && !openHere) || (hasFilteredLeaf && !filteredHere && !openHere)
           const actionable = interactive && (detailsEnabled || !!onContextChange)
           return (
             <g
@@ -973,6 +1020,9 @@ export function RecordTreemap({
               aria-label={`${name}: ${formatted}${colorDetail ? ` · ${colorDetail}` : ""}`}
               aria-describedby={openHere ? `${missingPattern}-details` : undefined}
               aria-pressed={detailsEnabled ? (openHere && !!owner.active?.pinned) : undefined}
+              data-treemap-active={openHere ? "true" : undefined}
+              data-treemap-filtered={filteredHere ? "true" : undefined}
+              data-treemap-dimmed={dimmed ? "true" : undefined}
               onPointerEnter={tile.onPointerEnter}
               onPointerLeave={tile.onPointerLeave}
               onFocus={tile.onFocus}
@@ -1017,12 +1067,20 @@ export function RecordTreemap({
           )
         })}
       </svg>
-      {owner.active && openLeaf && openTile && <ObservationTooltip id={`${missingPattern}-details`} anchor={owner.active.anchor} avoidWidget pinned={owner.active.pinned} onDismiss={() => owner.dismiss()}
+      {owner.active && openLeaf && openTile && openTileMetrics && <ObservationTooltip id={`${missingPattern}-details`} anchor={owner.active.anchor} avoidWidget pinned={owner.active.pinned} onDismiss={() => owner.dismiss()}
         onEnter={() => owner.panelEnter()} onLeave={() => owner.panelLeave()}>
         <TooltipDetail title={openTile.name}>
           <TooltipFact label={frame.columns[value].label ?? frame.columns[value].key}><span data-treemap-observation={openTile.row[value] as number}>{openTile.formatted}</span></TooltipFact>
+          <TooltipFact label="Share of total"><span data-treemap-share="true">{openTileMetrics.sharePct.toFixed(1)}%</span></TooltipFact>
           {group >= 0 && <TooltipFact label={frame.columns[group].label ?? frame.columns[group].key}>{keyText(openTile.row[group])}</TooltipFact>}
-          {color >= 0 && openTile.colorLabel && <TooltipFact label={openTile.colorLabel}><span data-treemap-color-observation={openTile.colorValue === null ? "missing" : openTile.colorValue}>{openTile.colorValue === null ? NO_DATA : cell(frame, openTile.row, color, widget.options?.decimals)}</span></TooltipFact>}
+          {color >= 0 && openTile.colorLabel && <>
+            <TooltipFact label={openTile.colorLabel}><span data-treemap-color-observation={openTile.colorValue === null ? "missing" : openTile.colorValue}>{openTile.colorValue === null ? NO_DATA : cell(frame, openTile.row, color, widget.options?.decimals)}</span></TooltipFact>
+            {openTileMetrics.colorRatio !== null && <div className={styles.tooltipMeter} aria-hidden="true">
+              <span className={styles.tooltipMeterTrack} style={{ background: activeGradient }}>
+                <span className={styles.tooltipMeterMarker} style={{ left: `${Math.round(openTileMetrics.colorRatio * 100)}%` }} />
+              </span>
+            </div>}
+          </>}
         </TooltipDetail>
       </ObservationTooltip>}
       {(color >= 0 || colorRamp) && <div className={styles.treeColorLegend} role="group" aria-label="Treemap color scale">
@@ -1057,6 +1115,7 @@ export function RecordMatrix({
   const { resolvedTheme } = useInsightsTheme()
   // The one cell in the tab order (roving focus); arrow keys move it through the grid.
   const [tabKey, setTabKey] = useState<string>()
+  const [hoveredCoord, setHoveredCoord] = useState<{ x: number; y: number } | null>(null)
   const frame = result.records
   if (!frame?.rows.length) return <EmptyState />
   const config = matrixConfig.parse(widget.config ?? {})
@@ -1165,6 +1224,15 @@ export function RecordMatrix({
       ? `linear-gradient(90deg, color-mix(in srgb, ${paletteAccent} 14%, var(--gamma-bg, white)), ${paletteAccent})`
       : "linear-gradient(90deg, color-mix(in srgb, var(--gamma-accent, #53876a) 12%, var(--gamma-bg, white)), color-mix(in srgb, var(--gamma-accent, #53876a) 62%, var(--gamma-bg, white)))"
 
+  const isApplied = useAppliedFilter()
+  const rowFiltered = ys.map((_, yIndex) =>
+    xs.some((__, xIndex) => {
+      const row = cellAt(yIndex, xIndex)
+      return row ? isApplied({ labels: labels(frame, row), value: typeof row[value] === "number" ? (row[value] as number) : null }) : false
+    }),
+  )
+  const hasFilteredRow = rowFiltered.some(Boolean)
+
   return (
     <div className={styles.wrapper} data-cell-size={cellSize}>
       <div
@@ -1178,15 +1246,15 @@ export function RecordMatrix({
           <thead>
             <tr>
               <th />
-              {xs.map((name) => (
-                <th key={name.key}>{name.label}</th>
+              {xs.map((name, xIndex) => (
+                <th key={name.key} data-matrix-crosshair={hoveredCoord?.x === xIndex ? "true" : undefined}>{name.label}</th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody onPointerLeave={() => setHoveredCoord(null)} data-matrix-has-filter={hasFilteredRow ? "true" : undefined}>
             {ys.map((name, yIndex) => (
-              <tr key={name.key}>
-                <th>{name.label}</th>
+              <tr key={name.key} data-matrix-row-filtered={rowFiltered[yIndex] ? "true" : undefined}>
+                <th data-matrix-crosshair={hoveredCoord?.y === yIndex || rowFiltered[yIndex] ? "true" : undefined}>{name.label}</th>
                 {xs.map((xName, xIndex) => {
                   const row = cellAt(yIndex, xIndex),
                     number = row?.[value],
@@ -1199,11 +1267,16 @@ export function RecordMatrix({
                   const formatted = row
                     ? cell(frame, row, value, widget.options?.decimals)
                     : "—"
+                  const activeHere = hoveredCoord?.x === xIndex && hoveredCoord?.y === yIndex
+                  const matchedThreshold = numVal !== undefined && thresholds?.length ? thresholdForValue(numVal, thresholds) : undefined
                   return (
                     <td
                       key={xName.key}
                       data-matrix-key={cellKey}
-                      onFocus={row ? () => setTabKey(cellKey) : undefined}
+                      data-matrix-active={activeHere ? "true" : undefined}
+                      onPointerEnter={() => setHoveredCoord({ x: xIndex, y: yIndex })}
+                      onFocus={row ? () => { setTabKey(cellKey); setHoveredCoord({ x: xIndex, y: yIndex }) } : undefined}
+                      onBlur={() => setHoveredCoord(null)}
                       style={cellColors(numVal, progress)}
                     >
                       {row ? (
@@ -1228,6 +1301,13 @@ export function RecordMatrix({
                               <TooltipFact label={frame.columns.find(column => column.key === config.x)?.label ?? config.x}>{xName.label}</TooltipFact>
                               <TooltipFact label={frame.columns.find(column => column.key === config.y)?.label ?? config.y}>{name.label}</TooltipFact>
                               <TooltipFact label={frame.columns.find(column => column.key === config.value)?.label ?? config.value}>{formatted}</TooltipFact>
+                              {matchedThreshold?.status && <TooltipFact label="Severity"><StatusChip status={matchedThreshold.status} color={matchedThreshold.color} label={matchedThreshold.label} /></TooltipFact>}
+                              {progress !== undefined && <div className={styles.tooltipMeter} aria-hidden="true">
+                                <span className={styles.tooltipMeterTrack} style={{ background: legendGradient }}>
+                                  <span className={styles.tooltipMeterMarker} style={{ left: `${Math.round(progress * 100)}%` }} />
+                                </span>
+                                <span className={styles.tooltipMeterLabel}>{Math.round(progress * 100)}% of scale</span>
+                              </div>}
                             </TooltipDetail>
                           }
                         >

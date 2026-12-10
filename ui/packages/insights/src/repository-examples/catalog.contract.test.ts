@@ -35,17 +35,17 @@ function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQu
 }
 
 describe("source-derived repository example library", () => {
-  // paprika-charts added the paprika-showcase collection (four dashboards), the sixth supplemental collection.
-  it("keeps all fourteen canonical dashboards and six explicit supplemental collections", () => {
-    expect(repositoryExamples).toHaveLength(20)
-    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(20)
+  // paprika-charts added paprika-showcase (4 dashboards) and paprika-engineering-packs (8 dashboards: PostgreSQL overview + 4 drilldowns, Frontend RUM, Product Delivery, Component Detail).
+  it("keeps all fourteen canonical dashboards and seven explicit supplemental collections", () => {
+    expect(repositoryExamples).toHaveLength(21)
+    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(21)
     expect(repositoryExamples.filter(entry => entry.project === "shorted")).toHaveLength(12)
     expect(repositoryExamples.filter(entry => entry.project === "uptime")).toHaveLength(3)
-    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase"])
+    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs"])
     // Dashboard ids are unique across the library: the sample workspace opens them all together.
     const dashboards = repositoryExamples.flatMap(entry => entry.sample.dashboards.map(dashboard => dashboard.id))
     expect(new Set(dashboards).size).toBe(dashboards.length)
-    expect(dashboards).toHaveLength(29)
+    expect(dashboards).toHaveLength(37)
   })
 
   it("requires independent mappings for Shorted production telemetry and each local analysis workload", () => {
@@ -100,9 +100,9 @@ describe("source-derived repository example library", () => {
       for (const id of requiredBundleProviders(bundle).keys()) expect(providers.some(provider => provider.id === id)).toBe(true)
       for (const dashboard of bundle.dashboards) {
         for (const widget of dashboard.widgets) {
-          // The Kubernetes explorer, the Storefront, the domain studies and paprika-charts' showcases write their queries on the widgets;
+          // The Kubernetes explorer, the Storefront, the domain studies, paprika-charts' showcases and the engineering packs write their queries on the widgets;
           // every other example reads saved queries.
-          if (!["paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
+          if (!["paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
           const query = widgetQuery(dashboard, widget, bundle.savedQueries)
           expect(query.query).not.toContain("{{")
           if (mode === "live") {
@@ -436,4 +436,67 @@ describe("source-derived repository example library", () => {
     expect((await engine.query({ ...production, ...range }, new AbortController().signal)).records!.rows).toHaveLength(1)
   })
 
+  it("supports click-to-filter by table on PostgreSQL Analytics and links cleanly to all four database drilldowns", async () => {
+    const pack = repositoryExamples.find(entry => entry.id === "paprika-engineering-packs")!
+    const boards = new Map(pack.sample.dashboards.map(dashboard => [dashboard.id, dashboard]))
+    for (const id of [
+      "example-paprika-postgres-analytics",
+      "example-paprika-postgres-disk",
+      "example-paprika-postgres-queries",
+      "example-paprika-postgres-sessions",
+      "example-paprika-postgres-replication",
+    ]) expect(boards.get(id), id).toBeDefined()
+
+    const overview = boards.get("example-paprika-postgres-analytics")!
+    expect(overview.widgets.filter(w => w.selectionBindings?.length).map(w => w.id)).toEqual([
+      "pg-table-risk-scatter",
+      "pg-latency-boxplot",
+      "pg-lock-matrix",
+      "pg-scan-efficiency",
+      "pg-table-bloat-treemap",
+    ])
+
+    // Every drilldown target inside the PostgreSQL suite exists and declares every bound variable.
+    const signal = new AbortController().signal
+    for (const id of [
+      "example-paprika-postgres-analytics",
+      "example-paprika-postgres-disk",
+      "example-paprika-postgres-queries",
+      "example-paprika-postgres-sessions",
+      "example-paprika-postgres-replication",
+    ]) {
+      const board = boards.get(id)!
+      for (const widget of board.widgets) {
+        for (const link of widget.drilldowns ?? []) {
+          if (!("dashboardId" in link)) continue
+          const target = boards.get(link.dashboardId)
+          expect(target, `${id}/${widget.id} -> ${link.dashboardId}`).toBeDefined()
+          for (const binding of link.bindings ?? []) {
+            expect(target!.variables!.map(v => v.name), `${id}/${widget.id}`).toContain(binding.variable)
+          }
+        }
+      }
+    }
+
+    // Filtering PostgreSQL Analytics by table="orders" narrows slow queries, vacuum sawtooth, advisories and traces.
+    for (const widgetId of ["pg-slow-queries", "pg-autovacuum-multiples", "pg-dba-advisories", "pg-query-traces"]) {
+      const widget = overview.widgets.find(w => w.id === widgetId)!
+      const allRes = await engine.query({ providerId: widget.providerId, kind: widgetKind(widget), query: interpolateQuery(widget.query, { cluster: "prod-primary", table: "all" }), ...range }, signal)
+      const oneRes = await engine.query({ providerId: widget.providerId, kind: widgetKind(widget), query: interpolateQuery(widget.query, { cluster: "prod-primary", table: "orders" }), ...range }, signal)
+      const allCount = (allRes.series ?? allRes.records?.rows ?? allRes.traces)!.length
+      const oneCount = (oneRes.series ?? oneRes.records?.rows ?? oneRes.traces)!.length
+      expect(allCount, widgetId).toBeGreaterThan(1)
+      expect(oneCount, widgetId).toBe(1)
+    }
+
+    // Filtering Replication dashboard by replica="cdc-debezium" narrows the standby lag chart to that slot.
+    const repl = boards.get("example-paprika-postgres-replication")!
+    const lagWidget = repl.widgets.find(w => w.id === "pgrepl-lag-by-replica")!
+    const allReplicas = await engine.query({ providerId: lagWidget.providerId, kind: "metrics", query: interpolateQuery(lagWidget.query, { cluster: "prod-primary", replica: "all" }), ...range }, signal)
+    const oneReplica = await engine.query({ providerId: lagWidget.providerId, kind: "metrics", query: interpolateQuery(lagWidget.query, { cluster: "prod-primary", replica: "cdc-debezium" }), ...range }, signal)
+    expect(allReplicas.series).toHaveLength(4)
+    expect(oneReplica.series?.map(s => s.name)).toEqual(["cdc-debezium"])
+  })
+
 })
+

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { TraceFetcherProvider, TraceWaterfall, filterTraceRows, traceRows } from "./trace-waterfall"
+import { TraceFetcherProvider, TraceWaterfall, computeWaterfallFit, filterTraceRows, idealWaterfallTileHeight, traceRows } from "./trace-waterfall"
+import { AutoTileHeightProvider } from "./auto-tile-height"
 import { WidgetVisualization } from "./charts"
 import type { Widget } from "./schema"
 
@@ -195,5 +196,56 @@ describe("trace waterfall", () => {
     } finally {
       scrollHeight.mockRestore(); clientHeight.mockRestore(); scrollWidth.mockRestore(); clientWidth.mockRestore(); vi.unstubAllGlobals()
     }
+  })
+  it("computes standard, compact, and dense waterfall row scaling to prevent bottom cutoff", () => {
+    expect(computeWaterfallFit(10, 0)).toEqual({ density: "standard", rowHeight: 36, overflows: false })
+    expect(computeWaterfallFit(6, 360)).toEqual({ density: "standard", rowHeight: 40, overflows: false })
+    expect(computeWaterfallFit(10, 400)).toEqual({ density: "compact", rowHeight: 33, overflows: false })
+    expect(computeWaterfallFit(10, 300)).toEqual({ density: "compact", rowHeight: 23, overflows: false })
+    expect(computeWaterfallFit(10, 252)).toEqual({ density: "dense", rowHeight: 19, overflows: false })
+    expect(computeWaterfallFit(30, 260)).toEqual({ density: "dense", rowHeight: 18, overflows: true })
+  })
+  it("renders fitted dashboard waterfall in compact toolbar mode with scaling attributes", async () => {
+    const clientHeight = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(296)
+    try {
+      const tenSpans = Array.from({ length: 10 }, (_, index) => ({
+        spanId: `s-${index}`,
+        parentSpanId: index === 0 ? undefined : "s-0",
+        service: `svc-${index}`,
+        operation: `op-${index}`,
+        startTime: 1000 + index * 5,
+        durationMs: 25,
+        status: "ok",
+      }))
+      const { container } = render(<TraceWaterfall traceId="fit-demo" fallbackSpans={tenSpans} fitHeight />)
+      const panel = container.querySelector("section[data-fit-height='true']")
+      expect(panel).not.toBeNull()
+      expect(panel).toHaveAttribute("data-waterfall-density", "compact")
+      expect(panel).not.toHaveAttribute("data-waterfall-scrollable")
+      expect(screen.getByRole("searchbox", { name: "Filter trace spans" })).toBeInTheDocument()
+      expect(container.querySelectorAll("li[data-span-id]")).toHaveLength(10)
+    } finally {
+      clientHeight.mockRestore()
+    }
+  })
+  it("reports ideal tile height with if-unobstructed policy so bottom-edge waterfalls auto-expand", () => {
+    expect(idealWaterfallTileHeight(10, { hasDescription: true })).toBe(524)
+    expect(idealWaterfallTileHeight(10, { hasDescription: true, detailsOpen: true })).toBe(709)
+    const reported: Array<{ id: string; px: number; policy?: string; maxRows?: number }> = []
+    const tenSpans = Array.from({ length: 10 }, (_, index) => ({
+      spanId: `s-${index}`,
+      parentSpanId: index === 0 ? undefined : "s-0",
+      service: `svc-${index}`,
+      operation: `op-${index}`,
+      startTime: 1000 + index * 5,
+      durationMs: 25,
+      status: "ok",
+    }))
+    render(
+      <AutoTileHeightProvider onReport={(id, px, options) => reported.push({ id, px, policy: options?.policy, maxRows: options?.maxRows })}>
+        <TraceWaterfall traceId="auto-expand" fallbackSpans={tenSpans} fitHeight widgetId="recent-traces" hasDescription />
+      </AutoTileHeightProvider>,
+    )
+    expect(reported).toEqual([{ id: "recent-traces", px: 524, policy: "if-unobstructed", maxRows: 12 }])
   })
 })

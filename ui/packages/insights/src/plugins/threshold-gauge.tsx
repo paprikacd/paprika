@@ -13,6 +13,7 @@ import { registerOperationalRecordPlugins } from "./operational-records";
 import { registerGeoHeatmapPlugin } from "./geo-heatmap";
 import { registerStatusGridPlugin } from "./status-grid";
 import { registerSloSummaryPlugin } from "./slo-summary";
+import { registerVisxChartPlugins } from "./visx-charts";
 import { registerUptimeViews } from "./uptime-views";
 import { registerSmallMultiplesPlugin } from "./small-multiples";
 import { registerKubernetesPlugins } from "./kubernetes-plugins";
@@ -322,6 +323,31 @@ function GaugeBank(props: WidgetRendererProps & { config: GaugeConfig; series: G
   </div>;
 }
 
+/** Plain-English distance to the next threshold or overshoot above the active warning/critical band. */
+export function gaugeHeadroomSummary(
+  value: number | undefined,
+  thresholds: readonly { value: number; status?: string; label?: string }[] | undefined,
+  formatDelta: (delta: number) => string,
+  formatBound: (bound: number) => string,
+): string | undefined {
+  if (value === undefined || !Number.isFinite(value) || !thresholds?.length) return undefined;
+  const sorted = [...thresholds].sort((a, b) => a.value - b.value);
+  const next = sorted.find(item => item.value > value);
+  const current = [...sorted].reverse().find(item => value >= item.value);
+  const labelOf = (item: { status?: string; label?: string }) =>
+    item.label ?? (item.status ? STATUS_WORDS[item.status as keyof typeof STATUS_WORDS] ?? item.status : "Threshold");
+  const parts: string[] = [];
+  if (current && current.status && current.status !== "ok") {
+    const over = value - current.value;
+    if (over > 0.0001) parts.push(`${formatDelta(over)} above ${labelOf(current)} (${formatBound(current.value)})`);
+  }
+  if (next) {
+    const gap = next.value - value;
+    if (gap > 0.0001) parts.push(`${formatDelta(gap)} to ${labelOf(next)} (${formatBound(next.value)})`);
+  }
+  return parts.length ? parts.join(" · ") : undefined;
+}
+
 function GaugeItem({ widget, result, onContextChange, embedded, series, index, config, displayLabel, bank = false }: WidgetRendererProps & { series: GaugeSeries; index: number; config: GaugeConfig; displayLabel?: string; bank?: boolean }) {
   const parentEmbedded = useEmbeddedWidget(), interactive = !embedded && !parentEmbedded;
   const point = latestGaugePoint(series), value = typeof point?.value === "number" && Number.isFinite(point.value) ? point.value : undefined;
@@ -337,6 +363,12 @@ function GaugeItem({ widget, result, onContextChange, embedded, series, index, c
   // The panel's labels read on the legend's scale, so the same bound never prints two ways.
   const panelScale = legendScale(widget, scaleReading);
   const boundLabel = (value: number) => `${panelScale.bound(value)}${unitSuffix(panelScale.unit)}`;
+  const headroom = gaugeHeadroomSummary(
+    value,
+    options.thresholds,
+    delta => formatMetric(delta, widget.unit, false, options.decimals),
+    boundLabel,
+  );
   // The band label reads on the panel's scale, as the Scale line and the notice do, so one panel never prints a quantity in two units.
   const band = threshold && options.thresholds?.length === 1 ? "All values" :
     thresholdIndex === 0 && nextThreshold ? `Below ${boundLabel(nextThreshold.value)}` :
@@ -359,6 +391,7 @@ function GaugeItem({ widget, result, onContextChange, embedded, series, index, c
     details={<MetricDetails widget={widget} series={series} index={index} point={point} unit={widget.unit} decimals={options.decimals} description="Latest sample"
       seriesLabel={displayLabel ?? name}>
       <span className={styles.tooltipStatus}>{threshold?.status ? <StatusChip status={threshold.status} color={threshold.color} label={threshold.label} /> : <>{threshold && <i data-gauge-threshold-swatch aria-hidden="true" style={{ background: thresholdPaint(threshold) }} />}{value === undefined ? "Unknown" : threshold?.label ?? "Observed value"}</>}</span>
+      {headroom && <span className={styles.tooltipRange} data-gauge-headroom="true">{headroom}</span>}
       {scaleNotice && <span className={styles.tooltipRange}>{scaleNotice}</span>}
       {band && <span className={styles.tooltipRange}>{band}</span>}
       <span className={styles.tooltipRange}>Scale: {panelScale.bound(min)}{unitSuffix(panelScale.unit)} to {panelScale.bound(max)}{unitSuffix(panelScale.unit)}</span>
@@ -395,6 +428,7 @@ export function registerDefaultWidgetPlugins() {
   registerOperationalRecordPlugins();
   registerGeoHeatmapPlugin();
   registerSloSummaryPlugin();
+  registerVisxChartPlugins();
   if (getWidgetDefinition("plugin", "threshold-gauge")) return;
   registerWidgetPlugin({
     id: "threshold-gauge",

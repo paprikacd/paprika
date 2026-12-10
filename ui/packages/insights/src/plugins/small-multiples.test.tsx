@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { QueryResult, Widget } from "../schema";
 import { getWidgetDefinition } from "../widget-registry";
-import { registerSmallMultiplesPlugin, SmallMultiples, smallMultiplesDomains, smallMultiplesPath } from "./small-multiples";
+import { registerSmallMultiplesPlugin, SmallMultiples, smallMultiplesAreaPath, smallMultiplesDomains, smallMultiplesPath, smallMultipleStats } from "./small-multiples";
 
 const widget: Widget = { id: "hosts", title: "Host trends", type: "plugin", pluginId: "small-multiples", dataKind: "metrics", providerId: "metrics", query: "up", unit: "%", layout: { x: 0, y: 0, w: 8, h: 4 }, config: { columns: 2, maxSeries: 2, maxPoints: 8 } };
 const result: QueryResult = { series: [
@@ -95,5 +95,33 @@ describe("small multiples", () => {
     expect(definition.parseConfig!({ columns: 3, maxPoints: 120 })).toEqual({ columns: 3, maxPoints: 120 });
     expect(() => definition.parseConfig!({ maxSeries: 13 })).toThrow();
     expect(() => definition.parseConfig!({ columns: 2, other: true })).toThrow();
+  });
+  it("computes area paths, summary statistics, gradient fills, and hover crosshairs", () => {
+    const pts = [
+      { timestamp: 1000, value: 10 },
+      { timestamp: 2000, value: 25 },
+      { timestamp: 3000, value: null },
+      { timestamp: 4000, value: 15 },
+      { timestamp: 5000, value: 20 },
+    ];
+    const domain = smallMultiplesDomains([{ name: "s", labels: {}, points: pts }], undefined)!;
+    const areaD = smallMultiplesAreaPath(pts, domain);
+    expect(areaD.match(/Z/g)).toHaveLength(2);
+    expect(smallMultipleStats(pts, 4)).toEqual({ min: 10, max: 25, avg: 17.5, count: 4, prevValue: 15 });
+    expect(smallMultipleStats(pts, 2)).toEqual({ min: 10, max: 25, avg: 17.5, count: 4, prevValue: 25 });
+    const { container } = render(
+      <SmallMultiples
+        widget={{ ...widget, options: { display: "area", fillOpacity: 0.2 } }}
+        result={{ series: [{ name: "sessions", labels: { table: "sessions" }, points: pts }] }}
+      />
+    );
+    expect(container.querySelector("linearGradient")).toBeInTheDocument();
+    const plot = screen.getByRole("group", { name: /sessions trend/ });
+    fireEvent.focus(plot);
+    expect(container.querySelector('[data-multiple-crosshair="true"]')).toBeInTheDocument();
+    const tip = screen.getByRole("tooltip");
+    expect(tip).toHaveTextContent("Peak 25%");
+    expect(tip).toHaveTextContent("Avg 17.5%");
+    expect(tip).toHaveTextContent("+5% vs prev");
   });
 });

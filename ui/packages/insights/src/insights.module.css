@@ -8,7 +8,7 @@
   --sage: var(--gamma-sage);
   color: var(--ink);
   background: var(--gamma-page);
-  min-height: 100dvh;
+  min-height: var(--insights-viewport-height, 100dvh);
   display: flex;
   font-family: var(--font-sans), sans-serif;
   font-size: 13px;
@@ -54,7 +54,7 @@
   background: var(--gamma-sidebar);
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: var(--insights-viewport-height, 100dvh);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -557,11 +557,11 @@
 .canvasArea {
   flex: 1;
   min-width: 0;
-  padding: 8px 16px 14px;
+  padding: 8px 16px 32px;
   container: insights-canvas / inline-size;
 }
 .workspace[data-density="compact"] .canvasArea {
-  padding: 6px 12px 10px;
+  padding: 6px 12px 24px;
 }
 .canvas[data-density="compact"] .tileHeader {
   min-height: 24px;
@@ -934,10 +934,10 @@
   flex: 0 0 342px;
   background: var(--gamma-bg);
   border-left: 1px solid var(--gamma-border);
-  min-height: calc(100dvh - 220px);
+  min-height: calc(var(--insights-viewport-height, 100dvh) - 220px);
   position: sticky;
   top: 0;
-  max-height: 100dvh;
+  max-height: var(--insights-viewport-height, 100dvh);
   overflow-y: auto;
   min-width: 0;
 }

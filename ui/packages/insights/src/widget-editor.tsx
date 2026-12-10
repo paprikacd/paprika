@@ -48,6 +48,7 @@ import { DrilldownEditor } from "./drilldown-editor";
 import { SelectionEditor } from "./selection-editor";
 import { GammaButton } from "./gamma/button";
 import { GammaActionMenu } from "./gamma/action-menu";
+import { TraceIconConfigEditor } from "./trace-icon-config-editor";
 import { GammaInput, GammaTextarea } from "./gamma/input";
 import { GammaSelect } from "./gamma/select";
 import "./lazy-style-boundary.css?editor";
@@ -905,6 +906,46 @@ function StyleEditor({
             label="Region & state labels"
             checked={options.mapShowLabels === true}
             onChange={(mapShowLabels) => update({ mapShowLabels })}
+          />
+        </section>
+      )}
+      {widget.type === "traces" && (
+        <section aria-labelledby={`${styleId}-trace-display`} className="grid gap-3 border-t border-[var(--gamma-border)] pt-3">
+          <h3 id={`${styleId}-trace-display`} className="m-0 text-[13px] font-semibold">Trace display &amp; icons</h3>
+          <div className={styles.row}>
+            <label className={styles.field}>
+              View mode
+              <GammaSelect
+                aria-label="Trace view mode"
+                value={options.traceView ?? "list"}
+                onValueChange={(value) => update({ traceView: value as WidgetOptions["traceView"] })}
+                options={[
+                  { value: "list", label: "Trace list" },
+                  { value: "waterfall", label: "Inline waterfall" },
+                ]}
+              />
+            </label>
+            <label className={styles.field}>
+              Bar coloring
+              <GammaSelect
+                aria-label="Trace bar coloring"
+                value={options.traceColorMode ?? "service"}
+                onValueChange={(value) => update({ traceColorMode: value as WidgetOptions["traceColorMode"] })}
+                options={[
+                  { value: "service", label: "By service" },
+                  { value: "status", label: "By status" },
+                  { value: "duration", label: "By duration" },
+                ]}
+              />
+            </label>
+          </div>
+          <TraceIconConfigEditor
+            mode={options.traceIconMode ?? "auto"}
+            rules={options.traceIcons ?? []}
+            faviconTemplate={options.traceFaviconTemplate}
+            onChangeMode={(traceIconMode) => update({ traceIconMode })}
+            onChangeRules={(traceIcons) => update({ traceIcons: traceIcons.length > 0 ? traceIcons : undefined })}
+            onChangeFaviconTemplate={(traceFaviconTemplate) => update({ traceFaviconTemplate })}
           />
         </section>
       )}
