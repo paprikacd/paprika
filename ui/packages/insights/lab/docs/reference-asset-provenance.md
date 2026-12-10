@@ -28,12 +28,14 @@ These profiles preserve the visible curve envelope and narrow detail. They do no
 
 ## Typography
 
+The lab serves both Roboto assets as lossless WOFF2 conversions. The source URLs and original TTF hashes are recorded below, and the WOFF2 files retain the source variation axes and character coverage.
+
 The new reference font binaries were retrieved from the official Google Fonts repository. URLs below identify the actual retrieval locations; they are mutable branch URLs, so local file hashes identify the exact retained assets. No immutable source revision is claimed.
 
-| Asset | Retrieval source | SHA-256 |
+| Published asset | Original TTF source | Original TTF SHA-256 |
 | --- | --- | --- |
-| `src/fonts/Roboto-Variable.ttf` | [Roboto variable font](https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth,wght%5D.ttf) | `d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134` |
-| `src/fonts/RobotoCondensed-Variable.ttf` | [Roboto Condensed variable font](https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/RobotoCondensed%5Bwght%5D.ttf) | `dace262afcee68a5276f200d8026c57221735c0118ab5fda8c2c0d3dc409a8d0` |
+| `src/fonts/Roboto-Variable.woff2` | [Roboto variable font](https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth,wght%5D.ttf) | `d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134` |
+| `src/fonts/RobotoCondensed-Variable.woff2` | [Roboto Condensed variable font](https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/RobotoCondensed%5Bwght%5D.ttf) | `dace262afcee68a5276f200d8026c57221735c0118ab5fda8c2c0d3dc409a8d0` |
 
 Both binaries retain their **SIL Open Font License 1.1** notices in `public/fonts/`, where they ship with the static build: `Roboto-OFL.txt` and `RobotoCondensed-OFL.txt`. The notices credit the Roboto Project Authors. Their source files are [Roboto OFL](https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/OFL.txt) and [Roboto Condensed OFL](https://raw.githubusercontent.com/google/fonts/main/ofl/robotocondensed/OFL.txt). The Barlow files (now in `src/fonts/`) and `public/fonts/OFL.txt` belong to the earlier lab and remain retained.
 

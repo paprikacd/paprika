@@ -1,5 +1,5 @@
-@font-face{font-family:'Roboto Condensed';src:url('../fonts/RobotoCondensed-Variable.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
-@font-face{font-family:'Roboto';src:url('../fonts/Roboto-Variable.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Roboto Condensed';src:url('../fonts/RobotoCondensed-Variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Roboto';src:url('../fonts/Roboto-Variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
 .ref-viewport{position:relative;min-height:100vh;background:var(--gamma-page);overflow:clip}
 .ref-viewport[data-actual=true]{width:1592px;min-height:988px;overflow:visible}
 .ref-app{width:1592px;height:988px;position:relative;transform-origin:top left;background:var(--gamma-page);color:var(--gamma-ink);font-family:Barlow,sans-serif;font-size:14px;font-weight:400;line-height:1.25;font-variant-numeric:tabular-nums;isolation:isolate}
