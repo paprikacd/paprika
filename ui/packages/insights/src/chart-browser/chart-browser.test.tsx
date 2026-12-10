@@ -98,8 +98,9 @@ describe("chart browser", () => {
   it("narrows the selector by group, data kind and search, and says when nothing matches", () => {
     open()
     pick("Chart group", "Maps and flows")
-    expect(listed().sort()).toEqual(Object.entries(CHART_TYPE_NOTES).filter(([, note]) => note.group === "place").map(([id]) => id).sort())
-    expect(screen.getByText(`3 of ${total} chart types`)).toBeInTheDocument()
+    const placeCharts = Object.entries(CHART_TYPE_NOTES).filter(([, note]) => note.group === "place").map(([id]) => id)
+    expect(listed().sort()).toEqual(placeCharts.sort())
+    expect(screen.getByText(`${placeCharts.length} of ${total} chart types`)).toBeInTheDocument()
     // The chosen chart type stays on the page while the selector shows others.
     expect(screen.getByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
     pick("Chart group", "All groups")
@@ -107,7 +108,7 @@ describe("chart browser", () => {
     expect(listed()).toEqual(["traces"])
     pick("Data kind", "All data")
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chart types" }), { target: { value: "histogram" } })
-    expect(listed()).toEqual(["distribution-heatmap"])
+    expect(listed()).toEqual(["distribution-heatmap", "histogram"])
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chart types" }), { target: { value: "no such chart" } })
     expect(listed()).toEqual([])
     expect(screen.getByText(/^No chart matches/)).toBeInTheDocument()
