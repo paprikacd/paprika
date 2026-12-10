@@ -134,9 +134,10 @@ async function newPage(options = {}, allowedFailures = []) {
     if (response.status() >= 400 && localFailure(response.url())) errors.push(`HTTP ${response.status()}: ${response.url()}`);
   });
   page.on('requestfailed', (req) => {
-    if (localFailure(req.url()) && req.failure()?.errorText !== 'net::ERR_ABORTED') {
-      errors.push(`${req.failure()?.errorText}: ${req.url()}`);
-    }
+    const failure = req.failure()?.errorText;
+    // Chromium reports module preloads as CSP-blocked when this context disables scripts.
+    if (options.javaScriptEnabled === false && failure === 'csp' && req.resourceType() === 'script') return;
+    if (localFailure(req.url()) && failure !== 'net::ERR_ABORTED') errors.push(`${failure}: ${req.url()}`);
   });
   return { context, page };
 }
@@ -749,13 +750,14 @@ async function run() {
       assertions += 1;
     }
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-console.png'), fullPage: false, animations: 'disabled' });
-    // The demo opens dark whatever the visitor's system prefers (this browser reports light), and one click switches it.
+    // The demo defaults to dark and exposes appearance controls in Dashboard settings.
     const appearance = () => demo.page.locator('[data-insights-theme]').first().getAttribute('data-insights-theme');
     assert.equal(await appearance(), 'dark', 'The demo opens dark for a visitor who has chosen nothing');
-    await demo.page.getByRole('button', { name: 'Switch to light appearance' }).click();
-    assert.equal(await appearance(), 'light', 'One click switches the demo to light');
-    await demo.page.getByRole('button', { name: 'Switch to dark appearance' }).click();
-    assert.equal(await appearance(), 'dark', 'A second click switches the demo back to dark');
+    for (const [label, theme] of [['Light theme', 'light'], ['Dark theme', 'dark']]) {
+      await demo.page.getByRole('button', { name: 'Dashboard settings' }).click();
+      await demo.page.getByRole('menuitemradio', { name: label }).click();
+      assert.equal(await appearance(), theme, `Dashboard settings switches the demo to ${theme}`);
+    }
     assertions += 1;
     // The Examples gallery reviews an import in the browser. With no server there is no dry run to fail.
     await demo.page.getByRole('button', { name: /^Examples \d+$/ }).click();
