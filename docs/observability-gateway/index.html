@@ -154,7 +154,7 @@ startup.</p>
 </tr>
 <tr>
 <td>1</td>
-<td>Browser scheduler (<code>createQueryScheduler</code>, <code>ui/src/features/insights/query.ts</code>)</td>
+<td>Browser scheduler (<code>createQueryScheduler</code>, <code>ui/packages/insights/src/query.ts</code>)</td>
 <td>4 queries in flight per viewer, maximum 16</td>
 <td>Code only</td>
 <td>Nothing is sent; further widgets wait in the local queue. A 429 on <code>/query</code> frees the slot and re-queues the query after a jittered Retry-After (at most 3 replays and 30 s in total). Queued queries for the same provider wait out that Retry-After too, so they do not reach the refused provider early; other providers keep starting</td>
@@ -162,10 +162,10 @@ startup.</p>
 </tr>
 <tr>
 <td>2</td>
-<td>Browser replay (<code>capacityRetryDelay</code>, <code>ui/src/features/insights/client.ts</code>)</td>
+<td>Browser replay (<code>capacityRetryDelay</code>, <code>ui/packages/insights/src/client.ts</code>)</td>
 <td>A 429 on a read or a conditional write (not <code>/query</code>, which the scheduler replays) is replayed up to 3 times, waiting Retry-After seconds. A wait over 10 s is not retried</td>
 <td>Code only</td>
-<td>After the replays fail the widget shows &quot;Query failed&quot; with a Retry button (<code>ui/src/features/insights/charts.tsx</code>)</td>
+<td>After the replays fail the widget shows &quot;Query failed&quot; with a Retry button (<code>ui/packages/insights/src/charts.tsx</code>)</td>
 <td>Manual</td>
 </tr>
 <tr>

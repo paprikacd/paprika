@@ -236,11 +236,11 @@
       <div class="shell">
         <div class="story-heading chart-showcase-heading">
           <div data-enter><p class="eyeline">Paprika Insights · live demo</p><h2 id="dashboards-title">The console itself,<br />on sample data.</h2></div>
-          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. Twenty-six example dashboards run in your browser on labelled sample data that follows the day and the week. A rush, a release or an incident shows on every chart it touches at the same moment. Change the time range, filter by a variable, follow a drilldown from a cluster to a namespace to a workload, or browse all thirty-one chart types. No provider is connected, and your edits stay in this browser.</p>
+          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. Thirty example dashboards run in your browser on labelled sample data that follows the day and the week. A rush, a release or an incident shows on every chart it touches at the same moment. Change the time range, filter by a variable, follow a drilldown from a cluster to a namespace to a workload, or browse all thirty-one chart types. No provider is connected, and your edits stay in this browser.</p>
         </div>
         <div class="chart-showcase-facts" aria-label="Live demo coverage" data-enter>
-          <span><strong data-demo-count>26</strong> example dashboards</span>
-          <span><strong data-demo-charts>31</strong> chart types</span>
+          <span><strong data-demo-count>38</strong> example dashboards</span>
+          <span><strong data-demo-charts>36</strong> chart types</span>
           <span><strong>0</strong> live provider connections</span>
         </div>
         <div class="chart-showcase-stage" data-enter>
@@ -270,7 +270,7 @@
           </div>
         </div>
         <div class="dashboard-demo-index" data-enter>
-          <h3>All twenty-six dashboards</h3>
+          <h3>All thirty dashboards</h3>
           <div class="dashboard-demo-groups">
             <div><span class="chart-showcase-context-label">Storefront, with shared rushes, releases and incidents</span>
             <ul>
@@ -291,9 +291,16 @@
             </ul>
             <span class="chart-showcase-context-label">Kubernetes explorer, linked by drilldowns</span>
             <ul>
-              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-widgets="11" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it."><span>Kubernetes cluster</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-widgets="12" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it."><span>Kubernetes cluster</span><small>12 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-namespace" data-demo-dashboard="example-paprika-kubernetes-namespace" data-demo-widgets="11" data-demo-description="One namespace: use against requests, CPU throttling and its pods. Choose a pod to filter the charts, or a deployment to open it."><span>Kubernetes namespace</span><small>11 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-workload" data-demo-dashboard="example-paprika-kubernetes-workload" data-demo-widgets="11" data-demo-description="One deployment: replicas, pod readiness, memory against the limit and restarts."><span>Kubernetes workload</span><small>11 widgets</small></a></li>
+            </ul>
+            <span class="chart-showcase-context-label">High-density showcases</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-atlas-command" data-demo-dashboard="example-paprika-atlas-command" data-demo-widgets="12" data-demo-description="Maps with country and state borders, zoom and a locked view, beside edge traffic, a routing topology and a table of 36 PoPs."><span>Global and regional atlas</span><small>12 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-platform-command" data-demo-dashboard="example-paprika-platform-command" data-demo-widgets="16" data-demo-description="Six stats over a latency heatmap, objectives, gauges in a table, waterfall traces, 180 monitors and a service flow."><span>Platform command</span><small>16 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-finops-mesh" data-demo-dashboard="example-paprika-finops-mesh" data-demo-widgets="11" data-demo-description="Workload placement, cloud spend on a map and a treemap, costs with utilisation and savings advice."><span>FinOps and Kubernetes</span><small>11 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-lab" data-demo-dashboard="example-paprika-signal-lab" data-demo-widgets="11" data-demo-description="Spikes, ramps, surges, steps and oscillations with noise, as charts to zoom by dragging and as sparkline tables."><span>Signal lab</span><small>11 widgets</small></a></li>
             </ul></div>
             <div><span class="chart-showcase-context-label">Reproduced from Grafana dashboards</span>
             <ul>
@@ -304,6 +311,17 @@
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-stealth-scraping" data-demo-dashboard="example-shorted-stealth-scraping" data-demo-widgets="16" data-demo-description="Fetch latency, error rates and discovery counts across sixteen panels, reproduced from Grafana."><span>Scraping and logo discovery</span><small>16 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-per-stock" data-demo-dashboard="example-shorted-per-stock" data-demo-widgets="5" data-demo-description="Record lists, a gauge, a time series and a bar chart for the stocks you choose."><span>Per stock</span><small>5 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-shorts-overview" data-demo-dashboard="example-shorted-shorts-overview" data-demo-widgets="2" data-demo-description="A bar chart and a time series over a chosen set of stocks."><span>Short positions by stock</span><small>2 widgets</small></a></li>
+            </ul></div>
+            <div><span class="chart-showcase-context-label">Engineering dashboards</span>
+            <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-analytics" data-demo-dashboard="example-paprika-postgres-analytics" data-demo-widgets="21" data-demo-description="Follow query activity, storage, sessions, and replication across a primary and its replicas."><span>PostgreSQL analytics</span><small>21 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-disk" data-demo-dashboard="example-paprika-postgres-disk" data-demo-widgets="14" data-demo-description="Inspect disk I/O, tablespace headroom, table bloat, and autovacuum activity."><span>PostgreSQL storage and vacuum</span><small>14 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-queries" data-demo-dashboard="example-paprika-postgres-queries" data-demo-widgets="15" data-demo-description="Compare statement impact, latency distributions, scan ratios, and SQL traces."><span>PostgreSQL queries and plans</span><small>15 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-sessions" data-demo-dashboard="example-paprika-postgres-sessions" data-demo-widgets="14" data-demo-description="Inspect connection pools, wait events, blocking chains, and lock contention."><span>PostgreSQL pools and sessions</span><small>14 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-replication" data-demo-dashboard="example-paprika-postgres-replication" data-demo-widgets="16" data-demo-description="Track write-ahead log throughput, checkpoint duration, and standby lag."><span>PostgreSQL replication</span><small>16 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-product-delivery" data-demo-dashboard="example-paprika-product-delivery" data-demo-widgets="14" data-demo-description="Review delivery metrics, API availability, dependencies, and active rollouts."><span>Product and API delivery</span><small>14 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-component-detail" data-demo-dashboard="example-paprika-component-detail" data-demo-widgets="13" data-demo-description="Drill into request rates, latency, errors, dependencies, and traces for a component."><span>Component telemetry and traces</span><small>13 widgets</small></a></li>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-frontend-rum" data-demo-dashboard="example-paprika-frontend-rum" data-demo-widgets="14" data-demo-description="Compare Web Vitals, hydration, JavaScript errors, and browser-to-API traces."><span>Frontend health and Web Vitals</span><small>14 widgets</small></a></li>
             </ul></div>
             <div><span class="chart-showcase-context-label">Reproduced from application pages</span>
             <ul>
@@ -320,7 +338,7 @@
         </div>
         <div class="chart-showcase-context" data-enter>
           <div><span class="chart-showcase-context-label">Demo · try</span><h3>Nothing is mocked up.</h3><p>The demo is the console's own build with its sample workspace. Tooltips, variables, time ranges, Compact view, the query inspector and the widget editor all work as they do in a cluster. Queries are answered from fixtures in the page, so nothing leaves your browser.</p><a class="link-arrow" href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Open the demo console</a></div>
-          <div><span class="chart-showcase-context-label">Charts · browse</span><h3>Thirty-one ways to show a signal.</h3><p>The chart browser draws every chart type from a widget of these dashboards: time series, distributions, status histories, maps, flows and the Kubernetes views. Each has what it is good for, the data it needs and its settings.</p><a class="link-arrow" href="./demo/dashboard/insights/?view=charts">Browse the chart types</a></div>
+          <div><span class="chart-showcase-context-label">Charts · browse</span><h3>Charts by signal type</h3><p>The chart browser draws every chart type from a widget of these dashboards: time series, distributions, status histories, maps, flows and the Kubernetes views. Each has what it is good for, the data it needs and its settings.</p><a class="link-arrow" href="./demo/dashboard/insights/?view=charts">Browse the chart types</a></div>
           <div><span class="chart-showcase-context-label">Cluster · connect</span><h3>Then point it at your own data.</h3><p>In a cluster the same console reads Prometheus, Tempo, PostgreSQL and the other providers you allow, and saves dashboards for your team. The example dashboards are in every install, under Examples.</p><a data-analytics-event="docs_open" class="link-arrow" href="./docs/dashboards/">Dashboard builder documentation</a></div>
         </div>
       </div>
