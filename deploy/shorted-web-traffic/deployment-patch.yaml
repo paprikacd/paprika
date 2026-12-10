@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shorted-cloud-usage}
+spec:
+  selector:
+    matchLabels: {app: shorted-web-traffic}
+  template:
+    metadata:
+      labels: {app: shorted-web-traffic}
+    spec:
+      initContainers:
+        - name: history
+          image: python:3.13-alpine@sha256:bf12ecc0bea3f171d55145dd02c78b5eeb09f30ee2ac9cc2b4c9e4e8f5e30741
+          command: [python, -B, /web/web.py, seed]
+          env: [{name: PYTHONPATH, value: /app}]
+          volumeMounts:
+            - {name: web, mountPath: /web, readOnly: true}
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: cloudflare, mountPath: /var/run/shorted-cloudflare, readOnly: true}
+            - {name: seed, mountPath: /seed}
+          resources: {requests: {cpu: 10m, memory: 24Mi}, limits: {cpu: 250m, memory: 64Mi}}
+          securityContext: &secure {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+        - name: blocks
+          image: prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              stage=/data/.web-seed
+              if [ ! -f "$stage/complete" ]; then
+                rm -rf "$stage"
+                mkdir -p "$stage"
+                /bin/promtool tsdb create-blocks-from openmetrics /seed/history.om "$stage"
+                touch "$stage/complete"
+              fi
+              for block in "$stage"/*; do
+                [ ! -d "$block" ] || mv "$block" /data/
+              done
+          volumeMounts:
+            - {name: seed, mountPath: /seed, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+          resources: {requests: {cpu: 25m, memory: 48Mi}, limits: {cpu: 500m, memory: 160Mi}}
+          securityContext: *secure
+      containers:
+        - name: collector
+          command: [python, -B, -u, /web/web.py]
+          env: [{name: PYTHONPATH, value: '/app:/libs'}]
+          volumeMounts:
+            - {name: web, mountPath: /web, readOnly: true}
+            - {mountPath: /var/run/shorted-google, $patch: delete}
+            - {mountPath: /var/run/shorted-cloudflare-billing, $patch: delete}
+      volumes:
+        - {name: web, configMap: {name: shorted-web-code}}
+        - {name: seed, emptyDir: {sizeLimit: 8Mi}}
+        - {name: google, $patch: delete}
+        - {name: cloudflare-billing, $patch: delete}

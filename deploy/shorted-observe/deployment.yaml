@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorted-observe
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: shorted-observe}
+  template:
+    metadata:
+      labels: {app: shorted-observe}
+      annotations: {sidecar.istio.io/inject: "false"}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: dependencies
+          image: &python python:3.13-alpine@sha256:bf12ecc0bea3f171d55145dd02c78b5eeb09f30ee2ac9cc2b4c9e4e8f5e30741
+          command: [python, -m, pip, --isolated, --disable-pip-version-check, install, --no-cache-dir, --no-compile, --require-hashes, "--only-binary=:all:", --no-deps, --target=/libs, -r, /app/requirements.txt]
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: libs, mountPath: /libs}
+            - {name: tmp, mountPath: /tmp}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+      containers:
+        - name: collector
+          image: *python
+          command: [python, -B, -u, /app/collector.py]
+          env: [{name: PYTHONPATH, value: /libs}]
+          securityContext: *restricted
+          volumeMounts:
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: libs, mountPath: /libs, readOnly: true}
+            - {name: credential, mountPath: /var/run/shorted, readOnly: true}
+          readinessProbe:
+            exec:
+              command: [python, -S, -c, "import socket; socket.create_connection(('127.0.0.1',9464),2).close()"]
+            timeoutSeconds: 8
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 96Mi}
+        - name: prometheus
+          image: prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218
+          args: ["--config.file=/app/prometheus.yml", "--storage.tsdb.path=/data", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=190MB", "--query.timeout=15s", "--query.max-concurrency=4", "--query.max-samples=1000000"]
+          securityContext: *restricted
+          ports: [{containerPort: 9090, name: prometheus}]
+          readinessProbe: {httpGet: {path: /-/ready, port: prometheus}}
+          volumeMounts:
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: data, mountPath: /data}
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+      volumes:
+        - name: config
+          configMap: {name: shorted-observe-code}
+        - name: credential
+          secret:
+            secretName: shorted-jobs-env
+            defaultMode: 0440
+            items:
+              - {key: INTERNAL_SERVICE_SECRET, path: service-token}
+        - {name: libs, emptyDir: {sizeLimit: 32Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
+        - {name: data, emptyDir: {sizeLimit: 256Mi}}

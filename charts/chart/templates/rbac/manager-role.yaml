@@ -1,0 +1,600 @@
+apiVersion: rbac.authorization.k8s.io/v1
+{{- if .Values.rbac.namespaced }}
+kind: Role
+{{- else }}
+kind: ClusterRole
+{{- end }}
+metadata:
+{{- if .Values.rbac.namespaced }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}
+  name: {{ include "paprika.resourceName" (dict "suffix" "manager-role" "context" $) }}
+rules:
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxes
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - watch
+- apiGroups:
+  - sandboxes.paprika.io
+  resources:
+  - sandboxruns
+  verbs:
+  - create
+  - get
+  - list
+  - watch
+# Allow managed telemetry collectors to receive these exact read permissions.
+# Kubernetes forbids applying a ClusterRole that the release controller cannot delegate.
+- apiGroups:
+  - ""
+  resources:
+  - nodes/proxy
+  verbs:
+  - get
+- apiGroups:
+  - ""
+  resources:
+  - replicationcontrollers
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apps
+  resources:
+  - daemonsets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - autoscaling
+  resources:
+  - horizontalpodautoscalers
+  verbs:
+  - get
+  - list
+  - watch
+{{- if .Values.githubActionsTokenExchange.enabled }}
+- apiGroups:
+  - ""
+  resources:
+  - serviceaccounts/token
+  resourceNames:
+  - {{ .Values.githubActionsTokenExchange.serviceAccount.name | quote }}
+  verbs:
+  - create
+{{- end }}
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  - limitranges
+  - persistentvolumeclaims
+  - resourcequotas
+  - serviceaccounts
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - events.k8s.io
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - apiextensions.k8s.io
+  resources:
+  - customresourcedefinitions
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - namespaces
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterrolebindings
+  - clusterroles
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - delete
+  - get
+  - list
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - create
+  - delete
+  - patch
+  - update
+- apiGroups:
+  - ""
+  resources:
+  - pods/log
+  verbs:
+  - create
+  - delete
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - deephost.io
+  resources:
+  - apps
+  - apps/status
+  - builds
+  - builds/status
+  - domains
+  - domains/status
+  - releases
+  - releases/status
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - networking.istio.io
+  resources:
+  - virtualservices
+  verbs:
+  - create
+  - delete
+- apiGroups:
+  - serving.knative.dev
+  resources:
+  - services
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+# nodes is what KubernetesCapacity sums status.allocatable across, and pods
+# what it sums container requests across, on the cluster a capacity read is
+# scoped to. Read-only, and only the objects themselves: nothing on this path
+# writes a Node or a Pod, evicts from one, or reads the node proxy.
+- apiGroups:
+  - ""
+  resources:
+  - nodes
+  - pods
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+# The diff engine compares cluster-scoped configuration objects by name — a
+# PriorityClass or a GKE ComputeClass rendered by an Application — without a
+# cluster-wide LIST/WATCH informer. Each read is a direct GET of a desired
+# name, so only get is granted.
+- apiGroups:
+  - scheduling.k8s.io
+  resources:
+  - priorityclasses
+  verbs:
+  - get
+- apiGroups:
+  - cloud.google.com
+  resources:
+  - computeclasses
+  verbs:
+  - get
+# The api-server's CreateObservabilityProvider RPC stores the wizard-supplied
+# credential document as a new Secret (stringData, the credentials key) and
+# deletes it best-effort when the admission webhook then rejects the CR — it
+# never updates an existing Secret, so an overwrite stays impossible. Both
+# write paths land in the release namespace only.
+- apiGroups:
+  - ""
+  resources:
+  - secrets
+  verbs:
+  - create
+  - delete
+- apiGroups:
+  - ""
+  resources:
+  - pods/log
+  verbs:
+  - get
+  - list
+# nodes/pods in metrics.k8s.io is what MetricsServer sums live usage across
+# for the capacity board's `used` meter. Read-only, same blast radius as the
+# core node/pod reads above: where the aggregated API is absent the provider
+# reports NOT_AVAILABLE rather than needing this grant at all.
+- apiGroups:
+  - metrics.k8s.io
+  resources:
+  - nodes
+  - pods
+  verbs:
+  - get
+  - list
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  - replicasets
+  - statefulsets
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - cronjobs
+  - jobs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - policy
+  resources:
+  - poddisruptionbudgets
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - clusters.paprika.io
+  resources:
+  - clusters
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - featureflags.paprika.io
+  resources:
+  - featureflagbindings
+  - featureflags
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - featureflags.paprika.io
+  resources:
+  - featureflagbindings/finalizers
+  - featureflags/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - featureflags.paprika.io
+  resources:
+  - featureflagbindings/status
+  - featureflags/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - clusters.paprika.io
+  resources:
+  - clusters/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - clusters.paprika.io
+  resources:
+  - clusters/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - core.paprika.io
+  resources:
+  - appprojects
+  - repositories
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - core.paprika.io
+  resources:
+  - appprojects/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - core.paprika.io
+  resources:
+  - appprojects/status
+  - repositories/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - cert-manager.io
+  resources:
+  - certificates
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - gateway.networking.k8s.io
+  resources:
+  - httproutes
+  - referencegrants
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - networking.istio.io
+  resources:
+  - virtualservices
+  verbs:
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - ingresses
+  - networkpolicies
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+# The observability gateway resolves ObservabilityProviders and hands them to
+# the matching connector; the provider-discovery controller also writes them
+# (materializing annotated Services — core Services are already granted
+# above). The gateway's status prober writes reachability verdicts (state,
+# reason, Ready condition) through the status subresource on the same
+# identity, so `kubectl get observabilityproviders` shows backend health.
+- apiGroups:
+  - observability.paprika.io
+  resources:
+  - observabilityproviders
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - observability.paprika.io
+  resources:
+  - observabilityproviders/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - pipelines.paprika.io
+  resources:
+  - analysisruns
+  - applications
+  - applicationsets
+  - artifacts
+  - pipelines
+  - releases
+  - stages
+  - templates
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - pipelines.paprika.io
+  resources:
+  - analysisruns/finalizers
+  - applications/finalizers
+  - applicationsets/finalizers
+  - artifacts/finalizers
+  - notificationconfigs/finalizers
+  - pipelines/finalizers
+  - releases/finalizers
+  - stages/finalizers
+  - templates/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - pipelines.paprika.io
+  resources:
+  - analysisruns/status
+  - applications/status
+  - applicationsets/status
+  - artifacts/status
+  - notificationconfigs/status
+  - pipelines/status
+  - releases/status
+  - stages/status
+  - templates/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - pipelines.paprika.io
+  resources:
+  - analysistemplates
+  - conftestpolicies
+  - notificationconfigs
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - policy.paprika.io
+  resources:
+  - policies
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - policy.paprika.io
+  resources:
+  - policies/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - policy.paprika.io
+  resources:
+  - policies/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - providers.paprika.io
+  resources:
+  - capacityproviders
+  - dataproviderbindings
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - rollouts.paprika.io
+  resources:
+  - rollouts
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - rollouts.paprika.io
+  resources:
+  - rollouts/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - rollouts.paprika.io
+  resources:
+  - rollouts/status
+  verbs:
+  - get
+  - patch
+  - update
+# Managed applications may render ServiceMonitors (e.g. flaggr-api's
+# serviceMonitor.enabled); the release controller needs full apply/diff/prune
+# verbs on them in every target namespace.
+- apiGroups:
+  - monitoring.coreos.com
+  resources:
+  - servicemonitors
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch

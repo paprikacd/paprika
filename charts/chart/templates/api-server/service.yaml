@@ -1,0 +1,50 @@
+{{- if eq .Values.deploymentMode "split" }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/name: {{ include "paprika.name" . }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: api-server
+    {{- range $k, $v := .Values.commonLabels }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+  name: {{ include "paprika.resourceName" (dict "suffix" "api-server" "context" $) }}
+  namespace: {{ .Release.Namespace }}
+  {{- with .Values.apiServer.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.apiServer.service.type }}
+  ports:
+  - name: api
+    port: {{ .Values.apiServer.service.port }}
+    targetPort: 3000
+    protocol: TCP
+    # The pod serves prior-knowledge h2c on :3000; the hint lets Envoy
+    # Gateway multiplex h2 upstream (gRPC + Connect) instead of one h1
+    # request per connection.
+    appProtocol: kubernetes.io/h2c
+  - name: health
+    port: 8081
+    targetPort: 8081
+    protocol: TCP
+  - name: metrics
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  {{- if .Values.satellite.internalDispatch.enabled }}
+  # Component-to-component only: the ingress and HTTPRoute route the api port,
+  # never this one.
+  - name: internal
+    port: {{ .Values.satellite.internalDispatch.port }}
+    targetPort: {{ .Values.satellite.internalDispatch.port }}
+    protocol: TCP
+  {{- end }}
+  selector:
+    app.kubernetes.io/name: {{ include "paprika.name" . }}
+    app.kubernetes.io/component: api-server
+{{- end }}

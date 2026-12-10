@@ -21,7 +21,11 @@ let loaded: Promise<ChartSources> | undefined
 
 /** Loads the generated file once. A failed load is kept, so the browser does not retry it on every choice. */
 export function loadChartSources(): Promise<ChartSources> {
-  loaded ??= import("./chart-sources.generated.json").then(module => module.default as ChartSources)
+  loaded ??= import("./chart-sources.generated").then(async ({ default: gzip }) => {
+    const bytes = Uint8Array.from(atob(gzip), char => char.charCodeAt(0))
+    const body = new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"))
+    return new Response(body).json() as Promise<ChartSources>
+  })
   return loaded
 }
 

@@ -40,6 +40,9 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     rollupOptions: {
+      output: {
+        manualChunks: { 'chart-runtime': ['@tanstack/charts'] },
+      },
       onwarn(warning, warn) {
         // Production modules keep their "use client" directives; Rollup ignores them here.
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;

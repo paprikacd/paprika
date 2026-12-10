@@ -81,7 +81,7 @@
   opacity: 0;
 }
 .brushablePlot[data-brush-active="true"] .tooltip,
-[data-brush-active="true"] :global([role="tooltip"]) {
+.brushablePlot[data-brush-active="true"] :global([role="tooltip"]) {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;

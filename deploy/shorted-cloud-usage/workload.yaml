@@ -1,0 +1,150 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shorted-cloud-usage
+spec:
+  podSelector:
+    matchLabels: {app: shorted-cloud-usage}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: paprika-e2e}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: observability-gateway
+              app.kubernetes.io/instance: paprika-e2e
+      ports: [{protocol: TCP, port: 9090}]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16, 100.64.0.0/10]
+      ports: [{protocol: TCP, port: 443}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shorted-cloud-usage
+spec:
+  selector: {app: shorted-cloud-usage}
+  ports: [{name: prometheus, port: 9090, targetPort: 9090}]
+---
+apiVersion: observability.paprika.io/v1alpha1
+kind: ObservabilityProvider
+metadata:
+  name: shorted-cloud-usage
+spec:
+  type: prometheus
+  config:
+    endpoint: http://shorted-cloud-usage.shorted-jobs.svc.cluster.local:9090
+    step: 30s
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: shorted-cloud-usage
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorted-cloud-usage
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: shorted-cloud-usage}
+  template:
+    metadata:
+      labels: {app: shorted-cloud-usage}
+      annotations: {sidecar.istio.io/inject: "false"}
+    spec:
+      serviceAccountName: shorted-cloud-usage
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: dependencies
+          image: &python python:3.13-alpine@sha256:bf12ecc0bea3f171d55145dd02c78b5eeb09f30ee2ac9cc2b4c9e4e8f5e30741
+          command: [python, -m, pip, --isolated, --disable-pip-version-check, install, --no-cache-dir, --no-compile, --require-hashes, "--only-binary=:all:", --no-deps, --target=/libs, -r, /app/requirements.txt]
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: libs, mountPath: /libs}
+            - {name: tmp, mountPath: /tmp}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+      containers:
+        - name: collector
+          image: *python
+          command: [python, -B, -u, /app/usage.py]
+          env: [{name: PYTHONPATH, value: /libs}]
+          securityContext: *restricted
+          volumeMounts:
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: libs, mountPath: /libs, readOnly: true}
+            - {name: google, mountPath: /var/run/shorted-google, readOnly: true}
+            - {name: cloudflare-billing, mountPath: /var/run/shorted-cloudflare-billing, readOnly: true}
+            - {name: cloudflare, mountPath: /var/run/shorted-cloudflare, readOnly: true}
+          readinessProbe:
+            exec:
+              command: [python, -S, -c, "import socket; socket.create_connection(('127.0.0.1',9464),2).close()"]
+            timeoutSeconds: 8
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 96Mi}
+        - name: prometheus
+          image: prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218
+          args: ["--config.file=/app/prometheus.yml", "--storage.tsdb.path=/data", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=190MB", "--query.timeout=15s", "--query.max-concurrency=4", "--query.max-samples=1000000"]
+          securityContext: *restricted
+          ports: [{containerPort: 9090, name: prometheus}]
+          readinessProbe: {httpGet: {path: /-/ready, port: prometheus}}
+          volumeMounts:
+            - {name: config, mountPath: /app, readOnly: true}
+            - {name: data, mountPath: /data}
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+      volumes:
+        - name: config
+          configMap: {name: shorted-cloud-usage-code}
+        - name: google
+          projected:
+            defaultMode: 0440
+            sources:
+              - serviceAccountToken:
+                  audience: //iam.googleapis.com/projects/334313144667/locations/global/workloadIdentityPools/vke-omega/providers/omega
+                  expirationSeconds: 3600
+                  path: token
+        - name: cloudflare-billing
+          secret:
+            secretName: shorted-cloudflare-billing
+            optional: true
+            defaultMode: 0440
+            items: [{key: token, path: token}]
+        - name: cloudflare
+          secret:
+            secretName: shorted-cloudflare-analytics
+            optional: true
+            defaultMode: 0440
+            items: [{key: token, path: token}]
+        - {name: libs, emptyDir: {sizeLimit: 32Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
+        - {name: data, emptyDir: {sizeLimit: 256Mi}}

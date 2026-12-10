@@ -1,0 +1,209 @@
+version: "2"
+run:
+  timeout: 10m
+  modules-download-mode: readonly
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - cyclop
+    - dogsled
+    - dupl
+    - durationcheck
+    - errcheck
+    - errorlint
+    - exhaustive
+    - forcetypeassert
+    - funlen
+    - gocognit
+    - gocritic
+    - gocyclo
+    - goprintffuncname
+    - gosec
+    - govet
+    - ineffassign
+    - mirror
+    - nestif
+    - noctx
+    - nolintlint
+    - perfsprint
+    - prealloc
+    - reassign
+    - revive
+    - staticcheck
+    - tagalign
+    - tagliatelle
+    - testableexamples
+    - unused
+    - usestdlibvars
+    - wastedassign
+    - wrapcheck
+  settings:
+    wrapcheck:
+      # These functions construct typed API errors. Wrapping them would hide
+      # the StatusError or connect.Error type that callers and webhooks read.
+      extra-ignore-sigs:
+        - k8s.io/apimachinery/pkg/api/errors.New
+        - (k8s.io/apimachinery/pkg/util/validation/field.ErrorList).ToAggregate(
+        - connectrpc.com/connect.NewError(
+    errcheck:
+      check-blank: true
+      check-type-assertions: true
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+    gocyclo:
+      min-complexity: 20
+    cyclop:
+      max-complexity: 10
+    funlen:
+      lines: 100
+      statements: 60
+    gocognit:
+      min-complexity: 30
+    nestif:
+      min-complexity: 5
+    gocritic:
+      enabled-tags:
+        - performance
+        - style
+      disabled-checks:
+        - wrapperFunc
+        - dupImport
+        - ifElseChain
+        - assignOp
+        - octalLiteral
+        - importShadow
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: if-return
+        - name: increment-decrement
+        - name: var-naming
+        - name: receiver-naming
+        - name: unexported-return
+        - name: indent-error-flow
+        - name: errorf
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: redefines-builtin-id
+    errorlint:
+      errorf: true
+      asserts: true
+      comparison: true
+  exclusions:
+    paths:
+      - ui/node_modules
+    rules:
+      - path: api/v1alpha1/.*
+        regex: true
+        linters:
+          - wrapcheck
+          - gocyclo
+          - cyclop
+          - funlen
+          - gocognit
+          - nestif
+      - path: internal/api/paprika/.*
+        regex: true
+        linters:
+          - all
+      - path: test/
+        linters:
+          - testpackage
+          - wrapcheck
+      - path: _test\.go
+        regex: true
+        linters:
+          - wrapcheck
+          - cyclop
+          - funlen
+          - gocognit
+          - gocritic
+          - errcheck
+          - staticcheck
+      - path: _test\.go
+        regex: true
+        text: dot-imports
+        linters:
+          - revive
+      - path: internal/rollout/.*
+        regex: true
+        linters:
+          - gocritic
+          - cyclop
+      - path: internal/controller/rollouts/.*
+        regex: true
+        linters:
+          - gocognit
+          - cyclop
+          - exhaustive
+          - wrapcheck
+          - staticcheck
+          - gocritic
+      - path: internal/webhook/rollouts/.*
+        regex: true
+        linters:
+          - gocognit
+          - cyclop
+          - gocritic
+          - gocyclo
+      - path: internal/featureflag/.*
+        regex: true
+        linters:
+          - gocritic
+          - nolintlint
+      - path: internal/rollout/canary/canary.go
+        linters:
+          - gosec
+      - path: internal/controller/pipelines/release_controller.go
+        linters:
+          - cyclop
+          - exhaustive
+          - nolintlint
+      # Intentionally disabled G204 (subprocess launched with variable) for
+      # specific exec.Command calls in the engine, source resolvers, and
+      # rollout packages — the command arguments are constructed from trusted
+      # CRD fields, never from user-supplied values.
+      # Targeted suppressions are placed at each call site.
+      # - text: G204
+      #   linters:
+      #     - gosec
+      # Intentionally disabled G304 (file path provided as taint input) for
+      # source resolution and template rendering — paths come from CRD specs
+      # (cluster-scoped, RBAC-controlled) not untrusted user input.
+      # Targeted suppressions at each call site.
+      # - text: G304
+      #   linters:
+      #     - gosec
+      # Intentionally disabled G306 (writeable file permissions) for temp files
+      # written during template rendering — the 0644 permissions are deliberate
+      # for Helm/Kustomize output that must be readable by other processes.
+      # - text: G306
+      #   linters:
+      #     - gosec
+      # The following are kept disabled pending audit — we acknowledge these
+      # are risks that need per-site review:
+      - text: weak cryptographic primitive
+        linters:
+          - gosec
+      - text: G114
+        linters:
+          - gosec
+      - text: type name will be used as
+        linters:
+          - revive
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/benebsworth/paprika
