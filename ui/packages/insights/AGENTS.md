@@ -44,8 +44,10 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 
 | What | Here | Repository root |
 | --- | --- | --- |
-| Dev host on mock data (4317) | `task dev` | `task insights:dev` |
-| Dev host smoke test | `task dev:check` | `task insights:dev:check` |
+| Dev host on mock data (4317) | `task dev` / `npm run dev` | `task insights:dev` |
+| Hosted / container preview (0.0.0.0:3000, HMR off) | `task dev:hosted` / `npm run dev:hosted` | `task insights:dev:hosted` |
+| Fast inner-loop gate (typecheck, lint, boundary, scripts) | `task check:fast` / `npm run check:fast` | `task insights:check:fast` |
+| Dev host smoke test | `task dev:check` / `npm run dev:check` | `task insights:dev:check` |
 | Embed sandbox (4318) | `task build && task embed:sandbox` | `task insights:build && task insights:embed:sandbox` |
 | Embed isolation check | `task build && task embed:check` | `task insights:build && task insights:embed:check` |
 | Widget lab (3000) | `task lab:dev` | `task insights:lab:dev` |
@@ -53,6 +55,18 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 
 The servers refuse a busy port and print their LISTEN pid; `dev:check` and `embed:check` start and stop their own.
 Confirm a pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN` before trusting a result, and stop every server you start.
+
+## Fast iteration and hosted previews
+
+- **Inner loop**: run `npm run check:fast` plus targeted Vitest (`npm run test:unit -- <file>`) while iterating, then
+  run `task insights:check` (or `npm run check:unit` in standalone checkouts) and `npm run dev:check` before finishing.
+- **Port isolation**: `vite.config.ts` defaults to `127.0.0.1:4317` and reads `INSIGHTS_DEV_HOST`, `INSIGHTS_DEV_PORT`,
+  `INSIGHTS_DEV_ALLOWED_HOSTS` and `DISABLE_HMR` (never ambient `PORT`). Keep a hosted preview on port 3000 running
+  while `dev:check` (4317) and `embed:check` (4318) run side by side.
+- **Disabled HMR**: `dev:hosted` sets `DISABLE_HMR=true` for iframe/proxy previews; restart the dev server after edits
+  before visually inspecting port 3000.
+- **Container Chromium**: `dev:check` and `embed:check` honour `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` and fall back to a
+  pre-installed `chrome-headless-shell` under `PLAYWRIGHT_BROWSERS_PATH` when Playwright's default binary is absent.
 
 ## Generated files
 

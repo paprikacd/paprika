@@ -94,14 +94,20 @@ export default defineConfig(({ command, mode }) => {
     }
   }
 
-  // The dev host (dev/) on the mock engine. A fixed port that refuses to move: a stale server on 4317 fails the start
-  // instead of serving old code to a test.
+  // The dev host (dev/) on the mock engine. Defaults to loopback on 4317 so local checks and serve.mjs are
+  // unaffected by ambient PORT vars; set INSIGHTS_DEV_HOST / INSIGHTS_DEV_PORT (or `npm run dev:hosted`) for
+  // containerized or remote previews.
+  const devPort = Number(process.env.INSIGHTS_DEV_PORT || 4317)
+  const devHost = process.env.INSIGHTS_DEV_HOST || "127.0.0.1"
   return {
     root: here("./dev"),
     plugins: [react(), tailwindcss()],
     server: {
-      port: 4317,
+      host: devHost,
+      port: devPort,
       strictPort: true,
+      allowedHosts: process.env.INSIGHTS_DEV_ALLOWED_HOSTS === "true" || devHost === "0.0.0.0" ? true : undefined,
+      hmr: process.env.DISABLE_HMR === "true" ? false : undefined,
     },
   }
 })

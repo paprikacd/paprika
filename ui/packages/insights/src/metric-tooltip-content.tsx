@@ -25,6 +25,7 @@ export function MetricDetails({
   compact = false,
   subject,
   seriesLabel,
+  color,
   children,
 }: {
   widget?: Widget;
@@ -39,6 +40,8 @@ export function MetricDetails({
   /** The cell or row this reading belongs to; it heads the panel unless the widget sets a tooltip title. */
   subject?: string;
   seriesLabel?: string;
+  /** Optional series color swatch shown beside the selected series description. */
+  color?: string;
   children?: ReactNode;
 }) {
   const timeZone = useDashboardTimeZone();
@@ -62,7 +65,15 @@ export function MetricDetails({
         {authoredTitle && subject && subject !== authoredTitle && <span className={configStyles.tooltipSeries}>{subject}</span>}
         {seriesLabel && <span className={configStyles.tooltipSeries}>{seriesLabel}</span>}
       </div>
-      {timestampFirst && <div className={configStyles.plotTooltipTime}><span>{description}</span>{timestamp}</div>}
+      {timestampFirst && (
+        <div className={configStyles.plotTooltipTime}>
+          <span className={configStyles.plotTooltipSeriesMeta}>
+            {color && <i className={configStyles.tooltipSwatch} style={{ background: color }} aria-hidden="true" />}
+            <span>{description}</span>
+          </span>
+          {timestamp}
+        </div>
+      )}
       <div className={configStyles.tooltipReading}>
         {widget?.options?.tooltipValueLabel && <span className={configStyles.tooltipEyebrow}>{widget.options.tooltipValueLabel}</span>}
         <strong

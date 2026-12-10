@@ -14,7 +14,7 @@ The Sandbox provider filters show Agent37, Sail and Boat with their logos and re
 
 ## Deploy the demo with kubectl
 
-Use a machine with Kind and a running Micropod engine whose owner allows privileged containers (`micropod machine cache policy --privileged host`; Micropod 0.14.6). Kind and the local worker both use that engine. Install the worker telemetry requirements in the Python environment used by the launcher. Build the embedded UI before launching from a source checkout.
+Use a machine with Kind, an engine that can host Kind, and a running Micropod Docker-compatible endpoint. Install the worker telemetry requirements in the Python environment used by the launcher. Build the embedded UI before launching from a source checkout.
 
 ```sh
 python3 -m pip install -r hack/agent37-node/requirements-telemetry.txt
@@ -24,7 +24,7 @@ PAPRIKA_NODE_PROVIDER=micropod-local \
   bash hack/agent37-node/server.sh serve
 ```
 
-Keep the Docker context at `micropod`. On the owner's Macs, do not point `DOCKER_CONTEXT` at another engine (OrbStack, Docker Desktop, Colima) for Kind. Where privileged containers are off, as on the shared CI rigs, `kind create cluster` fails with `--privileged is not available on a shared engine`. Stop and ask the owner; do not move Kind elsewhere. The local worker uses `PAPRIKA_MICROPOD_SOCKET` when supplied and otherwise opens `~/.micropod/hvf/run/docker.sock`.
+If your current Docker context points at Micropod, set `DOCKER_CONTEXT` to the separate engine that runs Kind for the launcher. The local worker uses `PAPRIKA_MICROPOD_SOCKET` when supplied and otherwise opens `~/.micropod/hvf/run/docker.sock`.
 
 In a second terminal, use the private kubeconfig printed by the launcher.
 

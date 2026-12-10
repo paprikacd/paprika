@@ -1,23 +1,43 @@
 {
-  "name": "paprika-plugins",
-  "version": "0.3.0",
+  "name": "paprika-insights-workspace",
+  "version": "1.0.0",
   "private": true,
-  "description": "Install Paprika fleet and Observe MCP plugins in Codex or Claude Code from GitHub.",
   "type": "module",
-  "bin": {
-    "paprika-plugins": "bin/paprika-plugins.mjs"
-  },
-  "files": [
-    "bin/paprika-plugins.mjs",
-    ".agents/plugins/marketplace.json",
-    ".claude-plugin/marketplace.json",
-    "plugins/paprika",
-    "plugins/paprika-observe"
+  "workspaces": [
+    "ui/packages/insights"
   ],
-  "engines": {
-    "node": ">=20"
-  },
   "scripts": {
-    "test:plugin-installer": "node --test test/paprika-plugin-installer.test.mjs"
+    "postinstall": "node ui/packages/insights/scripts/apply-patch.mjs && node -e \"const fs=require('node:fs'),path=require('node:path');fs.mkdirSync('node_modules/@paprika',{recursive:true});const link='node_modules/@paprika/insights-ui';if(!fs.existsSync(link))fs.symlinkSync(path.resolve('ui/packages/insights'),link,'dir')\"",
+    "dev": "npm run dev:hosted -w @paprika/insights-ui",
+    "dev:local": "npm run dev -w @paprika/insights-ui",
+    "dev:check": "npm run dev:check -w @paprika/insights-ui",
+    "build": "npm run build -w @paprika/insights-ui",
+    "lint": "npm run typecheck -w @paprika/insights-ui",
+    "eslint": "npm run lint -w @paprika/insights-ui",
+    "boundary": "npm run boundary -w @paprika/insights-ui",
+    "test": "npm run test:unit -w @paprika/insights-ui",
+    "test:unit": "npm run test:unit -w @paprika/insights-ui",
+    "test:watch": "npm run test:watch -w @paprika/insights-ui",
+    "test:scripts": "npm run test:scripts -w @paprika/insights-ui",
+    "check:fast": "npm run check:fast -w @paprika/insights-ui",
+    "check": "npm run check:unit -w @paprika/insights-ui",
+    "embed:sandbox": "npm run embed:sandbox -w @paprika/insights-ui",
+    "embed:check": "npm run embed:check -w @paprika/insights-ui",
+    "verify:quick": "npm run check:fast && npm run build && npm run embed:check && npm run dev:check",
+    "insights:dev": "npm run dev -w @paprika/insights-ui",
+    "insights:dev:hosted": "npm run dev:hosted -w @paprika/insights-ui",
+    "insights:dev:check": "npm run dev:check -w @paprika/insights-ui",
+    "insights:build": "npm run build -w @paprika/insights-ui",
+    "insights:check:fast": "npm run check:fast -w @paprika/insights-ui",
+    "insights:check": "npm run check:unit -w @paprika/insights-ui",
+    "insights:embed:sandbox": "npm run embed:sandbox -w @paprika/insights-ui",
+    "insights:embed:check": "npm run embed:check -w @paprika/insights-ui"
+  },
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "patch-package": "8.0.1"
   }
 }

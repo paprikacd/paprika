@@ -12,6 +12,7 @@ import type { SeriesColorChoice } from "./series-colors";
 import { seriesHex, type SeriesPaletteName } from "./series-palette";
 import { thresholdHex, type StatusMark } from "./status";
 import { metricContext } from "./widget-context";
+import chartEntrance from "./chart-entrance.module.css";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const VAR_FALLBACK = /,\s*(#[0-9a-f]{6})\s*\)\s*$/i;
@@ -71,7 +72,7 @@ export function StackedComposition({ title, unit, options, rows, series, height,
         </strong>
       </div>
       <div
-        className="flex w-full items-stretch"
+        className={`flex w-full items-stretch ${chartEntrance.revealStack}`}
         style={{
           height: Math.max(36, Math.min(68, Math.round(height * 0.42))),
           gap: `${gap}px`,
@@ -88,7 +89,7 @@ export function StackedComposition({ title, unit, options, rows, series, height,
             <button
               key={row.seriesIndex}
               type="button"
-              className="group relative flex min-w-[6px] cursor-pointer flex-col items-center justify-center overflow-hidden border-0 px-1.5 text-center transition-all duration-150 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gamma-ink)]"
+              className="group relative flex min-w-[6px] cursor-pointer flex-col items-center justify-center overflow-hidden border-0 px-1.5 text-center transition-[flex-grow,background-color,filter] duration-200 ease-out motion-reduce:transition-none hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gamma-ink)]"
               style={{
                 flexGrow: row.value,
                 flexBasis: 0,

@@ -14,8 +14,7 @@ Thank you for considering a contribution. Bug reports, usage questions, document
 ### Prerequisites
 
 - Go 1.26+
-- A Docker engine. On the owner's Macs that is Micropod only (docker context `micropod`); see
-  AGENTS.md, "Container engine: Micropod"
+- Docker
 - kubectl
 - Access to a Kubernetes cluster (v1.29+) or [Kind](https://kind.sigs.k8s.io/) for integration testing
 - [golangci-lint](https://golangci-lint.run/) v2.x (`make lint` installs it automatically)

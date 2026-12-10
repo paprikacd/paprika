@@ -1,7 +1,0 @@
-# Shorted Supabase host metrics
-
-This private Prometheus instance scrapes the Shorted production project's [Management API metrics endpoint](https://supabase.com/docs/reference/api/v1-scrape-project-metrics) every minute. Its allowlist retains CPU time, available and total memory, filesystem capacity, and disk bytes and operations. The dashboard uses five-minute rates for cumulative CPU and I/O measurements. Missing or failed scrapes leave gaps.
-
-Store the Shorted project token as key `token` in the `observability/shorted-supabase-host-metrics` Secret. Select the Shorted organization's core project and the **Logs → Read only** permission. Supabase lists the metrics endpoint under that permission. Rotate the credential before its expiration by updating the Secret in place. The pod mounts the Secret as a directory so Kubernetes can project changes without replacing the pod. Verify a successful scrape before revoking the previous token. The TSDB holds up to seven days or 190 MB on pod-local storage.
-
-Use the pinned workload image's `promtool check config --syntax-only prometheus.yml` and `promtool test rules promql.test.yml` for verification. Render and server-dry-run the Kustomize directory using the HA kubeconfig. On first install, confirm the context and namespace, apply the NetworkPolicy first, then apply the reviewed manifest. Verify the live `up{job="shorted-supabase-host"}` signal and sample the CPU, memory, filesystem and disk charts on the [PostgreSQL dashboard](https://paprika.benebsworth.com/dashboard/insights/?dashboard=shorted-postgresql).

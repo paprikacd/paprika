@@ -38,7 +38,7 @@ import {
   uncoveredIntervals,
   withGapBreaks,
 } from "./chart-data";
-import { useChartEntrance } from "./chart-entrance";
+import { useChartEntrance, useDataPopulation } from "./chart-entrance";
 import { calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, signedAreaGradient, SINGLE_SERIES_WASH_OPACITY, temporalPosition, visibleBaseline } from "./chart-presentation";
 import {
   EMPTY_OPTIONS,
@@ -268,6 +268,7 @@ export function TimeSeriesChart({
   const timestampFormat = useMemo(() => new Intl.DateTimeFormat("en", { ...fullDateTimeOptions, timeZone }), [timeZone]);
   const { embedded, showAxis, descriptionId } = useWidgetPresentation();
   const entering = useChartEntrance({ disabled: embedded, anchor: ref });
+  const updating = useDataPopulation(visibleSeries, { disabled: embedded || entering, anchor: ref });
   const truncated = useTooltipWidgetData()?.result.truncated;
   const associateDescription = useCallback(
     ({ svg }: { svg: SVGSVGElement }) => {
@@ -701,6 +702,7 @@ export function TimeSeriesChart({
         ref={ref}
         {...brush.handlers}
         data-chart-entering={entering || undefined}
+        data-chart-updating={updating}
         data-brush-active={brush.active || undefined}
         style={{ touchAction: "pan-y", userSelect: "none", cursor: !embedded && !emptyZoom ? "crosshair" : undefined }}
         onPointerMoveCapture={(event) => { brush.handlers.onPointerMoveCapture(event); if (tooltipEnabled && !brush.active) plotTooltip.onInteract(); }}

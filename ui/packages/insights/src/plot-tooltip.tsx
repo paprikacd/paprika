@@ -333,7 +333,7 @@ export function usePlotTooltip(
             data-observation-timestamp={String(point.timestamp)}
             data-observation-series={entry.name}
           >
-            <MetricDetails widget={widget} series={entry} index={current.point.datum.seriesIndex} point={point} unit={widget.unit} decimals={widget.options?.decimals} description={selectedSeriesLabel ? `Selected series · ${selectedSeriesLabel}` : "Selected observation"} timestampFirst>
+            <MetricDetails widget={widget} series={entry} index={current.point.datum.seriesIndex} point={point} unit={widget.unit} decimals={widget.options?.decimals} description={selectedSeriesLabel ? `Selected series · ${selectedSeriesLabel}` : "Selected observation"} color={current.point.color || widget.color} timestampFirst>
               {observationStats && (observationStats.deltaPct !== undefined || observationStats.sharePct !== undefined) && (
                 <div className={styles.tooltipContextRow}>
                   {observationStats.deltaPct !== undefined && (
@@ -370,8 +370,11 @@ export function usePlotTooltip(
               </button>}
             </div>}
             {!current.pinned && hasInteractiveActions && (
-              <div className={styles.tooltipHint}>
-                Click to pin · {filterAction ? `Filter by ${filterAction.name}` : ""}{filterAction && widget.drilldowns?.length ? " or " : ""}{widget.drilldowns?.length ? `Drill down (${widget.drilldowns[0].title})` : ""}
+              <div className={styles.tooltipActionPreview}>
+                <Filter size={11} aria-hidden="true" />
+                <span>
+                  Pin to {filterAction ? `filter by ${filterAction.name}` : ""}{filterAction && widget.drilldowns?.length ? " or " : ""}{widget.drilldowns?.length ? `open ${widget.drilldowns[0].title}` : ""}
+                </span>
               </div>
             )}
             {current.pinned && filterAction && <div className={styles.tooltipActions}>

@@ -2,8 +2,39 @@
 // works everywhere. Where lsof exists, the LISTEN pid is also checked against the process the script started, so a
 // stale server squatting on the port cannot pass for it; where lsof is missing, that check is skipped and said so.
 import { execFileSync, spawnSync } from "node:child_process"
+import { existsSync } from "node:fs"
+import { join } from "node:path"
 
 const sleep = (ms) => new Promise((settle) => setTimeout(settle, ms))
+
+/** Resolves the vite binary from the package, ui/ workspace, or repo root node_modules. */
+export function resolveViteBin(packageRoot) {
+  for (const candidate of [
+    join(packageRoot, "node_modules", ".bin", "vite"),
+    join(packageRoot, "..", "..", "node_modules", ".bin", "vite"),
+    join(packageRoot, "..", "..", "..", "node_modules", ".bin", "vite"),
+  ]) {
+    if (existsSync(candidate)) return candidate
+  }
+  return "vite"
+}
+
+/**
+ * Resolves Chromium launch options for Playwright checks. Prefers PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH when set,
+ * otherwise Playwright's default binary when present, falling back to a pre-installed headless shell under
+ * PLAYWRIGHT_BROWSERS_PATH in container environments.
+ */
+export function resolveChromiumLaunchOptions(defaultExecutablePath, env = process.env) {
+  const explicit = env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim()
+  if (explicit) return { executablePath: explicit }
+  if (defaultExecutablePath && existsSync(defaultExecutablePath)) return {}
+  const browsersPath = env.PLAYWRIGHT_BROWSERS_PATH?.trim()
+  if (browsersPath) {
+    const headlessShell = join(browsersPath, "chrome-headless-shell-linux64", "chrome-headless-shell")
+    if (existsSync(headlessShell)) return { executablePath: headlessShell }
+  }
+  return {}
+}
 
 /** Whether `command` (lsof) can run here. */
 export function lsofAvailable(command = "lsof") {

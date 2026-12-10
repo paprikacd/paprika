@@ -14,11 +14,11 @@
 // Usage: npm run dev:check (or task dev:check). Screenshots go to dist/dev-check/.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync } from "node:fs"
+import { mkdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { assertPortFree, waitForServer } from "./local-server.mjs"
+import { assertPortFree, resolveChromiumLaunchOptions, resolveViteBin, waitForServer } from "./local-server.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const PORT = 4317
@@ -36,9 +36,12 @@ try {
   process.exit(1)
 }
 
-const local = join(root, "node_modules", ".bin", "vite")
-const vite = existsSync(local) ? local : join(root, "..", "..", "node_modules", ".bin", "vite")
-const server = spawn(vite, [], { cwd: root, stdio: ["ignore", "pipe", "pipe"] })
+const vite = resolveViteBin(root)
+const server = spawn(vite, [], {
+  cwd: root,
+  env: { ...process.env, INSIGHTS_DEV_HOST: "127.0.0.1", INSIGHTS_DEV_PORT: String(PORT) },
+  stdio: ["ignore", "pipe", "pipe"],
+})
 let serverLog = ""
 server.stdout.on("data", (chunk) => (serverLog += chunk))
 server.stderr.on("data", (chunk) => (serverLog += chunk))
@@ -87,7 +90,7 @@ try {
   console.log(`Dev host at ${ready}`)
 
   mkdirSync(shots, { recursive: true })
-  browser = await chromium.launch()
+  browser = await chromium.launch(resolveChromiumLaunchOptions(chromium.executablePath()))
   const context = await browser.newContext({ viewport: { width: 1512, height: 1000 } })
   const page = await context.newPage()
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()) })

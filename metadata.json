@@ -1,0 +1,5 @@
+{
+  "name": "Paprika Control Plane",
+  "description": "Kubernetes-native application delivery operations console for fleet health, progressive rollouts, pipelines, workloads, and telemetry insights.",
+  "requestFramePermissions": []
+}

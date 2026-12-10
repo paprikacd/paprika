@@ -1,8 +1,11 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
-import { answers, assertPortFree, listeningPids, waitForServer } from "./local-server.mjs"
+import { answers, assertPortFree, listeningPids, resolveChromiumLaunchOptions, waitForServer } from "./local-server.mjs"
 
 const MISSING = "paprika-no-such-lsof"
 
@@ -57,4 +60,29 @@ test("waitForServer fails fast when the server exits before it answers", async (
     waitForServer({ url: `http://127.0.0.1:${port}/`, port, server, log: () => "boom log", timeoutMs: 20_000, name: "The test server" }),
     /The test server did not start:\nboom log/,
   )
+})
+
+test("resolveChromiumLaunchOptions prefers explicit env, then default binary, then container headless shell", () => {
+  const dir = mkdtempSync(join(tmpdir(), "paprika-chromium-"))
+  try {
+    const existingDefault = join(dir, "chrome")
+    writeFileSync(existingDefault, "")
+    const shellDir = join(dir, "browsers", "chrome-headless-shell-linux64")
+    mkdirSync(shellDir, { recursive: true })
+    const shellBin = join(shellDir, "chrome-headless-shell")
+    writeFileSync(shellBin, "")
+
+    assert.deepEqual(
+      resolveChromiumLaunchOptions(existingDefault, { PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: "/custom/chromium" }),
+      { executablePath: "/custom/chromium" },
+    )
+    assert.deepEqual(resolveChromiumLaunchOptions(existingDefault, { PLAYWRIGHT_BROWSERS_PATH: join(dir, "browsers") }), {})
+    assert.deepEqual(
+      resolveChromiumLaunchOptions(join(dir, "missing"), { PLAYWRIGHT_BROWSERS_PATH: join(dir, "browsers") }),
+      { executablePath: shellBin },
+    )
+    assert.deepEqual(resolveChromiumLaunchOptions(join(dir, "missing"), {}), {})
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

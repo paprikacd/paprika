@@ -22,6 +22,8 @@ import { StatusChip } from "../status-chip";
 import { widgetAttention, useWidgetAttentionContext } from "../widget-attention";
 import { sourceNotice, truncationOf } from "../truncation";
 import { EmptyState } from "./empty-state";
+import { useChartEntrance, useDataPopulation } from "../chart-entrance";
+import configStyles from "../chart-styles.module.css";
 
 // The status chip, and the colour-only and notice chips beside the reading. One-row cards draw them smaller.
 const CHIP = "min-w-0 max-w-full flex-[0_1_auto] in-data-[stat-density=one-row]:text-[10px]";
@@ -80,6 +82,9 @@ export function Stat({
   const valueRef = useRef<HTMLSpanElement>(null);
   const valueBox = useBox(valueRef);
   const intrinsic = useInsideIntrinsicTile(statRef);
+  const entering = useChartEntrance({ disabled: embedded, anchor: statRef });
+  const readingRevision = first?.point ? `${first.point.timestamp}:${first.point.value}` : "";
+  const updating = useDataPopulation(readingRevision, { disabled: embedded || entering, anchor: statRef });
   useStatDeltaFit(statRef);
   if (!first?.point) return <EmptyState partial={attention.partial} />;
   // A Single value intentionally displays the last valid observation. A
@@ -251,7 +256,10 @@ export function Stat({
         rootGap,
         rootPadding,
         embedded ? "embedded-stat" : "",
+        configStyles.statMotion,
       ].join(" ")}
+      data-chart-entering={entering || undefined}
+      data-chart-updating={updating}
       data-stat-density={density}
       data-stat-tone={statTone}
       data-stat-fit={measuredBox ? "measured" : "default"}
@@ -350,7 +358,7 @@ export function Stat({
         aria-valuemin={minimum} aria-valuemax={maximum} aria-valuenow={boundedValue}
         aria-valuetext={`${formatMetricDetails(first.point.value, widget.unit, widget.options?.decimals)}${first.point.value !== boundedValue ? " (outside configured scale)" : ""}`}
         data-stat-bar="" data-stat-bar-value={first.point.value} data-stat-bar-fraction={fraction}>
-        <span className="block h-full rounded-[inherit]" style={{ width: `${fraction * 100}%`, backgroundColor: barColor }} />
+        <span className="block h-full rounded-[inherit] transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none" style={{ width: `${fraction * 100}%`, backgroundColor: barColor }} />
       </div>}
       {(extraRows > 0 || (!compact && fit.note)) && (
         // The extra rows, and the note that counts the series they leave out when the card has room for it.

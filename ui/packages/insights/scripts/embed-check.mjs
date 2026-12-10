@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { assertPortFree, waitForServer } from "./local-server.mjs"
+import { assertPortFree, resolveChromiumLaunchOptions, resolveViteBin, waitForServer } from "./local-server.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const PORT = 4318
@@ -39,8 +39,7 @@ try {
   process.exit(1)
 }
 
-const vite = join(root, "node_modules", ".bin", "vite")
-const viteBin = existsSync(vite) ? vite : join(root, "..", "..", "node_modules", ".bin", "vite")
+const viteBin = resolveViteBin(root)
 const server = spawn(viteBin, ["preview", "--mode", "sandbox"], { cwd: root, stdio: ["ignore", "pipe", "pipe"] })
 let serverLog = ""
 server.stdout.on("data", (chunk) => (serverLog += chunk))
@@ -73,7 +72,7 @@ try {
   console.log(`Sandbox at ${ready}`)
 
   mkdirSync(shots, { recursive: true })
-  browser = await chromium.launch()
+  browser = await chromium.launch(resolveChromiumLaunchOptions(chromium.executablePath()))
   const context = await browser.newContext({ viewport: { width: 1512, height: 1000 }, colorScheme: "dark" })
   const page = await context.newPage()
   const pageErrors = []

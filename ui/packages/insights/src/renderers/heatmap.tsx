@@ -23,6 +23,8 @@ import { displaySeriesNames } from "../series-display";
 import { MAX_ROWS, critical, criticalStroke } from "./shared";
 import { useReportAutoTileHeight } from "../auto-tile-height";
 import { computeHeatmapIdealHeight } from "../status-grid-sizing";
+import { useChartEntrance, useDataPopulation } from "../chart-entrance";
+import chartEntrance from "../chart-entrance.module.css";
 
 /** The value text a heatmap cell shows. Its width (heatmapValueEm) sizes the value so a long unit or number stays inside its cell. */
 export function heatmapValueText(value: number | undefined, unit: Widget["unit"], decimals: number | undefined): string {
@@ -75,6 +77,8 @@ export function Heatmap({
   const embedded = useEmbeddedWidget();
   const isApplied = useAppliedFilter();
   const { ref: cellsRef, width: cellsWidth } = usePlotSize();
+  const entering = useChartEntrance({ disabled: embedded, anchor: cellsRef });
+  const updating = useDataPopulation(series, { disabled: embedded || entering, anchor: cellsRef });
   const tooltipId = useId();
   // One tab stop for the grid: the focused cell keeps it, and the arrow keys move it, as status-grid does.
   const [keyboardIndex, setKeyboardIndex] = useState(0);
@@ -169,6 +173,8 @@ export function Heatmap({
         ref={cellsRef}
         className={`${configStyles.cells} ${hasText ? "" : configStyles.colorOnlyCells}`}
         data-cell-size={cellSize}
+        data-chart-entering={entering || undefined}
+        data-chart-updating={updating}
         style={{
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
         }}
@@ -213,7 +219,7 @@ export function Heatmap({
             <button
               key={`${cell.name}-${index}`}
               type="button"
-              className={`${configStyles.cell} ${hasText ? "" : configStyles.colorOnlyCell}`}
+              className={`${configStyles.cell} ${chartEntrance.revealCell} ${hasText ? "" : configStyles.colorOnlyCell}`}
               data-heatmap-cell=""
               data-status-stroke={critical(threshold)}
               style={{

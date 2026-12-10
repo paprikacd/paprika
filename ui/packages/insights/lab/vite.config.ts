@@ -28,9 +28,11 @@ export default defineConfig({
   },
   server: {
     host: process.env.WIDGET_LAB_HOST || '127.0.0.1',
-    port: Number(process.env.PORT || 3000),
+    port: Number(process.env.WIDGET_LAB_PORT || process.env.PORT || 3000),
     // A stale server on the port fails the start instead of the lab moving to another port.
     strictPort: true,
+    allowedHosts: process.env.WIDGET_LAB_ALLOWED_HOSTS === 'true' ? true : undefined,
+    hmr: process.env.DISABLE_HMR === 'true' ? false : undefined,
     // Production sources live outside the lab root; the repository is the allowed root.
     fs: { allow: [repoRoot] },
   },

@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import type { ReactNode, RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHART_REVEAL_MS, ChartEntranceContext, prefersReducedMotion, useChartEntrance } from "./chart-entrance";
+import { CHART_REVEAL_MS, ChartEntranceContext, DATA_POPULATION_MS, prefersReducedMotion, useChartEntrance, useDataPopulation } from "./chart-entrance";
 
 const css = readFileSync("src/chart-entrance.module.css", "utf8");
 const theme = readFileSync("src/gamma/gamma-theme.module.css", "utf8");
@@ -85,6 +85,45 @@ describe("useChartEntrance", () => {
     document.body.append(plot);
     const plain = renderHook(() => useChartEntrance({ anchor: { current: plot } as RefObject<Element | null> }));
     expect(plain.result.current).toBe(true);
+  });
+});
+
+describe("useDataPopulation", () => {
+  it("stays idle on initial mount, triggers on post-mount revisions, alternates on rapid updates, and clears after settling", () => {
+    const { result, rerender } = renderHook(({ rev }: { rev: number }) => useDataPopulation(rev), { initialProps: { rev: 1 } });
+    expect(result.current).toBeUndefined();
+    rerender({ rev: 2 });
+    expect(result.current).toBe("a");
+    act(() => vi.advanceTimersByTime(100));
+    rerender({ rev: 3 });
+    expect(result.current).toBe("b");
+    act(() => vi.advanceTimersByTime(DATA_POPULATION_MS + 59));
+    expect(result.current).toBe("b");
+    act(() => vi.advanceTimersByTime(1));
+    expect(result.current).toBeUndefined();
+  });
+
+  it("never activates when disabled, under OS reduced motion, or inside a data-motion=\"reduced\" scope", () => {
+    const disabled = renderHook(({ rev }: { rev: number }) => useDataPopulation(rev, { disabled: true }), { initialProps: { rev: 1 } });
+    disabled.rerender({ rev: 2 });
+    expect(disabled.result.current).toBeUndefined();
+    disabled.unmount();
+
+    stubReducedMotion(true);
+    const osReduced = renderHook(({ rev }: { rev: number }) => useDataPopulation(rev), { initialProps: { rev: 1 } });
+    osReduced.rerender({ rev: 2 });
+    expect(osReduced.result.current).toBeUndefined();
+    osReduced.unmount();
+
+    stubReducedMotion(false);
+    const scope = document.createElement("div");
+    scope.dataset.motion = "reduced";
+    const plot = document.createElement("div");
+    scope.append(plot);
+    document.body.append(scope);
+    const scoped = renderHook(({ rev }: { rev: number }) => useDataPopulation(rev, { anchor: { current: plot } as RefObject<Element | null> }), { initialProps: { rev: 1 } });
+    scoped.rerender({ rev: 2 });
+    expect(scoped.result.current).toBeUndefined();
   });
 });
 

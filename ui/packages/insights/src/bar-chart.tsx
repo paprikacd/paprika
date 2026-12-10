@@ -14,7 +14,7 @@ import { defineChart } from "@tanstack/charts/scene";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { dateTimeFormat, formatMetric, formatMetricDetails, latestPoint, seriesName } from "./chart-data";
 import { StackedComposition } from "./bar-stacked";
-import { useChartEntrance } from "./chart-entrance";
+import { useChartEntrance, useDataPopulation } from "./chart-entrance";
 import chartEntrance from "./chart-entrance.module.css";
 import { WidgetFooterActions } from "./widget-footer";
 import { widgetSeriesColors } from "./series-colors";
@@ -83,6 +83,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
   const { ref, width, height } = usePlotSize();
   const { embedded, showAxis, descriptionId } = useWidgetPresentation();
   const entering = useChartEntrance({ disabled: embedded, anchor: ref });
+  const updating = useDataPopulation(series, { disabled: embedded || entering, anchor: ref });
   const hatch = useId();
   const emptyNoticeId = `${hatch}-empty`;
   const ticks = responsiveChartTicks(width, height);
@@ -338,6 +339,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
         className={`${styles.plot} ${chartEntrance.tanstackPlot}`}
         ref={ref}
         data-chart-entering={entering || undefined}
+        data-chart-updating={updating}
         onPointerMoveCapture={
           !isStacked && tooltipEnabled ? plotTooltip.onInteract : undefined
         }

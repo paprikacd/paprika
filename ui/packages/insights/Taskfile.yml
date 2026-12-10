@@ -18,6 +18,11 @@ tasks:
     cmds:
       - npm run dev
 
+  dev:hosted:
+    desc: Run the dev host on 0.0.0.0:3000 with HMR disabled for containerized or hosted previews.
+    cmds:
+      - npm run dev:hosted
+
   dev:check:
     desc: Playwright smoke test of the dev host on mock data (starts and stops its own server on 4317).
     cmds:
@@ -97,13 +102,18 @@ tasks:
     cmds:
       - npm test -- --maxWorkers=2
 
-  check:
-    desc: Typecheck, lint, boundary, script tests and unit/contract tests (no browser, no server).
+  check:fast:
+    desc: Typecheck, lint, boundary and script tests (fast inner loop; no Vitest or browser).
     cmds:
       - task: typecheck
       - task: lint
       - task: boundary
       - task: test:scripts
+
+  check:
+    desc: Typecheck, lint, boundary, script tests and unit/contract tests (no browser, no server).
+    cmds:
+      - task: check:fast
       - task: test
 
   verify:

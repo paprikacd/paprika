@@ -19,6 +19,7 @@ import {
   type Series,
 } from "./chart-data";
 import { validTimestamp } from "./widget-context";
+import chartEntrance from "./chart-entrance.module.css";
 
 export const MAX_SPARKLINE_POINTS = 240;
 
@@ -309,6 +310,7 @@ export function StatSparkline({
       {history.fill && (
         <path
           data-stat-area=""
+          className={chartEntrance.revealSpark}
           d={history.fill}
           fill={`url(#${gradientId})`}
           stroke="none"
@@ -316,6 +318,7 @@ export function StatSparkline({
       )}
       <path
         data-stat-trend=""
+        className={chartEntrance.revealSpark}
         d={history.path ?? undefined}
         fill="none"
         stroke="currentColor"

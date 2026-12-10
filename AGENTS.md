@@ -5,15 +5,6 @@
 Operate and improve Paprika on the VKE cluster. Fix bugs, add features,
 deploy changes safely, and keep the shared `paprika-e2e` namespace healthy.
 
-## Investigating Shorted production
-
-Start with the [Shorted health runbook](docs/guides/shorted-health.md). Use the
-read-only Paprika Observe `query_dashboard` examples there for stock delivery,
-paid journeys, job failures and cache utilisation. Record the UTC window, source
-freshness and affected route or job. For cache findings, give the denominator
-and origin fetch count for the same completed window. Keep missing observations
-unknown and use the scoped production connection for Telesis.
-
 ## Dashboard Design
 
 For Insights dashboards, charts, maps, tooltips, responsive layouts, and panel
@@ -140,13 +131,6 @@ whole-fleet instrument strip and measured board-header styling.
   setup-* cache on self-hosted). See `docs/guides/cuttlefish-ci.md`.
 - Images must be built for `linux/amd64` — VKE nodes are amd64 (x86_64), build
   host is Apple Silicon (arm64, QEMU emulated).
-- Containers on the owner's Macs (Gamma-128GB, Gamma-64GB) run on Micropod
-  only: docker context `micropod`, `unix://$HOME/.micropod/hvf/run/docker.sock`.
-  Builds, pushes, smoke tests, compose and kind all use it. Never install,
-  start or select OrbStack, Colima, Rancher Desktop or a Docker Desktop context
-  (`desktop-linux`, `orbstack`), and never set `DOCKER_CONTEXT`/`DOCKER_HOST`
-  to another engine. When a step fails on Micropod, stop and report the command
-  and its exact error. See "Container engine: Micropod" under Build Image.
 - Vultr has no ARM plans globally; ARM VKE not feasible.
 
 ## Safe Kubernetes Operations
@@ -530,44 +514,6 @@ build native instead, exactly as `task perf:up` does:
 `docker build -f Dockerfile.fast -t <img> . && kind load docker-image <img> --name <cluster>`.
 A wrong-arch image fails on the pod with
 `CreateContainerError: no match for platform in manifest`.
-
-#### Container engine: Micropod
-
-On the owner's Macs every step above runs on the Micropod engine (Micropod
-0.14.6). Check it first: `docker context show` prints `micropod`, and
-`micropod machine status` says `machine: running`. The engine is shared with
-running CI jobs, so run one heavy build or pull at a time, remove only what
-you created, never `docker system prune`, and never restart the engine or
-change its policy.
-
-```sh
-# The release image, as `task deploy` builds it (linux/amd64):
-docker buildx build --platform linux/amd64 --push \
-  --tag ghcr.io/paprikacd/paprika:<tag> --metadata-file build.json .
-jq -r '."containerimage.digest"' build.json
-# Login (what hack/deploy/vke.sh does, in a private DOCKER_CONFIG):
-gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
-# The release workflow's smoke test:
-docker buildx imagetools inspect ghcr.io/paprikacd/paprika:<tag>
-docker pull --platform linux/amd64 ghcr.io/paprikacd/paprika:<tag>
-docker run --rm --platform linux/amd64 --entrypoint /manager ghcr.io/paprikacd/paprika:<tag> --version
-```
-
-- kind needs privileged containers. Micropod allows them only when the Mac's
-  owner sets `micropod machine cache policy --privileged host`. That is off on
-  the shared CI rigs, where `kind create cluster` fails with
-  `--privileged is not available on a shared engine`. Do not change the policy
-  and do not run kind on another engine: skip the kind job as
-  docs/guides/local-ci.md describes, and say so. IPv6 is not needed: kind
-  creates its network IPv4-only on Micropod.
-- `docker save --platform` needs Docker API 1.48 and Micropod serves 1.47
-  (`"--platform" requires API version 1.48`). For a kind node on an arm64 Mac,
-  use `kind load docker-image`, or a plain `docker save` (it saves the arm64
-  platform).
-- A `registry:2` on `localhost:<port>` is not reachable from the engine
-  (push, pull, login and `buildx --push` are refused). Push to ghcr.io (or
-  ttl.sh), or `--load` and `kind load`.
-- Bind mounts work only under `$HOME`, not `/tmp`, `$TMPDIR` or `/Volumes`.
 
 ### Deploy
 

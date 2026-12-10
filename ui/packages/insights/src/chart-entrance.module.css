@@ -24,12 +24,81 @@
   }
 }
 
-/* TanStack mark groups (line, area and bar). Their class names are set by @tanstack/charts. */
+@keyframes fadeArea {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes riseBars {
+  from {
+    opacity: 0.25;
+    transform: scaleY(0.06);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes revealHorizontal {
+  from {
+    opacity: 0.25;
+    transform: scaleX(0.04);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes settleCell {
+  from {
+    opacity: 0.15;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* TanStack line groups and custom SVG plots draw left-to-right across the time domain. */
 [data-chart-entering] .revealMarks,
-[data-chart-entering].tanstackPlot :global(.ts-chart__line),
-[data-chart-entering].tanstackPlot :global(.ts-chart__area),
-[data-chart-entering].tanstackPlot :global(.ts-chart__bar) {
+[data-chart-entering] .revealSpark,
+[data-chart-entering].tanstackPlot :global(.ts-chart__line) {
   animation: reveal var(--gamma-duration-reveal, 600ms) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Area washes track the line front while blooming gently so the stroke leads the eye. */
+[data-chart-entering].tanstackPlot :global(.ts-chart__area) {
+  animation:
+    reveal var(--gamma-duration-reveal, 600ms) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1)),
+    fadeArea var(--gamma-duration-reveal, 600ms) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Vertical bars grow crisply upward from their baseline without horizontal clipping. */
+[data-chart-entering].tanstackPlot :global(.ts-chart__bar) {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: riseBars calc(var(--gamma-duration-reveal, 600ms) * 0.78) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Horizontal stacked composition bars expand cleanly from the left edge. */
+[data-chart-entering] .revealStack {
+  transform-origin: left center;
+  animation: revealHorizontal calc(var(--gamma-duration-reveal, 600ms) * 0.75) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Heatmap tiles settle smoothly into their grid without layout shift. */
+[data-chart-entering] .revealCell {
+  animation: settleCell calc(var(--gamma-duration-reveal, 600ms) * 0.6) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 /* Missing-series caps on the stacked plot: an opacity fade with the same duration and no movement. */

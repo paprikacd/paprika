@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type RefObject } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 /**
  * The one-time draw-in of a chart's marks, on its first render only. While it plays, the plot carries
@@ -8,6 +8,9 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, type R
 export const CHART_REVEAL_MS = 600;
 // The flag outlives the animation by a margin, so the last frame is painted before the attribute is removed.
 const ENTERING_MS = CHART_REVEAL_MS + 100;
+/** Subtle monotonic settle duration when live data replaces an already-mounted chart's series. */
+export const DATA_POPULATION_MS = 240;
+const UPDATING_MS = DATA_POPULATION_MS + 60;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /**
@@ -52,4 +55,34 @@ export function useChartEntrance({ disabled = false, anchor }: { disabled?: bool
     return () => clearTimeout(timer);
   }, []);
   return entering && !disabled;
+}
+
+/**
+ * Signals a deliberate post-mount data replacement (scenario change, filter change, time-range change) for
+ * DATA_POPULATION_MS + 60 ms so CSS can play a calm, monotonic settle cue without replaying the initial draw-in
+ * or animating through fictional intermediate values. Alternates `"a"` and `"b"` so rapid updates retarget cleanly.
+ */
+export function useDataPopulation(
+  revision: unknown,
+  { disabled = false, anchor }: { disabled?: boolean; anchor?: RefObject<Element | null> } = {},
+): "a" | "b" | undefined {
+  const previous = useRef(revision);
+  const [phase, setPhase] = useState<"a" | "b" | undefined>(undefined);
+  useLayoutEffect(() => {
+    const changed = !Object.is(previous.current, revision);
+    previous.current = revision;
+    if (!changed) return;
+    if (disabled || prefersReducedMotion() || anchor?.current?.closest('[data-motion="reduced"]')) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPhase(undefined);
+      return;
+    }
+    setPhase((current) => (current === "a" ? "b" : "a"));
+  }, [revision, disabled, anchor]);
+  useEffect(() => {
+    if (!phase) return;
+    const timer = setTimeout(() => setPhase(undefined), UPDATING_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+  return disabled ? undefined : phase;
 }
