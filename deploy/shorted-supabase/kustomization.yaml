@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+nameSuffix: -pg
+resources: [../shorted-cloud-usage]
+generatorOptions:
+  immutable: true
+configMapGenerator:
+  - name: shorted-pg-code
+    files: [collector.py, requirements.txt, prometheus.yml, supabase-root.crt]
+patches:
+  - target: {kind: Deployment, name: shorted-cloud-usage}
+    path: deployment-patch.yaml
+  - target: {kind: Service, name: shorted-cloud-usage}
+    patch: |-
+      - op: replace
+        path: /spec/selector/app
+        value: shorted-supabase
+  - target: {kind: NetworkPolicy, name: shorted-cloud-usage}
+    patch: |-
+      - op: replace
+        path: /spec/podSelector/matchLabels/app
+        value: shorted-supabase
+      - op: add
+        path: /spec/egress/1/ports/-
+        value: {protocol: TCP, port: 5432}
+  - target: {kind: ObservabilityProvider, name: shorted-cloud-usage}
+    patch: |-
+      - op: replace
+        path: /spec/config/endpoint
+        value: http://shorted-cloud-usage-pg.observability.svc.cluster.local:9090

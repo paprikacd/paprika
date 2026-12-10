@@ -1,0 +1,397 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: releases.pipelines.paprika.io
+spec:
+  group: pipelines.paprika.io
+  names:
+    kind: Release
+    listKind: ReleaseList
+    plural: releases
+    singular: release
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Release represents a deployment release.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: ReleaseSpec defines the specification for a release.
+            properties:
+              from:
+                type: string
+              manifestSource:
+                description: |-
+                  ManifestSource references a pre-rendered inline manifest snapshot ConfigMap.
+                  When set, the controller skips template rendering and applies manifests from the ConfigMap.
+                properties:
+                  artifact:
+                    description: Artifact freezes the validated version of this independently
+                      rendered bundle.
+                    properties:
+                      images:
+                        additionalProperties:
+                          description: ArtifactImageReference is a full immutable
+                            application image reference.
+                          maxLength: 512
+                          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:/-]*@sha256:[a-f0-9]{64}$
+                          type: string
+                        description: |-
+                          Images maps primary application component names to immutable full image references.
+                          Each component must label a Deployment/StatefulSet/DaemonSet/Rollout/Pod
+                          with app.kubernetes.io/component and name its primary container accordingly.
+                          Other dependency images may differ between environments.
+                        maxProperties: 32
+                        minProperties: 1
+                        type: object
+                      repository:
+                        description: Repository is the logical Git repository URL;
+                          Paprika does not fetch it.
+                        minLength: 1
+                        type: string
+                      revision:
+                        description: Revision is the exact source/image commit represented
+                          by this bundle.
+                        pattern: ^[a-f0-9]{40}$
+                        type: string
+                    required:
+                    - images
+                    - repository
+                    - revision
+                    type: object
+                  configMapRef:
+                    description: ConfigMapRef is the name of the snapshot ConfigMap.
+                    type: string
+                type: object
+              onFailure:
+                description: FailureAction defines the action to take on failure.
+                properties:
+                  action:
+                    enum:
+                    - rollback
+                    - halt
+                    - ignore
+                    type: string
+                  notify:
+                    items:
+                      type: string
+                    type: array
+                required:
+                - action
+                type: object
+              parameters:
+                additionalProperties:
+                  type: string
+                description: Feature flag overrides passed as Helm --set values
+                type: object
+              pipeline:
+                type: string
+              syncOptions:
+                description: SyncOptions fine-tunes how manifests are applied and
+                  pruned for this release.
+                properties:
+                  applyOutOfSyncOnly:
+                    description: |-
+                      ApplyOutOfSyncOnly skips applying resources whose live state already
+                      matches the desired manifest.
+                    type: boolean
+                  force:
+                    description: Force enables force-conflicts for server-side apply.
+                    type: boolean
+                  hookTimeoutSeconds:
+                    description: |-
+                      HookTimeoutSeconds is the max time to wait for any single hook to reach
+                      a terminal state, and the bound for a sync wave waiting for its
+                      resources to become Healthy. Default 300 (5 minutes). 0 means
+                      fire-and-forget (skip the per-hook/wave poll entirely).
+                    format: int32
+                    type: integer
+                  prune:
+                    description: |-
+                      Prune deletes live resources that carry Paprika management labels but are
+                      no longer present in the applied manifest set. Default false.
+                    type: boolean
+                  pruneClusterScopedKinds:
+                    description: |-
+                      PruneClusterScopedKinds lists cluster-scoped kinds eligible for pruning.
+                      Only these kinds are considered; Namespaces, CRDs, and other critical
+                      cluster resources are never pruned. Default ["ClusterRole",
+                      "ClusterRoleBinding"].
+                    items:
+                      type: string
+                    type: array
+                  prunePropagationPolicy:
+                    description: |-
+                      PrunePropagationPolicy selects the deletion propagation policy used when
+                      pruning managed resources.
+                    enum:
+                    - Foreground
+                    - Background
+                    - Orphan
+                    type: string
+                  replace:
+                    description: Replace uses Update instead of server-side apply.
+                    type: boolean
+                  serverSideValidate:
+                    description: |-
+                      ServerSideValidate dry-run applies every sync-phase document before any
+                      real mutation, so admission webhooks and schema violations fail the
+                      release before the cluster is touched rather than midway through apply.
+                      Costs one extra API round trip per document per sync. Default false.
+                    type: boolean
+                type: object
+              target:
+                type: string
+              verify:
+                items:
+                  description: |-
+                    GateConfig defines a gate for stage promotion.
+                    GateConfig defines a gate for stage promotion.
+                  properties:
+                    endpoint:
+                      type: string
+                    timeout:
+                      type: integer
+                    type:
+                      enum:
+                      - smoke-test
+                      - duration
+                      type: string
+                  required:
+                  - type
+                  type: object
+                type: array
+            required:
+            - pipeline
+            - target
+            type: object
+          status:
+            description: ReleaseStatus represents the status of a release.
+            properties:
+              canaryStepIndex:
+                description: Index into the canary steps array
+                type: integer
+              canaryStepStartedAt:
+                description: |-
+                  When the current canary step started (used to throttle step advancement
+                  to the configured intervalSeconds, preventing watch-event-driven fast-forward).
+                format: date-time
+                type: string
+              canaryWeight:
+                description: Current canary traffic weight (0-100)
+                type: integer
+              conditions:
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+              currentStage:
+                type: string
+              hookAttempt:
+                description: |-
+                  HookAttempt counts the hook runs this release has started. The
+                  controller increments it on every explicit retry and stamps the value
+                  on each hook object it applies. A reconcile that works from a stale
+                  status can then recognize the Job the current attempt created, and it
+                  does not delete that Job as a leftover of a prior attempt.
+                format: int64
+                type: integer
+              hookStatuses:
+                description: |-
+                  HookStatuses tracks per-hook execution state across the four phases.
+                  Cleared at the start of each promote. Populated as hooks run.
+                items:
+                  description: HookStatus is the observed state of a single hook resource.
+                  properties:
+                    completedAt:
+                      format: date-time
+                      type: string
+                    kind:
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    namespace:
+                      type: string
+                    phase:
+                      description: 'Phase is the hook phase: PreSync, Sync, PostSync,
+                        or SyncFail.'
+                      enum:
+                      - PreSync
+                      - Sync
+                      - PostSync
+                      - SyncFail
+                      type: string
+                    startedAt:
+                      format: date-time
+                      type: string
+                    status:
+                      description: 'Status is the execution state: Running, Succeeded,
+                        Failed, or Terminated.'
+                      enum:
+                      - Running
+                      - Succeeded
+                      - Failed
+                      - Terminated
+                      type: string
+                  required:
+                  - kind
+                  - name
+                  - phase
+                  - status
+                  type: object
+                type: array
+              observedGeneration:
+                description: ObservedGeneration is the last observed generation of
+                  the spec.
+                format: int64
+                type: integer
+              phase:
+                description: ReleasePhase represents the phase of a release.
+                enum:
+                - Pending
+                - Promoting
+                - Canarying
+                - Verifying
+                - Complete
+                - Failed
+                - RolledBack
+                - Superseded
+                - AwaitingApproval
+                type: string
+              policyResults:
+                description: PolicyResults records the outcome of policy evaluation
+                  for this release.
+                items:
+                  description: ReleasePolicyResult records the outcome of a single
+                    policy evaluation for a release.
+                  properties:
+                    action:
+                      type: string
+                    message:
+                      type: string
+                    name:
+                      type: string
+                    passed:
+                      type: boolean
+                    severity:
+                      type: string
+                  required:
+                  - action
+                  - name
+                  - passed
+                  - severity
+                  type: object
+                type: array
+              promotionHistory:
+                items:
+                  description: PromotionEntry represents an entry in the promotion
+                    history.
+                  properties:
+                    manifestSnapshot:
+                      type: string
+                    result:
+                      type: string
+                    stage:
+                      type: string
+                    timestamp:
+                      format: date-time
+                      type: string
+                  required:
+                  - result
+                  - stage
+                  - timestamp
+                  type: object
+                type: array
+              renderedManifestSnapshot:
+                type: string
+              rolledBackTo:
+                description: RolledBackTo records the release name that a rolled-back
+                  release re-applied.
+                type: string
+              rolloutRef:
+                description: RolloutRef references the Rollout child when the stage
+                  uses an advanced strategy.
+                type: string
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

@@ -133,6 +133,10 @@ whole-fleet instrument strip and measured board-header styling.
   host is Apple Silicon (arm64, QEMU emulated).
 - Vultr has no ARM plans globally; ARM VKE not feasible.
 
+## Local container runtime
+
+Always use Micropod on the Mac for Paprika image builds, registry pushes, smoke tests, and Docker-backed local Kubernetes rigs. This includes packaging Linux amd64 release images for Omega. Check `docker --context micropod info` before building, use `docker --context micropod …` for direct commands, and prefix Make and Task commands that invoke Docker with `DOCKER_CONTEXT=micropod`. Check that any named Buildx builder uses Micropod endpoints. Diagnose Micropod failures in place. Use another runtime only if the user explicitly requests it.
+
 ## Safe Kubernetes Operations
 
 - Confirm `kubectl config current-context` before every cluster mutation.
@@ -184,11 +188,11 @@ endpoint:
 
 ```sh
 # Fast iteration (Go-only, ~1s with cache):
-make docker-build-fast IMG=ghcr.io/paprikacd/paprika:<tag>
+DOCKER_CONTEXT=micropod make docker-build-fast IMG=ghcr.io/paprikacd/paprika:<tag>
 
 # Full build (UI + Go, ~20 min):
-make docker-build IMG=ghcr.io/paprikacd/paprika:<tag>
-make docker-push IMG=ghcr.io/paprikacd/paprika:<tag>
+DOCKER_CONTEXT=micropod make docker-build IMG=ghcr.io/paprikacd/paprika:<tag>
+DOCKER_CONTEXT=micropod make docker-push IMG=ghcr.io/paprikacd/paprika:<tag>
 
 # Deploy to controller-manager only:
 kubectl -n paprika-e2e set image deployment/paprika-e2e-controller-manager \
@@ -497,21 +501,21 @@ helm lint charts/chart/
 
 ```sh
 # Fast iteration (Go-only, ~1s with cache):
-make docker-build-fast IMG=ghcr.io/paprikacd/paprika:<tag>
+DOCKER_CONTEXT=micropod make docker-build-fast IMG=ghcr.io/paprikacd/paprika:<tag>
 
 # Full build (UI + Go):
-make docker-build IMG=ghcr.io/paprikacd/paprika:<tag>
-make docker-push IMG=ghcr.io/paprikacd/paprika:<tag>
+DOCKER_CONTEXT=micropod make docker-build IMG=ghcr.io/paprikacd/paprika:<tag>
+DOCKER_CONTEXT=micropod make docker-push IMG=ghcr.io/paprikacd/paprika:<tag>
 
 # ttl.sh fallback:
-docker build --platform linux/amd64 -t ttl.sh/paprika-amd64:<tag> . && \
-  docker push ttl.sh/paprika-amd64:<tag>
+docker --context micropod build --platform linux/amd64 -t ttl.sh/paprika-amd64:<tag> . && \
+  docker --context micropod push ttl.sh/paprika-amd64:<tag>
 ```
 
 `make docker-build-fast` targets VKE (`--platform linux/amd64`, and its
 buildx `--push` needs a registry) — for the local kind perf/e2e clusters
 build native instead, exactly as `task perf:up` does:
-`docker build -f Dockerfile.fast -t <img> . && kind load docker-image <img> --name <cluster>`.
+`docker --context micropod build -f Dockerfile.fast -t <img> . && DOCKER_CONTEXT=micropod kind load docker-image <img> --name <cluster>`.
 A wrong-arch image fails on the pod with
 `CreateContainerError: no match for platform in manifest`.
 
@@ -627,10 +631,10 @@ manager-role rule converges to chart-managed automatically.
 ### Multi-Cluster Fleet Rig (kind)
 
 ```sh
-task fleet:up       # mgmt + two direct remotes + one satellite (builds/loads the image)
+DOCKER_CONTEXT=micropod task fleet:up       # mgmt + two direct remotes + one satellite (builds/loads the image)
 task fleet:status   # registrations, link state, applications, rollouts, bundle store
 task fleet:seed     # dispatch a sample bundle through the satellite link
-task fleet:down     # delete only the fleet-* clusters; perf/e2e are untouched
+DOCKER_CONTEXT=micropod task fleet:down     # delete only the fleet-* clusters; perf/e2e are untouched
 ```
 
 The rig is `hack/fleet-rig.sh`: management cluster in monolith mode, `fleet-eu`
@@ -646,23 +650,23 @@ fixed token so `fleet:seed` can exercise the split-mode route.
 ```sh
 # Standard e2e suite (creates kind paprika-test-e2e, installs cert-manager
 # + metrics-server, deploys operator + api-server + MCP api release):
-make test-e2e
+DOCKER_CONTEXT=micropod make test-e2e
 
 # Fast re-run against an existing cluster/image:
-E2E_SKIP_IMAGE_BUILD=true E2E_SKIP_IMAGE_LOAD=true \
+DOCKER_CONTEXT=micropod E2E_SKIP_IMAGE_BUILD=true E2E_SKIP_IMAGE_LOAD=true \
   go test -tags=e2e ./test/e2e/ -v -ginkgo.v -timeout=30m
 
 # Local perf/profiling stack (kind paprika-perf: full split chart,
 # MCP + basic auth admin/admin123, pprof on 127.0.0.1:6060, metrics-server).
 # All knobs are env/CLI vars (PERF_CLUSTER, PERF_PORT, PERF_IMG, ... —
 # see the perf:* section of Taskfile.yml):
-task perf:up        # build image (native arch), kind load, helm install
+DOCKER_CONTEXT=micropod task perf:up        # build image (native arch), kind load, helm install
 task perf:token     # mint MCP OAuth token -> /tmp/paprika-perf-token
 task perf:load SECS=120   # MCP read-tool loadgen for 120s
 task perf:profile SECS=30 COMPONENT=api  # pprof CPU/heap/allocs -> /tmp/paprika-perf
 task perf:metrics   # snapshot paprika_* metrics -> /tmp/paprika-perf
 task perf:status    # fleet_status + list_clusters via MCP
-task perf:down      # delete the cluster
+DOCKER_CONTEXT=micropod task perf:down      # delete the cluster
 
 # Observability-gateway perf (mock backends, multi-client):
 task perf:obs-seed COUNT=50     # seed varied mock providers (idempotent)
