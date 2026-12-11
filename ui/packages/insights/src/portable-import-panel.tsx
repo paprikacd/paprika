@@ -36,6 +36,8 @@ import { GammaDisclosure } from "./gamma/disclosure";
 import { GammaInput, GammaTextarea } from "./gamma/input";
 import { GammaSelect } from "./gamma/select";
 import { ProviderIcon } from "./source-identity";
+import { TargetPreflightPanel } from "./target-preflight-panel";
+import type { PreflightSampleFetcher } from "./target-preflight";
 import "./lazy-style-boundary.css?portable-import-panel";
 import styles from "./portable-import-panel.module.css";
 
@@ -52,6 +54,8 @@ export interface PortableImportProps {
   initialDocument?: { source: string; format: DocumentFormat };
   /** Dry-run checks for each incoming dashboard, shown before the import is confirmed. */
   validateDocument?: DocumentValidator;
+  /** Optional bounded sample fetcher enabling runtime target-environment preflight (#232). */
+  preflightFetcher?: PreflightSampleFetcher;
 }
 
 type DashboardCheck =
@@ -189,6 +193,7 @@ export function PortableImportPanel({
   onBusyChange,
   initialDocument,
   validateDocument,
+  preflightFetcher,
 }: PortableImportProps) {
   const library = useSavedQueryLibrary();
   const [initial] = useState(() => {
@@ -850,6 +855,17 @@ export function PortableImportPanel({
                       dashboard={item.original}
                       headingLevel={5}
                     />
+                  )}
+                  {preflightFetcher && item.action !== "keep" && !item.complete && (
+                    <GammaDisclosure title={`Target preflight for ${item.original.title}`}>
+                      <TargetPreflightPanel
+                        dashboard={item.original}
+                        providers={providers}
+                        providerMapping={mapping}
+                        savedQueries={review.bundle.savedQueries}
+                        fetcher={preflightFetcher}
+                      />
+                    </GammaDisclosure>
                   )}
                   {item.existing && !item.complete && (
                     <Comparison
