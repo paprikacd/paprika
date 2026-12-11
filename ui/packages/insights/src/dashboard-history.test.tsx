@@ -256,4 +256,101 @@ describe("DashboardHistory", () => {
     const revision = { ...liveDashboard, widgets: [widget("a", "A2"), widget("c", "C")] }
     expect(revisionChanges(current, revision)).toEqual({ added: ["C"], removed: ["B"], changed: ["A2"] })
   })
+
+  it("compares two retained revisions (F16 r12 -> r13) separating Data vs Appearance, filters categories, focuses panels, and restores as draft", async () => {
+    const r12: Dashboard = {
+      ...liveDashboard,
+      timeRange: "30m",
+      widgets: [{
+        ...liveDashboard.widgets[0],
+        query: 'rate(http_requests_total{service="checkout-api"}[5m])',
+        color: "#2563eb",
+      }],
+    }
+    const r13: Dashboard = {
+      ...liveDashboard,
+      timeRange: "1h",
+      widgets: [{
+        ...liveDashboard.widgets[0],
+        query: 'rate(http_requests_total{service="payment-svc"}[5m])',
+        color: "#0d9488",
+      }],
+    }
+    const list1213 = revisionList([
+      { number: 13, etag: CURRENT, author: { subject: "ada", name: "Ada" }, source: "REVISION_SOURCE_UI", message: "Switch service & teal", createdAtUnixMs: "1700000000000", widgetCount: 1, title: "Dashboard A", restoredFrom: 0, savedQueries: [], driftedSavedQueries: [], sizeBytes: 240 },
+      { number: 12, etag: '"r12"', author: { subject: "ada", name: "Ada" }, source: "REVISION_SOURCE_UI", message: "Baseline checkout", createdAtUnixMs: "1699999999000", widgetCount: 1, title: "Dashboard A", restoredFrom: 0, savedQueries: [], driftedSavedQueries: [], sizeBytes: 240 },
+    ])
+    const onFocusWidget = vi.fn()
+    const onRestoreDraft = vi.fn()
+    render(
+      <DashboardHistory
+        dashboard={r13}
+        client={client({
+          listRevisions: vi.fn(async () => list1213),
+          getRevision: vi.fn(async (_id: string, number: number) => ({ dashboard: number === 12 ? r12 : r13, etag: number === 12 ? '"r12"' : CURRENT })),
+        })}
+        canRestore
+        refreshKey="saved-13"
+        onRestored={vi.fn()}
+        onRestoreDraft={onRestoreDraft}
+        onFocusWidget={onFocusWidget}
+        providers={[{ id: "prometheus", name: "Prometheus" }]}
+        onClose={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(await screen.findByRole("button", { name: /Revision 12/ }))
+    expect(await screen.findByText(/Schematic definition previews only/)).toBeInTheDocument()
+    expect(screen.getByText(/Semantic changes \(3 total · 2 data · 1 appearance\)/)).toBeInTheDocument()
+
+    // Compare explicitly against Revision 13
+    fireEvent.change(screen.getByRole("combobox", { name: "Compare revision with" }), { target: { value: "13" } })
+    expect(await screen.findByText(/Semantic changes \(3 total · 2 data · 1 appearance\)/)).toBeInTheDocument()
+
+    // Filter to Data only (2 changes) then Appearance only (1 change)
+    const filterGroup = screen.getByRole("group", { name: "Filter semantic changes" })
+    fireEvent.click(within(filterGroup).getByRole("button", { name: "Data" }))
+    expect(within(screen.getByRole("list", { name: "Semantic changes" })).getAllByRole("listitem")).toHaveLength(2)
+
+    fireEvent.click(within(filterGroup).getByRole("button", { name: "Appearance" }))
+    const appearanceList = within(screen.getByRole("list", { name: "Semantic changes" })).getAllByRole("listitem")
+    expect(appearanceList).toHaveLength(1)
+    expect(appearanceList[0]).toHaveTextContent("#2563eb → #0d9488")
+
+    // Clicking Focus panel focuses the affected widget on the canvas
+    fireEvent.click(within(appearanceList[0]).getByRole("button", { name: /Focus panel/ }))
+    expect(onFocusWidget).toHaveBeenCalledWith(r13.widgets[0].id)
+
+    // Restore r12 as draft enters the reviewed draft save path
+    fireEvent.click(screen.getByRole("button", { name: "Restore r12 as draft" }))
+    expect(onRestoreDraft).toHaveBeenCalledWith(r12, 12)
+  })
+
+  it("flags missing providers and discloses non-mutating saved-query references in the preview", async () => {
+    const revWithMissing: Dashboard = {
+      ...liveDashboard,
+      widgets: [{
+        ...liveDashboard.widgets[0],
+        providerId: "prom-legacy",
+        queryRef: { id: "sq-latency", bindings: [] },
+      }],
+    }
+    render(
+      <DashboardHistory
+        dashboard={liveDashboard}
+        client={client({
+          getRevision: vi.fn(async () => ({ dashboard: revWithMissing, etag: '"first"' })),
+        })}
+        canRestore
+        refreshKey="saved-1"
+        onRestored={vi.fn()}
+        providers={[{ id: "prometheus", name: "Prometheus" }]}
+        savedQueries={[{ id: "sq-latency", name: "Latency query" }]}
+        onClose={vi.fn()}
+      />,
+    )
+    fireEvent.click(await screen.findByRole("button", { name: /Revision 1/ }))
+    expect(await screen.findByRole("note")).toHaveTextContent("Missing data sources in this workspace: prom-legacy")
+    expect(screen.getByText(/References 1 saved query \(Latency query\). Restoring a dashboard does not restore or mutate saved-query definitions./)).toBeInTheDocument()
+  })
 })

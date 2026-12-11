@@ -266,12 +266,18 @@ func (s *Server) savedQueryTag(id string) string {
 	return tag
 }
 
-// savedQueryReferences lists the saved-query ids that the widgets of a document read, by widget query or annotation.
+// savedQueryReferences lists the saved-query ids that a document reads via widget queries, annotations, variable
+// sources, or tooltip sub-widget queries.
 func savedQueryReferences(document Dashboard) []string {
 	type reference struct {
 		ID string `json:"id"`
 	}
 	var parsed struct {
+		Variables []struct {
+			Source *struct {
+				QueryRef *reference `json:"queryRef"`
+			} `json:"source"`
+		} `json:"variables"`
 		AnnotationSource *struct {
 			QueryRef *reference `json:"queryRef"`
 		} `json:"annotationSource"`
@@ -280,12 +286,25 @@ func savedQueryReferences(document Dashboard) []string {
 			AnnotationSource *struct {
 				QueryRef *reference `json:"queryRef"`
 			} `json:"annotationSource"`
+			Options *struct {
+				TooltipView *struct {
+					Source *struct {
+						Type string     `json:"type"`
+						Ref  *reference `json:"ref"`
+					} `json:"source"`
+				} `json:"tooltipView"`
+			} `json:"options"`
 		} `json:"widgets"`
 	}
 	if err := json.Unmarshal(document, &parsed); err != nil {
 		return nil
 	}
 	seen := make(map[string]bool)
+	for _, variable := range parsed.Variables {
+		if variable.Source != nil && variable.Source.QueryRef != nil {
+			seen[variable.Source.QueryRef.ID] = true
+		}
+	}
 	if parsed.AnnotationSource != nil && parsed.AnnotationSource.QueryRef != nil {
 		seen[parsed.AnnotationSource.QueryRef.ID] = true
 	}
@@ -295,6 +314,10 @@ func savedQueryReferences(document Dashboard) []string {
 		}
 		if widget.AnnotationSource != nil && widget.AnnotationSource.QueryRef != nil {
 			seen[widget.AnnotationSource.QueryRef.ID] = true
+		}
+		if widget.Options != nil && widget.Options.TooltipView != nil && widget.Options.TooltipView.Source != nil &&
+			widget.Options.TooltipView.Source.Type == "saved" && widget.Options.TooltipView.Source.Ref != nil {
+			seen[widget.Options.TooltipView.Source.Ref.ID] = true
 		}
 	}
 	delete(seen, "")

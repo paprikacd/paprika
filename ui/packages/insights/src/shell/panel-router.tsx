@@ -57,7 +57,7 @@ export function renderPanelRouter(
     <aside
       ref={builderPanel}
       tabIndex={-1}
-      className={`${styles.panel} ${(panel === "source" || panel === "examples") && widePanel ? styles.widePanel : ""}`}
+      className={`${styles.panel} ${(panel === "source" || panel === "examples" || panel === "history") && widePanel ? styles.widePanel : ""}`}
       aria-label="Builder panel"
     >
       {panel === "examples" && (workspaceFailed ? (
@@ -165,6 +165,9 @@ export function renderPanelRouter(
               canRestore={!dirty && !widgetDraftDirty && !busy && !importingBundle}
               refreshKey={saved}
               onRestored={applyRestoredDocument}
+              onRestoreDraft={managedRecord ? undefined : (stored, number) => applyDocument(stored, `Loaded revision ${number} as a draft. Review the canvas, then save to create a new revision.`)}
+              onFocusWidget={selectWidget}
+              providers={providers}
               onClose={close}
               savedQueries={savedQueries}
             />
