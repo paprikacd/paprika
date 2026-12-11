@@ -194,6 +194,54 @@ export function analyzeBindingRepairs(
   const fields = definition.configFields ?? [];
   const roles: BindingRoleDiagnosis[] = [];
 
+  // Build synthetic role descriptors when a registered record plugin uses configSchema without configFields (e.g. records-bar / records-line).
+  const fallbackRoles: Array<{ key: string; label: string; types: readonly WidgetRecordType[]; values: string[] }> = [];
+  if (fields.length === 0 && definition.dataKind === "records") {
+    for (const [key, types, label] of [
+      ["x", ["string", "timestamp", "number"] as const, "X axis"],
+      ["y", ["number"] as const, "Value"],
+      ["value", ["number"] as const, "Value"],
+      ["label", ["string"] as const, "Label"],
+    ] as const) {
+      const raw = config[key];
+      if (typeof raw === "string" && raw.trim()) {
+        fallbackRoles.push({ key, label, types, values: [raw.trim()] });
+      } else if (Array.isArray(raw)) {
+        const strs = raw.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+        if (strs.length) fallbackRoles.push({ key, label, types, values: strs });
+      }
+    }
+  }
+
+  for (const fallback of fallbackRoles) {
+    for (const expectedField of fallback.values) {
+      const expectedUnit = normalizeUnitName(inferUnitFromFieldName(expectedField) || widgetUnit || "");
+      if (!columns) continue;
+      const chosen = columns.find((c) => c.key === expectedField);
+      if (chosen) continue;
+      const candidates: BindingRepairCandidate[] = [];
+      for (const col of columns) {
+        if (!fallback.types.includes(col.type as WidgetRecordType)) continue;
+        const colUnit = normalizeUnitName(col.unit || inferUnitFromFieldName(col.key));
+        const conv =
+          expectedUnit && colUnit && colUnit !== expectedUnit
+            ? findSupportedUnitConversion(colUnit, expectedUnit)
+            : null;
+        candidates.push(buildCandidate(col, expectedUnit || colUnit, conv, frame));
+      }
+      roles.push({
+        roleKey: fallback.key,
+        roleLabel: fallback.label,
+        expectedField,
+        expectedTypes: fallback.types,
+        expectedUnit,
+        status: "missing_field",
+        message: `Expected field "${expectedField}" is not in the returned result.`,
+        candidates,
+      });
+    }
+  }
+
   for (const field of fields) {
     if (field.kind === "select" || field.kind === "boolean") continue;
     const binding = effectiveFieldBinding(field);
