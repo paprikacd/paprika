@@ -315,7 +315,31 @@ export function TimeSeriesChart({
       <InspectorEvents events={events} />
     </>;
   }, [baselineOn, baselinePoints, baselineLabel, eventData.events, series, widget.unit, options.decimals]);
-  const plotTooltip = usePlotTooltip(widget, visibleSeries, tooltipEnabled, onContextChange, displayLabels, onActivate, describeBaseline);
+  const [exactDataTimestamp, setExactDataTimestamp] = useState<number | null>(null);
+  const dockProvenance = useMemo(() => {
+    const first = series[0];
+    if (!first) return undefined;
+    const valid = first.points.filter((p) => typeof p.value === "number" && Number.isFinite(p.value)).length;
+    const cadence = sampleCadence(first.points);
+    const span = rangeStart !== undefined && rangeEnd !== undefined && rangeEnd > rangeStart
+      ? rangeEnd - rangeStart
+      : first.points.length >= 2
+        ? first.points[first.points.length - 1].timestamp - first.points[0].timestamp
+        : 0;
+    const expected = cadence && cadence > 0 && span > 0 ? Math.floor(span / cadence) + 1 : first.points.length;
+    return {
+      coverage: expected > 0 ? `Window coverage ${valid}/${expected} samples` : undefined,
+      source: widget.providerId || undefined,
+    };
+  }, [series, rangeStart, rangeEnd, widget.providerId]);
+  const dockOptions = useMemo(
+    () => ({
+      onOpenExactData: (timestamp: number) => setExactDataTimestamp(timestamp),
+      provenance: dockProvenance,
+    }),
+    [dockProvenance],
+  );
+  const plotTooltip = usePlotTooltip(widget, visibleSeries, tooltipEnabled, onContextChange, displayLabels, onActivate, describeBaseline, dockOptions);
   // A legend entry activates its series when the widget has selection bindings. Without them the legend stays a static list.
   const legendActivates = !!onActivate && !!widget.selectionBindings?.length;
   const legendId = useId();
@@ -931,7 +955,18 @@ export function TimeSeriesChart({
         </span> })}
         {selection?.previous?.truncated && <span>Partial prior result</span>}
       </div>}
-      {!embedded && <WidgetFooterActions widget={widget} events={visibleEvents} compare={<TimeWindowLens title={widget.title} series={series} unit={widget.unit} decimals={options.decimals} zoom={zoom} onZoom={window => setSelection({ source: series, window })} onOverlay={(window, previous) => setSelection({ source: series, window, previous })} onReset={() => setSelection(undefined)} />} inspectPrior={previousData.map(entry => entry.original)} inspect={visibleSeries} />}
+      {!embedded && (
+        <WidgetFooterActions
+          widget={widget}
+          events={visibleEvents}
+          compare={<TimeWindowLens title={widget.title} series={series} unit={widget.unit} decimals={options.decimals} zoom={zoom} onZoom={window => setSelection({ source: series, window })} onOverlay={(window, previous) => setSelection({ source: series, window, previous })} onReset={() => setSelection(undefined)} />}
+          inspectPrior={previousData.map(entry => entry.original)}
+          inspect={visibleSeries}
+          inspectOpen={exactDataTimestamp !== null ? true : undefined}
+          onInspectClose={() => setExactDataTimestamp(null)}
+          inspectHighlightTimestamp={exactDataTimestamp ?? undefined}
+        />
+      )}
       </div>}
 
       {widget.annotationSource && !embedded && eventData.error && <p role="status">Events unavailable: {eventData.error}</p>}

@@ -32,6 +32,7 @@ import type { WidgetSnapshots } from "./snapshot-store";
 import { ChartEntranceContext, type ChartEntranceSlot } from "./chart-entrance";
 import { TooltipQueryProvider } from "./tooltip-query";
 import { ChartCursorProvider } from "./chart-cursor";
+import { DockedCanvasLayout, DockedInspectionProvider } from "./docked-inspector";
 import { DashboardWindowProvider } from "./dashboard-window";
 import { DashboardTimeZoneProvider, useDashboardTimeZone } from "./dashboard-time-zone";
 import { fullDateTimeOptions, latestPoint } from "./chart-data";
@@ -1330,6 +1331,8 @@ export function DashboardCanvas({
       {/* Above the measured canvas, so tile geometry stays relative to the anchor and the strip reserves its own height. */}
       {/* Not in focus mode: the workbench owns the top of the page, and the tiles it hides keep their last known state in the store. */}
       {!!dashboard.widgets.length && !focus && <AttentionStrip widgets={attentionOrder} scopeRef={containerRef} autoRefresh={autoRefresh} />}
+      <DockedInspectionProvider key={dashboard.id}>
+      <DockedCanvasLayout narrow={mode === "stacked"} disabled={!!focus}>
       <div
         ref={containerRef}
         className={`${styles.canvas} ${editing && !focus ? styles.editingCanvas : ""}`}
@@ -1400,6 +1403,8 @@ export function DashboardCanvas({
         })()}
         </ChartCursorProvider>
       </div>
+      </DockedCanvasLayout>
+      </DockedInspectionProvider>
     </TooltipQueryProvider>
     </SampleAsOfProvider>
     </AttentionStoreProvider>
