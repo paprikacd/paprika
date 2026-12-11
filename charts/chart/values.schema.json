@@ -25,6 +25,18 @@
       "type": "object",
       "properties": {
         "resultCacheMiB": {"description": "Byte budget of the shared result cache, in MiB. null omits its flag, so the Insights built-in (16) applies; 0 disables the cache.", "type": ["integer", "null"], "minimum": 0, "maximum": 128},
+        "kubernetesStore": {
+          "description": "Mirror Insights dashboards, revisions, saved queries, ownership, and managed providers to Kubernetes ConfigMaps in the release namespace.",
+          "type": ["object", "null"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "prefix": {
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+            }
+          }
+        },
         "capacity": {
           "description": "Admission capacity for Insights' own pools. null omits its flag, so the Insights built-in applies.",
           "type": "object",

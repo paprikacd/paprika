@@ -6,18 +6,19 @@ insights:
     existingSecretName: paprika-insights-service-token
     existingSecretKey: token
   persistence:
+    # Dashboards, saved queries, revisions, ownership, and managed providers are
+    # durably mirrored to Kubernetes ConfigMaps in paprika-e2e (etcd), removing
+    # the single-node RWO block storage dependency.
+    enabled: false
+  kubernetesStore:
     enabled: true
-    # Reuse Omega's recovered retained volume; never provision an empty
-    # replacement during an upgrade. The deployment preflight requires Bound.
-    existingClaim: paprika-e2e-insights
-    size: 10Gi
-    storageClassName: vultr-block-storage-retain
   # Providers are discovered from the existing authorized Observe gateway.
   providers: []
   # Limits who can reach Insights on the shared cluster. Only the Insights policy
   # is rendered, and only the api-server and observability-gateway can reach it.
   # The other components keep networkPolicy.enabled (false here). Every Omega
-  # provider is shared through the gateway, so Insights needs no egress extras.
+  # provider is shared through the gateway, so Insights needs no egress extras
+  # beyond DNS, observability-gateway, and the Kubernetes API for ConfigMap storage.
   # See internal/insights/README.md "Network policy".
   networkPolicy:
     enabled: true

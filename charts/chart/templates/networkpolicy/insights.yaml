@@ -63,6 +63,11 @@ spec:
       ports:
         - { protocol: TCP, port: 8090 }
     {{- end }}
+    {{- if dig "kubernetesStore" "enabled" false .Values.insights }}
+    - ports:
+        - { protocol: TCP, port: 443 }
+        - { protocol: TCP, port: 6443 }
+    {{- end }}
     {{- with (dig "networkPolicy" "egress" nil .Values.insights) }}
     {{- toYaml . | nindent 4 }}
     {{- end }}

@@ -165,7 +165,10 @@ func (s *Store) recordRevisionLocked(id string, document Dashboard, tag string, 
 		}
 	}
 	_, err := s.appendRevisionLocked(id, document, tag, meta)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.mirrorPutRevisions(id)
 }
 
 // Revisions returns the retained revisions of a dashboard, newest first.

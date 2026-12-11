@@ -24,6 +24,7 @@ type savedQueryStore struct {
 	quarantine []pendingQuarantine
 	// generation counts the puts and removals applied under mu. A collection tag built from it changes with the list.
 	generation uint64
+	mirror     ObjectMirror
 }
 
 func openSavedQueryStore(dataDir string) (*savedQueryStore, error) {
@@ -151,12 +152,21 @@ func (s *savedQueryStore) put(id string, document json.RawMessage, ifMatch, ifNo
 	} else if len(s.documents) >= maxSavedQueries {
 		return "", ErrCapacity
 	}
-	if err := persistFile(s.dir, id, document); err != nil {
+	if err := s.persistDocument(id, document); err != nil {
 		return "", err
 	}
 	s.documents[id] = bytes.Clone(document)
 	s.generation++
 	return etag(document), nil
+}
+
+func (s *savedQueryStore) persistDocument(id string, document []byte) error {
+	if s.mirror != nil {
+		if err := s.mirror.PutSavedQuery(id, document); err != nil {
+			return fmt.Errorf("mirror saved query %s: %w", id, err)
+		}
+	}
+	return persistFile(s.dir, id, document)
 }
 
 func (s *savedQueryStore) remove(id, ifMatch string) error {
@@ -169,12 +179,25 @@ func (s *savedQueryStore) remove(id, ifMatch string) error {
 	if err := preconditions(previous, true, ifMatch, ""); err != nil {
 		return err
 	}
+	if err := s.deleteMirrored(id); err != nil {
+		return err
+	}
 	if err := os.Remove(filepath.Join(s.dir, id+".json")); err != nil { //nolint:gosec // Only IDs already validated and stored in documents reach deletion.
 		return fmt.Errorf("delete saved query: %w", err)
 	}
 	delete(s.documents, id)
 	s.generation++
 	return syncDirectory(s.dir)
+}
+
+func (s *savedQueryStore) deleteMirrored(id string) error {
+	if s.mirror == nil {
+		return nil
+	}
+	if err := s.mirror.DeleteSavedQuery(id); err != nil {
+		return fmt.Errorf("delete mirrored saved query %s: %w", id, err)
+	}
+	return nil
 }
 
 func (s *savedQueryStore) usesProvider(id string) bool {

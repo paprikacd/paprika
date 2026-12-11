@@ -147,14 +147,18 @@ jobs:
           kubectl get nodes
           kubectl get namespace "${VKE_NAMESPACE}"
 
-      - name: Verify retained Insights storage
+      - name: Verify Insights storage readiness
         run: |
-          # Omega's saved queries and dashboards live on this existing claim.
-          # Stop before any release changes if recovery/provisioning is needed.
-          phase="$(kubectl -n "${VKE_NAMESPACE}" get pvc paprika-e2e-insights -o jsonpath='{.status.phase}')"
-          if [ "${phase}" != Bound ]; then
-            echo "::error::Omega Insights requires its retained paprika-e2e-insights PVC to be Bound before deployment"
-            exit 1
+          if grep -qE '^\s*enabled:\s*true' <(awk '/^  persistence:/{f=1;next} /^  [a-zA-Z]/{f=0} f' "${INSIGHTS_VALUES}"); then
+            # Stop before any release changes if a PVC-backed deploy needs recovery/provisioning.
+            phase="$(kubectl -n "${VKE_NAMESPACE}" get pvc paprika-e2e-insights -o jsonpath='{.status.phase}')"
+            if [ "${phase}" != Bound ]; then
+              echo "::error::Omega Insights requires its retained paprika-e2e-insights PVC to be Bound before deployment"
+              exit 1
+            fi
+          else
+            cm_count="$(kubectl -n "${VKE_NAMESPACE}" get cm -l paprika.io/insights-store=paprika-e2e-insights --no-headers 2>/dev/null | wc -l | tr -d ' ')"
+            echo "Omega Insights uses Kubernetes ConfigMap storage (${cm_count} existing ConfigMaps in ${VKE_NAMESPACE})"
           fi
 
       - name: Deploy Paprika chart

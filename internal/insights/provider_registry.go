@@ -32,6 +32,7 @@ type providerRegistry struct {
 	mu      sync.RWMutex
 	dir     string
 	entries map[string]*registeredProvider
+	mirror  ObjectMirror
 }
 
 func openProviderRegistry(dataDir string, provisioned []ProviderConfig) (*providerRegistry, error) {
@@ -157,14 +158,26 @@ func (r *providerRegistry) put(config *ProviderConfig, ifMatch, ifNoneMatch stri
 	if err != nil {
 		return ProviderConfigView{}, err
 	}
-	if err := persistFile(r.dir, config.ID, entry.document); err != nil {
-		return ProviderConfigView{}, fmt.Errorf("persist provider: %w", err)
+	if err := r.persistProvider(config.ID, entry.document); err != nil {
+		return ProviderConfigView{}, err
 	}
 	r.entries[config.ID] = entry
 	if previous != nil {
 		previous.client.client.CloseIdleConnections()
 	}
 	return entry.view(), nil
+}
+
+func (r *providerRegistry) persistProvider(id string, document []byte) error {
+	if r.mirror != nil {
+		if err := r.mirror.PutProvider(id, document); err != nil {
+			return fmt.Errorf("mirror provider %s: %w", id, err)
+		}
+	}
+	if err := persistFile(r.dir, id, document); err != nil {
+		return fmt.Errorf("persist provider: %w", err)
+	}
+	return nil
 }
 
 func (r *providerRegistry) remove(id, ifMatch string) error {
@@ -180,12 +193,25 @@ func (r *providerRegistry) remove(id, ifMatch string) error {
 	if err := preconditions(previous.document, true, ifMatch, ""); err != nil {
 		return err
 	}
+	if err := r.deleteMirrored(id); err != nil {
+		return err
+	}
 	if err := os.Remove(filepath.Join(r.dir, id+".json")); err != nil { //nolint:gosec // Only IDs already validated and stored in entries reach deletion.
 		return fmt.Errorf("delete provider: %w", err)
 	}
 	delete(r.entries, id)
 	previous.client.client.CloseIdleConnections()
 	return syncDirectory(r.dir)
+}
+
+func (r *providerRegistry) deleteMirrored(id string) error {
+	if r.mirror == nil {
+		return nil
+	}
+	if err := r.mirror.DeleteProvider(id); err != nil {
+		return fmt.Errorf("delete mirrored provider %s: %w", id, err)
+	}
+	return nil
 }
 
 func readProviderEntry(dir, filename, id string) (*registeredProvider, error) {

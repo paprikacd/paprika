@@ -781,7 +781,7 @@ tasks:
             done
           fi
           case "$name" in
-            insights-persistent|insights-existing|omega-insights)
+            insights-persistent|insights-existing)
               pvc="$(printf '%s\n' "$out" | awk 'BEGIN { RS="---" } /kind: PersistentVolumeClaim/ && /name: paprika-insights/ { print }')"
               if [ "$name" = insights-persistent ]; then
                 if [ -z "$pvc" ] || ! printf '%s\n' "$pvc" | grep -q '^    helm.sh/resource-policy: keep$'; then
@@ -789,11 +789,21 @@ tasks:
                 fi
               else
                 expected_claim=restored-insights
-                if [ "$name" = omega-insights ]; then expected_claim=paprika-e2e-insights; fi
                 if [ -n "$pvc" ] || ! printf '%s\n' "$out" | grep -q "claimName: $expected_claim$"; then
                   echo "FAIL[$name]: Insights must mount the existing claim without creating replacement storage"; rc=1
                 fi
               fi
+              ;;
+            omega-insights)
+              pvc="$(printf '%s\n' "$out" | awk 'BEGIN { RS="---" } /kind: PersistentVolumeClaim/ && /name: paprika-insights/ { print }')"
+              if [ -n "$pvc" ]; then
+                echo "FAIL[$name]: Omega Insights uses Kubernetes ConfigMap storage and must not create a PVC"; rc=1
+              fi
+              for want in '--k8s-store-namespace=paprika-system' '--k8s-store-prefix=paprika-insights' 'name: paprika-insights-store' 'serviceAccountName: paprika-insights' 'emptyDir: {}'; do
+                if ! printf '%s\n' "$out" | grep -qF -- "$want"; then
+                  echo "FAIL[$name]: Omega Insights Kubernetes ConfigMap render lacks: $want"; rc=1
+                fi
+              done
               ;;
           esac
         }
@@ -1057,10 +1067,17 @@ tasks:
           echo "FAIL[insights-netpol-omega]: render errored"; rc=1
         elif [ "$(printf '%s\n' "$np_out" | np_names)" != "paprika-controller-manager-ingress paprika-insights " ]; then
           echo "FAIL[insights-netpol-omega]: the omega stack must render only the Insights and manager ingress policies"; rc=1
-        elif ! printf '%s\n' "$np_out" | np_exact insights-netpol-omega ingress-api-gateway-scrape.txt egress-dns-gateway.txt; then
+        elif ! printf '%s\n' "$np_out" | np_exact insights-netpol-omega ingress-api-gateway-scrape.txt egress-dns-gateway-k8s.txt; then
           rc=1
         else
           echo "ok[insights-netpol-omega]"
+        fi
+        if ! np_out="$(render -f deploy/test-values.yaml -f deploy/omega-values.yaml -f deploy/insights-omega-values.yaml --set insights.kubernetesStore.enabled=false 2>&1)"; then
+          echo "FAIL[insights-netpol-omega-nok8s]: render errored"; rc=1
+        elif ! printf '%s\n' "$np_out" | np_exact insights-netpol-omega-nok8s ingress-api-gateway-scrape.txt egress-dns-gateway.txt; then
+          rc=1
+        else
+          echo "ok[insights-netpol-omega-nok8s]"
         fi
         if ! np_out="$(render $glob_split $ins_set --set networkPolicy.enabled=true 2>&1)"; then
           echo "FAIL[insights-netpol-global]: render errored"; rc=1

@@ -7,6 +7,8 @@
 {{- $repository := .Values.insights.image.repository | default $fallbackImage.repository }}
 {{- $tag := .Values.insights.image.tag | default $fallbackImage.tag | default .Chart.AppVersion }}
 {{- $capacity := .Values.insights.capacity }}
+{{- $k8sStoreEnabled := dig "kubernetesStore" "enabled" false .Values.insights }}
+{{- $k8sStorePrefix := dig "kubernetesStore" "prefix" "" .Values.insights | default $name }}
 {{- /*
   The gateway's effective values, from observabilityGateway.capacity and its
   built-ins. A null value takes the built-in; provider concurrency 0 means
@@ -126,7 +128,12 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: insights
     spec:
+      {{- if $k8sStoreEnabled }}
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: true
+      {{- else }}
       automountServiceAccountToken: false
+      {{- end }}
       {{- with .Values.insights.imagePullSecrets }}
       imagePullSecrets: {{ toYaml . | nindent 8 }}
       {{- end }}
@@ -175,6 +182,10 @@ spec:
             {{- /* The result cache budget is emitted only when set, so an older image still starts on its built-in. */}}
             {{- if not (kindIs "invalid" .Values.insights.resultCacheMiB) }}
             - --result-cache-mib={{ .Values.insights.resultCacheMiB }}
+            {{- end }}
+            {{- if $k8sStoreEnabled }}
+            - --k8s-store-namespace={{ .Release.Namespace }}
+            - --k8s-store-prefix={{ $k8sStorePrefix }}
             {{- end }}
           ports:
             - name: http
@@ -229,6 +240,50 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+{{- if $k8sStoreEnabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ include "paprika.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: insights
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-store
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ include "paprika.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: insights
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, create, update, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-store
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ include "paprika.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: insights
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}-store
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
 {{- if and .Values.insights.persistence.enabled (not .Values.insights.persistence.existingClaim) }}
 ---
 apiVersion: v1
