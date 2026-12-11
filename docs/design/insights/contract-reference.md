@@ -91,6 +91,18 @@
 
 | Plugin | Field | Type | Allowed or bounds | Required |
 | --- | --- | --- | --- | --- |
+| box-plot | category | string |  | yes |
+| box-plot | count | string |  | no |
+| box-plot | max | string |  | yes |
+| box-plot | mean | string |  | no |
+| box-plot | median | string |  | yes |
+| box-plot | min | string |  | yes |
+| box-plot | outliers | string |  | no |
+| box-plot | q1 | string |  | yes |
+| box-plot | q3 | string |  | yes |
+| box-plot | slaLabel | string |  | no |
+| box-plot | slaThreshold | number |  | no |
+| box-plot | status | string |  | no |
 | connection-map | display | enum | markers, density | no |
 | connection-map | label | string |  | no |
 | connection-map | latitude | string |  | no |
@@ -127,6 +139,18 @@
 | geo-heatmap | mode | enum | map, grid | no |
 | geo-heatmap | radius | integer | 8..36 | no |
 | geo-heatmap | value | string |  | no |
+| histogram | baseline | string |  | no |
+| histogram | bucket | string |  | yes |
+| histogram | count | string |  | yes |
+| histogram | group | string |  | no |
+| histogram | lower | string |  | no |
+| histogram | showBaseline | boolean |  | no |
+| histogram | showQuantiles | boolean |  | no |
+| histogram | slaLabel | string |  | no |
+| histogram | slaThreshold | number |  | no |
+| histogram | upper | string |  | no |
+| histogram | xLabel | string |  | no |
+| histogram | yLabel | string |  | no |
 | incident-calendar | aggregation | enum | count, sum, max | no |
 | incident-calendar | colorMode | enum | intensity, thresholds | no |
 | incident-calendar | date | string |  | no |
@@ -152,6 +176,15 @@
 | kubernetes-throttle-matrix | ceiling | number | 1..100 | no |
 | kubernetes-throttle-matrix | groupLabel | string |  | no |
 | kubernetes-throttle-matrix | rows | integer | 6..24 | no |
+| lock-tree | detail | string |  | no |
+| lock-tree | id | string |  | yes |
+| lock-tree | label | string |  | yes |
+| lock-tree | mode | string |  | no |
+| lock-tree | parent | string |  | yes |
+| lock-tree | status | string |  | no |
+| lock-tree | table | string |  | no |
+| lock-tree | value | string |  | no |
+| lock-tree | valueLabel | string |  | no |
 | pie | donut | boolean |  | no |
 | pipeline-topology | maxEdges | integer | 1..200 | no |
 | pipeline-topology | maxNodes | integer | 2..64 | no |
@@ -197,6 +230,20 @@
 | records-line | rightAxis | array of string | 0..8 | no |
 | records-line | x | string |  | yes |
 | records-line | y | array of string | 1..8 | yes |
+| scatter-quadrant | color | string |  | no |
+| scatter-quadrant | group | string |  | no |
+| scatter-quadrant | label | string |  | yes |
+| scatter-quadrant | quadrantLabels | array of string | 4..4 | no |
+| scatter-quadrant | size | string |  | no |
+| scatter-quadrant | sizeLabel | string |  | no |
+| scatter-quadrant | x | string |  | yes |
+| scatter-quadrant | xLabel | string |  | no |
+| scatter-quadrant | xScale | enum | linear, log | no |
+| scatter-quadrant | xSplit | number |  | no |
+| scatter-quadrant | y | string |  | yes |
+| scatter-quadrant | yLabel | string |  | no |
+| scatter-quadrant | yScale | enum | linear, log | no |
+| scatter-quadrant | ySplit | number |  | no |
 | small-multiples | columns | integer | 1..6 | no |
 | small-multiples | maxPoints | integer | 8..240 | no |
 | small-multiples | maxSeries | integer | 1..12 | no |
@@ -213,6 +260,9 @@
 | status-history | maxSeries | integer | 1..24 | no |
 | status-history | segmented | boolean |  | no |
 | status-history | showTimeAxis | boolean |  | no |
+| streamgraph | labelField | string |  | no |
+| streamgraph | maxSeries | integer | 2..16 | no |
+| streamgraph | offset | enum | silhouette, wiggle, expand | no |
 | threshold-gauge | columns | integer | 1..12 | no |
 | threshold-gauge | display | enum | linear, segmented, radial | no |
 | threshold-gauge | label | string |  | no |

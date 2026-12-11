@@ -33,6 +33,18 @@ func PluginConfigSchemas() json.RawMessage {
 //go:embed widget-plugins.json
 var widgetPluginList []byte
 
+// statusTokensDocument mirrors the --gamma-status-* tokens in
+// ui/packages/insights/src/gamma/gamma-theme.module.css (verified by
+// insights-theme.contract.test.tsx).
+//
+//go:embed status-tokens.json
+var statusTokensDocument []byte
+
+// StatusTokens returns the published Gamma status token map.
+func StatusTokens() json.RawMessage {
+	return append(json.RawMessage(nil), statusTokensDocument...)
+}
+
 // BuiltInWidgetPlugins returns the plugin ids the Insights UI registers by
 // default, sorted. Hosts may register further plugins, so a plugin id outside this
 // list is not an error by itself.

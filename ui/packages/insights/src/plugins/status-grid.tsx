@@ -10,6 +10,8 @@ import { formatMetricDetails, type Point, type Series } from "../chart-data";
 import { formatBounds } from "../units";
 import { compactSeriesLabels } from "../series-display";
 import { occurrenceKeys } from "../tooltip-identity";
+import { readTooltipPlacement } from "../tooltip-position";
+import { TooltipSubWidget } from "../tooltip-widgets";
 import { useObservationOwner } from "../observation-owner";
 import { latestRaw } from "../chart-kit/latest";
 import { truncationNote } from "../truncation";
@@ -165,7 +167,7 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
       {all.length > cells.length && <span>Showing {cells.length} of {all.length}</span>}
       {truncationNote(result) && <span>{truncationNote(result)}</span>}
     </div>
-    {current && active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget anchorOwnsHistoryKeys pinned={active.pinned} onDismiss={owner.dismiss}
+    {current && active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget anchorOwnsHistoryKeys pinned={active.pinned} options={readTooltipPlacement(widget.options)} onDismiss={owner.dismiss}
       onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
       <MetricDetails widget={widget} series={current.entry} index={current.index} point={current.point} unit={widget.unit} decimals={widget.options?.decimals} subject={current.name} seriesLabel={widget.title} description="Latest sample">
         {current.value === undefined
@@ -174,6 +176,16 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
             ? <StatusChip status={current.threshold.status} color={current.threshold.color} label={current.threshold.label} />
             : <span>{current.threshold?.label ?? "Observed"}</span>}
       </MetricDetails>
+      {widget.options?.tooltipView && (
+        <TooltipSubWidget
+          view={widget.options.tooltipView}
+          series={current.entry}
+          seriesIndex={current.index}
+          point={current.point}
+          unit={widget.unit}
+          color={thresholdPaint(current.threshold) ?? widget.color}
+        />
+      )}
     </ObservationTooltip>}
   </div>;
 }

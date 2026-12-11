@@ -38,7 +38,7 @@ Claude/Codex → https://paprika.example.com/observe/mcp     (HTTPRoute, /observ
        connector.New(type).Query(...)  (stateless; config travels per-request)
                      │
                      ▼
-       prometheus / loki / tempo / otlp  (plain HTTP, no vendor SDKs)
+       prometheus / loki / tempo / otlp / AWS / GCP / vultr / shorted / uptime / postgresql
 ```
 
 - `internal/observabilitygateway/connector` — the connector framework:
@@ -438,16 +438,24 @@ When Insights is configured, the same MCP endpoint additionally exposes:
 
 | Tool | Required scope | Purpose |
 |---|---|---|
-| `list_insights_providers` | `paprika:observe` | Discover provider IDs used in saved UI documents |
-| `get_insights_schema` | `paprika:observe` | Discover canonical dashboard, widget or saved-query JSON Schema and examples |
+| `list_insights_providers` | `paprika:observe` | Discover provider IDs (`providerId`) and `providerRef` (`<ns>/<name>`) mappings used in saved UI documents |
+| `get_insights_schema` | `paprika:observe` | Discover canonical `dashboard`, `widget`, `saved_query`, or `plugin` (all 30 built-in plugins) JSON Schema, examples, and rules |
+| `list_starters`, `get_starter` | `paprika:observe` | List and inspect first-party starter bundles (`service-overview`, `slo-burn-rate`, `namespace-capacity`, `paprika-control-plane`) |
+| `list_application_dashboards` | `paprika:observe` | Find saved dashboards whose `covers` rules match a Kubernetes application (`namespace`, `name`) with resolved variables |
 | `list_saved_queries`, `get_saved_query` | `paprika:observe` | Read saved queries and their ETags. `list_saved_queries` takes `q`, which every word must match in a query's name, description, ID, tags, metadata, parameter names or query text |
 | `list_dashboards`, `get_dashboard` | `paprika:observe` | Read shared dashboards and their ETags |
-| `query_dashboard` | `paprika:observe` | Execute a saved dashboard and read compact, versioned live signals with optional variable overrides |
+| `validate_dashboard` | `paprika:observe` | Dry-run schema/lint checks on a draft document or saved ID; with `execute: true` also runs each distinct widget query once without saving |
+| `query_dashboard` | `paprika:observe` | Execute a saved dashboard over a shared `range` (`15m`..`30d`) or `start`/`end` with optional `variables` and `history_points`; returns authoritative `structuredContent` (including deep-linked `dashboard.uiUrl`), a grouped Markdown All-Signals Board, and the interactive `ui://paprika/dashboard` MCP App |
+| `render_dashboard` (when renderer configured) | `paprika:observe` | Capture real Insights screenshots and DOM visual checks (`390`/`768`/`1512`/`2560`, `dark`/`light`, `focus_widget`, `checks_only`, plus optional `variables` and `range`/`start`/`end`) |
 | `create_saved_query`, `create_dashboard` | `paprika:observe` + `paprika:insights:write` | Create a new shared document without replacing an existing ID |
 | `update_saved_query`, `update_dashboard` | `paprika:observe` + `paprika:insights:write` | Update a document using the exact ETag from its latest read |
-| `patch_saved_query`, `patch_dashboard` | `paprika:observe` + `paprika:insights:write` | Edit selected fields and dashboard widgets by ID, atomically against the current ETag |
+| `patch_saved_query`, `patch_dashboard` | `paprika:observe` + `paprika:insights:write` | Edit selected fields and dashboard widgets by ID (`widget_edits`), atomically against the current ETag |
 | `list_dashboard_revisions`, `get_dashboard_revision` | `paprika:observe` | Read a dashboard's retained revisions, newest first, and the exact document of one |
 | `restore_dashboard_revision` | `paprika:observe` + `paprika:insights:write` | Restore a revision as a new revision, against the current ETag |
+| `convert_dashboard`, `plan_dashboards` | `paprika:observe` | Convert dashboards between YAML (`rows` shorthand) and JSON, and dry-run diff sources against the server |
+| `apply_dashboards`, `release_dashboard` | `paprika:observe` + `paprika:insights:write` | Apply planned as-code dashboard batches with exact ETags (optional managed `source` + `prune`) and release managed ownership locks |
+
+When Insights is configured, the gateway also serves the `ui://paprika/dashboard` MCP App resource (requiring `paprika:observe`) bound to `query_dashboard` so hosts supporting MCP Apps render an interactive multi-signal board directly in chat with live range switching, variable dropdowns, attention filters, and an Open-in-Paprika link.
 
 All document tools also enforce the user's global `insights` read/write RBAC.
 The authoring scope grants no fleet operations or provider configuration.
@@ -458,8 +466,8 @@ Create saved queries before dashboards that reference them, and preserve typed
 parameters and bindings. A stale update returns a conflict: reread the document
 and reconcile the intended edit instead of issuing a wildcard overwrite.
 
-Start authoring with `get_insights_schema` (`kind`: `dashboard`, `widget`, or
-`saved_query`). It returns the deployed Insights service's full JSON Schema,
+Start authoring with `get_insights_schema` (`kind`: `dashboard`, `widget`,
+`saved_query`, or `plugin`). It returns the deployed Insights service's full JSON Schema,
 examples and semantic-validation notes. For small changes, prefer
 `patch_saved_query` or `patch_dashboard`: nested objects merge, `null` removes a
 field, and arrays replace in full. Dashboard widgets use `widget_edits` with
@@ -879,9 +887,10 @@ second and produce at most 11,000 points. `query_metrics` accepts the equivalent
 states are preserved. Exploration adds bounded metric series and Tempo tags,
 including truncation indicators, for label cardinality and editor completion.
 
-Insights only advertises Prometheus and Tempo adapters, maintains stable IDs
-from the full provider namespace/name, and normalizes results for existing
-widgets. Its API proxy mints a 30-second token for the authenticated human;
+Insights advertises Prometheus, Tempo, and typed-records connectors
+(Shorted, Uptime, and read-only PostgreSQL via `query_records`), maintains
+stable IDs from the full provider `namespace/name`, and normalizes results for
+existing widgets. Its API proxy mints a 30-second token for the authenticated human;
 it never queries as a shared service account. OAuth authorization and refresh
 also retain exact group membership. See the
 [Insights integration guide](../design/insights/README.md#shared-observability-mcp-providers).

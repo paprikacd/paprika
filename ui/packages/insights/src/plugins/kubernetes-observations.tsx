@@ -6,6 +6,8 @@ import { MetricDetails, ObservationTooltip } from "../chart-renderers";
 import { formatMetricDetails, type Point, type Series } from "../chart-data";
 import { useObservationOwner, type ObservationOwner, type TriggerHandlers } from "../observation-owner";
 import { occurrenceKeys } from "../tooltip-identity";
+import { readTooltipPlacement } from "../tooltip-position";
+import { TooltipSubWidget } from "../tooltip-widgets";
 import type { Widget } from "../schema";
 import { NO_DATA } from "../benign-states";
 
@@ -56,11 +58,21 @@ export function useObservations(observations: Observation[], widget: Widget, ena
   };
   const popover = owner.active && current ? (
     <ObservationTooltip id={id} anchor={owner.active.anchor} avoidWidget anchorOwnsHistoryKeys pinned={owner.active.pinned}
+      options={readTooltipPlacement(widget.options)}
       onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
       <MetricDetails widget={widget} series={current.series} index={0} point={current.point} unit={current.unit}
         decimals={widget.options?.decimals} subject={current.subject} seriesLabel={widget.title} description={current.description}>
         {current.detail}
       </MetricDetails>
+      {widget.options?.tooltipView && (
+        <TooltipSubWidget
+          view={widget.options.tooltipView}
+          series={current.series}
+          point={current.point}
+          unit={current.unit}
+          color={widget.color}
+        />
+      )}
     </ObservationTooltip>
   ) : null;
   return { id, root, observe, popover };

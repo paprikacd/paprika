@@ -100,6 +100,7 @@ require (
 require (
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	go.opentelemetry.io/proto/slim/otlp v1.11.1 // indirect
+	golang.org/x/image v0.47.0 // indirect
 )
 
 require (

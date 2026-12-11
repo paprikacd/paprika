@@ -4,6 +4,78 @@
   "description": "Configuration schemas for the built-in widget plugins, keyed by plugin id. Each widget's config must pass its plugin's schema.",
   "$comment": "Written by npm run schema:generate from each plugin's configSchema. Go checks a plugin's config on save through these schemas. Plugin ids outside this bundle are not checked here.",
   "$defs": {
+    "box-plot": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "min": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "q1": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "median": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "q3": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "max": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mean": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "outliers": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "count": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "slaThreshold": {
+          "type": "number"
+        },
+        "slaLabel": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "category",
+        "min",
+        "q1",
+        "median",
+        "q3",
+        "max"
+      ],
+      "additionalProperties": false,
+      "x-dataKind": "records"
+    },
     "connection-map": {
       "type": "object",
       "properties": {
@@ -285,6 +357,68 @@
       "additionalProperties": false,
       "x-dataKind": "records"
     },
+    "histogram": {
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "count": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "lower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "upper": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "slaThreshold": {
+          "type": "number"
+        },
+        "slaLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "showQuantiles": {
+          "type": "boolean"
+        },
+        "showBaseline": {
+          "type": "boolean"
+        },
+        "xLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "yLabel": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "bucket",
+        "count"
+      ],
+      "additionalProperties": false,
+      "x-dataKind": "records"
+    },
     "incident-calendar": {
       "type": "object",
       "properties": {
@@ -454,6 +588,62 @@
       },
       "additionalProperties": false,
       "x-dataKind": "metrics"
+    },
+    "lock-tree": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "valueLabel": {
+          "type": "string",
+          "maxLength": 48
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "label"
+      ],
+      "additionalProperties": false,
+      "x-dataKind": "records"
     },
     "pie": {
       "type": "object",
@@ -1003,6 +1193,104 @@
       "additionalProperties": false,
       "x-dataKind": "records"
     },
+    "scatter-quadrant": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "x": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "y": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "xScale": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "log"
+          ]
+        },
+        "yScale": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "log"
+          ]
+        },
+        "xLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "yLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sizeLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "xSplit": {
+          "type": "number"
+        },
+        "ySplit": {
+          "type": "number"
+        },
+        "quadrantLabels": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string",
+              "maxLength": 48
+            },
+            {
+              "type": "string",
+              "maxLength": 48
+            },
+            {
+              "type": "string",
+              "maxLength": 48
+            },
+            {
+              "type": "string",
+              "maxLength": 48
+            }
+          ],
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "label",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false,
+      "x-dataKind": "records"
+    },
     "small-multiples": {
       "type": "object",
       "properties": {
@@ -1170,6 +1458,31 @@
         },
         "segmented": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "x-dataKind": "metrics"
+    },
+    "streamgraph": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "type": "string",
+          "enum": [
+            "silhouette",
+            "wiggle",
+            "expand"
+          ]
+        },
+        "maxSeries": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        },
+        "labelField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
         }
       },
       "additionalProperties": false,

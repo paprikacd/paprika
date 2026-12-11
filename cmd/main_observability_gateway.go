@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"time"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -36,6 +37,7 @@ import (
 
 	"github.com/NYTimes/gziphandler"
 	"github.com/go-logr/logr"
+	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	apiserver "github.com/benebsworth/paprika/internal/api"
 	"github.com/benebsworth/paprika/internal/api/auth"
@@ -548,6 +550,10 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
+	var registerResources func(*sdkmcp.Server)
+	if slices.Contains(supportedScopes, mcp.ScopeInsightsWrite) {
+		registerResources = observabilitygateway.RegisterInsightsAppResources
+	}
 	srv, err := mcp.NewServer(mcp.ServerConfig{
 		Registry:                     registry,
 		Authenticator:                authenticator,
@@ -568,6 +574,7 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 		Audience:                     mcp.ObservabilityTokenAudience,
 		SupportedScopes:              supportedScopes,
 		DisableConsoleResources:      true,
+		RegisterResources:            registerResources,
 		LinkRequestCancellation:      true,
 		// Query tool results are large, highly repetitive JSON; level 3 keeps
 		// most of the ratio while cutting the flate CPU several-fold at the

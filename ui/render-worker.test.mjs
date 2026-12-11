@@ -3,12 +3,18 @@ import assert from "node:assert/strict"
 import {request} from "node:http"
 import {Window} from "happy-dom"
 import * as worker from "./render-worker.mjs"
-import {parseRenderRequest,allowedRequest,createRenderServer,RenderError,supportsCapacityRetry,tileNotReadySelector,tileSourceUnavailableSelector,wantsJSON,checkReport,maxCheckIssues} from "./render-worker.mjs"
+import {parseRenderRequest,buildRenderPath,allowedRequest,createRenderServer,RenderError,supportsCapacityRetry,tileNotReadySelector,tileSourceUnavailableSelector,wantsJSON,checkReport,maxCheckIssues} from "./render-worker.mjs"
 
 test("strict viewport, identity and no arbitrary URL",()=>{
   assert.deepEqual(parseRenderRequest({id:"board"}),{id:"board",width:1512,theme:"dark",focusWidget:"",checksOnly:false})
   assert.equal(parseRenderRequest({id:"board",width:2560}).width,2560)
-  for(const invalid of [{},{id:null},{id:123},{id:["board"]},{id:"board",focus_widget:42},{id:"board",width:null},{id:"board",theme:null},{id:"../secrets"},{id:"board",width:1920},{id:"board",theme:"invalid"},{id:"board",url:"https://example.com"},{id:"board",checks_only:"yes"},{id:"board",checks_only:true,focus_widget:"traffic"}])
+  const filtered=parseRenderRequest({id:"board",variables:{service:"checkout",env:["prod","staging"]},range:"6h"})
+  assert.deepEqual(filtered.variables,{service:"checkout",env:["prod","staging"]})
+  assert.equal(filtered.range,"6h")
+  assert.equal(buildRenderPath(filtered),"/dashboard/insights/?dashboard=board&vars=%7B%22env%22%3A%5B%22prod%22%2C%22staging%22%5D%2C%22service%22%3A%22checkout%22%7D&range=6h")
+  const bounded=parseRenderRequest({id:"board",start:"2026-10-26T00:00:00Z",end:"2026-10-26T01:00:00Z"})
+  assert.equal(buildRenderPath(bounded),"/dashboard/insights/?dashboard=board&from=2026-10-26T00%3A00%3A00Z&to=2026-10-26T01%3A00%3A00Z")
+  for(const invalid of [{},{id:null},{id:123},{id:["board"]},{id:"board",focus_widget:42},{id:"board",width:null},{id:"board",theme:null},{id:"../secrets"},{id:"board",width:1920},{id:"board",theme:"invalid"},{id:"board",url:"https://example.com"},{id:"board",checks_only:"yes"},{id:"board",checks_only:true,focus_widget:"traffic"},{id:"board",range:"2h"},{id:"board",range:"1h",start:"2026-10-26T00:00:00Z",end:"2026-10-26T01:00:00Z"},{id:"board",start:"2026-10-26T00:00:00Z"},{id:"board",variables:{"bad name":"x"}}])
     assert.throws(()=>parseRenderRequest(invalid))
 })
 
@@ -264,4 +270,44 @@ test("truncation keeps errors and page-level findings first, and counts every se
   const onlyErrors=checkReport(Array.from({length:40},(_,i)=>error("visual.clipped-text","c"+i)))
   assert.equal(onlyErrors.errorCount,40)
   assert.equal(onlyErrors.issues.every(item=>item.severity==="SEVERITY_ERROR"),true)
+})
+
+test("chart capture and presentation chrome options validate bounds and build embed paths",()=>{
+  const chart=parseRenderRequest({id:"board",widget_id:"latency",width:960,height:480,scale:2,padding:20,inspect:true,theme:"light",range:"6h"})
+  assert.deepEqual(chart,{id:"board",width:960,theme:"light",focusWidget:"",checksOnly:false,range:"6h",widgetId:"latency",chrome:"card",scale:2,height:480,padding:20,inspect:true})
+  assert.equal(buildRenderPath(chart),"/dashboard/insights/?dashboard=board&embed=latency&theme=light&range=6h")
+
+  const canvas=parseRenderRequest({id:"board",chrome:"canvas",scale:2,padding:24})
+  assert.deepEqual(canvas,{id:"board",width:1512,theme:"dark",focusWidget:"",checksOnly:false,chrome:"canvas",scale:2,padding:24})
+
+  for(const invalid of [
+    {id:"board",chrome:"card"},
+    {id:"board",widget_id:"latency",chrome:"canvas"},
+    {id:"board",widget_id:"latency",focus_widget:"other"},
+    {id:"board",widget_id:"latency",checks_only:true},
+    {id:"board",scale:3},
+    {id:"board",height:480},
+    {id:"board",widget_id:"latency",height:100},
+    {id:"board",padding:64},
+    {id:"board",inspect:true},
+    {id:"board",width:960},
+  ]) {
+    assert.throws(()=>parseRenderRequest(invalid),JSON.stringify(invalid))
+  }
+})
+
+test("JSON render envelope forwards structured widget summaries and capture metadata",async()=>{
+  await withServer({renderPage:async()=>({
+    png:Buffer.from("fixture PNG"),
+    checks:checkReport([]),
+    widgets:[{id:"latency",state:"ready",bounds:{x:20,y:20,width:920,height:440}}],
+    capture:{chrome:"card",widgetId:"latency",inspected:true,scale:2,padding:20,pixelWidth:1920,pixelHeight:960,cssWidth:960,cssHeight:480},
+    timings:{readyMs:40,probeMs:2,renderMs:95},
+  })},async origin=>{
+    const res=await fetch(origin+"/render",{method:"POST",headers:{...headers,accept:"application/json"},body:'{"id":"board","widget_id":"latency","width":960,"height":480,"scale":2,"inspect":true}'})
+    assert.equal(res.status,200)
+    const body=await res.json()
+    assert.deepEqual(body.widgets,[{id:"latency",state:"ready",bounds:{x:20,y:20,width:920,height:440}}])
+    assert.deepEqual(body.capture,{chrome:"card",widgetId:"latency",inspected:true,scale:2,padding:20,pixelWidth:1920,pixelHeight:960,cssWidth:960,cssHeight:480})
+  })
 })

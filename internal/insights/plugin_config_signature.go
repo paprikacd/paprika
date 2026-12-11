@@ -93,8 +93,26 @@ func objectSignature(node map[string]any) string {
 }
 
 // arraySignature renders the item type with the item-count range. JSON Schema's default lower bound is 0, so a maximum
-// alone still reads as a range.
+// alone still reads as a range. Fixed tuples using draft 2020-12 prefixItems render as T[n..n] when homogeneous or
+// [T1,T2,...] when heterogeneous.
 func arraySignature(node map[string]any) string {
+	if prefix, ok := node["prefixItems"].([]any); ok && len(prefix) > 0 {
+		parts := make([]string, 0, len(prefix))
+		homogeneous := true
+		for i, raw := range prefix {
+			item, _ := raw.(map[string]any)
+			sig := pluginConfigSignature(item)
+			parts = append(parts, sig)
+			if i > 0 && sig != parts[0] {
+				homogeneous = false
+			}
+		}
+		if homogeneous {
+			length := float64(len(parts))
+			return parts[0] + "[" + boundText(length, length) + "]"
+		}
+		return "[" + strings.Join(parts, ",") + "]"
+	}
 	items := objectField(node, "items")
 	minimum := node["minItems"]
 	if minimum == nil && node["maxItems"] != nil {

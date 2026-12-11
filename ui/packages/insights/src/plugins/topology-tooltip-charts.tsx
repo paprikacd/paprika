@@ -12,6 +12,7 @@ import {
   type PipelineNodePeer,
   type TopologyTrendPoint,
 } from "./operational-records-data"
+import "../lazy-style-boundary.css?operational-records"
 import styles from "./operational-records.module.css"
 
 function MiniSparkline({

@@ -9,6 +9,8 @@ const validETag = /^"[a-f0-9]{64}"$/
 // at a screen of that class. The gateway accepts the same widths.
 const viewportHeights = {390: 980, 768: 980, 1512: 980, 2560: 1440}
 const validWidths = Object.keys(viewportHeights).map(Number)
+const validChartWidths = [390, 640, 768, 960, 1200, 1512, 2560]
+const validChromes = new Set(["full", "canvas", "card"])
 const maxBytes = 4 << 20
 const maxTime = 20000
 let browserPromise
@@ -41,13 +43,106 @@ function renderFailure(error,aborted) {
   return {status,headers}
 }
 
+const validRanges = new Set(["15m","30m","1h","6h","24h","7d","30d"])
+
+const allowedRenderKeys = new Set([
+  "id","width","height","theme","focus_widget","widget_id","chrome","scale","padding","inspect","checks_only","variables","range","start","end",
+])
+
 export function parseRenderRequest(v) {
   if (!v || typeof v !== "object" || Array.isArray(v) ||
-      Object.keys(v).some(k => !["id","width","theme","focus_widget","checks_only"].includes(k))) throw Error("invalid payload")
-  const {id, width=1512, theme="dark", focus_widget:focusWidget="", checks_only:checksOnly=false}=v
-  if (typeof id!=="string" || !validID.test(id) || !validWidths.includes(width) || !["light","dark"].includes(theme) || typeof focusWidget!=="string" ||
-      (focusWidget && !validID.test(focusWidget)) || typeof checksOnly!=="boolean" || (checksOnly && focusWidget)) throw Error("invalid dashboard preview arguments")
-  return {id,width,theme,focusWidget,checksOnly}
+      Object.keys(v).some(k => !allowedRenderKeys.has(k))) throw Error("invalid payload")
+  const widgetId = v.widget_id ?? ""
+  if (typeof widgetId !== "string" || (widgetId && !validID.test(widgetId))) throw Error("invalid widget_id")
+  const defaultWidth = widgetId ? 960 : 1512
+  const {
+    id,
+    width = defaultWidth,
+    height,
+    theme = "dark",
+    focus_widget: focusWidget = "",
+    chrome = widgetId ? "card" : "full",
+    scale = 1,
+    padding,
+    inspect = false,
+    checks_only: checksOnly = false,
+    variables,
+    range = "",
+    start = "",
+    end = "",
+  } = v
+  const allowedWidthList = widgetId ? validChartWidths : validWidths
+  if (typeof id!=="string" || !validID.test(id) || !allowedWidthList.includes(width) || !["light","dark"].includes(theme) || typeof focusWidget!=="string" ||
+      (focusWidget && !validID.test(focusWidget)) || typeof checksOnly!=="boolean" || (checksOnly && focusWidget) ||
+      (widgetId && (focusWidget || checksOnly))) throw Error("invalid dashboard preview arguments")
+  if (typeof chrome !== "string" || !validChromes.has(chrome)) throw Error("invalid chrome mode")
+  if (chrome === "card" && !widgetId) throw Error("card chrome requires widget_id")
+  if (widgetId && chrome === "canvas") throw Error("canvas chrome cannot be combined with widget_id")
+  if (scale !== 1 && scale !== 2) throw Error("scale must be 1 or 2")
+  if (height !== undefined && (!widgetId || !Number.isInteger(height) || height < 240 || height > 1600)) throw Error("invalid height")
+  if (padding !== undefined && (!Number.isInteger(padding) || padding < 0 || padding > 48)) throw Error("invalid padding")
+  if (typeof inspect !== "boolean" || (inspect && !widgetId)) throw Error("inspect requires widget_id")
+  if (typeof range!=="string" || typeof start!=="string" || typeof end!=="string") throw Error("invalid range arguments")
+  if (range && (!validRanges.has(range) || start || end)) throw Error("invalid range arguments")
+  if ((start && !end) || (!start && end)) throw Error("start and end must both be set")
+  if (start) {
+    const s=Date.parse(start), e=Date.parse(end)
+    if (!Number.isFinite(s) || !Number.isFinite(e) || e<=s || e-s>31*86400*1000) throw Error("invalid start/end window")
+  }
+  let cleanVars
+  if (variables !== undefined) {
+    if (!variables || typeof variables !== "object" || Array.isArray(variables)) throw Error("invalid variables")
+    const entries = Object.entries(variables)
+    if (entries.length > 20) throw Error("too many variables")
+    cleanVars = {}
+    for (const [k, val] of entries) {
+      if (!validID.test(k)) throw Error("invalid variable name")
+      if (typeof val === "string") {
+        if (val.length > 1024) throw Error("variable value too long")
+        cleanVars[k] = val
+      } else if (Array.isArray(val) && val.length <= 100 && val.every(item => typeof item === "string" && item.length <= 1024)) {
+        cleanVars[k] = val
+      } else {
+        throw Error("invalid variable value")
+      }
+    }
+  }
+  return {
+    id,
+    width,
+    theme,
+    focusWidget,
+    checksOnly,
+    ...(cleanVars ? { variables: cleanVars } : {}),
+    ...(range ? { range } : {}),
+    ...(start ? { start, end } : {}),
+    ...(widgetId ? { widgetId } : {}),
+    ...(chrome !== "full" ? { chrome } : {}),
+    ...(scale !== 1 ? { scale } : {}),
+    ...(height !== undefined ? { height } : {}),
+    ...(padding !== undefined ? { padding } : {}),
+    ...(inspect ? { inspect } : {}),
+  }
+}
+
+export function buildRenderPath(params) {
+  const search = new URLSearchParams({dashboard: params.id})
+  if (params.widgetId) {
+    search.set("embed", params.widgetId)
+    search.set("theme", params.theme)
+  }
+  if (params.variables && Object.keys(params.variables).length > 0) {
+    const sorted = Object.fromEntries(Object.entries(params.variables).sort(([a],[b])=>a.localeCompare(b)))
+    search.set("vars", JSON.stringify(sorted))
+  }
+  if (params.range) search.set("range", params.range)
+  else if (params.start && params.end) {
+    search.set("from", params.start)
+    search.set("to", params.end)
+  }
+  const path = "/dashboard/insights/?" + search.toString()
+  if (path.length > 8192) throw new RenderError("request_bounds", 413)
+  return path
 }
 
 // A caller that asks for JSON receives the visual checks with the image (or instead
@@ -124,7 +219,7 @@ function readBody(req,signal) {
     const abort=()=>error(signal.reason)
     const data=chunk=>{
       size+=chunk.length
-      if(size>2048){error(new RenderError("request_bounds",413));req.resume();return}
+      if(size>16384){error(new RenderError("request_bounds",413));req.resume();return}
       chunks.push(chunk)
     }
     const end=()=>{cleanup();resolve(Buffer.concat(chunks).toString("utf8"))}
@@ -138,11 +233,15 @@ async function render(params, bearer, origin, signal, etag) {
   const started=performance.now()
   // Visual checks change what a failed query means, so the flag is read by the route handler too.
   const checking=params.checks===true
+  const captureScale=params.scale??1
+  const chrome=params.chrome??(params.widgetId?"card":"full")
+  const pad=params.padding??(params.widgetId?20:chrome==="canvas"?24:0)
+  const vpHeight=params.widgetId?(params.height??520):(viewportHeights[params.width]??980)
   signal.throwIfAborted()
   browserPromise ??= chromium.launch({headless:true,timeout:8000,args:["--no-sandbox"]}).catch(()=>{browserPromise=undefined;throw new RenderError("browser_start")})
   const b=await abortable(browserPromise,signal)
-  const context=await abortable(b.newContext({viewport:{width:params.width,height:viewportHeights[params.width]},colorScheme:params.theme,
-    timezoneId:"Australia/Melbourne",reducedMotion:"reduce",deviceScaleFactor:1,serviceWorkers:"block"}),signal,c=>c.close().catch(()=>{}))
+  const context=await abortable(b.newContext({viewport:{width:params.width,height:vpHeight},colorScheme:params.theme,
+    timezoneId:"Australia/Melbourne",reducedMotion:"reduce",deviceScaleFactor:captureScale,serviceWorkers:"block"}),signal,c=>c.close().catch(()=>{}))
     .catch(()=>{throw new RenderError("browser_context")})
   const abort=()=>{void context.close().catch(()=>{})}
   signal.addEventListener("abort",abort,{once:true})
@@ -210,11 +309,35 @@ async function render(params, bearer, origin, signal, etag) {
         if(observedETag!==etag)fail(new RenderError("revision_conflict",409))
       }
     })
-    const path="/dashboard/insights/?dashboard="+encodeURIComponent(params.id)
+    const path=buildRenderPath(params)
     phase="ui_navigation"
     await page.goto(origin+path,{waitUntil:"domcontentloaded",timeout:maxTime})
     phase="ui_readiness"
     await page.getByTestId("dashboard-canvas").waitFor({state:"visible",timeout:maxTime})
+    if (chrome==="canvas" || params.widgetId) {
+      await page.addStyleTag({
+        content: chrome==="canvas"
+          ? `
+            aside,
+            nav[aria-label="Fleet sections"],
+            [data-testid="navigation-backdrop"],
+            header[class*="sticky"] { display: none !important; }
+            [data-insights-theme] { min-height: 0 !important; height: auto !important; }
+            [data-insights-theme] > aside { display: none !important; }
+            section[aria-label="Dashboard workspace"] { width: 100% !important; max-width: 100% !important; padding: ${pad}px !important; box-sizing: border-box !important; }
+            section[aria-label="Dashboard workspace"] ~ * { display: none !important; }
+            [data-insights-theme] > div > *:not(section[aria-label="Dashboard workspace"]) { display: none !important; }
+            section[aria-label="Dashboard workspace"] button[aria-label],
+            section[aria-label="Dashboard workspace"] [role="toolbar"] { display: none !important; }
+            [data-testid="dashboard-canvas"] button[aria-label] { display: revert !important; }
+          `
+          : `
+            [data-insights-embed] { padding: ${pad}px !important; box-sizing: border-box !important; background: var(--gamma-bg) !important; }
+            [data-insights-embed] > footer { display: none !important; }
+          `,
+      })
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    }
     const tiles=page.locator("[data-widget-id]")
     // With visual checks a widget error is a finding with its widget id, and the
     // render continues. A PNG-only capture still fails on it, as it always has.
@@ -242,7 +365,7 @@ async function render(params, bearer, origin, signal, etag) {
       await rejectWidgetErrors(tile)
     }
     const readyMs=Math.round(performance.now()-started)
-    let checks=null,probeMs=0
+    let checks=null,widgetSummaries=null,probeMs=0
     if (checking) {
       phase="visual_checks"
       let probed
@@ -250,14 +373,16 @@ async function render(params, bearer, origin, signal, etag) {
       catch { throw new RenderError("visual_check_failed") }
       if(failure)throw failure
       checks=probed.findings
+      widgetSummaries=Array.isArray(probed.widgetSummaries)?probed.widgetSummaries:null
       probeMs=probed.probeMs
     }
     if (params.checksOnly) {
       signal.throwIfAborted()
       if(failure)throw failure
       if(observedETag!==etag)throw new RenderError("revision_conflict",409)
-      return {checks:checkReport(checks),timings:{readyMs,probeMs,renderMs:Math.round(performance.now()-started)}}
+      return {checks:checkReport(checks),widgets:widgetSummaries,timings:{readyMs,probeMs,renderMs:Math.round(performance.now()-started)}}
     }
+    let inspected=false
     if (params.focusWidget) {
       phase="focus_unavailable"
       const panel=page.locator('[data-widget-id="'+params.focusWidget+'"]')
@@ -280,21 +405,98 @@ async function render(params, bearer, origin, signal, etag) {
             !!inspector.querySelector("[data-observation-value],[data-metric-value],[data-observation-state]")
         })
       },await target.elementHandle(),{timeout:3000})
+      inspected=true
+    } else if (params.widgetId && params.inspect) {
+      phase="focus_unavailable"
+      const panel=page.locator('[data-widget-id="'+params.widgetId+'"]')
+      if (await panel.count()!==1) throw new RenderError("focus_unavailable")
+      await panel.scrollIntoViewIfNeeded()
+      const keyboardTarget=panel.locator('[data-stat-sparkline][tabindex="0"],svg[role="img"][tabindex="0"],svg[role="group"][tabindex="0"]').first()
+      if (await keyboardTarget.count()===1) {
+        await keyboardTarget.focus()
+        await keyboardTarget.press("End")
+        await keyboardTarget.press("Enter")
+        inspected=true
+      } else {
+        const hoverTarget=panel.locator('[data-scatter-point] circle,[data-hist-bin] rect,[data-box-category] rect,[data-tree-node] rect,[data-visx-chart="streamgraph"] svg,[data-treemap-leaf],[data-record-mark],[data-observation="0"]').first()
+        if (await hoverTarget.count()!==1) throw new RenderError("focus_unavailable")
+        const box=await hoverTarget.boundingBox()
+        if (!box) throw new RenderError("focus_unavailable")
+        await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+        inspected=true
+      }
+      // Allow tooltip and any embedded TooltipSubWidget query to settle cleanly.
+      await page.waitForFunction(() => {
+        const sub = document.querySelector("[data-tooltip-widget]")
+        return !sub || sub.getAttribute("aria-busy") !== "true"
+      }, undefined, {timeout: 3000}).catch(() => {})
+      await page.waitForTimeout(150)
     } else await page.evaluate(()=>window.scrollTo(0,0))
     await page.evaluate(()=>document.fonts.ready)
     if(failure)throw failure
     await rejectWidgetErrors(page.getByTestId("dashboard-canvas"))
     signal.throwIfAborted()
     if(observedETag!==etag)throw new RenderError("revision_conflict",409)
-    if(!params.focusWidget && await page.evaluate(()=>Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))>12000) {
+    const isEmbedCard=params.widgetId && await page.locator("[data-insights-embed]").count()===1
+    let clip
+    if (params.widgetId && !isEmbedCard) {
+      const panel=page.locator('[data-widget-id="'+params.widgetId+'"]')
+      if (await panel.count()!==1) throw new RenderError("focus_unavailable")
+      const box=await panel.boundingBox()
+      if (!box || box.width<1 || box.height<1) throw new RenderError("screenshot_bounds",413)
+      const docBounds=await page.evaluate(()=>({
+        w:Math.max(document.documentElement.scrollWidth,window.innerWidth),
+        h:Math.max(document.documentElement.scrollHeight,window.innerHeight),
+      }))
+      const x=Math.max(0,Math.floor(box.x-pad))
+      const y=Math.max(0,Math.floor(box.y-pad))
+      const w=Math.min(docBounds.w-x,Math.ceil(box.width+pad*2))
+      const h=Math.min(docBounds.h-y,Math.ceil(box.height+pad*2))
+      clip={x,y,width:Math.max(1,w),height:Math.max(1,h)}
+    } else if (chrome==="canvas" && !params.focusWidget) {
+      const bounds=await page.evaluate(extraPad=>{
+        const canvas=document.querySelector('[data-testid="dashboard-canvas"]')
+        const ws=document.querySelector('section[aria-label="Dashboard workspace"]')
+        const docH=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)
+        if (!canvas) return {docH,h:docH}
+        const cr=canvas.getBoundingClientRect()
+        const bottom=Math.max(cr.bottom+(window.scrollY??0), ws?ws.getBoundingClientRect().bottom+(window.scrollY??0):0)
+        const h=Math.min(docH,Math.max(200,Math.ceil(bottom+extraPad)))
+        return {docH,h}
+      },pad)
+      if (bounds.docH>12000) throw new RenderError("screenshot_bounds",413)
+      if (bounds.h<bounds.docH) {
+        clip={x:0,y:0,width:params.width,height:bounds.h}
+      }
+    } else if (!params.focusWidget && !params.widgetId && await page.evaluate(()=>Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))>12000) {
       throw new RenderError("screenshot_bounds",413)
     }
     phase="screenshot_failed"
-    const png=await page.screenshot({type:"png",fullPage:!params.focusWidget,animations:"disabled",timeout:maxTime})
+    const png=await page.screenshot({
+      type:"png",
+      fullPage:clip?false:!params.focusWidget && !isEmbedCard,
+      ...(clip?{clip}:{}),
+      animations:"disabled",
+      timeout:maxTime,
+    })
     if(failure)throw failure
     await rejectWidgetErrors(page.getByTestId("dashboard-canvas"))
-    if (png.length>maxBytes || png.readUInt32BE(20)>12000) throw new RenderError("screenshot_bounds",413)
-    return {png,checks:checkReport(checks),timings:{readyMs,probeMs,renderMs:Math.round(performance.now()-started)}}
+    const pixelWidth=png.length>=24?png.readUInt32BE(16):0
+    const pixelHeight=png.length>=24?png.readUInt32BE(20):0
+    const maxPixelHeight=12000*captureScale
+    if (png.length>maxBytes || pixelHeight>maxPixelHeight) throw new RenderError("screenshot_bounds",413)
+    const capture={
+      chrome,
+      ...(params.widgetId?{widgetId:params.widgetId}:{}),
+      inspected,
+      scale:captureScale,
+      padding:pad,
+      pixelWidth,
+      pixelHeight,
+      cssWidth:Math.round(pixelWidth/captureScale),
+      cssHeight:Math.round(pixelHeight/captureScale),
+    }
+    return {png,checks:checkReport(checks),widgets:widgetSummaries,capture,timings:{readyMs,probeMs,renderMs:Math.round(performance.now()-started)}}
   } catch(error) {
     throw failure??(error instanceof RenderError?error:new RenderError(phase))
   } finally {
@@ -348,7 +550,13 @@ export function createRenderServer({secret,uiOrigin,renderPage=render,timeoutMs=
       const result=await renderPage({...payload,checks:json},req.headers.authorization.slice(7),root.origin,aborter.signal,etag)
       aborter.signal.throwIfAborted()
       if (json) {
-        const body=JSON.stringify({checks:result.checks,timings:result.timings,...(result.png?{png:result.png.toString("base64")}:{})})
+        const body=JSON.stringify({
+          checks:result.checks,
+          timings:result.timings,
+          ...(result.widgets?{widgets:result.widgets}:{}),
+          ...(result.capture?{capture:result.capture}:{}),
+          ...(result.png?{png:result.png.toString("base64")}:{}),
+        })
         res.writeHead(200,{"Content-Type":"application/json","Content-Length":Buffer.byteLength(body),"X-Paprika-Dashboard-ETag":etag}).end(body)
         return
       }

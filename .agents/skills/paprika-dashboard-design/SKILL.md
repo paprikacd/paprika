@@ -5,6 +5,8 @@ description: Design, build and review Paprika Insights dashboards, charts, maps,
 
 # Paprika Dashboard Design
 
+> **Contributor / engine skill.** Use this skill when modifying the Paprika Insights UI, chart renderers, schema, or design system inside this repository. End-user agents creating, editing, querying, or visually verifying dashboards over Observe MCP use the shipped plugin skills [paprika-observe](../../../plugins/paprika-observe/skills/paprika-observe/SKILL.md) and [paprika-dashboards](../../../plugins/paprika-observe/skills/paprika-dashboards/SKILL.md).
+
 Build an operational instrument: the data carries the visual weight, and scope, comparison, missingness and
 the next step stay legible. This file holds only Paprika's rules. The contracts live in the repository docs
 linked below; the references load on demand.
@@ -15,7 +17,7 @@ linked below; the references load on demand.
 | --- | --- |
 | New dashboard | [visual system](references/visual-system.md), [chart families](references/chart-families.md), then the Observe skill procedure |
 | Chart editor or authoring UI | [dashboard authoring](references/dashboard-authoring.md) |
-| One chart or renderer | [chart families](references/chart-families.md), [Paprika integration](references/paprika-integration.md) |
+| One chart or renderer | [chart families](references/chart-families.md), [Paprika integration](references/paprika-integration.md), [chart implementation guide](../../../docs/design/insights/chart-implementation.md), [native Go renderer contract](../../../docs/design/insights/native-renderer-contract.md) |
 | Map, or financial and allocation view | [geographic charts](references/geographic-charts.md), [financial charts](references/financial-charts.md) |
 | Review or audit | [validation](references/validation.md) (the review protocol), [widget checklist](references/widget-checklist.md) |
 | Dashboard about Paprika itself | [Paprika signals](references/paprika-signals.md) |
@@ -24,6 +26,8 @@ linked below; the references load on demand.
 
 - Design context: [DESIGN.md](../../../DESIGN.md) for Insights; [.impeccable.md](../../../.impeccable.md) for the console audience and shell.
 - Behaviour owners, status, breach and attention rules, number display: [UX-CONTRACT.md](../../../docs/design/insights/UX-CONTRACT.md).
+- Lightweight in-tree chart architecture, dependency policy, lazy loading and 60fps rules: [chart-implementation.md](../../../docs/design/insights/chart-implementation.md) and `ui/packages/insights/AGENTS.md`.
+- Pure-Go native renderer parity, 36-chart conformance gates, and UI↔Go sync process: [native-renderer-contract.md](../../../docs/design/insights/native-renderer-contract.md).
 - Everything else (schema, variables and drilldowns, `query_dashboard`, patching and revisions, coverage and embed mode,
   Kubernetes widgets): the index in [docs/design/insights/README.md](../../../docs/design/insights/README.md).
 - Composition rules: served by `get_insights_schema` and the Observe server instructions, generated from

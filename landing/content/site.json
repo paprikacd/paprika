@@ -173,8 +173,46 @@
     },
     {
       "slug": "dashboards",
-      "title": "Use dashboard examples with real data",
-      "description": "Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback.",
+      "title": "Build and query Paprika Insights dashboards",
+      "description": "Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP.",
+      "section": "Observe",
+      "source": "docs/guides/insights.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout.",
+        "caption": "Author dashboards visually, as code, or over Observe MCP against the same validated document contract."
+      }
+    },
+    {
+      "slug": "dashboards-as-code",
+      "title": "Manage Insights dashboards as code",
+      "description": "Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks.",
+      "section": "Observe",
+      "source": "docs/guides/dashboards-as-code.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Version-controlled YAML, JSON, TypeScript, and Terraform dashboard sources validated and planned before exact-ETag writes.",
+        "caption": "Every authoring format compiles to the same canonical dashboard schema and applies with exact ETag checks."
+      }
+    },
+    {
+      "slug": "dashboard-examples",
+      "title": "Explore and adapt Insights dashboard examples",
+      "description": "Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers.",
       "section": "Observe",
       "source": "docs/guides/dashboard-repository-examples.md",
       "image": {
@@ -186,8 +224,46 @@
           "width": 600,
           "height": 820
         },
-        "alt": "Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout.",
+        "alt": "Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures.",
         "caption": "Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels."
+      }
+    },
+    {
+      "slug": "trace-waterfalls",
+      "title": "Inspect trace waterfalls and span details",
+      "description": "Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.",
+      "section": "Observe",
+      "source": "docs/guides/insights-trace-waterfall.md",
+      "image": {
+        "src": "article-images/observe-gateway.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/observe-gateway-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues.",
+        "caption": "Trace search and on-demand waterfall expansion use the same delegated Observe authorization boundary."
+      }
+    },
+    {
+      "slug": "dashboard-data-coverage",
+      "title": "Validate dashboard data coverage and freshness",
+      "description": "Verify metric schemas, scrape labels, unit scaling, and live provider data coverage before relying on an imported Insights dashboard.",
+      "section": "Observe",
+      "source": "docs/guides/dashboard-data-coverage.md",
+      "image": {
+        "src": "article-images/metrics.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/metrics-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Live metric discovery and data coverage checks confirm real samples rather than inferring health from empty results.",
+        "caption": "A reachable provider does not prove the expected workload metrics exist; inspect actual series, labels, and freshness."
       }
     },
     {

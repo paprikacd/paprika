@@ -37,6 +37,7 @@ type dashboardQueryRequest struct {
 	ID            string                         `json:"id"`
 	Variables     map[string]variablevalue.Value `json:"variables,omitempty"`
 	WidgetIDs     []string                       `json:"widget_ids,omitempty"`
+	Range         string                         `json:"range,omitempty"`
 	Start         string                         `json:"start,omitempty"`
 	End           string                         `json:"end,omitempty"`
 	HistoryPoints *int                           `json:"history_points,omitempty"`
@@ -527,25 +528,46 @@ func decodeDashboardQuery(w http.ResponseWriter, r *http.Request) (dashboardQuer
 	if err := decodeBody(w, r, &raw, 32<<10); err != nil {
 		return input, options, errors.New("invalid dashboard query request; body must be one JSON object up to 32 KiB")
 	}
-	fields, err := requireObjectShape(raw, []string{"id"}, []string{"variables", "widget_ids", "start", "end", "history_points", "max_series", "max_traces"})
+	fields, err := requireObjectShape(raw, []string{"id"}, []string{"variables", "widget_ids", "range", "start", "end", "history_points", "max_series", "max_traces"})
 	if err != nil || json.Unmarshal(raw, &input) != nil || !validID.MatchString(input.ID) {
 		return input, options, errors.New("invalid dashboard query fields")
 	}
 	if validationErr := validateDashboardQuerySelections(fields, input.WidgetIDs); validationErr != nil {
 		return input, options, validationErr
 	}
-	if !validDashboardRequestedTimeRange(&input, fields) {
-		return input, options, errors.New("start and end must both be provided as RFC3339 timestamps")
+	if err := validateDashboardRequestedTimeRange(&input, fields); err != nil {
+		return input, options, err
 	}
 	options, err = dashboardQueryOptions(&input)
 	return input, options, err
 }
 
-func validDashboardRequestedTimeRange(input *dashboardQueryRequest, fields map[string]json.RawMessage) bool {
-	if fields["start"] == nil && fields["end"] == nil {
-		return true
+var dashboardPresetDurations = map[string]time.Duration{
+	"15m": 15 * time.Minute,
+	"30m": 30 * time.Minute,
+	"1h":  time.Hour,
+	"6h":  6 * time.Hour,
+	"24h": 24 * time.Hour,
+	"7d":  7 * 24 * time.Hour,
+	"30d": 30 * 24 * time.Hour,
+}
+
+func validateDashboardRequestedTimeRange(input *dashboardQueryRequest, fields map[string]json.RawMessage) error {
+	hasBounds := fields["start"] != nil || fields["end"] != nil
+	hasRange := fields["range"] != nil
+	if hasRange && hasBounds {
+		return errors.New("range cannot be combined with start or end")
 	}
-	return input.Start != "" && input.End != ""
+	if hasRange {
+		if _, ok := dashboardPresetDurations[input.Range]; !ok {
+			return errors.New("range must be one of 15m, 30m, 1h, 6h, 24h, 7d, or 30d")
+		}
+		return nil
+	}
+	if hasBounds && (input.Start == "" || input.End == "") {
+		return errors.New("start and end must both be provided as RFC3339 timestamps")
+	}
+	return nil
 }
 
 func dashboardQueryOptions(input *dashboardQueryRequest) (DashboardSummaryOptions, error) {
@@ -712,24 +734,33 @@ func dashboardQueryTimeRange(input *dashboardQueryRequest, document *dashboardRe
 	var start, end time.Time
 	var err error
 	from, to := input.Start, input.End
-	if from == "" && document.CustomTimeRange != nil {
-		from, to = document.CustomTimeRange.From, document.CustomTimeRange.To
-	}
-	if from != "" {
-		start, err = time.Parse(time.RFC3339Nano, from)
-		if err == nil {
-			end, err = time.Parse(time.RFC3339Nano, to)
+	if input.Range != "" {
+		duration, exists := dashboardPresetDurations[input.Range]
+		if !exists {
+			err = errors.New("invalid requested dashboard range")
+		} else {
+			end = querystep.AlignEnd(now, duration)
+			start = end.Add(-duration)
 		}
 	} else {
-		durations := map[string]time.Duration{"15m": 15 * time.Minute, "30m": 30 * time.Minute, "1h": time.Hour, "6h": 6 * time.Hour, "24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour, "30d": 30 * 24 * time.Hour}
-		duration, exists := durations[document.TimeRange]
-		if !exists {
-			err = errors.New("invalid saved dashboard range")
+		if from == "" && document.CustomTimeRange != nil {
+			from, to = document.CustomTimeRange.From, document.CustomTimeRange.To
 		}
-		// The end is aligned to the grain of this range, so every viewer and query tool that reads the
-		// same dashboard in the same grain asks for the same window.
-		end = querystep.AlignEnd(now, duration)
-		start = end.Add(-duration)
+		if from != "" {
+			start, err = time.Parse(time.RFC3339Nano, from)
+			if err == nil {
+				end, err = time.Parse(time.RFC3339Nano, to)
+			}
+		} else {
+			duration, exists := dashboardPresetDurations[document.TimeRange]
+			if !exists {
+				err = errors.New("invalid saved dashboard range")
+			}
+			// The end is aligned to the grain of this range, so every viewer and query tool that reads the
+			// same dashboard in the same grain asks for the same window.
+			end = querystep.AlignEnd(now, duration)
+			start = end.Add(-duration)
+		}
 	}
 	start, end = start.UTC().Truncate(time.Millisecond), end.UTC().Truncate(time.Millisecond)
 	startSeconds, endSeconds := float64(start.UnixMilli())/1000, float64(end.UnixMilli())/1000

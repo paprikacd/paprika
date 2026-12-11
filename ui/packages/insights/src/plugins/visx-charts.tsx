@@ -28,7 +28,7 @@ export function visxChartPluginEntries(): WidgetPlugin[] {
       sizing: { mode: "fill", minHeight: 220 },
       icon: BarChart3,
       defaultConfig: { bucket: "bucket", count: "count", showQuantiles: true, showBaseline: true },
-      styleControls: ["unit", "decimals", "color", "tooltips"],
+      styleControls: ["unit", "decimals", "color", "grid", "tooltips"],
       configFields: [
         { key: "bucket", label: "Bucket label field", kind: "text" },
         { key: "count", label: "Count / frequency field", kind: "text" },
@@ -51,7 +51,7 @@ export function visxChartPluginEntries(): WidgetPlugin[] {
       sizing: { mode: "fill", minHeight: 220 },
       icon: SlidersHorizontal,
       defaultConfig: { category: "category", min: "min", q1: "q1", median: "median", q3: "q3", max: "max" },
-      styleControls: ["unit", "decimals", "tooltips"],
+      styleControls: ["unit", "decimals", "grid", "tooltips"],
       configFields: [
         { key: "category", label: "Category field", kind: "text" },
         { key: "min", label: "Minimum whisker field", kind: "text" },
@@ -74,7 +74,7 @@ export function visxChartPluginEntries(): WidgetPlugin[] {
       sizing: { mode: "fill", minHeight: 240 },
       icon: ChartScatter,
       defaultConfig: { label: "label", x: "x", y: "y", xScale: "linear", yScale: "linear" },
-      styleControls: ["unit", "decimals", "tooltips"],
+      styleControls: ["unit", "decimals", "grid", "tooltips"],
       configFields: [
         { key: "label", label: "Point label field", kind: "text" },
         { key: "x", label: "X-axis field", kind: "text" },
@@ -96,7 +96,7 @@ export function visxChartPluginEntries(): WidgetPlugin[] {
       sizing: { mode: "fill", minHeight: 240 },
       icon: GitFork,
       defaultConfig: { id: "id", parent: "parent", label: "label" },
-      styleControls: ["unit", "decimals", "tooltips"],
+      styleControls: ["unit", "decimals", "grid", "tooltips"],
       configFields: [
         { key: "id", label: "Node ID field", kind: "text" },
         { key: "parent", label: "Parent / blocker ID field", kind: "text" },
@@ -118,7 +118,7 @@ export function visxChartPluginEntries(): WidgetPlugin[] {
       sizing: { mode: "fill", minHeight: 220 },
       icon: Waves,
       defaultConfig: { offset: "silhouette", maxSeries: 8 },
-      styleControls: ["unit", "decimals", "legend", "tooltips"],
+      styleControls: ["unit", "decimals", "grid", "legend", "tooltips"],
       configFields: [
         { key: "offset", label: "Stack layout", kind: "select", options: [{ value: "silhouette", label: "Centered silhouette" }, { value: "wiggle", label: "Organic wiggle" }, { value: "expand", label: "100% normalized" }] },
         { key: "maxSeries", label: "Maximum layers", kind: "number", min: 2, max: 16 },

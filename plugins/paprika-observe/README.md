@@ -3,7 +3,10 @@
 ## One-command install (Codex / Claude Code)
 
 Requires Node.js 20+ and an installed Codex or Claude Code CLI. This GitHub-backed
-npx command installs the complete plugin and its skill, not just an MCP URL:
+npx command installs the complete plugin and both bundled skills (`paprika-observe`
+for provider discovery and telemetry queries, and `paprika-dashboards` for
+creating, patching, styling, querying, and visually verifying Insights charts
+and dashboards), not just an MCP URL:
 
 ```sh
 npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client codex
@@ -82,7 +85,8 @@ are included.
 
 ## Read a dashboard query bundle
 
-For an existing dashboard, call `list_dashboards` to discover its ID, then
+For an existing dashboard, call `list_application_dashboards` (by Kubernetes
+`namespace` and `name`) or `list_dashboards` to discover its ID, then
 `query_dashboard` to collect its live signals in one request:
 
 ```json
@@ -90,16 +94,23 @@ For an existing dashboard, call `list_dashboards` to discover its ID, then
   "name": "query_dashboard",
   "arguments": {
     "id": "service-overview",
-    "variables": { "service": "uptime-api" }
+    "range": "6h",
+    "variables": { "service": "uptime-api" },
+    "history_points": 16
   }
 }
 ```
 
 The gateway resolves the dashboard's saved queries and parameter bindings,
-applies one shared time range and filter set, and executes identical queries
-once. Its compact `structuredContent` includes widget-to-signal references,
-exact readings, units, timestamps, range summaries and a small trace sample.
-A short text synopsis presents the bundle without duplicating the full JSON.
+applies one shared time range (`range` shorthand `15m`..`30d`, or explicit
+`start`/`end`) and filter set, and executes identical queries once. Its compact
+`structuredContent` includes widget-to-signal references, exact readings, units,
+timestamps, range summaries, a small trace sample, and a deep-linked
+`dashboard.uiUrl` preserving variables and range. Alongside `structuredContent`,
+it returns a short synopsis plus a grouped, attention-first **Markdown All-Signals
+Board** (with inline Unicode sparklines, comparison deltas, SLO budgets, and
+record/trace tables) and — in MCP Apps hosts — the interactive
+**`ui://paprika/dashboard`** board with live range/variable switching.
 Missing data, failed queries and truncation remain explicit. Under the 130 KiB
 result cap, optional detail can be dropped: the result's `omitted` array names
 what was dropped, in order, and `widget_ids` narrows the query to get it back. Attention
@@ -110,25 +121,34 @@ This is read-only: it requires `paprika:observe` plus existing Insights/provider
 permissions, and never changes the dashboard's defaults. Clients do not need to
 fetch each saved query and execute it separately. To inspect a small trend, add
 `"widget_ids": ["request-rate"]` and `"history_points": 12`. The default uses
-the saved dashboard range; pass both `start` and `end` for a fixed interval.
-Tooltip-only queries still need a hovered observation. See the
+the saved dashboard range; pass `range` (e.g. `"6h"`) or both `start` and `end`
+for a fixed interval. Tooltip-only queries still need a hovered observation. See the
 [dashboard query contract](../../docs/design/insights/dashboard-query.md) for
 limits, result interpretation and live validation.
 
 ## Authoring flow
 
-Discover `list_insights_providers` for the actual provider IDs used by the UI.
-Use `get_insights_schema` with `kind: dashboard`, `widget`, or `saved_query`
-for the deployed schema, examples and semantic constraints.
-Read existing documents with `list_saved_queries`, `get_saved_query`,
-`list_dashboards`, and `get_dashboard`. `list_saved_queries` takes `q` to find a
-query by its words (all must match). Create saved queries before dashboards
-that reference them, using `create_saved_query` and `create_dashboard`.
-Targeted edits use `patch_saved_query` and `patch_dashboard`: nested objects
-merge, `null` removes a field, and arrays replace. Dashboard `widget_edits`
-add, update or remove widgets by stable ID in one atomic save. Full-document
-replacements remain available through `update_saved_query` and
-`update_dashboard`. A dashboard's retained revisions are listed with
+Discover `list_insights_providers` to map each `providerRef` (`<namespace>/<name>`)
+to the opaque `id` (`providerId`) required by dashboard and saved-query documents.
+Inspect first-party starters with `list_starters` and `get_starter`.
+Use `get_insights_schema` with `kind: dashboard`, `widget`, `saved_query`, or
+`plugin` (for all 30 built-in widget plugins) for the deployed schema, examples
+and semantic constraints. Read existing documents with `list_saved_queries`,
+`get_saved_query`, `list_dashboards`, `list_application_dashboards`, and
+`get_dashboard`. `list_saved_queries` takes `q` to find a query by its words
+(all must match). Dry-run changes before saving with `validate_dashboard`
+(pass `execute: true` to run each distinct widget query once). Create saved
+queries before dashboards that reference them, using `create_saved_query` and
+`create_dashboard`. Targeted edits use `patch_saved_query` and `patch_dashboard`:
+nested objects merge, `null` removes a field, and arrays replace. Dashboard
+`widget_edits` add, update or remove widgets by stable ID in one atomic save.
+Full-document replacements remain available through `update_saved_query` and
+`update_dashboard`. Dashboards kept as code (YAML `rows` or JSON) can also be
+converted, diffed, applied, and released via `convert_dashboard`,
+`plan_dashboards`, `apply_dashboards`, and `release_dashboard`. When the private
+browser renderer is deployed, verify layouts with `render_dashboard` (passing
+`width`, `theme`, `focus_widget` or `checks_only`, plus optional `variables` and
+`range`/`start`/`end`). A dashboard's retained revisions are listed with
 `list_dashboard_revisions` and read with `get_dashboard_revision`;
 `restore_dashboard_revision` writes one back as a new revision. Every edit requires the exact ETag
 returned by the last read. A conflict requires a fresh read and review of both

@@ -1,11 +1,25 @@
-# Optional Paprika Observe browser renderer
+# Paprika Observe dashboard rendering (native Go engine + optional browser worker)
 
-The `render_dashboard` MCP tool can return a **real Chromium/Playwright PNG**
-with `image/png` content when an isolated render worker is configured.
-It captures the actual Insights UI in a **loopback-only sidecar of the
-observability gateway Pod**. Chart installations leave it disabled by default;
-the trusted master publication and VKE deployment workflow enables the tested
-worker using the exact published image digest.
+The `render_dashboard` and `render_chart` MCP tools are **always available** whenever
+Insights is enabled on the observability gateway. They run in a **hybrid two-tier
+architecture**:
+
+1. **Built-in native Go engine (`engine: "native"`, or automatic fallback when `engine: "auto"`):**
+   Compiled directly into `observability-gateway` (`internal/insights/render`, pure Go,
+   zero CGo, zero Node, zero Playwright/Chromium). Queries live signals through the
+   caller's exact human RBAC (`POST /api/insights/query-dashboard`), enforces ETag revision
+   consistency, and renders Gamma light/dark **1x or 2x retina PNGs** (`image/png`,
+   ~100–200 ms) or standalone **vector SVGs** (`format: "svg"`, `image/svg+xml`, <5 ms).
+   Native renders return the same `StructuredContent` (`dashboard`, `capture`, `widgets[]`
+   bounds/states, `timings`) with `"source": "native"` and `"visualStatus": "not_run"`
+   (it never pretends to run browser DOM heuristics).
+2. **Optional Chromium/Playwright browser sidecar (`engine: "browser"`, or preferred under `engine: "auto"` when deployed):**
+   Captures the actual Insights UI in a **loopback-only sidecar of the observability
+   gateway Pod**, adding pixel-exact CSS/React fidelity, live hover/pinned tooltip
+   inspection (`inspect: true` / `focus_widget`), and automated DOM visual QA (`checks` and
+   `checks_only: true`). Chart installations leave the sidecar disabled by default; the
+   trusted master publication and VKE deployment workflow enables the tested worker using
+   the exact published image digest.
 
 Build the opt-in image with:
 
@@ -48,6 +62,39 @@ With `focus_widget`, the worker selects a recorded observation in an interactive
 chart and pins its inspector before capture. A widget without available chart
 inspection returns an error instead of an ordinary unfocused screenshot.
 
+## Clean presentation & single-chart captures
+
+Both `render_dashboard` and `render_chart` share the same read-only loopback worker,
+human RBAC authorization, exact ETag verification, and 4 MiB PNG cap:
+
+- **Engine & format selection (`engine`, `format`):**
+  - `engine: "auto"` (default) uses the browser sidecar when configured and automatically
+    falls back to the built-in native Go engine when no sidecar is deployed.
+  - `engine: "native"` forces the in-process pure-Go engine even when a browser sidecar is
+    present (fast ~150 ms 2x PNGs or <5 ms SVGs for Slack/incident/report snapshots).
+  - `engine: "browser"` requires the configured Playwright sidecar (needed for
+    `checks_only: true`, `focus_widget`, and `inspect: true` DOM tooltips).
+  - `format: "svg"` emits a self-contained vector SVG (`image/svg+xml` MCP embedded
+    resource) via the native Go engine.
+- **Clean dashboard screenshots (`render_dashboard` with `chrome: "canvas"`):**
+  Strips outer console navigation, sidebar, and editor toolbar chrome on the ephemeral
+  capture page and frames the dashboard header and widget canvas with balanced padding
+  (`padding`, default `24` px). Combine with `scale: 2` for retina HiDPI output.
+- **Single-chart screenshots (`render_chart` or `render_dashboard` with `widget_id`):**
+  Renders one chart/widget in isolation (running only that widget's queries, with zero app
+  chrome and clean outer `padding`, default `20` px). `render_chart` defaults to `width: 960`,
+  `scale: 2` (retina), and auto-sizes `height` (`240`–`1600` px) from the widget's
+  `layout.h`. With the browser sidecar, pass `inspect: true` to open an observation tooltip
+  (and any embedded `tooltipView` sub-chart) before capture.
+- **Structured results (`StructuredContent` + Markdown summary):**
+  Every capture returns the verdict-first Markdown summary, a compact widget inventory,
+  the `image/png` content (or `image/svg+xml` embedded resource for `format: "svg"`), and
+  structured JSON containing `source` (`"native"` or `"browser"`), `dashboard`, `capture`
+  (`engine`, `format`, `mode`, `chrome`, `scale`, `padding`, `cssWidth`, `cssHeight`,
+  `pixelWidth`, `pixelHeight`, `byteLength`, `sha256`, `widgetId`, `inspected`), `widgets[]`
+  (document metadata merged with sanitized rendered `bounds` and `state` plus
+  `findingCount`), `visualStatus`, optional `checks` (browser engine), and `timings`.
+
 The required browser CI job runs `ui/e2e/insights-render-worker.e2e.mjs`
 against the authenticated Insights UI with deterministic telemetry. It captures
 desktop (1512) and mobile (390) in both themes, a wide 2560 capture with no
@@ -56,9 +103,10 @@ redirect isolation, revision conflicts and provider denial, and verifies that
 rendering leaves the saved document unchanged. PNGs and revision evidence are
 uploaded under `artifacts/insights/render-worker`. Those fixtures verify the
 renderer; production appearance still requires a live `render_dashboard` call.
-The tool is registered only when the sidecar configuration is present. Use
-`query_dashboard` alongside the image to verify values, missing telemetry and
-freshness separately.
+`render_dashboard` and `render_chart` are always registered when Insights is
+configured (using the native Go engine by default when no sidecar is deployed).
+Use `query_dashboard` alongside the image to verify exact values, missing
+telemetry and freshness separately.
 
 ## Trusted publication and VKE deployment
 

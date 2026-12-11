@@ -318,6 +318,7 @@ function header(prefix, active) {
   const navItems = [
     ['Product', `${prefix}#deployment`, 'product'],
     ['Docs', `${prefix}docs/`, 'docs'],
+    ['Dashboards', `${prefix}#dashboards`, 'dashboards'],
     ['Charts', `${prefix}charts/#charts`, 'charts'],
     ['Blog', `${prefix}blog/`, 'blog'],
     ['Get started', `${prefix}docs/getting-started/`, 'start'],

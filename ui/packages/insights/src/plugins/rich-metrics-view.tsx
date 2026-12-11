@@ -33,6 +33,7 @@ import { useTooltipWidgetData } from "../tooltip-widget-data";
 import { useTooltipDismiss } from "../tooltip-dismiss";
 import { isRestoringTooltipFocus, restoreTooltipFocus, type TooltipDismissReason } from "../tooltip-focus";
 import { readTooltipPlacement } from "../tooltip-position";
+import { TooltipSubWidget } from "../tooltip-widgets";
 import { WidgetTooltipProvider } from "../tooltip-interaction";
 import { formatWindowDuration, seriesInWindow, type ObservationWindow } from "../time-window";
 import { useTimeWindowBrush } from "../chart-window-controls";
@@ -233,7 +234,17 @@ function Inspector({ widget, observation, peers, extra, footer, events, pinned, 
     {extra && <TooltipSection>{extra}</TooltipSection>}
     {observation.note && <TooltipSection><p className={styles.note}>{observation.note}</p></TooltipSection>}
     {pinned && <ObservationDrilldowns widget={widget} context={{ series: observation.name, labels: observation.series.labels, value: observation.value, timestamp: observation.timestamp }} />}
-    {pinned && <TooltipSection><div className={styles.history}><StatSparkline series={observation.series} name={observation.name} color={observation.color} unit={observation.unit} /></div></TooltipSection>}
+    {widget.options?.tooltipView && (
+      <TooltipSubWidget
+        view={widget.options.tooltipView}
+        series={observation.series}
+        seriesIndex={observation.row}
+        point={{ timestamp: observation.timestamp, value: observation.value }}
+        unit={observation.unit}
+        color={observation.color}
+      />
+    )}
+    {pinned && !widget.options?.tooltipView && <TooltipSection><div className={styles.history}><StatSparkline series={observation.series} name={observation.name} color={observation.color} unit={observation.unit} /></div></TooltipSection>}
     {footer && <TooltipSection>{footer}</TooltipSection>}
     {/* A hover preview ignores the pointer, so its button would not be clickable: only a pinned panel offers it. Enter pins. */}
     {pinned && <div className={tooltipStyles.tooltipActions}><GammaButton size="sm" variant="quiet" onClick={onPin} aria-pressed={pinned}><Pin size={13} />Unpin observation</GammaButton></div>}

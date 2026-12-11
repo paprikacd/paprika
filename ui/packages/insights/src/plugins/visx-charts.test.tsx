@@ -502,5 +502,135 @@ describe("visx-charts components and MetricPlot drag-to-zoom", () => {
     const mfeSource = readFileSync("dev/host/InsightsMicroFrontend.tsx", "utf8")
     expect(mfeSource).toContain("overflow-y-auto")
   })
+
+  it("applies style options and renders TooltipSubWidget sub-charts on hover for Visx charts", () => {
+    const scatterWidget: Widget = {
+      ...makeWidget("s-styled", "scatter-quadrant", { label: "table_name", x: "x", y: "y", xScale: "linear", yScale: "linear" }),
+      options: {
+        colorRamp: "plasma",
+        fillOpacity: 0.86,
+        lineWidth: 2.5,
+        gridStyle: "dotted",
+        showLabels: true,
+        showValues: true,
+        tooltipView: {
+          type: "timeseries",
+          height: 120,
+          title: "Correlated p95 latency",
+          source: { type: "series" },
+        },
+      },
+    }
+    const sView = render(
+      <ScatterQuadrantChart
+        widget={scatterWidget}
+        result={{
+          records: {
+            columns: [
+              { key: "table_name", label: "Table", type: "string" },
+              { key: "x", label: "Size", type: "number" },
+              { key: "y", label: "Bloat", type: "number", unit: "%" },
+            ],
+            rows: [
+              ["orders", 42, 24.5],
+              ["events", 88, 61.2],
+            ],
+          },
+        }}
+      />,
+    )
+    expect(sView.container.textContent).toContain("orders (24.5%)")
+    fireEvent.mouseEnter(sView.container.querySelector('[data-scatter-point="orders"]')!)
+    expect(sView.container.querySelector('[data-tooltip-widget="timeseries"]')).not.toBeNull()
+    expect(sView.container.textContent).toContain("Correlated p95 latency")
+    cleanup()
+
+    const lockWidget: Widget = {
+      ...makeWidget("l-styled", "lock-tree", { id: "id", parent: "parent", label: "label", table: "table_name" }),
+      options: {
+        pipelineStyle: "flow",
+        curve: "step",
+        showGrid: true,
+        tooltipView: {
+          type: "stat",
+          height: 120,
+          title: "Blocker impact",
+          source: { type: "series" },
+        },
+      },
+    }
+    const lView = render(
+      <LockTreeChart
+        widget={lockWidget}
+        result={{
+          records: {
+            columns: [
+              { key: "id", label: "ID", type: "string" },
+              { key: "parent", label: "Parent", type: "string" },
+              { key: "label", label: "Label", type: "string" },
+              { key: "table_name", label: "Table", type: "string" },
+            ],
+            rows: [
+              ["1", "", "PID 1", "orders"],
+              ["2", "1", "PID 2", "orders"],
+            ],
+          },
+        }}
+      />,
+    )
+    expect(lView.container.querySelector('[data-pipeline-style="flow"]')).not.toBeNull()
+    fireEvent.mouseEnter(lView.container.querySelector('[data-tree-node="1"]')!)
+    expect(lView.container.querySelector('[data-tooltip-widget="stat"]')).not.toBeNull()
+    cleanup()
+
+    const streamWidget: Widget = {
+      ...makeWidget("st-styled", "streamgraph", { offset: "wiggle" }),
+      options: {
+        palette: "ocean",
+        fillOpacity: 0.92,
+        showLegend: false,
+        tooltipView: {
+          type: "timeseries",
+          height: 120,
+          title: "Layer history",
+          source: { type: "series" },
+        },
+      },
+    }
+    const stView = render(
+      <StreamgraphChart
+        widget={streamWidget}
+        result={{
+          series: [
+            {
+              name: "CPU",
+              labels: { wait_event: "CPU" },
+              points: [
+                { timestamp: 1700000000000, value: 12 },
+                { timestamp: 1700000060000, value: 18 },
+                { timestamp: 1700000120000, value: 15 },
+              ],
+            },
+            {
+              name: "IO",
+              labels: { wait_event: "IO" },
+              points: [
+                { timestamp: 1700000000000, value: 8 },
+                { timestamp: 1700000060000, value: 14 },
+                { timestamp: 1700000120000, value: 11 },
+              ],
+            },
+          ],
+        }}
+      />,
+    )
+    // Legend hidden when showLegend: false
+    expect(stView.container.querySelectorAll("button").length).toBe(0)
+    const svg = stView.container.querySelector("svg")!
+    fireEvent.mouseMove(svg, { clientX: 200, clientY: 100 })
+    expect(stView.container.querySelector('[data-tooltip-widget="timeseries"]')).not.toBeNull()
+    expect(stView.container.textContent).toContain("Layer history")
+    cleanup()
+  })
 })
 

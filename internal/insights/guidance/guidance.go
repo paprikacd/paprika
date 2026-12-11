@@ -57,7 +57,7 @@ var dashboardWorkflow = []string{
 	"After saving, read the document back with get_dashboard and check that the saved widgets match the intended edits.",
 	"Run one bounded query_dashboard to confirm signals, freshness and unchanged query bindings. A successful query is not visual evidence.",
 	"When render_dashboard is available, render the dashboard at 1512px, 390px and 2560px in light and dark, and check each compact KPI for a widget-internal scrollbar, a clipped value or unit, an overlap, a clipped chart or horizontal page overflow.",
-	"Inspect a real hover or pinned observation tooltip in the UI; accepting tooltip options in a schema does not show how they render.",
+	"Inspect a real observation tooltip (via render_dashboard focus_widget when capturing through MCP, or hover/pinned inspection in the UI); accepting tooltip options in a schema does not show how they render.",
 	"Before editing, record the previous rendering when a screenshot is available. Revert any regression with another targeted, ETag-safe patch rather than restyling other widgets.",
 	"Read the first line of a render_dashboard result and its visualStatus. Report visual QA as FAIL when visualStatus is failed, or when the screenshot shows a clipped or scrolling KPI, an overlapping or out-of-bounds tooltip, a clipped chart or horizontal page overflow; fix every defect and render again. Report PASS only when visualStatus is passed, you looked at the screenshot at 1512px, 390px and 2560px, reviewed each warning finding, and saw none of those defects. Report NOT RUN when there is no renderer, the capture returns an error, or visualStatus is not_run. Checks are DOM heuristics, so a pass does not prove good design, and a valid schema, a saved ETag or query_dashboard is never visual evidence.",
 }
@@ -82,7 +82,7 @@ var mcpDashboardComposition = []string{
 var mcpDashboardWorkflow = []string{
 	"Validate a draft with validate_dashboard before saving. Change only intended widget IDs with patch_dashboard and widget_edits, keeping unchanged widgets, queries and bindings. Then read back with get_dashboard and check the saved widgets match the edits.",
 	"Run one bounded query_dashboard to confirm signals and freshness.",
-	"When render_dashboard is available, render at 1512px, 390px and 2560px in light and dark. Check each compact KPI for a scrollbar, clipped value or unit, overlap, clipped chart or overflow, and inspect a real hover or pinned tooltip.",
+	"When render_dashboard is available, render at 1512px, 390px and 2560px in light and dark. Check each compact KPI for a scrollbar, clipped value or unit, overlap, clipped chart or overflow, and use focus_widget on a panel when verifying tooltip presentation.",
 	"Record the previous rendering when possible; revert regressions with a targeted, ETag-safe patch, not by restyling.",
 	"Read render_dashboard's first line and visualStatus. Report visual QA FAIL when visualStatus is failed or a screenshot shows a defect; fix and render again. Report PASS only when visualStatus is passed, you viewed each screenshot, reviewed each warning and saw no defect. Report NOT RUN when there is no renderer, the capture errors or visualStatus is not_run. A valid schema, saved ETag or query_dashboard is never visual evidence.",
 }

@@ -345,17 +345,17 @@ to run `synth`, and `plan` and `apply` read only the JSON and YAML sources. To
 check or apply a program, synthesise it first, and give them the YAML or JSON
 that `synth` writes.
 
-A Terraform provider for the same documents is not built yet.
-
 ## Convert
 
 ```sh
 paprika-insights convert --to yaml dashboards/checkout.json
 paprika-insights convert dashboards/checkout.yaml --to json --out checkout.json
+paprika-insights convert --to typescript dashboards/checkout.yaml --out dashboards/checkout.ts
+paprika-insights convert --to terraform dashboards/checkout.yaml --out dashboards/checkout.tf
 cat checkout.yaml | paprika-insights convert --from yaml --to json -
 ```
 
-- `--to` is `yaml` or `json`.
+- `--to` is `yaml`, `json`, `typescript`, or `terraform`.
 - `--from` is taken from the file's extension, and is required when the source
   is standard input (`-`).
 - `--out` names a file to write. Without it the result goes to standard output.
@@ -396,7 +396,8 @@ paprika insights release checkout-health
 ```
 
 - `export` writes the server's dashboards and saved queries. Without ids it
-  writes all of them. `--as` is `json` (the default) or `yaml`. With `--out DIR`
+  writes all of them. `--as` is `json` (the default), `yaml`, `typescript`, or
+  `terraform`. With `--out DIR`
   it writes one file for each document, `DIR/<id>.<ext>`, and saved queries go
   to `DIR/saved-queries/`. Without `--out` it writes one bundle to standard
   output.
@@ -452,11 +453,20 @@ The record guards against accidents. It is not access control: anyone who can
 write Insights can still apply, adopt or release a dashboard, and the server
 does not check who the applier is.
 
+## Through Observe MCP
+
+Agents connected to `/observe/mcp` can run the same dashboards-as-code workflow without shelling out to the CLI:
+
+- `convert_dashboard` (`paprika:observe`) — convert a dashboard between YAML (`rows` shorthand) and canonical JSON.
+- `plan_dashboards` (`paprika:observe`) — compare submitted YAML/JSON sources against the server and return planned creates, updates, deletes (with `prune: true`), and exact ETags.
+- `apply_dashboards` (`paprika:observe` + `paprika:insights:write`) — validate and commit the planned batch with the returned ETags, optionally stamping a managed `source` (`manager: mcp`) and `prune: true` for source-owned documents.
+- `release_dashboard` (`paprika:observe` + `paprika:insights:write`) — remove the managed ownership record so a dashboard or saved query can be edited interactively in the console again.
+
 ## In the chart browser
 
 **Insights → Chart types** shows every chart type with live examples. Beside
 each example is its widget in four forms, chosen with a switch: JSON, YAML, TS
 (a TypeScript program) and TF (a Terraform `widget { ... }` block for the
-`paprika_insights` provider). A Copy button copies the form on screen, ready to
+`paprika` provider, `paprikacd/paprika`). A Copy button copies the form on screen, ready to
 paste into a source file. A form that has no text for an example says so in
 place of the source; TF needs a layout of four whole numbers.

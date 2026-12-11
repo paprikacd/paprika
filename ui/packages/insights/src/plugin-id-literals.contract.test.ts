@@ -15,11 +15,11 @@ const pluginIds: string[] = JSON.parse(
 // Each entry names the ids the file may spell and why. A file on the list cannot name any other plugin id.
 const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
   "chart-browser/chart-icons.ts": {
-    ids: ["connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
+    ids: ["box-plot", "connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "lock-tree", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "scatter-quadrant", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
     reason: "The chart selector gives each chart type an icon of its own, keyed by chart type. chart-icons.test.ts checks that every listed type has one and that no two share it.",
   },
   "chart-browser/chart-browser.tsx": {
-    ids: ["connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-throttle-matrix", "pie", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
+    ids: ["box-plot", "connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "histogram", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "lock-tree", "pie", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "scatter-quadrant", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "streamgraph", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
     reason: "paprika-charts' chart browser offers per-chart-type style controls (shape, density, auto height, columns) for the selected chart type, keyed by chart type as chart-types.ts is.",
   },
   "chart-browser/specimen.tsx": {
@@ -27,12 +27,16 @@ const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
     reason: "A record list example is drawn at least six rows tall so its cards show in the chart browser.",
   },
   "chart-browser/style-randomizer.ts": {
-    ids: ["connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "pie", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
+    ids: ["box-plot", "connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "histogram", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "lock-tree", "pie", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "scatter-quadrant", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "streamgraph", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
     reason: "The chart browser's Randomize look draws from per-chart-type style presets, keyed by chart type; style-randomizer.test.ts checks the randomized widgets stay schema-valid.",
   },
   "chart-browser/chart-types.ts": {
-    ids: ["connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
+    ids: ["box-plot", "connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "lock-tree", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "scatter-quadrant", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
     reason: "The chart browser's notes and example widgets are keyed by chart type. They load with the browser, so the registry stays light; chart-types.test.ts checks that every listed type has an entry.",
+  },
+  "example-shapes.ts": {
+    ids: ["histogram"],
+    reason: "\"histogram\" is a synthetic metric profile name in sample fixtures, not the histogram plugin.",
   },
   "explorer.tsx": {
     ids: ["record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line"],

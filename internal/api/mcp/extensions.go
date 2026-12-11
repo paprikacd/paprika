@@ -172,6 +172,15 @@ func validApplicationResourceURL(u *url.URL) bool {
 		u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" && u.RawFragment == ""
 }
 
+// RequireResourceScope enforces that the authenticated MCP principal holds
+// scope before a surface-specific resource handler returns data.
+func RequireResourceScope(ctx context.Context, scope Scope, message string) error {
+	if !principalHasScope(auth.PrincipalFromContext(ctx), scope) {
+		return &sdkjsonrpc.Error{Code: codeScopeDenied, Message: message}
+	}
+	return nil
+}
+
 func consoleResourceMeta() sdkmcp.Meta {
 	return sdkmcp.Meta{
 		"ui": map[string]any{

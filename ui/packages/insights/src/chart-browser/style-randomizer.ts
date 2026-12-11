@@ -1,4 +1,4 @@
-import type { Threshold, Widget, WidgetOptions } from "../schema"
+import { supportsTooltipView, type Threshold, type TooltipView, type Widget, type WidgetOptions } from "../schema"
 import { COLOR_RAMP_NAMES, type ColorRampName } from "../density-palette"
 import { MAP_REGION_OPTIONS, type MapRegionId } from "../map-regions"
 import { SERIES_PALETTE_NAMES, seriesHex, type SeriesPaletteName } from "../series-palette"
@@ -32,6 +32,51 @@ export type ResourceLabelThemeOption =
   | "compact-muted"
 export type PlacementGroupByOption = "zone" | "node" | "namespace" | "deployment"
 export type PlacementColorByOption = "namespace" | "node" | "pod" | "pressure"
+export type TooltipPlacementOption = "auto" | "top" | "right" | "bottom" | "left"
+export type TooltipHeightOption = 80 | 120 | 160 | 200
+export type TooltipPresetId =
+  | "none"
+  | "mini-trend"
+  | "kpi-sparkline"
+  | "peer-bars"
+  | "gauge-card"
+  | "compact-table"
+  | "stream-mini"
+  | "heatmap-strip"
+  | "recent-traces"
+
+export interface TooltipPresetOption {
+  readonly id: TooltipPresetId
+  readonly label: string
+  readonly summary: string
+}
+
+export const TOOLTIP_PRESET_OPTIONS: readonly TooltipPresetOption[] = [
+  { id: "none", label: "Standard (no sub-chart)", summary: "Clean reading & labels only" },
+  { id: "mini-trend", label: "Mini timeseries", summary: "Inline latency/signal history curve" },
+  { id: "kpi-sparkline", label: "KPI sparkline", summary: "Big value card with embedded sparkline" },
+  { id: "peer-bars", label: "Peer comparison bars", summary: "Mini bar chart comparing peer series" },
+  { id: "gauge-card", label: "Threshold gauge", summary: "Segmented or radial status meter" },
+  { id: "compact-table", label: "Breakdown table", summary: "Compact multi-row summary table" },
+  { id: "stream-mini", label: "Mini streamgraph", summary: "Organic stacked workload ribbon" },
+  { id: "heatmap-strip", label: "Status heatmap", summary: "Compact threshold band strip" },
+  { id: "recent-traces", label: "Correlated traces", summary: "Live slow/error trace list on hover" },
+]
+
+export const TOOLTIP_HEIGHT_OPTIONS: readonly { readonly value: TooltipHeightOption; readonly label: string }[] = [
+  { value: 80, label: "80px" },
+  { value: 120, label: "120px" },
+  { value: 160, label: "160px" },
+  { value: 200, label: "200px" },
+]
+
+export const TOOLTIP_PLACEMENT_OPTIONS: readonly { readonly value: TooltipPlacementOption; readonly label: string }[] = [
+  { value: "auto", label: "Auto" },
+  { value: "top", label: "Top" },
+  { value: "right", label: "Right" },
+  { value: "bottom", label: "Bottom" },
+  { value: "left", label: "Left" },
+]
 
 export const RESOURCE_LABEL_THEME_OPTIONS: readonly { readonly value: ResourceLabelThemeOption; readonly label: string }[] = [
   { value: "editorial", label: "Editorial" },
@@ -112,7 +157,8 @@ export interface WidgetStylePatch {
   cellSize?: CellSizeOption
   maxFields?: number
   tableDisplay?: TableDisplayOption
-  colorRamp?: ColorRampName
+  colorRamp?: ColorRampName | null
+  seriesColorMode?: "name" | "index"
   mapStyle?: MapStyleOption
   mapRegion?: MapRegionOption
   mapZoomEnabled?: boolean
@@ -145,6 +191,11 @@ export interface WidgetStylePatch {
   sparklinePlacement?: "background" | "side"
   thresholds?: Threshold[] | null
   referenceLines?: ReferenceLine[] | null
+  tooltipView?: TooltipView | null
+  tooltipTitle?: string | null
+  tooltipPlacement?: TooltipPlacementOption
+  tooltipMaxWidth?: number
+  tooltipOffset?: number
   color?: string | null
   configPatch?: Record<string, unknown>
 }
@@ -154,6 +205,7 @@ export interface StyleLook {
   readonly label: string
   readonly summary: string
   readonly patch: WidgetStylePatch
+  readonly tooltipPreset?: TooltipPresetId
 }
 
 export const PALETTE_OPTIONS: readonly { readonly value: SeriesPaletteName; readonly label: string }[] = [
@@ -421,6 +473,68 @@ export const STYLE_LOOKS: readonly StyleLook[] = [
       traceIconMode: "auto",
     },
   },
+  {
+    id: "analytical-vivid",
+    label: "Analytical Vivid",
+    summary: "Plasma gradients, bold scatter bubbles, value callouts & live trend tooltips",
+    tooltipPreset: "mini-trend",
+    patch: {
+      palette: "vivid",
+      display: "area",
+      curve: "monotone",
+      lineWidth: 2.25,
+      fillOpacity: 0.72,
+      showPoints: true,
+      showGrid: true,
+      gridX: false,
+      gridStyle: "dashed",
+      showLegend: true,
+      legendStats: true,
+      showLabels: true,
+      showValues: true,
+      barRadius: 6,
+      barGap: 0.2,
+      statTone: "accent",
+      showSparkline: true,
+      sparklinePlacement: "background",
+      mapStyle: "editorial",
+      pipelineStyle: "flow",
+      colorRamp: "plasma",
+      tooltipPlacement: "right",
+      tooltipMaxWidth: 340,
+    },
+  },
+  {
+    id: "blueprint-flow",
+    label: "Blueprint Flow",
+    summary: "Ocean & emerald scheme, elbow connectors, dotted grid & KPI sparkline tooltips",
+    tooltipPreset: "kpi-sparkline",
+    patch: {
+      palette: "ocean",
+      display: "line",
+      curve: "step",
+      lineWidth: 2,
+      fillOpacity: 0.42,
+      showPoints: false,
+      showGrid: true,
+      gridX: true,
+      gridStyle: "dotted",
+      showLegend: true,
+      legendStats: true,
+      showLabels: true,
+      showValues: false,
+      barRadius: 2,
+      barGap: 0.14,
+      statTone: "subtle-fill",
+      showSparkline: true,
+      sparklinePlacement: "side",
+      mapStyle: "topo",
+      pipelineStyle: "compact",
+      colorRamp: "emerald",
+      tooltipPlacement: "auto",
+      tooltipMaxWidth: 320,
+    },
+  },
 ]
 
 const CURVES: readonly CurveOption[] = ["linear", "monotone", "step"]
@@ -460,9 +574,334 @@ const RESOURCE_LABEL_THEMES_LIST: readonly ResourceLabelThemeOption[] = [
 ]
 const PLACEMENT_GROUPS_LIST: readonly PlacementGroupByOption[] = ["zone", "node", "namespace", "deployment"]
 const PLACEMENT_COLORS_LIST: readonly PlacementColorByOption[] = ["namespace", "node", "pod", "pressure"]
+const STREAM_OFFSETS: readonly ("silhouette" | "wiggle" | "expand")[] = ["silhouette", "wiggle", "expand"]
+const SCATTER_OPACITIES: readonly number[] = [0.38, 0.54, 0.7, 0.86]
+const SCATTER_STROKES: readonly number[] = [1.2, 1.8, 2.5]
+const BOX_OPACITIES: readonly number[] = [0.16, 0.28, 0.44]
+const STREAM_OPACITIES: readonly number[] = [0.68, 0.8, 0.9, 0.96]
+const STREAM_SEAMS: readonly number[] = [0.5, 1, 1.8]
+const TOOLTIP_RANDOM_HEIGHTS: readonly TooltipHeightOption[] = [120, 160, 200]
+const TOOLTIP_RANDOM_PLACEMENTS: readonly TooltipPlacementOption[] = ["auto", "right", "left", "top", "bottom"]
+const TOOLTIP_RANDOM_WIDTHS: readonly number[] = [300, 340, 380, 420]
+
+const RECORD_WIDGET_KINDS = new Set([
+  "geo-heatmap",
+  "connection-map",
+  "pipeline-topology",
+  "incident-calendar",
+  "record-list",
+  "record-matrix",
+  "record-table",
+  "record-treemap",
+  "records-bar",
+  "records-line",
+  "histogram",
+  "box-plot",
+  "scatter-quadrant",
+  "lock-tree",
+])
 
 export function widgetKindId(widget: Widget): string {
   return widget.type === "plugin" && widget.pluginId ? widget.pluginId : widget.type
+}
+
+export function isRecordWidgetKind(kind: string): boolean {
+  return RECORD_WIDGET_KINDS.has(kind)
+}
+
+/** Tooltip sub-chart presets valid for this widget's type, data kind and capabilities. */
+export function availableTooltipPresets(widget: Widget): readonly TooltipPresetOption[] {
+  if (!supportsTooltipView(widget.type, widget.pluginId)) return []
+  const kind = widgetKindId(widget)
+  const isRecords = isRecordWidgetKind(kind)
+  const excluded = new Set<TooltipPresetId>()
+  if (isRecords) excluded.add("heatmap-strip")
+  if (kind === "record-table" || kind === "table") excluded.add("compact-table")
+  if (kind === "streamgraph") excluded.add("stream-mini")
+  if (kind === "threshold-gauge") excluded.add("gauge-card")
+  return TOOLTIP_PRESET_OPTIONS.filter((opt) => !excluded.has(opt.id))
+}
+
+/** Identifies which preset matches an active TooltipView so controls stay synchronized. */
+export function inferTooltipPresetId(view: TooltipView | undefined): TooltipPresetId {
+  if (!view) return "none"
+  if (view.type === "timeseries") return "mini-trend"
+  if (view.type === "stat") return "kpi-sparkline"
+  if (view.type === "bar") return "peer-bars"
+  if (view.type === "table") return "compact-table"
+  if (view.type === "heatmap") return "heatmap-strip"
+  if (view.type === "traces") return "recent-traces"
+  if (view.type === "plugin") {
+    if (view.pluginId === "threshold-gauge") return "gauge-card"
+    if (view.pluginId === "record-table") return "compact-table"
+    if (view.pluginId === "streamgraph") return "stream-mini"
+  }
+  return "mini-trend"
+}
+
+/** Builds a schema-valid TooltipView with an embedded sub-chart suited to the widget's signal kind. */
+export function buildTooltipViewPreset(
+  widget: Widget,
+  presetId: TooltipPresetId,
+  options?: {
+    height?: TooltipHeightOption
+    palette?: SeriesPaletteName
+    showGrid?: boolean
+    showAxis?: boolean
+    showLegend?: boolean
+    seed?: number
+  },
+): TooltipView | null {
+  if (presetId === "none" || !supportsTooltipView(widget.type, widget.pluginId)) return null
+  const kind = widgetKindId(widget)
+  const isRecords = isRecordWidgetKind(kind)
+  const palette = options?.palette ?? widget.options?.palette ?? "paprika"
+  const seed = Math.abs(Math.floor(options?.seed ?? 0))
+  const color = seriesHex(seed % 6, "light", palette)
+  const height = options?.height ?? (presetId === "compact-table" || presetId === "recent-traces" ? 160 : 120)
+  const showGrid = options?.showGrid ?? true
+  const showAxis = options?.showAxis ?? true
+  const showLegend = options?.showLegend ?? false
+
+  if (presetId === "recent-traces") {
+    return {
+      type: "traces",
+      height: height < 120 ? 160 : height,
+      title: "Correlated traces",
+      source: { type: "query", providerId: "example-tempo", query: "{status=error}" },
+    }
+  }
+
+  if (isRecords) {
+    if (presetId === "mini-trend") {
+      return {
+        type: "timeseries",
+        height,
+        showGrid,
+        showAxis,
+        showLegend,
+        title: "Correlated p95 latency",
+        unit: "ms",
+        color,
+        source: {
+          type: "query",
+          providerId: "example-prometheus",
+          query: "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))",
+        },
+      }
+    }
+    if (presetId === "kpi-sparkline") {
+      return {
+        type: "stat",
+        height,
+        showSparkline: true,
+        title: "Correlated throughput",
+        unit: "req/s",
+        color,
+        source: {
+          type: "query",
+          providerId: "example-prometheus",
+          query: "sum(rate(http_requests_total[5m]))",
+        },
+      }
+    }
+    if (presetId === "peer-bars") {
+      return {
+        type: "bar",
+        height,
+        showGrid,
+        showAxis,
+        title: "Service throughput mix",
+        unit: "req/s",
+        color,
+        source: {
+          type: "query",
+          providerId: "example-prometheus",
+          query: "sum(rate(http_requests_total[5m])) by (service)",
+        },
+      }
+    }
+    if (presetId === "gauge-card") {
+      return {
+        type: "plugin",
+        pluginId: "threshold-gauge",
+        dataKind: "metrics",
+        height,
+        title: "Service availability",
+        unit: "%",
+        color,
+        config: { display: seed % 2 === 0 ? "segmented" : "radial", showThresholds: true },
+        source: {
+          type: "query",
+          providerId: "example-prometheus",
+          query: '100 - (sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) * 100)',
+        },
+      }
+    }
+    if (presetId === "stream-mini") {
+      return {
+        type: "plugin",
+        pluginId: "streamgraph",
+        dataKind: "metrics",
+        height: height < 120 ? 120 : height,
+        title: "Workload ribbon",
+        unit: "req/s",
+        config: { offset: seed % 2 === 0 ? "silhouette" : "wiggle", maxSeries: 4 },
+        source: {
+          type: "query",
+          providerId: "example-prometheus",
+          query: "sum(rate(http_requests_total[5m])) by (service)",
+        },
+      }
+    }
+    return {
+      type: "plugin",
+      pluginId: "record-table",
+      dataKind: "records",
+      height: height < 160 ? 160 : height,
+      title: "Underlying records",
+      config: { pageSize: 5 },
+      source: { type: "widget" },
+    }
+  }
+
+  // Metrics widgets can draw directly from the hovered series or the widget's sibling series with zero extra fetch.
+  if (presetId === "mini-trend") {
+    return {
+      type: "timeseries",
+      height,
+      showGrid,
+      showAxis,
+      showLegend,
+      title: "Series history",
+      color,
+      source: { type: "series" },
+    }
+  }
+  if (presetId === "kpi-sparkline") {
+    return {
+      type: "stat",
+      height,
+      showSparkline: true,
+      title: "Signal KPI",
+      color,
+      source: { type: "series" },
+    }
+  }
+  if (presetId === "peer-bars") {
+    return {
+      type: "bar",
+      height,
+      showGrid,
+      showAxis,
+      title: "Peer comparison",
+      color,
+      source: { type: "widget" },
+    }
+  }
+  if (presetId === "gauge-card") {
+    return {
+      type: "plugin",
+      pluginId: "threshold-gauge",
+      dataKind: "metrics",
+      height,
+      title: "Threshold band",
+      color,
+      config: { display: seed % 2 === 0 ? "segmented" : "linear", showThresholds: true },
+      source: { type: "series" },
+    }
+  }
+  if (presetId === "heatmap-strip") {
+    return {
+      type: "heatmap",
+      height,
+      title: "Status strip",
+      source: { type: "widget" },
+    }
+  }
+  if (presetId === "stream-mini") {
+    return {
+      type: "plugin",
+      pluginId: "streamgraph",
+      dataKind: "metrics",
+      height: height < 120 ? 120 : height,
+      title: "Flow mix",
+      config: { offset: seed % 2 === 0 ? "silhouette" : "wiggle", maxSeries: 4 },
+      source: { type: "widget" },
+    }
+  }
+  return {
+    type: "table",
+    height: height < 160 ? 160 : height,
+    title: "Series breakdown",
+    source: { type: "widget" },
+  }
+}
+
+/** Randomizes a widget's floating tooltip look & embedded sub-chart deterministically from a seed. */
+export function randomizeWidgetTooltip(widget: Widget, seed: number): Widget {
+  if (!supportsTooltipView(widget.type, widget.pluginId)) return widget
+  const presets = availableTooltipPresets(widget).filter((p) => p.id !== "none")
+  if (!presets.length) return widget
+  const rng = createSeededRng(seed)
+  const currentId = inferTooltipPresetId(widget.options?.tooltipView)
+  const nextPreset = pickDifferent(
+    rng,
+    presets.map((p) => p.id),
+    currentId === "none" ? undefined : currentId,
+  )
+  const palette = widget.options?.palette ?? pick(rng, SERIES_PALETTE_NAMES)
+  const height = pick(rng, TOOLTIP_RANDOM_HEIGHTS)
+  const view = buildTooltipViewPreset(widget, nextPreset, {
+    height,
+    palette,
+    showGrid: rng() > 0.35,
+    showAxis: rng() > 0.25,
+    showLegend: rng() > 0.65,
+    seed: Math.floor(rng() * 10_000),
+  })
+  return applyWidgetStylePatch(widget, {
+    showTooltip: true,
+    tooltipView: view,
+    tooltipPlacement: pick(rng, TOOLTIP_RANDOM_PLACEMENTS),
+    tooltipMaxWidth: pick(rng, TOOLTIP_RANDOM_WIDTHS),
+  })
+}
+
+function buildRandomTooltipPatch(
+  widget: Widget,
+  rng: () => number,
+  palette: SeriesPaletteName,
+  forceSubChart = false,
+): Pick<WidgetStylePatch, "showTooltip" | "tooltipView" | "tooltipPlacement" | "tooltipMaxWidth"> {
+  if (!supportsTooltipView(widget.type, widget.pluginId)) return {}
+  const presets = availableTooltipPresets(widget).filter((p) => p.id !== "none")
+  if (!presets.length) return {}
+  const hasCurrent = Boolean(widget.options?.tooltipView)
+  // Keep sub-chart tooltips rich & discoverable (~80% of randomizations), while still allowing clean minimal tooltips.
+  if (!forceSubChart && hasCurrent && rng() < 0.2) {
+    return { showTooltip: true, tooltipView: null, tooltipPlacement: "auto" }
+  }
+  const currentId = inferTooltipPresetId(widget.options?.tooltipView)
+  const presetId = pickDifferent(
+    rng,
+    presets.map((p) => p.id),
+    currentId === "none" ? undefined : currentId,
+  )
+  const view = buildTooltipViewPreset(widget, presetId, {
+    height: pick(rng, TOOLTIP_RANDOM_HEIGHTS),
+    palette,
+    showGrid: rng() > 0.35,
+    showAxis: rng() > 0.25,
+    showLegend: rng() > 0.7,
+    seed: Math.floor(rng() * 10_000),
+  })
+  return {
+    showTooltip: true,
+    tooltipView: view,
+    tooltipPlacement: pick(rng, TOOLTIP_RANDOM_PLACEMENTS),
+    tooltipMaxWidth: pick(rng, TOOLTIP_RANDOM_WIDTHS),
+  }
 }
 
 function createSeededRng(seed: number): () => number {
@@ -645,12 +1084,27 @@ export function applyWidgetStylePatch(widget: Widget, patch: WidgetStylePatch): 
   const kind = widgetKindId(widget)
 
   setOpt("palette", patch.palette)
+  setOpt("seriesColorMode", patch.seriesColorMode)
   setOpt("showTooltip", patch.showTooltip)
   setOpt("showLegend", patch.showLegend)
   setOpt("showGrid", patch.showGrid)
   setOpt("gridStyle", patch.gridStyle)
   setOpt("showLabels", patch.showLabels)
   setOpt("showValues", patch.showValues)
+  setOpt("tooltipPlacement", patch.tooltipPlacement)
+  setOpt("tooltipMaxWidth", patch.tooltipMaxWidth)
+  setOpt("tooltipOffset", patch.tooltipOffset)
+
+  if (patch.tooltipTitle === null || (typeof patch.tooltipTitle === "string" && patch.tooltipTitle.trim() === "")) {
+    delete nextOptions.tooltipTitle
+  } else if (patch.tooltipTitle !== undefined) {
+    nextOptions.tooltipTitle = patch.tooltipTitle.trim()
+  }
+  if (patch.tooltipView === null) {
+    delete nextOptions.tooltipView
+  } else if (patch.tooltipView !== undefined && supportsTooltipView(widget.type, widget.pluginId)) {
+    nextOptions.tooltipView = patch.tooltipView
+  }
 
   if (patch.xAxisLabel !== undefined) {
     if (patch.xAxisLabel === "") delete nextOptions.xAxisLabel
@@ -711,9 +1165,15 @@ export function applyWidgetStylePatch(widget: Widget, patch: WidgetStylePatch): 
     kind === "record-treemap" ||
     kind === "record-matrix" ||
     kind === "incident-calendar" ||
-    kind === "kubernetes-throttle-matrix"
+    kind === "kubernetes-throttle-matrix" ||
+    kind === "scatter-quadrant" ||
+    kind === "histogram"
   ) {
-    setOpt("colorRamp", patch.colorRamp)
+    if (patch.colorRamp === null) {
+      delete nextOptions.colorRamp
+    } else {
+      setOpt("colorRamp", patch.colorRamp)
+    }
   }
   if (kind === "connection-map" || kind === "geo-heatmap") {
     setOpt("mapStyle", patch.mapStyle)
@@ -725,7 +1185,7 @@ export function applyWidgetStylePatch(widget: Widget, patch: WidgetStylePatch): 
     setOpt("mapShowStateBorders", patch.mapShowStateBorders)
     setOpt("mapShowLabels", patch.mapShowLabels)
   }
-  if (kind === "pipeline-topology") {
+  if (kind === "pipeline-topology" || kind === "lock-tree") {
     setOpt("pipelineStyle", patch.pipelineStyle)
   }
   if (kind === "traces") {
@@ -781,11 +1241,18 @@ export function applyWidgetStylePatch(widget: Widget, patch: WidgetStylePatch): 
   return next
 }
 
-/** Applies a curated preset look to a widget, syncing stat accent colors to the look's palette. */
+/** Applies a curated preset look to a widget, syncing stat accent colors and optional tooltip sub-charts. */
 export function applyStyleLook(widget: Widget, look: StyleLook): Widget {
   const palette = look.patch.palette ?? "paprika"
   const color = widget.type === "stat" ? seriesHex(0, "light", palette) : undefined
-  return applyWidgetStylePatch(widget, { ...look.patch, ...(color ? { color } : {}) })
+  const tooltipView = look.tooltipPreset
+    ? buildTooltipViewPreset(widget, look.tooltipPreset, { palette, height: 120 })
+    : undefined
+  return applyWidgetStylePatch(widget, {
+    ...look.patch,
+    ...(color ? { color } : {}),
+    ...(tooltipView !== undefined ? { tooltipView } : {}),
+  })
 }
 
 /**
@@ -821,6 +1288,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       showLegend: true,
       legendStats,
       referenceLines: includeRefLines ? buildStaticReferenceLines(widget, thresholdScheme) : null,
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -836,6 +1304,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       showLegend: rng() > 0.2,
       showValues: rng() > 0.35,
       ...(kind === "records-bar" ? { referenceLines: rng() > 0.55 ? buildStaticReferenceLines(widget, thresholdScheme) : null } : {}),
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -845,8 +1314,9 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       palette,
       pieHoverRaise: rng() > 0.2,
       pieCallout: rng() > 0.25,
-      showTooltip: rng() > 0.35,
+      showTooltip: rng() > 0.15,
       configPatch: { donut: existingCfg.donut === undefined ? rng() > 0.45 : !existingCfg.donut },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -873,6 +1343,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       thresholds: buildThresholdsForScheme(widget, thresholdScheme),
       xAxisLabel: pick(rng, xAxisChoices),
       yAxisLabel: pick(rng, yAxisChoices),
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -888,6 +1359,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       showValues: rng() > 0.25,
       xAxisLabel: pick(rng, xAxisChoices),
       yAxisLabel: pick(rng, yAxisChoices),
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -897,6 +1369,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       maxFields: pickDifferent(rng, [0, 1, 2, 3], currentOptions.maxFields),
       thresholds: buildThresholdsForScheme(widget, thresholdScheme),
       showLegend: true,
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -910,6 +1383,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
         ...(nextDisplay === "segmented" ? { segments: pick(rng, GAUGE_SEGMENTS) } : {}),
         showThresholds: rng() > 0.15,
       },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -941,6 +1415,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       colorRamp: nextRamp,
       thresholds: useThresholds ? buildThresholdsForScheme(widget, thresholdScheme) : null,
       configPatch: { colorScale: rng() > 0.4 ? "logarithmic" : "linear" },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -963,6 +1438,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
         showGrid: rng() > 0.25,
         showCoordinates: rng() > 0.4,
       },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -986,6 +1462,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
         mode: nextMode,
         radius: pickDifferent(rng, HEX_RADII, existingCfg.radius as number | undefined),
       },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -995,6 +1472,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       palette,
       pipelineStyle: nextPipelineStyle,
       thresholds: rng() > 0.45 ? buildThresholdsForScheme(widget, thresholdScheme) : null,
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -1005,13 +1483,145 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       thresholds: useThresholds ? buildThresholdsForScheme(widget, thresholdScheme) : null,
       showLegend: true,
       configPatch: { colorMode: useThresholds ? "thresholds" : "intensity" },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
-  if (kind === "status-history" || kind === "uptime-calendar" || kind === "uptime-timeline") {
+  if (kind === "status-history") {
+    const existingCfg = (widget.config && typeof widget.config === "object" ? widget.config : {}) as Record<string, unknown>
     return applyWidgetStylePatch(widget, {
       thresholds: buildThresholdsForScheme(widget, thresholdScheme),
-      showLegend: true,
+      showLegend: rng() > 0.15,
+      configPatch: {
+        segmented: existingCfg.segmented === undefined ? rng() > 0.4 : !existingCfg.segmented,
+        showTimeAxis: rng() > 0.2,
+      },
+      ...buildRandomTooltipPatch(widget, rng, palette),
+    })
+  }
+
+  if (kind === "uptime-calendar" || kind === "uptime-timeline") {
+    return applyWidgetStylePatch(widget, {
+      thresholds: buildThresholdsForScheme(widget, thresholdScheme),
+      showLegend: rng() > 0.15,
+      ...buildRandomTooltipPatch(widget, rng, palette),
+    })
+  }
+
+  if (kind === "scatter-quadrant") {
+    const existingCfg = (widget.config && typeof widget.config === "object" ? widget.config : {}) as Record<string, unknown>
+    const currentMode: "ramp" | "thresholds" | "palette" = currentOptions.colorRamp
+      ? "ramp"
+      : currentOptions.seriesColorMode === "index"
+        ? "palette"
+        : "thresholds"
+    const colorMode = pickDifferent(rng, ["ramp", "thresholds", "palette"] as const, currentMode)
+    const nextXScale = rng() > 0.55 ? (existingCfg.xScale === "log" ? "linear" : "log") : (existingCfg.xScale ?? "linear")
+    const nextYScale = rng() > 0.65 ? (existingCfg.yScale === "log" ? "linear" : "log") : (existingCfg.yScale ?? "linear")
+    return applyWidgetStylePatch(widget, {
+      palette,
+      colorRamp: colorMode === "ramp" ? pickDifferent(rng, COLOR_RAMP_NAMES, currentOptions.colorRamp) : null,
+      thresholds: colorMode === "thresholds" ? buildThresholdsForScheme(widget, thresholdScheme) : null,
+      seriesColorMode: colorMode === "palette" ? "index" : "name",
+      fillOpacity: pickDifferent(rng, SCATTER_OPACITIES, currentOptions.fillOpacity),
+      lineWidth: pickDifferent(rng, SCATTER_STROKES, currentOptions.lineWidth),
+      showGrid: rng() > 0.15,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      showLabels: rng() > 0.25,
+      showValues: rng() > 0.4,
+      configPatch: {
+        xScale: nextXScale,
+        yScale: nextYScale,
+      },
+      ...buildRandomTooltipPatch(widget, rng, palette, true),
+    })
+  }
+
+  if (kind === "histogram") {
+    const useRamp = rng() > 0.42
+    return applyWidgetStylePatch(widget, {
+      palette,
+      color: useRamp ? null : seriesHex(Math.floor(rng() * 6), "light", palette),
+      colorRamp: useRamp ? pickDifferent(rng, COLOR_RAMP_NAMES, currentOptions.colorRamp) : null,
+      thresholds: buildThresholdsForScheme(widget, thresholdScheme),
+      barRadius: pickDifferent(rng, BAR_RADII, currentOptions.barRadius),
+      barGap: pickDifferent(rng, [0.04, 0.14, 0.24, 0.36], currentOptions.barGap),
+      fillOpacity: pick(rng, [0.72, 0.86, 1]),
+      showGrid: rng() > 0.15,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      showValues: rng() > 0.45,
+      configPatch: {
+        showQuantiles: rng() > 0.18,
+        showBaseline: rng() > 0.22,
+      },
+      ...buildRandomTooltipPatch(widget, rng, palette, true),
+    })
+  }
+
+  if (kind === "box-plot") {
+    const usePaletteMode = rng() > 0.5
+    return applyWidgetStylePatch(widget, {
+      palette,
+      seriesColorMode: usePaletteMode ? "index" : "name",
+      thresholds: usePaletteMode ? null : buildThresholdsForScheme(widget, thresholdScheme),
+      barRadius: pickDifferent(rng, [0, 3, 6], currentOptions.barRadius),
+      fillOpacity: pickDifferent(rng, BOX_OPACITIES, currentOptions.fillOpacity),
+      lineWidth: pickDifferent(rng, SCATTER_STROKES, currentOptions.lineWidth),
+      showGrid: rng() > 0.15,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      showPoints: rng() > 0.2,
+      showValues: rng() > 0.4,
+      ...buildRandomTooltipPatch(widget, rng, palette, true),
+    })
+  }
+
+  if (kind === "lock-tree") {
+    const useDepthPalette = rng() > 0.58
+    return applyWidgetStylePatch(widget, {
+      palette,
+      seriesColorMode: useDepthPalette ? "index" : "name",
+      thresholds: useDepthPalette ? null : buildThresholdsForScheme(widget, thresholdScheme),
+      pipelineStyle: pickDifferent(rng, PIPELINE_STYLES, currentOptions.pipelineStyle),
+      curve: pickDifferent(rng, CURVES, currentOptions.curve),
+      lineWidth: pickDifferent(rng, [1.8, 2.4, 3.2], currentOptions.lineWidth),
+      showGrid: rng() > 0.35,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      ...buildRandomTooltipPatch(widget, rng, palette, true),
+    })
+  }
+
+  if (kind === "streamgraph") {
+    const existingCfg = (widget.config && typeof widget.config === "object" ? widget.config : {}) as Record<string, unknown>
+    return applyWidgetStylePatch(widget, {
+      palette,
+      fillOpacity: pickDifferent(rng, STREAM_OPACITIES, currentOptions.fillOpacity),
+      lineWidth: pickDifferent(rng, STREAM_SEAMS, currentOptions.lineWidth),
+      showGrid: rng() > 0.2,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      showLegend: rng() > 0.15,
+      configPatch: {
+        offset: pickDifferent(rng, STREAM_OFFSETS, existingCfg.offset as "silhouette" | "wiggle" | "expand" | undefined),
+      },
+      ...buildRandomTooltipPatch(widget, rng, palette, true),
+    })
+  }
+
+  if (kind === "small-multiples") {
+    const existingCfg = (widget.config && typeof widget.config === "object" ? widget.config : {}) as Record<string, unknown>
+    const display = pick(rng, DISPLAYS)
+    return applyWidgetStylePatch(widget, {
+      palette,
+      display,
+      curve: pickDifferent(rng, CURVES, currentOptions.curve),
+      lineWidth: pick(rng, LINE_WIDTHS),
+      fillOpacity: display === "area" ? pick(rng, FILL_OPACITIES) : undefined,
+      showPoints: rng() > 0.65,
+      showGrid: rng() > 0.2,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      configPatch: {
+        columns: pickDifferent(rng, [2, 3, 4], existingCfg.columns as number | undefined),
+      },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -1023,6 +1633,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       recordGaugeMode: pickDifferent(rng, RECORD_GAUGE_MODES, currentOptions.recordGaugeMode),
       recordStatusStyle: pickDifferent(rng, RECORD_STATUS_STYLES, currentOptions.recordStatusStyle),
       thresholds: buildThresholdsForScheme(widget, thresholdScheme),
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -1042,6 +1653,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       treemapSizeBy: pickDifferent(rng, TREEMAP_SIZES, currentOptions.treemapSizeBy),
       colorRamp: pickDifferent(rng, COLOR_RAMP_NAMES, currentOptions.colorRamp),
       thresholds: useThresholds ? buildThresholdsForScheme(widget, thresholdScheme) : null,
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -1052,12 +1664,14 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
       cellSize: pickDifferent(rng, CELL_SIZES, currentOptions.cellSize),
       colorRamp: pickDifferent(rng, COLOR_RAMP_NAMES, currentOptions.colorRamp),
       thresholds: useThresholds ? buildThresholdsForScheme(widget, thresholdScheme) : null,
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
   if (kind === "kubernetes-throttle-matrix") {
     return applyWidgetStylePatch(widget, {
       colorRamp: pickDifferent(rng, COLOR_RAMP_NAMES, currentOptions.colorRamp),
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -1074,6 +1688,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
         colorBy: nextColorBy,
         showPods: true,
       },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
@@ -1089,16 +1704,28 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
         showLimits: rng() > 0.2,
         showValues: true,
       },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
   if (kind === "kubernetes-resource-trend") {
+    const existingCfg = (widget.config && typeof widget.config === "object" ? widget.config : {}) as Record<string, unknown>
     return applyWidgetStylePatch(widget, {
       palette,
+      showGrid: rng() > 0.2,
+      gridStyle: pickDifferent(rng, GRID_STYLES, currentOptions.gridStyle),
+      lineWidth: pick(rng, LINE_WIDTHS),
+      showLegend: rng() > 0.15,
+      configPatch: {
+        fill: existingCfg.fill === undefined ? rng() > 0.4 : !existingCfg.fill,
+        showRequested: rng() > 0.2,
+        showNetwork: rng() > 0.25,
+      },
+      ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
-  // Fallback for remaining plugins (small-multiples, etc.)
+  // Fallback for any custom/external plugins registered by hosts
   const display = pick(rng, DISPLAYS)
   return applyWidgetStylePatch(widget, {
     palette,
@@ -1113,6 +1740,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
     legendStats: rng() > 0.35,
     barRadius: pick(rng, BAR_RADII),
     color: widget.color ? seriesHex(Math.floor(rng() * 6), "light", palette) : undefined,
+    ...buildRandomTooltipPatch(widget, rng, palette),
   })
 }
 
@@ -1238,6 +1866,56 @@ export function describeWidgetStyle(widget: Widget): string[] {
       parts.push(`${label} labels`)
     }
     if (typeof cfg.groupLabel === "string") parts.push(`by ${cfg.groupLabel}`)
+  } else if (kind === "kubernetes-resource-trend") {
+    if (cfg.fill) parts.push("Area fill")
+    if (cfg.showRequested === false) parts.push("Requests hidden")
+    if (cfg.showNetwork === false) parts.push("Network hidden")
+    if (options.gridStyle) parts.push(`${options.gridStyle} grid`)
+  } else if (kind === "scatter-quadrant") {
+    if (options.colorRamp) parts.push(`${options.colorRamp} ramp`)
+    else if (options.seriesColorMode === "index") parts.push("Palette bubbles")
+    else if (options.thresholds?.length) parts.push("Threshold tiers")
+    if (cfg.xScale === "log" || cfg.yScale === "log") {
+      parts.push(`Scale ${String(cfg.xScale ?? "linear")}/${String(cfg.yScale ?? "linear")}`)
+    }
+    if (options.showValues) parts.push("Value callouts")
+    if (options.gridStyle) parts.push(`${options.gridStyle} grid`)
+  } else if (kind === "histogram") {
+    if (options.colorRamp) parts.push(`${options.colorRamp} ramp`)
+    if (options.barRadius !== undefined) parts.push(`Radius ${options.barRadius}px`)
+    if (cfg.showQuantiles === false) parts.push("Quantiles off")
+    if (cfg.showBaseline === false) parts.push("Baseline off")
+    if (options.showValues) parts.push("Bar counts")
+  } else if (kind === "box-plot") {
+    if (options.seriesColorMode === "index") parts.push("Palette groups")
+    else if (options.thresholds?.length) parts.push("Threshold tiers")
+    if (options.showPoints === false) parts.push("Outliers hidden")
+    if (options.showValues) parts.push("Median labels")
+    if (options.gridStyle) parts.push(`${options.gridStyle} grid`)
+  } else if (kind === "lock-tree") {
+    if (options.pipelineStyle) parts.push(`${options.pipelineStyle} cards`)
+    if (options.curve) parts.push(`${options.curve} links`)
+    if (options.showGrid) parts.push("Depth guides")
+    if (options.thresholds?.length) parts.push("Threshold bands")
+  } else if (kind === "streamgraph") {
+    if (cfg.offset) parts.push(`${String(cfg.offset)} layout`)
+    if (options.fillOpacity !== undefined) parts.push(`Opacity ${Math.round(options.fillOpacity * 100)}%`)
+    if (options.gridStyle) parts.push(`${options.gridStyle} grid`)
+    if (options.showLegend === false) parts.push("Legend hidden")
+  } else if (kind === "small-multiples") {
+    if (cfg.columns) parts.push(`${String(cfg.columns)} cols`)
+    if (options.display) parts.push(options.display === "area" ? "Area fill" : "Line")
+    if (options.curve) parts.push(`${options.curve} curve`)
+  } else if (kind === "status-history") {
+    if (cfg.segmented) parts.push("Segmented")
+    if (options.thresholds?.length) parts.push("Custom thresholds")
+  } else if (kind === "uptime-calendar" || kind === "uptime-timeline") {
+    if (options.thresholds?.length) parts.push("Custom thresholds")
+  }
+  if (options.tooltipView) {
+    const presetId = inferTooltipPresetId(options.tooltipView)
+    const presetLabel = TOOLTIP_PRESET_OPTIONS.find((item) => item.id === presetId)?.label ?? options.tooltipView.type
+    parts.push(`Tooltip: ${presetLabel}`)
   }
   return parts
 }

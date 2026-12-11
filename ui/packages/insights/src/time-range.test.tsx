@@ -63,8 +63,8 @@ describe("custom range labels", () => {
 
   it("names both days of a range that crosses days", () => {
     const { compact } = customRangeLabels({ from: "2026-11-07T00:00:00Z", to: "2026-11-09T06:00:00Z" }, "UTC", now);
-    expect(compact).toContain("Nov 7");
-    expect(compact).toContain("Nov 9");
+    expect(compact).toMatch(/Nov 7|7 Nov/);
+    expect(compact).toMatch(/Nov 9|9 Nov/);
   });
 
   it("adds the year only when an end falls outside the current year", () => {

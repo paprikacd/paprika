@@ -52,13 +52,13 @@ describe("time-series rendering controls", () => {
     expect(screen.getByRole("combobox", { name: "Inspector side" })).toBeInTheDocument();
   });
 
-  it("offers inspector placement, but no axis controls, to a rich plugin that reads the placement keys", () => {
+  it("offers inspector placement and tooltip widgets, but no axis controls, to a rich plugin that reads the placement keys", () => {
     openStyle({ ...timeseries, id: "stack", type: "plugin", pluginId: "stacked-timeseries", dataKind: "metrics", config: {} });
     expect(screen.queryByRole("combobox", { name: "Time axis" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Y-axis unit" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Configure tooltips" }));
     expect(screen.getByRole("combobox", { name: "Inspector side" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add tooltip widget" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add tooltip widget" })).toBeInTheDocument();
   });
 
   it("writes the chosen time axis into the live preview", () => {

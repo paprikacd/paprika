@@ -25,6 +25,7 @@ node_modules
 # Output of the go coverage tool, specifically when used with LiteIDE
 # Test binary, built with `go test -c`
 bin/*
+!bin/paprika-plugins.mjs
 Dockerfile.cross
 go.work
 .kubeconfig-e2e

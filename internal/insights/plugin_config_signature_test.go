@@ -52,8 +52,20 @@ func TestAuthoringSchemaServesThePluginKind(t *testing.T) {
 	notes := strings.Join(response.Notes, "\n")
 	require.Contains(t, notes, "geo-heatmap (records) config {aggregation?:count|sum|mean,")
 	require.Contains(t, notes, "kubernetes-placement (metrics) config {colorBy?:namespace|node|pod|pressure,groupBy?:zone|node|namespace|deployment,maxNodes?:1..64,")
+	require.Contains(t, notes, "scatter-quadrant (records) config {")
+	require.Contains(t, notes, "quadrantLabels?:string[4..4]")
 	require.NotContains(t, notes, "slo-summary (", "slo-summary is checked by the dashboard schema, not a plugin signature")
-	require.Equal(t, 24, countNotesWith(response.Notes, " config {"), "one signature per configured built-in plugin")
+	bundle := pluginBundleDefs(t)
+	signatureLines := 0
+	for _, note := range response.Notes {
+		for id := range bundle {
+			if strings.HasPrefix(note, id+" (") && strings.Contains(note, ") config {") {
+				signatureLines++
+				break
+			}
+		}
+	}
+	require.Equal(t, 29, signatureLines, "one signature per configured built-in plugin")
 
 	for _, kind := range []string{"dashboard", "widget"} {
 		document := request(t, s.Handler(), http.MethodGet, "/api/schemas/"+kind, nil, nil)

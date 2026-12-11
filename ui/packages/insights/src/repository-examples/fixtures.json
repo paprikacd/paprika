@@ -41261,5 +41261,1124 @@
         ]
       ]
     }
+  },
+  {
+    "id": "paprika-control-plane-summary",
+    "metric": "paprika_example_cp_summary",
+    "series": [
+      {
+        "name": "Stale applications",
+        "labels": {
+          "stat": "stale"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "walk",
+          "amount": 0.4,
+          "integer": true,
+          "min": 0
+        }
+      },
+      {
+        "name": "Out-of-sync resources",
+        "labels": {
+          "stat": "out_of_sync"
+        },
+        "base": 3,
+        "shape": {
+          "profile": "walk",
+          "amount": 0.35,
+          "integer": true,
+          "min": 0
+        }
+      },
+      {
+        "name": "Retries exhausted",
+        "labels": {
+          "stat": "exhausted"
+        },
+        "base": 0,
+        "shape": {
+          "profile": "walk",
+          "amount": 0.1,
+          "integer": true,
+          "min": 0
+        }
+      },
+      {
+        "name": "Reconcile throughput",
+        "labels": {
+          "stat": "reconcile_rate"
+        },
+        "base": 42.6,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.22,
+          "night": 0.55
+        }
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-outcomes",
+    "metric": "paprika_example_cp_reconcile_outcomes",
+    "series": [
+      {
+        "name": "success",
+        "labels": {
+          "result": "success"
+        },
+        "base": 39.4,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.22,
+          "night": 0.55
+        }
+      },
+      {
+        "name": "requeue",
+        "labels": {
+          "result": "requeue"
+        },
+        "base": 2.4,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.28,
+          "night": 0.5
+        }
+      },
+      {
+        "name": "conflict",
+        "labels": {
+          "result": "conflict"
+        },
+        "base": 0.6,
+        "shape": {
+          "profile": "errors",
+          "amount": 0.45
+        }
+      },
+      {
+        "name": "error",
+        "labels": {
+          "result": "error"
+        },
+        "base": 0.18,
+        "shape": {
+          "profile": "errors",
+          "amount": 0.6
+        }
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-slo",
+    "metric": "paprika_example_cp_reconcile_slo",
+    "series": [
+      {
+        "name": "application ok",
+        "labels": {
+          "controller": "application",
+          "outcome": "success"
+        },
+        "base": 21.989,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.2,
+          "night": 0.55
+        }
+      },
+      {
+        "name": "application error",
+        "labels": {
+          "controller": "application",
+          "outcome": "error"
+        },
+        "base": 0.011,
+        "shape": {
+          "profile": "errors",
+          "amount": 0.45
+        }
+      },
+      {
+        "name": "release ok",
+        "labels": {
+          "controller": "release",
+          "outcome": "success"
+        },
+        "base": 11.4896,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.2,
+          "night": 0.55
+        }
+      },
+      {
+        "name": "release error",
+        "labels": {
+          "controller": "release",
+          "outcome": "error"
+        },
+        "base": 0.0103,
+        "shape": {
+          "profile": "errors",
+          "amount": 0.45
+        }
+      },
+      {
+        "name": "stage ok",
+        "labels": {
+          "controller": "stage",
+          "outcome": "success"
+        },
+        "base": 5.1979,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.2,
+          "night": 0.55
+        }
+      },
+      {
+        "name": "stage error",
+        "labels": {
+          "controller": "stage",
+          "outcome": "error"
+        },
+        "base": 0.0021,
+        "shape": {
+          "profile": "errors",
+          "amount": 0.45
+        }
+      },
+      {
+        "name": "cluster ok",
+        "labels": {
+          "controller": "cluster",
+          "outcome": "success"
+        },
+        "base": 3.8988,
+        "shape": {
+          "profile": "traffic",
+          "amount": 0.2,
+          "night": 0.55
+        }
+      },
+      {
+        "name": "cluster error",
+        "labels": {
+          "controller": "cluster",
+          "outcome": "error"
+        },
+        "base": 0.0012,
+        "shape": {
+          "profile": "errors",
+          "amount": 0.45
+        }
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-liveness",
+    "metric": "paprika_example_cp_liveness",
+    "series": [
+      {
+        "name": "application-controller",
+        "labels": {
+          "controller": "application"
+        },
+        "base": 12.4,
+        "shape": {
+          "profile": "sawtooth",
+          "period": 1800,
+          "amount": 0.35,
+          "min": 2
+        }
+      },
+      {
+        "name": "release-controller",
+        "labels": {
+          "controller": "release"
+        },
+        "base": 18.2,
+        "shape": {
+          "profile": "sawtooth",
+          "period": 2400,
+          "amount": 0.4,
+          "min": 3
+        }
+      },
+      {
+        "name": "stage-controller",
+        "labels": {
+          "controller": "stage"
+        },
+        "base": 24.6,
+        "shape": {
+          "profile": "sawtooth",
+          "period": 3000,
+          "amount": 0.35,
+          "min": 4
+        }
+      },
+      {
+        "name": "cluster-controller",
+        "labels": {
+          "controller": "cluster"
+        },
+        "base": 31,
+        "shape": {
+          "profile": "sawtooth",
+          "period": 3600,
+          "amount": 0.3,
+          "min": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-health",
+    "metric": "paprika_example_cp_component_health",
+    "series": [
+      {
+        "name": "controller-manager",
+        "labels": {
+          "component": "controller-manager"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "outage",
+          "scenario": "cp-manager",
+          "amount": 0.08,
+          "dip": 0.5,
+          "hold": 1
+        }
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "component": "api-server"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "outage",
+          "scenario": "cp-api",
+          "amount": 0.06,
+          "dip": 0.5,
+          "hold": 1
+        }
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "component": "repo-server"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "outage",
+          "scenario": "cp-repo",
+          "amount": 0.12,
+          "dip": 0.5,
+          "hold": 2
+        }
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "component": "observability-gateway"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "outage",
+          "scenario": "cp-obs",
+          "amount": 0.08,
+          "dip": 0.5,
+          "hold": 1
+        }
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "component": "insights"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "outage",
+          "scenario": "cp-insights",
+          "amount": 0.05,
+          "dip": 0.5,
+          "hold": 1
+        }
+      },
+      {
+        "name": "satellite-delta-gke",
+        "labels": {
+          "component": "satellite-delta-gke"
+        },
+        "base": 1,
+        "shape": {
+          "profile": "outage",
+          "scenario": "cp-sat",
+          "amount": 0.18,
+          "dip": 0.5,
+          "hold": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-latency-buckets",
+    "metric": "paprika_example_cp_insights_latency_bucket",
+    "series": [
+      {
+        "name": "<= 10 ms",
+        "labels": {
+          "le": "10"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 10
+        }
+      },
+      {
+        "name": "<= 25 ms",
+        "labels": {
+          "le": "25"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 25
+        }
+      },
+      {
+        "name": "<= 50 ms",
+        "labels": {
+          "le": "50"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 50
+        }
+      },
+      {
+        "name": "<= 100 ms",
+        "labels": {
+          "le": "100"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 100
+        }
+      },
+      {
+        "name": "<= 250 ms",
+        "labels": {
+          "le": "250"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 250
+        }
+      },
+      {
+        "name": "<= 500 ms",
+        "labels": {
+          "le": "500"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 500
+        }
+      },
+      {
+        "name": "<= 1000 ms",
+        "labels": {
+          "le": "1000"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency",
+          "le": 1000
+        }
+      },
+      {
+        "name": "All queries",
+        "labels": {
+          "le": "+Inf"
+        },
+        "base": 68,
+        "shape": {
+          "profile": "histogram",
+          "median": 44,
+          "spread": 0.52,
+          "group": "cp/insights-latency"
+        }
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-containers",
+    "metric": "paprika_example_cp_container_resources",
+    "series": [
+      {
+        "name": "manager",
+        "labels": {
+          "container": "manager",
+          "signal": "cpu-usage"
+        },
+        "base": 0.42,
+        "shape": {
+          "profile": "saturation",
+          "amount": 0.14,
+          "max": 1
+        }
+      },
+      {
+        "name": "manager",
+        "labels": {
+          "container": "manager",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "manager",
+        "labels": {
+          "container": "manager",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "manager",
+        "labels": {
+          "container": "manager",
+          "signal": "memory-usage"
+        },
+        "base": 332859965,
+        "shape": {
+          "profile": "sawtooth",
+          "amount": 0.06,
+          "period": 3600,
+          "max": 1073741824
+        }
+      },
+      {
+        "name": "manager",
+        "labels": {
+          "container": "manager",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "manager",
+        "labels": {
+          "container": "manager",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "container": "api-server",
+          "signal": "cpu-usage"
+        },
+        "base": 0.36,
+        "shape": {
+          "profile": "saturation",
+          "amount": 0.14,
+          "max": 1
+        }
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "container": "api-server",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "container": "api-server",
+          "signal": "cpu-limit"
+        },
+        "base": 1
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "container": "api-server",
+          "signal": "memory-usage"
+        },
+        "base": 257698037,
+        "shape": {
+          "profile": "sawtooth",
+          "amount": 0.06,
+          "period": 3600,
+          "max": 536870912
+        }
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "container": "api-server",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "api-server",
+        "labels": {
+          "container": "api-server",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "container": "repo-server",
+          "signal": "cpu-usage"
+        },
+        "base": 0.58,
+        "shape": {
+          "profile": "saturation",
+          "amount": 0.14,
+          "max": 1.5
+        }
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "container": "repo-server",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "container": "repo-server",
+          "signal": "cpu-limit"
+        },
+        "base": 1.5
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "container": "repo-server",
+          "signal": "memory-usage"
+        },
+        "base": 493921239,
+        "shape": {
+          "profile": "sawtooth",
+          "amount": 0.06,
+          "period": 3600,
+          "max": 1073741824
+        }
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "container": "repo-server",
+          "signal": "memory-request"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "repo-server",
+        "labels": {
+          "container": "repo-server",
+          "signal": "memory-limit"
+        },
+        "base": 1073741824
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "container": "observability-gateway",
+          "signal": "cpu-usage"
+        },
+        "base": 0.29,
+        "shape": {
+          "profile": "saturation",
+          "amount": 0.14,
+          "max": 0.75
+        }
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "container": "observability-gateway",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "container": "observability-gateway",
+          "signal": "cpu-limit"
+        },
+        "base": 0.75
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "container": "observability-gateway",
+          "signal": "memory-usage"
+        },
+        "base": 225485783,
+        "shape": {
+          "profile": "sawtooth",
+          "amount": 0.06,
+          "period": 3600,
+          "max": 536870912
+        }
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "container": "observability-gateway",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "observability-gateway",
+        "labels": {
+          "container": "observability-gateway",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "container": "insights",
+          "signal": "cpu-usage"
+        },
+        "base": 0.22,
+        "shape": {
+          "profile": "saturation",
+          "amount": 0.14,
+          "max": 0.5
+        }
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "container": "insights",
+          "signal": "cpu-request"
+        },
+        "base": 0.25
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "container": "insights",
+          "signal": "cpu-limit"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "container": "insights",
+          "signal": "memory-usage"
+        },
+        "base": 204010946,
+        "shape": {
+          "profile": "sawtooth",
+          "amount": 0.06,
+          "period": 3600,
+          "max": 536870912
+        }
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "container": "insights",
+          "signal": "memory-request"
+        },
+        "base": 268435456
+      },
+      {
+        "name": "insights",
+        "labels": {
+          "container": "insights",
+          "signal": "memory-limit"
+        },
+        "base": 536870912
+      },
+      {
+        "name": "dashboard-renderer",
+        "labels": {
+          "container": "dashboard-renderer",
+          "signal": "cpu-usage"
+        },
+        "base": 0.48,
+        "shape": {
+          "profile": "saturation",
+          "amount": 0.14,
+          "max": 1.5
+        }
+      },
+      {
+        "name": "dashboard-renderer",
+        "labels": {
+          "container": "dashboard-renderer",
+          "signal": "cpu-request"
+        },
+        "base": 0.5
+      },
+      {
+        "name": "dashboard-renderer",
+        "labels": {
+          "container": "dashboard-renderer",
+          "signal": "cpu-limit"
+        },
+        "base": 1.5
+      },
+      {
+        "name": "dashboard-renderer",
+        "labels": {
+          "container": "dashboard-renderer",
+          "signal": "memory-usage"
+        },
+        "base": 687194767,
+        "shape": {
+          "profile": "sawtooth",
+          "amount": 0.06,
+          "period": 3600,
+          "max": 1610612736
+        }
+      },
+      {
+        "name": "dashboard-renderer",
+        "labels": {
+          "container": "dashboard-renderer",
+          "signal": "memory-request"
+        },
+        "base": 805306368
+      },
+      {
+        "name": "dashboard-renderer",
+        "labels": {
+          "container": "dashboard-renderer",
+          "signal": "memory-limit"
+        },
+        "base": 1610612736
+      }
+    ]
+  },
+  {
+    "id": "paprika-control-plane-pipeline",
+    "metric": "paprika_example_cp_pipeline",
+    "records": {
+      "columns": [
+        {
+          "key": "source",
+          "label": "Source",
+          "type": "string"
+        },
+        {
+          "key": "target",
+          "label": "Target",
+          "type": "string"
+        },
+        {
+          "key": "value",
+          "label": "Reconciles/h",
+          "type": "number",
+          "unit": "/h"
+        },
+        {
+          "key": "status",
+          "label": "State",
+          "type": "string"
+        },
+        {
+          "key": "latency_ms",
+          "label": "p95 Latency",
+          "type": "number",
+          "unit": "ms"
+        },
+        {
+          "key": "error_pct",
+          "label": "Error Rate",
+          "type": "number",
+          "unit": "%"
+        },
+        {
+          "key": "trend",
+          "label": "Throughput Trend",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        [
+          "Git Upstream",
+          "Repo Server",
+          184,
+          "Healthy",
+          142,
+          0.08,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":140},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":148},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":152},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":160},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":168},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":174},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":170},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":178},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":182},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":180},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":185},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":184}]"
+        ],
+        [
+          "Repo Server",
+          "Controller Manager",
+          184,
+          "Healthy",
+          38.5,
+          0.04,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":140},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":148},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":152},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":160},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":168},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":174},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":170},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":178},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":182},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":180},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":185},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":184}]"
+        ],
+        [
+          "Controller Manager",
+          "Dev Stage",
+          96,
+          "Healthy",
+          86.2,
+          0.12,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":74},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":78},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":82},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":84},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":88},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":92},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":90},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":94},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":95},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":93},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":97},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":96}]"
+        ],
+        [
+          "Dev Stage",
+          "Staging Stage",
+          54,
+          "Healthy",
+          128.4,
+          0.18,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":41},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":44},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":46},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":48},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":50},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":52},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":51},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":53},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":55},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":52},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":54},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":54}]"
+        ],
+        [
+          "Staging Stage",
+          "Canary Gate",
+          34,
+          "Elevated",
+          214,
+          0.42,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":26},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":27},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":29},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":30},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":31},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":32},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":31},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":33},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":34},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":33},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":35},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":34}]"
+        ],
+        [
+          "Canary Gate",
+          "Production Fleet",
+          28,
+          "Healthy",
+          94.6,
+          0.05,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":21},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":22},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":24},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":24},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":25},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":26},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":26},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":27},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":28},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":27},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":28},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":28}]"
+        ],
+        [
+          "Controller Manager",
+          "Satellite Clusters",
+          62,
+          "Healthy",
+          112.8,
+          0.11,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":48},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":50},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":52},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":54},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":56},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":58},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":57},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":59},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":61},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":60},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":62},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":62}]"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "paprika-control-plane-apps",
+    "metric": "paprika_example_cp_apps",
+    "records": {
+      "columns": [
+        {
+          "key": "application",
+          "label": "Application",
+          "type": "string"
+        },
+        {
+          "key": "namespace",
+          "label": "Namespace",
+          "type": "string"
+        },
+        {
+          "key": "cluster",
+          "label": "Cluster",
+          "type": "string"
+        },
+        {
+          "key": "phase",
+          "label": "Phase",
+          "type": "string"
+        },
+        {
+          "key": "out_of_sync",
+          "label": "Out of Sync",
+          "type": "number"
+        },
+        {
+          "key": "reconcile_lag_s",
+          "label": "Reconcile Lag",
+          "type": "number",
+          "unit": "s"
+        },
+        {
+          "key": "trend",
+          "label": "Lag Trend",
+          "type": "string"
+        }
+      ],
+      "rows": [
+        [
+          "billing-ledger",
+          "payments",
+          "omega-vke",
+          "Degraded",
+          2,
+          184,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":18},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":22},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":26},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":44},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":78},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":112},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":134},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":152},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":168},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":174},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":180},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":184}]"
+        ],
+        [
+          "checkout-api",
+          "checkout",
+          "omega-vke",
+          "Progressing",
+          1,
+          64,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":16},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":18},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":28},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":42},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":51},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":58},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":62},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":66},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":65},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":64}]"
+        ],
+        [
+          "edge-gateway",
+          "edge-ingress",
+          "delta-gke",
+          "Healthy",
+          0,
+          9,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":8},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":9},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":9},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":10},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":9},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":8},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":9},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":10},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":9},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":8},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":9},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":9}]"
+        ],
+        [
+          "deephost-router",
+          "paprika-e2e",
+          "omega-vke",
+          "Healthy",
+          0,
+          11,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":10},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":10},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":10},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":11}]"
+        ],
+        [
+          "payments-worker",
+          "payments",
+          "delta-gke",
+          "Healthy",
+          0,
+          14,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":13},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":13},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":13},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":14}]"
+        ],
+        [
+          "search-indexer",
+          "checkout",
+          "staging-eks",
+          "Healthy",
+          0,
+          19,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":16},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":18},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":17},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":19},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":20},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":18},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":19},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":21},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":19},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":18},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":19},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":19}]"
+        ],
+        [
+          "observability-stack",
+          "paprika-e2e",
+          "omega-vke",
+          "Healthy",
+          0,
+          12,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":13},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":11},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":12},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":12}]"
+        ],
+        [
+          "webhook-relay",
+          "edge-ingress",
+          "staging-eks",
+          "Healthy",
+          0,
+          15,
+          "[{\"timestamp\":\"2026-11-01T00:00:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T00:30:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T01:00:00.000Z\",\"value\":16},{\"timestamp\":\"2026-11-01T01:30:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T02:00:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T02:30:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T03:00:00.000Z\",\"value\":16},{\"timestamp\":\"2026-11-01T03:30:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T04:00:00.000Z\",\"value\":14},{\"timestamp\":\"2026-11-01T04:30:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T05:00:00.000Z\",\"value\":15},{\"timestamp\":\"2026-11-01T05:30:00.000Z\",\"value\":15}]"
+        ]
+      ]
+    },
+    "allFilterValues": {
+      "cluster": "all",
+      "namespace": "all"
+    }
+  },
+  {
+    "id": "paprika-control-plane-traces",
+    "metric": "paprika_example_cp_traces",
+    "traces": [
+      {
+        "traceId": "cp01a8f34e291001",
+        "service": "controller-manager",
+        "operation": "ReleaseReconciler.Promote billing-ledger",
+        "durationMs": 418.6,
+        "status": "error",
+        "offsetSeconds": 42
+      },
+      {
+        "traceId": "cp01a8f34e291002",
+        "service": "repo-server",
+        "operation": "GitSource.CheckoutTree checkout-api@96abd76",
+        "durationMs": 164.2,
+        "status": "ok",
+        "offsetSeconds": 118
+      },
+      {
+        "traceId": "cp01a8f34e291003",
+        "service": "controller-manager",
+        "operation": "ScalableDiffEngine.Diff edge-gateway",
+        "durationMs": 82.4,
+        "status": "ok",
+        "offsetSeconds": 205
+      },
+      {
+        "traceId": "cp01a8f34e291004",
+        "service": "observability-gateway",
+        "operation": "MCP query_dashboard paprika-control-plane",
+        "durationMs": 129.8,
+        "status": "ok",
+        "offsetSeconds": 312
+      },
+      {
+        "traceId": "cp01a8f34e291005",
+        "service": "kube-apiserver",
+        "operation": "ServerSideApply Release/deephost-router",
+        "durationMs": 96.5,
+        "status": "ok",
+        "offsetSeconds": 440
+      }
+    ]
   }
 ]

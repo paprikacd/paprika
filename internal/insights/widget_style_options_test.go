@@ -53,7 +53,7 @@ func TestWidgetStyleOptionsMatchThePublishedSchema(t *testing.T) {
 }
 
 func TestWidgetStyleOptionsRefuseWhatZodRefuses(t *testing.T) {
-	valid := `{"gridStyle":"dashed","showPoints":true,"palette":"ocean","barRadius":4,"barGap":0.8,"maxFields":0,"mapMaxZoom":16,"mapInitialZoom":1,"statTone":"accent","sloColors":{"ok":"#1f6f4a","track":"#E0E0E0"}}`
+	valid := `{"gridStyle":"dashed","showPoints":true,"palette":"ocean","barRadius":4,"barGap":0.8,"maxFields":0,"mapMaxZoom":16,"mapInitialZoom":1,"statTone":"accent","sloColors":{"ok":"#1f6f4a","track":"#E0E0E0"},"traceIconMode":"icons","traceIcons":[{"match":"postgres","target":"service","kind":"emoji","value":"🐘","label":"Postgres"}],"traceFaviconTemplate":"https://icons.example.com/{host}.png"}`
 	require.NoError(t, validateWidgetOptions(json.RawMessage(valid)))
 	for raw, pointer := range map[string]string{
 		`{"showPoints":"yes"}`:                   "/showPoints",
@@ -71,7 +71,12 @@ func TestWidgetStyleOptionsRefuseWhatZodRefuses(t *testing.T) {
 		`{"sloColors":"#ff0000"}`:                "/sloColors",
 		`{"statLabelPosition":"bottom-left"}`:    "/statLabelPosition",
 		`{"resourceLabelTheme":"mono"}`:          "/resourceLabelTheme",
-		`{"traceView":"tree","pieCallout":true}`: "/traceView",
+		`{"traceView":"tree","pieCallout":true}`:                        "/traceView",
+		`{"traceIconMode":"svg"}`:                                       "/traceIconMode",
+		`{"traceIcons":[{"match":"pg","kind":"svg","value":"x"}]}`:      "/traceIcons/0/kind",
+		`{"traceIcons":[{"match":"","kind":"emoji","value":"x"}]}`:      "/traceIcons/0/match",
+		`{"traceIcons":[{"match":"pg","kind":"emoji","value":"x","extra":1}]}`: "/traceIcons/0/extra",
+		`{"traceFaviconTemplate":"   "}`:                                "/traceFaviconTemplate",
 	} {
 		err := validateWidgetOptions(json.RawMessage(raw))
 		require.Error(t, err, raw)

@@ -2,7 +2,6 @@ package insights
 
 import (
 	"encoding/json"
-	"net/http"
 	"regexp"
 	"sort"
 	"strings"
@@ -129,23 +128,14 @@ var undocumentedPluginKeys = []string{
 	"stacked-timeseries.seriesColors",
 }
 
-// A plugin's key counts as documented when a dashboard or widget note names the plugin and the key as a whole word.
+// A plugin's key counts as documented when a plugin behavioral note names the plugin and the key as a whole word.
 func TestPluginNotesNameEveryConfigKeyOrPinIt(t *testing.T) {
-	s, _ := testService(t)
-	notes := make([]string, 0, 128)
-	for _, kind := range []string{"dashboard", "widget"} {
-		w := request(t, s.Handler(), http.MethodGet, "/api/schemas/"+kind, nil, nil)
-		require.Equal(t, http.StatusOK, w.Code, kind)
-		var response authoringSchemaResponse
-		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
-		notes = append(notes, response.Notes...)
-	}
 	bundle := pluginBundleDefs(t)
 	var undocumented []string
 	for _, id := range sortedMapKeys(bundle) {
 		properties, _ := bundle[id]["properties"].(map[string]any)
 		for _, key := range sortedMapKeys(properties) {
-			if !documentedInNotes(notes, id, key) {
+			if !documentedInNotes(pluginBehaviorNotes, id, key) {
 				undocumented = append(undocumented, id+"."+key)
 			}
 		}

@@ -23,9 +23,18 @@ are served by `get_insights_schema` and the observe server instructions; this fi
 - Visual matrix: `ui/e2e/insights-visual-matrix-linux.sh` (Docker; `--update` records the baseline).
 - Playground: `cd ui && npm run insights:lab` (hot-reloading, synthetic fixtures).
 - Dev loop (unit tests, lint, browser suites and tags, visual matrix): `docs/guides/insights-dev-loop.md`.
-- Local loop: `docs/guides/local-dashboard-polish.md`. `render_dashboard` needs
-  `PAPRIKA_OBSERVE_RENDER_URL` and `PAPRIKA_OBSERVE_RENDER_SECRET`; see `docs/guides/observe-browser-renderer.md`.
+- Local loop: `docs/guides/local-dashboard-polish.md`. `render_dashboard` and `render_chart` work out of the box via the
+  pure-Go native engine (`internal/insights/render`, enforced 1:1 against the published schemas by
+  `docs/design/insights/native-renderer-contract.md`); browser DOM QA (`engine="browser"` / `checks_only`) needs
+  `PAPRIKA_OBSERVE_RENDER_URL` and `PAPRIKA_OBSERVE_RENDER_SECRET` — see `docs/guides/observe-browser-renderer.md`.
 - Package rules, tasks and setup: `ui/packages/insights/AGENTS.md` and `README.md`.
+- Chart implementation principles (zero-bloat in-tree SVG renderers, no charting wrapper libraries such as `@visx/*`,
+  Recharts, Chart.js, or ECharts, lazy-loaded views, pure `*-data.ts` transforms, first-view bundle budgets, and
+  UI↔Go native renderer sync across all 36 chart types):
+  `ui/packages/insights/AGENTS.md`, `docs/design/insights/chart-implementation.md`, and
+  `docs/design/insights/native-renderer-contract.md`. Any new/edited chart type, plugin config key, styling option,
+  or Gamma palette/status token must stay synced with `internal/insights/render/` and pass
+  `go test -race ./internal/insights/render/...`.
 - Contracts, guides and dated evidence are indexed in `docs/design/insights/README.md`. Dated evidence lives in
   `docs/design/insights/receipts/`, not here.
 

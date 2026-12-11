@@ -139,7 +139,8 @@ const treemapRows: [string, number][] = [["api", 3], ["worker", 1], ["web", 2]];
 // The treemap lays tiles out largest first, so the tile order is api, web, worker.
 const treemapTiles = (root: HTMLElement) => [...root.querySelectorAll<SVGGElement>('g[role="button"]')];
 
-const samplesRows = (): QueryResult => ({ series: [{ name: "api", labels: {}, points: [{ timestamp: 1000, value: 101 }, { timestamp: 2000, value: 202 }, { timestamp: 3000, value: 303 }] }] });
+// Non-arithmetic values so tooltip summary stats (avg, step delta) never collide with individual sample tokens.
+const samplesRows = (): QueryResult => ({ series: [{ name: "api", labels: {}, points: [{ timestamp: 1000, value: 113 }, { timestamp: 2000, value: 247 }, { timestamp: 3000, value: 419 }] }] });
 const multipleXs = [10, 300, 590];
 
 const pieResult = (): QueryResult => ({ series: [samples("api", [3]), samples("worker", [1]), samples("db", [2])] });
@@ -305,7 +306,7 @@ const OWNERS: OwnerCase[] = [
   {
     owner: "small multiples",
     host: "plugins/small-multiples.tsx",
-    tokens: ["101", "202", "303"],
+    tokens: ["113", "247", "419"],
     retention: "revision",
     result: samplesRows,
     mount: result => <SmallMultiples widget={widget("small-multiples", { config: { columns: 1, maxSeries: 1, maxPoints: 8 } })} result={result} />,
@@ -331,7 +332,7 @@ const OWNERS: OwnerCase[] = [
   {
     owner: "stat sparkline",
     host: "stat-sparkline.tsx",
-    tokens: ["101", "202", "303"],
+    tokens: ["113", "247", "419"],
     retention: "revision",
     result: samplesRows,
     mount: result => <StatSparkline widget={widget("stat", { type: "stat", options: { showSparkline: true } })} series={result.series![0]} name="api" unit="" />,

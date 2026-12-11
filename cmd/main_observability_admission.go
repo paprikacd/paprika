@@ -232,7 +232,7 @@ func isObservabilityDashboardEnvelope(body []byte) bool {
 		return false
 	}
 	switch name {
-	case "query_dashboard", "render_dashboard":
+	case "query_dashboard", "render_dashboard", "render_chart":
 		return true
 	case "validate_dashboard":
 		return dryRunExecutes(arguments)

@@ -47,12 +47,13 @@ test("marketplaces expose observe as an independent opt-in plugin", async () => 
   }
 });
 
-test("only the canonical Observe package declares the paprika-observe skill name", async () => {
+test("only the canonical Observe package declares the paprika-observe and paprika-dashboards skill names", async () => {
   // Two same-named skills would both load on install. Walk the repository source tree,
   // skipping dependency, build and worktree directories, and collect every SKILL.md
-  // whose frontmatter declares name: paprika-observe.
+  // whose frontmatter declares name: paprika-observe or name: paprika-dashboards.
   const skipped = new Set(["node_modules", "dist", "out", "coverage", "artifacts", ".git", ".worktrees", ".next"]);
-  const declaring: string[] = [];
+  const declaringObserve: string[] = [];
+  const declaringDashboards: string[] = [];
   const walk = async (directory: string): Promise<void> => {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) {
@@ -61,13 +62,16 @@ test("only the canonical Observe package declares the paprika-observe skill name
         await walk(join(directory, entry.name));
       } else if (entry.isFile() && entry.name === "SKILL.md") {
         const text = await readFile(join(directory, entry.name), "utf8");
+        const rel = relative(fileURLToPath(root), join(directory, entry.name));
         // The name may be bare or quoted in the frontmatter.
-        if (/^name:\s*["']?paprika-observe["']?\s*$/m.test(text)) declaring.push(relative(fileURLToPath(root), join(directory, entry.name)));
+        if (/^name:\s*["']?paprika-observe["']?\s*$/m.test(text)) declaringObserve.push(rel);
+        if (/^name:\s*["']?paprika-dashboards["']?\s*$/m.test(text)) declaringDashboards.push(rel);
       }
     }
   };
   await walk(fileURLToPath(root));
-  assert.deepEqual(declaring.sort(), ["plugins/paprika-observe/skills/paprika-observe/SKILL.md"]);
+  assert.deepEqual(declaringObserve.sort(), ["plugins/paprika-observe/skills/paprika-observe/SKILL.md"]);
+  assert.deepEqual(declaringDashboards.sort(), ["plugins/paprika-observe/skills/paprika-dashboards/SKILL.md"]);
 });
 
 test("no shipped SKILL.md body contains a dollar sign followed by a digit or $ARGUMENTS", async () => {
@@ -126,8 +130,17 @@ test("observe skills teach declared variables with defaults and read the variabl
 });
 
 test("observe skill examples match real gateway schemas and preserve secure handoff boundaries", async () => {
-  const source = await readFile(new URL("internal/observabilitygateway/tools.go", root), "utf8");
-  const rangeSource = await readFile(new URL("internal/observabilitygateway/tools_explore_range.go", root), "utf8");
+  const [source, rangeSource, insightsSource, querySource, schemaSource, discoverySource, renderSource, validateSource, patchSource] = await Promise.all([
+    readFile(new URL("internal/observabilitygateway/tools.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/tools_explore_range.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_tools.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_query.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_schema.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_discovery_tools.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_render.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_validate.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_patch_tools.go", root), "utf8"),
+  ]);
   const schemas = new Map<string, any>();
   for (const match of (source + rangeSource).matchAll(/\bName:\s*"([^"]+)"(?:(?!\bName:\s*")[\s\S])*?\bInputSchema:\s*json\.RawMessage\(\s*`([^`]+)`\s*\)/g)) {
     schemas.set(match[1], JSON.parse(match[2]));
@@ -141,38 +154,85 @@ test("observe skill examples match real gateway schemas and preserve secure hand
   assert.ok(metricFields, "metric-specific query options must exist");
   schemas.set("query_metrics", JSON.parse(nativeSchema[1].replace("%s", metricFields[1])));
   schemas.set("query_logs", JSON.parse(nativeSchema[1].replace("%s", "")));
-  const insightsSource = await readFile(new URL("internal/observabilitygateway/insights_tools.go", root), "utf8");
-  const querySource = await readFile(new URL("internal/observabilitygateway/insights_query.go", root), "utf8");
+
   const idSchema = insightsSource.match(/const insightsIDSchema = `([^`]+)`/);
+  const etagSchema = insightsSource.match(/const insightsETagSchema = `([^`]+)`/);
+  const savedQuerySearchSchema = insightsSource.match(/const insightsSavedQuerySearchSchema = `([^`]+)`/);
+  const dashDocSchema = insightsSource.match(/const dashboardDocumentSchema = (`[\s\S]+?`)\n/);
+  const mergePatchSchema = patchSource.match(/const insightsMergePatchSchema = `([^`]+)`/);
+  const widgetEditsSchema = patchSource.match(/const insightsWidgetEditsSchema = (`[\s\S]+?`)\n/);
   const dashboardSchema = querySource.match(/const dashboardQueryInputSchema = ([\s\S]+?)\n\n/);
-  assert.ok(idSchema && dashboardSchema, "dashboard query schema must exist");
+  const schemaInput = schemaSource.match(/const insightsSchemaInputSchema = `([^`]+)`/);
+  const renderSchema = renderSource.match(/const dashboardRenderSchema = (`[\s\S]+?`)\n/);
+  const chartRenderSchema = renderSource.match(/const chartRenderSchema = (`[\s\S]+?`)\n/);
+  const validateSchema = validateSource.match(/const insightsValidateSchema = (`[\s\S]+?`)\n/);
+  assert.ok(idSchema && etagSchema && savedQuerySearchSchema && dashDocSchema && mergePatchSchema && widgetEditsSchema && dashboardSchema && schemaInput && renderSchema && chartRenderSchema && validateSchema, "insights tool schemas must exist");
+
+  const expand = (expr: string) =>
+    expr
+      .replaceAll("` + dashboardDocumentSchema + `", dashDocSchema[1].replaceAll("` + insightsIDSchema + `", idSchema[1]).slice(1, -1))
+      .replaceAll("` + insightsMergePatchSchema + `", mergePatchSchema[1])
+      .replaceAll("` + insightsIDSchema + `", idSchema[1])
+      .replaceAll("` + insightsETagSchema + `", etagSchema[1])
+      .slice(1, -1);
+
   schemas.set("query_dashboard", JSON.parse(dashboardSchema[1].replaceAll("` + insightsIDSchema + `", idSchema[1]).slice(1, -1)));
+  schemas.set("get_insights_schema", JSON.parse(schemaInput[1]));
+  schemas.set("render_dashboard", JSON.parse(expand(renderSchema[1])));
+  schemas.set("render_chart", JSON.parse(expand(chartRenderSchema[1])));
+  schemas.set("validate_dashboard", JSON.parse(expand(validateSchema[1])));
+  schemas.set("list_insights_providers", { type: "object", properties: {}, additionalProperties: false });
+  schemas.set("list_dashboards", { type: "object", properties: {}, additionalProperties: false });
+  schemas.set("list_saved_queries", JSON.parse(`{"type":"object","properties":{"provider_id":${idSchema[1]},"q":${savedQuerySearchSchema[1]}},"additionalProperties":false}`));
+  schemas.set("get_dashboard", JSON.parse(`{"type":"object","properties":{"id":${idSchema[1]}},"required":["id"],"additionalProperties":false}`));
+  schemas.set("get_saved_query", JSON.parse(`{"type":"object","properties":{"id":${idSchema[1]}},"required":["id"],"additionalProperties":false}`));
+  schemas.set("patch_dashboard", JSON.parse(`{"type":"object","properties":{"id":${idSchema[1]},"etag":${etagSchema[1]},"patch":${mergePatchSchema[1]},"message":{"type":"string"},"widget_edits":${expand(widgetEditsSchema[1])}},"required":["id","etag"],"additionalProperties":false}`));
+  for (const match of discoverySource.matchAll(/\bName:\s*"([^"]+)"(?:(?!\bName:\s*")[\s\S])*?\bInputSchema:\s*json\.RawMessage\((`[\s\S]+?`)\)/g)) {
+    schemas.set(match[1], JSON.parse(expand(match[2])));
+  }
+
   assert.equal(schemas.get("query_metrics").properties.step_seconds.type, "number");
   assert.equal(schemas.get("query_metrics").properties.instant.type, "boolean");
   assert.ok(!Object.hasOwn(schemas.get("query_logs").properties, "step_seconds"));
-  const skill = await readFile(new URL("skills/paprika-observe/SKILL.md", plugin), "utf8");
-  const examples = [...skill.matchAll(/```json\n([\s\S]*?)\n```/g)];
-  assert.ok(examples.length >= 4);
-  for (const [, raw] of examples) {
-    for (const line of raw.split("\n").filter((entry) => entry.trim() !== "")) {
-      const { tool, arguments: args } = JSON.parse(line), schema = schemas.get(tool);
-      assert.ok(schema, `${tool} must exist`);
-      for (const name of schema.required ?? []) assert.ok(Object.hasOwn(args, name));
-      for (const [name, value] of Object.entries(args)) {
-        assert.ok(Object.hasOwn(schema.properties, name), `${tool}.${name} must exist`);
-        const field = schema.properties[name];
-        if (field.anyOf) {
-          assert.ok(field.anyOf.some((variant: any) => variant.const === value ||
-            (variant.type === "integer" && Number.isInteger(value) && (value as number) >= variant.minimum && (value as number) <= variant.maximum)));
-        } else if (field.type === "array") {
-          assert.ok(Array.isArray(value));
-        } else {
-          assert.equal(typeof value, field.type === "integer" ? "number" : field.type);
+  assert.equal(schemas.get("query_dashboard").properties.range.type, "string");
+  assert.equal(schemas.get("render_dashboard").properties.range.type, "string");
+
+  const validateSkillExamples = (skillText: string, skillLabel: string, minBlocks: number) => {
+    const examples = [...skillText.matchAll(/```json\n([\s\S]*?)\n```/g)];
+    assert.ok(examples.length >= minBlocks, `${skillLabel} must include at least ${minBlocks} JSON examples`);
+    for (const [, raw] of examples) {
+      for (const line of raw.split("\n").filter((entry) => entry.trim() !== "")) {
+        const { tool, arguments: args } = JSON.parse(line), schema = schemas.get(tool);
+        assert.ok(schema, `${skillLabel}: ${tool} must exist in gateway schemas`);
+        for (const name of schema.required ?? []) assert.ok(Object.hasOwn(args, name), `${skillLabel}: ${tool} missing required ${name}`);
+        for (const [name, value] of Object.entries(args)) {
+          assert.ok(Object.hasOwn(schema.properties, name), `${skillLabel}: ${tool}.${name} must exist`);
+          const field = schema.properties[name];
+          if (field.anyOf) {
+            assert.ok(field.anyOf.some((variant: any) => variant.const === value ||
+              (variant.type === "integer" && Number.isInteger(value) && (value as number) >= variant.minimum && (value as number) <= variant.maximum)));
+          } else if (field.type === "array") {
+            assert.ok(Array.isArray(value));
+          } else if (field.type) {
+            assert.equal(typeof value, field.type === "integer" ? "number" : field.type);
+          }
+          if (field.enum !== undefined) assert.ok(field.enum.includes(value), `${skillLabel}: ${tool}.${name} value ${value} not in enum`);
+          if (field.maximum !== undefined) assert.ok((value as number) <= field.maximum);
+          if (field.minimum !== undefined) assert.ok((value as number) >= field.minimum);
         }
-        if (field.maximum !== undefined) assert.ok((value as number) <= field.maximum);
-        if (field.minimum !== undefined) assert.ok((value as number) >= field.minimum);
       }
     }
+  };
+
+  const skill = await readFile(new URL("skills/paprika-observe/SKILL.md", plugin), "utf8");
+  validateSkillExamples(skill, "paprika-observe/SKILL.md", 4);
+
+  const dashboardsSkill = await readFile(new URL("skills/paprika-dashboards/SKILL.md", plugin), "utf8");
+  validateSkillExamples(dashboardsSkill, "paprika-dashboards/SKILL.md", 3);
+  for (const ref of ["chart-families.md", "patching-and-styling.md", "troubleshooting-signals.md"]) {
+    assert.match(dashboardsSkill, new RegExp(`references/${ref.replace(".", "\\.")}`));
+    const content = await readFile(new URL(`skills/paprika-dashboards/references/${ref}`, plugin), "utf8");
+    assert.ok(content.length > 200, `${ref} must be populated`);
   }
   assert.match(skill, /native OAuth/);
   assert.match(skill, /only when the user asks to connect or install that exact endpoint/);

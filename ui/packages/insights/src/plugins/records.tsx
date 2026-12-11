@@ -18,6 +18,8 @@ import { EmptyState, ObservationTooltip, thresholdForValue } from "../chart-rend
 import { useObservationOwner } from "../observation-owner"
 import { isRestoringTooltipFocus, restoreTooltipFocus } from "../tooltip-focus"
 import { ObservationDetails } from "../observation-tooltip"
+import { readTooltipPlacement } from "../tooltip-position"
+import { TooltipSubWidget } from "../tooltip-widgets"
 import { exactMetric } from "../chart-data"
 import { formatRecordValue, isIdentifierColumn, recordNumberText, sharedScale, unitSuffix, valueCellText } from "../units"
 import { TooltipDetail, TooltipFact } from "../tooltip-content"
@@ -572,7 +574,7 @@ export function RecordTable({
             }))
             .filter((fact) => fact.value !== "—" && fact.value.length <= 64)
           : []
-        return <ObservationTooltip id={cellTooltipId} anchor={activeCell.anchor} className={styles.recordTooltip} avoidWidget pinned={activeCell.pinned} pinHint={false} role={activeCell.pinned ? "region" : "tooltip"} ariaLabel={activeCell.pinned ? "Record cell details" : undefined} tabIndex={activeCell.pinned ? 0 : undefined} panelRef={element => { cellPanel.current = element }} onDismiss={() => { if (cellPanel.current?.contains(document.activeElement)) restoreTooltipFocus(activeCell.anchor); hideCell() }} onEnter={() => cellOwner.panelEnter()} onLeave={() => cellOwner.panelLeave()}>
+        return <ObservationTooltip id={cellTooltipId} anchor={activeCell.anchor} className={styles.recordTooltip} avoidWidget pinned={activeCell.pinned} pinHint={false} role={activeCell.pinned ? "region" : "tooltip"} ariaLabel={activeCell.pinned ? "Record cell details" : undefined} tabIndex={activeCell.pinned ? 0 : undefined} options={readTooltipPlacement(widget.options)} panelRef={element => { cellPanel.current = element }} onDismiss={() => { if (cellPanel.current?.contains(document.activeElement)) restoreTooltipFocus(activeCell.anchor); hideCell() }} onEnter={() => cellOwner.panelEnter()} onLeave={() => cellOwner.panelLeave()}>
           <TooltipDetail title={activeColumn.label ?? activeColumn.key}>
             <span className={isLongCodeText ? styles.recordCellCode : styles.recordCellValue}>{formattedValue}</span>
             {typeof activeValue === "number" && Number.isFinite(activeValue) && <TooltipFact label="Recorded value">{recordedValueText(activeValue, activeUnit, activeColumn.key)}</TooltipFact>}
@@ -584,6 +586,22 @@ export function RecordTable({
             </div>}
             {activeCell.pinned && <GammaButton size="sm" variant="quiet" type="button" onClick={() => { restoreTooltipFocus(activeCell.anchor); hideCell() }}>Close</GammaButton>}
           </TooltipDetail>
+          {!embedded && widget.options?.tooltipView && (
+            <TooltipSubWidget
+              view={widget.options.tooltipView}
+              series={{
+                name: String(activeRow[0] ?? activeColumn.label ?? activeColumn.key),
+                labels: labels(frame, activeRow),
+                points: history?.state === "valid" ? history.points : [],
+              }}
+              point={{
+                timestamp: Number.NaN,
+                value: typeof activeValue === "number" && Number.isFinite(activeValue) ? activeValue : null,
+              }}
+              unit={activeUnit || widget.unit}
+              color={widget.color}
+            />
+          )}
         </ObservationTooltip>
       })()}
       {(frame.truncated || !embedded && rows.length > pageSize) && <Note frame={frame} result={result}>
@@ -847,6 +865,7 @@ export function RecordTreemap({
   // Tiles are kept by their layout position; a new frame or a changed config closes the open panel.
   const tileRevision = useMemo(() => ({ frame, revision }), [frame, revision])
   const owner = useObservationOwner({ enabled: detailsEnabled, retention: { revision: tileRevision } })
+  const isApplied = useAppliedFilter()
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
@@ -968,7 +987,6 @@ export function RecordTreemap({
     const colorDetail = color >= 0 ? `${colorLabel}: ${colorValue === null ? NO_DATA : cell(frame, row, color, widget.options?.decimals)}` : undefined
     return { row, name, formatted, colorValue, colorLabel, colorDetail }
   }
-  const isApplied = useAppliedFilter()
   const totalPositiveValue = numericValues.reduce((sum, n) => sum + n, 0)
   const leafFiltered = leaves.map(leaf => {
     const { row, name } = describeTile(leaf)
@@ -1067,7 +1085,7 @@ export function RecordTreemap({
           )
         })}
       </svg>
-      {owner.active && openLeaf && openTile && openTileMetrics && <ObservationTooltip id={`${missingPattern}-details`} anchor={owner.active.anchor} avoidWidget pinned={owner.active.pinned} onDismiss={() => owner.dismiss()}
+      {owner.active && openLeaf && openTile && openTileMetrics && <ObservationTooltip id={`${missingPattern}-details`} anchor={owner.active.anchor} avoidWidget pinned={owner.active.pinned} options={readTooltipPlacement(widget.options)} onDismiss={() => owner.dismiss()}
         onEnter={() => owner.panelEnter()} onLeave={() => owner.panelLeave()}>
         <TooltipDetail title={openTile.name}>
           <TooltipFact label={frame.columns[value].label ?? frame.columns[value].key}><span data-treemap-observation={openTile.row[value] as number}>{openTile.formatted}</span></TooltipFact>
@@ -1082,6 +1100,15 @@ export function RecordTreemap({
             </div>}
           </>}
         </TooltipDetail>
+        {!embedded && widget.options?.tooltipView && (
+          <TooltipSubWidget
+            view={widget.options.tooltipView}
+            series={{ name: openTile.name, labels: labels(frame, openTile.row), points: [] }}
+            point={{ timestamp: Number.NaN, value: typeof openTile.row[value] === "number" ? (openTile.row[value] as number) : null }}
+            unit={frame.columns[value].unit === "percent" ? "%" : frame.columns[value].unit || widget.unit}
+            color={widget.color}
+          />
+        )}
       </ObservationTooltip>}
       {(color >= 0 || colorRamp) && <div className={styles.treeColorLegend} role="group" aria-label="Treemap color scale">
         <span>{color >= 0 ? (frame.columns[color].label ?? frame.columns[color].key) : (frame.columns[value].label ?? frame.columns[value].key)}</span>
@@ -1111,11 +1138,13 @@ export function RecordMatrix({
   widget,
   result,
   onContextChange,
+  embedded,
 }: WidgetRendererProps) {
   const { resolvedTheme } = useInsightsTheme()
   // The one cell in the tab order (roving focus); arrow keys move it through the grid.
   const [tabKey, setTabKey] = useState<string>()
   const [hoveredCoord, setHoveredCoord] = useState<{ x: number; y: number } | null>(null)
+  const isApplied = useAppliedFilter()
   const frame = result.records
   if (!frame?.rows.length) return <EmptyState />
   const config = matrixConfig.parse(widget.config ?? {})
@@ -1224,7 +1253,6 @@ export function RecordMatrix({
       ? `linear-gradient(90deg, color-mix(in srgb, ${paletteAccent} 14%, var(--gamma-bg, white)), ${paletteAccent})`
       : "linear-gradient(90deg, color-mix(in srgb, var(--gamma-accent, #53876a) 12%, var(--gamma-bg, white)), color-mix(in srgb, var(--gamma-accent, #53876a) 62%, var(--gamma-bg, white)))"
 
-  const isApplied = useAppliedFilter()
   const rowFiltered = ys.map((_, yIndex) =>
     xs.some((__, xIndex) => {
       const row = cellAt(yIndex, xIndex)
@@ -1285,6 +1313,7 @@ export function RecordMatrix({
                           observationKey={JSON.stringify([xName.key, name.key])}
                           enabled={widget.options?.showTooltip !== false}
                           avoidWidget
+                          options={readTooltipPlacement(widget.options)}
                           selectOnFocus={false}
                           tabIndex={cellKey === stopKey ? 0 : -1}
                           onSelect={
@@ -1297,18 +1326,29 @@ export function RecordMatrix({
                               : undefined
                           }
                           details={
-                            <TooltipDetail title={`${name.label} · ${xName.label}`}>
-                              <TooltipFact label={frame.columns.find(column => column.key === config.x)?.label ?? config.x}>{xName.label}</TooltipFact>
-                              <TooltipFact label={frame.columns.find(column => column.key === config.y)?.label ?? config.y}>{name.label}</TooltipFact>
-                              <TooltipFact label={frame.columns.find(column => column.key === config.value)?.label ?? config.value}>{formatted}</TooltipFact>
-                              {matchedThreshold?.status && <TooltipFact label="Severity"><StatusChip status={matchedThreshold.status} color={matchedThreshold.color} label={matchedThreshold.label} /></TooltipFact>}
-                              {progress !== undefined && <div className={styles.tooltipMeter} aria-hidden="true">
-                                <span className={styles.tooltipMeterTrack} style={{ background: legendGradient }}>
-                                  <span className={styles.tooltipMeterMarker} style={{ left: `${Math.round(progress * 100)}%` }} />
-                                </span>
-                                <span className={styles.tooltipMeterLabel}>{Math.round(progress * 100)}% of scale</span>
-                              </div>}
-                            </TooltipDetail>
+                            <>
+                              <TooltipDetail title={`${name.label} · ${xName.label}`}>
+                                <TooltipFact label={frame.columns.find(column => column.key === config.x)?.label ?? config.x}>{xName.label}</TooltipFact>
+                                <TooltipFact label={frame.columns.find(column => column.key === config.y)?.label ?? config.y}>{name.label}</TooltipFact>
+                                <TooltipFact label={frame.columns.find(column => column.key === config.value)?.label ?? config.value}>{formatted}</TooltipFact>
+                                {matchedThreshold?.status && <TooltipFact label="Severity"><StatusChip status={matchedThreshold.status} color={matchedThreshold.color} label={matchedThreshold.label} /></TooltipFact>}
+                                {progress !== undefined && <div className={styles.tooltipMeter} aria-hidden="true">
+                                  <span className={styles.tooltipMeterTrack} style={{ background: legendGradient }}>
+                                    <span className={styles.tooltipMeterMarker} style={{ left: `${Math.round(progress * 100)}%` }} />
+                                  </span>
+                                  <span className={styles.tooltipMeterLabel}>{Math.round(progress * 100)}% of scale</span>
+                                </div>}
+                              </TooltipDetail>
+                              {!embedded && widget.options?.tooltipView && (
+                                <TooltipSubWidget
+                                  view={widget.options.tooltipView}
+                                  series={{ name: `${name.label} · ${xName.label}`, labels: labels(frame, row), points: [] }}
+                                  point={{ timestamp: Number.NaN, value: numVal ?? null }}
+                                  unit={widget.unit}
+                                  color={widget.color}
+                                />
+                              )}
+                            </>
                           }
                         >
                           {formatted}

@@ -491,6 +491,121 @@
       },
       "valid": false,
       "pointer": "/maxSeries"
+    },
+    {
+      "name": "box-plot accepts five-number summary columns",
+      "pluginId": "box-plot",
+      "config": {
+        "category": "service",
+        "min": "min_ms",
+        "q1": "p25_ms",
+        "median": "p50_ms",
+        "q3": "p75_ms",
+        "max": "max_ms",
+        "slaThreshold": 250
+      },
+      "valid": true
+    },
+    {
+      "name": "box-plot refuses a missing median column",
+      "pluginId": "box-plot",
+      "config": {
+        "category": "service",
+        "min": "min_ms",
+        "q1": "p25_ms",
+        "q3": "p75_ms",
+        "max": "max_ms"
+      },
+      "valid": false,
+      "pointer": ""
+    },
+    {
+      "name": "histogram accepts bucket and count columns",
+      "pluginId": "histogram",
+      "config": {
+        "bucket": "bucket_label",
+        "count": "requests",
+        "slaThreshold": 200,
+        "showQuantiles": true
+      },
+      "valid": true
+    },
+    {
+      "name": "histogram refuses a missing count column",
+      "pluginId": "histogram",
+      "config": {
+        "bucket": "bucket_label"
+      },
+      "valid": false,
+      "pointer": ""
+    },
+    {
+      "name": "lock-tree accepts id, parent and label columns",
+      "pluginId": "lock-tree",
+      "config": {
+        "id": "pid",
+        "parent": "blocker_pid",
+        "label": "query_label",
+        "mode": "lock_mode"
+      },
+      "valid": true
+    },
+    {
+      "name": "lock-tree refuses a missing parent column",
+      "pluginId": "lock-tree",
+      "config": {
+        "id": "pid",
+        "label": "query_label"
+      },
+      "valid": false,
+      "pointer": ""
+    },
+    {
+      "name": "scatter-quadrant accepts axes, log scale and four quadrant labels",
+      "pluginId": "scatter-quadrant",
+      "config": {
+        "label": "query_id",
+        "x": "calls",
+        "y": "mean_ms",
+        "xScale": "log",
+        "quadrantLabels": [
+          "High impact",
+          "Slow tail",
+          "High volume",
+          "Quiet"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "scatter-quadrant refuses an invalid xScale",
+      "pluginId": "scatter-quadrant",
+      "config": {
+        "label": "query_id",
+        "x": "calls",
+        "y": "mean_ms",
+        "xScale": "sqrt"
+      },
+      "valid": false,
+      "pointer": "/xScale"
+    },
+    {
+      "name": "streamgraph accepts silhouette offset and eight series",
+      "pluginId": "streamgraph",
+      "config": {
+        "offset": "silhouette",
+        "maxSeries": 8
+      },
+      "valid": true
+    },
+    {
+      "name": "streamgraph refuses one series",
+      "pluginId": "streamgraph",
+      "config": {
+        "maxSeries": 1
+      },
+      "valid": false,
+      "pointer": "/maxSeries"
     }
   ]
 }

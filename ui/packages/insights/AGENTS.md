@@ -13,6 +13,33 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
 - Reach repository files from tests only through `src/contract-paths.ts` (`repoPath(...)`), and only in
   `*.contract.test.ts(x)` files.
 
+## Chart implementation principles (lightweight, fast, zero bloat)
+
+Full internal architecture guide: `docs/design/insights/chart-implementation.md`.
+
+- **Own the renderer in-tree — never add charting wrapper libraries.** Do not add `@visx/*`, Recharts, Chart.js, ECharts,
+  ApexCharts, Highcharts, Plotly, Nivo, Vega, or similar libraries. Use external libraries only as visual/algorithmic
+  references, then implement lean React SVG (or Canvas for dense plots) directly inside `src/plugins/` or `src/renderers/`.
+- **Stick to existing math primitives.** Reuse only what is already pinned in `package.json`: `@tanstack/charts` (core
+  built-in grammar), `d3-shape` and `d3-hierarchy` (pure tree-shakeable path/stack/layout math), and lazy-loaded
+  `topojson-client` + `world-atlas`/`us-atlas` for maps. Any new dependency needs explicit owner approval and a green
+  `cd ui && npm run check:insights-budget` check.
+- **Lazy-load views & split pure data from rendering.** Keep plugin registration files (`src/plugins/*.tsx`) eager and
+  tiny (Zod `configSchema`, metadata, `React.lazy` view loader). Put pure, DOM-free transforms in `*-data.ts` and SVG
+  views in `*-view.tsx`, isolating heavy CSS behind `lazy-style-boundary.css`.
+- **Keep interaction 60fps & layout-thrash free.** Memoize data extraction separately from hover/scrub state; never read
+  `ref.current` or `getBoundingClientRect()` during render (`react-hooks/refs`); bound rendered series, marks, and
+  tooltip samples (`maxSeries`, pagination, downsampling); honor `prefers-reduced-motion` / `data-motion`.
+- **Reuse canonical styling, theming, and tooltips.** Prefer existing `widgetOptionsSchema` options (`palette`,
+  `colorRamp`, `thresholds`, `gridStyle`, `fillOpacity`, `lineWidth`, `barRadius`, `curve`, `pipelineStyle`,
+  `tooltipView`) over new schema fields. Reuse Gamma `--gamma-*` tokens, `assignSeriesColors`/`seriesSlot`,
+  `sampleDensityHex`, `thresholdPaint`, `ObservationTooltip` (or `usePortalContainer()` + `inheritGammaTheme()`), and
+  `TooltipSubWidget` (always honoring `embedded` and `showTooltip === false`). Keep `src/plugins/plugin-capabilities.ts`,
+  `src/chart-browser/style-randomizer.ts`, contract artifacts (`widget-plugins.json`, `plugin-capabilities.json`,
+  `dashboard.schema.json`, `widget-plugin-configs.schema.json`), **and the pure-Go native renderer**
+  (`internal/insights/render/registry.go`, `model.go`, `theme.go`, `conformance_test.go`) in sync — see
+  `docs/design/insights/native-renderer-contract.md`.
+
 ## Before claiming done
 
 - Run `task insights:check` from the repository root (or `task check` here). Not `vitest` alone.
@@ -24,6 +51,9 @@ Package README: `README.md` (setup, tasks, public API). This file holds only the
   is the quick automated stand-up; then look at the view yourself (see "Visual checks").
 - Changes to the widget lab also need `task insights:lab:test` and `task insights:lab:build`.
 - Changes to the console's page or bundle: `cd ui && npm run check:insights-budget` after `npm run build`.
+- Any change to chart types, plugin `config`, `widget.options.*`, Gamma status tokens, or series/density palettes:
+  update `internal/insights/render/` and run `go test -race ./internal/insights/render/... ./internal/insights/... -count=1`
+  (enforces 36/36 chart coverage, option JSON-tag reflection, plugin config key parity, and hex-for-hex token parity).
 
 ## Host and embed rules
 

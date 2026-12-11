@@ -36388,5 +36388,757 @@
     "limitations": [
       "Domain engineering packs built with synthetic fixtures covering PostgreSQL (with interactive table filtering and four drilldown views), Frontend Web Vitals / RUM, Product & API Delivery, and per-component drilldowns."
     ]
+  },
+  {
+    "id": "paprika-control-plane",
+    "title": "Paprika control plane & GitOps delivery",
+    "project": "paprika",
+    "description": "Operational command board for Paprika itself: reconcile lag, drift table, GitOps promotion topology, 30-day controller SLOs, query latency distribution, release waterfall traces, and control-plane container resources.",
+    "source": {
+      "revision": "working-tree",
+      "paths": [
+        "ui/packages/insights/src/repository-examples/control_plane.py",
+        "internal/insights/starters/paprika-control-plane.json"
+      ]
+    },
+    "sample": {
+      "dashboards": [
+        {
+          "schemaVersion": 1,
+          "id": "example-paprika-control-plane",
+          "title": "Paprika Control Plane & GitOps Delivery · Sample",
+          "description": "Operational view of Paprika itself: reconcile throughput and outcomes, controller liveness, application drift, GitOps promotion topology, 30-day reconcile SLOs, query latency distribution, release traces, and control-plane container resources.",
+          "folder": "Repository examples/Paprika control plane",
+          "timeRange": "6h",
+          "refreshInterval": 0,
+          "variables": [
+            {
+              "name": "cluster",
+              "label": "Cluster",
+              "options": [
+                "all",
+                "omega-vke",
+                "delta-gke",
+                "staging-eks"
+              ],
+              "defaultValue": "all"
+            },
+            {
+              "name": "namespace",
+              "label": "Namespace",
+              "options": [
+                "all",
+                "paprika-e2e",
+                "payments",
+                "checkout",
+                "edge-ingress"
+              ],
+              "defaultValue": "all"
+            }
+          ],
+          "widgets": [
+            {
+              "id": "cp-stale-apps",
+              "title": "Stale Applications",
+              "type": "stat",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_summary{stat=\"stale\"}",
+              "unit": "",
+              "options": {
+                "showTooltip": true,
+                "decimals": 0,
+                "showSparkline": true,
+                "sparklinePlacement": "side",
+                "statTone": "subtle-fill",
+                "statIcon": "activity",
+                "compare": {
+                  "window": "previous",
+                  "good": "down"
+                },
+                "thresholds": [
+                  {
+                    "value": 0,
+                    "status": "ok"
+                  },
+                  {
+                    "value": 1,
+                    "status": "warning"
+                  },
+                  {
+                    "value": 5,
+                    "status": "critical"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 0,
+                "y": 0,
+                "w": 3,
+                "h": 2
+              }
+            },
+            {
+              "id": "cp-out-of-sync",
+              "title": "Out-of-Sync Resources",
+              "type": "stat",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_summary{stat=\"out_of_sync\"}",
+              "unit": "",
+              "options": {
+                "showTooltip": true,
+                "decimals": 0,
+                "showSparkline": true,
+                "sparklinePlacement": "side",
+                "statTone": "subtle-fill",
+                "statIcon": "target",
+                "compare": {
+                  "window": "previous",
+                  "good": "down"
+                },
+                "thresholds": [
+                  {
+                    "value": 0,
+                    "status": "ok"
+                  },
+                  {
+                    "value": 1,
+                    "status": "warning"
+                  },
+                  {
+                    "value": 10,
+                    "status": "critical"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 3,
+                "y": 0,
+                "w": 3,
+                "h": 2
+              }
+            },
+            {
+              "id": "cp-retries-exhausted",
+              "title": "Retries Exhausted",
+              "type": "stat",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_summary{stat=\"exhausted\"}",
+              "unit": "",
+              "options": {
+                "showTooltip": true,
+                "decimals": 0,
+                "showSparkline": true,
+                "sparklinePlacement": "side",
+                "statTone": "subtle-fill",
+                "statIcon": "shield",
+                "compare": {
+                  "window": "previous",
+                  "good": "down"
+                },
+                "thresholds": [
+                  {
+                    "value": 0,
+                    "status": "ok"
+                  },
+                  {
+                    "value": 1,
+                    "status": "critical"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 6,
+                "y": 0,
+                "w": 3,
+                "h": 2
+              }
+            },
+            {
+              "id": "cp-reconcile-rate",
+              "title": "Reconciles / sec",
+              "type": "stat",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_summary{stat=\"reconcile_rate\"}",
+              "unit": "/s",
+              "options": {
+                "showTooltip": true,
+                "decimals": 1,
+                "showSparkline": true,
+                "sparklinePlacement": "side",
+                "statTone": "accent",
+                "statIcon": "activity",
+                "compare": {
+                  "window": "previous",
+                  "good": "up"
+                }
+              },
+              "layout": {
+                "x": 9,
+                "y": 0,
+                "w": 3,
+                "h": 2
+              }
+            },
+            {
+              "id": "cp-reconcile-outcomes",
+              "title": "Controller Reconciles by Outcome",
+              "type": "plugin",
+              "pluginId": "stacked-timeseries",
+              "dataKind": "metrics",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_reconcile_outcomes",
+              "unit": "/s",
+              "config": {
+                "display": "area",
+                "maxSeries": 4,
+                "maxPoints": 180,
+                "legendDisplay": "compact",
+                "legendPosition": "bottom"
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 1,
+                "palette": "paprika",
+                "showLegend": true,
+                "showGrid": true,
+                "seriesColors": [
+                  {
+                    "label": "result",
+                    "value": "success",
+                    "role": "success"
+                  },
+                  {
+                    "label": "result",
+                    "value": "requeue",
+                    "role": "traffic"
+                  },
+                  {
+                    "label": "result",
+                    "value": "conflict",
+                    "role": "client-error"
+                  },
+                  {
+                    "label": "result",
+                    "value": "error",
+                    "role": "server-error"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 0,
+                "y": 2,
+                "w": 6,
+                "h": 4
+              }
+            },
+            {
+              "id": "cp-controller-liveness",
+              "title": "Controller Liveness (Seconds Since Last Reconcile)",
+              "type": "timeseries",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_liveness",
+              "unit": "s",
+              "options": {
+                "showTooltip": true,
+                "decimals": 1,
+                "palette": "ocean",
+                "showLegend": true,
+                "showGrid": true,
+                "min": 0,
+                "referenceLines": [
+                  {
+                    "value": 300,
+                    "label": "5m freshness budget"
+                  }
+                ],
+                "thresholds": [
+                  {
+                    "value": 0,
+                    "status": "ok"
+                  },
+                  {
+                    "value": 300,
+                    "status": "warning"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 6,
+                "y": 2,
+                "w": 6,
+                "h": 4
+              }
+            },
+            {
+              "id": "cp-delivery-pipeline",
+              "title": "GitOps Promotion & Reconciliation Flow",
+              "description": "End-to-end GitOps pipeline from upstream Git and Repo Server through Dev, Staging, Canary Gate, and multi-cluster satellites.",
+              "type": "plugin",
+              "pluginId": "pipeline-topology",
+              "dataKind": "records",
+              "providerId": "example-records",
+              "query": "{\"fixture\":\"paprika_example_cp_pipeline\"}",
+              "unit": "/h",
+              "config": {
+                "source": "source",
+                "target": "target",
+                "value": "value",
+                "status": "status"
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 0,
+                "pipelineStyle": "flow"
+              },
+              "layout": {
+                "x": 0,
+                "y": 6,
+                "w": 7,
+                "h": 5
+              }
+            },
+            {
+              "id": "cp-reconcile-slo",
+              "title": "30-Day Controller Reconcile SLOs",
+              "type": "plugin",
+              "pluginId": "slo-summary",
+              "dataKind": "metrics",
+              "providerId": "example-prometheus",
+              "query": "label_replace(label_replace(sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[5m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace((sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\",outcome=\"error\"}[5m])) or (0 * sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[5m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace(sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[30m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace((sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\",outcome=\"error\"}[30m])) or (0 * sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[30m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace(sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[1h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace((sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\",outcome=\"error\"}[1h])) or (0 * sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[1h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace(sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[6h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace((sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\",outcome=\"error\"}[6h])) or (0 * sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[6h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace(sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[30d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\") or label_replace(label_replace((sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\",outcome=\"error\"}[30d])) or (0 * sum by (controller)(increase(paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}[30d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\")",
+              "unit": "%",
+              "config": {
+                "objective": 99.9,
+                "period": "30d",
+                "total": "paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\"}",
+                "bad": "paprika_example_cp_reconcile_slo{controller=~\"application|release|stage|cluster\",outcome=\"error\"}",
+                "burnAlerts": "page",
+                "groupBy": "controller",
+                "maxRows": 4
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 2
+              },
+              "layout": {
+                "x": 7,
+                "y": 6,
+                "w": 5,
+                "h": 5
+              }
+            },
+            {
+              "id": "cp-app-drift-table",
+              "title": "Application Drift & Reconcile Lag",
+              "type": "plugin",
+              "pluginId": "record-table",
+              "dataKind": "records",
+              "providerId": "example-records",
+              "query": "{\"fixture\":\"paprika_example_cp_apps\",\"filters\":{\"cluster\":{{cluster}},\"namespace\":{{namespace}}}}",
+              "unit": "",
+              "config": {
+                "columns": [
+                  "application",
+                  "namespace",
+                  "cluster",
+                  "phase",
+                  "out_of_sync",
+                  "reconcile_lag_s",
+                  "trend"
+                ],
+                "density": "compact",
+                "pageSize": 8,
+                "showSearch": true,
+                "showRowNumbers": true,
+                "rank": {
+                  "status": "phase",
+                  "value": "reconcile_lag_s",
+                  "order": "descending",
+                  "limit": 10,
+                  "rail": true
+                },
+                "cellStyles": [
+                  {
+                    "column": "phase",
+                    "display": "status-badge",
+                    "mappings": [
+                      {
+                        "value": "Healthy",
+                        "status": "ok"
+                      },
+                      {
+                        "value": "Progressing",
+                        "status": "info"
+                      },
+                      {
+                        "value": "Degraded",
+                        "status": "critical"
+                      }
+                    ]
+                  },
+                  {
+                    "column": "reconcile_lag_s",
+                    "display": "bar",
+                    "min": 0,
+                    "max": 240,
+                    "unit": "s",
+                    "thresholds": [
+                      {
+                        "value": 0,
+                        "status": "ok"
+                      },
+                      {
+                        "value": 60,
+                        "status": "warning"
+                      },
+                      {
+                        "value": 150,
+                        "status": "critical"
+                      }
+                    ]
+                  },
+                  {
+                    "column": "trend",
+                    "display": "sparkline"
+                  }
+                ]
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 0,
+                "recordSparklineStyle": "smooth-area",
+                "recordStatusStyle": "pill",
+                "cellSize": "compact"
+              },
+              "layout": {
+                "x": 0,
+                "y": 11,
+                "w": 7,
+                "h": 5
+              }
+            },
+            {
+              "id": "cp-component-health",
+              "title": "Control-Plane & Satellite Health Timeline",
+              "type": "plugin",
+              "pluginId": "status-history",
+              "dataKind": "metrics",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_component_health",
+              "unit": "",
+              "config": {
+                "labelField": "component",
+                "maxSeries": 6,
+                "maxPoints": 96,
+                "showTimeAxis": true,
+                "segmented": true
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 0,
+                "thresholds": [
+                  {
+                    "value": 0,
+                    "status": "critical"
+                  },
+                  {
+                    "value": 0.5,
+                    "status": "warning"
+                  },
+                  {
+                    "value": 1,
+                    "status": "ok"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 7,
+                "y": 11,
+                "w": 5,
+                "h": 5
+              }
+            },
+            {
+              "id": "cp-insights-latency",
+              "title": "Insights & Observe Query Latency Distribution",
+              "type": "plugin",
+              "pluginId": "distribution-heatmap",
+              "dataKind": "metrics",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_insights_latency_bucket",
+              "unit": "q/s",
+              "config": {
+                "bucketLabel": "le",
+                "bucketUnit": "ms",
+                "densityUnit": "q/s",
+                "colorScale": "logarithmic"
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 1,
+                "colorRamp": "paprika",
+                "showLegend": true
+              },
+              "layout": {
+                "x": 0,
+                "y": 16,
+                "w": 6,
+                "h": 4
+              }
+            },
+            {
+              "id": "cp-release-traces",
+              "title": "Recent Release & Gateway Reconciliation Traces",
+              "type": "traces",
+              "providerId": "example-tempo",
+              "query": "{ resource.paprika.fixture = \"paprika_example_cp_traces\" }",
+              "unit": "ms",
+              "options": {
+                "showTooltip": true,
+                "decimals": 1,
+                "traceView": "waterfall",
+                "traceColorMode": "service",
+                "traceIconMode": "icons",
+                "traceIcons": [
+                  {
+                    "match": "controller-manager",
+                    "kind": "icon",
+                    "value": "kubernetes",
+                    "label": "Controller"
+                  },
+                  {
+                    "match": "repo-server",
+                    "kind": "icon",
+                    "value": "git",
+                    "label": "Git"
+                  },
+                  {
+                    "match": "observability-gateway",
+                    "kind": "icon",
+                    "value": "activity",
+                    "label": "Observe"
+                  },
+                  {
+                    "match": "kube-apiserver",
+                    "kind": "icon",
+                    "value": "server",
+                    "label": "Kubernetes"
+                  }
+                ]
+              },
+              "layout": {
+                "x": 6,
+                "y": 16,
+                "w": 6,
+                "h": 4
+              }
+            },
+            {
+              "id": "cp-container-resources",
+              "title": "Control-Plane Container CPU & Memory vs Requests",
+              "type": "plugin",
+              "pluginId": "kubernetes-resource-bars",
+              "dataKind": "metrics",
+              "providerId": "example-prometheus",
+              "query": "paprika_example_cp_container_resources",
+              "unit": "",
+              "config": {
+                "groupLabel": "container",
+                "labelTheme": "badge-pills",
+                "maxGroups": 6,
+                "showLimits": true,
+                "showValues": true
+              },
+              "options": {
+                "showTooltip": true,
+                "decimals": 2,
+                "resourceLabelTheme": "badge-pills"
+              },
+              "layout": {
+                "x": 0,
+                "y": 20,
+                "w": 12,
+                "h": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "liveStatus": "unavailable",
+    "providers": [],
+    "coverage": [
+      {
+        "sourceId": "cp-stale-apps",
+        "sourceTitle": "Stale Applications",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-stale-apps"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-out-of-sync",
+        "sourceTitle": "Out-of-Sync Resources",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-out-of-sync"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-retries-exhausted",
+        "sourceTitle": "Retries Exhausted",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-retries-exhausted"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-reconcile-rate",
+        "sourceTitle": "Reconciles / sec",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-reconcile-rate"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-reconcile-outcomes",
+        "sourceTitle": "Controller Reconciles by Outcome",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-reconcile-outcomes"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-controller-liveness",
+        "sourceTitle": "Controller Liveness (Seconds Since Last Reconcile)",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-controller-liveness"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-delivery-pipeline",
+        "sourceTitle": "GitOps Promotion & Reconciliation Flow",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-delivery-pipeline"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-reconcile-slo",
+        "sourceTitle": "30-Day Controller Reconcile SLOs",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-reconcile-slo"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-app-drift-table",
+        "sourceTitle": "Application Drift & Reconcile Lag",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-app-drift-table"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-component-health",
+        "sourceTitle": "Control-Plane & Satellite Health Timeline",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-component-health"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-insights-latency",
+        "sourceTitle": "Insights & Observe Query Latency Distribution",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-insights-latency"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-release-traces",
+        "sourceTitle": "Recent Release & Gateway Reconciliation Traces",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-release-traces"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      },
+      {
+        "sourceId": "cp-container-resources",
+        "sourceTitle": "Control-Plane Container CPU & Memory vs Requests",
+        "sourceType": "paprika-feature",
+        "sampleWidgetIds": [
+          "cp-container-resources"
+        ],
+        "liveWidgetIds": [],
+        "status": "unsupported-live",
+        "notes": [
+          "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+        ]
+      }
+    ],
+    "limitations": [
+      "Synthetic showcase based on Paprika control-plane metrics. For a live cluster, start from the paprika-control-plane starter via list_starters/get_starter and bind your Prometheus provider."
+    ]
   }
 ]

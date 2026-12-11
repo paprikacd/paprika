@@ -239,11 +239,51 @@ func TestInsightsAuthoringListsAreCompactAndToolsDoNotExposeDeletion(t *testing.
 	require.NoError(t, err)
 	require.Contains(t, string(dashboards["dashboards"]), `"widgetCount":0`)
 	require.NotContains(t, string(dashboards["dashboards"]), `"widgets"`)
-	require.Len(t, h.registry.All(), 21)
+	require.Len(t, h.registry.All(), 26)
 	for _, tool := range h.registry.All() {
 		require.False(t, strings.HasPrefix(tool.Name, "delete_"))
 		require.True(t, json.Valid(tool.InputSchema))
 	}
+}
+
+func TestInsightsDiscoveryToolsStartersAndApplicationDashboards(t *testing.T) {
+	h := newAuthoringHarness(t)
+	reader := authoringPrincipal([]string{"readers"}, false)
+	editor := authoringPrincipal([]string{"editors"}, true)
+
+	// Starters are read-only via paprika:observe without paprika:insights:write.
+	starters, err := h.call(t, reader, "list_starters", map[string]any{})
+	require.NoError(t, err)
+	require.Contains(t, string(starters["starters"]), `"service-overview"`)
+	require.Contains(t, string(starters["starters"]), `"slo-burn-rate"`)
+
+	bundle, err := h.call(t, reader, "get_starter", map[string]any{"id": "service-overview"})
+	require.NoError(t, err)
+	require.Contains(t, string(bundle["dashboards"]), `"service-overview"`)
+
+	_, err = h.call(t, reader, "get_starter", map[string]any{"id": "../bad"})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	// Application coverage lookup bridges namespace/name -> covering dashboard + variables.
+	covered := authoringDocument(t, "dashboard", "Checkout Health")
+	covered["id"] = "checkout-health"
+	covered["variables"] = []any{map[string]any{"name": "service", "label": "Service", "defaultValue": "checkout"}}
+	covered["covers"] = map[string]any{
+		"applications": []any{map[string]any{"namespace": "prod", "name": "checkout"}},
+		"variables":    map[string]any{"service": "name"},
+	}
+	_, err = h.call(t, editor, "create_dashboard", map[string]any{"document": covered})
+	require.NoError(t, err)
+
+	matches, err := h.call(t, reader, "list_application_dashboards", map[string]any{"namespace": "prod", "name": "checkout"})
+	require.NoError(t, err)
+	require.Contains(t, string(matches["dashboards"]), `"checkout-health"`)
+	require.Contains(t, string(matches["dashboards"]), `"service":"checkout"`)
+
+	// Unknown fields report the offending field name safely.
+	_, err = h.call(t, reader, "get_dashboard", map[string]any{"id": "checkout-health", "bogus_field": 1})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	require.ErrorContains(t, err, `unknown field "bogus_field"`)
 }
 
 func TestInsightsAuthoringListSavedQueriesFiltersByQ(t *testing.T) {
