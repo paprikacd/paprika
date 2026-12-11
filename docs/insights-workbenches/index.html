@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Use Insights investigation workbenches · Paprika docs</title>
+<meta name="description" content="Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/insights-workbenches/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Use Insights investigation workbenches · Paprika docs"/>
+<meta property="og:description" content="Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/insights-workbenches/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
+<meta property="og:image:alt" content="Read-only Insights workbenches connect correlated logs, rule dry-runs, synthetic journeys, live profiles, and cost ledgers through authorized gateway routes."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Use Insights investigation workbenches · Paprika docs"/>
+<meta name="twitter:description" content="Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
+<meta name="twitter:image:alt" content="Read-only Insights workbenches connect correlated logs, rule dry-runs, synthetic journeys, live profiles, and cost ledgers through authorized gateway routes."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#webpage","url":"https://paprikacd.github.io/paprika/docs/insights-workbenches/","name":"Use Insights investigation workbenches · Paprika docs","description":"Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Use Insights investigation workbenches","item":"https://paprikacd.github.io/paprika/docs/insights-workbenches/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#article","headline":"Use Insights investigation workbenches","description":"Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs.","url":"https://paprikacd.github.io/paprika/docs/insights-workbenches/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/insights-workbenches/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Read-only Insights workbenches connect correlated logs, rule dry-runs, synthetic journeys, live profiles, and cost ledgers through authorized gateway routes.","caption":"Investigation workbenches preserve caller RBAC, explicit correlation modes, and bounded truthfulness guarantees across every telemetry source.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=public-content-1" defer></script>
+
+<!-- paprika-analytics:start -->
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Use Insights investigation workbenches</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/" aria-current="page">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#reading-time-synchronization-and-revision-control">Reading, time synchronization, and revision control</a></li><li class="toc-level-3"><a href="#authoritative-shared-time-domains-and-stable-series-identity">Authoritative shared time domains and stable series identity</a></li><li class="toc-level-3"><a href="#session-reading-pause">Session reading pause</a></li><li class="toc-level-3"><a href="#docked-observation-inspector">Docked observation inspector</a></li><li class="toc-level-3"><a href="#semantic-revision-diff-and-restore-as-draft">Semantic revision diff and restore-as-draft</a></li><li class="toc-level-2"><a href="#authoring-repair-and-preflight">Authoring, repair, and preflight</a></li><li class="toc-level-3"><a href="#source-and-visualization-compatibility-explorer">Source and visualization compatibility explorer</a></li><li class="toc-level-3"><a href="#panel-binding-repair">Panel binding repair</a></li><li class="toc-level-3"><a href="#portable-bundle-preflight-and-generation-plans">Portable bundle preflight and generation plans</a></li><li class="toc-level-2"><a href="#reliability-and-root-cause-workbenches">Reliability and root-cause workbenches</a></li><li class="toc-level-3"><a href="#correlated-trace-to-log-inspection">Correlated trace-to-log inspection</a></li><li class="toc-level-3"><a href="#evidence-coverage-and-sampling-provenance">Evidence coverage and sampling provenance</a></li><li class="toc-level-3"><a href="#slo-burn-rate-window-populations-and-coverage">SLO burn-rate window populations and coverage</a></li><li class="toc-level-3"><a href="#pod-memory-request-comparison-ledger">Pod memory request comparison ledger</a></li><li class="toc-level-3"><a href="#historical-alert-rule-dry-run-and-revision-diff">Historical alert rule dry-run and revision diff</a></li><li class="toc-level-3"><a href="#recorded-synthetic-journey-monitoring">Recorded synthetic journey monitoring</a></li><li class="toc-level-3"><a href="#differential-profiling-and-interval-cost-allocation">Differential profiling and interval cost allocation</a></li><li class="toc-level-3"><a href="#service-release-dependency-and-cardinality-comparison">Service, release, dependency, and cardinality comparison</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="insights-investigation-workbenches-and-authoring-controls">Use Insights investigation workbenches</h1><p class="article-description">Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/insights-workbenches.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika Insights includes interactive investigation workbenches, truthfulness
+guards, and authoring controls designed so operators can move from an alert or
+dashboard anomaly to root cause without losing time alignment, provenance, or
+RBAC boundaries.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Read-only Insights workbenches connect correlated logs, rule dry-runs, synthetic journeys, live profiles, and cost ledgers through authorized gateway routes." width="1200" height="675" decoding="async"/></picture><figcaption><span>Investigation workbenches preserve caller RBAC, explicit correlation modes, and bounded truthfulness guarantees across every telemetry source.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+<p>All server-backed investigation routes are <strong>read-only</strong> (<code>insights</code> RBAC
+<code>read</code> permission) and delegate provider authorization to the
+<a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a> using the signed-in caller's
+short-lived token — never a shared service account.</p>
+<h2 id="reading-time-synchronization-and-revision-control">Reading, time synchronization, and revision control</h2>
+<h3 id="authoritative-shared-time-domains-and-stable-series-identity">Authoritative shared time domains and stable series identity</h3>
+<ul>
+<li>Hover crosshairs and brushed zoom windows across panels on the same dashboard
+bind to one shared time domain with exact timestamp alignment rather than
+independent panel-local offsets.</li>
+<li>Series colors are derived deterministically from series identity across both
+the browser UI and the pure-Go native MCP renderer, so the same service or pod
+keeps the same visual identity across charts and snapshots.</li>
+</ul>
+<h3 id="session-reading-pause">Session reading pause</h3>
+<p>Pause live auto-refresh while inspecting a busy dashboard without mutating the
+saved dashboard's <code>refreshInterval</code>. Pausing freezes in-flight background updates
+for the current viewing session so tooltips, selected marks, and tables do not
+shift mid-read, and resuming refreshes cleanly on demand.</p>
+<h3 id="docked-observation-inspector">Docked observation inspector</h3>
+<p>Pinning an observation on a chart or table opens a docked inspector beside the
+canvas instead of covering neighboring widgets. Focus stays keyboard-accessible
+and the canvas reflows cleanly across desktop and narrow mobile viewports.</p>
+<h3 id="semantic-revision-diff-and-restore-as-draft">Semantic revision diff and restore-as-draft</h3>
+<p>Every saved dashboard retains its last 20 revisions. In the revision history
+panel you can:</p>
+<ul>
+<li>Compare any two revisions side by side with a semantic diff listing added,
+removed, and changed widgets, variables, queries, and layout coordinates.</li>
+<li>Load an older revision into the active draft (<strong>Restore as draft</strong>) to inspect
+or adjust it before saving with the dashboard's current ETag.</li>
+<li>See <code>driftedSavedQueries</code> when any referenced saved query changed since that
+revision was recorded.</li>
+</ul>
+<h2 id="authoring-repair-and-preflight">Authoring, repair, and preflight</h2>
+<h3 id="source-and-visualization-compatibility-explorer">Source and visualization compatibility explorer</h3>
+<p>When you run a PromQL metrics query in <strong>Insights → Explore</strong> against a local
+or shared Observability Gateway Prometheus provider, Insights automatically
+fetches live metric type and unit metadata via:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">text</span></div><pre tabindex="0" aria-label="text code example 1"><code class="language-text">GET /api/insights/providers/{id}/metadata?kind=metric_metadata&amp;metric=&lt;name&gt;
+</code></pre></div>
+<p>For shared gateway Prometheus providers, Insights translates this into
+<code>POST /observe/api/explore</code> (<code>kind: &quot;metric_metadata&quot;</code>). The Explore
+compatibility panel displays:</p>
+<ul>
+<li><strong>Fact provenance:</strong> distinguishes <code>provider_fact</code> (live Prometheus metadata),
+<code>user_assertion</code>, and <code>inference</code>.</li>
+<li><strong>Representation &amp; histogram detection:</strong> identifies cumulative <code>_bucket</code> /
+<code>le</code> histogram series versus derived <code>histogram_quantile(...)</code> outputs.</li>
+<li><strong>Bounded-sample disclosure:</strong> states the exact inspected series count while
+keeping global cardinality explicitly <code>&quot;unknown&quot;</code> rather than extrapolating.</li>
+<li><strong>Visualization compatibility verdicts:</strong> classifies every built-in and plugin
+chart type as <code>compatible</code>, <code>needs_mapping</code>, <code>needs_derived_query</code>, or
+<code>unavailable</code>, with one-click handoff into the widget editor.</li>
+</ul>
+<h3 id="panel-binding-repair">Panel binding repair</h3>
+<p>When a saved query's columns, units, or label bindings drift from a panel's
+configuration, the binding repair workflow highlights unit mismatches, offers
+explicit unit conversions, and surfaces binding conflicts for review before
+applying changes to the dashboard draft.</p>
+<h3 id="portable-bundle-preflight-and-generation-plans">Portable bundle preflight and generation plans</h3>
+<ul>
+<li><strong>Target-environment preflight:</strong> Before importing a portable dashboard bundle
+into a new cluster or environment, Insights runs bounded provider/capability
+preflight checks against live authorized providers so missing sources,
+incompatible signal kinds, or unmapped queries are reported before saving.</li>
+<li><strong>Explicit generation plans:</strong> Structured dashboard generation separates
+declared provider capabilities, signal roles, and capability-aware defaults so
+reviewers can inspect the plan before emitting a dashboard document.</li>
+</ul>
+<h2 id="reliability-and-root-cause-workbenches">Reliability and root-cause workbenches</h2>
+<h3 id="correlated-trace-to-log-inspection">Correlated trace-to-log inspection</h3>
+<p>Investigate logs anchored to a selected Tempo trace or span without silently
+widening the query into unrelated noise.</p>
+<ul>
+<li><strong>Endpoint:</strong> <code>POST /api/insights/related-logs</code> (read-only Insights RBAC,
+exposed on <code>InsightsClient.relatedLogs</code>).</li>
+<li><strong>Gateway integration:</strong> Authorizes the requested Loki provider against the
+caller's live gateway catalog, delegates the caller's token to
+<code>POST /observe/api/query</code> (<code>signal: &quot;logs&quot;</code>), decodes Loki stream responses
+(including structured JSON log lines), and returns a validated
+<code>dataframe.Frame</code>.</li>
+<li><strong>Explicit correlation modes:</strong>
+<ul>
+<li><code>exact_id</code>: requires a verified 32-hex <code>traceId</code> (and optional 16-hex
+<code>spanId</code>), filtering Loki streams directly by exact ID. Absent IDs fail
+closed with <code>absent_correlation_ids</code> instead of silently falling back.</li>
+<li><code>approximate_service_time</code>: explicitly opted-in service-and-window search
+requiring a safe <code>service</code> label identifier.</li>
+</ul>
+</li>
+<li><strong>Bounds:</strong> Maximum search window <code>15m</code>, default <code>50</code> rows, hard cap <code>200</code>
+rows, message lines capped at <code>512</code> runes, explicit truncation disclosure.</li>
+</ul>
+<p>Example request:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">json</span></div><pre tabindex="0" aria-label="json code example 2"><code class="language-json">{
+  &quot;providerId&quot;: &quot;observability/loki&quot;,
+  &quot;traceId&quot;: &quot;7f9a2e6d6b0a4c1188a0b2c3d4e5f601&quot;,
+  &quot;spanId&quot;: &quot;a1b2c3d4e5f60708&quot;,
+  &quot;service&quot;: &quot;payment-gateway&quot;,
+  &quot;mode&quot;: &quot;exact_id&quot;,
+  &quot;startMs&quot;: 1794390300000,
+  &quot;endMs&quot;: 1794390600000,
+  &quot;limit&quot;: 50
+}
+</code></pre></div>
+<p>Returned record columns: <code>timestamp</code>, <code>level</code>, <code>service</code>, <code>message</code>, <code>trace_id</code>,
+<code>span_id</code>, <code>correlation_mode</code>.</p>
+<h3 id="evidence-coverage-and-sampling-provenance">Evidence coverage and sampling provenance</h3>
+<p>Insights classifies every observation interval into an explicit coverage state
+so missing telemetry is never mistaken for zero errors:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>received</code></td>
+<td>Complete finite observations returned</td>
+</tr>
+<tr>
+<td><code>zero_valued</code></td>
+<td>Explicit observed zero (distinct from absent series)</td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td>Observations returned, but upstream or row/series limits truncated the set</td>
+</tr>
+<tr>
+<td><code>sampled</code></td>
+<td>Configured sampling policy applies; <code>collectionCoverage</code> remains <code>&quot;unknown&quot;</code> unless separately measured</td>
+</tr>
+<tr>
+<td><code>stale</code></td>
+<td>Latest observation aged past freshness threshold</td>
+</tr>
+<tr>
+<td><code>no_data</code></td>
+<td>Event-driven silence with no periodic heartbeat expectation</td>
+</tr>
+<tr>
+<td><code>missing_expected</code></td>
+<td>Absent observations during a periodic or heartbeat-expected bin</td>
+</tr>
+<tr>
+<td><code>uninstrumented</code></td>
+<td>Target lacks telemetry instrumentation</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>Query execution failed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slo-burn-rate-window-populations-and-coverage">SLO burn-rate window populations and coverage</h3>
+<p><code>slo-summary</code> burn-rate windows report exact underlying event populations
+(<code>longTotal</code>, <code>longBad</code>, <code>shortTotal</code>, <code>shortBad</code>, <code>longErrorRatio</code>,
+<code>shortErrorRatio</code>) alongside an explicit per-window <code>coverage</code> state:</p>
+<ul>
+<li><code>adequate</code>: both long and short windows have consistent non-zero populations.</li>
+<li><code>insufficient_coverage</code>: one window is incomplete, zero, or inconsistent with
+the objective period population.</li>
+<li><code>no_traffic</code>: long window observed zero traffic.</li>
+<li><code>missing</code>: neither total nor bad series returned for the window.</li>
+</ul>
+<h3 id="pod-memory-request-comparison-ledger">Pod memory request comparison ledger</h3>
+<p>Configure <code>kubernetes-resource-bars</code> with <code>displayMode: &quot;memory-request-ledger&quot;</code>
+to compare live pod memory working-set usage directly against Kubernetes memory
+requests (synced 1:1 with the pure-Go native renderer):</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 3"><code class="language-yaml">type: plugin
+pluginId: kubernetes-resource-bars
+dataKind: metrics
+config:
+  displayMode: memory-request-ledger
+  scaleMaxPercent: 500
+</code></pre></div>
+<ul>
+<li>Renders a shared linear <code>0..scaleMaxPercent</code>% scale (<code>100..1000</code>, default
+<code>500</code>) with a dashed <code>100%</code> request marker and an explicit <strong>&quot;Request is not a
+memory limit&quot;</strong> disclosure.</li>
+<li>Keeps six states strictly distinct: <code>Above request</code>, <code>Within request</code>,
+<code>Observed zero</code>, <code>Request absent</code>, <code>Zero request</code>, and <code>Usage unavailable</code>.</li>
+</ul>
+<h3 id="historical-alert-rule-dry-run-and-revision-diff">Historical alert rule dry-run and revision diff</h3>
+<p>Simulate alert threshold, hold, warm-up, recovery, and no-data policies over
+retained historical observations without creating or enabling any live alert
+rule or dispatching notifications.</p>
+<ul>
+<li><strong>Endpoint:</strong> <code>POST /api/insights/rule-dryrun</code> (read-only Insights RBAC,
+exposed on <code>InsightsClient.evaluateRuleDryRun</code>).</li>
+<li><strong>Inputs:</strong> <code>spec</code> (<code>ruleRevision</code>, <code>queryRevision</code>, <code>inputIdentity</code>,
+<code>operator</code>, <code>threshold</code>, <code>cadenceSeconds</code>, <code>holdSeconds</code>, <code>warmupSeconds</code>,
+<code>recoverySeconds</code>, <code>initialState</code>, <code>noDataPolicy</code>), optional <code>candidateSpec</code>
+for side-by-side revision diffing, and bounded <code>observations</code> (up to <code>5,000</code>
+samples).</li>
+<li><strong>Explicit no-data policies:</strong> <code>reset_to_normal</code>, <code>keep_last_state</code>,
+<code>mark_unknown</code>, or <code>unspecified</code> (missing/stale/invalid inputs transition to
+<code>unknown</code> and never imply firing).</li>
+<li><strong>Honest simulation receipt:</strong> Every response stamps <code>runMode: &quot;simulated&quot;</code>
+and <code>externalEngineParityClaim: false</code> so simulated receipts are never
+presented as authoritative Alertmanager/Prometheus rule engine state.</li>
+</ul>
+<h3 id="recorded-synthetic-journey-monitoring">Recorded synthetic journey monitoring</h3>
+<p>Summarize browser/API synthetic check runs by run, step, and location while
+keeping test traffic strictly separated from real user telemetry.</p>
+<ul>
+<li><strong>Endpoint:</strong> <code>POST /api/insights/synthetic-journeys/summarize</code> (read-only
+Insights RBAC, exposed on <code>InsightsClient.summarizeSyntheticJourneys</code>).</li>
+<li><strong>Validation &amp; truthfulness:</strong>
+<ul>
+<li>Stamps <code>trafficClass: &quot;test_traffic&quot;</code> on every validated run and summary.</li>
+<li>Enforces strict step reconciliation (<code>elapsedMs</code> equals sum of executed step
+durations; nested sub-step sums cannot exceed parent step duration).</li>
+<li>Keeps <code>not_run</code> steps (<code>durationMs: null</code>) strictly distinct from <code>0ms</code>.</li>
+<li>Sanitizes artifact references and strips unverified <code>traceLink</code> references
+(<code>correlationVerified: false</code>).</li>
+<li>Emits <code>scheduledRuns</code> and <code>missingRuns</code> <strong>only</strong> when an explicit
+<code>scheduleManifest</code> is provided (<code>scheduleCoverageKnown: true</code>).</li>
+</ul>
+</li>
+</ul>
+<h3 id="differential-profiling-and-interval-cost-allocation">Differential profiling and interval cost allocation</h3>
+<ul>
+<li><strong>Differential CPU &amp; memory profiling:</strong> Connect a shared
+<a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Grafana Pyroscope provider</a> (<code>type: pyroscope</code>) or
+import local captures to compare control vs. canary stacks with exclusive vs.
+inclusive reconciliation and explicit <code>cpu_time</code>, <code>per_request</code>, and <code>share</code>
+(<code>pp</code>) modes.</li>
+<li><strong>Interval cost allocation &amp; unit economics:</strong> Connect a shared
+<a data-analytics-event="docs_open" href="../../docs/opencost-provider/">OpenCost provider</a> (<code>type: opencost</code>) and evaluate
+reconciled cohort unit costs via <code>POST /api/insights/cost-allocation/evaluate</code>
+keeping unallocated/idle spend visible and excluded from cohort ratios, and
+keeping unique attempts separate from completions.</li>
+</ul>
+<h3 id="service-release-dependency-and-cardinality-comparison">Service, release, dependency, and cardinality comparison</h3>
+<ul>
+<li><strong>Service investigation:</strong> Composes primary RED signals, trace/log links, and
+evidence coverage around one service scope.</li>
+<li><strong>Release cohort comparison:</strong> Compares control vs. canary cohorts only when
+explicit eligibility checks (matching windows, non-zero denominators, and
+compatible units) pass.</li>
+<li><strong>Observed dependency edge comparison:</strong> Compares observed caller→callee edges
+across two explicit time windows without inventing unobserved dependencies.</li>
+<li><strong>Bounded cardinality comparison:</strong> Compares bounded label/series counts
+between two windows and previews series collisions before dropping or
+relabeling dimensions.</li>
+</ul>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Paprika Insights dashboards</a> — Core workspace, 36 chart types,
+starters, and Observe MCP authoring.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Grafana Pyroscope provider</a> — Live profiling connector
+setup and query contract.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">OpenCost allocation provider</a> — Bounded interval cost
+allocation setup and unit-cost evaluation.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a> — Shared provider RBAC,
+capacity limits, and REST/MCP surfaces.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/dashboards/" rel="prev"><span>Previous guide</span><strong>Build and query Paprika Insights dashboards</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/" rel="next"><span>Next guide</span><strong>Manage Insights dashboards as code</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

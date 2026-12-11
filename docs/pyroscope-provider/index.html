@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Configure Grafana Pyroscope profiling · Paprika docs</title>
+<meta name="description" content="Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/pyroscope-provider/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Configure Grafana Pyroscope profiling · Paprika docs"/>
+<meta property="og:description" content="Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/pyroscope-provider/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/observe-gateway.png"/>
+<meta property="og:image:alt" content="An authorized Observe gateway provider fetches bounded Flamebearer v1 profiles from Pyroscope into typed stack records for differential comparison."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Configure Grafana Pyroscope profiling · Paprika docs"/>
+<meta name="twitter:description" content="Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/observe-gateway.png"/>
+<meta name="twitter:image:alt" content="An authorized Observe gateway provider fetches bounded Flamebearer v1 profiles from Pyroscope into typed stack records for differential comparison."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#webpage","url":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/","name":"Configure Grafana Pyroscope profiling · Paprika docs","description":"Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Configure Grafana Pyroscope profiling","item":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#article","headline":"Configure Grafana Pyroscope profiling","description":"Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights.","url":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/pyroscope-provider/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","width":1200,"height":675,"encodingFormat":"image/png","description":"An authorized Observe gateway provider fetches bounded Flamebearer v1 profiles from Pyroscope into typed stack records for differential comparison.","caption":"Pyroscope credentials stay in Kubernetes Secrets inside the Observability Gateway while Insights receives validated exclusive-sample frames.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=public-content-1" defer></script>
+
+<!-- paprika-analytics:start -->
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Configure Grafana Pyroscope profiling</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/" aria-current="page">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#configuration-and-authentication">Configuration and authentication</a></li><li class="toc-level-2"><a href="#query-contract">Query contract</a></li><li class="toc-level-3"><a href="#bounds-and-validation">Bounds and validation</a></li><li class="toc-level-2"><a href="#returned-record-frame-columns">Returned record frame columns</a></li><li class="toc-level-2"><a href="#live-differential-profiling-in-insights">Live differential profiling in Insights</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="grafana-pyroscope-profiling-provider">Configure Grafana Pyroscope profiling</h1><p class="article-description">Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/pyroscope-provider.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>The <code>pyroscope</code> Observability Gateway connector queries Grafana Pyroscope's
+<code>/pyroscope/render</code> HTTP API over bounded time ranges and normalizes validated
+single Flamebearer v1 responses into typed <code>dataframe.Frame</code> records on the
+<code>records</code> signal. Paprika Insights uses this connector for authorized live
+differential CPU and memory profiling without exposing Pyroscope endpoints or
+credentials to the browser.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/observe-gateway-mobile.png" width="600" height="820"/><img src="../../article-images/observe-gateway.png" alt="An authorized Observe gateway provider fetches bounded Flamebearer v1 profiles from Pyroscope into typed stack records for differential comparison." width="1200" height="675" decoding="async"/></picture><figcaption><span>Pyroscope credentials stay in Kubernetes Secrets inside the Observability Gateway while Insights receives validated exclusive-sample frames.</span> <a href="../../article-images/observe-gateway.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="configuration-and-authentication">Configuration and authentication</h2>
+<p>Register a namespaced <code>ObservabilityProvider</code> CR with <code>type: pyroscope</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: observability.paprika.io/v1alpha1
+kind: ObservabilityProvider
+metadata:
+  name: pyroscope
+  namespace: observability
+spec:
+  type: pyroscope
+  config:
+    endpoint: http://pyroscope.observability:4040
+    # Optional shared HTTP settings:
+    # headers:
+    #   X-Scope-OrgID: production
+    # insecureSkipTLS: false
+  # Optional for authenticated Pyroscope endpoints:
+  # credentialsSecretRef:
+  #   name: pyroscope-credentials
+  #   key: credentials
+</code></pre></div>
+<ul>
+<li><code>endpoint</code> is required and must be an absolute <code>http</code> or <code>https</code> URL. The
+connector appends <code>/pyroscope/render</code> and rejects unknown config keys.</li>
+<li><code>headers</code> (optional) accepts up to 16 extra HTTP headers (up to 4 KiB
+combined), such as multi-tenant <code>X-Scope-OrgID</code>. Never place credentials in
+<code>spec.config</code>; the admission webhook rejects inline token or password fields.</li>
+<li><code>credentialsSecretRef</code> (optional) references a Secret labelled
+<code>observability.paprika.io/credentials=true</code>. A raw token is sent as
+<code>Authorization: Bearer &lt;token&gt;</code>, while values already prefixed with <code>Bearer </code>
+or <code>Basic </code> are forwarded as written.</li>
+<li>Access control follows the caller's Kubernetes namespace RBAC on
+<code>observabilityproviders</code>, enforced per request by the Observability Gateway.</li>
+</ul>
+<p>Label a manually created credential Secret before referencing it:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">kubectl label secret pyroscope-credentials -n observability \
+  observability.paprika.io/credentials=true
+</code></pre></div>
+<h2 id="query-contract">Query contract</h2>
+<p>Pass a Pyroscope profile selector in <code>query</code> with <code>signal: &quot;records&quot;</code> (or
+<code>kind: &quot;records&quot;</code> in Insights Explore and <code>query_records</code> over Observe MCP):</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">text</span></div><pre tabindex="0" aria-label="text code example 3"><code class="language-text">process_cpu:cpu:nanoseconds:cpu:nanoseconds{service_name=&quot;checkout-api&quot;,version=&quot;v2.8.1&quot;}
+</code></pre></div>
+<p>When queried through the Insights Explore workspace or <code>InsightsClient.query</code>,
+the active dashboard/request <code>start</code> and <code>end</code> bounds are forwarded
+automatically.</p>
+<h3 id="bounds-and-validation">Bounds and validation</h3>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bound</th>
+<th>Limit</th>
+<th>Behavior when exceeded or invalid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time window</td>
+<td><code>&gt; 0</code> and <code>&lt;= 24h</code></td>
+<td>Rejected as unsupported (<code>StateNotAvailable</code>)</td>
+</tr>
+<tr>
+<td>Health probe window</td>
+<td>Trailing <code>5m</code> when <code>start</code>/<code>end</code> are both omitted</td>
+<td>Used by the gateway status prober and Insights <strong>Test connection</strong></td>
+</tr>
+<tr>
+<td><code>max-nodes</code> (<code>limit</code>)</td>
+<td>Default <code>1024</code>, clamped to <code>16..4096</code></td>
+<td>Clamped safely before calling <code>/pyroscope/render</code></td>
+</tr>
+<tr>
+<td>Response body</td>
+<td><code>4 MiB</code></td>
+<td>Refused with <code>StateError</code> without echoing upstream bodies</td>
+</tr>
+<tr>
+<td>Flamebearer format</td>
+<td>Version <code>0</code> or <code>1</code>, <code>format: &quot;single&quot;</code></td>
+<td>Multi-profile or non-single payloads are rejected</td>
+</tr>
+<tr>
+<td>Symbol &amp; depth bounds</td>
+<td><code>&lt;= 20,000</code> symbols, <code>&lt;= 128</code> stack frames</td>
+<td>Rejected on overflow</td>
+</tr>
+<tr>
+<td>Sample accounting</td>
+<td>Sum of exclusive leaf samples must equal <code>numTicks</code></td>
+<td>Mismatched totals fail validation instead of showing skewed shares</td>
+</tr>
+<tr>
+<td>Output frame</td>
+<td><code>&lt;= 1,000</code> scalar rows (or caller <code>limit</code>)</td>
+<td>Truncated explicitly (<code>truncated: true</code>, <code>partial: true</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="returned-record-frame-columns">Returned record frame columns</h2>
+<p>Each row represents one validated exclusive leaf stack path:</p>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call_path</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Semicolon-delimited root-to-leaf call path (synthetic <code>total</code> wrapper stripped)</td>
+</tr>
+<tr>
+<td><code>frame</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Leaf frame label</td>
+</tr>
+<tr>
+<td><code>raw_address</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Raw hex address (e.g. <code>0x4012ab</code>) when unsymbolized, else empty</td>
+</tr>
+<tr>
+<td><code>exclusive_samples</code></td>
+<td><code>number</code></td>
+<td>Profile unit</td>
+<td>Exclusive (self) samples attributed to the leaf frame</td>
+</tr>
+<tr>
+<td><code>sample_rate_hz</code></td>
+<td><code>number</code></td>
+<td><code>Hz</code></td>
+<td>Profile sample rate (defaults to <code>100</code> when omitted by Pyroscope)</td>
+</tr>
+<tr>
+<td><code>profile_type</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Canonical type (<code>cpu</code>, <code>alloc_space</code>, <code>alloc_objects</code>, <code>goroutines</code>)</td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Canonical unit (<code>samples</code>, <code>bytes</code>, <code>objects</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>build_id</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Build or release identifier reported in Flamebearer metadata</td>
+</tr>
+<tr>
+<td><code>symbol_status</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td><code>symbolized</code>, <code>partial_symbols</code>, or <code>raw_addresses</code></td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td><code>boolean</code></td>
+<td>—</td>
+<td><code>true</code> when Pyroscope or row caps truncated the capture</td>
+</tr>
+<tr>
+<td><code>duration_seconds</code></td>
+<td><code>number</code></td>
+<td><code>s</code></td>
+<td>Capture window duration in seconds</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="live-differential-profiling-in-insights">Live differential profiling in Insights</h2>
+<p><code>@paprika/insights-ui</code> exports <code>createGatewayProfileFetcher(client)</code> and
+<code>decodePyroscopeRecordFrame(frame, meta)</code> to connect shared Pyroscope providers
+directly to the differential profile workbench:</p>
+<ul>
+<li><strong>Control vs. canary fetches</strong> run in parallel through <code>InsightsClient.query</code>
+with <code>AbortSignal</code> cancellation so superseded requests never overwrite newer
+selections.</li>
+<li><strong>Explicit source provenance:</strong> Live gateway captures (<code>sourceKind: &quot;live&quot;</code>)
+remain strictly distinct from imported pprof/folded fixtures
+(<code>sourceKind: &quot;imported&quot;</code>). A failed live refresh preserves the prior scoped
+result as <code>stale_error</code> rather than silently falling back to sample data.</li>
+<li><strong>Honest accounting:</strong> Exclusive sample totals reconcile across frames;
+inclusive parent totals are reported separately and never summed as disjoint
+costs. Normalization modes (<code>cpu_time</code> in seconds, <code>per_request</code> in
+ms/request when a workload denominator is supplied, and <code>share</code> in <code>%</code>) keep
+share deltas strictly in percentage points (<code>pp</code>) separate from relative
+percentage changes.</li>
+<li><strong>Compatibility guards:</strong> Comparing incompatible profile types (for example,
+CPU vs. memory allocation) or incompatible units is blocked explicitly.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<ol>
+<li>Apply the <code>ObservabilityProvider</code> manifest and confirm the gateway status
+prober reports <code>OK</code>:<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">kubectl get observabilityproviders -n observability
+</code></pre></div>
+</li>
+<li>Open <strong>Insights → Data sources</strong>, verify the shared Pyroscope provider
+appears under Paprika Observe, and run <strong>Test connection</strong> (executes a
+bounded 5-minute <code>process_cpu:cpu:nanoseconds:cpu:nanoseconds{}</code> probe).</li>
+<li>Run a scoped selector in <strong>Insights → Explore</strong> or via Observe MCP
+<code>query_records</code> and inspect the returned <code>call_path</code>, <code>exclusive_samples</code>,
+<code>build_id</code>, and <code>symbol_status</code> columns.</li>
+</ol>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a> — <code>ObservabilityProvider</code>
+RBAC, capacity bulkheads, and additional CA certificates.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Insights investigation workbenches</a> — Differential
+profiling, correlated logs, rule dry-runs, synthetic journeys, and cost
+allocation.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/observability-gateway/" rel="prev"><span>Previous guide</span><strong>Connect the observability gateway</strong></a><a data-analytics-event="docs_open" href="../../docs/opencost-provider/" rel="next"><span>Next guide</span><strong>Configure OpenCost interval allocations</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

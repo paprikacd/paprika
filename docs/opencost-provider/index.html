@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Configure OpenCost interval allocations · Paprika docs</title>
+<meta name="description" content="Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/opencost-provider/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Configure OpenCost interval allocations · Paprika docs"/>
+<meta property="og:description" content="Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/opencost-provider/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/observe-gateway.png"/>
+<meta property="og:image:alt" content="An authorized Observe gateway provider reads bounded OpenCost allocation windows, keeping idle and unallocated spend strictly separated from release cohorts."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Configure OpenCost interval allocations · Paprika docs"/>
+<meta name="twitter:description" content="Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/observe-gateway.png"/>
+<meta name="twitter:image:alt" content="An authorized Observe gateway provider reads bounded OpenCost allocation windows, keeping idle and unallocated spend strictly separated from release cohorts."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#webpage","url":"https://paprikacd.github.io/paprika/docs/opencost-provider/","name":"Configure OpenCost interval allocations · Paprika docs","description":"Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Configure OpenCost interval allocations","item":"https://paprikacd.github.io/paprika/docs/opencost-provider/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#article","headline":"Configure OpenCost interval allocations","description":"Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics.","url":"https://paprikacd.github.io/paprika/docs/opencost-provider/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/opencost-provider/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","width":1200,"height":675,"encodingFormat":"image/png","description":"An authorized Observe gateway provider reads bounded OpenCost allocation windows, keeping idle and unallocated spend strictly separated from release cohorts.","caption":"Bounded interval allocations reconcile across Compute, Database, Network and Observability without rescaling into monthly figures.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=public-content-1" defer></script>
+
+<!-- paprika-analytics:start -->
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Configure OpenCost interval allocations</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/" aria-current="page">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#configuration-and-authentication">Configuration and authentication</a></li><li class="toc-level-2"><a href="#query-contract">Query contract</a></li><li class="toc-level-2"><a href="#returned-record-frame-columns">Returned record frame columns</a></li><li class="toc-level-2"><a href="#evaluating-unit-economics-with-insights">Evaluating unit economics with Insights</a></li><li class="toc-level-3"><a href="#reconciliation-and-denominator-guarantees">Reconciliation and denominator guarantees</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="opencost-allocation-provider">Configure OpenCost interval allocations</h1><p class="article-description">Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/opencost-provider.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>The <code>opencost</code> Observability Gateway connector queries OpenCost's
+<code>/allocation/compute</code> HTTP API over bounded hour intervals (<code>1h</code> to <code>168h</code>)
+with <code>includeIdle=true</code> and emits reconciled cohort/category allocation rows as
+a validated <code>dataframe.Frame</code> on the <code>records</code> signal.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/observe-gateway-mobile.png" width="600" height="820"/><img src="../../article-images/observe-gateway.png" alt="An authorized Observe gateway provider reads bounded OpenCost allocation windows, keeping idle and unallocated spend strictly separated from release cohorts." width="1200" height="675" decoding="async"/></picture><figcaption><span>Bounded interval allocations reconcile across Compute, Database, Network and Observability without rescaling into monthly figures.</span> <a href="../../article-images/observe-gateway.png">Open full-size diagram</a></figcaption></figure>
+<p>Bounded interval totals (such as a 24-hour release window) are never stored in
+<code>monthlyAmount</code> or silently rescaled into monthly projections, and
+<code>__idle__</code> / <code>__unallocated__</code> / unmatched costs remain explicitly labelled
+<code>unallocated</code> rather than redistributed across release cohorts.</p>
+<h2 id="configuration-and-authentication">Configuration and authentication</h2>
+<p>Register a namespaced <code>ObservabilityProvider</code> CR with <code>type: opencost</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: observability.paprika.io/v1alpha1
+kind: ObservabilityProvider
+metadata:
+  name: opencost
+  namespace: observability
+spec:
+  type: opencost
+  config:
+    endpoint: http://opencost.opencost:9003
+    # Optional shared HTTP settings:
+    # headers:
+    #   X-Tenant-ID: platform
+    # insecureSkipTLS: false
+  # Optional when OpenCost sits behind an authenticated proxy:
+  # credentialsSecretRef:
+  #   name: opencost-credentials
+  #   key: credentials
+</code></pre></div>
+<ul>
+<li><code>endpoint</code> is required and must be an absolute <code>http</code> or <code>https</code> URL serving
+<code>/allocation/compute</code>. Unknown config keys are rejected at admission.</li>
+<li><code>credentialsSecretRef</code> (optional) references a Secret labelled
+<code>observability.paprika.io/credentials=true</code>. Raw tokens are sent as
+<code>Authorization: Bearer &lt;token&gt;</code>; <code>Bearer </code> and <code>Basic </code> prefixes are preserved.</li>
+<li>Credentials and endpoints remain server-side in the Observability Gateway and
+are never sent to the browser or stored in dashboard documents.</li>
+</ul>
+<h2 id="query-contract">Query contract</h2>
+<p>Supply either a plain bounded hour window (such as <code>24h</code>) or a JSON query
+specification (recommended in Insights Explore and saved queries):</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">json</span></div><pre tabindex="0" aria-label="json code example 2"><code class="language-json">{
+  &quot;window&quot;: &quot;24h&quot;,
+  &quot;aggregate&quot;: &quot;label:version&quot;,
+  &quot;currency&quot;: &quot;AUD&quot;,
+  &quot;controlKey&quot;: &quot;v2.8.0&quot;,
+  &quot;canaryKey&quot;: &quot;v2.8.1&quot;
+}
+</code></pre></div>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Default</th>
+<th>Allowed values &amp; behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>window</code></td>
+<td>Optional when <code>start</code>/<code>end</code> are set</td>
+<td>Derived from <code>start..end</code> hours</td>
+<td>Explicit integer hours <code>1h</code>..<code>168h</code> (up to 7 days)</td>
+</tr>
+<tr>
+<td><code>aggregate</code></td>
+<td>No</td>
+<td><code>label:version</code></td>
+<td><code>namespace</code>, <code>pod</code>, <code>controller</code>, <code>service</code>, <code>node</code>, <code>cluster</code>, or <code>label:&lt;safe-key&gt;</code></td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>No</td>
+<td><code>USD</code></td>
+<td>3-letter ISO currency code (<code>[A-Z]{3}</code>)</td>
+</tr>
+<tr>
+<td><code>controlKey</code></td>
+<td>No</td>
+<td><code>&quot;&quot;</code></td>
+<td>Allocation key mapped to cohort <code>control</code></td>
+</tr>
+<tr>
+<td><code>canaryKey</code></td>
+<td>No</td>
+<td><code>&quot;&quot;</code></td>
+<td>Allocation key mapped to cohort <code>canary</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Unknown JSON fields are rejected (<code>DisallowUnknownFields</code>). When <code>controlKey</code>
+or <code>canaryKey</code> is supplied, any entry matching neither key — along with
+<code>__idle__</code>, <code>__unallocated__</code>, and empty names — is placed in cohort
+<code>unallocated</code>. When neither key is supplied, <code>__idle__</code> and <code>__unallocated__</code>
+still map to <code>unallocated</code> while other allocation keys preserve their names.</p>
+<h2 id="returned-record-frame-columns">Returned record frame columns</h2>
+<p>OpenCost cost fields are grouped into four reconciled categories per cohort:</p>
+<ul>
+<li><strong>Compute:</strong> <code>cpuCost + ramCost + gpuCost</code></li>
+<li><strong>Database:</strong> <code>pvCost + externalCost</code></li>
+<li><strong>Network:</strong> <code>networkCost + loadBalancerCost</code></li>
+<li><strong>Observability:</strong> <code>sharedCost</code></li>
+</ul>
+<p>Non-finite or negative upstream values are sanitized to <code>0</code>.</p>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cohort</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td><code>control</code>, <code>canary</code>, <code>unallocated</code>, or raw allocation key</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td><code>Compute</code>, <code>Database</code>, <code>Network</code>, or <code>Observability</code></td>
+</tr>
+<tr>
+<td><code>amount</code></td>
+<td><code>number</code></td>
+<td>Currency</td>
+<td>Reconciled interval spend (rounded to 6 decimals)</td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>3-letter ISO currency code</td>
+</tr>
+<tr>
+<td><code>interval_hours</code></td>
+<td><code>number</code></td>
+<td><code>h</code></td>
+<td>Exact bounded allocation window in hours</td>
+</tr>
+<tr>
+<td><code>basis</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Always <code>list_price_allocation</code> for OpenCost reads</td>
+</tr>
+<tr>
+<td><code>allocation_rule</code></td>
+<td><code>string</code></td>
+<td>—</td>
+<td>Human-readable attribution rule for the category</td>
+</tr>
+</tbody>
+</table></div>
+<p>Responses are capped at <code>4 MiB</code> and <code>1,000</code> rows (or a lower caller <code>limit</code>)
+with <code>truncated: true</code> when clipped.</p>
+<h2 id="evaluating-unit-economics-with-insights">Evaluating unit economics with Insights</h2>
+<p>To pair a live gateway OpenCost <code>RecordFrame</code> with release outcome populations
+(unique attempts vs. completions), use either:</p>
+<ul>
+<li><strong>HTTP API (read-only Insights RBAC):</strong> <code>POST /api/insights/cost-allocation/evaluate</code>
+(or <code>InsightsClient.evaluateCostAllocation</code>), passing <code>openCostFrame</code> (or
+explicit <code>rows</code>) plus <code>outcomes</code>:</li>
+</ul>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">json</span></div><pre tabindex="0" aria-label="json code example 3"><code class="language-json">{
+  &quot;openCostFrame&quot;: { &quot;columns&quot;: [&quot;...&quot;], &quot;rows&quot;: [&quot;...&quot;] },
+  &quot;windowLabel&quot;: &quot;24 hours · AUD · OpenCost list-price allocation&quot;,
+  &quot;outcomes&quot;: {
+    &quot;controlAttempts&quot;: 100000,
+    &quot;canaryAttempts&quot;: 100000,
+    &quot;controlCompletions&quot;: 99600,
+    &quot;canaryCompletions&quot;: 93800,
+    &quot;retries&quot;: 0,
+    &quot;windowCompatible&quot;: true
+  }
+}
+</code></pre></div>
+<ul>
+<li><strong>Frontend adapter (<code>@paprika/insights-ui</code>):</strong> <code>decodeOpenCostRecordFrame(frame)</code>
+converts the gateway <code>RecordFrame</code> into <code>{ currency, currencySymbol, intervalHours, basis, rows }</code>
+for <code>evaluateCostAllocationLedger(...)</code> and <code>CostAllocationView</code>.</li>
+</ul>
+<h3 id="reconciliation-and-denominator-guarantees">Reconciliation and denominator guarantees</h3>
+<ul>
+<li><strong>Row &amp; column reconciliation:</strong> <code>controlTotal + canaryTotal + unallocatedTotal</code>
+is checked against <code>grandTotal</code> (<code>reconciles: true/false</code>).</li>
+<li><strong>Unallocated spend excluded from cohort ratios:</strong> <code>unallocatedIncludedInCohortRatios</code>
+is always <code>false</code>. Inspecting unallocated spend never silently redistributes
+it into control or canary unit costs.</li>
+<li><strong>Attempts vs. completions kept distinct:</strong> <code>per1000Attempts</code> and
+<code>per1000Completions</code> are calculated separately so retries do not silently
+distort per-outcome economics.</li>
+<li><strong>No fabricated zeros:</strong> Missing, zero, non-finite, or window-incompatible
+(<code>windowCompatible: false</code>) denominators return <code>available: false</code> (<code>null</code> /
+<code>Unavailable</code>), never <code>0</code>, <code>NaN</code>, or <code>Infinity</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<ol>
+<li>Apply the <code>ObservabilityProvider</code> manifest and verify the gateway status
+prober reports <code>OK</code> (runs a bounded <code>1h</code> <code>/allocation/compute</code> probe):<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">kubectl get observabilityproviders -n observability
+</code></pre></div>
+</li>
+<li>Open <strong>Insights → Data sources</strong>, verify the shared OpenCost provider
+appears under Paprika Observe, and run <strong>Test connection</strong>.</li>
+<li>Run a bounded JSON query in <strong>Insights → Explore</strong> or via Observe MCP
+<code>query_records</code> and confirm <code>control</code>, <code>canary</code>, and <code>unallocated</code> rows
+reconcile to the expected interval window.</li>
+</ol>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a> — <code>ObservabilityProvider</code>
+RBAC, capacity limits, and TLS trust.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Insights investigation workbenches</a> — Cost
+allocation ledgers, differential profiling, rule dry-runs, correlated logs,
+and synthetic journeys.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/" rel="prev"><span>Previous guide</span><strong>Configure Grafana Pyroscope profiling</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboards/" rel="next"><span>Next guide</span><strong>Build and query Paprika Insights dashboards</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>
