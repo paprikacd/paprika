@@ -15,9 +15,13 @@
 !docs/design/insights/saved-query.schema.json
 !docs/design/insights/widget-plugin-configs.schema.json
 !docs/design/insights/widget-plugins.json
+!docs/design/insights/status-tokens.json
 
 # First-party dashboard starters served by GET /api/starters (go:embed in internal/insights/starters.go).
 !internal/insights/starters/*.json
+
+# Observe MCP interactive dashboard widget HTML (go:embed in internal/observabilitygateway/insights_app.go).
+!internal/observabilitygateway/ui/dashboard.html
 
 # The runner that paprika-insights synth starts under Node (go:embed in cmd/paprika-insights/synth.go).
 !cmd/paprika-insights/synth_runner.mjs
