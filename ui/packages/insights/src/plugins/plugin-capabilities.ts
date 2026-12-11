@@ -22,7 +22,7 @@ export const PLUGIN_DOCUMENT_CAPABILITIES = Object.freeze({
   "directional-traffic": { annotations: true },
   "geo-heatmap": { tooltipView: true, selection: true },
   "connection-map": { selection: true },
-  "pie": { selection: true },
+  "pie": { tooltipView: true, selection: true },
   "record-list": { selection: true },
   "record-matrix": { selection: true },
   "record-table": { selection: true },
