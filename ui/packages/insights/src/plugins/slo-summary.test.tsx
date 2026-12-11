@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryResult, Widget } from "../schema";
 import { SloSummary, registerSloSummaryPlugin, rowsThatFit, shortRangeEnd } from "./slo-summary";
+import { DashboardWindowProvider } from "../dashboard-window";
 import { getWidgetDefinition, getWidgetPlugins } from "../widget-registry";
 import { SLO_PERIODS, validateSloConfig } from "../slo";
 import { SLO_DEFAULT_CONFIG } from "./slo-summary";
@@ -345,6 +346,67 @@ describe("services rows that fit the card", () => {
       height.mockRestore();
       rect.mockRestore();
     }
+  });
+});
+
+describe("F10 request SLI decision workbench", () => {
+  it("identifies Request ratio SLI, inspects 1h and 6h population counts, and investigates exact window bounds", () => {
+    const apply = vi.fn();
+    const f10 = result({
+      "5m": [5000, 25],
+      "30m": [20000, 32],
+      "1h": [50000, 250],
+      "6h": [200000, 320],
+      "1d": [500000, 350],
+      "2h": [80000, 260],
+      "3d": [800000, 380],
+      "30d": [1000000, 400],
+    });
+    const { container } = render(
+      <DashboardWindowProvider value={{ apply }}>
+        <SloSummary widget={widgetWith()} result={f10} />
+      </DashboardWindowProvider>,
+    );
+
+    expect(container.querySelector('[data-slo-sli-kind="request_ratio"]')).toBeInTheDocument();
+    expect(screen.getByText("Request ratio SLI")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Error budget remaining 60%" })).toBeInTheDocument();
+    expect(container).toHaveTextContent("400 of 1,000,000 requests failed in 30d; 1,000 allowed");
+
+    // Inspect 1h window population (250 / 50,000 = 0.5%, 5 × burn)
+    fireEvent.click(screen.getByRole("button", { name: "Inspect 1h window population" }));
+    const inspector = screen.getByRole("region", { name: "Selected burn window population" });
+    expect(inspector).toHaveTextContent("250 / 50,000 (0.5%)");
+    expect(inspector).toHaveTextContent("5 ×");
+    expect(inspector).toHaveTextContent("Adequate historical counters");
+    expect(inspector).toHaveTextContent("no depletion date inferred");
+
+    // Investigate window carries exact [evaluatedAt - 1h, evaluatedAt] bounds
+    fireEvent.click(within(inspector).getByRole("button", { name: "Investigate window" }));
+    expect(apply).toHaveBeenCalledWith({ start: NOW - 3_600_000, end: NOW });
+
+    // Switch to 6h window population (320 / 200,000 = 0.16%, 1.6 × burn)
+    fireEvent.click(screen.getByRole("button", { name: "Inspect 6h window population" }));
+    const sixHour = screen.getByRole("region", { name: "Selected burn window population" });
+    expect(sixHour).toHaveTextContent("320 / 200,000 (0.16%)");
+    expect(sixHour).toHaveTextContent("1.6 ×");
+
+    // Escape closes the population inspector cleanly
+    fireEvent.keyDown(sixHour, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Selected burn window population" })).toBeNull();
+  });
+
+  it("distinguishes stale observations from missing, zero-volume, and insufficient coverage", () => {
+    const staleTs = NOW - 600_000;
+    const staleSeries = WINDOWS.flatMap((window) => [
+      { name: `${window}-total`, labels: { slo_window: window, slo_part: "total" }, points: [{ timestamp: staleTs, value: window === "1h" ? 0 : 1000 }] },
+      { name: `${window}-bad`, labels: { slo_window: window, slo_part: "bad" }, points: [{ timestamp: staleTs, value: 0 }] },
+    ]);
+    const w = widgetWith({ options: { staleAfterSeconds: 60 } });
+    render(<SloSummary widget={w} result={{ series: staleSeries }} />);
+    expect(screen.getByText("Stale")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Inspect 1h window population" }));
+    expect(screen.getByRole("region", { name: "Selected burn window population" })).toHaveTextContent("Zero volume (no traffic)");
   });
 });
 

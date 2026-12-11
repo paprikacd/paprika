@@ -156,6 +156,115 @@
   overflow-wrap: anywhere;
 }
 
+.sliBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--gamma-border);
+  background: var(--gamma-surface-2);
+  color: var(--gamma-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.burnInspect {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-left: 1px solid var(--gamma-border);
+  margin-left: 2px;
+  padding: 0 0 0 6px;
+  background: none;
+  color: var(--gamma-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.burnInspect:hover,
+.burnInspect[aria-pressed="true"] {
+  color: var(--gamma-ink);
+}
+
+.burnChip[data-slo-selected="true"] {
+  border-color: var(--gamma-accent);
+  background: var(--gamma-accent-soft);
+}
+
+.windowInspector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--gamma-border);
+  background: var(--gamma-surface-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.windowInspectorHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--gamma-ink);
+}
+
+.windowInspectorMeta {
+  margin: 0;
+  color: var(--gamma-muted);
+  line-height: 1.4;
+}
+
+.windowInspectorFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.windowInspectorFacts dt {
+  color: var(--gamma-muted);
+  font-size: 0.7rem;
+}
+
+.windowInspectorFacts dd {
+  margin: 0;
+  color: var(--gamma-ink);
+  font-weight: 500;
+}
+
+.windowInspectorActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.windowAction {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--gamma-border);
+  background: var(--gamma-surface);
+  color: var(--gamma-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.windowAction:hover {
+  border-color: var(--gamma-accent);
+  background: var(--gamma-accent-soft);
+}
+
 /*
  * Narrow cards (a 390px phone): each group is two wrapped lines, the name and status with availability, then budget and
  * worst burn. Every reading keeps its label inline, so no cell is only a bare value. A row is about 64px (SERVICES_ROW_HEIGHT).

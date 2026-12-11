@@ -39,6 +39,8 @@ const (
 
 	// sloSummaryPluginID is the built-in plugin id of the SLO summary widget.
 	sloSummaryPluginID = "slo-summary"
+	// sloSLIKind explicitly distinguishes request-ratio SLIs from HTTP-probe SLOs.
+	sloSLIKind = "request_ratio"
 )
 
 // sloConfig is the authored objective. Bad or Good is set, never both. Zero BurnAlerts and MaxRows take
@@ -57,6 +59,7 @@ type sloConfig struct {
 // sloEvaluation is the evaluation of one widget's objective over its result. Later slices wrap it in
 // the query_dashboard output.
 type sloEvaluation struct {
+	SLIKind       string     `json:"sliKind"`
 	State         string     `json:"state"`
 	Reasons       []string   `json:"reasons"`
 	Counts        sloCounts  `json:"counts"`
@@ -85,13 +88,22 @@ type sloGroup struct {
 }
 
 type sloBurn struct {
-	Long      string   `json:"long"`
-	Short     string   `json:"short"`
-	Factor    float64  `json:"factor"`
-	Severity  string   `json:"severity"`
-	LongBurn  *float64 `json:"longBurn"`
-	ShortBurn *float64 `json:"shortBurn"`
-	Firing    bool     `json:"firing"`
+	Long            string   `json:"long"`
+	Short           string   `json:"short"`
+	Factor          float64  `json:"factor"`
+	Severity        string   `json:"severity"`
+	LongBurn        *float64 `json:"longBurn"`
+	ShortBurn       *float64 `json:"shortBurn"`
+	LongTotal       *float64 `json:"longTotal"`
+	LongBad         *float64 `json:"longBad"`
+	LongErrorRatio  *float64 `json:"longErrorRatio"`
+	ShortTotal      *float64 `json:"shortTotal"`
+	ShortBad        *float64 `json:"shortBad"`
+	ShortErrorRatio *float64 `json:"shortErrorRatio"`
+	LongStartMs     *float64 `json:"longStartMs"`
+	EvaluatedAtMs   *float64 `json:"evaluatedAtMs"`
+	Coverage        string   `json:"coverage"`
+	Firing          bool     `json:"firing"`
 }
 
 type sloPair struct {
@@ -452,15 +464,16 @@ func sloUnknownGroup(labels map[string]string, reason string, total, bad *float6
 // evaluateSLO evaluates the windows of a result against the objective. It mirrors evaluateSlo in slo.ts.
 func evaluateSLO(cfg *sloConfig, result *QueryResult) sloEvaluation {
 	truncated := result != nil && result.Truncated
+	at, hasAt := sloEvaluationTimestamp(result)
 	groupMap, order := sloReadGroups(result, sloWindowsOf(cfg))
 
 	groups := make([]sloGroup, 0, len(order))
 	for _, key := range order {
-		groups = append(groups, sloEvaluateGroup(cfg, groupMap[key], truncated))
+		groups = append(groups, sloEvaluateGroup(cfg, groupMap[key], truncated, at, hasAt))
 	}
 	sort.SliceStable(groups, func(i, j int) bool { return sloGroupBefore(&groups[i], &groups[j]) })
 
-	evaluation := sloEvaluation{Reasons: []string{}, Groups: groups}
+	evaluation := sloEvaluation{SLIKind: sloSLIKind, Reasons: []string{}, Groups: groups}
 	for _, group := range groups {
 		switch group.State {
 		case "meeting":
@@ -483,11 +496,22 @@ func evaluateSLO(cfg *sloConfig, result *QueryResult) sloEvaluation {
 
 // sloEvaluateGroup evaluates one group. A group with no period traffic, no period data or no bad series is
 // unknown, not meeting. A truncated result cannot prove meeting, so meeting becomes unknown.
-func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool) sloGroup {
+func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool, at float64, hasAt bool) sloGroup {
 	pairs := sloKeptPairs(cfg)
 	burn := make([]sloBurn, 0, len(pairs))
 	for _, pair := range pairs {
-		burn = append(burn, sloBurn{Long: pair.long, Short: pair.short, Factor: pair.spent * sloPeriodSeconds[cfg.Period] / sloWindowSeconds[pair.long], Severity: pair.severity})
+		entry := sloBurn{
+			Long:     pair.long,
+			Short:    pair.short,
+			Factor:   pair.spent * sloPeriodSeconds[cfg.Period] / sloWindowSeconds[pair.long],
+			Severity: pair.severity,
+			Coverage: "missing",
+		}
+		if hasAt {
+			entry.EvaluatedAtMs = sloPtr(at)
+			entry.LongStartMs = sloPtr(at - sloWindowSeconds[pair.long]*1000)
+		}
+		burn = append(burn, entry)
 	}
 	total, hasTotal := readings.values[cfg.Period+"|total"]
 	bad, hasBad := readings.values[cfg.Period+"|bad"]
@@ -511,7 +535,7 @@ func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool) slo
 	errorRatio := bad / total
 	allowed := total * allowance
 	budgetRemaining := 100 * (1 - bad/allowed)
-	sloApplyBurn(readings, pairs, burn, allowance)
+	sloApplyBurn(readings, pairs, burn, allowance, total)
 
 	reasons := []string{}
 	if budgetRemaining <= 0 {
@@ -575,22 +599,54 @@ func sloGroupState(reasons []string) string {
 	return "meeting"
 }
 
-// sloApplyBurn fills each pair's long and short burn rate and whether it fires. A rate is unknown when its
-// window has no traffic or no bad reading.
-func sloApplyBurn(readings *sloReadings, pairs []sloPair, burn []sloBurn, allowance float64) {
-	burnRate := func(window string) *float64 {
-		windowTotal, okTotal := readings.values[window+"|total"]
-		windowBad, okBad := readings.values[window+"|bad"]
-		if !okTotal || windowTotal <= 0 || !okBad {
-			return nil
+func sloBurnCoverage(hasLongTotal bool, longTotal float64, hasLongBad bool, longBad float64, hasShortTotal bool, shortTotal float64, hasShortBad bool, periodTotal float64) string {
+	if !hasLongTotal && !hasLongBad {
+		return "missing"
+	}
+	if hasLongTotal && longTotal <= 0 {
+		return "no_traffic"
+	}
+	if !hasLongTotal || !hasLongBad || !hasShortTotal || !hasShortBad || shortTotal <= 0 {
+		return "insufficient_coverage"
+	}
+	if longTotal > periodTotal*1.001 || longBad > longTotal*1.001 || shortTotal > longTotal*1.001 {
+		return "insufficient_coverage"
+	}
+	return "adequate"
+}
+
+// sloApplyBurn fills each pair's long and short burn rate, exact population counts, coverage state and whether it fires.
+// A rate is unknown when its window has no traffic or no bad reading.
+func sloApplyBurn(readings *sloReadings, pairs []sloPair, burn []sloBurn, allowance, periodTotal float64) {
+	readWindow := func(window string) (totalVal float64, hasTotal bool, badVal float64, hasBad bool, ratio, rate *float64) {
+		totalVal, hasTotal = readings.values[window+"|total"]
+		badVal, hasBad = readings.values[window+"|bad"]
+		if !hasTotal || totalVal <= 0 || !hasBad {
+			return totalVal, hasTotal, badVal, hasBad, nil, nil
 		}
-		return sloPtr((windowBad / windowTotal) / allowance)
+		errRatio := badVal / totalVal
+		return totalVal, hasTotal, badVal, hasBad, sloPtr(errRatio), sloPtr(errRatio / allowance)
 	}
 	for i, pair := range pairs {
-		longBurn := burnRate(pair.long)
-		shortBurn := burnRate(pair.short)
+		lt, hasLT, lb, hasLB, lRatio, longBurn := readWindow(pair.long)
+		st, hasST, sb, hasSB, sRatio, shortBurn := readWindow(pair.short)
 		burn[i].LongBurn = longBurn
 		burn[i].ShortBurn = shortBurn
+		if hasLT {
+			burn[i].LongTotal = sloPtr(lt)
+		}
+		if hasLB {
+			burn[i].LongBad = sloPtr(lb)
+		}
+		burn[i].LongErrorRatio = lRatio
+		if hasST {
+			burn[i].ShortTotal = sloPtr(st)
+		}
+		if hasSB {
+			burn[i].ShortBad = sloPtr(sb)
+		}
+		burn[i].ShortErrorRatio = sRatio
+		burn[i].Coverage = sloBurnCoverage(hasLT, lt, hasLB, lb, hasST, st, hasSB, periodTotal)
 		burn[i].Firing = longBurn != nil && shortBurn != nil &&
 			*longBurn >= burn[i].Factor && *shortBurn >= burn[i].Factor
 	}

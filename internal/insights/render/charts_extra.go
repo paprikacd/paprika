@@ -295,7 +295,7 @@ func drawSLOSummaryWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			}
 		}
 
-		foot := fmt.Sprintf("Objective %.2f%% · %s · %d groups", slo.Objective, slo.Period, len(slo.Groups))
+		foot := fmt.Sprintf("Request ratio SLI · Objective %.2f%% · %s · %d groups", slo.Objective, slo.Period, len(slo.Groups))
 		c.DrawText(foot, body.X, body.Y+body.H-2, TextStyle{Family: FontRegular, Size: 9.8, Color: t.Muted, Align: AlignLeft})
 		return "ready"
 	}
