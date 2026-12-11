@@ -1,0 +1,210 @@
+.workbench {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  color: var(--gamma-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  container-type: inline-size;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.titleGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: var(--gamma-radius-control, 4px);
+  border: 1px solid var(--gamma-border);
+  background: var(--gamma-surface-muted, var(--gamma-surface));
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.poolBanner {
+  padding: 8px 12px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface-muted, var(--gamma-surface));
+  font-size: 11.5px;
+}
+
+.layoutGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.mainColumn,
+.railColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  text-align: left;
+  padding: 5px 8px 6px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gamma-muted);
+  border-bottom: 1px solid var(--gamma-border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--gamma-border) 55%, transparent);
+}
+
+.numCell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.totalRow {
+  font-weight: 700;
+  border-top: 2px solid var(--gamma-border);
+}
+
+.cellBtn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 3px 6px;
+  border-radius: var(--gamma-radius-control, 4px);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cellBtn[aria-pressed="true"] {
+  background: var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 16%, transparent));
+  border-color: var(--gamma-accent, #2563eb);
+  font-weight: 700;
+}
+
+.cellBtn:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: 1px;
+}
+
+.radioGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.radioLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.kvList {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(115px, auto) minmax(0, 1fr);
+  gap: 5px 10px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kvList dt {
+  color: var(--gamma-muted);
+}
+
+.kvList dd {
+  margin: 0;
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
+.unitBox {
+  padding: 6px 8px;
+  border-radius: var(--gamma-radius-control, 4px);
+  border: 1px solid var(--gamma-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.unitBoxActive {
+  background: var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 12%, transparent));
+  border-color: var(--gamma-accent, #2563eb);
+}
+
+.notice {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control, 4px);
+  background: var(--gamma-surface-muted, var(--gamma-surface));
+  font-size: 11px;
+  color: var(--gamma-muted);
+}
+
+@container (max-width: 780px) {
+  .layoutGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .layoutGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
