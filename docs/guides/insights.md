@@ -13,23 +13,35 @@ Every installation includes an offline sample workspace at `/dashboard/insights/
 Insights ships **6 built-in widget types** and **30 registered plugins** — every one persisted as declarative data (dashboard documents never contain executable code):
 
 - **Over time (6):** `timeseries`, `stacked-timeseries`, `small-multiples`, `directional-traffic`, `streamgraph`, `records-line`
-- **Single values & objectives (3):** `stat` (sparkline + prior-window `compare`), `threshold-gauge` (`linear`, `segmented`, `radial`), `slo-summary` (multi-window burn rates & error budget)
+- **Single values & objectives (3):** `stat` (sparkline + prior-window `compare`), `threshold-gauge` (`linear`, `segmented`, `radial`), `slo-summary` (multi-window burn rates, exact event populations, coverage states & error budget)
 - **Comparison & ranking (6):** `bar`, `pie`, `records-bar`, `record-treemap`, `record-matrix`, `scatter-quadrant`
 - **Distributions (3):** `distribution-heatmap` (cumulative `le` buckets with brush-to-traces), `histogram` (auto p50/p95/p99 + baseline/SLA lines), `box-plot` (five-number spread + outliers)
 - **Status & history (6):** `heatmap` (latest-sample status cells), `status-grid` (up to 2,048 monitors), `status-history`, `uptime-calendar`, `uptime-timeline`, `incident-calendar`
 - **Tables, records & traces (4):** `table`, `record-table` (inline `cellStyles`: bars, segmented gauges, sparklines, status badges, `rank`, and `timeSelection`), `record-list`, `traces` (`list` and inline `waterfall` with `traceColorMode` and `traceIcons`)
 - **Maps, topology & hierarchies (4):** `connection-map`, `geo-heatmap`, `pipeline-topology` (with automatic latency, error-rate, and sparkline tooltips), `lock-tree`
-- **Kubernetes capacity (4):** `kubernetes-placement`, `kubernetes-resource-bars`, `kubernetes-throttle-matrix`, `kubernetes-resource-trend`
+- **Kubernetes capacity (4):** `kubernetes-placement`, `kubernetes-resource-bars` (including `displayMode: "memory-request-ledger"` with explicit request-is-not-limit semantics), `kubernetes-throttle-matrix`, `kubernetes-resource-trend`
 
 Browse live interactive specimens, settings, and four-format code snippets (JSON, YAML, TypeScript, Terraform) under **Insights → Chart types** (`/dashboard/insights/?view=charts`). The machine-generated field catalogue lives in [the contract reference](../design/insights/contract-reference.md) and [widget-plugins.json](../design/insights/widget-plugins.json).
 
 ### Saved queries, variables, and interactive investigation
 
-- **Saved queries (`queryRef`):** Create reusable PromQL, TraceQL, SQL, or structured records queries once with typed parameters and bind them across multiple widgets.
+- **Saved queries (`queryRef`):** Create reusable PromQL, TraceQL, SQL, Pyroscope, OpenCost, or structured records queries once with typed parameters and bind them across multiple widgets.
 - **Dashboard variables:** Declare shared filters with a `defaultValue` and static `options` or dynamic `source` (`labelValues` from Prometheus/Tempo or `savedQuery` from records). Enable `multi: true` for multi-select filters (`[]` selects All).
+- **Authoritative time sync, reading pause, and docked inspection:** Crosshair hover and brushed zoom ranges synchronize to one shared time domain with deterministic series color identity across the browser UI and native Go renderer. Pause live auto-refresh during investigation without altering saved dashboard settings, and dock pinned observations beside the canvas with accessible keyboard navigation.
+- **Source compatibility & binding repair:** In **Explore**, Prometheus queries automatically fetch live `/api/v1/metadata` (for both local and shared Observability Gateway Prometheus providers) to verify units, histogram buckets, bounded-sample cardinality, and chart compatibility before handing off to a panel. Panel binding repair resolves unit mismatches and binding conflicts before saving.
 - **Click-to-filter & drilldowns:** Bind clicks on selectable charts or rows to dashboard variables (`selectionBindings`) or navigate to linked dashboards carrying the selected labels and active time range (`drilldowns`).
 - **Annotations & tooltip widgets:** Overlay releases or incidents across time-based charts with `annotationSource` ([recorded chart events](insights-chart-events.md)) and configure bounded drill-in sub-widgets on hover/pin with `tooltipView`.
 - **Application coverage (`covers`):** Attach a dashboard to matching Kubernetes Applications (`namespace`/`name` globs + variable bindings + `summaryWidgetId`) so it appears directly on Application detail pages and via `list_application_dashboards`.
+
+### Investigation workbenches & reliability views
+
+Beyond dashboard panels, Insights includes read-only investigation workbenches backed by the Observability Gateway and Insights API (see [Insights investigation workbenches](insights-workbenches.md)):
+
+- **Correlated trace-to-log inspection:** Query authorized Loki providers (`POST /api/insights/related-logs`) in explicit `exact_id` (32-hex `traceId` / 16-hex `spanId`) or `approximate_service_time` modes.
+- **Differential profiling:** Compare control vs. canary CPU/memory profiles from imported captures or a shared [Grafana Pyroscope provider](pyroscope-provider.md) (`type: pyroscope`).
+- **Interval cost allocation:** Reconcile bounded Kubernetes cohort costs from a shared [OpenCost provider](opencost-provider.md) (`type: opencost`) with separate attempts vs. completions unit economics and explicit unallocated spend (`POST /api/insights/cost-allocation/evaluate`).
+- **Historical rule dry-run & synthetic journeys:** Replay alert thresholds, hold/recovery windows, and no-data policies read-only (`POST /api/insights/rule-dryrun`), and summarize recorded synthetic checks by run, step, and location (`POST /api/insights/synthetic-journeys/summarize`).
+- **Evidence coverage, comparisons & preflight:** Inspect explicit interval coverage/sampling provenance, compare service investigations, release cohorts, observed dependency edges, and bounded cardinality across two windows, and run target-environment preflight before importing portable bundles.
 
 ### First-party starters & revision history
 
@@ -42,7 +54,7 @@ Four first-party starters ship with the Insights service (`list_starters` / `get
 | `namespace-capacity` | Kubernetes CPU/memory usage vs requests/limits, throttling matrix, and pod placement |
 | `paprika-control-plane` | Paprika controller liveness, reconcile lag, stale apps, exhausted retries, Insights query latency, and container resources |
 
-Every dashboard keeps its **last 20 revisions** with author attribution and an optional commit message. Restoring an earlier revision creates a new revision using the current ETag and reports `driftedSavedQueries` when referenced saved queries changed in the meantime.
+Every dashboard keeps its **last 20 revisions** with author attribution and an optional commit message. Compare any two revisions with a semantic diff, load an earlier revision into the active draft (**Restore as draft**) to review before saving, or restore it directly as a new revision using the current ETag. Restores report `driftedSavedQueries` when referenced saved queries changed in the meantime.
 
 ## Build, query, and verify dashboards with Observe MCP
 
@@ -63,8 +75,10 @@ When the [Observability Gateway](observability-gateway.md) and Insights are enab
 
 ## Related guides
 
+- [Insights investigation workbenches](insights-workbenches.md) — Correlated logs, live profiling, cost allocation, rule dry-runs, synthetic journeys, source compatibility, revision diffs, and reading controls.
+- [Grafana Pyroscope provider](pyroscope-provider.md) & [OpenCost provider](opencost-provider.md) — Configure live profiling and bounded interval cost allocation through the Observability Gateway.
 - [Dashboards as code](dashboards-as-code.md) — YAML `rows`, TypeScript SDK, Terraform provider, CLI, and managed ownership.
-- [Dashboard examples](dashboard-repository-examples.md) — Browse all 38 catalog dashboards and connect them to live providers.
-- [Observability Gateway](observability-gateway.md) — `ObservabilityProvider` CRDs, connectors, capacity budgets, and MCP tools.
+- [Dashboard examples](dashboard-repository-examples.md) — Browse catalog dashboards and connect them to live providers.
+- [Observability Gateway](observability-gateway.md) — `ObservabilityProvider` CRDs, all 18 connectors, capacity budgets, and MCP tools.
 - [Render dashboards for visual verification](observe-browser-renderer.md) — Deploy the isolated Chromium verification worker.
-- [Trace waterfalls](insights-trace-waterfall.md) & [recorded chart events](insights-chart-events.md) — Deep dives on spans, icons, and event annotations.
+- [Trace waterfalls](insights-trace-waterfall.md) & [recorded chart events](insights-chart-events.md) — Deep dives on spans, icons, correlated logs, and event annotations.

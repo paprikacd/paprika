@@ -38,7 +38,7 @@ Claude/Codex → https://paprika.example.com/observe/mcp     (HTTPRoute, /observ
        connector.New(type).Query(...)  (stateless; config travels per-request)
                      │
                      ▼
-       prometheus / loki / tempo / otlp / AWS / GCP / vultr / shorted / uptime / postgresql
+       prometheus / loki / tempo / otlp / pyroscope / opencost / AWS / GCP / vultr / shorted / uptime / postgresql
 ```
 
 - `internal/observabilitygateway/connector` — the connector framework:
@@ -554,10 +554,11 @@ metadata:
   name: prometheus
   namespace: paprika-e2e
 spec:
-  type: prometheus                     # prometheus | loki | tempo | otlp |
+  type: prometheus                     # prometheus | loki | tempo | otlp | pyroscope | opencost |
                                        # gcp-cloudlogging | gcp-cloudmonitoring | gcp-cloudtrace |
                                        # aws-cloudwatch-logs | aws-cloudwatch-metrics |
-                                       # aws-xray | aws-cloudtrail
+                                       # aws-xray | aws-cloudtrail | vultr-monitoring |
+                                       # postgresql | shorted | uptime | mock
   config:
     endpoint: http://kube-prometheus-stack-prometheus.monitoring:9090
   # credentialsSecretRef:             # optional
@@ -605,6 +606,12 @@ spec:
 | `loki` | logs | LogQL → `/loki/api/v1/query_range`; limit default 100, max 1000 |
 | `tempo` | traces | `trace_id` → `/api/traces/<id>`; TraceQL → `/api/search` |
 | `otlp` | logs, metrics, traces | Generic OTLP/HTTP retrieval proxy: `GET <endpoint>/v1/{logs,metrics,traces}` with `trace_id`/`start`/`end`/`limit` params when set |
+| `pyroscope` | records | Bounded `/pyroscope/render` Flamebearer v1 profile query (`<= 24h`, `max-nodes` 16–4096, 4 MiB cap) decoded into validated `dataframe.Frame` stack rows with sample rate, build ID, symbol status, and truncation; probe = 5m `process_cpu` read. See [Pyroscope provider](pyroscope-provider.md) |
+| `opencost` | records | Bounded `/allocation/compute` cost query (`1h`–`168h` window or JSON filter with `aggregate`, `currency`, `controlKey`, `canaryKey`, `includeIdle=true`) decoded into cohort/category `dataframe.Frame` rows keeping idle/unallocated spend separate; probe = `1h` read. See [OpenCost provider](opencost-provider.md) |
+| `postgresql` | metrics, records | Single read-only `SELECT`/`WITH` in `BEGIN READ ONLY` with verified TLS, unprivileged reader-role check, positional bind parameters, and optional metric projection; probe = `SELECT 1 AS value`. See [PostgreSQL provider](postgresql-provider.md) |
+| `shorted` | metrics, records | Allowlisted Shorted Connect RPC read operations (JSON `operation` + typed `args` + optional metric `projection`). See [Shorted provider](shorted-provider.md) |
+| `uptime` | metrics, records | Organization-scoped Uptime Connect RPC reads (`overview`, `services`, `slo`, `reliability_insights`, etc.) with optional metric `projection`. See [Uptime provider](uptime-provider.md) |
+| `vultr-monitoring` | metrics | Vultr v2 account and per-instance bandwidth metrics |
 | `gcp-cloudlogging` | logs | Query = Cloud Logging [advanced filter](https://cloud.google.com/logging/docs/view/logging-query-language); empty → probe (`entries:list`, 1 entry) |
 | `gcp-cloudmonitoring` | metrics | Query = [Monitoring filter](https://cloud.google.com/monitoring/api/v3/filters); window required (defaults to trailing hour); empty → probe (`metricDescriptors`, 1 row) |
 | `gcp-cloudtrace` | traces | `trace_id` → one trace; Query = optional list filter; empty → probe (1 trace) |
@@ -861,7 +868,7 @@ itself is agnostic to that: tools already accept any `namespace/name` provider.
 - `cmd/main_observability_gateway.go` — the `--mode=observability-gateway` runner
 - `internal/observabilitygateway/` — backend (CR + credential resolution), MCP tools, catalog/validate HTTP handlers, consent page, `New(providerType)` connector registry
 - `internal/observabilitygateway/connector/` — connector framework + registry
-- `internal/observabilitygateway/connector/{prometheus,loki,tempo,otlp}/` — the OSS connectors
+- `internal/observabilitygateway/connector/{prometheus,loki,tempo,otlp,pyroscope,opencost,postgresql,shorted,uptime,vultrmonitoring}/` — OSS, profiling, cost, and application connectors
 - `internal/observabilitygateway/connector/{awscommon,awscloudwatchlogs,awscloudwatchmetrics,awsxray,awscloudtrail}/` — AWS connectors (SDK v2, snake_case key JSON or ambient chain)
 - `internal/observabilitygateway/connector/{gcpcommon,gcpcloudlogging,gcpcloudmonitoring,gcpcloudtrace}/` — GCP connectors (x/oauth2 service-account/external_account/impersonated JSON or ambient, hand-rolled REST)
 - `internal/observabilitygateway/catalog/` — the provider-type library (metadata, config-field specs, onboarding steps, probes)
@@ -884,15 +891,21 @@ query, RFC3339 start/end, optional `stepSeconds`, limit and supported pagination
 fields. Windows are bounded to 31 days; metrics steps must be at least one
 second and produce at most 11,000 points. `query_metrics` accepts the equivalent
 `step_seconds` argument. Native response JSON and explicit provider outcome
-states are preserved. Exploration adds bounded metric series and Tempo tags,
-including truncation indicators, for label cardinality and editor completion.
+states are preserved. Exploration (`POST /observe/api/explore`) adds bounded
+metric series, Prometheus `metric_metadata` (used automatically by Insights
+Explore for unit and histogram compatibility), and Tempo tags, including
+truncation indicators, for label cardinality and editor completion.
 
-Insights advertises Prometheus, Tempo, and typed-records connectors
-(Shorted, Uptime, and read-only PostgreSQL via `query_records`), maintains
+Insights advertises **8 Insights-queryable gateway provider types** —
+Prometheus, Tempo, typed-records connectors (PostgreSQL, Shorted, Uptime),
+Grafana Pyroscope (`pyroscope`), OpenCost (`opencost`), and Mock — maintains
 stable IDs from the full provider `namespace/name`, and normalizes results for
-existing widgets. Its API proxy mints a 30-second token for the authenticated human;
-it never queries as a shared service account. OAuth authorization and refresh
-also retain exact group membership. See the
+existing widgets and workbenches. Insights also calls `POST /observe/api/query`
+with `signal: "logs"` against authorized Loki providers for
+[trace-to-log correlation](insights-workbenches.md#correlated-trace-to-log-inspection)
+(`POST /api/insights/related-logs`). Its API proxy mints a 30-second token for
+the authenticated human; it never queries as a shared service account. OAuth
+authorization and refresh also retain exact group membership. See the
 [Insights integration guide](../design/insights/README.md#shared-observability-mcp-providers).
 
 ## Delegate reads for an application

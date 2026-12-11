@@ -61,7 +61,7 @@ export interface RelatedLogQueryRequest {
   spanId?: string
   service?: string
   environment?: string
-  mode: "trace_id" | "span_id" | "service_window"
+  mode: "exact_id" | "approximate_service_time"
   startMs: number
   endMs: number
   limit?: number
