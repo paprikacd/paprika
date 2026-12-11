@@ -1199,6 +1199,13 @@ insights:
     existingClaim: ""
     size: 1Gi
     storageClassName: ""
+  # Mirror dashboards, revisions, saved queries, ownership, and managed providers
+  # to Kubernetes ConfigMaps in the release namespace. When enabled, persistence
+  # can be disabled (emptyDir) so Insights survives node loss without an RWO PVC.
+  kubernetesStore:
+    enabled: false
+    # ConfigMap name prefix and paprika.io/insights-store label (defaults to <release>-insights).
+    prefix: ""
   resources:
     requests:
       cpu: 25m

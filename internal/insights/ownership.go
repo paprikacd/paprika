@@ -27,6 +27,7 @@ type ownershipStore struct {
 	dir     string
 	records map[string]map[string]Ownership
 	version uint64
+	mirror  ObjectMirror
 }
 
 func ownershipKinds() []string {
@@ -99,12 +100,21 @@ func (o *ownershipStore) set(kind, id string, record Ownership) error {
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if err := persistFile(filepath.Join(o.dir, kind), id, data); err != nil {
+	if err := o.persistRecord(kind, id, data); err != nil {
 		return err
 	}
 	o.records[kind][id] = record
 	o.version++
 	return nil
+}
+
+func (o *ownershipStore) persistRecord(kind, id string, data []byte) error {
+	if o.mirror != nil {
+		if err := o.mirror.PutOwnership(kind, id, data); err != nil {
+			return fmt.Errorf("mirror ownership %s/%s: %w", kind, id, err)
+		}
+	}
+	return persistFile(filepath.Join(o.dir, kind), id, data)
 }
 
 // clear removes the record and its file. A missing record is not an error.
@@ -114,6 +124,9 @@ func (o *ownershipStore) clear(kind, id string) error {
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if err := o.deleteMirrored(kind, id); err != nil {
+		return err
+	}
 	path := filepath.Join(o.dir, kind, id+".json")
 	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) { //nolint:gosec // The kind and id were checked by checkOwnershipKey above.
 		return fmt.Errorf("remove ownership record: %w", err)
@@ -123,6 +136,16 @@ func (o *ownershipStore) clear(kind, id string) error {
 	}
 	delete(o.records[kind], id)
 	o.version++
+	return nil
+}
+
+func (o *ownershipStore) deleteMirrored(kind, id string) error {
+	if o.mirror == nil {
+		return nil
+	}
+	if err := o.mirror.DeleteOwnership(kind, id); err != nil {
+		return fmt.Errorf("delete mirrored ownership %s/%s: %w", kind, id, err)
+	}
 	return nil
 }
 

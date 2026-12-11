@@ -2,6 +2,7 @@ package insights
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -53,6 +54,24 @@ type Store struct {
 	revisionWriteFailures atomic.Int64
 	// now is the clock for revision timestamps. Nil means time.Now.
 	now func() time.Time
+	// mirror synchronously mirrors mutations to an external durable store (such as Kubernetes ConfigMaps).
+	mirror ObjectMirror
+}
+
+// OpenStoreWithMirror hydrates dir from mirror (and seeds any unmirrored local
+// files), opens the store, and attaches mirror for synchronous write-through.
+func OpenStoreWithMirror(ctx context.Context, dir string, mirror ObjectMirror) (*Store, error) {
+	if mirror != nil {
+		if err := mirror.Bootstrap(ctx, dir); err != nil {
+			return nil, fmt.Errorf("bootstrap insights mirror: %w", err)
+		}
+	}
+	store, err := OpenStore(dir)
+	if err != nil {
+		return nil, err
+	}
+	store.mirror = mirror
+	return store, nil
 }
 
 // OpenStore uses a single-writer, atomic-file store suitable for a single
@@ -199,17 +218,63 @@ func (s *Store) Delete(id, ifMatch string) error {
 	if err := preconditions(previous, exists, ifMatch, ""); err != nil {
 		return err
 	}
+	if err := s.mirrorDeleteDashboard(id); err != nil {
+		return err
+	}
 	if err := os.Remove(filepath.Join(s.dir, id+".json")); err != nil { //nolint:gosec // The ID must already exist in the map populated only by strict ID validation.
 		return fmt.Errorf("delete dashboard: %w", err)
 	}
 	delete(s.documents, id)
 	s.generation++
 	s.removeRevisionHistoryLocked(id)
+	s.mirrorDeleteRevisions(id)
 	return syncDirectory(s.dir)
 }
 
 func (s *Store) persist(id string, document Dashboard) error {
+	if err := s.mirrorPutDashboard(id, document); err != nil {
+		return err
+	}
 	return persistFile(s.dir, id, document)
+}
+
+func (s *Store) mirrorPutDashboard(id string, document Dashboard) error {
+	if s.mirror == nil {
+		return nil
+	}
+	if err := s.mirror.PutDashboard(id, document); err != nil {
+		return fmt.Errorf("mirror dashboard %s: %w", id, err)
+	}
+	return nil
+}
+
+func (s *Store) mirrorDeleteDashboard(id string) error {
+	if s.mirror == nil {
+		return nil
+	}
+	if err := s.mirror.DeleteDashboard(id); err != nil {
+		return fmt.Errorf("delete mirrored dashboard %s: %w", id, err)
+	}
+	return nil
+}
+
+func (s *Store) mirrorPutRevisions(id string) error {
+	if s.mirror == nil {
+		return nil
+	}
+	if err := s.mirror.PutRevisions(id, s.revisionDir(id)); err != nil {
+		return fmt.Errorf("mirror dashboard revisions %s: %w", id, err)
+	}
+	return nil
+}
+
+func (s *Store) mirrorDeleteRevisions(id string) {
+	if s.mirror == nil {
+		return
+	}
+	if err := s.mirror.DeleteRevisions(id); err != nil {
+		slog.Warn("could not delete mirrored dashboard revisions", "dashboard", id, "error", err)
+	}
 }
 
 func persistFile(dir, id string, document []byte) error {

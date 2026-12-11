@@ -177,6 +177,9 @@ case "$args" in
   "get nodes"*) echo "node/fake Ready" ;;
   "get namespace "*) echo "namespace/paprika-e2e" ;;
   *"get pvc"*) echo "${FAKE_PVC_PHASE:-Bound}" ;;
+  *"get cm -l paprika.io/insights-store="*)
+    [ "${FAKE_INSIGHTS_CM_FAIL:-}" != 1 ] || { echo "Forbidden" >&2; exit 1; }
+    echo "NAME DATA AGE" ;;
   *"get secret paprika-oidc"*)
     [ "${FAKE_MISSING_SECRET:-}" != paprika-oidc ] || { echo "NotFound" >&2; exit 1; }
     echo "secret/paprika-oidc" ;;
@@ -1218,10 +1221,10 @@ expect_output "Helm reports status failed for revision 7"
 say "deploy refuses when Helm does not report the new revision as deployed"
 
 log=$work/d14.log
-run_deploy "$log" FAKE_PVC_PHASE=Pending
-expect_output "retained paprika-e2e-insights PVC to be Bound (found: Pending)"
-[ -z "$(grep -E '^helm\|' "$log" | grep 'upgrade --install' || true)" ] || die "a Pending PVC still reached helm upgrade"
-say "deploy refuses before any release change when the Insights PVC is not Bound"
+run_deploy "$log" FAKE_INSIGHTS_CM_FAIL=1
+expect_output "Omega Insights cannot list Kubernetes ConfigMap store in paprika-e2e"
+[ -z "$(grep -E '^helm\|' "$log" | grep 'upgrade --install' || true)" ] || die "a failed Insights ConfigMap check still reached helm upgrade"
+say "deploy refuses before any release change when the Insights ConfigMap store cannot be listed"
 
 log=$work/d15.log
 run_deploy "$log" FAKE_NO_RENDERER=1

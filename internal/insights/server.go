@@ -140,6 +140,7 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	registry.mirror = store.mirror
 	capacity := config.Capacity.resolved()
 	observe, err := newObserveGateway(config.ObservabilityURL)
 	if err != nil {
@@ -156,10 +157,12 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	savedQueries.mirror = store.mirror
 	ownership, err := newOwnershipStore(store.dir)
 	if err != nil {
 		return nil, err
 	}
+	ownership.mirror = store.mirror
 	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
 	s.bootTag = rand.Text()
 	if err := s.createInstruments(); err != nil {

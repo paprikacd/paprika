@@ -67,10 +67,15 @@ rollout_started=$SECONDS
 k get nodes >/dev/null || deploy_die "cannot list nodes on the VKE cluster"
 k get namespace "$VKE_NAMESPACE" >/dev/null || deploy_die "namespace $VKE_NAMESPACE is missing"
 
-# deploy-vke.yml: "Verify retained Insights storage". Omega's saved queries and dashboards live on this
-# existing claim; stop before any release change.
-pvc_phase=$(k -n "$VKE_NAMESPACE" get pvc paprika-e2e-insights -o 'jsonpath={.status.phase}' 2>/dev/null || true)
-[ "$pvc_phase" = Bound ] || deploy_die "Omega Insights requires its retained paprika-e2e-insights PVC to be Bound (found: ${pvc_phase:-none})"
+# deploy-vke.yml: "Verify Insights storage readiness". When persistence is enabled, require the retained PVC
+# to be Bound; when using Kubernetes ConfigMap storage, verify ConfigMap listing succeeds before release changes.
+if grep -qE '^\s*enabled:\s*true' <(awk '/^  persistence:/{f=1;next} /^  [a-zA-Z]/{f=0} f' "$INSIGHTS_VALUES"); then
+  pvc_phase=$(k -n "$VKE_NAMESPACE" get pvc paprika-e2e-insights -o 'jsonpath={.status.phase}' 2>/dev/null || true)
+  [ "$pvc_phase" = Bound ] || deploy_die "Omega Insights requires its retained paprika-e2e-insights PVC to be Bound (found: ${pvc_phase:-none})"
+else
+  k -n "$VKE_NAMESPACE" get cm -l paprika.io/insights-store=paprika-e2e-insights >/dev/null ||
+    deploy_die "Omega Insights cannot list Kubernetes ConfigMap store in $VKE_NAMESPACE"
+fi
 
 # Auth values. Taken from the environment when set, else from the live release. Never printed.
 client_id=${VKE_OIDC_CLIENT_ID:-}

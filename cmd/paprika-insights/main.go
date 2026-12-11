@@ -32,6 +32,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "synth" {
 		os.Exit(runSynth(os.Args[2:], os.Stdout, os.Stderr))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "sync-k8s" {
+		os.Exit(runSyncK8s(os.Args[2:], os.Stdout, os.Stderr))
+	}
 	if err := run(); err != nil {
 		slog.Error("insights stopped", "error", err)
 		os.Exit(1)
@@ -47,13 +50,10 @@ func run() error {
 	metricsListen := flag.String("metrics-listen", "", "Optional second HTTP address that serves only /metrics, such as :8080, so a scraper can be admitted to it without reaching /api")
 	capacity := registerCapacityFlags(flag.CommandLine)
 	resultCacheMiB := registerResultCacheFlag(flag.CommandLine)
+	k8sStore := registerK8sStoreFlags(flag.CommandLine)
 	flag.Parse()
-	if *dev {
-		host, _, err := net.SplitHostPort(*listen)
-		ip := net.ParseIP(host)
-		if err != nil || ip == nil || !ip.IsLoopback() {
-			return errors.New("--dev requires an explicit loopback listen address")
-		}
+	if err := validateDevListen(*dev, *listen); err != nil {
+		return err
 	}
 	admission := capacity.capacity()
 	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB)}
@@ -75,7 +75,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	service, listener, err := openService(*listen, *dataDir, cfg)
+	service, listener, err := openConfiguredService(*listen, *dataDir, cfg, k8sStore)
 	if err != nil {
 		return errors.Join(err, closeListener(metricsListener))
 	}
@@ -140,12 +140,18 @@ func newMetricsServer(service *insights.Server) *http.Server {
 // every stored document is still in place. The store then opens, and NewServer commits the quarantine moves only once
 // the whole startup has succeeded. The caller serves on the returned listener.
 func openService(listen, dataDir string, cfg insights.Config) (*insights.Server, net.Listener, error) {
+	return openServiceWithMirror(listen, dataDir, cfg, nil)
+}
+
+func openServiceWithMirror(listen, dataDir string, cfg insights.Config, mirror insights.ObjectMirror) (*insights.Server, net.Listener, error) {
 	// listenInsights bounds each accepted connection's receive buffer (see listen.go).
 	listener, err := listenInsights(context.Background(), listen)
 	if err != nil {
 		return nil, nil, fmt.Errorf("listen Insights: %w", err)
 	}
-	store, err := insights.OpenStore(dataDir)
+	bootstrapCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	store, err := insights.OpenStoreWithMirror(bootstrapCtx, dataDir, mirror)
 	if err != nil {
 		return nil, nil, errors.Join(fmt.Errorf("open Insights store: %w", err), listener.Close())
 	}
