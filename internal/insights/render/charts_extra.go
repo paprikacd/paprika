@@ -727,9 +727,9 @@ func drawHistogramWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 // from either pre-aggregated record rows or metric series distributions.
 func drawBoxPlotWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	type boxGroup struct {
-		label                    string
+		label                   string
 		minV, q1, med, q3, maxV float64
-		mean                     float64
+		mean                    float64
 	}
 	var groups []boxGroup
 	if rec := w.Data.Records; rec != nil && len(rec.Rows) > 0 {

@@ -496,8 +496,7 @@ func evaluateSLO(cfg *sloConfig, result *QueryResult) sloEvaluation {
 
 // sloEvaluateGroup evaluates one group. A group with no period traffic, no period data or no bad series is
 // unknown, not meeting. A truncated result cannot prove meeting, so meeting becomes unknown.
-func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool, at float64, hasAt bool) sloGroup {
-	pairs := sloKeptPairs(cfg)
+func sloInitBurnEntries(cfg *sloConfig, pairs []sloPair, at float64, hasAt bool) []sloBurn {
 	burn := make([]sloBurn, 0, len(pairs))
 	for _, pair := range pairs {
 		entry := sloBurn{
@@ -513,6 +512,12 @@ func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool, at 
 		}
 		burn = append(burn, entry)
 	}
+	return burn
+}
+
+func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool, at float64, hasAt bool) sloGroup {
+	pairs := sloKeptPairs(cfg)
+	burn := sloInitBurnEntries(cfg, pairs, at, hasAt)
 	total, hasTotal := readings.values[cfg.Period+"|total"]
 	bad, hasBad := readings.values[cfg.Period+"|bad"]
 	var totalPtr, badPtr *float64
@@ -537,16 +542,7 @@ func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool, at 
 	budgetRemaining := 100 * (1 - bad/allowed)
 	sloApplyBurn(readings, pairs, burn, allowance, total)
 
-	reasons := []string{}
-	if budgetRemaining <= 0 {
-		reasons = append(reasons, "budget_exhausted")
-	}
-	if sloAnyFiring(burn, "critical") {
-		reasons = append(reasons, "fast_burn")
-	}
-	if sloAnyFiring(burn, "warning") {
-		reasons = append(reasons, "slow_burn")
-	}
+	reasons := sloGroupReasons(budgetRemaining, burn)
 	state := sloGroupState(reasons)
 	return sloGroup{
 		Labels:          readings.labels,
@@ -560,6 +556,20 @@ func sloEvaluateGroup(cfg *sloConfig, readings *sloReadings, truncated bool, at 
 		Allowed:         sloPtr(allowed),
 		Burn:            burn,
 	}
+}
+
+func sloGroupReasons(budgetRemaining float64, burn []sloBurn) []string {
+	reasons := []string{}
+	if budgetRemaining <= 0 {
+		reasons = append(reasons, "budget_exhausted")
+	}
+	if sloAnyFiring(burn, "critical") {
+		reasons = append(reasons, "fast_burn")
+	}
+	if sloAnyFiring(burn, "warning") {
+		reasons = append(reasons, "slow_burn")
+	}
+	return reasons
 }
 
 // sloGroupComplete reports whether a group has a total and a bad reading for every window it was evaluated over.
@@ -599,6 +609,14 @@ func sloGroupState(reasons []string) string {
 	return "meeting"
 }
 
+func sloBurnWindowsPresent(hasLongTotal, hasLongBad, hasShortTotal, hasShortBad bool, shortTotal float64) bool {
+	return hasLongTotal && hasLongBad && hasShortTotal && hasShortBad && shortTotal > 0
+}
+
+func sloBurnPopulationsConsistent(longTotal, longBad, shortTotal, periodTotal float64) bool {
+	return longTotal <= periodTotal*1.001 && longBad <= longTotal*1.001 && shortTotal <= longTotal*1.001
+}
+
 func sloBurnCoverage(hasLongTotal bool, longTotal float64, hasLongBad bool, longBad float64, hasShortTotal bool, shortTotal float64, hasShortBad bool, periodTotal float64) string {
 	if !hasLongTotal && !hasLongBad {
 		return "missing"
@@ -606,49 +624,60 @@ func sloBurnCoverage(hasLongTotal bool, longTotal float64, hasLongBad bool, long
 	if hasLongTotal && longTotal <= 0 {
 		return "no_traffic"
 	}
-	if !hasLongTotal || !hasLongBad || !hasShortTotal || !hasShortBad || shortTotal <= 0 {
+	if !sloBurnWindowsPresent(hasLongTotal, hasLongBad, hasShortTotal, hasShortBad, shortTotal) {
 		return "insufficient_coverage"
 	}
-	if longTotal > periodTotal*1.001 || longBad > longTotal*1.001 || shortTotal > longTotal*1.001 {
+	if !sloBurnPopulationsConsistent(longTotal, longBad, shortTotal, periodTotal) {
 		return "insufficient_coverage"
 	}
 	return "adequate"
 }
 
+type sloWindowReading struct {
+	totalVal float64
+	hasTotal bool
+	badVal   float64
+	hasBad   bool
+	ratio    *float64
+	rate     *float64
+}
+
+func sloReadBurnWindow(readings *sloReadings, window string, allowance float64) sloWindowReading {
+	totalVal, hasTotal := readings.values[window+"|total"]
+	badVal, hasBad := readings.values[window+"|bad"]
+	out := sloWindowReading{totalVal: totalVal, hasTotal: hasTotal, badVal: badVal, hasBad: hasBad}
+	if hasTotal && totalVal > 0 && hasBad {
+		errRatio := badVal / totalVal
+		out.ratio = sloPtr(errRatio)
+		out.rate = sloPtr(errRatio / allowance)
+	}
+	return out
+}
+
+func sloOptPtr(val float64, ok bool) *float64 {
+	if !ok {
+		return nil
+	}
+	return sloPtr(val)
+}
+
 // sloApplyBurn fills each pair's long and short burn rate, exact population counts, coverage state and whether it fires.
 // A rate is unknown when its window has no traffic or no bad reading.
 func sloApplyBurn(readings *sloReadings, pairs []sloPair, burn []sloBurn, allowance, periodTotal float64) {
-	readWindow := func(window string) (totalVal float64, hasTotal bool, badVal float64, hasBad bool, ratio, rate *float64) {
-		totalVal, hasTotal = readings.values[window+"|total"]
-		badVal, hasBad = readings.values[window+"|bad"]
-		if !hasTotal || totalVal <= 0 || !hasBad {
-			return totalVal, hasTotal, badVal, hasBad, nil, nil
-		}
-		errRatio := badVal / totalVal
-		return totalVal, hasTotal, badVal, hasBad, sloPtr(errRatio), sloPtr(errRatio / allowance)
-	}
 	for i, pair := range pairs {
-		lt, hasLT, lb, hasLB, lRatio, longBurn := readWindow(pair.long)
-		st, hasST, sb, hasSB, sRatio, shortBurn := readWindow(pair.short)
-		burn[i].LongBurn = longBurn
-		burn[i].ShortBurn = shortBurn
-		if hasLT {
-			burn[i].LongTotal = sloPtr(lt)
-		}
-		if hasLB {
-			burn[i].LongBad = sloPtr(lb)
-		}
-		burn[i].LongErrorRatio = lRatio
-		if hasST {
-			burn[i].ShortTotal = sloPtr(st)
-		}
-		if hasSB {
-			burn[i].ShortBad = sloPtr(sb)
-		}
-		burn[i].ShortErrorRatio = sRatio
-		burn[i].Coverage = sloBurnCoverage(hasLT, lt, hasLB, lb, hasST, st, hasSB, periodTotal)
-		burn[i].Firing = longBurn != nil && shortBurn != nil &&
-			*longBurn >= burn[i].Factor && *shortBurn >= burn[i].Factor
+		longW := sloReadBurnWindow(readings, pair.long, allowance)
+		shortW := sloReadBurnWindow(readings, pair.short, allowance)
+		burn[i].LongBurn = longW.rate
+		burn[i].ShortBurn = shortW.rate
+		burn[i].LongTotal = sloOptPtr(longW.totalVal, longW.hasTotal)
+		burn[i].LongBad = sloOptPtr(longW.badVal, longW.hasBad)
+		burn[i].LongErrorRatio = longW.ratio
+		burn[i].ShortTotal = sloOptPtr(shortW.totalVal, shortW.hasTotal)
+		burn[i].ShortBad = sloOptPtr(shortW.badVal, shortW.hasBad)
+		burn[i].ShortErrorRatio = shortW.ratio
+		burn[i].Coverage = sloBurnCoverage(longW.hasTotal, longW.totalVal, longW.hasBad, longW.badVal, shortW.hasTotal, shortW.totalVal, shortW.hasBad, periodTotal)
+		burn[i].Firing = longW.rate != nil && shortW.rate != nil &&
+			*longW.rate >= burn[i].Factor && *shortW.rate >= burn[i].Factor
 	}
 }
 

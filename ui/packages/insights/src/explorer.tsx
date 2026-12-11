@@ -35,7 +35,7 @@ import {
 } from "./saved-queries";
 import { QueryBuilder } from "./query-builder";
 import { summarizeExplorerResult } from "./explorer-result-summary";
-import { buildSourceCompatibilityReport } from "./source-compatibility";
+import { buildSourceCompatibilityReport, detectMetricName, type PrometheusMetricInfo } from "./source-compatibility";
 import { SourceCompatibilityWorkbench } from "./source-compatibility-workbench";
 import { limitFact } from "./truncation";
 import { assertProviderQueryTemplate } from "./provider-query-template";
@@ -229,6 +229,10 @@ export function Explorer({
     start: number;
     end: number;
   }>();
+  const [executedMetricInfo, setExecutedMetricInfo] = useState<{
+    key: string;
+    info: PrometheusMetricInfo;
+  }>();
   const controller = useRef<AbortController | null>(null);
   const copyAttempt = useRef<{ key: string; id: string } | null>(null);
   const alive = useRef(true);
@@ -284,6 +288,28 @@ export function Explorer({
   // time range must not leave a previous request's failure on the new draft.
   const activeRunError = runError?.key === executionKey ? runError.message : "";
   const resultSummary = useMemo(() => executed ? summarizeExplorerResult(executed.query.kind, executed.result) : undefined, [executed]);
+  useEffect(() => {
+    if (!executed || executed.query.kind !== "metrics") return;
+    const prov = providers.find((item) => item.id === executed.query.providerId);
+    if (prov?.type !== "prometheus") return;
+    const metric = detectMetricName(executed.query.query, executed.result);
+    if (!metric) return;
+    const abort = new AbortController();
+    const key = executed.key;
+    client
+      .metadata(executed.query.providerId, { kind: "metric_metadata", metric }, abort.signal)
+      .then((res) => {
+        if (!abort.signal.aborted && res?.metricInfo) {
+          setExecutedMetricInfo({ key, info: res.metricInfo });
+        }
+      })
+      .catch(() => {
+        /* Metadata enrichment is best-effort and never blocks query previews. */
+      });
+    return () => {
+      abort.abort();
+    };
+  }, [client, executed, providers]);
   const compatibilityReport = useMemo(() => {
     if (!executed) return undefined;
     const prov = providers.find((item) => item.id === executed.query.providerId);
@@ -293,8 +319,9 @@ export function Explorer({
       dataKind: executed.query.kind,
       query: executed.query.query,
       result: executed.result,
+      metricInfo: executedMetricInfo?.key === executed.key ? executedMetricInfo.info : undefined,
     });
-  }, [executed, providers]);
+  }, [executed, executedMetricInfo, providers]);
   const previewFields = recordPreviewFields(view);
   const previewColumns = executed?.result.records?.columns ?? [];
   const previewMapping = recordMappings[view] ?? {};

@@ -102,15 +102,15 @@ type RuleDryRunEpisode struct {
 
 // RuleDryRunReceipt is the persisted, read-only dry-run evaluation output.
 type RuleDryRunReceipt struct {
-	Engine                     string              `json:"engine"`
-	EngineVersion              string              `json:"engineVersion"`
-	RunMode                    string              `json:"runMode"`
-	ExternalEngineParityClaim  bool                `json:"externalEngineParityClaim"`
-	Spec                       RuleDryRunSpec      `json:"spec"`
-	Steps                      []RuleDryRunStep    `json:"steps"`
-	PendingEpisodes            []RuleDryRunEpisode `json:"pendingEpisodes"`
-	FiringEpisodes             []RuleDryRunEpisode `json:"firingEpisodes"`
-	TotalFiringEpisodes        int                 `json:"totalFiringEpisodes"`
+	Engine                    string              `json:"engine"`
+	EngineVersion             string              `json:"engineVersion"`
+	RunMode                   string              `json:"runMode"`
+	ExternalEngineParityClaim bool                `json:"externalEngineParityClaim"`
+	Spec                      RuleDryRunSpec      `json:"spec"`
+	Steps                     []RuleDryRunStep    `json:"steps"`
+	PendingEpisodes           []RuleDryRunEpisode `json:"pendingEpisodes"`
+	FiringEpisodes            []RuleDryRunEpisode `json:"firingEpisodes"`
+	TotalFiringEpisodes       int                 `json:"totalFiringEpisodes"`
 }
 
 // RuleRevisionDiff records changed evaluation steps between two rule revisions over unchanged inputs.
@@ -144,26 +144,110 @@ func evalRulePredicate(op RuleComparisonOp, value, threshold float64) (bool, err
 	}
 }
 
-// EvaluateHistoricalRuleDryRun deterministically replays a bounded rule over retained observations.
-// Simulation is strictly read-only and never enables policies or dispatches notifications.
-func EvaluateHistoricalRuleDryRun(spec RuleDryRunSpec, observations []RuleDryRunObservation) (*RuleDryRunReceipt, error) {
+type ruleEvalCursor struct {
+	state         RuleEvaluationState
+	pendingSince  *time.Time
+	recoverySince *time.Time
+}
+
+func validateRuleDryRunInputs(spec *RuleDryRunSpec, observations []RuleDryRunObservation) error {
 	if len(observations) == 0 {
-		return nil, errors.New("observations must not be empty")
+		return errors.New("observations must not be empty")
 	}
 	if len(observations) > MaxRuleDryRunSamples {
-		return nil, fmt.Errorf("observations exceed bounded limit (%d > %d)", len(observations), MaxRuleDryRunSamples)
+		return fmt.Errorf("observations exceed bounded limit (%d > %d)", len(observations), MaxRuleDryRunSamples)
 	}
 	if spec.CadenceSeconds <= 0 {
-		return nil, errors.New("cadenceSeconds must be positive")
+		return errors.New("cadenceSeconds must be positive")
 	}
 	if spec.HoldSeconds < 0 || spec.WarmupSeconds < 0 || spec.RecoverySeconds < 0 {
-		return nil, errors.New("holdSeconds, warmupSeconds, and recoverySeconds must be non-negative")
+		return errors.New("holdSeconds, warmupSeconds, and recoverySeconds must be non-negative")
 	}
 	if spec.InitialState == "" {
 		spec.InitialState = RuleStateNormal
 	}
 	if spec.NoDataPolicy == "" {
 		spec.NoDataPolicy = RuleNoDataUnspecified
+	}
+	return nil
+}
+
+func applyNonObservedStep(cur *ruleEvalCursor, policy RuleNoDataPolicy, ts time.Time, obs RuleDryRunObservation, status RuleObservationStatus) RuleDryRunStep {
+	cur.recoverySince = nil
+	reason := fmt.Sprintf("Observation status: %s", status)
+	switch policy {
+	case RuleNoDataResetToNormal:
+		cur.pendingSince = nil
+		cur.state = RuleStateNormal
+	case RuleNoDataKeepLastState:
+		if cur.state == RuleStatePending {
+			cur.pendingSince = nil
+		}
+	case RuleNoDataMarkUnknown:
+		cur.pendingSince = nil
+		cur.state = RuleStateUnknown
+	case RuleNoDataUnspecified:
+		cur.pendingSince = nil
+		cur.state = RuleStateUnknown
+		reason = fmt.Sprintf("Missing/non-observed input (%s) with unspecified no-data policy", status)
+	default:
+		cur.pendingSince = nil
+		cur.state = RuleStateUnknown
+	}
+	return RuleDryRunStep{
+		Timestamp: ts,
+		Value:     obs.Value,
+		ObsStatus: status,
+		State:     cur.state,
+		Reason:    reason,
+	}
+}
+
+func applyObservedPredicate(cur *ruleEvalCursor, pred bool, ts time.Time, holdDur, recoveryDur time.Duration) int64 {
+	if pred {
+		cur.recoverySince = nil
+		if cur.pendingSince == nil {
+			t := ts
+			cur.pendingSince = &t
+		}
+		elapsed := ts.Sub(*cur.pendingSince)
+		if elapsed >= holdDur {
+			cur.state = RuleStateFiring
+		} else {
+			cur.state = RuleStatePending
+		}
+		return elapsed.Milliseconds()
+	}
+	cur.pendingSince = nil
+	if cur.state != RuleStateFiring || recoveryDur <= 0 {
+		cur.recoverySince = nil
+		cur.state = RuleStateNormal
+		return 0
+	}
+	if cur.recoverySince == nil {
+		t := ts
+		cur.recoverySince = &t
+	}
+	if ts.Sub(*cur.recoverySince) >= recoveryDur {
+		cur.state = RuleStateNormal
+		cur.recoverySince = nil
+	}
+	return 0
+}
+
+func isValidObservedSample(status RuleObservationStatus, val *float64) bool {
+	return status == RuleObsObserved && val != nil && !math.IsNaN(*val) && !math.IsInf(*val, 0)
+}
+
+// EvaluateHistoricalRuleDryRun deterministically replays a bounded rule over retained observations.
+// Simulation is strictly read-only and never enables policies or dispatches notifications.
+func EvaluateHistoricalRuleDryRun(spec *RuleDryRunSpec, observations []RuleDryRunObservation) (*RuleDryRunReceipt, error) {
+	if spec == nil {
+		return nil, errors.New("rule dry-run spec is required")
+	}
+	specCopy := *spec
+	if err := validateRuleDryRunInputs(&specCopy, observations); err != nil {
+		return nil, err
 	}
 
 	sorted := append([]RuleDryRunObservation(nil), observations...)
@@ -172,15 +256,12 @@ func EvaluateHistoricalRuleDryRun(spec RuleDryRunSpec, observations []RuleDryRun
 	})
 
 	firstTS := sorted[0].Timestamp
-	cadence := time.Duration(spec.CadenceSeconds) * time.Second
-	holdDur := time.Duration(spec.HoldSeconds) * time.Second
-	warmupDur := time.Duration(spec.WarmupSeconds) * time.Second
-	recoveryDur := time.Duration(spec.RecoverySeconds) * time.Second
+	cadence := time.Duration(specCopy.CadenceSeconds) * time.Second
+	holdDur := time.Duration(specCopy.HoldSeconds) * time.Second
+	warmupDur := time.Duration(specCopy.WarmupSeconds) * time.Second
+	recoveryDur := time.Duration(specCopy.RecoverySeconds) * time.Second
 
-	state := spec.InitialState
-	var pendingSince *time.Time
-	var recoverySince *time.Time
-
+	cur := ruleEvalCursor{state: specCopy.InitialState}
 	steps := make([]RuleDryRunStep, 0, len(sorted))
 	for _, obs := range sorted {
 		ts := obs.Timestamp.UTC()
@@ -188,8 +269,6 @@ func EvaluateHistoricalRuleDryRun(spec RuleDryRunSpec, observations []RuleDryRun
 		if status == "" {
 			status = RuleObsObserved
 		}
-
-		// Warm-up gate before first eligible evaluation
 		if warmupDur > 0 && ts.Sub(firstTS) < warmupDur {
 			steps = append(steps, RuleDryRunStep{
 				Timestamp: ts,
@@ -200,82 +279,22 @@ func EvaluateHistoricalRuleDryRun(spec RuleDryRunSpec, observations []RuleDryRun
 			})
 			continue
 		}
-
-		// Non-observed (missing, stale, invalid, counter_reset) handling
-		validObserved := status == RuleObsObserved && obs.Value != nil && !math.IsNaN(*obs.Value) && !math.IsInf(*obs.Value, 0)
-		if !validObserved {
-			recoverySince = nil
-			reason := fmt.Sprintf("Observation status: %s", status)
-			switch spec.NoDataPolicy {
-			case RuleNoDataResetToNormal:
-				pendingSince = nil
-				state = RuleStateNormal
-			case RuleNoDataKeepLastState:
-				// Hold timer does not advance during non-observed samples.
-				if state == RuleStatePending {
-					pendingSince = nil
-				}
-			default: // unspecified or mark_unknown
-				// An unknown observation cannot imply firing at a later timestamp while no-data policy is unspecified.
-				pendingSince = nil
-				state = RuleStateUnknown
-				if spec.NoDataPolicy == RuleNoDataUnspecified {
-					reason = fmt.Sprintf("Missing/non-observed input (%s) with unspecified no-data policy", status)
-				}
-			}
-			steps = append(steps, RuleDryRunStep{
-				Timestamp: ts,
-				Value:     obs.Value,
-				ObsStatus: status,
-				State:     state,
-				Reason:    reason,
-			})
+		if !isValidObservedSample(status, obs.Value) {
+			steps = append(steps, applyNonObservedStep(&cur, specCopy.NoDataPolicy, ts, obs, status))
 			continue
 		}
-
-		pred, err := evalRulePredicate(spec.Operator, *obs.Value, spec.Threshold)
+		pred, err := evalRulePredicate(specCopy.Operator, *obs.Value, specCopy.Threshold)
 		if err != nil {
 			return nil, err
 		}
 		predCopy := pred
-
-		var elapsedMs int64
-		if pred {
-			recoverySince = nil
-			if pendingSince == nil {
-				t := ts
-				pendingSince = &t
-			}
-			elapsed := ts.Sub(*pendingSince)
-			elapsedMs = elapsed.Milliseconds()
-			if elapsed >= holdDur {
-				state = RuleStateFiring
-			} else {
-				state = RuleStatePending
-			}
-		} else {
-			pendingSince = nil
-			if state == RuleStateFiring && recoveryDur > 0 {
-				if recoverySince == nil {
-					t := ts
-					recoverySince = &t
-				}
-				if ts.Sub(*recoverySince) >= recoveryDur {
-					state = RuleStateNormal
-					recoverySince = nil
-				}
-			} else {
-				recoverySince = nil
-				state = RuleStateNormal
-			}
-		}
-
+		elapsedMs := applyObservedPredicate(&cur, pred, ts, holdDur, recoveryDur)
 		steps = append(steps, RuleDryRunStep{
 			Timestamp:     ts,
 			Value:         obs.Value,
 			ObsStatus:     status,
 			Predicate:     &predCopy,
-			State:         state,
+			State:         cur.state,
 			HoldElapsedMs: elapsedMs,
 		})
 	}
@@ -288,7 +307,7 @@ func EvaluateHistoricalRuleDryRun(spec RuleDryRunSpec, observations []RuleDryRun
 		EngineVersion:             RuleDryRunEngineVersion,
 		RunMode:                   "simulated",
 		ExternalEngineParityClaim: false,
-		Spec:                      spec,
+		Spec:                      specCopy,
 		Steps:                     steps,
 		PendingEpisodes:           pendingEpisodes,
 		FiringEpisodes:            firingEpisodes,
@@ -296,38 +315,40 @@ func EvaluateHistoricalRuleDryRun(spec RuleDryRunSpec, observations []RuleDryRun
 	}, nil
 }
 
+func updateEpisodePeak(ep *RuleDryRunEpisode, value *float64) {
+	if value == nil {
+		return
+	}
+	if ep.PeakValue == nil || *value > *ep.PeakValue {
+		v := *value
+		ep.PeakValue = &v
+	}
+}
+
 func collectDryRunEpisodes(steps []RuleDryRunStep, target RuleEvaluationState, cadence time.Duration) []RuleDryRunEpisode {
 	episodes := make([]RuleDryRunEpisode, 0)
 	var current *RuleDryRunEpisode
-	for i, step := range steps {
-		if step.State == target {
-			if current == nil {
-				ep := RuleDryRunEpisode{
-					State: target,
-					Start: step.Timestamp,
-				}
-				if step.Value != nil {
-					v := *step.Value
-					ep.PeakValue = &v
-				}
-				current = &ep
-			} else if step.Value != nil && (current.PeakValue == nil || *step.Value > *current.PeakValue) {
-				v := *step.Value
-				current.PeakValue = &v
+	for i := range steps {
+		step := steps[i]
+		if step.State != target {
+			if current != nil {
+				current.EndExclusive = step.Timestamp
+				current.DurationSeconds = int(current.EndExclusive.Sub(current.Start).Seconds())
+				episodes = append(episodes, *current)
+				current = nil
 			}
-			// EndExclusive is the next step's timestamp if present, else timestamp + cadence.
-			if i+1 < len(steps) {
-				current.EndExclusive = steps[i+1].Timestamp
-			} else {
-				current.EndExclusive = step.Timestamp.Add(cadence)
-			}
-			current.DurationSeconds = int(current.EndExclusive.Sub(current.Start).Seconds())
-		} else if current != nil {
-			current.EndExclusive = step.Timestamp
-			current.DurationSeconds = int(current.EndExclusive.Sub(current.Start).Seconds())
-			episodes = append(episodes, *current)
-			current = nil
+			continue
 		}
+		if current == nil {
+			current = &RuleDryRunEpisode{State: target, Start: step.Timestamp}
+		}
+		updateEpisodePeak(current, step.Value)
+		if i+1 < len(steps) {
+			current.EndExclusive = steps[i+1].Timestamp
+		} else {
+			current.EndExclusive = step.Timestamp.Add(cadence)
+		}
+		current.DurationSeconds = int(current.EndExclusive.Sub(current.Start).Seconds())
 	}
 	if current != nil {
 		episodes = append(episodes, *current)

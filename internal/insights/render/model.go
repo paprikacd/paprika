@@ -73,65 +73,65 @@ type TraceIconRule struct {
 // Every exported field's JSON tag MUST exist in docs/design/insights/dashboard.schema.json
 // under widgets.items.properties.options.properties — enforced by conformance_test.go.
 type WidgetOptions struct {
-	Background           string            `json:"background,omitempty"`
-	TextColor            string            `json:"textColor,omitempty"`
-	Decimals             *int              `json:"decimals,omitempty"`
-	Display              string            `json:"display,omitempty"`            // "line", "area"
-	Curve                string            `json:"curve,omitempty"`              // "linear", "step", "monotone"
-	LineWidth            *float64          `json:"lineWidth,omitempty"`          // 0.5..8
-	FillOpacity          *float64          `json:"fillOpacity,omitempty"`        // 0..1
-	ShowLegend           *bool             `json:"showLegend,omitempty"`
-	ShowLabels           *bool             `json:"showLabels,omitempty"`
-	ShowValues           *bool             `json:"showValues,omitempty"`
-	ShowGrid             *bool             `json:"showGrid,omitempty"`
-	GridX                bool              `json:"gridX,omitempty"`
-	ShowZeroLine         *bool             `json:"showZeroLine,omitempty"`
-	ShowSparkline        *bool             `json:"showSparkline,omitempty"`
-	ShowStatBar          bool              `json:"showStatBar,omitempty"`
-	SparklinePlacement   string            `json:"sparklinePlacement,omitempty"` // "background", "side"
-	StatIcon             string            `json:"statIcon,omitempty"`           // "arrow-down","arrow-up","shield","network","activity","target","pie"
-	StatLabelPosition    string            `json:"statLabelPosition,omitempty"`  // "top-left", "top-right"
-	StatTone             string            `json:"statTone,omitempty"`           // "surface", "subtle-fill", "accent"
-	Palette              string            `json:"palette,omitempty"`
-	ColorRamp            string            `json:"colorRamp,omitempty"`
-	SeriesColors         []SeriesColorRule `json:"seriesColors,omitempty"`
-	SeriesColorMode      string            `json:"seriesColorMode,omitempty"` // "name", "index"
-	GridStyle            string            `json:"gridStyle,omitempty"`       // "solid", "dashed", "dotted"
-	Stacked              bool              `json:"stacked,omitempty"`
-	ShowPoints           bool              `json:"showPoints,omitempty"`
-	BarRadius            *float64          `json:"barRadius,omitempty"` // 0..12
-	BarGap               *float64          `json:"barGap,omitempty"`    // 0..0.8
-	Min                  *float64          `json:"min,omitempty"`
-	Max                  *float64          `json:"max,omitempty"`
-	LegendStats          bool              `json:"legendStats,omitempty"`
-	CellSize             string            `json:"cellSize,omitempty"`             // "compact", "comfortable", "spacious"
-	TableDisplay         string            `json:"tableDisplay,omitempty"`         // "plain", "gauge", "gradient-gauge", "lcd-gauge", "color-bg"
-	RecordSparklineStyle string            `json:"recordSparklineStyle,omitempty"` // "line", "area", "smooth-area"
-	RecordGaugeMode      string            `json:"recordGaugeMode,omitempty"`      // "basic", "gradient", "lcd", "segments"
-	RecordStatusStyle    string            `json:"recordStatusStyle,omitempty"`    // "pill", "solid", "dot", "subtle"
-	RecordCardStyle      string            `json:"recordCardStyle,omitempty"`      // "editorial", "grid", "compact", "featured"
-	RecordCardMedia      string            `json:"recordCardMedia,omitempty"`      // "auto", "emoji", "icon", "image", "none"
-	TreemapSizeBy        string            `json:"treemapSizeBy,omitempty"`        // "value", "sqrt", "log", "equal"
-	MapStyle             string            `json:"mapStyle,omitempty"`             // "editorial", "radar", "topo", "minimal"
-	MapRegion            string            `json:"mapRegion,omitempty"`
-	MapShowCountryBorders *bool            `json:"mapShowCountryBorders,omitempty"`
-	MapShowStateBorders   *bool            `json:"mapShowStateBorders,omitempty"`
-	MapShowLabels         *bool            `json:"mapShowLabels,omitempty"`
-	PipelineStyle        string            `json:"pipelineStyle,omitempty"`      // "editorial", "flow", "compact"
-	SLOColors            *SLOColors        `json:"sloColors,omitempty"`
-	TraceView            string            `json:"traceView,omitempty"`          // "list", "waterfall"
-	TraceColorMode       string            `json:"traceColorMode,omitempty"`     // "service", "status", "duration"
-	TraceIconMode        string            `json:"traceIconMode,omitempty"`      // "auto", "icons", "favicons", "emoji", "none"
-	TraceIcons           []TraceIconRule   `json:"traceIcons,omitempty"`
-	ResourceLabelTheme   string            `json:"resourceLabelTheme,omitempty"` // "editorial","mono-terminal","badge-pills","high-contrast","accent-ink","compact-muted"
-	PieCallout           bool              `json:"pieCallout,omitempty"`
-	XAxisLabel           string            `json:"xAxisLabel,omitempty"`
-	YAxisLabel           string            `json:"yAxisLabel,omitempty"`
-	AxisUnit             string            `json:"axisUnit,omitempty"` // "auto", "ticks", "caption"
-	PlotInsetLeft        *float64          `json:"plotInsetLeft,omitempty"`
-	PlotInsetRight       *float64          `json:"plotInsetRight,omitempty"`
-	Thresholds           []ThresholdBand   `json:"thresholds,omitempty"`
-	ReferenceLines       []ReferenceLine   `json:"referenceLines,omitempty"`
+	Background            string            `json:"background,omitempty"`
+	TextColor             string            `json:"textColor,omitempty"`
+	Decimals              *int              `json:"decimals,omitempty"`
+	Display               string            `json:"display,omitempty"`     // "line", "area"
+	Curve                 string            `json:"curve,omitempty"`       // "linear", "step", "monotone"
+	LineWidth             *float64          `json:"lineWidth,omitempty"`   // 0.5..8
+	FillOpacity           *float64          `json:"fillOpacity,omitempty"` // 0..1
+	ShowLegend            *bool             `json:"showLegend,omitempty"`
+	ShowLabels            *bool             `json:"showLabels,omitempty"`
+	ShowValues            *bool             `json:"showValues,omitempty"`
+	ShowGrid              *bool             `json:"showGrid,omitempty"`
+	GridX                 bool              `json:"gridX,omitempty"`
+	ShowZeroLine          *bool             `json:"showZeroLine,omitempty"`
+	ShowSparkline         *bool             `json:"showSparkline,omitempty"`
+	ShowStatBar           bool              `json:"showStatBar,omitempty"`
+	SparklinePlacement    string            `json:"sparklinePlacement,omitempty"` // "background", "side"
+	StatIcon              string            `json:"statIcon,omitempty"`           // "arrow-down","arrow-up","shield","network","activity","target","pie"
+	StatLabelPosition     string            `json:"statLabelPosition,omitempty"`  // "top-left", "top-right"
+	StatTone              string            `json:"statTone,omitempty"`           // "surface", "subtle-fill", "accent"
+	Palette               string            `json:"palette,omitempty"`
+	ColorRamp             string            `json:"colorRamp,omitempty"`
+	SeriesColors          []SeriesColorRule `json:"seriesColors,omitempty"`
+	SeriesColorMode       string            `json:"seriesColorMode,omitempty"` // "name", "index"
+	GridStyle             string            `json:"gridStyle,omitempty"`       // "solid", "dashed", "dotted"
+	Stacked               bool              `json:"stacked,omitempty"`
+	ShowPoints            bool              `json:"showPoints,omitempty"`
+	BarRadius             *float64          `json:"barRadius,omitempty"` // 0..12
+	BarGap                *float64          `json:"barGap,omitempty"`    // 0..0.8
+	Min                   *float64          `json:"min,omitempty"`
+	Max                   *float64          `json:"max,omitempty"`
+	LegendStats           bool              `json:"legendStats,omitempty"`
+	CellSize              string            `json:"cellSize,omitempty"`             // "compact", "comfortable", "spacious"
+	TableDisplay          string            `json:"tableDisplay,omitempty"`         // "plain", "gauge", "gradient-gauge", "lcd-gauge", "color-bg"
+	RecordSparklineStyle  string            `json:"recordSparklineStyle,omitempty"` // "line", "area", "smooth-area"
+	RecordGaugeMode       string            `json:"recordGaugeMode,omitempty"`      // "basic", "gradient", "lcd", "segments"
+	RecordStatusStyle     string            `json:"recordStatusStyle,omitempty"`    // "pill", "solid", "dot", "subtle"
+	RecordCardStyle       string            `json:"recordCardStyle,omitempty"`      // "editorial", "grid", "compact", "featured"
+	RecordCardMedia       string            `json:"recordCardMedia,omitempty"`      // "auto", "emoji", "icon", "image", "none"
+	TreemapSizeBy         string            `json:"treemapSizeBy,omitempty"`        // "value", "sqrt", "log", "equal"
+	MapStyle              string            `json:"mapStyle,omitempty"`             // "editorial", "radar", "topo", "minimal"
+	MapRegion             string            `json:"mapRegion,omitempty"`
+	MapShowCountryBorders *bool             `json:"mapShowCountryBorders,omitempty"`
+	MapShowStateBorders   *bool             `json:"mapShowStateBorders,omitempty"`
+	MapShowLabels         *bool             `json:"mapShowLabels,omitempty"`
+	PipelineStyle         string            `json:"pipelineStyle,omitempty"` // "editorial", "flow", "compact"
+	SLOColors             *SLOColors        `json:"sloColors,omitempty"`
+	TraceView             string            `json:"traceView,omitempty"`      // "list", "waterfall"
+	TraceColorMode        string            `json:"traceColorMode,omitempty"` // "service", "status", "duration"
+	TraceIconMode         string            `json:"traceIconMode,omitempty"`  // "auto", "icons", "favicons", "emoji", "none"
+	TraceIcons            []TraceIconRule   `json:"traceIcons,omitempty"`
+	ResourceLabelTheme    string            `json:"resourceLabelTheme,omitempty"` // "editorial","mono-terminal","badge-pills","high-contrast","accent-ink","compact-muted"
+	PieCallout            bool              `json:"pieCallout,omitempty"`
+	XAxisLabel            string            `json:"xAxisLabel,omitempty"`
+	YAxisLabel            string            `json:"yAxisLabel,omitempty"`
+	AxisUnit              string            `json:"axisUnit,omitempty"` // "auto", "ticks", "caption"
+	PlotInsetLeft         *float64          `json:"plotInsetLeft,omitempty"`
+	PlotInsetRight        *float64          `json:"plotInsetRight,omitempty"`
+	Thresholds            []ThresholdBand   `json:"thresholds,omitempty"`
+	ReferenceLines        []ReferenceLine   `json:"referenceLines,omitempty"`
 }
 
 // RenderFidelity honestly classifies how faithfully the native Go renderer draws a chart type.
@@ -179,12 +179,12 @@ type WidgetData struct {
 	RangeStartMs *float64
 	RangeEndMs   *float64
 	Threshold    *MatchedThreshold
-	Comparison *Comparison
-	SLO        *SLOSummary
-	Series     []Series
-	Records    *RecordTable
-	Traces     *TraceData
-	Truncated  bool
+	Comparison   *Comparison
+	SLO          *SLOSummary
+	Series       []Series
+	Records      *RecordTable
+	Traces       *TraceData
+	Truncated    bool
 }
 
 // MatchedThreshold is the evaluated author-configured threshold band.

@@ -23,11 +23,11 @@ import (
 const nativeQueryDirectMaxBytes = 128 << 10
 
 type nativeSavedDashboard struct {
-	ID          string               `json:"id"`
-	Title       string               `json:"title"`
-	Description string               `json:"description"`
-	TimeRange   string               `json:"timeRange"`
-	Widgets     []nativeSavedWidget  `json:"widgets"`
+	ID          string              `json:"id"`
+	Title       string              `json:"title"`
+	Description string              `json:"description"`
+	TimeRange   string              `json:"timeRange"`
+	Widgets     []nativeSavedWidget `json:"widgets"`
 }
 
 type nativeSavedWidget struct {
@@ -72,16 +72,16 @@ type nativeQueryResponse struct {
 }
 
 type nativeQueryWidget struct {
-	ID         string              `json:"id"`
-	Title      string              `json:"title"`
-	Type       string              `json:"type"`
-	PluginID   string              `json:"pluginId"`
-	Unit       string              `json:"unit"`
-	Decimals   *int                `json:"decimals"`
-	SignalID   string              `json:"signalId"`
-	Error      *dashboardTextError `json:"error"`
-	Attention  string              `json:"attention"`
-	Sample     *struct {
+	ID        string              `json:"id"`
+	Title     string              `json:"title"`
+	Type      string              `json:"type"`
+	PluginID  string              `json:"pluginId"`
+	Unit      string              `json:"unit"`
+	Decimals  *int                `json:"decimals"`
+	SignalID  string              `json:"signalId"`
+	Error     *dashboardTextError `json:"error"`
+	Attention string              `json:"attention"`
+	Sample    *struct {
 		State string `json:"state"`
 	} `json:"sample"`
 	Threshold *struct {

@@ -15,6 +15,8 @@
  * - Inspection never silently reallocates unallocated cost or fabricates provider billing.
  */
 
+import type { RecordFrame } from "./schema";
+
 export type CostAllocationBasis =
   | "list_price_allocation"
   | "provider_billing"
@@ -281,5 +283,93 @@ export function createF08CostAllocationFixture(): CostAllocationLedgerInput {
       retries: 0,
       windowCompatible: true,
     },
+  };
+}
+
+export interface DecodedOpenCostFrame {
+  currency: string;
+  currencySymbol: string;
+  intervalHours: number;
+  basis: CostAllocationBasis;
+  rows: CostCategoryRowInput[];
+}
+
+function currencySymbolFor(code: string): string {
+  switch (code.toUpperCase()) {
+    case "AUD": return "A$";
+    case "EUR": return "€";
+    case "GBP": return "£";
+    default: return "$";
+  }
+}
+
+/**
+ * Decodes a RecordFrame returned by the Observability Gateway OpenCost
+ * connector into cohort-reconciled category rows, keeping idle/unallocated
+ * spend strictly separate from control and canary cohorts.
+ */
+export function decodeOpenCostRecordFrame(frame: RecordFrame): DecodedOpenCostFrame {
+  const colIndex = new Map<string, number>();
+  frame.columns.forEach((col, index) => colIndex.set(col.key, index));
+
+  const strAt = (row: (string | number | boolean | null)[], key: string): string => {
+    const idx = colIndex.get(key);
+    if (idx === undefined) return "";
+    const cell = row[idx];
+    return typeof cell === "string" ? cell : "";
+  };
+  const numAt = (row: (string | number | boolean | null)[], key: string): number => {
+    const idx = colIndex.get(key);
+    if (idx === undefined) return 0;
+    const cell = row[idx];
+    return typeof cell === "number" && Number.isFinite(cell) ? cell : 0;
+  };
+
+  let currency = "USD";
+  let intervalHours = 24;
+  let basis: CostAllocationBasis = "list_price_allocation";
+  const byCategory = new Map<string, CostCategoryRowInput>();
+  const order: string[] = [];
+
+  for (let i = 0; i < frame.rows.length; i++) {
+    const row = frame.rows[i];
+    if (i === 0) {
+      const c = strAt(row, "currency").trim();
+      if (c) currency = c.toUpperCase();
+      const h = numAt(row, "interval_hours");
+      if (h > 0) intervalHours = Math.round(h);
+      const b = strAt(row, "basis").trim();
+      if (b === "provider_billing" || b === "synthetic_allocation" || b === "list_price_allocation") {
+        basis = b;
+      }
+    }
+    const category = strAt(row, "category").trim();
+    if (!category) continue;
+    let entry = byCategory.get(category);
+    if (!entry) {
+      const rule = strAt(row, "allocation_rule").trim();
+      entry = {
+        category,
+        control: 0,
+        canary: 0,
+        unallocated: 0,
+        ...(rule ? { allocationRule: rule } : {}),
+      };
+      byCategory.set(category, entry);
+      order.push(category);
+    }
+    const amount = numAt(row, "amount");
+    const cohort = strAt(row, "cohort").trim().toLowerCase();
+    if (cohort === "control") entry.control = roundTo(entry.control + amount, 6);
+    else if (cohort === "canary") entry.canary = roundTo(entry.canary + amount, 6);
+    else entry.unallocated = roundTo(entry.unallocated + amount, 6);
+  }
+
+  return {
+    currency,
+    currencySymbol: currencySymbolFor(currency),
+    intervalHours,
+    basis,
+    rows: order.map((cat) => byCategory.get(cat)!),
   };
 }

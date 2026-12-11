@@ -1,9 +1,12 @@
 package insights
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -70,42 +73,66 @@ func ValidateRelatedLogQuery(req *RelatedLogQuery) (int, error) {
 	if !validID.MatchString(req.ProviderID) {
 		return 0, errors.New("providerId must be a valid provider id")
 	}
-	if req.EndMs <= req.StartMs {
-		return 0, errors.New("endMs must be greater than startMs")
+	if err := validateRelatedLogWindow(req.StartMs, req.EndMs); err != nil {
+		return 0, err
 	}
-	if time.Duration(req.EndMs-req.StartMs)*time.Millisecond > MaxRelatedLogWindow {
-		return 0, fmt.Errorf("related log search window must not exceed %s", MaxRelatedLogWindow)
+	if err := validateRelatedLogCorrelation(req); err != nil {
+		return 0, err
 	}
-	limit := req.Limit
-	if limit <= 0 {
-		limit = DefaultRelatedLogLimit
+	if err := validateRelatedLogScopeLabels(req); err != nil {
+		return 0, err
 	}
-	if limit > MaxRelatedLogRows {
-		limit = MaxRelatedLogRows
-	}
+	return clampRelatedLogLimit(req.Limit), nil
+}
 
+func validateRelatedLogWindow(startMs, endMs int64) error {
+	if endMs <= startMs {
+		return errors.New("endMs must be greater than startMs")
+	}
+	if time.Duration(endMs-startMs)*time.Millisecond > MaxRelatedLogWindow {
+		return fmt.Errorf("related log search window must not exceed %s", MaxRelatedLogWindow)
+	}
+	return nil
+}
+
+func validateRelatedLogCorrelation(req *RelatedLogQuery) error {
 	switch req.Mode {
 	case CorrelationExactID:
 		if !validTempoTraceID.MatchString(req.TraceID) {
-			return 0, fmt.Errorf("%w: verified 32-hex traceId is required for exact correlation", ErrAbsentCorrelation)
+			return fmt.Errorf("%w: verified 32-hex traceId is required for exact correlation", ErrAbsentCorrelation)
 		}
 		if req.SpanID != "" && !validSpanHexID.MatchString(req.SpanID) {
-			return 0, fmt.Errorf("%w: spanId must be a 16-hex identifier when provided", ErrAbsentCorrelation)
+			return fmt.Errorf("%w: spanId must be a 16-hex identifier when provided", ErrAbsentCorrelation)
 		}
+		return nil
 	case CorrelationApproximateServiceTime:
 		if !safeLogLabelVal.MatchString(req.Service) {
-			return 0, errors.New("service must be a valid safe identifier for approximate service/time search")
+			return errors.New("service must be a valid safe identifier for approximate service/time search")
 		}
+		return nil
 	default:
-		return 0, errors.New("mode must be exact_id or approximate_service_time")
+		return errors.New("mode must be exact_id or approximate_service_time")
 	}
+}
+
+func validateRelatedLogScopeLabels(req *RelatedLogQuery) error {
 	if req.Service != "" && !safeLogLabelVal.MatchString(req.Service) {
-		return 0, errors.New("service contains invalid characters")
+		return errors.New("service contains invalid characters")
 	}
 	if req.Environment != "" && !safeLogLabelVal.MatchString(req.Environment) {
-		return 0, errors.New("environment contains invalid characters")
+		return errors.New("environment contains invalid characters")
 	}
-	return limit, nil
+	return nil
+}
+
+func clampRelatedLogLimit(limit int) int {
+	if limit <= 0 {
+		return DefaultRelatedLogLimit
+	}
+	if limit > MaxRelatedLogRows {
+		return MaxRelatedLogRows
+	}
+	return limit
 }
 
 // BuildRelatedLogQueryString constructs an injection-safe bounded LogQL query
@@ -171,30 +198,10 @@ func NormalizeLogEntriesToQueryResult(
 		{Key: "correlation_mode", Label: "Correlation mode", Type: "string"},
 	}
 
-	modeVal := string(CorrelationApproximateServiceTime)
-	if req != nil && req.Mode == CorrelationExactID {
-		modeVal = string(CorrelationExactID)
-	}
-
+	modeVal := relatedLogModeString(req)
 	rows := make([][]any, 0, len(entries))
-	for _, entry := range entries {
-		rowMode := modeVal
-		if req != nil && req.Mode == CorrelationExactID && entry.TraceID != "" && strings.EqualFold(entry.TraceID, req.TraceID) {
-			rowMode = string(CorrelationExactID)
-		}
-		level := strings.ToLower(strings.TrimSpace(entry.Level))
-		if level == "" {
-			level = "info"
-		}
-		rows = append(rows, []any{
-			time.UnixMilli(entry.TimestampMs).UTC().Format(time.RFC3339Nano),
-			level,
-			entry.Service,
-			truncateLogMessage(entry.Message),
-			strings.ToLower(entry.TraceID),
-			strings.ToLower(entry.SpanID),
-			rowMode,
-		})
+	for i := range entries {
+		rows = append(rows, formatLogRecordRow(&entries[i], req, modeVal))
 	}
 
 	res := QueryResult{
@@ -214,4 +221,135 @@ func NormalizeLogEntriesToQueryResult(
 		}
 	}
 	return res
+}
+
+func relatedLogModeString(req *RelatedLogQuery) string {
+	if req != nil && req.Mode == CorrelationExactID {
+		return string(CorrelationExactID)
+	}
+	return string(CorrelationApproximateServiceTime)
+}
+
+func formatLogRecordRow(entry *RawLogEntry, req *RelatedLogQuery, defaultMode string) []any {
+	rowMode := defaultMode
+	if req != nil && req.Mode == CorrelationExactID && entry.TraceID != "" && strings.EqualFold(entry.TraceID, req.TraceID) {
+		rowMode = string(CorrelationExactID)
+	}
+	level := strings.ToLower(strings.TrimSpace(entry.Level))
+	if level == "" {
+		level = "info"
+	}
+	return []any{
+		time.UnixMilli(entry.TimestampMs).UTC().Format(time.RFC3339Nano),
+		level,
+		entry.Service,
+		truncateLogMessage(entry.Message),
+		strings.ToLower(entry.TraceID),
+		strings.ToLower(entry.SpanID),
+		rowMode,
+	}
+}
+
+type lokiStreamsEnvelope struct {
+	Status string `json:"status"`
+	Data   struct {
+		ResultType string `json:"resultType"`
+		Result     []struct {
+			Stream map[string]string `json:"stream"`
+			Values [][2]string       `json:"values"`
+		} `json:"result"`
+	} `json:"data"`
+}
+
+// DecodeLokiLogEntries decodes a Grafana Loki /loki/api/v1/query_range streams
+// response returned via the observability gateway into normalized RawLogEntry
+// items sorted by timestamp descending, extracting trace/span IDs from either
+// stream labels or structured JSON log lines.
+func DecodeLokiLogEntries(raw []byte) ([]RawLogEntry, error) {
+	var env lokiStreamsEnvelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return nil, fmt.Errorf("malformed Loki log payload: %w", err)
+	}
+	if env.Status != "" && env.Status != "success" {
+		return nil, errUpstream
+	}
+	entries := make([]RawLogEntry, 0)
+	for _, stream := range env.Data.Result {
+		defaults := lokiStreamDefaults(stream.Stream)
+		for _, pair := range stream.Values {
+			if entry, ok := decodeLokiValuePair(pair, &defaults); ok {
+				entries = append(entries, entry)
+			}
+		}
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].TimestampMs > entries[j].TimestampMs
+	})
+	return entries, nil
+}
+
+func lokiStreamDefaults(labels map[string]string) RawLogEntry {
+	return RawLogEntry{
+		Service: firstNonEmpty(labels["service"], labels["service_name"], labels["app"], labels["container"]),
+		Level:   firstNonEmpty(labels["level"], labels["severity"], labels["detected_level"]),
+		TraceID: firstNonEmpty(labels["trace_id"], labels["traceId"], labels["traceID"]),
+		SpanID:  firstNonEmpty(labels["span_id"], labels["spanId"], labels["spanID"]),
+	}
+}
+
+func decodeLokiValuePair(pair [2]string, defaults *RawLogEntry) (RawLogEntry, bool) {
+	ns, err := strconv.ParseInt(pair[0], 10, 64)
+	if err != nil {
+		return RawLogEntry{}, false
+	}
+	entry := *defaults
+	entry.TimestampMs = ns / int64(time.Millisecond)
+	entry.Message = pair[1]
+	enrichLogEntryFromJSON(&entry, pair[1])
+	return entry, true
+}
+
+func enrichLogEntryFromJSON(entry *RawLogEntry, line string) {
+	if !strings.HasPrefix(strings.TrimSpace(line), "{") {
+		return
+	}
+	var parsed map[string]any
+	if json.Unmarshal([]byte(line), &parsed) != nil {
+		return
+	}
+	if m := logJSONStringField(parsed, "msg", "message", "error"); m != "" {
+		entry.Message = m
+	}
+	if s := logJSONStringField(parsed, "service", "service_name"); s != "" {
+		entry.Service = s
+	}
+	if l := logJSONStringField(parsed, "level", "severity"); l != "" {
+		entry.Level = l
+	}
+	if t := logJSONStringField(parsed, "trace_id", "traceId", "traceID"); t != "" {
+		entry.TraceID = t
+	}
+	if sp := logJSONStringField(parsed, "span_id", "spanId", "spanID"); sp != "" {
+		entry.SpanID = sp
+	}
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if t := strings.TrimSpace(v); t != "" {
+			return t
+		}
+	}
+	return ""
+}
+
+func logJSONStringField(m map[string]any, keys ...string) string {
+	for _, k := range keys {
+		if raw, ok := m[k]; ok {
+			if s, ok := raw.(string); ok && strings.TrimSpace(s) != "" {
+				return strings.TrimSpace(s)
+			}
+		}
+	}
+	return ""
 }

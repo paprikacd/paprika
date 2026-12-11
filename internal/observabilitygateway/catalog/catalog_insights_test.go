@@ -62,6 +62,8 @@ func TestInsightsQueryableTypesAreExactlyTheDecodedSet(t *testing.T) {
 		connector.ProviderShorted:    {connector.SignalMetrics, connector.SignalRecords},
 		connector.ProviderUptime:     {connector.SignalMetrics, connector.SignalRecords},
 		connector.ProviderPostgreSQL: {connector.SignalMetrics, connector.SignalRecords},
+		connector.ProviderPyroscope:  {connector.SignalRecords},
+		connector.ProviderOpenCost:   {connector.SignalRecords},
 		connector.ProviderMock:       {connector.SignalMetrics, connector.SignalTraces},
 	}
 
@@ -71,7 +73,7 @@ func TestInsightsQueryableTypesAreExactlyTheDecodedSet(t *testing.T) {
 			got[info.Type] = info.Insights.Kinds
 		}
 	}
-	require.Len(t, got, 6)
+	require.Len(t, got, 8)
 	require.Equal(t, want, got)
 }
 

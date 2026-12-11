@@ -23,10 +23,10 @@ const (
 type ExpectedObservationKind string
 
 const (
-	ExpectationNone              ExpectedObservationKind = "none"
-	ExpectationPeriodicBins      ExpectedObservationKind = "expected_bins"
-	ExpectationHeartbeat         ExpectedObservationKind = "expected_heartbeat"
-	ExpectationEventDriven       ExpectedObservationKind = "event_driven"
+	ExpectationNone         ExpectedObservationKind = "none"
+	ExpectationPeriodicBins ExpectedObservationKind = "expected_bins"
+	ExpectationHeartbeat    ExpectedObservationKind = "expected_heartbeat"
+	ExpectationEventDriven  ExpectedObservationKind = "event_driven"
 )
 
 // ExpectedObservationPolicy defines when an absent observation constitutes a real gap.
@@ -105,14 +105,22 @@ func ClassifyIntervalCoverage(
 		return CoverageSampled
 	}
 	if observedCount > 0 {
-		if truncated {
-			return CoveragePartial
-		}
-		if observedZero {
-			return CoverageZeroValued
-		}
-		return CoverageReceived
+		return classifyObservedBin(truncated, observedZero)
 	}
+	return classifyEmptyBin(stale, expectation)
+}
+
+func classifyObservedBin(truncated, observedZero bool) EvidenceCoverageState {
+	if truncated {
+		return CoveragePartial
+	}
+	if observedZero {
+		return CoverageZeroValued
+	}
+	return CoverageReceived
+}
+
+func classifyEmptyBin(stale bool, expectation ExpectedObservationKind) EvidenceCoverageState {
 	if stale {
 		return CoverageStale
 	}

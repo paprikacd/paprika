@@ -338,6 +338,8 @@ var catalog = []TypeInfo{
 	shortedProvider(),
 	uptimeProvider(),
 	postgresqlProvider(),
+	pyroscopeProvider(),
+	opencostProvider(),
 	{
 		Type:         connector.ProviderAWSCloudTrail,
 		Insights:     insightsUnsupported(InsightsReasonLogs, insightsNoteLogs),

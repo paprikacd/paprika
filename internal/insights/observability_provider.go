@@ -409,9 +409,17 @@ func (p *observeProvider) metadata(ctx context.Context, path string, params url.
 	if err := setObserveMetadataKind(&input, path); err != nil {
 		return nil, err
 	}
-	input.Metric = params.Get("match[]")
+	if input.Kind == "metric_metadata" {
+		input.Metric = params.Get("metric")
+	} else {
+		input.Metric = params.Get("match[]")
+	}
 	for _, key := range []string{"start", "end"} {
-		seconds, err := strconv.ParseInt(params.Get(key), 10, 64)
+		raw := params.Get(key)
+		if raw == "" && input.Kind == "metric_metadata" {
+			continue
+		}
+		seconds, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil {
 			return nil, errUpstream
 		}
@@ -423,6 +431,29 @@ func (p *observeProvider) metadata(ctx context.Context, path string, params url.
 		}
 	}
 	return p.data(ctx, observeRESTExplorePath, input, limit, nil)
+}
+
+// queryLogs runs a bounded log query against an authorized gateway log provider
+// (such as Loki) using the caller's delegated bearer token.
+func (g *observeGateway) queryLogs(
+	ctx context.Context,
+	token, reference, logQL string,
+	startMs, endMs int64,
+	limit int,
+) ([]byte, error) {
+	req := observeRESTQuery{
+		Provider: reference,
+		Signal:   "logs",
+		Query:    logQL,
+		Start:    time.UnixMilli(startMs).UTC().Format(time.RFC3339Nano),
+		End:      time.UnixMilli(endMs).UTC().Format(time.RFC3339Nano),
+		Limit:    limit,
+	}
+	body, err := g.restDo(ctx, token, observeRESTQueryPath, req, maxResponseBytes, nil)
+	if err != nil {
+		return nil, err
+	}
+	return decodeObserveData(body, false, maxResponseBytes)
 }
 
 // providerErrorResponse maps a failed provider call to its status and fixed
@@ -475,6 +506,8 @@ func setObserveMetadataKind(input *observeRESTExplore, path string) error {
 		input.Kind = "label_names"
 	case path == "/api/v1/series":
 		input.Kind = "metric_series"
+	case path == "/api/v1/metadata":
+		input.Kind = "metric_metadata"
 	case strings.HasPrefix(path, "/api/v1/label/") && strings.HasSuffix(path, "/values"):
 		input.Kind = "label_values"
 		input.Label = strings.TrimSuffix(strings.TrimPrefix(path, "/api/v1/label/"), "/values")

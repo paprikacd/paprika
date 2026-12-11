@@ -7,6 +7,8 @@ export {
   InsightsHTTPError,
   InsightsManagedError,
   InsightsQueryError,
+  type CostAllocationAPIRequest,
+  type CostAllocationAPIResponse,
   type InsightsClient,
   type ManagedRecord,
   type ObserveConnection,
@@ -14,7 +16,12 @@ export {
   type ProviderConfig,
   type ProviderMetadata,
   type QueryCallOptions,
+  type RelatedLogQueryRequest,
+  type RuleDryRunAPIRequest,
+  type RuleDryRunAPIResponse,
   type StarterSummary,
+  type SyntheticJourneyAPIRequest,
+  type SyntheticJourneyAPIResponse,
 } from "./client"
 export { readEmbedRequest, type EmbedRequest } from "./embed-request"
 export {

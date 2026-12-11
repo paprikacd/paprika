@@ -31,6 +31,8 @@ var connectorProviderTypes = []string{
 	connector.ProviderShorted,
 	connector.ProviderUptime,
 	connector.ProviderPostgreSQL,
+	connector.ProviderPyroscope,
+	connector.ProviderOpenCost,
 }
 
 func TestAllListsExactlyTheConnectorProviderTypes(t *testing.T) {

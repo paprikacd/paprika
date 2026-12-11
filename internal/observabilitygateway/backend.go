@@ -138,6 +138,8 @@ func NewConnectorRegistry() *connector.Registry {
 		connector.ProviderShorted,
 		connector.ProviderUptime,
 		connector.ProviderPostgreSQL,
+		connector.ProviderPyroscope,
+		connector.ProviderOpenCost,
 		connector.ProviderGCPCloudLogging,
 		connector.ProviderGCPCloudMonitoring,
 		connector.ProviderGCPCloudTrace,

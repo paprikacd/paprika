@@ -40,7 +40,7 @@ func TestBuildAndFetchCostAllocationLedger_F08Fixture(t *testing.T) {
 
 	var capturedAuth string
 	var capturedWindow string
-	ledger, err := FetchOpenCostAllocation(context.Background(), OpenCostAllocationRequest{
+	ledger, err := FetchOpenCostAllocation(context.Background(), &OpenCostAllocationRequest{
 		Endpoint:      "https://opencost.internal.test",
 		Credentials:   "oc-secret-tok",
 		Currency:      "AUD",

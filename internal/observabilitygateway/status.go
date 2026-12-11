@@ -267,6 +267,10 @@ func probeQuery(providerType string) string {
 		return `{"operation":"services","args":{"limit":1}}`
 	case connector.ProviderPostgreSQL:
 		return "SELECT 1 AS value"
+	case connector.ProviderPyroscope:
+		return "process_cpu:cpu:nanoseconds:cpu:nanoseconds{}"
+	case connector.ProviderOpenCost:
+		return "1h"
 	default:
 		return ""
 	}

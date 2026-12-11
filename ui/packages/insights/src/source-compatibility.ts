@@ -74,7 +74,7 @@ export interface PanelHandoffPayload {
   unit?: string;
 }
 
-function detectMetricName(query: string, result: QueryResult): string | undefined {
+export function detectMetricName(query: string, result: QueryResult): string | undefined {
   const fromLabel = result.series?.[0]?.labels?.__name__;
   if (fromLabel) return fromLabel;
   const fromName = result.series?.[0]?.name;

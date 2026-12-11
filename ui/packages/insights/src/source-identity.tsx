@@ -1,4 +1,4 @@
-import { Activity, BookMarked, ChartNoAxesCombined, CodeXml, Crosshair, Database, FlaskConical, Flame, Layers, Route } from "lucide-react";
+import { Activity, BookMarked, ChartNoAxesCombined, CodeXml, Cpu, Crosshair, Database, FlaskConical, Flame, Layers, Route, Scale } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Provider, ProviderState } from "./schema";
 import type { GammaSelectOption } from "./gamma/select";
@@ -11,6 +11,8 @@ const providerTypeLabels: Record<string, string> = {
   postgresql: "PostgreSQL",
   shorted: "Shorted",
   uptime: "Uptime",
+  pyroscope: "Pyroscope",
+  opencost: "OpenCost",
   mock: "Synthetic",
 };
 /** A type without a label shows its raw type string, never "undefined". */
@@ -28,7 +30,7 @@ export const providerStatePhrases: Record<ProviderState, string> = {
 };
 
 export function ProviderIcon({ type }: { type?: string }) {
-  const Icon = type === "prometheus" ? Flame : type === "tempo" ? Route : type === "shorted" ? ChartNoAxesCombined : type === "uptime" ? Activity : type === "mock" ? FlaskConical : Database;
+  const Icon = type === "prometheus" ? Flame : type === "tempo" ? Route : type === "shorted" ? ChartNoAxesCombined : type === "uptime" ? Activity : type === "pyroscope" ? Cpu : type === "opencost" ? Scale : type === "mock" ? FlaskConical : Database;
   return <span className={styles.providerIcon} data-provider-type={type ?? "unknown"} aria-hidden="true"><Icon size={15} strokeWidth={1.8} /></span>;
 }
 

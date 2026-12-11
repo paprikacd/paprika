@@ -38,7 +38,7 @@ func TestEvaluateHistoricalRuleDryRun_F11Fixture(t *testing.T) {
 		NoDataPolicy:   RuleNoDataUnspecified,
 	}
 
-	receipt, err := EvaluateHistoricalRuleDryRun(spec, f11FixtureObservations())
+	receipt, err := EvaluateHistoricalRuleDryRun(&spec, f11FixtureObservations())
 	require.NoError(t, err)
 	require.Equal(t, RuleDryRunEngineName, receipt.Engine)
 	require.Equal(t, RuleDryRunEngineVersion, receipt.EngineVersion)
@@ -91,7 +91,7 @@ func TestEvaluateHistoricalRuleDryRun_UnknownGapAndElapsedDuration(t *testing.T)
 		Value:     nil,
 		Status:    RuleObsMissing,
 	}
-	receipt, err := EvaluateHistoricalRuleDryRun(spec, obs)
+	receipt, err := EvaluateHistoricalRuleDryRun(&spec, obs)
 	require.NoError(t, err)
 	require.Equal(t, RuleStateUnknown, receipt.Steps[2].State)
 	require.Equal(t, RuleStatePending, receipt.Steps[3].State)
@@ -104,7 +104,7 @@ func TestEvaluateHistoricalRuleDryRun_UnknownGapAndElapsedDuration(t *testing.T)
 		Value:     floatPtr(1.5),
 		Status:    RuleObsObserved,
 	}
-	twoReceipt, err := EvaluateHistoricalRuleDryRun(spec, twoPositive)
+	twoReceipt, err := EvaluateHistoricalRuleDryRun(&spec, twoPositive)
 	require.NoError(t, err)
 	require.Equal(t, 0, twoReceipt.TotalFiringEpisodes)
 	require.Equal(t, RuleStatePending, twoReceipt.Steps[2].State)
@@ -117,7 +117,7 @@ func TestEvaluateHistoricalRuleDryRun_UnknownGapAndElapsedDuration(t *testing.T)
 		{Timestamp: base.Add(2 * time.Minute), Value: floatPtr(1.5), Status: RuleObsCounterReset},
 		{Timestamp: base.Add(3 * time.Minute), Value: nil, Status: RuleObsInvalid},
 	}
-	specialReceipt, err := EvaluateHistoricalRuleDryRun(spec, specialObs)
+	specialReceipt, err := EvaluateHistoricalRuleDryRun(&spec, specialObs)
 	require.NoError(t, err)
 	require.Equal(t, RuleStatePending, specialReceipt.Steps[0].State)
 	require.Equal(t, RuleStateUnknown, specialReceipt.Steps[1].State)
@@ -143,9 +143,9 @@ func TestCompareRuleDryRunRevisions(t *testing.T) {
 	candSpec.RuleRevision = "rev-2"
 	candSpec.HoldSeconds = 60
 
-	r1, err := EvaluateHistoricalRuleDryRun(baseSpec, obs)
+	r1, err := EvaluateHistoricalRuleDryRun(&baseSpec, obs)
 	require.NoError(t, err)
-	r2, err := EvaluateHistoricalRuleDryRun(candSpec, obs)
+	r2, err := EvaluateHistoricalRuleDryRun(&candSpec, obs)
 	require.NoError(t, err)
 
 	diff, err := CompareRuleDryRunRevisions(r1, r2)

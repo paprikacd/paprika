@@ -228,8 +228,8 @@ type observeRESTExplore struct {
 	Metric   string `json:"metric,omitempty"`
 	Label    string `json:"label,omitempty"`
 	Limit    int    `json:"limit,omitempty"`
-	Start    string `json:"start"`
-	End      string `json:"end"`
+	Start    string `json:"start,omitempty"`
+	End      string `json:"end,omitempty"`
 }
 
 // observeRESTProvidersResponse is the gateway's DashboardProvidersResponse.

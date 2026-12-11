@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/benebsworth/paprika/internal/dataframe"
 	"github.com/benebsworth/paprika/internal/observabilitygateway/connector"
-	"github.com/benebsworth/paprika/internal/observabilitygateway/connector/pyroscope"
 )
 
 // NormalizedProfileStack matches the TypeScript ProfileStackEntry schema in profile-comparison.ts.
@@ -52,19 +53,183 @@ type LiveProfileQueryRequest struct {
 	Requests    *int64
 }
 
+type frameColumnAccessor struct {
+	idx map[string]int
+}
+
+func newFrameColumnAccessor(cols []dataframe.Column) frameColumnAccessor {
+	idx := make(map[string]int, len(cols))
+	for i, c := range cols {
+		idx[c.Key] = i
+	}
+	return frameColumnAccessor{idx: idx}
+}
+
+func (a frameColumnAccessor) str(row []any, key string) string {
+	i, ok := a.idx[key]
+	if !ok || i >= len(row) || row[i] == nil {
+		return ""
+	}
+	if s, isStr := row[i].(string); isStr {
+		return s
+	}
+	return ""
+}
+
+func (a frameColumnAccessor) num(row []any, key string) float64 {
+	i, ok := a.idx[key]
+	if !ok || i >= len(row) || row[i] == nil {
+		return 0
+	}
+	switch v := row[i].(type) {
+	case float64:
+		return v
+	case json.Number:
+		if f, err := v.Float64(); err == nil {
+			return f
+		}
+	case int64:
+		return float64(v)
+	}
+	return 0
+}
+
+func (a frameColumnAccessor) flag(row []any, key string) bool {
+	i, ok := a.idx[key]
+	if !ok || i >= len(row) || row[i] == nil {
+		return false
+	}
+	if b, isBool := row[i].(bool); isBool {
+		return b
+	}
+	return false
+}
+
+type profileFrameMeta struct {
+	profileType  string
+	unit         string
+	sampleRate   float64
+	buildID      string
+	symbolStatus string
+	durationSec  int
+}
+
+func readProfileFrameMeta(acc frameColumnAccessor, rows [][]any, fallbackDurationSec int) profileFrameMeta {
+	meta := profileFrameMeta{
+		profileType:  "cpu",
+		unit:         "samples",
+		sampleRate:   100.0,
+		symbolStatus: "symbolized",
+		durationSec:  max(fallbackDurationSec, 1),
+	}
+	if len(rows) == 0 {
+		return meta
+	}
+	first := rows[0]
+	if pt := acc.str(first, "profile_type"); pt != "" {
+		meta.profileType = pt
+	}
+	if u := acc.str(first, "unit"); u != "" {
+		meta.unit = u
+	}
+	if sr := acc.num(first, "sample_rate_hz"); sr > 0 {
+		meta.sampleRate = sr
+	}
+	meta.buildID = acc.str(first, "build_id")
+	if ss := acc.str(first, "symbol_status"); ss != "" {
+		meta.symbolStatus = ss
+	}
+	if d := int(acc.num(first, "duration_seconds")); d > 0 {
+		meta.durationSec = d
+	}
+	return meta
+}
+
+// DecodeProfileFrame converts a gateway Pyroscope dataframe.Frame (returned on SignalRecords)
+// into the canonical NormalizedProfileCapture shared by live and imported comparisons.
+func DecodeProfileFrame(
+	frame *dataframe.Frame,
+	id, role, label, providerID string,
+	fallbackDurationSec int,
+	requests *int64,
+) (*NormalizedProfileCapture, error) {
+	if frame == nil {
+		return nil, errors.New("profile record frame is required")
+	}
+	if role != "control" && role != "canary" {
+		return nil, fmt.Errorf("invalid profile role %q", role)
+	}
+	acc := newFrameColumnAccessor(frame.Columns)
+	meta := readProfileFrameMeta(acc, frame.Rows, fallbackDurationSec)
+	partial := frame.Truncated
+
+	stacks := make([]NormalizedProfileStack, 0, len(frame.Rows))
+	for _, row := range frame.Rows {
+		if acc.flag(row, "partial") {
+			partial = true
+		}
+		callPath := acc.str(row, "call_path")
+		if callPath == "" {
+			callPath = acc.str(row, "frame")
+		}
+		if callPath == "" {
+			continue
+		}
+		stacks = append(stacks, NormalizedProfileStack{
+			Stack:            strings.Split(callPath, ";"),
+			ExclusiveSamples: int64(acc.num(row, "exclusive_samples")),
+			RawAddress:       acc.str(row, "raw_address"),
+		})
+	}
+
+	sourceLabel := fmt.Sprintf("Pyroscope (%s)", providerID)
+	if providerID == "" {
+		sourceLabel = "Pyroscope (authorized live)"
+	}
+	partialReason := ""
+	if partial {
+		partialReason = "Pyroscope response was truncated to the bounded node/row limit."
+	}
+
+	return &NormalizedProfileCapture{
+		ID:                     id,
+		Role:                   role,
+		Label:                  label,
+		SourceKind:             "live",
+		SourceLabel:            sourceLabel,
+		ProfileType:            meta.profileType,
+		Unit:                   meta.unit,
+		SampleWeightMs:         1000.0 / meta.sampleRate,
+		CaptureDurationSeconds: meta.durationSec,
+		Requests:               requests,
+		BuildID:                meta.buildID,
+		SymbolStatus:           meta.symbolStatus,
+		Partial:                partial,
+		PartialReason:          partialReason,
+		Stacks:                 stacks,
+	}, nil
+}
+
+func validateProfileFetchInputs(conn connector.Connector, req *LiveProfileQueryRequest) (connector.State, error) {
+	if conn == nil {
+		return connector.StateNotConfigured, errors.New("profile connector is not configured")
+	}
+	if req == nil || (req.Role != "control" && req.Role != "canary") {
+		return connector.StateError, errors.New("valid control or canary profile request is required")
+	}
+	return connector.StateOK, nil
+}
+
 // FetchAuthorizedProfile executes a bounded, cancellable live profile query through the Pyroscope
-// connector and normalizes it into the exact canonical ProfileCaptureInput structure consumed by
-// #223's differential comparison model.
+// connector and normalizes its dataframe.Frame into the exact canonical ProfileCaptureInput
+// structure consumed by #223's differential comparison model.
 func FetchAuthorizedProfile(
 	ctx context.Context,
 	conn connector.Connector,
-	req LiveProfileQueryRequest,
+	req *LiveProfileQueryRequest,
 ) (*NormalizedProfileCapture, connector.State, error) {
-	if conn == nil {
-		return nil, connector.StateNotConfigured, errors.New("profile connector is not configured")
-	}
-	if req.Role != "control" && req.Role != "canary" {
-		return nil, connector.StateError, fmt.Errorf("invalid profile role %q", req.Role)
+	if state, err := validateProfileFetchInputs(conn, req); err != nil {
+		return nil, state, err
 	}
 	res, err := conn.Query(ctx, connector.QueryRequest{
 		Signal:      connector.SignalRecords,
@@ -79,52 +244,20 @@ func FetchAuthorizedProfile(
 		if res != nil && res.State != "" {
 			state = res.State
 		}
-		return nil, state, err
+		return nil, state, fmt.Errorf("query profile connector: %w", err)
 	}
 	if res.State != connector.StateOK {
 		return nil, res.State, errors.New(res.Reason)
 	}
 
-	decoded, err := pyroscope.DecodeRenderResponse(res.Data)
+	frame, err := dataframe.Decode(res.Data)
+	if err != nil {
+		return nil, connector.StateError, fmt.Errorf("decode profile frame: %w", err)
+	}
+	durationSec := int(req.End.Sub(req.Start).Seconds())
+	capture, err := DecodeProfileFrame(frame, req.ID, req.Role, req.Label, req.ProviderID, durationSec, req.Requests)
 	if err != nil {
 		return nil, connector.StateError, err
 	}
-
-	sampleWeightMs := 1000.0 / decoded.SampleRate
-	durationSec := int(req.End.Sub(req.Start).Seconds())
-	if durationSec <= 0 {
-		durationSec = 1
-	}
-
-	stacks := make([]NormalizedProfileStack, 0, len(decoded.Stacks))
-	for _, s := range decoded.Stacks {
-		stacks = append(stacks, NormalizedProfileStack{
-			Stack:            s.Stack,
-			ExclusiveSamples: s.ExclusiveSamples,
-			RawAddress:       s.RawAddress,
-		})
-	}
-
-	sourceLabel := fmt.Sprintf("Pyroscope (%s)", req.ProviderID)
-	if req.ProviderID == "" {
-		sourceLabel = "Pyroscope (authorized live)"
-	}
-
-	return &NormalizedProfileCapture{
-		ID:                     req.ID,
-		Role:                   req.Role,
-		Label:                  req.Label,
-		SourceKind:             "live",
-		SourceLabel:            sourceLabel,
-		ProfileType:            decoded.ProfileType,
-		Unit:                   decoded.Units,
-		SampleWeightMs:         sampleWeightMs,
-		CaptureDurationSeconds: durationSec,
-		Requests:               req.Requests,
-		BuildID:                decoded.BuildID,
-		SymbolStatus:           decoded.SymbolStatus,
-		Partial:                decoded.Partial,
-		PartialReason:          decoded.PartialNote,
-		Stacks:                 stacks,
-	}, connector.StateOK, nil
+	return capture, connector.StateOK, nil
 }

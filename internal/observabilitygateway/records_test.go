@@ -111,7 +111,7 @@ func TestRecordsDashboardAndMCPUseAuthorizedUptimeProvider(t *testing.T) {
 
 func TestApplicationProviderCatalogAndProbes(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []string{connector.ProviderShorted, connector.ProviderUptime, connector.ProviderPostgreSQL} {
+	for _, kind := range []string{connector.ProviderShorted, connector.ProviderUptime, connector.ProviderPostgreSQL, connector.ProviderPyroscope, connector.ProviderOpenCost} {
 		entry, ok := catalog.Get(kind)
 		require.True(t, ok)
 		conn, err := New(kind)
@@ -123,4 +123,6 @@ func TestApplicationProviderCatalogAndProbes(t *testing.T) {
 	require.JSONEq(t, `{"operation":"services","args":{"limit":1}}`, probeQuery(connector.ProviderUptime))
 	require.JSONEq(t, `{"operation":"top_shorts","args":{"limit":1}}`, probeQuery(connector.ProviderShorted))
 	require.Equal(t, "SELECT 1 AS value", probeQuery(connector.ProviderPostgreSQL))
+	require.Equal(t, "process_cpu:cpu:nanoseconds:cpu:nanoseconds{}", probeQuery(connector.ProviderPyroscope))
+	require.Equal(t, "1h", probeQuery(connector.ProviderOpenCost))
 }

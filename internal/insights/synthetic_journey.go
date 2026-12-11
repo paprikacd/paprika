@@ -78,9 +78,9 @@ type RecordedJourneyRun struct {
 
 // JourneyScheduleManifest defines the expected run count per location so missing runs can be established.
 type JourneyScheduleManifest struct {
-	ScheduleID          string         `json:"scheduleId"`
-	ExpectedByLocation  map[string]int `json:"expectedByLocation"`
-	TotalExpectedRuns   int            `json:"totalExpectedRuns"`
+	ScheduleID         string         `json:"scheduleId"`
+	ExpectedByLocation map[string]int `json:"expectedByLocation"`
+	TotalExpectedRuns  int            `json:"totalExpectedRuns"`
 }
 
 // JourneyLocationSummary aggregates outcomes for one synthetic runner location.
@@ -135,60 +135,104 @@ func SanitizeJourneyArtifactRef(ref JourneyArtifactRef) (JourneyArtifactRef, err
 	return ref, nil
 }
 
-// ValidateRecordedJourneyRun reconciles step durations, enforces not-run vs 0ms distinction,
-// sanitizes artifacts, strips unverified trace correlation, and stamps test_traffic.
-func ValidateRecordedJourneyRun(run RecordedJourneyRun) (*RecordedJourneyRun, error) {
+func validateJourneyStep(i int, step *JourneyStepRecord) (int64, error) {
+	if step.Status == JourneyStepNotRun {
+		if step.DurationMs != nil {
+			return 0, fmt.Errorf("step %q is not_run and must not carry a duration", step.Name)
+		}
+		return 0, nil
+	}
+	if step.DurationMs == nil || *step.DurationMs < 0 {
+		return 0, fmt.Errorf("executed step %q (index %d) requires a non-negative duration", step.Name, i)
+	}
+	var subSum int64
+	for j := range step.SubSteps {
+		sub := &step.SubSteps[j]
+		if sub.Status != JourneyStepNotRun && sub.DurationMs != nil {
+			subSum += *sub.DurationMs
+		}
+	}
+	if subSum > *step.DurationMs {
+		return 0, fmt.Errorf("nested sub-steps (%d ms) exceed parent step %q (%d ms)", subSum, step.Name, *step.DurationMs)
+	}
+	return *step.DurationMs, nil
+}
+
+func validateJourneyHeader(run *RecordedJourneyRun) error {
 	if strings.TrimSpace(run.RunID) == "" {
-		return nil, errors.New("runId is required")
+		return errors.New("runId is required")
 	}
 	if strings.TrimSpace(run.JourneyVersion) == "" || strings.TrimSpace(run.RunnerVersion) == "" || strings.TrimSpace(run.BrowserVersion) == "" {
-		return nil, errors.New("journeyVersion, runnerVersion, and browserVersion are required")
+		return errors.New("journeyVersion, runnerVersion, and browserVersion are required")
+	}
+	return nil
+}
+
+// ValidateRecordedJourneyRun reconciles step durations, enforces not-run vs 0ms distinction,
+// sanitizes artifacts, strips unverified trace correlation, and stamps test_traffic.
+func ValidateRecordedJourneyRun(run *RecordedJourneyRun) (*RecordedJourneyRun, error) {
+	if run == nil {
+		return nil, errors.New("journey run is required")
+	}
+	copyRun := *run
+	if err := validateJourneyHeader(&copyRun); err != nil {
+		return nil, err
 	}
 
-	run.TrafficClass = "test_traffic"
+	copyRun.TrafficClass = "test_traffic"
 	var stepSum int64
-	for i, step := range run.Steps {
-		if step.Status == JourneyStepNotRun {
-			if step.DurationMs != nil {
-				return nil, fmt.Errorf("step %q is not_run and must not carry a duration", step.Name)
-			}
-			continue
+	for i := range copyRun.Steps {
+		dur, err := validateJourneyStep(i, &copyRun.Steps[i])
+		if err != nil {
+			return nil, err
 		}
-		if step.DurationMs == nil || *step.DurationMs < 0 {
-			return nil, fmt.Errorf("executed step %q (index %d) requires a non-negative duration", step.Name, i)
-		}
-		stepSum += *step.DurationMs
-		// Reconcile nested sub-steps: nested durations cannot exceed parent step duration.
-		var subSum int64
-		for _, sub := range step.SubSteps {
-			if sub.Status != JourneyStepNotRun && sub.DurationMs != nil {
-				subSum += *sub.DurationMs
-			}
-		}
-		if subSum > *step.DurationMs {
-			return nil, fmt.Errorf("nested sub-steps (%d ms) exceed parent step %q (%d ms)", subSum, step.Name, *step.DurationMs)
-		}
+		stepSum += dur
+	}
+	if copyRun.ElapsedMs != stepSum {
+		return nil, fmt.Errorf("run %q elapsedMs (%d) does not reconcile with executed step total (%d)", copyRun.RunID, copyRun.ElapsedMs, stepSum)
 	}
 
-	if run.ElapsedMs != stepSum {
-		return nil, fmt.Errorf("run %q elapsedMs (%d) does not reconcile with executed step total (%d)", run.RunID, run.ElapsedMs, stepSum)
+	sanitizedArtifacts, err := sanitizeJourneyArtifacts(copyRun.Artifacts)
+	if err != nil {
+		return nil, err
 	}
+	copyRun.Artifacts = sanitizedArtifacts
+	if copyRun.TraceLink != nil && !copyRun.TraceLink.CorrelationVerified {
+		copyRun.TraceLink = nil
+	}
+	return &copyRun, nil
+}
 
-	sanitizedArtifacts := make([]JourneyArtifactRef, 0, len(run.Artifacts))
-	for _, a := range run.Artifacts {
+func sanitizeJourneyArtifacts(artifacts []JourneyArtifactRef) ([]JourneyArtifactRef, error) {
+	out := make([]JourneyArtifactRef, 0, len(artifacts))
+	for _, a := range artifacts {
 		clean, err := SanitizeJourneyArtifactRef(a)
 		if err != nil {
 			return nil, err
 		}
-		sanitizedArtifacts = append(sanitizedArtifacts, clean)
+		out = append(out, clean)
 	}
-	run.Artifacts = sanitizedArtifacts
+	return out, nil
+}
 
-	if run.TraceLink != nil && !run.TraceLink.CorrelationVerified {
-		run.TraceLink = nil
+func finalizeLocationSummaries(order []string, byLoc map[string]*JourneyLocationSummary, manifest *JourneyScheduleManifest, summary *JourneyLedgerSummary) {
+	var totalScheduled, totalMissing int
+	for _, loc := range order {
+		entry := byLoc[loc]
+		if manifest != nil {
+			sched := manifest.ExpectedByLocation[loc]
+			miss := max(sched-entry.Executed, 0)
+			entry.Scheduled = &sched
+			entry.Missing = &miss
+			totalScheduled += sched
+			totalMissing += miss
+		}
+		summary.Locations = append(summary.Locations, *entry)
 	}
-
-	return &run, nil
+	if manifest != nil {
+		summary.ScheduledRuns = &totalScheduled
+		summary.MissingRuns = &totalMissing
+	}
 }
 
 // SummarizeJourneyRuns computes location and total run outcomes; missing counts are emitted ONLY
@@ -216,19 +260,22 @@ func SummarizeJourneyRuns(runs []RecordedJourneyRun, manifest *JourneyScheduleMa
 	}
 
 	var executed, passed, failed int
-	for _, r := range runs {
-		if r.Outcome == JourneyOutcomeMissing {
-			continue
-		}
-		entry := touch(r.Location)
-		entry.Executed++
-		executed++
+	for i := range runs {
+		r := &runs[i]
 		switch r.Outcome {
+		case JourneyOutcomeMissing:
+			continue
 		case JourneyOutcomePassed:
+			entry := touch(r.Location)
+			entry.Executed++
 			entry.Passed++
+			executed++
 			passed++
 		case JourneyOutcomeFailed:
+			entry := touch(r.Location)
+			entry.Executed++
 			entry.Failed++
+			executed++
 			failed++
 		}
 	}
@@ -241,28 +288,6 @@ func SummarizeJourneyRuns(runs []RecordedJourneyRun, manifest *JourneyScheduleMa
 		FailedRuns:            failed,
 		Locations:             make([]JourneyLocationSummary, 0, len(order)),
 	}
-
-	var totalScheduled, totalMissing int
-	for _, loc := range order {
-		entry := byLoc[loc]
-		if manifest != nil {
-			sched := manifest.ExpectedByLocation[loc]
-			miss := sched - entry.Executed
-			if miss < 0 {
-				miss = 0
-			}
-			entry.Scheduled = &sched
-			entry.Missing = &miss
-			totalScheduled += sched
-			totalMissing += miss
-		}
-		summary.Locations = append(summary.Locations, *entry)
-	}
-
-	if manifest != nil {
-		summary.ScheduledRuns = &totalScheduled
-		summary.MissingRuns = &totalMissing
-	}
-
+	finalizeLocationSummaries(order, byLoc, manifest, &summary)
 	return summary
 }

@@ -130,63 +130,91 @@ func BuildIntervalCostAllocationLedger(
 	rows []CostAllocationCategoryRow,
 	outcomes CostOutcomePopulations,
 ) (*IntervalCostAllocationLedger, error) {
-	if strings.TrimSpace(currency) == "" {
-		return nil, errors.New("currency is required")
+	if err := validateLedgerParams(currency, intervalHours, basis); err != nil {
+		return nil, err
 	}
-	if intervalHours <= 0 || intervalHours > MaxCostAllocationWindowHours {
-		return nil, fmt.Errorf("intervalHours must be in [1, %d]", MaxCostAllocationWindowHours)
-	}
-	if basis == "" {
-		return nil, errors.New("cost allocation basis is required")
-	}
-
-	var ctrlTotal, canTotal, unallocTotal, grandTotal float64
-	reconciles := true
-	normalized := make([]CostAllocationCategoryRow, 0, len(rows))
-
-	for _, r := range rows {
-		if !isFinite(r.Control) || !isFinite(r.Canary) || !isFinite(r.Unallocated) || r.Control < 0 || r.Canary < 0 || r.Unallocated < 0 {
-			return nil, fmt.Errorf("invalid cost figures for category %q", r.Category)
-		}
-		rowSum := round6(r.Control + r.Canary + r.Unallocated)
-		if r.Total > 0 && math.Abs(r.Total-rowSum) > 1e-4 {
-			reconciles = false
-		}
-		r.Total = rowSum
-		normalized = append(normalized, r)
-		ctrlTotal += r.Control
-		canTotal += r.Canary
-		unallocTotal += r.Unallocated
-		grandTotal += rowSum
-	}
-
-	ctrlTotal = round6(ctrlTotal)
-	canTotal = round6(canTotal)
-	unallocTotal = round6(unallocTotal)
-	grandTotal = round6(grandTotal)
-	if math.Abs((ctrlTotal+canTotal+unallocTotal)-grandTotal) > 1e-4 {
-		reconciles = false
+	summary, err := reconcileCostRows(rows)
+	if err != nil {
+		return nil, err
 	}
 
 	// Unallocated cost is strictly excluded from cohort ratios.
-	attempts := computePer1000(ctrlTotal, canTotal, outcomes.ControlAttempts, outcomes.CanaryAttempts, outcomes.WindowCompatible, "attempts")
-	completions := computePer1000(ctrlTotal, canTotal, outcomes.ControlCompletions, outcomes.CanaryCompletions, outcomes.WindowCompatible, "completions")
+	attempts := computePer1000(summary.controlTotal, summary.canaryTotal, outcomes.ControlAttempts, outcomes.CanaryAttempts, outcomes.WindowCompatible, "attempts")
+	completions := computePer1000(summary.controlTotal, summary.canaryTotal, outcomes.ControlCompletions, outcomes.CanaryCompletions, outcomes.WindowCompatible, "completions")
 
 	return &IntervalCostAllocationLedger{
 		Currency:                          strings.ToUpper(strings.TrimSpace(currency)),
 		IntervalHours:                     intervalHours,
 		Basis:                             basis,
 		WindowLabel:                       windowLabel,
-		Rows:                              normalized,
-		ControlTotal:                      ctrlTotal,
-		CanaryTotal:                       canTotal,
-		UnallocatedTotal:                  unallocTotal,
-		GrandTotal:                        grandTotal,
-		Reconciles:                        reconciles,
+		Rows:                              summary.rows,
+		ControlTotal:                      summary.controlTotal,
+		CanaryTotal:                       summary.canaryTotal,
+		UnallocatedTotal:                  summary.unallocatedTotal,
+		GrandTotal:                        summary.grandTotal,
+		Reconciles:                        summary.reconciles,
 		UnallocatedIncludedInCohortRatios: false,
 		Per1000Attempts:                   attempts,
 		Per1000Completions:                completions,
 	}, nil
+}
+
+type costReconcileSummary struct {
+	rows             []CostAllocationCategoryRow
+	controlTotal     float64
+	canaryTotal      float64
+	unallocatedTotal float64
+	grandTotal       float64
+	reconciles       bool
+}
+
+func validateLedgerParams(currency string, intervalHours int, basis CostAllocationBasis) error {
+	if strings.TrimSpace(currency) == "" {
+		return errors.New("currency is required")
+	}
+	if intervalHours <= 0 || intervalHours > MaxCostAllocationWindowHours {
+		return fmt.Errorf("intervalHours must be in [1, %d]", MaxCostAllocationWindowHours)
+	}
+	if basis == "" {
+		return errors.New("cost allocation basis is required")
+	}
+	return nil
+}
+
+func validCostRow(r *CostAllocationCategoryRow) bool {
+	return isFinite(r.Control) && isFinite(r.Canary) && isFinite(r.Unallocated) &&
+		r.Control >= 0 && r.Canary >= 0 && r.Unallocated >= 0
+}
+
+func reconcileCostRows(rows []CostAllocationCategoryRow) (costReconcileSummary, error) {
+	out := costReconcileSummary{
+		rows:       make([]CostAllocationCategoryRow, 0, len(rows)),
+		reconciles: true,
+	}
+	for i := range rows {
+		r := rows[i]
+		if !validCostRow(&r) {
+			return costReconcileSummary{}, fmt.Errorf("invalid cost figures for category %q", r.Category)
+		}
+		rowSum := round6(r.Control + r.Canary + r.Unallocated)
+		if r.Total > 0 && math.Abs(r.Total-rowSum) > 1e-4 {
+			out.reconciles = false
+		}
+		r.Total = rowSum
+		out.rows = append(out.rows, r)
+		out.controlTotal += r.Control
+		out.canaryTotal += r.Canary
+		out.unallocatedTotal += r.Unallocated
+		out.grandTotal += rowSum
+	}
+	out.controlTotal = round6(out.controlTotal)
+	out.canaryTotal = round6(out.canaryTotal)
+	out.unallocatedTotal = round6(out.unallocatedTotal)
+	out.grandTotal = round6(out.grandTotal)
+	if math.Abs((out.controlTotal+out.canaryTotal+out.unallocatedTotal)-out.grandTotal) > 1e-4 {
+		out.reconciles = false
+	}
+	return out, nil
 }
 
 // OpenCostAllocationRequest configures one bounded authorized OpenCost /allocation/compute query.
@@ -217,7 +245,37 @@ type openCostEnvelope struct {
 
 // FetchOpenCostAllocation queries an authorized OpenCost /allocation/compute endpoint over a bounded
 // interval, mapping __idle__/__unallocated__/unmatched entries strictly into Unallocated.
-func FetchOpenCostAllocation(ctx context.Context, req OpenCostAllocationRequest) (*IntervalCostAllocationLedger, error) {
+func FetchOpenCostAllocation(ctx context.Context, req *OpenCostAllocationRequest) (*IntervalCostAllocationLedger, error) {
+	if req == nil {
+		return nil, errors.New("opencost request is required")
+	}
+	body, err := fetchOpenCostBody(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	var env openCostEnvelope
+	if unmarshalErr := json.Unmarshal(body, &env); unmarshalErr != nil {
+		return nil, fmt.Errorf("malformed opencost payload: %w", unmarshalErr)
+	}
+	if len(env.Data) == 0 {
+		return nil, errors.New("opencost returned no allocation sets")
+	}
+	rows := buildOpenCostCategoryRows(&env, req.ControlKey, req.CanaryKey)
+	currency := req.Currency
+	if strings.TrimSpace(currency) == "" {
+		currency = "USD"
+	}
+	return BuildIntervalCostAllocationLedger(
+		currency,
+		req.IntervalHours,
+		CostBasisListPriceAllocation,
+		fmt.Sprintf("%dh OpenCost window", req.IntervalHours),
+		rows,
+		req.Outcomes,
+	)
+}
+
+func buildOpenCostHTTPRequest(ctx context.Context, req *OpenCostAllocationRequest) (*http.Request, error) {
 	if strings.TrimSpace(req.Endpoint) == "" {
 		return nil, errors.New("opencost endpoint is required")
 	}
@@ -228,31 +286,34 @@ func FetchOpenCostAllocation(ctx context.Context, req OpenCostAllocationRequest)
 	if err != nil {
 		return nil, fmt.Errorf("invalid opencost endpoint: %w", err)
 	}
-	q := url.Values{
+	u.RawQuery = url.Values{
 		"window":      []string{fmt.Sprintf("%dh", req.IntervalHours)},
 		"aggregate":   []string{"label:version"},
 		"includeIdle": []string{"true"},
-	}
-	u.RawQuery = q.Encode()
+	}.Encode()
 
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("build opencost request: %w", err)
 	}
 	httpReq.Header.Set("Accept", "application/json")
 	if tok := strings.TrimSpace(req.Credentials); tok != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+tok)
 	}
+	return httpReq, nil
+}
 
-	client := &http.Client{
-		Transport: req.Transport,
-		Timeout:   15 * time.Second,
+func fetchOpenCostBody(ctx context.Context, req *OpenCostAllocationRequest) ([]byte, error) {
+	httpReq, err := buildOpenCostHTTPRequest(ctx, req)
+	if err != nil {
+		return nil, err
 	}
+	client := &http.Client{Transport: req.Transport, Timeout: 15 * time.Second}
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("opencost query failed: %w", err)
 	}
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // best-effort close after bounded response read
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return nil, errors.New("opencost backend refused credentials")
@@ -260,23 +321,17 @@ func FetchOpenCostAllocation(ctx context.Context, req OpenCostAllocationRequest)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("opencost backend returned status %d", resp.StatusCode)
 	}
-
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxOpenCostResponseBytes+1))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read opencost response: %w", err)
 	}
 	if len(body) > maxOpenCostResponseBytes {
 		return nil, errors.New("opencost response exceeded 4 MiB bound")
 	}
+	return body, nil
+}
 
-	var env openCostEnvelope
-	if err := json.Unmarshal(body, &env); err != nil {
-		return nil, fmt.Errorf("malformed opencost payload: %w", err)
-	}
-	if len(env.Data) == 0 {
-		return nil, errors.New("opencost returned no allocation sets")
-	}
-
+func buildOpenCostCategoryRows(env *openCostEnvelope, controlKey, canaryKey string) []CostAllocationCategoryRow {
 	compute := CostAllocationCategoryRow{Category: "Compute", AllocationRule: "OpenCost CPU+RAM+GPU allocation"}
 	db := CostAllocationCategoryRow{Category: "Database", AllocationRule: "OpenCost persistent volume & external DB allocation"}
 	net := CostAllocationCategoryRow{Category: "Network", AllocationRule: "OpenCost network & load-balancer allocation"}
@@ -289,12 +344,12 @@ func FetchOpenCostAllocation(ctx context.Context, req OpenCostAllocationRequest)
 			nCost := entry.NetworkCost + entry.LoadBalancerCost
 			oCost := entry.SharedCost
 			switch name {
-			case req.ControlKey:
+			case controlKey:
 				compute.Control += cCost
 				db.Control += dCost
 				net.Control += nCost
 				obs.Control += oCost
-			case req.CanaryKey:
+			case canaryKey:
 				compute.Canary += cCost
 				db.Canary += dCost
 				net.Canary += nCost
@@ -308,18 +363,5 @@ func FetchOpenCostAllocation(ctx context.Context, req OpenCostAllocationRequest)
 			}
 		}
 	}
-
-	currency := req.Currency
-	if strings.TrimSpace(currency) == "" {
-		currency = "USD"
-	}
-
-	return BuildIntervalCostAllocationLedger(
-		currency,
-		req.IntervalHours,
-		CostBasisListPriceAllocation,
-		fmt.Sprintf("%dh OpenCost window", req.IntervalHours),
-		[]CostAllocationCategoryRow{compute, db, net, obs},
-		req.Outcomes,
-	)
+	return []CostAllocationCategoryRow{compute, db, net, obs}
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/benebsworth/paprika/internal/dataframe"
 	"github.com/benebsworth/paprika/internal/observabilitygateway/connector"
 )
 
@@ -78,14 +79,39 @@ func TestPyroscopeQuery_AuthorizedAndF07Reconciliation(t *testing.T) {
 	require.Equal(t, "Bearer secret-token-123", capturedAuth)
 	require.Equal(t, "4096", capturedMaxNodes)
 
-	decoded, err := DecodeRenderResponse(res.Data)
+	frame, err := dataframe.Decode(res.Data)
 	require.NoError(t, err)
-	require.Equal(t, "cpu", decoded.ProfileType)
-	require.Equal(t, "samples", decoded.Units)
-	require.Equal(t, float64(100), decoded.SampleRate)
-	require.Equal(t, int64(600), decoded.TotalTicks)
-	require.Equal(t, "v2.8.1", decoded.BuildID)
-	require.Len(t, decoded.Stacks, 4)
+	require.Len(t, frame.Rows, 4)
+
+	var totalSamples float64
+	for _, row := range frame.Rows {
+		num, ok := row[3].(json.Number)
+		require.True(t, ok)
+		n, convErr := num.Float64()
+		require.NoError(t, convErr)
+		totalSamples += n
+	}
+	require.Equal(t, 600.0, totalSamples)
+	require.Equal(t, "v2.8.1", frame.Rows[0][7])
+	durNum, ok := frame.Rows[0][10].(json.Number)
+	require.True(t, ok)
+	dur, convErr := durNum.Float64()
+	require.NoError(t, convErr)
+	require.Equal(t, 60.0, dur)
+
+	// Health probe with zero Range defaults cleanly to bounded 5m window.
+	probeRes, err := conn.Query(context.Background(), connector.QueryRequest{
+		Signal: connector.SignalRecords,
+		Config: json.RawMessage(`{"endpoint":"https://pyroscope.internal.test"}`),
+		Query:  `process_cpu:cpu:nanoseconds:cpu:nanoseconds{}`,
+		Limit:  1,
+	})
+	require.NoError(t, err)
+	require.Equal(t, connector.StateOK, probeRes.State)
+	probeFrame, err := dataframe.Decode(probeRes.Data)
+	require.NoError(t, err)
+	require.Len(t, probeFrame.Rows, 1)
+	require.True(t, probeFrame.Truncated)
 }
 
 func TestPyroscopeQuery_AuthLimitsTimeoutAndAbsentProfile(t *testing.T) {

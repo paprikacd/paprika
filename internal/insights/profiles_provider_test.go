@@ -71,7 +71,7 @@ func TestFetchAuthorizedProfile_ReproducesF07CanonicalAccounting(t *testing.T) {
 	end := start.Add(60 * time.Second)
 	reqs := int64(1000)
 
-	control, state, err := FetchAuthorizedProfile(context.Background(), conn, LiveProfileQueryRequest{
+	control, state, err := FetchAuthorizedProfile(context.Background(), conn, &LiveProfileQueryRequest{
 		ID:          "live-control",
 		Role:        "control",
 		Label:       "Control (v2.8.0)",
@@ -92,7 +92,7 @@ func TestFetchAuthorizedProfile_ReproducesF07CanonicalAccounting(t *testing.T) {
 	require.Equal(t, 60, control.CaptureDurationSeconds)
 	require.Equal(t, "v2.8.0", control.BuildID)
 
-	canary, state, err := FetchAuthorizedProfile(context.Background(), conn, LiveProfileQueryRequest{
+	canary, state, err := FetchAuthorizedProfile(context.Background(), conn, &LiveProfileQueryRequest{
 		ID:          "live-canary",
 		Role:        "canary",
 		Label:       "Canary (v2.8.1)",

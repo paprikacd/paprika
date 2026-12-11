@@ -13,7 +13,7 @@ func TestValidateAndSummarizeRecordedJourneyRuns_F13Fixture(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 11, 11, 9, 45, 0, 0, time.UTC)
 
-	healthyRun, err := ValidateRecordedJourneyRun(RecordedJourneyRun{
+	healthyRun, err := ValidateRecordedJourneyRun(&RecordedJourneyRun{
 		RunID:             "frk-001",
 		JourneyID:         "checkout-journey",
 		JourneyVersion:    "v3.2",
@@ -36,7 +36,7 @@ func TestValidateAndSummarizeRecordedJourneyRuns_F13Fixture(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "test_traffic", healthyRun.TrafficClass)
 
-	failedRun, err := ValidateRecordedJourneyRun(RecordedJourneyRun{
+	failedRun, err := ValidateRecordedJourneyRun(&RecordedJourneyRun{
 		RunID:             "frk-002",
 		JourneyID:         "checkout-journey",
 		JourneyVersion:    "v3.2",
@@ -76,7 +76,7 @@ func TestValidateAndSummarizeRecordedJourneyRuns_F13Fixture(t *testing.T) {
 	require.Contains(t, failedRun.Artifacts[0].LocationURI, "step=payment")
 
 	// Not-run step with 0ms duration must fail validation (distinct from 0ms pass)
-	_, err = ValidateRecordedJourneyRun(RecordedJourneyRun{
+	_, err = ValidateRecordedJourneyRun(&RecordedJourneyRun{
 		RunID:          "bad-not-run",
 		JourneyVersion: "v3.2",
 		RunnerVersion:  "k6",

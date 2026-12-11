@@ -18,7 +18,7 @@ func TestInsightsSupportMatchesRegisteredConnectors(t *testing.T) {
 
 	reg := NewConnectorRegistry()
 	names := reg.Names()
-	require.Len(t, names, 16)
+	require.Len(t, names, 18)
 	require.Len(t, catalog.All(), len(names))
 
 	for _, name := range names {
@@ -45,6 +45,6 @@ func TestInsightsQueryableCountMatchesRegistry(t *testing.T) {
 			queryable++
 		}
 	}
-	require.Equal(t, 6, queryable)
+	require.Equal(t, 8, queryable)
 	require.Contains(t, NewConnectorRegistry().Names(), connector.ProviderMock)
 }
