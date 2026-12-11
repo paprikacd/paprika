@@ -57,8 +57,9 @@ TraceQL search API.
 
 Set `PAPRIKA_OBSERVABILITY_GATEWAY_ADDR` on the Insights process (or
 `Config.ObservabilityURL`, JSON `observabilityUrl`) to the observability
-gateway origin to share the providers Insights can query (Prometheus, Tempo,
-Shorted, Uptime, PostgreSQL and mock) with Insights. The
+gateway origin to share the 8 provider types Insights can query directly
+(Prometheus, Tempo, PostgreSQL, Shorted, Uptime, Pyroscope, OpenCost and mock)
+plus delegated Loki queries for trace-to-log correlation. The
 API proxy supplies a fresh caller token in `X-Paprika-Observe-Token`; Insights
 uses that token only as the gateway bearer token, independently of its own
 service authentication. Missing delegation is denied, including in development
@@ -170,8 +171,12 @@ through Paprika. All service API routes require `Authorization: Bearer <token>`.
 | PUT | `/api/provider-configs/{id}` | Admin-only saved configuration and `ETag` |
 | DELETE | `/api/provider-configs/{id}` | Admin-only 204 |
 | POST | `/api/providers/{id}/test` | `{ok:true,message:"Connected",durationMs}` |
-| GET | `/api/providers/{id}/metadata?kind=metrics` | `{values:[string],truncated?}` |
-| POST | `/api/query` | `{series?,traces?,truncated?}` |
+| GET | `/api/providers/{id}/metadata?kind=metrics\|labels\|values\|series\|metric_metadata` | `{values:[string],truncated?,series?,metricInfo?}`; `kind=metric_metadata&metric=<name>` fetches Prometheus `/api/v1/metadata` directly or via gateway `/observe/api/explore` (`metric_metadata`) |
+| POST | `/api/query` | `{series?,traces?,records?,truncated?,truncation?,diagnostics?}` |
+| POST | `/api/related-logs` | Read-only trace-to-log correlation via an authorized gateway Loki provider (`/observe/api/query`, `signal: "logs"`). Supports `mode: "exact_id"` (verified 32-hex `traceId`, optional 16-hex `spanId`) or `"approximate_service_time"`, bounded to 15m and 200 rows; returns a validated `dataframe.Frame` |
+| POST | `/api/rule-dryrun` | Read-only deterministic alert rule simulation (`spec`, optional `candidateSpec`, up to 5,000 `observations`); returns `receipt` (`runMode: "simulated"`, `externalEngineParityClaim: false`), optional `candidateReceipt`, and `diff` |
+| POST | `/api/synthetic-journeys/summarize` | Read-only synthetic check validation and ledger summarization (`runs`, optional `scheduleManifest`, optional `locationOrder`); enforces `not_run` vs `0ms`, sanitizes artifacts, strips unverified trace links, stamps `trafficClass: "test_traffic"` |
+| POST | `/api/cost-allocation/evaluate` | Read-only interval cost allocation ledger reconciling explicit `rows` or a live gateway OpenCost `openCostFrame` (`dataframe.Frame`) against `outcomes`, keeping unallocated spend excluded from cohort ratios and attempts separate from completions |
 | GET | `/api/saved-queries?providerId={id}` | `{queries:[SavedQuery + etag]}`; provider filter optional |
 | GET | `/api/saved-queries/{id}` | SavedQuery and `ETag`; matching `If-None-Match` returns 304 |
 | PUT | `/api/saved-queries/{id}` | SavedQuery and `ETag` |

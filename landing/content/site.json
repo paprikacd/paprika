@@ -155,7 +155,7 @@
     {
       "slug": "observability-gateway",
       "title": "Connect the observability gateway",
-      "description": "Configure Paprika Observe providers and authenticated MCP access for querying metrics, logs, traces and saved dashboards.",
+      "description": "Configure Paprika Observe providers (Prometheus, Loki, Tempo, Pyroscope, OpenCost, cloud and application connectors) and authenticated MCP access.",
       "section": "Observe",
       "source": "docs/guides/observability-gateway.md",
       "image": {
@@ -167,14 +167,52 @@
           "width": 600,
           "height": 820
         },
-        "alt": "An authenticated MCP client queries the Observe gateway, which authorizes bounded reads against metrics, logs and traces providers.",
+        "alt": "An authenticated MCP client queries the Observe gateway, which authorizes bounded reads against metrics, logs, traces, profiles and cost providers.",
         "caption": "The separate /observe/mcp surface connects authorized clients to telemetry providers. Inspect freshness and query results as well as provider reachability."
+      }
+    },
+    {
+      "slug": "pyroscope-provider",
+      "title": "Configure Grafana Pyroscope profiling",
+      "description": "Connect Grafana Pyroscope to the Observability Gateway for bounded Flamebearer v1 stack records and live differential CPU/memory profiling in Insights.",
+      "section": "Observe",
+      "source": "docs/guides/pyroscope-provider.md",
+      "image": {
+        "src": "article-images/observe-gateway.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/observe-gateway-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "An authorized Observe gateway provider fetches bounded Flamebearer v1 profiles from Pyroscope into typed stack records for differential comparison.",
+        "caption": "Pyroscope credentials stay in Kubernetes Secrets inside the Observability Gateway while Insights receives validated exclusive-sample frames."
+      }
+    },
+    {
+      "slug": "opencost-provider",
+      "title": "Configure OpenCost interval allocations",
+      "description": "Connect OpenCost to the Observability Gateway for bounded interval Kubernetes cost allocations, explicit unallocated spend, and release unit economics.",
+      "section": "Observe",
+      "source": "docs/guides/opencost-provider.md",
+      "image": {
+        "src": "article-images/observe-gateway.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/observe-gateway-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "An authorized Observe gateway provider reads bounded OpenCost allocation windows, keeping idle and unallocated spend strictly separated from release cohorts.",
+        "caption": "Bounded interval allocations reconcile across Compute, Database, Network and Observability without rescaling into monthly figures."
       }
     },
     {
       "slug": "dashboards",
       "title": "Build and query Paprika Insights dashboards",
-      "description": "Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP.",
+      "description": "Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO burn populations, pod memory request ledgers, trace waterfalls, and Observe MCP.",
       "section": "Observe",
       "source": "docs/guides/insights.md",
       "image": {
@@ -188,6 +226,25 @@
         },
         "alt": "Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout.",
         "caption": "Author dashboards visually, as code, or over Observe MCP against the same validated document contract."
+      }
+    },
+    {
+      "slug": "insights-workbenches",
+      "title": "Use Insights investigation workbenches",
+      "description": "Correlate traces with Loki logs, run historical alert rule dry-runs, inspect synthetic journeys, live profiles, cost ledgers, evidence coverage, and revision diffs.",
+      "section": "Observe",
+      "source": "docs/guides/insights-workbenches.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Read-only Insights workbenches connect correlated logs, rule dry-runs, synthetic journeys, live profiles, and cost ledgers through authorized gateway routes.",
+        "caption": "Investigation workbenches preserve caller RBAC, explicit correlation modes, and bounded truthfulness guarantees across every telemetry source."
       }
     },
     {

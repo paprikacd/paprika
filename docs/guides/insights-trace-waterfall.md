@@ -53,6 +53,23 @@ service, span name, HTTP code, span status or total duration, choose **Use
 generated TraceQL**, then run the query for the selected time range. This
 search runs at the provider before its result limit applies.
 
+## Correlated logs
+
+From a selected trace or span, Insights can query an authorized Observability
+Gateway Loki provider via `POST /api/insights/related-logs` without silently
+broadening the lookup:
+
+- **`exact_id`** requires a verified 32-hex `traceId` (plus optional 16-hex
+  `spanId`) and fails closed with `absent_correlation_ids` when IDs are absent.
+- **`approximate_service_time`** is an explicit opt-in search bounded to a safe
+  `service` label and at most a 15-minute window (default 50 rows, hard cap 200
+  rows).
+
+Loki streams and structured JSON log lines are decoded and returned as a
+validated `dataframe.Frame`. See
+[Correlated trace-to-log inspection](insights-workbenches.md#correlated-trace-to-log-inspection)
+for the request/response schema and RBAC details.
+
 ## View a sandbox provisioning run
 
 The **Sandbox provisioning trace** acceptance workflow starts a disposable

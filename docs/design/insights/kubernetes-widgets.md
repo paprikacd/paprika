@@ -7,7 +7,7 @@ PromQL lives in `ui/packages/insights/src/plugins/kubernetes-queries.ts`. The st
 | Widget (plugin id) | Config | Signals |
 | --- | --- | --- |
 | Workload placement (`kubernetes-placement`, node to pod treemap) | `resource` cpu or memory, `pressure` 0.5 to 1, `showPods`, `maxNodes` 1 to 64 | `cpu-allocatable`, `memory-allocatable`, `cpu-request`, `memory-request`, `node-ready` |
-| Resource comparison (`kubernetes-resource-bars`) | `groupLabel`, `maxGroups` 1 to 16, `showLimits`, `showValues` | `cpu-usage`, `cpu-request`, `cpu-limit`, `memory-usage`, `memory-request`, `memory-limit` |
+| Resource comparison (`kubernetes-resource-bars`) | `groupLabel`, `labelTheme`, `maxGroups` 1 to 16, `showLimits`, `showValues`, `displayMode` (`bars` \| `memory-request-ledger`), `scaleMaxPercent` 100 to 1000 | `cpu-usage`, `cpu-request`, `cpu-limit`, `memory-usage`, `memory-request`, `memory-limit` |
 | CPU throttling matrix (`kubernetes-throttle-matrix`) | `groupLabel`, `rows` 6 to 24, `ceiling` 1 to 100 | `throttled`, `periods` |
 | Namespace resource trend (`kubernetes-resource-trend`) | `showNetwork`, `showRequested`, `fill` | `cpu-usage`, `cpu-request`, `memory-usage`, `memory-request`, `network-rx`, `network-tx` |
 
@@ -31,6 +31,7 @@ Units: CPU is in cores, memory in bytes, network in bytes per second. Throttle s
   at or above `pressure` is outlined in the warning token, and above 1 in the critical token.
 - Hover, focus and click open the shared observation tooltip on every mark, with values formatted through `decimals`.
 - Bars keep the busiest groups first, up to `maxGroups`. The footer says how many were left out. A limit sum covers only the containers that declare a limit.
+- Setting `displayMode: "memory-request-ledger"` switches `kubernetes-resource-bars` to a pod-grain memory working-set vs. memory-request ledger (synced 1:1 with the pure-Go native renderer). Rows plot on one linear `0..scaleMaxPercent`% axis (default `500`, configurable `100..1000`, expanding automatically if a pod exceeds it) with a dashed `100%` request reference line and an explicit **"Request is not a memory limit"** disclosure. Pods are classified distinctly as `Above request`, `Within request`, `Observed zero`, `Request absent`, `Zero request`, or `Usage unavailable`.
 - Each series needs a `signal`; an unknown signal, a negative value or a duplicate identity is reported as an input issue.
 - Every number honours the widget's `decimals` setting.
 

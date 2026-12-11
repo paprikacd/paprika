@@ -211,7 +211,7 @@ describe("Observability Gateway Insights adapters", () => {
     const logs = await client.relatedLogs!({
       providerId: "obs/loki",
       traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
-      mode: "trace_id",
+      mode: "exact_id",
       startMs: 1_700_000_000_000,
       endMs: 1_700_000_300_000,
     });

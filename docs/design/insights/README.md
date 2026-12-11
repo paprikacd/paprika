@@ -34,6 +34,7 @@ This directory holds three kinds of document. Only the first is the current cont
 
 **Guides and plans.**
 
+- [Insights investigation workbenches](../../guides/insights-workbenches.md), [Pyroscope provider](../../guides/pyroscope-provider.md), and [OpenCost provider](../../guides/opencost-provider.md): correlated logs, live profiling, interval cost ledgers, historical rule dry-runs, synthetic journeys, and Explore compatibility.
 - [Insights dev loop](../../guides/insights-dev-loop.md): playground, unit tests, lint, browser suites, visual matrix.
 - [Local dashboard loop](../../guides/local-dashboard-polish.md), [widget lab](../../guides/widget-lab.md) and [dashboard data coverage](../../guides/dashboard-data-coverage.md).
 - [Gamma discovery](gamma-discovery.md), [live Omega acceptance](omega-validation.md) and the [react-grid-layout exit plan](grid-library-exit.md).
@@ -162,16 +163,20 @@ No model is connected by default, and copying a prompt does not send it anywhere
 ## Shared Observability MCP providers
 
 Insights and `paprika-observe` use the same `ObservabilityProvider` registry and
-credential resolution when the observability gateway is configured. Prometheus
-and Tempo appear automatically in the query editor, saved-query selectors and
-Data sources panel according to the signed-in user's namespace permissions.
+credential resolution when the observability gateway is configured. All 8
+Insights-queryable gateway provider types (`prometheus`, `tempo`, `postgresql`,
+`shorted`, `uptime`, `pyroscope`, `opencost`, and `mock`) appear automatically in
+the query editor, saved-query selectors and Data sources panel according to the
+signed-in user's namespace permissions, and authorized `loki` providers power
+delegated trace-to-log queries (`POST /api/related-logs`).
 Shared sources link to the existing Observability board for configuration; they
 are not copied into Insights provider configuration.
 
 The API proxy delegates the caller's subject and exact groups in a short-lived
 Observe token. Insights integrates with the configured gateway over both the
 authenticated Observe HTTP data routes (`GET /observe/api/providers`,
-`POST /observe/api/query`, `POST /observe/api/explore`) and request-local
+`POST /observe/api/query`, `POST /observe/api/explore`, including Prometheus
+`metric_metadata` and Loki `signal: "logs"`) and request-local
 `/observe/mcp` calls (`list_observability_providers`, `query_metrics`,
 `query_traces`, `query_records`, and the metric/label/series/trace-service
 discovery tools), sharing the same namespace RBAC and execution bulkheads.
