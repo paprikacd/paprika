@@ -1,0 +1,135 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--gamma-warning);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  color: var(--gamma-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.statePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid var(--gamma-warning);
+  background: var(--gamma-warning-soft, color-mix(in srgb, var(--gamma-warning) 16%, var(--gamma-surface)));
+  color: var(--gamma-warning);
+}
+
+.statePill[data-state="ready"] {
+  border-color: var(--gamma-success);
+  background: color-mix(in srgb, var(--gamma-success) 16%, var(--gamma-surface));
+  color: var(--gamma-success);
+}
+
+.notice {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--gamma-muted);
+}
+
+.roleCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control, 6px);
+  background: var(--gamma-surface-2);
+}
+
+.roleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mono {
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.candidateList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.candidateCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control, 6px);
+  background: var(--gamma-surface);
+}
+
+.candidateHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.previewTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.previewTable th {
+  text-align: left;
+  padding: 3px 6px 4px 0;
+  color: var(--gamma-muted);
+  border-bottom: 1px solid var(--gamma-border);
+}
+
+.previewTable td {
+  padding: 4px 6px 4px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--gamma-border) 50%, transparent);
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.conflictCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--gamma-danger);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-danger-soft, color-mix(in srgb, var(--gamma-danger) 10%, var(--gamma-surface)));
+}
+
+.conflictActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

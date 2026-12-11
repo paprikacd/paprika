@@ -19,7 +19,7 @@ export const queryLanguageNames = { promql: "PromQL", traceql: "TraceQL", sql: "
 
 export function providerQueryLanguage(provider?: Provider, kind: DataKind = "metrics"): QueryLanguage {
   if (provider?.type === "postgresql") return "sql"
-  if (provider?.type === "shorted" || provider?.type === "uptime") return "json"
+  if (provider?.type === "shorted" || provider?.type === "uptime" || provider?.type === "opencost") return "json"
   if (!provider && kind === "records") return "json"
   return provider?.type === "tempo" || kind === "traces" ? "traceql" : "promql"
 }
@@ -43,18 +43,22 @@ const applicationOperations = {
 } as const
 
 export function operationCompletion(context: CompletionContext, providerType?: Provider["type"]): CompletionResult | null {
-  if (providerType !== "shorted" && providerType !== "uptime") return null
+  if (providerType !== "shorted" && providerType !== "uptime" && providerType !== "opencost") return null
   const before = context.state.sliceDoc(0, context.pos)
-  const operation = before.match(/"operation"\s*:\s*"([a-z_]*)$/)
-  if (operation) return {
-    from: context.pos - operation[1].length,
-    options: applicationOperations[providerType].map(label => ({ label, type: "function", detail: `${providerType === "shorted" ? "Shorted" : "Uptime"} read operation` })),
-    validFor: /^[a-z_]*$/,
+  if (providerType !== "opencost") {
+    const operation = before.match(/"operation"\s*:\s*"([a-z_]*)$/)
+    if (operation) return {
+      from: context.pos - operation[1].length,
+      options: applicationOperations[providerType].map(label => ({ label, type: "function", detail: `${providerType === "shorted" ? "Shorted" : "Uptime"} read operation` })),
+      validFor: /^[a-z_]*$/,
+    }
   }
   const property = before.match(/(?:\{|,)\s*"([a-zA-Z_]*)$/)
   if (!property) return null
   const keys = providerType === "shorted"
     ? ["operation", "args", "projection", "value", "time", "labels", "product_code", "product_codes", "stock_code", "stock_codes", "period", "limit", "offset", "from", "to", "max_points", "industry", "record_limit", "summary_only"]
+    : providerType === "opencost"
+    ? ["window", "aggregate", "currency", "controlKey", "canaryKey"]
     : ["operation", "args", "projection", "value", "time", "labels", "serviceId", "limit", "windowDays"]
   return { from: context.pos - property[1].length, options: keys.map(label => ({ label, type: "property" })), validFor: /^[a-zA-Z_]*$/ }
 }

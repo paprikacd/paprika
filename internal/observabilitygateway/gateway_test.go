@@ -22,6 +22,8 @@ func TestNewBuildsEachConnector(t *testing.T) {
 		{providerType: connector.ProviderShorted, name: "shorted"},
 		{providerType: connector.ProviderUptime, name: "uptime"},
 		{providerType: connector.ProviderPostgreSQL, name: "postgresql"},
+		{providerType: connector.ProviderPyroscope, name: "pyroscope"},
+		{providerType: connector.ProviderOpenCost, name: "opencost"},
 		{providerType: connector.ProviderGCPCloudLogging, name: "gcp-cloudlogging"},
 		{providerType: connector.ProviderGCPCloudMonitoring, name: "gcp-cloudmonitoring"},
 		{providerType: connector.ProviderGCPCloudTrace, name: "gcp-cloudtrace"},

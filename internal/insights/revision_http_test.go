@@ -377,3 +377,35 @@ func TestDashboardSchemaNotesDescribeRevisions(t *testing.T) {
 		assert.Contains(t, notes, want)
 	}
 }
+
+func TestSavedQueryReferencesIncludesVariablesAndTooltipViews(t *testing.T) {
+	doc := Dashboard(`{
+		"schemaVersion": 1,
+		"id": "demo",
+		"title": "Demo",
+		"timeRange": "1h",
+		"refreshInterval": 30,
+		"variables": [
+			{"name": "svc", "defaultValue": "api", "source": {"type": "query", "providerId": "metrics", "queryRef": {"id": "sq-var"}, "valueField": "svc"}}
+		],
+		"annotationSource": {"providerId": "metrics", "queryRef": {"id": "sq-ann"}},
+		"widgets": [{
+			"id": "w1",
+			"title": "Latency",
+			"type": "timeseries",
+			"providerId": "metrics",
+			"query": "up",
+			"unit": "ms",
+			"queryRef": {"id": "sq-widget", "bindings": []},
+			"annotationSource": {"providerId": "metrics", "queryRef": {"id": "sq-widget-ann"}},
+			"options": {
+				"tooltipView": {
+					"type": "timeseries",
+					"source": {"type": "saved", "ref": {"id": "sq-tooltip"}, "bindings": []}
+				}
+			},
+			"layout": {"x": 0, "y": 0, "w": 6, "h": 4}
+		}]
+	}`)
+	assert.Equal(t, []string{"sq-ann", "sq-tooltip", "sq-var", "sq-widget", "sq-widget-ann"}, savedQueryReferences(doc))
+}

@@ -6,6 +6,8 @@ import type { ObservationWindow } from "./time-window"
 
 /** Runtime-only actions. Bounds are Unix milliseconds, matching chart points. */
 export type DashboardWindowActions = {
+  /** Start of the queried range in Unix milliseconds; never derived only from observed samples. */
+  rangeStart?: number
   /** End of the queried range in Unix milliseconds; never wall-clock now. */
   rangeEnd?: number
   apply?: (window: ObservationWindow) => void

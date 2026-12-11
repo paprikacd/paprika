@@ -6,6 +6,7 @@ import { useDashboardTimeZone } from "./dashboard-time-zone";
 import { newestSampleAt, useAttentionPublisher, useWidgetAttentions, type WidgetAttentionEntry } from "./attention-store";
 import { StatusChip } from "./status-chip";
 import { ATTENTION_REASONS, reduceAttention, type AttentionReason } from "./widget-attention";
+import { formatFrozenTime, useReadingPause } from "./reading-pause";
 import type { StatusLevel } from "./status";
 import styles from "./attention-strip.module.css";
 
@@ -78,13 +79,18 @@ export function formatAge(milliseconds: number): string {
   return `${Math.floor(hours / 24)} d ago`;
 }
 
-/** The dashboard's refresh state: a fixed window never refreshes, otherwise the author's interval applies. */
-export type AutoRefresh = { mode: "fixed" } | { mode: "off" } | { mode: "every"; seconds: number };
+/** The dashboard's refresh state: a fixed window never refreshes, session pause freezes reading, otherwise the author's interval applies. */
+export type AutoRefresh =
+  | { mode: "fixed" }
+  | { mode: "off" }
+  | { mode: "every"; seconds: number }
+  | { mode: "paused"; frozenAt: number };
 
-/** The toolbar's wording: seconds under a minute, then whole minutes. */
-export function refreshLabel(refresh: AutoRefresh): string {
+/** The toolbar's wording: seconds under a minute, then whole minutes, or the frozen reading timestamp while paused. */
+export function refreshLabel(refresh: AutoRefresh, timeZone?: string): string {
   if (refresh.mode === "fixed") return "Paused for a fixed window";
   if (refresh.mode === "off") return "Auto refresh off";
+  if (refresh.mode === "paused") return `Frozen at ${formatFrozenTime(refresh.frozenAt, timeZone)}`;
   return refresh.seconds < 60 ? `Refreshes every ${refresh.seconds} s` : `Refreshes every ${refresh.seconds / 60}m`;
 }
 
@@ -163,13 +169,18 @@ export function AttentionStrip({ widgets, scopeRef, autoRefresh }: {
   const entries = useWidgetAttentions();
   const store = useAttentionPublisher();
   const timeZone = useDashboardTimeZone();
+  const readingPause = useReadingPause();
+  const isPaused = autoRefresh.mode === "paused" || (readingPause.paused && readingPause.frozenAt !== null);
+  const effectiveRefresh: AutoRefresh = readingPause.paused && readingPause.frozenAt !== null
+    ? { mode: "paused", frozenAt: readingPause.frozenAt }
+    : autoRefresh;
   const idsKey = widgets.map((widget) => widget.id).join("\n");
   const ids = useMemo(() => (idsKey ? idsKey.split("\n") : []), [idsKey]);
   useEffect(() => { store.prune(ids); }, [store, ids]);
 
   const summary = useMemo(() => summarizeAttention(ids, entries), [ids, entries]);
   const { counts, checked, notLoaded, oldestCompletedAt, newestSampleAt: newestSample } = summary;
-  const now = useClock(oldestCompletedAt !== undefined);
+  const now = useClock(!isPaused && oldestCompletedAt !== undefined);
 
   // The polite region changes only when the problem counts change, and then only after they have settled. It starts
   // empty; the mount state is the baseline, so every later change, including a dashboard's first results, is announced.
@@ -261,7 +272,7 @@ export function AttentionStrip({ widgets, scopeRef, autoRefresh }: {
   const titleOf = (widgetId: string) => entries.find((entry) => entry.widgetId === widgetId)?.title ?? widgetId;
   const ageText = age === undefined ? (notLoaded ? "Loading results" : "No results yet") : `Updated ${age}`;
   const sampleText = sampleTime === undefined ? undefined : `Newest sample ${sampleTime}`;
-  const refreshText = refreshLabel(autoRefresh);
+  const refreshText = refreshLabel(effectiveRefresh, timeZone);
   // The full time text sits in a title as well, since the visible text is cut with an ellipsis when it does not fit.
   const timeText = [ageText, sampleText, refreshText].filter(Boolean).join(" · ");
   // Counts are one nowrap item, with the separator in its text, so they read as one phrase at every width.
@@ -269,13 +280,23 @@ export function AttentionStrip({ widgets, scopeRef, autoRefresh }: {
   // Narrow canvases show the compact count to sighted users; the full text stays in the DOM for assistive technology.
   const countsCompact = `${checked}/${summary.widgets} checked`;
   return (
-    <section ref={sectionRef} tabIndex={-1} aria-label="Dashboard attention" className={styles.strip} data-attention-strip="">
+    <section ref={sectionRef} tabIndex={-1} aria-label="Dashboard attention" className={styles.strip} data-attention-strip="" data-reading-paused={isPaused ? "true" : undefined}>
       <div className={styles.text} title={timeText}>
         <span className={styles.age} data-freshness={oldestCompletedAt === undefined ? "none" : "settled"}>{ageText}</span>
         {sampleText && <>{" "}<span className={styles.separator} aria-hidden="true">·</span>{" "}<span className={styles.sample}>{sampleText}</span></>}
         {" "}<span className={styles.separator} aria-hidden="true">·</span>{" "}
         <span className={styles.refresh}>{refreshText}</span>
       </div>
+      {readingPause.paused && (
+        <button
+          type="button"
+          className={styles.resumeButton}
+          onClick={readingPause.resume}
+          aria-label="Resume live reading"
+        >
+          Resume
+        </button>
+      )}
       <div className={styles.chips} ref={chipsRef}>
         {!flagged.length && <span className={styles.clear}>{notLoaded ? "Nothing flagged so far" : "Nothing flagged"}</span>}
         {flagged.map((reason) => {

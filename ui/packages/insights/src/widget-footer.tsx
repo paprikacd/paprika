@@ -13,12 +13,24 @@ import type { Widget } from "./schema";
  * Each action appears only when it has something to show, and nothing renders when none does. Renderers place this row
  * inside their footer so every chart offers the same actions in the same place.
  */
-export function WidgetFooterActions({ widget, events, compare, inspectPrior, inspect }: {
+export function WidgetFooterActions({
+  widget,
+  events,
+  compare,
+  inspectPrior,
+  inspect,
+  inspectOpen,
+  onInspectClose,
+  inspectHighlightTimestamp,
+}: {
   widget: Widget;
   events?: readonly RecordedEvent[];
   compare?: ReactNode;
   inspectPrior?: readonly Series[];
   inspect?: readonly Series[];
+  inspectOpen?: boolean;
+  onInspectClose?: () => void;
+  inspectHighlightTimestamp?: number;
 }) {
   const hasEvents = !!events?.length;
   const hasPrior = !!inspectPrior?.length;
@@ -29,7 +41,15 @@ export function WidgetFooterActions({ widget, events, compare, inspectPrior, ins
       {hasEvents && <ChartEvents events={events} />}
       {compare}
       {hasPrior && <ChartDataInspector widget={{ ...widget, title: `${widget.title} · Previous period` }} series={[...inspectPrior]} buttonText="Inspect prior data" />}
-      {hasInspect && <ChartDataInspector widget={widget} series={[...inspect]} />}
+      {hasInspect && (
+        <ChartDataInspector
+          widget={widget}
+          series={[...inspect]}
+          externalOpen={inspectOpen}
+          onExternalClose={onInspectClose}
+          highlightTimestamp={inspectHighlightTimestamp}
+        />
+      )}
     </div>
   );
 }

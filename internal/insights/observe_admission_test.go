@@ -22,6 +22,7 @@ var allGatewayProviderTypes = []string{
 	connector.ProviderAWSCloudWatchLogs, connector.ProviderAWSCloudWatchMetrics, connector.ProviderAWSXRay,
 	connector.ProviderAWSCloudTrail, connector.ProviderVultrMonitoring, connector.ProviderMock,
 	connector.ProviderShorted, connector.ProviderUptime, connector.ProviderPostgreSQL,
+	connector.ProviderPyroscope, connector.ProviderOpenCost,
 }
 
 // catalogFixture lists one entry of each gateway provider type, in the
@@ -52,6 +53,8 @@ func TestSharedCatalogAdmitsDecodedTypesAndListsTheRest(t *testing.T) {
 		connector.ProviderShorted:    {"metrics", "records"},
 		connector.ProviderUptime:     {"metrics", "records"},
 		connector.ProviderPostgreSQL: {"metrics", "records"},
+		connector.ProviderPyroscope:  {"records"},
+		connector.ProviderOpenCost:   {"records"},
 		connector.ProviderMock:       {"metrics", "traces"},
 	}, got)
 

@@ -39,7 +39,7 @@ func TestDashboardQueryRangePresetOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if to-from != (6 * time.Hour).Seconds() || result.StepSeconds <= 0 {
+	if to-from != (6*time.Hour).Seconds() || result.StepSeconds <= 0 {
 		t.Fatalf("expected 6h override range, got %#v (%v to %v)", result, from, to)
 	}
 }

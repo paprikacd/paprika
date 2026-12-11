@@ -1,23 +1,37 @@
 import { History, X } from "lucide-react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { RevisionSource, type DashboardRevision, type DashboardRevisionList } from "./gen/paprika/insights/v1/revisions_pb"
 import { InsightsHTTPError, type InsightsClient } from "./client"
 import { GammaButton } from "./gamma/button"
 import shared from "./insights.module.css"
-import type { Dashboard, SavedQueryEntry } from "./schema"
+import {
+  diffRevisions,
+  missingRevisionProviders,
+  referencedRevisionSavedQueries,
+  summarizeRevisionDefinition,
+  type RevisionChangeCategory,
+  type RevisionDefinitionSummary,
+} from "./revision-diff"
+import type { Dashboard, Provider, SavedQueryEntry } from "./schema"
 
 export type HistoryClient = Pick<InsightsClient, "listRevisions" | "getRevision" | "restoreRevision">
 
 export interface DashboardHistoryProps {
-  /** The saved dashboard on the canvas. Previews are compared with it. */
+  /** The saved dashboard on the canvas. Previews are compared with it by default. */
   dashboard: Dashboard
   client: HistoryClient
-  /** False while the canvas holds edits that a restore would replace, or a save is running. */
+  /** False while the canvas holds edits that a direct restore would replace, or a save is running. */
   canRestore: boolean
   /** Changes when the saved document changes, so the list is read again. */
   refreshKey: string
   /** The canvas now shows the restored document, with its ETag. */
   onRestored: (dashboard: Dashboard, etag: string | undefined) => void
+  /** Loads the selected revision into the workspace draft for review and conditional save. */
+  onRestoreDraft?: (dashboard: Dashboard, revisionNumber: number) => void
+  /** Focuses an affected widget on the canvas when selected in the semantic change ledger. */
+  onFocusWidget?: (widgetId: string) => void
+  /** Workspace providers used to flag missing data sources in historical revisions. */
+  providers?: readonly Pick<Provider, "id" | "name">[]
   onClose: () => void
   /** The workspace's saved queries, so drifted queries are named rather than shown by ID. */
   savedQueries?: readonly Pick<SavedQueryEntry, "id" | "name">[]
@@ -105,16 +119,78 @@ function changeSentence(changes: RevisionChanges) {
   return parts.length ? `Restoring would ${parts.join(", ")}.` : "This matches the dashboard on the canvas."
 }
 
+function SchematicDefinitionCard({ label, summary, highlightedWidgetId }: {
+  label: string
+  summary: RevisionDefinitionSummary
+  highlightedWidgetId?: string
+}) {
+  const maxRow = Math.max(4, ...summary.widgets.map(w => w.layout.y + w.layout.h))
+  const scaleY = 56 / Math.min(maxRow, 18)
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-md border border-[var(--gamma-border)] bg-[var(--gamma-surface)] p-2.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gamma-muted)]">{label}</span>
+        <span className="text-[11px] tabular-nums text-[var(--gamma-muted)]">{summary.widgetCount} {summary.widgetCount === 1 ? "widget" : "widgets"}</span>
+      </div>
+      <div className="truncate text-xs font-medium text-[var(--gamma-ink)]" title={summary.title}>{summary.title}</div>
+      <div className="text-[11px] text-[var(--gamma-muted)]">
+        Window: {summary.timeRangeLabel} · Refresh: {summary.refreshLabel}
+      </div>
+      <div
+        className="relative mt-0.5 h-14 w-full overflow-hidden rounded border border-[var(--gamma-border)] bg-[var(--gamma-surface-2)]"
+        aria-label={`${label} schematic layout`}
+      >
+        {summary.widgets.length === 0 ? (
+          <span className="flex h-full items-center justify-center text-[10px] text-[var(--gamma-muted)]">No panels</span>
+        ) : (
+          summary.widgets.slice(0, 16).map(widget => {
+            const left = `${(widget.layout.x / 12) * 100}%`
+            const width = `${Math.max(8, (widget.layout.w / 12) * 100)}%`
+            const top = `${Math.min(46, widget.layout.y * scaleY)}px`
+            const height = `${Math.max(8, Math.min(54, widget.layout.h * scaleY - 2))}px`
+            const active = highlightedWidgetId === widget.id
+            return (
+              <div
+                key={widget.id}
+                title={`${widget.title} (${widget.type})`}
+                style={{ left, width, top, height }}
+                className={`absolute box-border rounded-[2px] border px-1 text-[9px] leading-tight truncate ${active ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]" : "border-[var(--gamma-border)] bg-[var(--gamma-surface)] text-[var(--gamma-muted)]"}`}
+              >
+                {widget.title}
+              </div>
+            )
+          })
+        )}
+      </div>
+    </div>
+  )
+}
+
 /**
- * Revision history for the open dashboard. Lists the retained revisions newest first, previews one read-only against the
- * canvas, and restores it as a new revision. A restore is a conditional write: it sends the list's current ETag, and a
- * stale one is refused, so the list is read again and the user is told.
+ * Revision history for the open dashboard. Lists the retained revisions newest first, compares any revision pair
+ * (or selected revision against the current canvas) with a semantic Data vs Appearance ledger, and supports both
+ * restoring as an editable draft and direct conditional restore with If-Match ETag guards.
  */
-export function DashboardHistory({ dashboard, client, canRestore, refreshKey, onRestored, onClose, savedQueries }: DashboardHistoryProps) {
+export function DashboardHistory({
+  dashboard,
+  client,
+  canRestore,
+  refreshKey,
+  onRestored,
+  onRestoreDraft,
+  onFocusWidget,
+  providers,
+  onClose,
+  savedQueries,
+}: DashboardHistoryProps) {
   const [list, setList] = useState<DashboardRevisionList>()
   const [loadError, setLoadError] = useState<string>()
   const [loaded, setLoaded] = useState(false)
   const [preview, setPreview] = useState<Preview>()
+  const [compareTarget, setCompareTarget] = useState<"current" | number>("current")
+  const [compareDoc, setCompareDoc] = useState<Preview>()
+  const [categoryFilter, setCategoryFilter] = useState<"All" | RevisionChangeCategory>("All")
+  const [selectedChangeId, setSelectedChangeId] = useState<string>()
   const [confirming, setConfirming] = useState(false)
   const [restoring, setRestoring] = useState(false)
   const [notice, setNotice] = useState("")
@@ -129,6 +205,7 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
   const focusAfterConfirm = useRef<"trigger" | "heading">(undefined)
   const listRequest = useRef<AbortController>(undefined)
   const previewRequest = useRef<AbortController>(undefined)
+  const compareRequest = useRef<AbortController>(undefined)
   const dashboardId = dashboard.id
   const { listRevisions } = client
 
@@ -187,7 +264,10 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
     setConfirming(false)
   }
 
-  useEffect(() => () => previewRequest.current?.abort(), [])
+  useEffect(() => () => {
+    previewRequest.current?.abort()
+    compareRequest.current?.abort()
+  }, [])
 
   async function select(revision: DashboardRevision) {
     const number = revision.number
@@ -195,6 +275,11 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
     setRestoreError("")
     setNotice("")
     setRestoredHead(undefined)
+    setCompareTarget("current")
+    setCompareDoc(undefined)
+    setCategoryFilter("All")
+    setSelectedChangeId(undefined)
+    compareRequest.current?.abort()
     if (!client.getRevision) return
     previewRequest.current?.abort()
     const controller = new AbortController()
@@ -211,10 +296,35 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
     }
   }
 
+  async function selectCompareTarget(value: string) {
+    setSelectedChangeId(undefined)
+    compareRequest.current?.abort()
+    if (value === "current") {
+      setCompareTarget("current")
+      setCompareDoc(undefined)
+      return
+    }
+    const number = Number(value)
+    if (!Number.isInteger(number) || number <= 0 || !client.getRevision) return
+    setCompareTarget(number)
+    const controller = new AbortController()
+    compareRequest.current = controller
+    setCompareDoc({ number, status: "loading" })
+    try {
+      const { dashboard: stored, etag } = await client.getRevision(dashboardId, number, controller.signal)
+      if (controller.signal.aborted) return
+      setCompareDoc({ number, status: "ready", dashboard: stored, etag })
+    } catch {
+      if (controller.signal.aborted) return
+      setCompareDoc({ number, status: "error" })
+    }
+  }
+
   const reloadAfterConflict = async () => {
     focusAfterConfirm.current = "heading"
     setConfirming(false)
     setPreview(undefined)
+    setCompareDoc(undefined)
     await loadList()
   }
 
@@ -230,6 +340,7 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
       focusAfterConfirm.current = "heading"
       setConfirming(false)
       setPreview(undefined)
+      setCompareDoc(undefined)
       onRestored(result.dashboard, result.etag)
       setNotice(result.revision ? `Restored revision ${number} as revision ${result.revision}.` : `Restored revision ${number}.`)
       setRestoredHead(result.revision || undefined)
@@ -250,13 +361,49 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
   }
 
   const revisions = list?.revisions ?? []
-  const queryNames = new Map((savedQueries ?? []).map(query => [query.id, query.name]))
+  const queryNames = useMemo(() => new Map((savedQueries ?? []).map(query => [query.id, query.name])), [savedQueries])
+  const canvasWidgetIds = useMemo(() => new Set(dashboard.widgets.map(widget => widget.id)), [dashboard.widgets])
   const restoredRevision = restoredHead ? revisions.find(revision => revision.number === restoredHead) : undefined
   const restoredDrift = restoredRevision ? driftSentence(restoredRevision, queryNames) : ""
   const selectedRevision = preview ? revisions.find(revision => revision.number === preview.number) : undefined
   const isCurrent = !!selectedRevision && selectedRevision.etag === list?.currentEtag
   const changes = preview?.status === "ready" && preview.dashboard ? revisionChanges(dashboard, preview.dashboard) : undefined
   const changeCount = changes ? changes.added.length + changes.removed.length + changes.changed.length + (changes.titleTo !== undefined ? 1 : 0) : 0
+
+  const baseDashboard = compareTarget === "current"
+    ? dashboard
+    : (compareDoc?.status === "ready" ? compareDoc.dashboard : undefined)
+  const baseLabel = compareTarget === "current" ? "Current canvas" : `Revision ${compareTarget}`
+  const targetLabel = preview ? `Revision ${preview.number}` : ""
+
+  const semanticDiff = useMemo(() => {
+    if (!baseDashboard || preview?.status !== "ready" || !preview.dashboard) return undefined
+    // When comparing two retained revisions, diff chronologically (from older -> newer) when compareTarget > preview.number.
+    if (typeof compareTarget === "number" && compareTarget > preview.number) {
+      return diffRevisions(preview.dashboard, baseDashboard)
+    }
+    return diffRevisions(baseDashboard, preview.dashboard)
+  }, [baseDashboard, compareTarget, preview])
+
+  const filteredEntries = useMemo(() => {
+    if (!semanticDiff) return []
+    if (categoryFilter === "All") return semanticDiff.entries
+    return semanticDiff.entries.filter(entry => entry.category === categoryFilter)
+  }, [semanticDiff, categoryFilter])
+
+  const missingProvidersList = useMemo(() => {
+    if (!providers || preview?.status !== "ready" || !preview.dashboard) return []
+    return missingRevisionProviders(preview.dashboard, providers)
+  }, [providers, preview])
+
+  const referencedQueries = useMemo(() => {
+    if (preview?.status !== "ready" || !preview.dashboard) return []
+    return referencedRevisionSavedQueries(preview.dashboard)
+  }, [preview])
+
+  const baseSummary = useMemo(() => baseDashboard ? summarizeRevisionDefinition(baseDashboard) : undefined, [baseDashboard])
+  const targetSummary = useMemo(() => preview?.status === "ready" && preview.dashboard ? summarizeRevisionDefinition(preview.dashboard) : undefined, [preview])
+  const selectedEntry = filteredEntries.find(entry => entry.id === selectedChangeId)
 
   return (
     <section className={`${shared.inspector} flex min-h-0 flex-col gap-3`} aria-labelledby="dashboard-history-title" data-testid="dashboard-history">
@@ -267,7 +414,7 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
         </GammaButton>
       </div>
       <p className="text-xs leading-relaxed text-[var(--gamma-muted)]">
-        Each saved change keeps a revision. Pick one to preview it against the canvas, then restore it as a new revision.
+        Each saved change keeps an immutable revision{list?.retentionLimit ? ` (up to ${list.retentionLimit} retained)` : ""}. Pick one to inspect semantic Data vs Appearance changes, then restore as a draft or new revision.
       </p>
 
       {notice && <p role="status" className="rounded-md bg-[var(--gamma-success-soft)] px-3 py-2 text-xs text-[var(--gamma-ink)]">{notice}{restoredDrift && ` ${restoredDrift}`}</p>}
@@ -318,10 +465,36 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
           </ol>
 
           {preview && selectedRevision && (
-            <div className="flex flex-col gap-2 border-t border-[var(--gamma-border)] pt-3" aria-live="polite">
-              <h3 className="text-sm font-medium text-[var(--gamma-ink)]">Preview of revision {preview.number}</h3>
+            <div className="flex flex-col gap-3 border-t border-[var(--gamma-border)] pt-3" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium text-[var(--gamma-ink)]">Preview of revision {preview.number}</h3>
+                {revisions.length > 1 && (
+                  <label className="flex items-center gap-1.5 text-xs text-[var(--gamma-muted)]">
+                    <span>Compare with</span>
+                    <select
+                      aria-label="Compare revision with"
+                      value={String(compareTarget)}
+                      onChange={event => void selectCompareTarget(event.target.value)}
+                      className="rounded border border-[var(--gamma-border)] bg-[var(--gamma-surface)] px-2 py-1 text-xs text-[var(--gamma-ink)]"
+                    >
+                      <option value="current">Current canvas</option>
+                      {revisions
+                        .filter(rev => rev.number !== preview.number)
+                        .map(rev => (
+                          <option key={rev.number} value={String(rev.number)}>
+                            Revision {rev.number}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+
               {preview.status === "loading" && <p role="status" className="text-sm text-[var(--gamma-muted)]">Loading revision…</p>}
               {preview.status === "error" && <p className="text-sm text-[var(--gamma-status-critical-text)]">This revision could not be read.</p>}
+              {compareDoc?.status === "loading" && <p role="status" className="text-xs text-[var(--gamma-muted)]">Loading comparison revision…</p>}
+              {compareDoc?.status === "error" && <p className="text-xs text-[var(--gamma-status-critical-text)]">Comparison revision could not be read.</p>}
+
               {changes && preview.dashboard && (
                 <>
                   <p className="text-sm text-[var(--gamma-muted)]">
@@ -337,24 +510,162 @@ export function DashboardHistory({ dashboard, client, canRestore, refreshKey, on
                       {changes.changed.map(title => <li key={`change-${title}`}>Changed: {title}</li>)}
                     </ul>
                   )}
+
+                  {baseSummary && targetSummary && (
+                    <div className="flex flex-col gap-1.5">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <SchematicDefinitionCard
+                          label={typeof compareTarget === "number" && compareTarget > preview.number ? targetLabel : baseLabel}
+                          summary={typeof compareTarget === "number" && compareTarget > preview.number ? targetSummary : baseSummary}
+                          highlightedWidgetId={selectedEntry?.widgetId}
+                        />
+                        <SchematicDefinitionCard
+                          label={typeof compareTarget === "number" && compareTarget > preview.number ? baseLabel : targetLabel}
+                          summary={typeof compareTarget === "number" && compareTarget > preview.number ? baseSummary : targetSummary}
+                          highlightedWidgetId={selectedEntry?.widgetId}
+                        />
+                      </div>
+                      <p className="text-[11px] text-[var(--gamma-muted)]">
+                        Schematic definition previews only — stored revisions are definitions, not historical telemetry or evidence snapshots.
+                      </p>
+                    </div>
+                  )}
+
+                  {missingProvidersList.length > 0 && (
+                    <div role="note" className="rounded-md border border-[var(--gamma-status-warning,var(--gamma-border))] bg-[var(--gamma-warning-soft,var(--gamma-surface-2))] px-2.5 py-2 text-xs text-[var(--gamma-ink)]">
+                      Missing data sources in this workspace: <strong>{missingProvidersList.join(", ")}</strong>. Restoring keeps the definition, but affected panels cannot query until those sources exist.
+                    </div>
+                  )}
+
+                  {referencedQueries.length > 0 && (
+                    <p className="text-[11px] text-[var(--gamma-muted)]">
+                      References {referencedQueries.length} saved {referencedQueries.length === 1 ? "query" : "queries"} ({referencedQueries.map(id => queryNames.get(id) ?? id).join(", ")}). Restoring a dashboard does not restore or mutate saved-query definitions.
+                    </p>
+                  )}
+
+                  {semanticDiff && (
+                    <div className="flex flex-col gap-2 rounded-md border border-[var(--gamma-border)] p-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[var(--gamma-ink)]">
+                          Semantic changes ({semanticDiff.totalChanges} total · {semanticDiff.dataChanges} data · {semanticDiff.appearanceChanges} appearance)
+                        </span>
+                        {semanticDiff.totalChanges > 0 && (
+                          <div className="flex gap-1" role="group" aria-label="Filter semantic changes">
+                            {(["All", "Data", "Appearance"] as const).map(filter => (
+                              <button
+                                key={filter}
+                                type="button"
+                                aria-pressed={categoryFilter === filter}
+                                onClick={() => setCategoryFilter(filter)}
+                                className={`rounded border px-2 py-0.5 text-[11px] ${categoryFilter === filter ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]" : "border-[var(--gamma-border)] text-[var(--gamma-muted)] hover:bg-[var(--gamma-surface-2)]"}`}
+                              >
+                                {filter}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {semanticDiff.totalChanges === 0 ? (
+                        <p className="text-xs text-[var(--gamma-muted)]">No semantic differences between these definitions.</p>
+                      ) : filteredEntries.length === 0 ? (
+                        <p className="text-xs text-[var(--gamma-muted)]">No {categoryFilter.toLowerCase()} changes in this comparison.</p>
+                      ) : (
+                        <ol className="flex max-h-60 flex-col gap-1.5 overflow-y-auto pr-0.5" aria-label="Semantic changes">
+                          {filteredEntries.map(entry => {
+                            const isSelected = selectedChangeId === entry.id
+                            const canFocus = !!onFocusWidget && !!entry.widgetId && canvasWidgetIds.has(entry.widgetId)
+                            return (
+                              <li
+                                key={entry.id}
+                                data-change-category={entry.category}
+                                data-change-domain={entry.domain}
+                                className={`flex flex-col gap-1 rounded border px-2.5 py-2 text-xs ${isSelected ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)]" : "border-[var(--gamma-border)] bg-[var(--gamma-surface)]"}`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                  <button
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => {
+                                      setSelectedChangeId(entry.id)
+                                      if (canFocus && entry.widgetId) onFocusWidget(entry.widgetId)
+                                    }}
+                                    className="text-left font-medium text-[var(--gamma-ink)] hover:underline focus-visible:outline focus-visible:outline-2"
+                                  >
+                                    {entry.field}
+                                  </button>
+                                  <div className="flex items-center gap-1">
+                                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${entry.category === "Data" ? "bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]" : "bg-[var(--gamma-surface-2)] text-[var(--gamma-muted)]"}`}>
+                                      {entry.category}
+                                    </span>
+                                    <span className="rounded border border-[var(--gamma-border)] px-1.5 py-0.5 text-[10px] text-[var(--gamma-muted)]">
+                                      {entry.domain}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="font-mono text-[11px] text-[var(--gamma-muted)] [overflow-wrap:anywhere]">
+                                  {entry.kind === "add"
+                                    ? `+ ${entry.afterText}`
+                                    : entry.kind === "remove"
+                                      ? `− ${entry.beforeText}`
+                                      : `${entry.beforeText} → ${entry.afterText}`}
+                                </div>
+                                {canFocus && entry.widgetId && (
+                                  <div className="flex justify-end">
+                                    <GammaButton
+                                      size="sm"
+                                      variant="quiet"
+                                      aria-label={`Focus panel ${entry.widgetTitle ?? entry.widgetId}`}
+                                      onClick={() => {
+                                        setSelectedChangeId(entry.id)
+                                        onFocusWidget(entry.widgetId!)
+                                      }}
+                                    >
+                                      Focus panel
+                                    </GammaButton>
+                                  </div>
+                                )}
+                              </li>
+                            )
+                          })}
+                        </ol>
+                      )}
+                      {semanticDiff.truncated && (
+                        <p className="text-[11px] text-[var(--gamma-muted)]">Showing the first {semanticDiff.entries.length} of {semanticDiff.totalChanges} field changes.</p>
+                      )}
+                    </div>
+                  )}
+
                   <p className="text-xs text-[var(--gamma-muted)]">
                     Revision {preview.number} has {preview.dashboard.widgets.length} {preview.dashboard.widgets.length === 1 ? "widget" : "widgets"}.
                   </p>
                 </>
               )}
 
-              {!isCurrent && preview.status === "ready" && !confirming && (
+              {!isCurrent && preview.status === "ready" && preview.dashboard && !confirming && (
                 <>
-                  <GammaButton
-                    ref={triggerRef}
-                    variant="primary"
-                    size="sm"
-                    disabled={!canRestore || restoring}
-                    onClick={() => setConfirming(true)}
-                    aria-describedby={!canRestore ? "dashboard-history-restore-hint" : undefined}
-                  >
-                    Restore revision {preview.number}
-                  </GammaButton>
+                  <div className="flex flex-wrap gap-2">
+                    <GammaButton
+                      ref={triggerRef}
+                      variant="primary"
+                      size="sm"
+                      disabled={!canRestore || restoring}
+                      onClick={() => setConfirming(true)}
+                      aria-describedby={!canRestore ? "dashboard-history-restore-hint" : undefined}
+                    >
+                      Restore revision {preview.number}
+                    </GammaButton>
+                    {onRestoreDraft && (
+                      <GammaButton
+                        variant="secondary"
+                        size="sm"
+                        disabled={restoring}
+                        onClick={() => onRestoreDraft(preview.dashboard!, preview.number)}
+                      >
+                        Restore r{preview.number} as draft
+                      </GammaButton>
+                    )}
+                  </div>
                   {!canRestore && (
                     <p id="dashboard-history-restore-hint" className="text-xs text-[var(--gamma-muted)]">
                       Save or discard your edits on the canvas before restoring.

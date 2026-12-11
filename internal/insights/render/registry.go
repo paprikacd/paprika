@@ -176,7 +176,7 @@ func init() {
 	registerChart(ChartSpec{
 		ID: "kubernetes-resource-bars", DataKind: "metrics", Fidelity: FidelityFull,
 		SupportedOptions:    []string{"decimals", "palette", "barRadius", "thresholds"},
-		SupportedConfigKeys: []string{"groupLabel", "maxGroups", "showLimits", "showValues"},
+		SupportedConfigKeys: []string{"displayMode", "groupLabel", "maxGroups", "scaleMaxPercent", "showLimits", "showValues"},
 		Paint:               drawBarWidget,
 	})
 	registerChart(ChartSpec{

@@ -106,7 +106,7 @@ type dashboardRenderArgs struct {
 	Height      int                            `json:"height,omitempty"`
 	Theme       string                         `json:"theme,omitempty"`
 	Chrome      string                         `json:"chrome,omitempty"`
-	WidgetID    string                         `json:"widget_id,omitempty"`    //nolint:tagliatelle // MCP uses snake_case.
+	WidgetID    string                         `json:"widget_id,omitempty"` //nolint:tagliatelle // MCP uses snake_case.
 	Scale       int                            `json:"scale,omitempty"`
 	Padding     *int                           `json:"padding,omitempty"`
 	Engine      string                         `json:"engine,omitempty"`
@@ -414,10 +414,10 @@ func insightsRenderChartTool(c *InsightsAuthoringClient) mcp.Tool {
 }
 
 type dashboardRenderDocDetails struct {
-	Title       string                      `json:"title"`
-	Description string                      `json:"description,omitempty"`
-	TimeRange   string                      `json:"timeRange,omitempty"`
-	Widgets     []dashboardRenderDocWidget  `json:"widgets"`
+	Title       string                     `json:"title"`
+	Description string                     `json:"description,omitempty"`
+	TimeRange   string                     `json:"timeRange,omitempty"`
+	Widgets     []dashboardRenderDocWidget `json:"widgets"`
 }
 
 type dashboardRenderDocWidget struct {

@@ -6,6 +6,8 @@ export {
   InsightsHTTPError,
   InsightsManagedError,
   InsightsQueryError,
+  type CostAllocationAPIRequest,
+  type CostAllocationAPIResponse,
   type InsightsClient,
   type ManagedRecord,
   type ProviderCatalog,
@@ -13,7 +15,12 @@ export {
   type ProviderMetadata,
   type ObserveConnection,
   type QueryCallOptions,
+  type RelatedLogQueryRequest,
+  type RuleDryRunAPIRequest,
+  type RuleDryRunAPIResponse,
   type StarterSummary,
+  type SyntheticJourneyAPIRequest,
+  type SyntheticJourneyAPIResponse,
 } from "./client"
 export { readEmbedRequest, type EmbedRequest } from "./embed-request"
 export {
@@ -80,3 +87,23 @@ export {
   createBundleImporter,
   type BundleImportRequest, type BundleImportResult, type BundleImportEnvironment,
 } from "./bundle-import"
+export {
+  createGatewayProfileFetcher,
+  decodePyroscopeRecordFrame,
+  profileRequestKey,
+  type LiveProfileFetcher,
+  type LiveProfilePairRequest,
+  type LiveProfilePairResponse,
+  type LiveSourceState,
+} from "./profile-source"
+export {
+  decodeOpenCostRecordFrame,
+  evaluateCostAllocationLedger,
+  type CostAllocationBasis,
+  type CostAllocationLedgerInput,
+  type CostAllocationLedgerResult,
+  type CostCategoryRowInput,
+  type CostDenominatorMode,
+  type CostOutcomePopulationsInput,
+  type DecodedOpenCostFrame,
+} from "./cost-allocation"

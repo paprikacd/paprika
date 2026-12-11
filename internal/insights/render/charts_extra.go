@@ -295,7 +295,7 @@ func drawSLOSummaryWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			}
 		}
 
-		foot := fmt.Sprintf("Objective %.2f%% · %s · %d groups", slo.Objective, slo.Period, len(slo.Groups))
+		foot := fmt.Sprintf("Request ratio SLI · Objective %.2f%% · %s · %d groups", slo.Objective, slo.Period, len(slo.Groups))
 		c.DrawText(foot, body.X, body.Y+body.H-2, TextStyle{Family: FontRegular, Size: 9.8, Color: t.Muted, Align: AlignLeft})
 		return "ready"
 	}
@@ -727,9 +727,9 @@ func drawHistogramWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 // from either pre-aggregated record rows or metric series distributions.
 func drawBoxPlotWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	type boxGroup struct {
-		label                    string
+		label                   string
 		minV, q1, med, q3, maxV float64
-		mean                     float64
+		mean                    float64
 	}
 	var groups []boxGroup
 	if rec := w.Data.Records; rec != nil && len(rec.Rows) > 0 {

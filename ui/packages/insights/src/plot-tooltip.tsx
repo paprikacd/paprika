@@ -21,7 +21,8 @@ import { ObservationDrilldowns } from "./observation-drilldowns";
 import { ObservationTooltip } from "./observation-tooltip";
 import { installTooltipPointerTracking } from "./tooltip-pointer";
 import { useTooltipDismiss } from "./tooltip-dismiss";
-import { isRestoringTooltipFocus } from "./tooltip-focus";
+import { isRestoringTooltipFocus, tooltipFocusOwner } from "./tooltip-focus";
+import { useDockedInspectionActions, type DockedObservation, type DockedProvenance } from "./docked-inspector";
 import { readTooltipPlacement } from "./tooltip-position";
 import { TooltipSubWidget } from "./tooltip-widgets";
 import { exactMetric, formatMetric, seriesName, type Point, type Series } from "./chart-data";
@@ -30,9 +31,11 @@ import styles from "./chart-styles.module.css";
 import { useChartCursorPublisher } from "./chart-cursor";
 import { GammaButton } from "./gamma/button";
 import type { DrilldownContext } from "./drilldown";
-import { useWidgetDrilldown } from "./widget-drilldown";
+import { NO_DATA } from "./benign-states";
+import { useWidgetDrilldown, WidgetDrilldownProvider } from "./widget-drilldown";
 import { metricContext, selectionContextReason } from "./widget-context";
 import { useAppliedFilter } from "./selection-state";
+import { seriesIdentity } from "./series-colors";
 
 export interface PlotDatum extends Point {
   seriesIndex: number;
@@ -50,6 +53,8 @@ interface ActivePoint {
   anchor: SVGSVGElement;
   pinned: boolean;
   revision: unknown;
+  configRevision: unknown;
+  seriesIdentity: string;
   peers: PlotPoint[];
 }
 
@@ -85,15 +90,25 @@ export function usePlotTooltip(
   onActivate?: (context: DrilldownContext) => void,
   // Extra lines for the pinned observation, such as its baseline band. Rendered after the value.
   describe?: (seriesIndex: number, timestamp: number) => ReactNode,
+  // Optional host-docked inspection metadata & exact-data handoff (#258).
+  dockOptions?: {
+    onOpenExactData?: (timestamp: number) => void;
+    provenance?: DockedProvenance;
+  },
 ) {
   const id = useId();
   useEffect(() => enabled ? installTooltipPointerTracking() : undefined, [enabled]);
   const cursor = useChartCursorPublisher();
+  const dock = useDockedInspectionActions();
   const isApplied = useAppliedFilter();
   const openDrilldown = useWidgetDrilldown();
+  const configRevision = useMemo(
+    () => ({ view: widget.options?.tooltipView, unit: widget.unit, color: widget.color, seriesColors: widget.options?.seriesColors, options: widget.options, title: widget.title }),
+    [widget.options, widget.title, widget.unit, widget.color],
+  );
   const revision = useMemo(
-    () => ({ series, view: widget.options?.tooltipView, unit: widget.unit, color: widget.color, seriesColors: widget.options?.seriesColors, options: widget.options, title: widget.title }),
-    [series, widget.options, widget.title, widget.unit, widget.color],
+    () => ({ series, configRevision }),
+    [series, configRevision],
   );
   const scene = useRef<PlotScene | null>(null);
   const armedRevision = useRef<unknown>(null);
@@ -144,9 +159,10 @@ export function usePlotTooltip(
         return;
       }
       const anchor = scene.current?.svg;
-      if (!anchor || !series[point.datum.seriesIndex]) return;
+      const entry = series[point.datum.seriesIndex];
+      if (!anchor || !entry) return;
       // Keyboard focus on a bar sets only the drilldown context, as a table row does. Activation is a separate step in onSelect.
-      if (widget.type === "bar" && !pointerOver.current) onContextChange?.(metricContext(series[point.datum.seriesIndex], point.datum.seriesIndex));
+      if (widget.type === "bar" && !pointerOver.current) onContextChange?.(metricContext(entry, point.datum.seriesIndex));
       hover.cancel();
       const peers = widget.type === "timeseries" ? coincidentPoints(scene.current?.points ?? [], point, series) : [];
       setActive((current) => ({
@@ -154,10 +170,12 @@ export function usePlotTooltip(
         anchor,
         pinned: current?.revision === revision && current.pinned,
         revision,
+        configRevision,
+        seriesIdentity: seriesIdentity(entry),
         peers,
       }));
     },
-    [enabled, series, revision, hover, widget.type, onContextChange],
+    [enabled, series, revision, configRevision, hover, widget.type, onContextChange],
   );
   const onSelect = useCallback(
     (point: PlotPoint | null) => {
@@ -169,18 +187,59 @@ export function usePlotTooltip(
         onActivate?.(context);
       }
       if (!enabled) return;
-      if (!point || (active?.pinned && active.revision === revision)) {
+      if (!point || (active?.pinned && (active.revision === revision || (!widget.options?.tooltipView && active.configRevision === configRevision)))) {
         dismiss();
         return;
       }
       const anchor = scene.current?.svg;
-      if (!anchor || !series[point.datum.seriesIndex]) return;
+      const entry = series[point.datum.seriesIndex];
+      if (!anchor || !entry) return;
       hover.cancel();
-      setActive({ point, anchor, pinned: true, revision, peers: widget.type === "timeseries" ? coincidentPoints(scene.current?.points ?? [], point, series) : [] });
+      setActive({
+        point,
+        anchor,
+        pinned: true,
+        revision,
+        configRevision,
+        seriesIdentity: seriesIdentity(entry),
+        peers: widget.type === "timeseries" ? coincidentPoints(scene.current?.points ?? [], point, series) : [],
+      });
     },
-    [enabled, active, revision, series, dismiss, hover, widget.type, onActivate, onContextChange],
+    [enabled, active, revision, configRevision, series, dismiss, hover, widget.type, widget.options?.tooltipView, onActivate, onContextChange],
   );
-  const current = enabled && active?.revision === revision ? active : null;
+  // Reconcile a pinned observation across data refreshes, reordering, and filtering by stable series identity + timestamp
+  // when no child tooltipView query requires invalidation. Disappearing series or timestamps clear cleanly.
+  const current = useMemo<ActivePoint | null>(() => {
+    if (!enabled || !active) return null;
+    if (active.revision === revision) return active;
+    if (!active.pinned || widget.options?.tooltipView || active.configRevision !== configRevision) return null;
+    const matchedIndex = series.findIndex((candidate) => seriesIdentity(candidate) === active.seriesIdentity);
+    if (matchedIndex < 0) return null;
+    const ts = active.point.datum.timestamp;
+    const matchedSample = series[matchedIndex].points.find((sample) => sample.timestamp === ts);
+    if (!matchedSample || typeof matchedSample.value !== "number" || !Number.isFinite(matchedSample.value)) return null;
+    const reconciledPoint: PlotPoint = {
+      ...active.point,
+      datum: { timestamp: ts, value: matchedSample.value, seriesIndex: matchedIndex },
+    };
+    const reconciledPeers: PlotPoint[] = widget.type === "timeseries"
+      ? series.flatMap((peerSeries, peerIndex) => {
+          if (peerIndex === matchedIndex) return [];
+          const peerSample = peerSeries.points.find((sample) => sample.timestamp === ts);
+          if (!peerSample || typeof peerSample.value !== "number" || !Number.isFinite(peerSample.value)) return [];
+          return [{
+            ...reconciledPoint,
+            key: `reconciled-${peerIndex}-${ts}`,
+            datum: { timestamp: ts, value: peerSample.value, seriesIndex: peerIndex },
+          }];
+        })
+      : [];
+    return {
+      ...active,
+      point: reconciledPoint,
+      peers: reconciledPeers,
+    };
+  }, [enabled, active, revision, configRevision, series, widget.type, widget.options?.tooltipView]);
   const selectedTimestamp = current?.point.datum.timestamp;
   const pinned = current?.pinned ?? false;
   useEffect(() => {
@@ -284,6 +343,205 @@ export function usePlotTooltip(
       })()
     : undefined;
   const hasInteractiveActions = !!filterAction || (!!widget.drilldowns?.length && (!!openDrilldown || !!onContextChange));
+
+  // Ordered valid samples for the currently selected series, enabling Previous / Next stepping in the docked inspector.
+  const orderedSamples = useMemo(() => {
+    if (!entry) return [];
+    return entry.points
+      .filter((s) => typeof s.value === "number" && Number.isFinite(s.value))
+      .toSorted((a, b) => a.timestamp - b.timestamp);
+  }, [entry]);
+  const currentSampleIndex = useMemo(() => {
+    if (!point) return -1;
+    return orderedSamples.findIndex((s) => s.timestamp === point.timestamp);
+  }, [orderedSamples, point]);
+  const canStepPrev = currentSampleIndex > 0;
+  const canStepNext = currentSampleIndex >= 0 && currentSampleIndex < orderedSamples.length - 1;
+  const stepObservation = useCallback(
+    (delta: -1 | 1) => {
+      if (!current || !entry || currentSampleIndex < 0) return;
+      const targetSample = orderedSamples[currentSampleIndex + delta];
+      if (!targetSample || typeof targetSample.value !== "number") return;
+      const seriesIdx = current.point.datum.seriesIndex;
+      const nextTs = targetSample.timestamp;
+      const nextPoint: PlotPoint = {
+        ...current.point,
+        key: `stepped-${seriesIdx}-${nextTs}`,
+        datum: { timestamp: nextTs, value: targetSample.value, seriesIndex: seriesIdx },
+      };
+      const nextPeers: PlotPoint[] = widget.type === "timeseries"
+        ? series.flatMap((peerSeries, peerIdx) => {
+            if (peerIdx === seriesIdx) return [];
+            const match = peerSeries.points.find((s) => s.timestamp === nextTs);
+            if (!match || typeof match.value !== "number" || !Number.isFinite(match.value)) return [];
+            return [{
+              ...nextPoint,
+              key: `stepped-peer-${peerIdx}-${nextTs}`,
+              datum: { timestamp: nextTs, value: match.value, seriesIndex: peerIdx },
+            }];
+          })
+        : [];
+      setActive({
+        ...current,
+        point: nextPoint,
+        peers: nextPeers,
+      });
+    },
+    [current, entry, currentSampleIndex, orderedSamples, series, widget.type],
+  );
+
+  // Publish pinned observations to the host-owned docked inspector when mounted inside DashboardCanvas (#258).
+  const wasDockedRef = useRef(false);
+  const clearLocalOnly = useCallback(() => {
+    hover.cancel();
+    interaction.current.panel = false;
+    setActive(null);
+    scene.current?.clear();
+  }, [hover]);
+  const openExactDataCallback = dockOptions?.onOpenExactData;
+  const dockProvenance = dockOptions?.provenance;
+
+  useEffect(() => {
+    if (!dock) return;
+    if (current?.pinned && entry && point) {
+      const seriesIdx = current.point.datum.seriesIndex;
+      const label = displayLabels?.[seriesIdx] ?? seriesName(entry, seriesIdx);
+      const displayUnit = widget.options?.tooltipShowUnit === false ? "" : widget.unit;
+      const decimals = widget.options?.tooltipDecimals ?? widget.options?.decimals;
+      const observed = typeof point.value === "number" && Number.isFinite(point.value);
+      const formattedValue = observed
+        ? formatMetric(point.value!, displayUnit, false, decimals)
+        : NO_DATA;
+      const exactVal = observed ? exactMetric(point.value!, displayUnit) : NO_DATA;
+
+      const dockedActions = (
+        <>
+          {filterAction && (
+            <div className={styles.tooltipActions}>
+              {filterAction.applied
+                ? <GammaButton size="sm" variant="secondary" disabled aria-current="true" data-filter-active="">
+                    <Filter size={12} aria-hidden="true" /> Filtered by {filterAction.name}
+                  </GammaButton>
+                : <GammaButton size="sm" variant="secondary" disabled={!!filterAction.reason} onClick={() => onActivate?.(filterAction.context)}>
+                    <Filter size={12} aria-hidden="true" /> Filter by {filterAction.name}
+                  </GammaButton>}
+              {filterAction.reason && <span className={styles.plotTooltipCaption}>{filterAction.reason}</span>}
+            </div>
+          )}
+          {!!widget.drilldowns?.length && (openDrilldown || onContextChange) && (
+            <WidgetDrilldownProvider open={openDrilldown}>
+              <ObservationDrilldowns
+                widget={widget}
+                context={{
+                  series: seriesName(entry, seriesIdx),
+                  labels: entry.labels,
+                  value: point.value,
+                  timestamp: point.timestamp,
+                }}
+              />
+            </WidgetDrilldownProvider>
+          )}
+        </>
+      );
+
+      const extraNodes = (
+        <>
+          {describe?.(seriesIdx, point.timestamp)}
+          {widget.options?.tooltipView && (
+            <TooltipSubWidget
+              view={widget.options.tooltipView}
+              series={entry}
+              seriesIndex={seriesIdx}
+              point={point}
+              unit={widget.unit}
+              color={current.point.color || widget.color}
+            />
+          )}
+        </>
+      );
+
+      const observation: DockedObservation = {
+        widgetId: widget.id,
+        widgetTitle: widget.title,
+        seriesIdentity: current.seriesIdentity,
+        seriesLabel: label,
+        timestamp: point.timestamp,
+        value: observed ? point.value : null,
+        formattedValue,
+        exactValue: exactVal,
+        unit: widget.unit,
+        color: current.point.color || widget.color,
+        availability: observed ? "observed" : "missing",
+        provenance: dockProvenance,
+        peers: widget.type === "timeseries"
+          ? peersAtTime.map((candidate) => {
+              const peer = series[candidate.datum.seriesIndex];
+              const peerName = displayLabels?.[candidate.datum.seriesIndex] ?? seriesName(peer, candidate.datum.seriesIndex);
+              return {
+                seriesIdentity: seriesIdentity(peer),
+                label: peerName,
+                formattedValue: formatMetric(candidate.datum.value!, displayUnit, false, decimals),
+                exactValue: exactMetric(candidate.datum.value!, displayUnit),
+                color: candidate.color,
+              };
+            })
+          : undefined,
+        opener: tooltipFocusOwner(current.anchor),
+        actions: hasInteractiveActions ? dockedActions : undefined,
+        extra: (describe || widget.options?.tooltipView) ? extraNodes : undefined,
+        canStepPrev,
+        canStepNext,
+        onStep: orderedSamples.length > 1 ? stepObservation : undefined,
+        onOpenExactData: openExactDataCallback ? () => openExactDataCallback(point.timestamp) : undefined,
+        onDismiss: clearLocalOnly,
+      };
+      wasDockedRef.current = true;
+      dock.pin(observation);
+      return;
+    }
+
+    if (wasDockedRef.current) {
+      wasDockedRef.current = false;
+      if (active?.pinned && !current) {
+        dock.reconcile(widget.id, null);
+      } else {
+        dock.clearWidget(widget.id, "superseded");
+      }
+    }
+  }, [
+    dock,
+    current,
+    active,
+    entry,
+    point,
+    widget,
+    series,
+    displayLabels,
+    peersAtTime,
+    filterAction,
+    hasInteractiveActions,
+    onActivate,
+    openDrilldown,
+    onContextChange,
+    describe,
+    canStepPrev,
+    canStepNext,
+    orderedSamples.length,
+    stepObservation,
+    openExactDataCallback,
+    dockProvenance,
+    clearLocalOnly,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (wasDockedRef.current) {
+        wasDockedRef.current = false;
+        dock?.clearWidget(widget.id, "superseded");
+      }
+    };
+  }, [dock, widget.id]);
+
   return {
     extension,
     onRender,
@@ -307,7 +565,7 @@ export function usePlotTooltip(
       hover.schedule();
     },
     panel:
-      current && entry && point ? (
+      current && entry && point && !(dock && current.pinned) ? (
         <ObservationTooltip
           id={id}
           anchor={current.anchor}

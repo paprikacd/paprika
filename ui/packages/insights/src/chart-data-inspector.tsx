@@ -19,18 +19,29 @@ export function ChartDataInspector({
   widget,
   series,
   buttonText = "Inspect data",
+  externalOpen,
+  onExternalClose,
+  highlightTimestamp,
 }: {
   widget: Widget;
   series: Series[];
   buttonText?: string;
+  externalOpen?: boolean;
+  onExternalClose?: () => void;
+  highlightTimestamp?: number;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = externalOpen ?? internalOpen;
+  const closeDialog = () => {
+    setInternalOpen(false);
+    onExternalClose?.();
+  };
   return (
     <div className={configStyles.chartDataAction}>
       <GammaButton
         variant="ghost"
         size="sm"
-        onClick={() => setOpen(true)}
+        onClick={() => setInternalOpen(true)}
         aria-label={`Inspect chart data for ${widget.title}`}
       >
         {buttonText}
@@ -39,7 +50,8 @@ export function ChartDataInspector({
         <ChartDataDialog
           widget={widget}
           series={series}
-          onClose={() => setOpen(false)}
+          highlightTimestamp={highlightTimestamp}
+          onClose={closeDialog}
         />
       )}
     </div>
@@ -49,10 +61,12 @@ export function ChartDataInspector({
 function ChartDataDialog({
   widget,
   series,
+  highlightTimestamp,
   onClose,
 }: {
   widget: Widget;
   series: Series[];
+  highlightTimestamp?: number;
   onClose: () => void;
 }) {
   const id = useId();
@@ -68,7 +82,17 @@ function ChartDataDialog({
     [series],
   );
   const [selected, setSelected] = useState(() => choices[0]?.value ?? "");
-  const [page, setPage] = useState(0);
+  const initialPage = useMemo(() => {
+    if (highlightTimestamp === undefined) return 0;
+    const firstSeries = choices[0]?.entry;
+    if (!firstSeries) return 0;
+    const sorted = firstSeries.points
+      .filter((pt) => validTimestamp(pt.timestamp))
+      .toSorted((a, b) => a.timestamp - b.timestamp);
+    const idx = sorted.findIndex((pt) => pt.timestamp === highlightTimestamp);
+    return idx >= 0 ? Math.floor(idx / 25) : 0;
+  }, [choices, highlightTimestamp]);
+  const [page, setPage] = useState(initialPage);
   const [exact, setExact] = useState(false);
   const timeZone = useDashboardTimeZone();
   // Compact local-style stamp in the dashboard zone: fits a 390 px table without the ISO string and its fraction.
@@ -186,44 +210,53 @@ function ChartDataDialog({
             <tr>
               <th scope="col">Timestamp</th>
               <th scope="col">Value</th>
+              <th scope="col">Availability</th>
             </tr>
           </thead>
           <tbody>
             {points
               .slice(currentPage * 25, (currentPage + 1) * 25)
-              .map((point, index) => (
-                <tr key={`${point.timestamp}-${index}`}>
-                  <td>
-                    <time dateTime={new Date(point.timestamp).toISOString()}>
-                      {timestampFormat.format(new Date(point.timestamp))}
-                    </time>
-                  </td>
-                  <td
-                    className={
-                      exact
-                        ? `${styles.numeric} ${configStyles.exactValue}`
-                        : styles.numeric
-                    }
-                    data-observation-value={
-                      typeof point.value === "number" &&
-                      Number.isFinite(point.value)
-                        ? point.value
-                        : undefined
-                    }
+              .map((point, index) => {
+                const observed =
+                  typeof point.value === "number" &&
+                  Number.isFinite(point.value);
+                const isHighlighted =
+                  highlightTimestamp !== undefined &&
+                  point.timestamp === highlightTimestamp;
+                return (
+                  <tr
+                    key={`${point.timestamp}-${index}`}
+                    data-selected-row={isHighlighted ? "true" : undefined}
                   >
-                    {typeof point.value === "number" &&
-                    Number.isFinite(point.value)
-                      ? exact
-                        ? exactMetric(point.value, widget.unit)
-                        : formatMetricDetails(
-                            point.value,
-                            widget.unit,
-                            widget.options?.decimals,
-                          )
-                      : NO_DATA}
-                  </td>
-                </tr>
-              ))}
+                    <td>
+                      <time dateTime={new Date(point.timestamp).toISOString()}>
+                        {timestampFormat.format(new Date(point.timestamp))}
+                      </time>
+                    </td>
+                    <td
+                      className={
+                        exact
+                          ? `${styles.numeric} ${configStyles.exactValue}`
+                          : styles.numeric
+                      }
+                      data-observation-value={observed ? point.value : undefined}
+                    >
+                      {observed
+                        ? exact
+                          ? exactMetric(point.value!, widget.unit)
+                          : formatMetricDetails(
+                              point.value!,
+                              widget.unit,
+                              widget.options?.decimals,
+                            )
+                        : NO_DATA}
+                    </td>
+                    <td data-observation-availability={observed ? "observed" : "missing"}>
+                      {observed ? "Observed" : "Missing"}
+                    </td>
+                  </tr>
+                );
+              })}
           </tbody>
         </table>
         {!points.length && <p>No valid samples for this series.</p>}

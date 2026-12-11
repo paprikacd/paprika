@@ -10,6 +10,7 @@ import { niceAxis, sharedScale } from "../units";
 import { truncationNote } from "../truncation";
 import type { WidgetRendererProps } from "../widget-registry";
 import { MAX_THROTTLE_COLUMNS, resourceBarsConfigSchema, resourceGroups, resourceStrips, resourceTrendConfigSchema, throttleCells, throttleConfigSchema, type ThrottleColumn } from "./kubernetes-data";
+import { MemoryRequestLedger } from "./memory-request-ledger";
 import { sampleTime, text, useInlineSize, useObservations, useRoving, type Observation, type Observed, type RovingProps } from "./kubernetes-observations";
 import "../lazy-style-boundary.css?kubernetes";
 import styles from "./kubernetes.module.css";
@@ -49,7 +50,15 @@ function Mark({ interactive, label, context, observed, onActivate, onContextChan
     onClick={event => { (onActivate ?? onContextChange)?.(context); trigger?.onClick(event); }}>{children}</button>;
 }
 
-export function KubernetesResourceBars({ widget, result, embedded, onActivate, onContextChange }: WidgetRendererProps) {
+export function KubernetesResourceBars(props: WidgetRendererProps) {
+  const config = resourceBarsConfigSchema.parse(props.widget.config ?? {});
+  if (config.displayMode === "memory-request-ledger") {
+    return <MemoryRequestLedger {...props} />;
+  }
+  return <KubernetesResourceBarsView {...props} />;
+}
+
+function KubernetesResourceBarsView({ widget, result, embedded, onActivate, onContextChange }: WidgetRendererProps) {
   const config = resourceBarsConfigSchema.parse(widget.config ?? {});
   const { model } = resourceGroups(result, config);
   const interactive = !embedded;

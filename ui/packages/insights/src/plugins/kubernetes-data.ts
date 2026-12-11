@@ -36,10 +36,15 @@ export const placementConfigSchema = z.strictObject({
   showPods: boolean.optional(),
   maxNodes: z.number().int().min(1).max(64).optional(),
 });
+export const RESOURCE_BARS_DISPLAY_MODES = ["bars", "memory-request-ledger"] as const;
+export type ResourceBarsDisplayMode = (typeof RESOURCE_BARS_DISPLAY_MODES)[number];
+
 export const resourceBarsConfigSchema = z.strictObject({
+  displayMode: z.enum(RESOURCE_BARS_DISPLAY_MODES).optional(),
   groupLabel: labelName.optional(),
   labelTheme: z.enum(RESOURCE_LABEL_THEMES).optional(),
   maxGroups: z.number().int().min(1).max(16).optional(),
+  scaleMaxPercent: z.number().min(100).max(2000).optional(),
   showLimits: boolean.optional(),
   showValues: boolean.optional(),
 });

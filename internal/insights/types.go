@@ -67,9 +67,18 @@ type ProviderConfigView struct {
 func (p *Provider) supports(kind string) bool { return slices.Contains(p.Capabilities, kind) }
 
 type MetadataResult struct {
-	Values    []string              `json:"values"`
-	Truncated bool                  `json:"truncated,omitempty"`
-	Series    *MetricSeriesMetadata `json:"series,omitempty"`
+	Values     []string              `json:"values"`
+	Truncated  bool                  `json:"truncated,omitempty"`
+	Series     *MetricSeriesMetadata `json:"series,omitempty"`
+	MetricInfo *PrometheusMetricInfo `json:"metricInfo,omitempty"`
+}
+
+// PrometheusMetricInfo reports observed metric family metadata from Prometheus /api/v1/metadata.
+type PrometheusMetricInfo struct {
+	Metric string `json:"metric"`
+	Type   string `json:"type"`
+	Unit   string `json:"unit,omitempty"`
+	Help   string `json:"help,omitempty"`
 }
 
 // MetricSeriesMetadata describes a bounded set of stored series in an approximate
@@ -132,6 +141,7 @@ type QueryResult struct {
 	// Truncation says why Truncated is set. It is present only when Truncated is.
 	Truncation  *QueryTruncation  `json:"truncation,omitempty"`
 	Diagnostics *QueryDiagnostics `json:"diagnostics,omitempty"`
+	Coverage    *EvidenceCoverage `json:"coverage,omitempty"`
 }
 
 // QueryTruncation names the reason a result is incomplete.
@@ -150,6 +160,7 @@ type QueryTruncation struct {
 type TraceSpan struct {
 	SpanID            string           `json:"spanId"`
 	ParentSpanID      string           `json:"parentSpanId,omitempty"`
+	Kind              string           `json:"kind,omitempty"`
 	Service           string           `json:"service"`
 	Operation         string           `json:"operation"`
 	StartTime         float64          `json:"startTime"`

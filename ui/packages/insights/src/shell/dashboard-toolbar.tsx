@@ -7,6 +7,7 @@ import { GammaButton } from "../gamma/button"
 import { GammaSelect } from "../gamma/select"
 import { PhoneVariables, VariableBar } from "../dashboard-variables"
 import { viewTimeDiffers } from "../dashboard-view"
+import { ReadingPauseButton } from "../reading-pause"
 import type { Shell } from "./types"
 
 export function renderDashboardToolbar(
@@ -145,6 +146,7 @@ export function renderDashboardToolbar(
           >
             <RefreshCw size={14} />
           </GammaButton>
+          <ReadingPauseButton disabled={!!viewDashboard.customTimeRange} />
           {!phoneShell && (
             <GammaSelect
               className={styles.refreshSelect}

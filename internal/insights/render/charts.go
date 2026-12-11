@@ -527,6 +527,12 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	if !hasHistory {
 		return drawBarWidget(c, t, w, body)
 	}
+	if w.Data.RangeStartMs != nil && !math.IsNaN(*w.Data.RangeStartMs) && !math.IsInf(*w.Data.RangeStartMs, 0) {
+		minT = min(minT, *w.Data.RangeStartMs)
+	}
+	if w.Data.RangeEndMs != nil && !math.IsNaN(*w.Data.RangeEndMs) && !math.IsInf(*w.Data.RangeEndMs, 0) {
+		maxT = max(maxT, *w.Data.RangeEndMs)
+	}
 	if stacked && len(series) > 1 {
 		minV = 0
 		maxLen := 0
@@ -999,6 +1005,9 @@ type barItem struct {
 // drawBarWidget draws horizontal or vertical rounded bars honoring barRadius, barGap,
 // showValues, thresholds, resourceLabelTheme, and kubernetes-resource-bars limits.
 func drawBarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
+	if w.Kind() == "kubernetes-resource-bars" && cfgString(w.Config, "displayMode") == "memory-request-ledger" {
+		return drawMemoryRequestLedgerWidget(c, t, w, body)
+	}
 	items := extractBarItems(t, w)
 	if len(items) == 0 {
 		drawEmptyOrError(c, t, body, "No bar data", false)
@@ -1032,6 +1041,232 @@ func drawBarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		return "ready"
 	}
 	drawVerticalBars(c, t, w, body, items, maxVal, radius)
+	return "ready"
+}
+
+type memoryLedgerRow struct {
+	pod          string
+	usedMiB      *float64
+	requestMiB   *float64
+	ratioPercent *float64
+	stateLabel   string
+	stateOrder   int
+}
+
+var memoryUnitToMiBFactor = map[string]float64{
+	"":         1.0 / (1024 * 1024),
+	"B":        1.0 / (1024 * 1024),
+	"b":        1.0 / (1024 * 1024),
+	"byte":     1.0 / (1024 * 1024),
+	"bytes":    1.0 / (1024 * 1024),
+	"decbytes": 1.0 / (1024 * 1024),
+	"KiB":      1.0 / 1024,
+	"kib":      1.0 / 1024,
+	"MiB":      1.0,
+	"mib":      1.0,
+	"GiB":      1024.0,
+	"gib":      1024.0,
+	"TiB":      1024.0 * 1024.0,
+	"tib":      1024.0 * 1024.0,
+	"KB":       1e3 / (1024 * 1024),
+	"kB":       1e3 / (1024 * 1024),
+	"MB":       1e6 / (1024 * 1024),
+	"GB":       1e9 / (1024 * 1024),
+}
+
+func convertToMiB(val float64, unit string) (float64, bool) {
+	if math.IsNaN(val) || math.IsInf(val, 0) || val < 0 {
+		return 0, false
+	}
+	factor, ok := memoryUnitToMiBFactor[strings.TrimSpace(unit)]
+	if !ok {
+		return 0, false
+	}
+	return val * factor, true
+}
+
+type memoryLedgerBucket struct {
+	pod        string
+	usedMiB    *float64
+	requestMiB *float64
+}
+
+func collectMemoryLedgerBuckets(w *Widget) map[string]*memoryLedgerBucket {
+	byPod := map[string]*memoryLedgerBucket{}
+	for i := range w.Data.Series {
+		s := &w.Data.Series[i]
+		sig := s.Labels["signal"]
+		if sig != "memory-usage" && sig != "memory-request" {
+			continue
+		}
+		pod := strings.TrimSpace(s.Labels["pod"])
+		if pod == "" {
+			continue
+		}
+		key := pod
+		if ns := strings.TrimSpace(s.Labels["namespace"]); ns != "" {
+			key = ns + "/" + pod
+		}
+		b, ok := byPod[key]
+		if !ok {
+			b = &memoryLedgerBucket{pod: pod}
+			byPod[key] = b
+		}
+		assignMemoryBucketValue(b, sig, s, w.Unit)
+	}
+	return byPod
+}
+
+func assignMemoryBucketValue(b *memoryLedgerBucket, sig string, s *Series, fallbackUnit string) {
+	if s.Last == nil || s.Last.Missing {
+		return
+	}
+	unit := s.Labels["unit"]
+	if unit == "" {
+		unit = fallbackUnit
+	}
+	mib, valid := convertToMiB(s.Last.Value, unit)
+	if !valid {
+		return
+	}
+	v := mib
+	if sig == "memory-usage" {
+		b.usedMiB = &v
+	} else {
+		b.requestMiB = &v
+	}
+}
+
+func buildMemoryLedgerRows(byPod map[string]*memoryLedgerBucket, initialScaleMax float64) (rows []memoryLedgerRow, scaleMax float64) {
+	rows = make([]memoryLedgerRow, 0, len(byPod))
+	scaleMax = initialScaleMax
+	for _, b := range byPod {
+		row := classifyMemoryLedgerBucket(b)
+		if row.ratioPercent != nil && *row.ratioPercent > scaleMax {
+			scaleMax = math.Ceil(*row.ratioPercent/100.0) * 100.0
+		}
+		rows = append(rows, row)
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		return memoryLedgerRowBefore(rows[i], rows[j])
+	})
+	return rows, scaleMax
+}
+
+func classifyMemoryLedgerBucket(b *memoryLedgerBucket) memoryLedgerRow {
+	row := memoryLedgerRow{pod: b.pod, usedMiB: b.usedMiB, requestMiB: b.requestMiB}
+	switch {
+	case b.usedMiB == nil:
+		row.stateLabel, row.stateOrder = "Usage unavailable", 5
+	case b.requestMiB == nil:
+		row.stateLabel, row.stateOrder = "Request absent", 3
+	case *b.requestMiB == 0:
+		row.stateLabel, row.stateOrder = "Zero request", 4
+	default:
+		r := (*b.usedMiB / *b.requestMiB) * 100.0
+		row.ratioPercent = &r
+		switch {
+		case *b.usedMiB == 0:
+			row.stateLabel, row.stateOrder = "Observed zero", 2
+		case r > 100:
+			row.stateLabel, row.stateOrder = "Above request", 0
+		default:
+			row.stateLabel, row.stateOrder = "Within request", 1
+		}
+	}
+	return row
+}
+
+func memoryLedgerRowBefore(a, b memoryLedgerRow) bool {
+	if a.ratioPercent != nil && b.ratioPercent != nil {
+		if *a.ratioPercent != *b.ratioPercent {
+			return *a.ratioPercent > *b.ratioPercent
+		}
+		return a.pod < b.pod
+	}
+	if a.ratioPercent != nil || b.ratioPercent != nil {
+		return a.ratioPercent != nil
+	}
+	if a.stateOrder != b.stateOrder {
+		return a.stateOrder < b.stateOrder
+	}
+	return a.pod < b.pod
+}
+
+func drawMemoryLedgerRatioBar(c *Canvas, t *Theme, ratio *float64, trackX, trackW, refX, cy, rowH, scaleMax, pctColW float64, barColor color.NRGBA) {
+	if ratio == nil {
+		c.DrawText("—", trackX+trackW+pctColW, cy+3, TextStyle{Family: FontMono, Size: 9.5, Color: t.Muted, Align: AlignRight})
+		return
+	}
+	barH := min(11.0, rowH*0.55)
+	c.FillRoundedRect(trackX, cy-barH/2, trackW, barH, 2, t.Surface2)
+	if *ratio == 0 {
+		c.FillRoundedRect(trackX, cy-barH/2, 2, barH, 1, t.Ink)
+	} else {
+		fw := max(2.0, trackW*clamp01(*ratio/scaleMax))
+		fill := barColor
+		if *ratio <= 100 {
+			fill = t.StatusOK
+		}
+		c.FillRoundedRect(trackX, cy-barH/2, fw, barH, 2, fill)
+	}
+	c.DrawLine(refX, cy-barH/2-2, refX, cy+barH/2+2, 1.0, WithAlpha(t.Ink, 0.65), "dashed")
+	c.DrawText(fmt.Sprintf("%.1f%%", *ratio), trackX+trackW+pctColW, cy+3, TextStyle{Family: FontMono, Size: 9.5, Color: t.Ink, Align: AlignRight})
+}
+
+func memoryLedgerStateColor(t *Theme, label string) color.NRGBA {
+	switch label {
+	case "Above request":
+		return t.StatusWarning
+	case "Within request":
+		return t.StatusOK
+	default:
+		return t.Muted
+	}
+}
+
+//nolint:gocritic // Matches the uniform draw*Widget(c, t, w, body) dispatch signature in charts.go.
+func drawMemoryRequestLedgerWidget(c *Canvas, t Theme, w Widget, body Rect) string {
+	byPod := collectMemoryLedgerBuckets(&w)
+	if len(byPod) == 0 {
+		drawEmptyOrError(c, t, body, "No pod memory data", false)
+		return "empty"
+	}
+
+	scaleMax := 500.0
+	if cfgMax, ok := cfgFloat(w.Config, "scaleMaxPercent"); ok && cfgMax >= 100 {
+		scaleMax = min(2000.0, cfgMax)
+	}
+	rows, scaleMax := buildMemoryLedgerRows(byPod, scaleMax)
+
+	hdrY := body.Y + 11
+	c.DrawText("Pod", body.X, hdrY, TextStyle{Family: FontBold, Size: 9.2, Color: t.Muted, Align: AlignLeft})
+	c.DrawText("Request is not a memory limit", body.X+body.W, hdrY, TextStyle{Family: FontRegular, Size: 9.0, Color: t.Muted, Align: AlignRight})
+
+	podColW := min(175.0, body.W*0.36)
+	stateColW := 96.0
+	pctColW := 48.0
+	trackX := body.X + podColW + 8
+	trackW := max(48.0, body.W-podColW-stateColW-pctColW-20)
+	refX := trackX + trackW*(100.0/scaleMax)
+
+	listTop := body.Y + 20
+	c.DrawLine(body.X, listTop, body.X+body.W, listTop, 0.8, t.Border, "solid")
+	rowH := min(24.0, max(16.0, (body.H-24)/float64(max(1, len(rows)))))
+	maxRows := min(len(rows), max(1, int((body.H-24)/rowH)))
+	podStyle := TextStyle{Family: FontMono, Size: 9.5, Color: t.Ink, Align: AlignLeft}
+	barColor := t.AccentText
+	if len(t.Series) > 0 {
+		barColor = t.Series[0]
+	}
+
+	for i := range maxRows {
+		r := rows[i]
+		cy := listTop + 4 + float64(i)*rowH + rowH/2
+		c.DrawText(c.TruncateText(r.pod, podColW-4, podStyle), body.X, cy+3, podStyle)
+		drawMemoryLedgerRatioBar(c, &t, r.ratioPercent, trackX, trackW, refX, cy, rowH, scaleMax, pctColW, barColor)
+		c.DrawText(r.stateLabel, body.X+body.W-stateColW+4, cy+3, TextStyle{Family: FontRegular, Size: 9.2, Color: memoryLedgerStateColor(&t, r.stateLabel), Align: AlignLeft})
+	}
 	return "ready"
 }
 

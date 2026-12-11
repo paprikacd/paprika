@@ -69,6 +69,13 @@ func (p *providerClient) metadata(ctx context.Context, q *metadataQuery) (Metada
 		}
 		return series, seriesErr
 	}
+	if q.Kind == "metric_metadata" {
+		info, infoErr := p.metricInfo(ctx, q.Metric)
+		if infoErr == nil {
+			p.cacheMetadata(key, info, now)
+		}
+		return info, infoErr
+	}
 	result, err := p.fetchMetadata(ctx, q, start, end)
 	if err != nil {
 		return MetadataResult{}, err
@@ -142,13 +149,95 @@ func cloneMetadata(result MetadataResult) MetadataResult {
 		}
 		result.Series = &series
 	}
+	if result.MetricInfo != nil {
+		info := *result.MetricInfo
+		result.MetricInfo = &info
+	}
 	return result
+}
+
+// metricInfo fetches observed metric type, unit, and help from Prometheus /api/v1/metadata.
+func (p *providerClient) metricInfo(ctx context.Context, metricName string) (MetadataResult, error) {
+	if p.public.Type != "prometheus" {
+		return MetadataResult{}, errors.New("metric metadata requires a Prometheus provider")
+	}
+	if !validPromMetric.MatchString(metricName) {
+		return MetadataResult{}, errors.New("select a valid metric name")
+	}
+	family := prometheusMetricFamily(metricName)
+	params := url.Values{"metric": {family}, "limit": {"5"}}
+	body, err := p.fetch(ctx, "/api/v1/metadata", params, 64<<10)
+	if err != nil {
+		return MetadataResult{}, err
+	}
+	info, err := decodePrometheusMetricInfo(body, metricName, family)
+	if err != nil {
+		return MetadataResult{}, err
+	}
+	return MetadataResult{Values: []string{}, MetricInfo: info}, nil
+}
+
+func prometheusMetricFamily(metricName string) string {
+	for _, suffix := range []string{"_bucket", "_sum", "_count", "_total"} {
+		if strings.HasSuffix(metricName, suffix) && len(metricName) > len(suffix) {
+			return strings.TrimSuffix(metricName, suffix)
+		}
+	}
+	return metricName
+}
+
+func decodePrometheusMetricInfo(body []byte, requestedMetric, family string) (*PrometheusMetricInfo, error) {
+	var response struct {
+		Status string `json:"status"`
+		Data   map[string][]struct {
+			Type string `json:"type"`
+			Help string `json:"help"`
+			Unit string `json:"unit"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &response) != nil || response.Status != "success" {
+		return nil, errUpstream
+	}
+	entries := response.Data[requestedMetric]
+	if len(entries) == 0 {
+		entries = response.Data[family]
+	}
+	if len(entries) == 0 {
+		return &PrometheusMetricInfo{Metric: requestedMetric, Type: "unknown"}, nil
+	}
+	first := entries[0]
+	kind := strings.ToLower(strings.TrimSpace(first.Type))
+	switch kind {
+	case "counter", "gauge", "histogram", "summary", "info", "stateset", "gaugehistogram":
+	default:
+		kind = "unknown"
+	}
+	help := strings.TrimSpace(first.Help)
+	if runes := []rune(help); len(runes) > 256 {
+		help = string(runes[:256]) + "…"
+	}
+	unit := strings.TrimSpace(first.Unit)
+	if len(unit) > 32 {
+		unit = unit[:32]
+	}
+	return &PrometheusMetricInfo{
+		Metric: requestedMetric,
+		Type:   kind,
+		Unit:   unit,
+		Help:   help,
+	}, nil
 }
 
 func (p *providerClient) testConnection(ctx context.Context) error {
 	if p.remote != nil {
 		if p.public.supports("records") {
-			expression := map[string]string{"shorted": `{"operation":"top_shorts","args":{"limit":1}}`, "uptime": `{"operation":"services","args":{"limit":1}}`, "postgresql": "SELECT 1 AS value"}[p.public.Type]
+			expression := map[string]string{
+				"shorted":    `{"operation":"top_shorts","args":{"limit":1}}`,
+				"uptime":     `{"operation":"services","args":{"limit":1}}`,
+				"postgresql": "SELECT 1 AS value",
+				"pyroscope":  "process_cpu:cpu:nanoseconds:cpu:nanoseconds{}",
+				"opencost":   "1h",
+			}[p.public.Type]
 			now := float64(time.Now().Unix())
 			_, err := p.query(ctx, &Query{ProviderID: p.public.ID, Kind: "records", Query: expression, Start: now - 60, End: now, Step: 1})
 			return err

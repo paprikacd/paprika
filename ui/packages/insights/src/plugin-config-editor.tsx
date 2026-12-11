@@ -17,6 +17,8 @@ import "./lazy-style-boundary.css?editor";
 import styles from "./editor.module.css";
 import type { WidgetConfigEditorLoader } from "./widget-registry";
 import type { QueryFields } from "./query-connections";
+import { analyzeBindingRepairs, type BindingRepairCandidate, type BindingRoleDiagnosis } from "./binding-repair";
+import { BindingRepairRail } from "./binding-repair-panel";
 
 /** A result column as the editor sees it. Units exist only when the loaded result itself is available. */
 interface EditorColumn { key: string; type: string; unit?: string }
@@ -108,13 +110,15 @@ function PluginSubEditors({ loaders, config, onChange }: {
   );
 }
 
-export function PluginConfigEditor({ definition, value, onChange, queryFields, result }: {
+export function PluginConfigEditor({ definition, value, onChange, queryFields, result, widgetUnit, onAcceptConversion }: {
   definition?: WidgetDefinition;
   value: string;
   onChange: (value: string) => void;
   queryFields?: QueryFields;
   /** The loaded result, when the host has one. It supplies column units and the renderer's own data checks. */
   result?: QueryResult;
+  widgetUnit?: string;
+  onAcceptConversion?: (role: BindingRoleDiagnosis, candidate: BindingRepairCandidate) => void;
 }) {
   const listId = useId();
   let config: Record<string, unknown> | undefined;
@@ -134,7 +138,16 @@ export function PluginConfigEditor({ definition, value, onChange, queryFields, r
   const columns = editorColumns(result, queryFields);
   const partial = !!(result?.truncated || result?.records?.truncated) || !!queryFields?.partial;
   const issues = result && config ? rendererIssues(definition, result, config) : [];
+  const repairAnalysis = !partial && result && config ? analyzeBindingRepairs(definition, config, result, queryFields, widgetUnit) : undefined;
+  const handleAcceptCandidate = (role: BindingRoleDiagnosis, candidate: BindingRepairCandidate) => {
+    if (!config || !candidate.executable) return;
+    update(role.roleKey, candidate.columnKey);
+    onAcceptConversion?.(role, candidate);
+  };
   return <div className={styles.stack}>
+    {repairAnalysis && repairAnalysis.invalidRoles.length > 0 && (
+      <BindingRepairRail analysis={repairAnalysis} onAcceptCandidate={handleAcceptCandidate} />
+    )}
     {fields.length > 0 && <section aria-label="Visualization settings" className={styles.stack}>
       <h3>Visualization settings</h3>
       {!config && <p role="status" className={styles.hint}>Correct the configuration JSON to use these controls.</p>}

@@ -57,6 +57,7 @@ export function useDashboardSession(
   const [remoteDashboard, setRemoteDashboard] = useState<{ id: string; removed: boolean }>()
   const [busy, setBusy] = useState(false)
   const [importingBundle, setImportingBundle] = useState(false)
+  const [readingPaused, setReadingPaused] = useState(false)
   return [
     applyView,
     busy,
@@ -72,6 +73,7 @@ export function useDashboardSession(
     message,
     messageAction,
     panel,
+    readingPaused,
     reflectView,
     remoteDashboard,
     returnTo,
@@ -85,6 +87,7 @@ export function useDashboardSession(
     setMessage,
     setMessageAction,
     setPanel,
+    setReadingPaused,
     setRemoteDashboard,
     setReturnTo,
     setSaveFindings,

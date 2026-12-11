@@ -113,6 +113,8 @@ spec:
                 - shorted
                 - uptime
                 - postgresql
+                - pyroscope
+                - opencost
                 type: string
             required:
             - type

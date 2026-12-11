@@ -7,6 +7,11 @@ import type { QueryResult } from "./schema";
 
 /** The built-in plugin id of the SLO summary widget. */
 export const sloSummaryPluginId = "slo-summary";
+/** Explicit SLI kind distinguishing Prometheus request-ratio SLIs from HTTP-probe SLOs. */
+export const SLO_SLI_KIND = "request_ratio" as const;
+export type SloSliKind = typeof SLO_SLI_KIND;
+export type SloWindowCoverage = "adequate" | "no_traffic" | "missing" | "insufficient_coverage";
+export type SloFreshnessState = "fresh" | "stale" | "unknown";
 export const SLO_PERIODS = ["1d", "7d", "28d", "30d"] as const;
 export type SloPeriod = (typeof SLO_PERIODS)[number];
 export type SloBurnAlerts = "multiwindow" | "page" | "none";
@@ -55,6 +60,15 @@ export type SloBurn = {
   severity: SloSeverity;
   longBurn: number | null;
   shortBurn: number | null;
+  longTotal: number | null;
+  longBad: number | null;
+  longErrorRatio: number | null;
+  shortTotal: number | null;
+  shortBad: number | null;
+  shortErrorRatio: number | null;
+  longStartMs: number | null;
+  evaluatedAtMs: number | null;
+  coverage: SloWindowCoverage;
   firing: boolean;
 };
 
@@ -72,6 +86,7 @@ export type SloGroup = {
 };
 
 export type SloEvaluation = {
+  sliKind: SloSliKind;
   state: SloOverallState;
   reasons: SloReason[];
   counts: Record<SloState, number>;
@@ -347,16 +362,59 @@ function overallOf(groups: SloGroup[], truncated: boolean, grouped: boolean): { 
  * is incomplete and unknown; a group whose readings all arrived is exact. A truncated result always adds incomplete to the overall reasons.
  * Groups are ordered worst state first, then by budget, and listed up to maxRows.
  */
+/** Judges staleness of an SLO evaluation timestamp against an explicit staleAfterSeconds threshold. */
+export function sloFreshnessState(
+  evaluatedAtMs: number | undefined,
+  nowMs: number,
+  staleAfterSeconds: number | undefined,
+): SloFreshnessState {
+  if (evaluatedAtMs === undefined || !Number.isFinite(evaluatedAtMs)) return "unknown";
+  if (staleAfterSeconds === undefined || !Number.isFinite(staleAfterSeconds) || staleAfterSeconds <= 0) return "fresh";
+  return Math.max(0, nowMs - evaluatedAtMs) > staleAfterSeconds * 1000 ? "stale" : "fresh";
+}
+
+function burnWindowCoverage(
+  longTotal: number | undefined,
+  longBad: number | undefined,
+  shortTotal: number | undefined,
+  shortBad: number | undefined,
+  periodTotal: number | undefined,
+): SloWindowCoverage {
+  if (longTotal === undefined && longBad === undefined) return "missing";
+  if (longTotal !== undefined && longTotal <= 0) return "no_traffic";
+  if (longTotal === undefined || longBad === undefined) return "insufficient_coverage";
+  if (shortTotal === undefined || shortBad === undefined || shortTotal <= 0) return "insufficient_coverage";
+  if (periodTotal !== undefined && longTotal > periodTotal * 1.001) return "insufficient_coverage";
+  if (longBad > longTotal * 1.001 || shortTotal > longTotal * 1.001) return "insufficient_coverage";
+  return "adequate";
+}
+
 export function evaluateSlo(config: SloConfig, result: QueryResult): SloEvaluation {
   const windows = windowsOf(config);
   const pairs = keptPairs(config);
   const allowance = 1 - config.objective / 100;
   const truncated = result.truncated === true;
+  const at = evaluationTimestamp(result);
 
   const groups: SloGroup[] = [];
   for (const { labels, values } of readGroups(result, windows).values()) {
     const burn: SloBurn[] = pairs.map((pair) => ({
-      long: pair.long, short: pair.short, factor: pair.factor, severity: pair.severity, longBurn: null, shortBurn: null, firing: false,
+      long: pair.long,
+      short: pair.short,
+      factor: pair.factor,
+      severity: pair.severity,
+      longBurn: null,
+      shortBurn: null,
+      longTotal: null,
+      longBad: null,
+      longErrorRatio: null,
+      shortTotal: null,
+      shortBad: null,
+      shortErrorRatio: null,
+      longStartMs: at !== undefined ? at - WINDOW_SECONDS[pair.long] * 1000 : null,
+      evaluatedAtMs: at ?? null,
+      coverage: "missing",
+      firing: false,
     }));
     const total = values.get(`${config.period}|total`);
     const bad = values.get(`${config.period}|bad`);
@@ -382,19 +440,36 @@ export function evaluateSlo(config: SloConfig, result: QueryResult): SloEvaluati
     const allowed = total * allowance;
     const budgetRemaining = 100 * (1 - bad / allowed);
     const burnOf = (window: string, part: "total" | "bad") => values.get(`${window}|${part}`);
-    const burnRate = (window: string): number | null => {
+    const windowMetrics = (window: string) => {
       const windowTotal = burnOf(window, "total");
       const windowBad = burnOf(window, "bad");
-      return windowTotal === undefined || windowTotal <= 0 || windowBad === undefined ? null : (windowBad / windowTotal) / allowance;
+      const ratio = windowTotal === undefined || windowTotal <= 0 || windowBad === undefined ? null : windowBad / windowTotal;
+      return {
+        rawTotal: windowTotal,
+        rawBad: windowBad,
+        total: windowTotal ?? null,
+        bad: windowBad ?? null,
+        errorRatio: ratio,
+        burn: ratio === null ? null : ratio / allowance,
+      };
     };
     for (let index = 0; index < pairs.length; index++) {
       const pair = pairs[index];
-      const longBurn = burnRate(pair.long);
-      const shortBurn = burnRate(pair.short);
+      const longMetrics = windowMetrics(pair.long);
+      const shortMetrics = windowMetrics(pair.short);
+      const longBurn = longMetrics.burn;
+      const shortBurn = shortMetrics.burn;
       burn[index] = {
         ...burn[index],
         longBurn,
         shortBurn,
+        longTotal: longMetrics.total,
+        longBad: longMetrics.bad,
+        longErrorRatio: longMetrics.errorRatio,
+        shortTotal: shortMetrics.total,
+        shortBad: shortMetrics.bad,
+        shortErrorRatio: shortMetrics.errorRatio,
+        coverage: burnWindowCoverage(longMetrics.rawTotal, longMetrics.rawBad, shortMetrics.rawTotal, shortMetrics.rawBad, total),
         firing: longBurn !== null && shortBurn !== null && longBurn >= pair.factor && shortBurn >= pair.factor,
       };
     }
@@ -438,5 +513,5 @@ export function evaluateSlo(config: SloConfig, result: QueryResult): SloEvaluati
   const listed = groups.slice(0, maxRows);
 
   const overall = overallOf(groups, truncated, config.groupBy !== undefined);
-  return { state: overall.state, reasons: overall.reasons, counts, groups: listed, groupsOmitted: groups.length - listed.length };
+  return { sliKind: SLO_SLI_KIND, state: overall.state, reasons: overall.reasons, counts, groups: listed, groupsOmitted: groups.length - listed.length };
 }

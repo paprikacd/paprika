@@ -41,6 +41,17 @@
   outline: 2px solid var(--gamma-accent);
   outline-offset: 3px;
 }
+/* Keep keyboard-focused controls and widgets visible below sticky headers and toolbars. */
+.root button,
+.root a,
+.root input,
+.root select,
+.root textarea,
+.root [tabindex="0"],
+.tile {
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 32px;
+}
 .root button svg {
   flex-shrink: 0;
 }

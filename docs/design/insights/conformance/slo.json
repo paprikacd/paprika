@@ -3868,228 +3868,228 @@
    }
   },
   {
-    "name": "a truncated result marks a group with a missing window incomplete",
-    "kind": "evaluate",
-    "config": {
-      "objective": 99.9,
-      "period": "30d",
-      "total": "http_requests_total",
-      "bad": "http_requests_total{code=\"5xx\"}"
-    },
-    "result": {
-      "series": [
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "5m",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "5m",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 10
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "30m",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "30m",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 10
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "1h",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "2h",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "2h",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 10
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "6h",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "6h",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 10
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "1d",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "1d",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 10
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "3d",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "3d",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 10
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "30d",
-            "slo_part": "total"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 1000000
-            }
-          ]
-        },
-        {
-          "name": "x",
-          "labels": {
-            "slo_window": "30d",
-            "slo_part": "bad"
-          },
-          "points": [
-            {
-              "timestamp": 2000,
-              "value": 100
-            }
-          ]
-        }
-      ],
-      "truncated": true
-    },
-    "expected": {
+   "name": "a truncated result marks a group with a missing window incomplete",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 1000000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100
+       }
+      ]
+     }
+    ],
+    "truncated": true
+   },
+   "expected": {
+    "state": "unknown",
+    "reasons": [
+     "incomplete"
+    ],
+    "groups": [
+     {
       "state": "unknown",
       "reasons": [
-        "incomplete"
-      ],
-      "groups": [
-        {
-          "state": "unknown",
-          "reasons": [
-            "incomplete"
-          ]
-        }
+       "incomplete"
       ]
-    }
+     }
+    ]
+   }
   },
   {
    "name": "a truncated result keeps a fast burn breaching",
@@ -8930,12 +8930,3129 @@
     ]
    }
   },
-  {"name": "a truncated grouped result with only meeting groups is partial", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}", "groupBy": "service"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}], "truncated": true}, "expected": {"state": "partial", "reasons": ["incomplete"], "counts": {"meeting": 2, "at_risk": 0, "breaching": 0, "unknown": 0}}},
-  {"name": "a truncated page-preset grouped result with meeting groups is partial", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}", "burnAlerts": "page", "groupBy": "service"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}], "truncated": true}, "expected": {"state": "partial", "reasons": ["incomplete"], "counts": {"meeting": 2}}},
-  {"name": "a truncated grouped result keeps a breaching group breaching", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}", "groupBy": "service"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}], "truncated": true}, "expected": {"state": "breaching", "reasons": ["budget_exhausted", "slow_burn", "incomplete"], "counts": {"meeting": 1, "breaching": 1}}},
-  {"name": "a no traffic group beside a meeting group is partial, not breaching", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}", "groupBy": "service"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}]}, "expected": {"state": "partial", "reasons": ["no_traffic"], "counts": {"meeting": 1, "unknown": 1}}},
-  {"name": "a no traffic group does not hide a breaching group", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}", "groupBy": "service"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 200}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 0}]}, {"name": "x", "labels": {"service": "b", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 0}]}]}, "expected": {"state": "breaching", "reasons": ["budget_exhausted", "slow_burn"], "groups": [{"labels": {"service": "a"}, "state": "breaching"}, {"labels": {"service": "b"}, "state": "unknown", "reasons": ["no_traffic"]}]}},
-  {"name": "a truncated ungrouped result with every reading stays meeting", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}], "truncated": true}, "expected": {"state": "meeting", "reasons": ["incomplete"]}},
-  {"name": "a period total sampled only at the range start is no data, not its start value", "kind": "evaluate", "config": {"objective": 99.9, "period": "30d", "total": "http_requests_total", "bad": "http_requests_total{code=\"5xx\"}", "groupBy": "service"}, "result": {"series": [{"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "5m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30m", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "2h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "6h", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "1d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "total"}, "points": [{"timestamp": 2000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "3d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "total"}, "points": [{"timestamp": 1000, "value": 100000}]}, {"name": "x", "labels": {"service": "a", "slo_window": "30d", "slo_part": "bad"}, "points": [{"timestamp": 2000, "value": 10}]}]}, "expected": {"state": "unknown", "reasons": ["no_data"], "groups": [{"state": "unknown", "reasons": ["no_data"], "total": null}]}}
+  {
+   "name": "a truncated grouped result with only meeting groups is partial",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}",
+    "groupBy": "service"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     }
+    ],
+    "truncated": true
+   },
+   "expected": {
+    "state": "partial",
+    "reasons": [
+     "incomplete"
+    ],
+    "counts": {
+     "meeting": 2,
+     "at_risk": 0,
+     "breaching": 0,
+     "unknown": 0
+    }
+   }
+  },
+  {
+   "name": "a truncated page-preset grouped result with meeting groups is partial",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}",
+    "burnAlerts": "page",
+    "groupBy": "service"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     }
+    ],
+    "truncated": true
+   },
+   "expected": {
+    "state": "partial",
+    "reasons": [
+     "incomplete"
+    ],
+    "counts": {
+     "meeting": 2
+    }
+   }
+  },
+  {
+   "name": "a truncated grouped result keeps a breaching group breaching",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}",
+    "groupBy": "service"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     }
+    ],
+    "truncated": true
+   },
+   "expected": {
+    "state": "breaching",
+    "reasons": [
+     "budget_exhausted",
+     "slow_burn",
+     "incomplete"
+    ],
+    "counts": {
+     "meeting": 1,
+     "breaching": 1
+    }
+   }
+  },
+  {
+   "name": "a no traffic group beside a meeting group is partial, not breaching",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}",
+    "groupBy": "service"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "state": "partial",
+    "reasons": [
+     "no_traffic"
+    ],
+    "counts": {
+     "meeting": 1,
+     "unknown": 1
+    }
+   }
+  },
+  {
+   "name": "a no traffic group does not hide a breaching group",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}",
+    "groupBy": "service"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 200
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "b",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "state": "breaching",
+    "reasons": [
+     "budget_exhausted",
+     "slow_burn"
+    ],
+    "groups": [
+     {
+      "labels": {
+       "service": "a"
+      },
+      "state": "breaching"
+     },
+     {
+      "labels": {
+       "service": "b"
+      },
+      "state": "unknown",
+      "reasons": [
+       "no_traffic"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a truncated ungrouped result with every reading stays meeting",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     }
+    ],
+    "truncated": true
+   },
+   "expected": {
+    "state": "meeting",
+    "reasons": [
+     "incomplete"
+    ]
+   }
+  },
+  {
+   "name": "a period total sampled only at the range start is no data, not its start value",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=\"5xx\"}",
+    "groupBy": "service"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "1d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1000,
+        "value": 100000
+       }
+      ]
+     },
+     {
+      "name": "x",
+      "labels": {
+       "service": "a",
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 2000,
+        "value": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "state": "unknown",
+    "reasons": [
+     "no_data"
+    ],
+    "groups": [
+     {
+      "state": "unknown",
+      "reasons": [
+       "no_data"
+      ],
+      "total": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "F10 request SLO 30d 99.9% reconciles 1h and 6h population counts and containment",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=~\"5..\"}",
+    "burnAlerts": "page"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "5m-total",
+      "labels": {
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 5000
+       }
+      ]
+     },
+     {
+      "name": "5m-bad",
+      "labels": {
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 25
+       }
+      ]
+     },
+     {
+      "name": "30m-total",
+      "labels": {
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 20000
+       }
+      ]
+     },
+     {
+      "name": "30m-bad",
+      "labels": {
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 32
+       }
+      ]
+     },
+     {
+      "name": "1h-total",
+      "labels": {
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 50000
+       }
+      ]
+     },
+     {
+      "name": "1h-bad",
+      "labels": {
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 250
+       }
+      ]
+     },
+     {
+      "name": "6h-total",
+      "labels": {
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 200000
+       }
+      ]
+     },
+     {
+      "name": "6h-bad",
+      "labels": {
+       "slo_window": "6h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 320
+       }
+      ]
+     },
+     {
+      "name": "30d-total",
+      "labels": {
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 1000000
+       }
+      ]
+     },
+     {
+      "name": "30d-bad",
+      "labels": {
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 400
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "sliKind": "request_ratio",
+    "state": "meeting",
+    "reasons": [],
+    "groups": [
+     {
+      "state": "meeting",
+      "availability": 99.96,
+      "errorRatio": 0.0004,
+      "budgetRemaining": 60,
+      "total": 1000000,
+      "bad": 400,
+      "allowed": 1000,
+      "burn": [
+       {
+        "long": "1h",
+        "short": "5m",
+        "longTotal": 50000,
+        "longBad": 250,
+        "longErrorRatio": 0.005,
+        "longBurn": 5,
+        "shortTotal": 5000,
+        "shortBad": 25,
+        "shortErrorRatio": 0.005,
+        "shortBurn": 5,
+        "longStartMs": 1699996400000,
+        "evaluatedAtMs": 1700000000000,
+        "coverage": "adequate",
+        "firing": false
+       },
+       {
+        "long": "6h",
+        "short": "30m",
+        "longTotal": 200000,
+        "longBad": 320,
+        "longErrorRatio": 0.0016,
+        "longBurn": 1.6,
+        "shortTotal": 20000,
+        "shortBad": 32,
+        "shortErrorRatio": 0.0016,
+        "shortBurn": 1.6,
+        "longStartMs": 1699978400000,
+        "evaluatedAtMs": 1700000000000,
+        "coverage": "adequate",
+        "firing": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "F10 burn window coverage distinguishes missing, zero-volume, and insufficient coverage",
+   "kind": "evaluate",
+   "config": {
+    "objective": 99.9,
+    "period": "30d",
+    "total": "http_requests_total",
+    "bad": "http_requests_total{code=~\"5..\"}",
+    "burnAlerts": "multiwindow"
+   },
+   "result": {
+    "series": [
+     {
+      "name": "1h-total",
+      "labels": {
+       "slo_window": "1h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "1h-bad",
+      "labels": {
+       "slo_window": "1h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "5m-total",
+      "labels": {
+       "slo_window": "5m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "5m-bad",
+      "labels": {
+       "slo_window": "5m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "6h-total",
+      "labels": {
+       "slo_window": "6h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 200000
+       }
+      ]
+     },
+     {
+      "name": "30m-total",
+      "labels": {
+       "slo_window": "30m",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 20000
+       }
+      ]
+     },
+     {
+      "name": "30m-bad",
+      "labels": {
+       "slo_window": "30m",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 10
+       }
+      ]
+     },
+     {
+      "name": "3d-total",
+      "labels": {
+       "slo_window": "3d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 500000
+       }
+      ]
+     },
+     {
+      "name": "3d-bad",
+      "labels": {
+       "slo_window": "3d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 100
+       }
+      ]
+     },
+     {
+      "name": "2h-total",
+      "labels": {
+       "slo_window": "2h",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 10000
+       }
+      ]
+     },
+     {
+      "name": "2h-bad",
+      "labels": {
+       "slo_window": "2h",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 0
+       }
+      ]
+     },
+     {
+      "name": "30d-total",
+      "labels": {
+       "slo_window": "30d",
+       "slo_part": "total"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 1000000
+       }
+      ]
+     },
+     {
+      "name": "30d-bad",
+      "labels": {
+       "slo_window": "30d",
+       "slo_part": "bad"
+      },
+      "points": [
+       {
+        "timestamp": 1700000000000,
+        "value": 400
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "sliKind": "request_ratio",
+    "groups": [
+     {
+      "burn": [
+       {
+        "long": "1h",
+        "coverage": "no_traffic",
+        "longBurn": null
+       },
+       {
+        "long": "6h",
+        "coverage": "insufficient_coverage",
+        "longBurn": null
+       },
+       {
+        "long": "1d",
+        "coverage": "missing",
+        "longBurn": null
+       },
+       {
+        "long": "3d",
+        "coverage": "insufficient_coverage"
+       }
+      ]
+     }
+    ]
+   }
+  }
  ]
 }

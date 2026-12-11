@@ -86,6 +86,7 @@ export function wellKnownSeriesRole(labels: Readonly<Record<string, string>>): S
 }
 
 export interface SeriesColorSubject {
+  id?: string;
   name?: string;
   labels?: Readonly<Record<string, string>>;
 }
@@ -105,15 +106,17 @@ function identityLabelText(labels: Readonly<Record<string, string>> | undefined)
  * with no such labels is identified by its name.
  */
 export function seriesIdentity(subject: SeriesColorSubject): string {
+  if (subject.id) return subject.id;
   return identityLabelText(subject.labels) || subject.name || "";
 }
 
 /**
- * A series with no identity of its own: no labels besides __name__, and a name that is absent or only a fallback
+ * A series with no identity of its own: no stable id, no labels besides __name__, and a name that is absent or only a fallback
  * ("Value", "Series N"). All such series draw the first slot, so a lone unlabelled series reads the same everywhere.
  */
 const GENERIC_NAME = /^(Value|Series \d+)$/;
 export function isGenericSeries(subject: SeriesColorSubject): boolean {
+  if (subject.id) return false;
   return !identityLabelText(subject.labels) && (!subject.name || GENERIC_NAME.test(subject.name));
 }
 

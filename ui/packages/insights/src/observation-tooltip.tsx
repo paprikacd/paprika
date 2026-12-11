@@ -421,6 +421,7 @@ export function ObservationTooltip({
         pointerEvents: !pinned && (position?.pointer || (avoidWidget && (position?.overlapsWidget || position?.overlapsOtherWidget || position?.overlapsControls))) ? "none" : undefined,
       }}
       data-placement={position?.placement}
+      data-inspection-mode={pinned ? "pinned" : "transient"}
       data-tooltip-pinned={pinned || undefined}
       data-tooltip-pointer={(!pinned && position?.pointer) || undefined}
       data-tooltip-overlap={position?.overlapsWidget || undefined}

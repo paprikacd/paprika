@@ -13,6 +13,7 @@ import {
   throttleCells,
   throttleConfigSchema,
 } from "./kubernetes-data";
+import { memoryRequestLedger } from "./memory-request-ledger-data";
 
 /**
  * The renderers are loaded on first use, so their code stays out of the Insights first view. The definitions, configs
@@ -81,9 +82,22 @@ export function registerKubernetesPlugins() {
       dataKind: "metrics" as const, render: KubernetesResourceBars,
       defaultConfig: { groupLabel: "pod" } as Widget["config"],
       configSchema: resourceBarsConfigSchema,
-      validateInput: (result: Parameters<typeof resourceGroups>[0], config: Widget["config"]) => resourceGroups(result, config).issues,
+      validateInput: (result: Parameters<typeof resourceGroups>[0], config: Widget["config"]) =>
+        config?.displayMode === "memory-request-ledger"
+          ? memoryRequestLedger(result, config).issues
+          : resourceGroups(result, config).issues,
       styleControls: ["decimals", "legend", "tooltips"] as const,
       configFields: [
+        {
+          key: "displayMode",
+          label: "Display mode",
+          kind: "select",
+          options: [
+            { value: "bars", label: "CPU & memory bars" },
+            { value: "memory-request-ledger", label: "Memory request comparison ledger (pod grain)" },
+          ],
+          help: "Choose grouped CPU/memory bars or the pod-grain memory used/request comparison ledger with a shared linear scale.",
+        },
         groupLabelField,
         {
           key: "labelTheme",
@@ -100,6 +114,7 @@ export function registerKubernetesPlugins() {
           help: "Typography, utilization badges and track weight for group labels.",
         },
         { key: "maxGroups", label: "Maximum groups", kind: "number", min: 1, max: 16, step: 1, help: "The busiest groups are shown first. The rest are counted." },
+        { key: "scaleMaxPercent", label: "Ledger scale max (%)", kind: "number", min: 100, max: 2000, step: 50, help: "Shared linear upper bound (default 500%) for the memory request comparison ledger." },
         { key: "showLimits", label: "Limit sum markers", kind: "boolean" },
         { key: "showValues", label: "Usage and request values", kind: "boolean" },
       ] satisfies WidgetConfigField[],

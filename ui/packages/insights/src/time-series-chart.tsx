@@ -225,7 +225,7 @@ export function TimeSeriesChart({
   const measureLabel = labelFamily ? (text: string) => measureBandLabel(text, labelFamily) : undefined;
   const [selection, setSelection] = useState<{ source: Series[]; window: ObservationWindow; previous?: QueryResult }>();
   // The full extent a drag or the Compare dialog may select from, and the narrowest window either may commit.
-  const { rangeEnd, refine, minStepSeconds, apply } = useDashboardWindow();
+  const { rangeStart, rangeEnd, refine, minStepSeconds, apply } = useDashboardWindow();
   const extent = useMemo(() => timeWindowExtent(series), [series]);
   // A zoom that can re-query may go as narrow as two provider steps, because it samples at its own finer step.
   const minimumSpan = useMemo(() => extent ? chartMinimumSpan(extent, series, !!refine, minStepSeconds) : 1, [series, extent, refine, minStepSeconds]);
@@ -315,7 +315,31 @@ export function TimeSeriesChart({
       <InspectorEvents events={events} />
     </>;
   }, [baselineOn, baselinePoints, baselineLabel, eventData.events, series, widget.unit, options.decimals]);
-  const plotTooltip = usePlotTooltip(widget, visibleSeries, tooltipEnabled, onContextChange, displayLabels, onActivate, describeBaseline);
+  const [exactDataTimestamp, setExactDataTimestamp] = useState<number | null>(null);
+  const dockProvenance = useMemo(() => {
+    const first = series[0];
+    if (!first) return undefined;
+    const valid = first.points.filter((p) => typeof p.value === "number" && Number.isFinite(p.value)).length;
+    const cadence = sampleCadence(first.points);
+    const span = rangeStart !== undefined && rangeEnd !== undefined && rangeEnd > rangeStart
+      ? rangeEnd - rangeStart
+      : first.points.length >= 2
+        ? first.points[first.points.length - 1].timestamp - first.points[0].timestamp
+        : 0;
+    const expected = cadence && cadence > 0 && span > 0 ? Math.floor(span / cadence) + 1 : first.points.length;
+    return {
+      coverage: expected > 0 ? `Window coverage ${valid}/${expected} samples` : undefined,
+      source: widget.providerId || undefined,
+    };
+  }, [series, rangeStart, rangeEnd, widget.providerId]);
+  const dockOptions = useMemo(
+    () => ({
+      onOpenExactData: (timestamp: number) => setExactDataTimestamp(timestamp),
+      provenance: dockProvenance,
+    }),
+    [dockProvenance],
+  );
+  const plotTooltip = usePlotTooltip(widget, visibleSeries, tooltipEnabled, onContextChange, displayLabels, onActivate, describeBaseline, dockOptions);
   // A legend entry activates its series when the widget has selection bindings. Without them the legend stays a static list.
   const legendActivates = !!onActivate && !!widget.selectionBindings?.length;
   const legendId = useId();
@@ -416,11 +440,27 @@ export function TimeSeriesChart({
     const limit = options.staleAfterSeconds !== undefined ? options.staleAfterSeconds * 1000 : cadence === null ? undefined : 2 * cadence;
     return limit !== undefined && rangeEnd - at > limit ? { from: at, to: rangeEnd } : undefined;
   }, [series, embedded, zoom, truncated, rangeEnd, options.staleAfterSeconds]);
-  const timeEnd = staleTail && dataEnd !== undefined ? Math.max(dataEnd, staleTail.to) : dataEnd;
-  const timeSpan = dataStart !== undefined && timeEnd !== undefined ? timeEnd - dataStart : 0;
+  const hasAuthoritativeRange = !embedded && !zoom && rangeStart !== undefined && rangeEnd !== undefined &&
+    Number.isFinite(rangeStart) && Number.isFinite(rangeEnd) && rangeEnd > rangeStart;
+  const timeStart = hasAuthoritativeRange && dataStart !== undefined ? Math.min(dataStart, rangeStart) : dataStart;
+  const timeEnd = hasAuthoritativeRange && dataEnd !== undefined
+    ? Math.max(dataEnd, rangeEnd)
+    : staleTail && dataEnd !== undefined
+      ? Math.max(dataEnd, staleTail.to)
+      : dataEnd;
+  const leadingGap = useMemo(() => {
+    if (!hasAuthoritativeRange || truncated || dataStart === undefined || rangeStart === undefined || rangeStart >= dataStart) return undefined;
+    const cadence = series.reduce<number | null>((known, entry) => {
+      const own = sampleCadence(entry.points);
+      return own === null ? known : Math.max(known ?? 0, own);
+    }, null);
+    if (cadence !== null && dataStart - rangeStart <= 1.5 * cadence) return undefined;
+    return { from: rangeStart, to: dataStart };
+  }, [hasAuthoritativeRange, truncated, dataStart, rangeStart, series]);
+  const timeSpan = timeStart !== undefined && timeEnd !== undefined ? timeEnd - timeStart : 0;
   const timeDomain = useMemo(
-    () => (dataStart !== undefined && timeEnd !== undefined ? plotTimeDomain(dataStart, timeEnd) : undefined),
-    [dataStart, timeEnd],
+    () => (timeStart !== undefined && timeEnd !== undefined ? plotTimeDomain(timeStart, timeEnd) : undefined),
+    [timeStart, timeEnd],
   );
   // Calendar ticks sit on the dashboard zone's own boundaries and are placed by true instant. They are the default; only
   // an authored "linear" axis spaces its ticks evenly instead.
@@ -441,8 +481,8 @@ export function TimeSeriesChart({
   const cursorX = cursor && !embedded && timeDomain && timeSpan > 0 && cursor.timestamp >= timeDomain[0] && cursor.timestamp <= timeDomain[1]
     ? xAt(cursor.timestamp) : undefined;
   // Event markers are decorative and never intercept chart pointer input.
-  const eventStart = dataStart ?? 0, eventEnd = timeEnd ?? 0;
-  const eventsInView = eventData.events.length > 0 && !embedded && dataStart !== undefined ? eventData.events.filter(event => {
+  const eventStart = timeStart ?? 0, eventEnd = timeEnd ?? 0;
+  const eventsInView = eventData.events.length > 0 && !embedded && timeStart !== undefined ? eventData.events.filter(event => {
     const at = Date.parse(event.timestamp);
     return at <= eventEnd && Date.parse(event.endTimestamp ?? event.timestamp) >= eventStart;
   }) : [];
@@ -694,7 +734,7 @@ export function TimeSeriesChart({
   );
 
   return (
-    <div className={`${styles.chart}${refinedFor?.state === "pending" ? ` ${styles.refreshHost}` : ""}`} aria-busy={refinedFor?.state === "pending" || undefined} data-series-count={data.length} data-plotted-samples={data.reduce((count, entry) => count + entry.points.length, 0)} data-chart-window-start={zoom?.start} data-chart-window-end={zoom?.end} data-prior-overlay={previousData.length || undefined}>
+    <div className={`${styles.chart}${refinedFor?.state === "pending" ? ` ${styles.refreshHost}` : ""}`} aria-busy={refinedFor?.state === "pending" || undefined} data-series-count={data.length} data-plotted-samples={data.reduce((count, entry) => count + entry.points.length, 0)} data-chart-window-start={zoom?.start} data-chart-window-end={zoom?.end} data-time-domain-start={timeDomain?.[0]} data-time-domain-end={timeDomain?.[1]} data-prior-overlay={previousData.length || undefined}>
       {/* The crop stays on screen while the finer samples load, so the cue says a finer line is on its way. */}
       {refinedFor?.state === "pending" && <span className={styles.refreshNotice}>Loading finer samples…</span>}
       <div
@@ -726,6 +766,15 @@ export function TimeSeriesChart({
         ))}
         {/* Breach bands come before the no-sample hatches, so a hatch paints over any band it touches. */}
         {!embedded && !emptyZoom && timeDomain && bandPlan.spans.length > 0 && <BreachBands spans={bandPlan.spans} timeDomain={timeDomain} left={plotLeft} width={plotWidth} top={eventTop} bottom={eventBottom} />}
+        {leadingGap && (() => {
+          const box = bandBox(leadingGap.from, leadingGap.to);
+          const label = fittingBandLabel(["No samples"], box.width, measureLabel);
+          return (
+            <span role="img" aria-label={`No samples before ${timestampFormat.format(new Date(leadingGap.to))}`} className={`${hatchStyles.hatch} ${styles.noSampleBand}`} data-leading-gap data-from={leadingGap.from} data-to={leadingGap.to} style={{ ...box, top: eventTop, bottom: eventBottom }}>
+              {label && <span aria-hidden="true" className={styles.noSampleLabel}>{label}</span>}
+            </span>
+          );
+        })()}
         {visibleBands.map((band) => {
           const box = bandBox(band.from, band.to);
           // A label is drawn only when its band can hold it, so it is never clipped. The aria-label keeps the times.
@@ -906,7 +955,18 @@ export function TimeSeriesChart({
         </span> })}
         {selection?.previous?.truncated && <span>Partial prior result</span>}
       </div>}
-      {!embedded && <WidgetFooterActions widget={widget} events={visibleEvents} compare={<TimeWindowLens title={widget.title} series={series} unit={widget.unit} decimals={options.decimals} zoom={zoom} onZoom={window => setSelection({ source: series, window })} onOverlay={(window, previous) => setSelection({ source: series, window, previous })} onReset={() => setSelection(undefined)} />} inspectPrior={previousData.map(entry => entry.original)} inspect={visibleSeries} />}
+      {!embedded && (
+        <WidgetFooterActions
+          widget={widget}
+          events={visibleEvents}
+          compare={<TimeWindowLens title={widget.title} series={series} unit={widget.unit} decimals={options.decimals} zoom={zoom} onZoom={window => setSelection({ source: series, window })} onOverlay={(window, previous) => setSelection({ source: series, window, previous })} onReset={() => setSelection(undefined)} />}
+          inspectPrior={previousData.map(entry => entry.original)}
+          inspect={visibleSeries}
+          inspectOpen={exactDataTimestamp !== null ? true : undefined}
+          onInspectClose={() => setExactDataTimestamp(null)}
+          inspectHighlightTimestamp={exactDataTimestamp ?? undefined}
+        />
+      )}
       </div>}
 
       {widget.annotationSource && !embedded && eventData.error && <p role="status">Events unavailable: {eventData.error}</p>}

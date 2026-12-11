@@ -7,9 +7,27 @@ import {
   type QueryRequest,
   type QueryResult,
   type QueryDiagnostics,
+  type RecordFrame,
   type SavedQuery,
   type SavedQueryEntry,
 } from "./schema"
+import type { PrometheusMetricInfo } from "./source-compatibility"
+import type {
+  RuleDryRunObservation,
+  RuleDryRunReceipt,
+  RuleDryRunSpec,
+  RuleRevisionDiff,
+} from "./rule-dryrun"
+import type {
+  JourneyLedgerResult,
+  JourneyScheduleManifest,
+  RecordedJourneyRun,
+} from "./synthetic-journey"
+import type {
+  CostAllocationBasis,
+  CostCategoryRowInput,
+  CostOutcomePopulationsInput,
+} from "./cost-allocation"
 import type { JsonValue } from "@bufbuild/protobuf"
 import { CheckFinding, CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb"
 import { DashboardRevisionList } from "./gen/paprika/insights/v1/revisions_pb"
@@ -34,6 +52,80 @@ export interface ProviderMetadata {
   values: string[]
   truncated?: boolean
   series?: MetricSeriesMetadata
+  metricInfo?: PrometheusMetricInfo
+}
+
+export interface RelatedLogQueryRequest {
+  providerId: string
+  traceId?: string
+  spanId?: string
+  service?: string
+  environment?: string
+  mode: "trace_id" | "span_id" | "service_window"
+  startMs: number
+  endMs: number
+  limit?: number
+}
+
+export interface RuleDryRunAPIRequest {
+  spec: RuleDryRunSpec
+  candidateSpec?: RuleDryRunSpec
+  observations: readonly RuleDryRunObservation[]
+}
+
+export interface RuleDryRunAPIResponse {
+  receipt: RuleDryRunReceipt
+  candidateReceipt?: RuleDryRunReceipt
+  diff?: RuleRevisionDiff
+}
+
+export interface SyntheticJourneyAPIRequest {
+  runs: readonly RecordedJourneyRun[]
+  scheduleManifest?: JourneyScheduleManifest
+  locationOrder?: readonly string[]
+}
+
+export interface SyntheticJourneyAPIResponse {
+  summary: JourneyLedgerResult
+  validatedRuns: RecordedJourneyRun[]
+}
+
+export interface CostAllocationAPIRequest {
+  currency?: string
+  intervalHours?: number
+  basis?: CostAllocationBasis
+  windowLabel?: string
+  rows?: readonly CostCategoryRowInput[]
+  openCostFrame?: RecordFrame
+  outcomes: CostOutcomePopulationsInput
+}
+
+export interface CostAllocationAPIResponse {
+  currency: string
+  intervalHours: number
+  basis: CostAllocationBasis
+  windowLabel?: string
+  rows: (CostCategoryRowInput & { total: number })[]
+  controlTotal: number
+  canaryTotal: number
+  unallocatedTotal: number
+  grandTotal: number
+  reconciles: boolean
+  unallocatedIncludedInCohortRatios: boolean
+  per1000Attempts: {
+    available: boolean
+    controlPer1000?: number
+    canaryPer1000?: number
+    increasePercent?: number
+    unavailableNote?: string
+  }
+  per1000Completions: {
+    available: boolean
+    controlPer1000?: number
+    canaryPer1000?: number
+    increasePercent?: number
+    unavailableNote?: string
+  }
 }
 export interface ObserveConnection {
   configured: boolean
@@ -156,7 +248,7 @@ export interface InsightsClient {
   metadata(
     id: string,
     options: {
-      kind: "metrics" | "labels" | "values" | "series"
+      kind: "metrics" | "labels" | "values" | "series" | "metric_metadata"
       label?: string
       metric?: string
       /** A Prometheus series selector, such as up{cluster="omega"}. Label values only. */
@@ -167,6 +259,14 @@ export interface InsightsClient {
     },
     signal?: AbortSignal,
   ): Promise<ProviderMetadata>
+  /** Read-only trace-to-log query via an authorized Observability Gateway Loki provider. */
+  relatedLogs?(request: RelatedLogQueryRequest, signal?: AbortSignal): Promise<QueryResult>
+  /** Read-only historical rule dry-run evaluation and revision diff. */
+  evaluateRuleDryRun?(request: RuleDryRunAPIRequest, signal?: AbortSignal): Promise<RuleDryRunAPIResponse>
+  /** Read-only synthetic journey validation and ledger summarization. */
+  summarizeSyntheticJourneys?(request: SyntheticJourneyAPIRequest, signal?: AbortSignal): Promise<SyntheticJourneyAPIResponse>
+  /** Read-only interval cost allocation ledger evaluation (rows or live gateway OpenCost frame). */
+  evaluateCostAllocation?(request: CostAllocationAPIRequest, signal?: AbortSignal): Promise<CostAllocationAPIResponse>
 }
 
 // A proxy may weaken the HTTP validator when compressing a response. Keep the
@@ -192,9 +292,9 @@ export interface QueryCallOptions {
 function canRetryCapacity(requestPath: string, init: RequestInit): boolean {
   // Query strings such as ?checks=true do not change what a route is.
   const path = requestPath.split("?")[0]
-  // The query endpoint is read-only even though its bounded request is POST.
+  // The query and related-logs endpoints are read-only even though their bounded request is POST.
   // A 429 is a definite admission rejection, so replay is safe.
-  if (path === "/query" && init.method === "POST") return true
+  if ((path === "/query" || path === "/related-logs") && init.method === "POST") return true
   // A busy shared catalog is answered 200 with sharedCatalog.retryAfter, which
   // fetchProviderCatalog replays. This covers only an explicit 429 from the route.
   if (path === "/providers" && (!init.method || init.method === "GET")) return true
@@ -486,7 +586,15 @@ export function createInsightsClient(
       if (renewed) {
         if (identity() !== current.principal) throw new Error("Your session changed. Refresh the workspace before continuing.")
         const readOnly = !init.method || init.method === "GET" ||
-          (init.method === "POST" && (path === "/query" || path === "/dashboards/validate" || /^\/providers\/[^/]+\/test$/.test(path)))
+          (init.method === "POST" && (
+            path === "/query" ||
+            path === "/dashboards/validate" ||
+            path === "/related-logs" ||
+            path === "/rule-dryrun" ||
+            path === "/synthetic-journeys/summarize" ||
+            path === "/cost-allocation/evaluate" ||
+            /^\/providers\/[^/]+\/test$/.test(path)
+          ))
         if (!readOnly) throw new Error("Your session was renewed. Please retry this action.")
         init.signal?.throwIfAborted()
         bearer = renewed
@@ -793,6 +901,47 @@ export function createInsightsClient(
       const served = Number.isFinite(answeredAt) ? { serverTime: answeredAt / 1000 } : {}
       return diagnostics ? { ...data, ...served, diagnostics } : { ...data, ...served }
     },
+    relatedLogs: async (body, signal) => {
+      const response = await request("/related-logs", {
+        method: "POST",
+        body: JSON.stringify(body),
+        signal,
+      })
+      const result = await readJSON<QueryResult>(response)
+      const records = parseRecordFrame(result.records)
+      const truncation = parseTruncation(result.truncation)
+      const diagnostics = parseQueryDiagnostics(result.diagnostics)
+      return {
+        records,
+        truncated: result.truncated || records.truncated,
+        ...(truncation ? { truncation } : {}),
+        ...(diagnostics ? { diagnostics } : {}),
+      }
+    },
+    evaluateRuleDryRun: async (body, signal) =>
+      readJSON<RuleDryRunAPIResponse>(
+        await request("/rule-dryrun", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal,
+        }),
+      ),
+    summarizeSyntheticJourneys: async (body, signal) =>
+      readJSON<SyntheticJourneyAPIResponse>(
+        await request("/synthetic-journeys/summarize", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal,
+        }),
+      ),
+    evaluateCostAllocation: async (body, signal) =>
+      readJSON<CostAllocationAPIResponse>(
+        await request("/cost-allocation/evaluate", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal,
+        }),
+      ),
   }
 }
 

@@ -37,6 +37,7 @@ import { capabilitiesOf, getWidgetDefinition, optionSectionsFor, supportsThresho
 import { StarterQueryChips } from "./starter-query-chips";
 import { suggestVisualizations, visualizationValue } from "./visualization-suggestions";
 import { PluginConfigEditor } from "./plugin-config-editor";
+import { analyzeBindingRepairs } from "./binding-repair";
 import { SeriesColorEditor } from "./plugins/series-color-editor";
 import type { InsightsClient } from "./client";
 import { QueryBuilder, type QueryFetcher } from "./query-builder";
@@ -1273,13 +1274,30 @@ export function WidgetEditor({
   } catch (cause) {
     validationError = cause instanceof Error ? cause.message : "Check the widget settings.";
   }
-  const error = validationError || (!queryDraftValid ? "Finish the guided query or close the builder to keep the current expression." : "");
+  const bindingAnalysis =
+    !validationError &&
+    preview?.type === "plugin" &&
+    result &&
+    !(result.truncated || result.records?.truncated)
+      ? analyzeBindingRepairs(
+          getWidgetDefinition(preview),
+          preview.config as Record<string, unknown> | undefined,
+          result,
+          queryFields,
+          preview.unit,
+        )
+      : undefined;
+  const bindingError =
+    bindingAnalysis && !bindingAnalysis.canApply
+      ? bindingAnalysis.invalidRoles[0]?.message ?? "Repair invalid field bindings before applying."
+      : "";
+  const error = validationError || bindingError || (!queryDraftValid ? "Finish the guided query or close the builder to keep the current expression." : "");
   // Keep an accepted revision alongside the local controls. Reconcile our own
   // host echo before rendering; external Undo/document changes remain stale.
   if (contentKey(widget) === contentKey(previewRevision.widget) && contentKey(widget) !== contentKey(base)) {
     setBase(widget);
   }
-  if (!stale && preview && queryDraftValid && previewRevision.key !== draftKey) {
+  if (!stale && preview && !bindingError && queryDraftValid && previewRevision.key !== draftKey) {
     setPreviewRevision({ key: draftKey, widget: preview });
   }
   // Focused editing stages a last-valid preview; only Apply commits to the dashboard draft.
@@ -1289,8 +1307,8 @@ export function WidgetEditor({
     (onPreview ?? onApply)(previewRevision.widget);
   }, [previewRevision, onApply, onPreview]);
   useEffect(() => {
-    onDraftValidityChange?.(!stale && !validationError && queryDraftValid);
-  }, [onDraftValidityChange, stale, validationError, queryDraftValid]);
+    onDraftValidityChange?.(!stale && !validationError && !bindingError && queryDraftValid);
+  }, [onDraftValidityChange, stale, validationError, bindingError, queryDraftValid]);
   useEffect(() => () => onDraftValidityChange?.(true), [onDraftValidityChange]);
 
   const dirty = JSON.stringify(history.present) !== JSON.stringify(initialDraft) || !queryDraftValid;
@@ -1632,7 +1650,23 @@ export function WidgetEditor({
             ),
           },
           ...(draft.type === "plugin" ? [{
-            id: "options", title: "Options", content: <PluginConfigEditor definition={getWidgetDefinition(draft)} value={pluginConfig} onChange={setPluginConfig} queryFields={queryFields} result={result} />,
+            id: "options",
+            title: "Options",
+            content: (
+              <PluginConfigEditor
+                definition={getWidgetDefinition(draft)}
+                value={pluginConfig}
+                onChange={setPluginConfig}
+                queryFields={queryFields}
+                result={result}
+                widgetUnit={draft.unit}
+                onAcceptConversion={(_role, candidate) => {
+                  if (candidate.conversion) {
+                    setDraft({ ...draft, unit: candidate.conversion.toUnit });
+                  }
+                }}
+              />
+            ),
           }] : []),
           {
             id: "style",

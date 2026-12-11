@@ -3,12 +3,28 @@
 import { NO_DATA, PARTIAL_CHIP } from "../benign-states";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ChevronsDown, Gauge } from "lucide-react";
-import { DEFAULT_MAX_ROWS, SLO_DEFAULT_CONFIG, evaluateSlo, evaluationTimestamp, validateSloConfig, type SloBurn, type SloConfig, type SloGroup, type SloOverallState, type SloReason } from "../slo";
+import {
+  DEFAULT_MAX_ROWS,
+  SLO_DEFAULT_CONFIG,
+  evaluateSlo,
+  evaluationTimestamp,
+  sloFreshnessState,
+  validateSloConfig,
+  type SloBurn,
+  type SloConfig,
+  type SloGroup,
+  type SloOverallState,
+  type SloReason,
+  type SloWindowCoverage,
+} from "../slo";
 import { formatBounds, formatReading } from "../units";
 import { StatusChip } from "../status-chip";
 import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } from "../widget-registry";
 import { ObservationDetails } from "../observation-tooltip";
 import { TooltipDetail, TooltipFact } from "../tooltip-content";
+import { useDashboardWindow } from "../dashboard-window";
+import { useWidgetDrilldown } from "../widget-drilldown";
+import type { WidgetLink } from "../schema";
 import styles from "./slo-summary.module.css";
 
 // The default lives with the SLO model, so editors read it without loading this renderer and its stylesheet.
@@ -225,45 +241,193 @@ function worstBurn(group: SloGroup): SloBurn | undefined {
   return worst;
 }
 
+const COVERAGE_LABELS: Record<SloWindowCoverage, string> = {
+  adequate: "Adequate historical counters",
+  no_traffic: "Zero volume (no traffic)",
+  missing: "Missing window series",
+  insufficient_coverage: "Insufficient coverage",
+};
+
+function utcBoundsText(startMs: number | null, endMs: number | null): string {
+  if (startMs === null || endMs === null) return "Bounds unavailable";
+  const fmt = (ms: number) => {
+    const d = new Date(ms);
+    const hh = String(d.getUTCHours()).padStart(2, "0");
+    const mm = String(d.getUTCMinutes()).padStart(2, "0");
+    const ss = String(d.getUTCSeconds()).padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  };
+  return `[${fmt(startMs)}, ${fmt(endMs)}) UTC`;
+}
+
+function windowPopulationText(bad: number | null, total: number | null, errorRatio: number | null): string {
+  if (total === null && bad === null) return "No window series";
+  if (total !== null && total <= 0) return "0 eligible requests (zero volume)";
+  if (total === null || bad === null || errorRatio === null) return "Incomplete population counts";
+  const pct = EXACT.format(errorRatio * 100);
+  return `${COUNT.format(bad)} / ${COUNT.format(total)} (${pct}%)`;
+}
+
 /** The exact values behind one burn pair, for its tooltip. Rates keep four decimals; a missing rate reads as no traffic. */
-function BurnDetail({ entry }: { entry: SloBurn }) {
+function BurnDetail({ entry, period }: { entry: SloBurn; period: string }) {
   // The same unit spacing as the chip: "14.4 ×", never "14.4×".
   const exact = (value: number | null) => (value === null ? "no traffic in this window" : `${EXACT.format(value)} ×`);
   return (
     <TooltipDetail title={`${entry.long} over ${entry.short}`}>
       <TooltipFact label="Long rate">{exact(entry.longBurn)}</TooltipFact>
+      <TooltipFact label="Long population">{windowPopulationText(entry.longBad, entry.longTotal, entry.longErrorRatio)}</TooltipFact>
       <TooltipFact label="Short rate">{exact(entry.shortBurn)}</TooltipFact>
+      <TooltipFact label="Short population">{windowPopulationText(entry.shortBad, entry.shortTotal, entry.shortErrorRatio)}</TooltipFact>
       <TooltipFact label="Factor">{exact(entry.factor)}</TooltipFact>
+      <TooltipFact label="Coverage">{COVERAGE_LABELS[entry.coverage]}</TooltipFact>
+      <TooltipFact label="Window (UTC)">{`${utcBoundsText(entry.longStartMs, entry.evaluatedAtMs)} ⊂ ${period}`}</TooltipFact>
       <TooltipFact label="Pair">{entry.firing ? `Fires as ${entry.severity}` : "Does not fire"}</TooltipFact>
     </TooltipDetail>
   );
 }
 
-/** Burn windows of the group: the long and short rate of each pair against its factor. */
-function BurnChips({ group, decimals }: { group: SloGroup; decimals: number | undefined }) {
+/** Burn windows of the group: the long and short rate of each pair against its factor, plus selectable population inspection. */
+function BurnChips({
+  group,
+  period,
+  decimals,
+  selectedPair,
+  onSelectPair,
+}: {
+  group: SloGroup;
+  period: string;
+  decimals: number | undefined;
+  selectedPair: string | null;
+  onSelectPair: (pair: string | null) => void;
+}) {
   if (group.burn.length === 0) return null;
   return (
     <ul className={styles.burn} aria-label="Burn windows">
       {group.burn.map(entry => {
-        const long = entry.longBurn === null ? "no traffic" : multipleText(entry.longBurn, decimals);
+        const long = entry.longBurn === null
+          ? (entry.coverage === "missing" ? "missing" : entry.coverage === "insufficient_coverage" ? "incomplete" : "no traffic")
+          : multipleText(entry.longBurn, decimals);
         const short = entry.shortBurn === null ? "no traffic" : multipleText(entry.shortBurn, decimals);
         const factor = factorText(entry.factor, decimals);
         const pair = `${entry.long}·${entry.short}`;
+        const selected = selectedPair === pair;
         return (
-          <li key={pair} className={styles.burnChip} data-slo-severity={entry.severity} data-slo-firing={entry.firing || undefined}>
+          <li
+            key={pair}
+            className={styles.burnChip}
+            data-slo-severity={entry.severity}
+            data-slo-firing={entry.firing || undefined}
+            data-slo-coverage={entry.coverage}
+            data-slo-selected={selected ? "true" : undefined}
+          >
             <ObservationDetails
               label={`Burn windows ${entry.long} and ${entry.short}`}
               observationKey={pair}
               className={styles.burnTrigger}
-              details={<BurnDetail entry={entry} />}
+              details={<BurnDetail entry={entry} period={period} />}
             >
               <span className={styles.burnWindow}>{pair}</span>
               <span>{long} / {short} of {factor}</span>
             </ObservationDetails>
+            <button
+              type="button"
+              className={styles.burnInspect}
+              aria-pressed={selected}
+              aria-label={`Inspect ${entry.long} window population`}
+              onClick={() => onSelectPair(selected ? null : pair)}
+            >
+              Inspect
+            </button>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function WindowPopulationInspector({
+  entry,
+  group,
+  period,
+  decimals,
+  links,
+  onInvestigateWindow,
+  onOpenLink,
+  onClose,
+}: {
+  entry: SloBurn;
+  group: SloGroup;
+  period: string;
+  decimals: number | undefined;
+  links: readonly WidgetLink[] | undefined;
+  onInvestigateWindow?: (startMs: number, endMs: number) => void;
+  onOpenLink?: (link: WidgetLink) => void;
+  onClose: () => void;
+}) {
+  const canInvestigate = !!onInvestigateWindow && entry.longStartMs !== null && entry.evaluatedAtMs !== null;
+  return (
+    <section
+      className={styles.windowInspector}
+      role="region"
+      aria-label="Selected burn window population"
+      data-slo-window-inspector={entry.long}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <div className={styles.windowInspectorHead}>
+        <span>{entry.long} burn window ({entry.long} · {entry.short})</span>
+        <span>{COVERAGE_LABELS[entry.coverage]}</span>
+      </div>
+      <p className={styles.windowInspectorMeta}>
+        Bounds: {utcBoundsText(entry.longStartMs, entry.evaluatedAtMs)} · Contained in {period} request population (aggregated counts before ratio; no depletion date inferred).
+      </p>
+      <dl className={styles.windowInspectorFacts}>
+        <div>
+          <dt>{entry.long} population</dt>
+          <dd>{windowPopulationText(entry.longBad, entry.longTotal, entry.longErrorRatio)}</dd>
+        </div>
+        <div>
+          <dt>{entry.long} burn</dt>
+          <dd>{entry.longBurn === null ? "Unavailable" : `${multipleText(entry.longBurn, decimals)} (threshold ${factorText(entry.factor, decimals)})`}</dd>
+        </div>
+        <div>
+          <dt>{entry.short} confirmation</dt>
+          <dd>{windowPopulationText(entry.shortBad, entry.shortTotal, entry.shortErrorRatio)}</dd>
+        </div>
+        <div>
+          <dt>{period} budget</dt>
+          <dd>{group.bad !== null && group.total !== null && group.allowed !== null ? `${COUNT.format(group.bad)} / ${COUNT.format(group.total)} (${COUNT.format(group.allowed)} allowed)` : "Unavailable"}</dd>
+        </div>
+      </dl>
+      <div className={styles.windowInspectorActions}>
+        {canInvestigate && (
+          <button
+            type="button"
+            className={styles.windowAction}
+            onClick={() => onInvestigateWindow!(entry.longStartMs!, entry.evaluatedAtMs!)}
+          >
+            Investigate window
+          </button>
+        )}
+        {onOpenLink && (links ?? []).map((link) => (
+          <button
+            key={link.id}
+            type="button"
+            className={styles.windowAction}
+            onClick={() => onOpenLink(link)}
+          >
+            {link.title}
+          </button>
+        ))}
+        <button type="button" className={styles.windowAction} onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -296,7 +460,10 @@ function Denominator({ group, period }: { group: SloGroup; period: string }) {
 
 export function SloSummary({ widget, result }: WidgetRendererProps) {
   const now = useNowMs();
+  const dashboardWindow = useDashboardWindow();
+  const openDrilldown = useWidgetDrilldown();
   const { regionRef, tableRef, fit } = useFittingRows();
+  const [selectedPair, setSelectedPair] = useState<string | null>(null);
   const config = sloConfigOf(widget.config);
   if (!config) {
     return <div className={styles.panel} role="alert"><p className={styles.muted}>The SLO configuration is invalid.</p></div>;
@@ -320,10 +487,13 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
   const target = percentText(config.objective, decimals, [config.objective]);
   // The range end is named only when it is not now, so a live card keeps its plain window wording.
   const end = evaluationTimestamp(result);
+  const freshness = sloFreshnessState(end, now, widget.options?.staleAfterSeconds);
   const endedAt = end !== undefined && Math.abs(now - end) > RANGE_END_TOLERANCE_MS ? shortRangeEnd(end) : undefined;
   const header = (
     <header className={styles.header}>
       <StatusChip status={chip.status} color={colorForStatus(chip.status)} label={chip.label} />
+      {freshness === "stale" && <StatusChip status="warning" label="Stale" />}
+      <span className={styles.sliBadge} data-slo-sli-kind={evaluation.sliKind}>Request ratio SLI</span>
       <span className={styles.target}>Objective {target} over {endedAt ? `${config.period} ending ${endedAt}` : `${config.period} window`}</span>
     </header>
   );
@@ -381,8 +551,9 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
   }
 
   const group = evaluation.groups[0];
+  const activeBurn = group && selectedPair ? group.burn.find(entry => `${entry.long}·${entry.short}` === selectedPair) : undefined;
   return (
-    <div className={styles.panel} style={panelStyle} data-slo-state={evaluation.state} data-slo-mode="single">
+    <div className={styles.panel} style={panelStyle} data-slo-state={evaluation.state} data-slo-mode="single" data-slo-sli-kind={evaluation.sliKind}>
       {header}
       {evaluation.reasons.includes("incomplete") && (
         <p className={styles.muted}>Result truncated: the series may be incomplete.</p>
@@ -396,7 +567,24 @@ export function SloSummary({ widget, result }: WidgetRendererProps) {
             <span className={styles.muted}> availability</span>
           </p>
           <BudgetBar group={group} decimals={decimals} />
-          <BurnChips group={group} decimals={decimals} />
+          <BurnChips group={group} period={config.period} decimals={decimals} selectedPair={selectedPair} onSelectPair={setSelectedPair} />
+          {activeBurn && (
+            <WindowPopulationInspector
+              entry={activeBurn}
+              group={group}
+              period={config.period}
+              decimals={decimals}
+              links={widget.drilldowns}
+              onInvestigateWindow={dashboardWindow.apply ? (start, stop) => dashboardWindow.apply!({ start, end: stop }) : undefined}
+              onOpenLink={openDrilldown ? (link) => openDrilldown(link, {
+                series: activeBurn.long,
+                labels: group.labels,
+                value: activeBurn.longBurn ?? undefined,
+                timestamp: activeBurn.evaluatedAtMs ?? undefined,
+              }) : undefined}
+              onClose={() => setSelectedPair(null)}
+            />
+          )}
           <Denominator group={group} period={config.period} />
         </>
       )}

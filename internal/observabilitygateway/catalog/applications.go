@@ -66,3 +66,39 @@ func postgresqlProvider() TypeInfo {
 		Probe: Probe{Signal: connector.SignalRecords, Note: "SELECT 1 AS value inside the connector's bounded read-only transaction and reader-role checks."},
 	}
 }
+
+func pyroscopeProvider() TypeInfo {
+	return TypeInfo{
+		Type: connector.ProviderPyroscope, DisplayName: "Grafana Pyroscope", Vendor: vendorOpenSource, Category: categoryApplication,
+		Insights:     insightsQueryable(connector.SignalRecords),
+		Signals:      []connector.Signal{connector.SignalRecords},
+		Summary:      "Fetch bounded Flamebearer v1 CPU/memory profiles as typed stack records.",
+		Description:  "Queries Grafana Pyroscope's /pyroscope/render HTTP API with bounded time windows (up to 24h) and node caps, decoding validated single Flamebearer v1 responses into reconciled exclusive-sample record frames carrying sample rate, build ID, symbol status, and truncation metadata.",
+		ConfigFields: httpConfigFields("http://pyroscope.observability:4040"),
+		Credential:   noCredential,
+		Steps: []Step{
+			{Title: "Have the Pyroscope endpoint ready", Body: "Point the config at your Pyroscope query endpoint's absolute http(s) URL."},
+			{Title: "Register the provider", Body: "Apply the ObservabilityProvider manifest below or discover the Service via observability.paprika.io/discover=true.", Code: "apiVersion: observability.paprika.io/v1alpha1\nkind: ObservabilityProvider\nmetadata:\n  name: pyroscope\n  namespace: paprika-e2e\nspec:\n  type: pyroscope\n  config:\n    endpoint: http://pyroscope.observability:4040"},
+			{Title: "Add credentials only when protected", Body: "Store a Bearer token or user:password basic-auth document in a Secret labelled observability.paprika.io/credentials=true and set credentialsSecretRef."},
+		},
+		Probe: Probe{Signal: connector.SignalRecords, Note: "A bounded 5-minute render probe for process_cpu limited to one row."},
+	}
+}
+
+func opencostProvider() TypeInfo {
+	return TypeInfo{
+		Type: connector.ProviderOpenCost, DisplayName: "OpenCost", Vendor: vendorOpenSource, Category: categoryApplication,
+		Insights:     insightsQueryable(connector.SignalRecords),
+		Signals:      []connector.Signal{connector.SignalRecords},
+		Summary:      "Read bounded interval-aware Kubernetes cost allocations with explicit unallocated spend.",
+		Description:  "Queries OpenCost's /allocation/compute HTTP API over bounded hour windows (1h to 168h) with includeIdle=true, returning reconciled cohort/category allocation rows as typed records. Idle and unallocated balances remain explicit and interval totals are never rescaled into monthly figures.",
+		ConfigFields: httpConfigFields("http://opencost.opencost:9003"),
+		Credential:   noCredential,
+		Steps: []Step{
+			{Title: "Have the OpenCost API endpoint ready", Body: "Point the config at your OpenCost service's absolute http(s) URL serving /allocation/compute."},
+			{Title: "Register the provider", Body: "Apply the ObservabilityProvider manifest below.", Code: "apiVersion: observability.paprika.io/v1alpha1\nkind: ObservabilityProvider\nmetadata:\n  name: opencost\n  namespace: paprika-e2e\nspec:\n  type: opencost\n  config:\n    endpoint: http://opencost.opencost:9003"},
+			{Title: "Query bounded interval allocations", Body: "Use query_records with a bounded JSON window such as {\"window\":\"24h\",\"aggregate\":\"label:version\",\"currency\":\"AUD\"}.", Code: `{"window":"24h","aggregate":"label:version","currency":"AUD"}`},
+		},
+		Probe: Probe{Signal: connector.SignalRecords, Note: "A bounded 1h /allocation/compute read limited to one record."},
+	}
+}

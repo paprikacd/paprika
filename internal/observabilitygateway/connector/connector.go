@@ -62,6 +62,8 @@ const (
 	ProviderShorted    = "shorted"
 	ProviderUptime     = "uptime"
 	ProviderPostgreSQL = "postgresql"
+	ProviderPyroscope  = "pyroscope"
+	ProviderOpenCost   = "opencost"
 
 	// Google Cloud connectors. Credentials are a Google credential JSON
 	// (service_account, external_account or impersonated_service_account —

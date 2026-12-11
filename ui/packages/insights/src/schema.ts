@@ -6,6 +6,7 @@ import { statusLevels } from "./status"
 import { sloSummaryConfigSchema } from "./slo-config"
 import { timeZones } from "./time-zones.generated"
 import { parseDocument, stringify } from "yaml"
+import type { EvidenceCoverage } from "./evidence-coverage"
 
 export const MAX_WIDGETS = 48
 export const MAX_DOCUMENT_BYTES = 256 * 1024
@@ -1003,7 +1004,7 @@ export interface Provider {
   id: string
   name: string
   managed?: boolean
-  type: "prometheus" | "tempo" | "postgresql" | "shorted" | "uptime" | "mock"
+  type: "prometheus" | "tempo" | "postgresql" | "shorted" | "uptime" | "pyroscope" | "opencost" | "mock"
   capabilities: DataKind[]
   /** Shared providers only: the last probe's state. Informational; a query is never refused on it. */
   state?: ProviderState
@@ -1129,6 +1130,8 @@ export function parseQueryDiagnostics(value: unknown): QueryDiagnostics | undefi
 
 export interface QueryResult {
   diagnostics?: QueryDiagnostics
+  /** Shared evidence coverage and provenance metadata (#216). */
+  coverage?: EvidenceCoverage
   /** When the server answered, in Unix seconds, from the response's Date header. The series store settles samples by it, so a wrong browser clock cannot settle a sample early. */
   serverTime?: number
   /** Set by the series store on a merged answer. `step` is in seconds; `settledUntil` is the newest settled grid sample in Unix milliseconds, absent when none is settled. */
@@ -1137,8 +1140,10 @@ export interface QueryResult {
   truncated?: boolean
   /** Why the result is truncated. Absent from older backends; see truncation.ts. */
   truncation?: { reason: string; limit?: number; unit?: string }
-  spans?: { spanId: string; parentSpanId?: string; service: string; operation: string; startTime: number; durationMs: number; status: string; attributes?: { key: string; value: string }[]; attributesOmitted?: number }[]
+  spans?: { spanId: string; parentSpanId?: string; kind?: string; service: string; operation: string; startTime: number; durationMs: number; status: string; attributes?: { key: string; value: string }[]; attributesOmitted?: number }[]
   series?: {
+    /** Optional stable semantic identifier distinct from display name and labels (used for identity collisions). */
+    id?: string
     name: string
     labels: Record<string, string>
     points: { timestamp: number; value: number | null }[]
