@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Manage Insights dashboards as code · Paprika docs</title>
+<meta name="description" content="Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/dashboards-as-code/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Manage Insights dashboards as code · Paprika docs"/>
+<meta property="og:description" content="Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/dashboards-as-code/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
+<meta property="og:image:alt" content="Version-controlled YAML, JSON, TypeScript, and Terraform dashboard sources validated and planned before exact-ETag writes."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Manage Insights dashboards as code · Paprika docs"/>
+<meta name="twitter:description" content="Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
+<meta name="twitter:image:alt" content="Version-controlled YAML, JSON, TypeScript, and Terraform dashboard sources validated and planned before exact-ETag writes."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#webpage","url":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/","name":"Manage Insights dashboards as code · Paprika docs","description":"Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Manage Insights dashboards as code","item":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#article","headline":"Manage Insights dashboards as code","description":"Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks.","url":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/dashboards-as-code/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Version-controlled YAML, JSON, TypeScript, and Terraform dashboard sources validated and planned before exact-ETag writes.","caption":"Every authoring format compiles to the same canonical dashboard schema and applies with exact ETag checks.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=public-content-1" defer></script>
+
+<!-- paprika-analytics:start -->
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Manage Insights dashboards as code</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/" aria-current="page">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#what-a-source-file-holds">What a source file holds</a></li><li class="toc-level-2"><a href="#yaml">YAML</a></li><li class="toc-level-2"><a href="#rows">Rows</a></li><li class="toc-level-2"><a href="#typescript">TypeScript</a></li><li class="toc-level-2"><a href="#terraform">Terraform</a></li><li class="toc-level-2"><a href="#convert">Convert</a></li><li class="toc-level-2"><a href="#lint">Lint</a></li><li class="toc-level-2"><a href="#plan-apply-and-export">Plan, apply and export</a></li><li class="toc-level-2"><a href="#managed-dashboards">Managed dashboards</a></li><li class="toc-level-2"><a href="#through-observe-mcp">Through Observe MCP</a></li><li class="toc-level-2"><a href="#in-the-chart-browser">In the chart browser</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="dashboards-as-code">Manage Insights dashboards as code</h1><p class="article-description">Author Paprika Insights dashboards in YAML rows, JSON, TypeScript, or Terraform and sync them safely with plan, apply, and managed locks.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/dashboards-as-code.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>An Insights dashboard is one JSON document. You can keep it in a repository as
+JSON or as YAML, check it without a server, and convert between the two with
+the <code>paprika-insights</code> binary.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Version-controlled YAML, JSON, TypeScript, and Terraform dashboard sources validated and planned before exact-ETag writes." width="1200" height="675" decoding="async"/></picture><figcaption><span>Every authoring format compiles to the same canonical dashboard schema and applies with exact ETag checks.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+<p>This guide covers what is built today: YAML and JSON sources, rows, TypeScript
+programs, Terraform resources, <code>convert</code>, <code>synth</code>, <code>lint</code>, and the
+<code>paprika insights</code> commands that compare files with a server and apply them.</p>
+<h2 id="what-a-source-file-holds">What a source file holds</h2>
+<p>A <code>.json</code>, <code>.yaml</code> or <code>.yml</code> file holds one of:</p>
+<ul>
+<li>one dashboard;</li>
+<li>a bundle, which is the library file the console exports: an object with
+<code>kind: PaprikaDashboardLibrary</code>, <code>schemaVersion: 1</code>, a <code>dashboards</code> list and
+a <code>savedQueries</code> list;</li>
+<li>a list, each item a dashboard or a bundle;</li>
+<li>in YAML, several documents separated by <code>---</code>, each a dashboard or a bundle.</li>
+</ul>
+<p>A directory is read recursively for those three extensions, in name order. Two
+sources that define the same dashboard id, or the same saved query id, are an
+error that names both files.</p>
+<h2 id="yaml">YAML</h2>
+<p>The YAML reader accepts what the console's code panel accepts:</p>
+<ul>
+<li>YAML 1.2. <code>yes</code>, <code>no</code>, <code>on</code> and <code>off</code> are strings, and so is a date such as
+<code>2026-12-01</code>. Only <code>true</code> and <code>false</code> are booleans.</li>
+<li>A key may appear once in a mapping.</li>
+<li>These files are YAML 1.2. A YAML 1.1 tool, such as PyYAML, reads some plain
+words differently: <code>yes</code> and <code>on</code> as booleans, an unquoted date as a date, and
+the layout key <code>y</code> as <code>true</code>. Use a YAML 1.2 reader on them.</li>
+<li>Aliases (<code>*name</code>) are refused. Write the value again.</li>
+<li>A dashboard is at most 256 KiB.</li>
+</ul>
+<p>A YAML dashboard has the same fields as the JSON one:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">schemaVersion: 1
+id: checkout-health
+title: Checkout health
+timeRange: 6h
+refreshInterval: 30
+widgets:
+  - id: request-rate
+    title: Request rate
+    type: stat
+    providerId: prom-main
+    query: sum(rate(http_requests_total{service=&quot;checkout&quot;}[5m]))
+    unit: req/s
+    options:
+      decimals: 1
+      showSparkline: true
+      sparklinePlacement: side
+    layout: { x: 0, y: 0, w: 3, h: 2 }
+</code></pre></div>
+<h2 id="rows">Rows</h2>
+<p>A source may give <code>rows</code> in place of a <code>layout</code> on each widget. A row places
+its widgets, so there are no coordinates to work out:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 2"><code class="language-yaml">schemaVersion: 1
+id: checkout-health
+title: Checkout health
+timeRange: 6h
+refreshInterval: 30
+rows:
+  - h: 2
+    widgets:
+      - id: requests
+        title: Request rate
+        type: stat
+        providerId: prom-main
+        query: sum(rate(http_requests_total{service=&quot;checkout&quot;}[5m]))
+        unit: req/s
+      - id: errors
+        title: Error ratio
+        type: stat
+        providerId: prom-main
+        query: sum(rate(http_requests_total{service=&quot;checkout&quot;,code=~&quot;5..&quot;}[5m])) / sum(rate(http_requests_total{service=&quot;checkout&quot;}[5m])) * 100
+        unit: &quot;%&quot;
+  - widgets:
+      - id: latency
+        title: Latency
+        type: timeseries
+        span: 8
+        providerId: prom-main
+        query: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=&quot;checkout&quot;}[5m])))
+        unit: s
+      - id: by-route
+        title: Requests by route
+        type: bar
+        span: 4
+        providerId: prom-main
+        query: sum by (route) (rate(http_requests_total{service=&quot;checkout&quot;}[5m]))
+        unit: req/s
+</code></pre></div>
+<p>Here the two stats take six columns each and two rows, and the second row starts
+under them: the chart takes eight columns and the bars four, both four rows tall.</p>
+<p>The rules:</p>
+<ul>
+<li>The grid has 12 columns. Rows run from the top down.</li>
+<li>A widget's <code>span</code> is the number of columns it takes, from 1 to 12. Widgets
+without <code>span</code> share the columns the spans leave. When the columns do not
+divide evenly, the leftmost widgets take one more.</li>
+<li>A widget's height is its own <code>h</code>, or else its row's <code>h</code>, or else 4. A row is
+as tall as its tallest widget.</li>
+<li>A widget in a row must not carry <code>layout</code>, and a dashboard has <code>rows</code> or
+<code>widgets</code>, not both.</li>
+</ul>
+<p>Rows exist only in a source. Reading a source writes <code>layout</code> on every widget
+and removes <code>rows</code>, <code>span</code> and <code>h</code>, so what is saved and what <code>convert</code> prints
+is an ordinary dashboard.</p>
+<h2 id="typescript">TypeScript</h2>
+<p>A dashboard can also be written as a TypeScript program. The package
+<code>@paprika/insights</code>, in <code>sdk/typescript</code> of this repository, gives the program
+its types and its builders. It has no dependencies. It is not published
+anywhere, so it is used from a checkout.</p>
+<p><code>paprika-insights synth</code> runs a program with Node and writes the documents it
+exports. It needs Node 22.18 or later, found on <code>PATH</code> or named by
+<code>PAPRIKA_NODE</code>. It finds the package in one of two ways:</p>
+<ul>
+<li>install it by path in the directory that holds the program, with
+<code>npm install /path/to/paprika/sdk/typescript</code>. That directory's
+<code>package.json</code> needs <code>&quot;type&quot;: &quot;module&quot;</code>, because Node reads the <code>.ts</code> file
+as a module;</li>
+<li>or name the package's directory on each run, with
+<code>--package /path/to/paprika/sdk/typescript</code>, or with the environment variable
+<code>PAPRIKA_INSIGHTS_PACKAGE</code>. The flag wins over the variable.</li>
+</ul>
+<p>A small program, with a row of two stats and a full-width chart:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">ts</span></div><pre tabindex="0" aria-label="ts code example 3"><code class="language-ts">import { Dashboard, row, stat, timeseries } from &quot;@paprika/insights&quot;
+
+export default new Dashboard(&quot;checkout-health&quot;, {
+  title: &quot;Checkout health&quot;,
+  timeRange: &quot;6h&quot;,
+  refreshInterval: 30,
+  rows: [
+    row({ h: 2 },
+      stat(&quot;requests&quot;, &quot;Request rate&quot;, { providerId: &quot;prom-main&quot;, query: &#39;sum(rate(http_requests_total{service=&quot;checkout&quot;}[5m]))&#39;, unit: &quot;req/s&quot;, span: 6 }),
+      stat(&quot;errors&quot;, &quot;Error ratio&quot;, { providerId: &quot;prom-main&quot;, query: &#39;sum(rate(http_requests_total{service=&quot;checkout&quot;,code=~&quot;5..&quot;}[5m])) / sum(rate(http_requests_total{service=&quot;checkout&quot;}[5m])) * 100&#39;, unit: &quot;%&quot;, span: 6 }),
+    ),
+    row({},
+      timeseries(&quot;latency&quot;, &quot;Latency&quot;, { providerId: &quot;prom-main&quot;, query: &#39;histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=&quot;checkout&quot;}[5m])))&#39;, unit: &quot;s&quot;, span: 12 }),
+    ),
+  ],
+})
+</code></pre></div>
+<p>With the package installed, <code>synth</code> prints the dashboard as YAML:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">paprika-insights synth dashboards/checkout.ts --to yaml
+</code></pre></div>
+<p>Without installing it, add the flag: <code>paprika-insights synth --package /path/to/paprika/sdk/typescript dashboards/checkout.ts --to yaml</code>.
+<code>synth</code> takes <code>--to</code> (<code>json</code>, <code>yaml</code> or <code>typescript</code>) and <code>--out</code> as <code>convert</code> does, and checks
+every document as a save would. A source that throws, prints nothing usable,
+or runs longer than 30 seconds is an error, and the output names the file.</p>
+<p>The other way round, <code>convert</code> prints a dashboard as a program:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 5"><code class="language-sh">paprika-insights convert --to typescript dashboards/checkout.yaml --out dashboards/checkout.ts
+paprika insights export --as typescript --out dashboards/
+</code></pre></div>
+<p>The second writes one <code>.ts</code> file for each dashboard the server holds. A printed
+program imports <code>@paprika/insights</code>, so it is read back with <code>synth</code>.</p>
+<h2 id="terraform">Terraform</h2>
+<p>A dashboard or a saved query can be a Terraform resource. The provider is in
+<code>terraform/provider</code> of this repository, as a Go module of its own. It is not
+published anywhere, so build it and use it through a development override:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 6"><code class="language-sh">cd terraform/provider
+go build -o bin/terraform-provider-paprika .
+</code></pre></div>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">hcl</span></div><pre tabindex="0" aria-label="hcl code example 7"><code class="language-hcl"># A Terraform CLI configuration file, named by TF_CLI_CONFIG_FILE.
+provider_installation {
+  dev_overrides {
+    &quot;paprikacd/paprika&quot; = &quot;/path/to/paprika/terraform/provider/bin&quot;
+  }
+  direct {}
+}
+</code></pre></div>
+<p>With an override in place Terraform needs no <code>terraform init</code> for this provider,
+and it prints a warning that an override is in use.</p>
+<p>The provider block names the source that the server records beside everything
+this configuration writes:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">hcl</span></div><pre tabindex="0" aria-label="hcl code example 8"><code class="language-hcl">terraform {
+  required_providers {
+    paprika = { source = &quot;paprikacd/paprika&quot; }
+  }
+}
+
+provider &quot;paprika&quot; {
+  managed_source = &quot;github.com/acme/dashboards&quot; # 1 to 200 printable ASCII characters
+}
+</code></pre></div>
+<p>That is the whole block for a person who has run <code>paprika login</code>: the provider
+reads the server and the sign-in from the CLI's own file,
+<code>~/.paprika/config.yaml</code>, so Terraform is handed no credential. The argument is
+<code>managed_source</code> because Terraform keeps the name <code>source</code> for itself in a
+provider block.</p>
+<p>The server is the first of these that is set: the <code>endpoint</code> argument, the
+<code>PAPRIKA_SERVER</code> environment variable, the <code>server</code> in the CLI's file. The
+sign-in is the first of: the <code>token</code> argument, <code>PAPRIKA_TOKEN</code>, the token in the
+CLI's file, the user name and password in the CLI's file. The file's sign-in is
+sent only to the server the file names (the same scheme, host and port). Point
+the provider at any other server and it sends nothing from the file. An expired
+sign-in in the file stops the run with a message to run <code>paprika login</code> again.
+No token or password is written to the state, a plan or an error.</p>
+<p>A dashboard takes one of two forms. The first is a whole document, from a JSON
+or YAML file, with rows allowed:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">hcl</span></div><pre tabindex="0" aria-label="hcl code example 9"><code class="language-hcl">resource &quot;paprika_insights_dashboard&quot; &quot;checkout&quot; {
+  document = file(&quot;${path.module}/checkout.yaml&quot;)
+}
+</code></pre></div>
+<p>The second is typed attributes and one <code>widget</code> block for each widget:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">hcl</span></div><pre tabindex="0" aria-label="hcl code example 10"><code class="language-hcl">resource &quot;paprika_insights_dashboard&quot; &quot;checkout&quot; {
+  dashboard_id     = &quot;checkout-health&quot;
+  title            = &quot;Checkout health&quot;
+  time_range       = &quot;6h&quot;
+  refresh_interval = 30
+
+  widget {
+    id       = &quot;requests&quot;
+    title    = &quot;Request rate&quot;
+    type     = &quot;stat&quot;
+    provider = &quot;prom-main&quot;
+    query    = &quot;sum(rate(http_requests_total{service=\&quot;checkout\&quot;}[5m]))&quot;
+    unit     = &quot;req/s&quot;
+    options  = jsonencode({ decimals = 1, showSparkline = true })
+    layout   = { x = 0, y = 0, w = 6, h = 2 }
+  }
+}
+</code></pre></div>
+<p>In the typed form each attribute is the document's key in snake case, with two
+exceptions: <code>dashboard_id</code> is the document's <code>id</code>, and a widget's <code>provider</code> is
+its <code>providerId</code>. The parts of a dashboard whose shape depends on the chart type
+are JSON, written with <code>jsonencode()</code>: <code>options</code>, <code>config</code>, <code>query_ref</code>,
+<code>drilldowns</code>, <code>selection_bindings</code> and <code>annotation_source</code> on a widget, and
+<code>variables</code>, <code>custom_time_range</code>, <code>annotation_source</code>, <code>covers</code> and
+<code>trace_capture</code> on the dashboard. <code>extra</code>, at either level, takes any key the typed form does not
+name. A widget's <code>layout</code> is written in full; rows are for the document form.</p>
+<p>A saved query is a document:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">hcl</span></div><pre tabindex="0" aria-label="hcl code example 11"><code class="language-hcl">resource &quot;paprika_insights_saved_query&quot; &quot;request_rate&quot; {
+  document = jsonencode({
+    schemaVersion = 1
+    id            = &quot;request-rate&quot;
+    name          = &quot;Request rate&quot;
+    providerId    = &quot;prom-main&quot;
+    kind          = &quot;metrics&quot;
+    query         = &quot;sum(rate(http_requests_total[5m]))&quot;
+  })
+}
+</code></pre></div>
+<p>What to expect from a plan:</p>
+<ul>
+<li>Documents are compared as values. A change of formatting, key order or
+quoting, or <code>30.0</code> for <code>30</code>, plans nothing.</li>
+<li>A dashboard changed on the server shows as an update that puts the
+configuration back. A dashboard deleted on the server is planned for creation.</li>
+<li><code>document_json</code> is the saved document with its keys sorted, and it is where a
+plan shows a change to a document most clearly.</li>
+<li>What the server refuses, it refuses at apply, in its own words. A dashboard
+that fails the schema, for example, fails with
+<code>required dashboard field &quot;refreshInterval&quot; is missing</code>.</li>
+</ul>
+<p>Everything the provider writes is a managed dashboard (see below), with
+<code>terraform</code> as the manager and <code>managed_source</code> as the source. So:</p>
+<ul>
+<li>Creating a resource for a dashboard that already exists is refused. Set
+<code>adopt = true</code> on the resource to take over one that is not managed, or one
+that another manager or another source owns.</li>
+<li>After <code>paprika insights release</code> or a release from the console, the dashboard
+is no longer Terraform's. The next plan says so, as an update to <code>managed_at</code>
+even when the document has not changed, and the apply is refused until the
+resource has <code>adopt = true</code>. The same happens when another manager or another
+source takes the dashboard over.</li>
+<li><code>terraform destroy</code> deletes the dashboard from the server.</li>
+</ul>
+<p>To bring existing dashboards under Terraform, print them. <code>convert</code> and
+<code>export</code> write the typed form, laid out as <code>terraform fmt</code> lays it out:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 12"><code class="language-sh">paprika-insights convert --to terraform dashboards/checkout.yaml --out dashboards/checkout.tf
+paprika insights export --as terraform --out dashboards/
+</code></pre></div>
+<p>Then apply with <code>adopt = true</code> on each resource. That is what puts a dashboard
+that already exists under Terraform.</p>
+<p><code>terraform import</code> is for a dashboard this configuration already manages whose
+state was lost:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 13"><code class="language-sh">terraform import paprika_insights_dashboard.checkout checkout-health
+</code></pre></div>
+<p>An import records the saved document in the document form. A resource written
+in the typed form therefore shows one update on its first plan after an import,
+which leaves the saved dashboard as it was.</p>
+<p>Terraform files are not read by <code>convert</code>, <code>lint</code>, <code>plan</code> or <code>apply</code>. A
+Terraform configuration is a program, and <code>terraform plan</code> and
+<code>terraform apply</code> are what run it.</p>
+<p><code>lint</code>, <code>plan</code> and <code>apply</code> do not read a <code>.ts</code> file: <code>lint</code> refuses one and says
+to run <code>synth</code>, and <code>plan</code> and <code>apply</code> read only the JSON and YAML sources. To
+check or apply a program, synthesise it first, and give them the YAML or JSON
+that <code>synth</code> writes.</p>
+<h2 id="convert">Convert</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 14"><code class="language-sh">paprika-insights convert --to yaml dashboards/checkout.json
+paprika-insights convert dashboards/checkout.yaml --to json --out checkout.json
+paprika-insights convert --to typescript dashboards/checkout.yaml --out dashboards/checkout.ts
+paprika-insights convert --to terraform dashboards/checkout.yaml --out dashboards/checkout.tf
+cat checkout.yaml | paprika-insights convert --from yaml --to json -
+</code></pre></div>
+<ul>
+<li><code>--to</code> is <code>yaml</code>, <code>json</code>, <code>typescript</code>, or <code>terraform</code>.</li>
+<li><code>--from</code> is taken from the file's extension, and is required when the source
+is standard input (<code>-</code>).</li>
+<li><code>--out</code> names a file to write. Without it the result goes to standard output.
+<code>convert</code> refuses to overwrite its own input.</li>
+<li>Flags may stand before or after the path.</li>
+</ul>
+<p>Every dashboard is checked as a save would check it. If one has an error,
+<code>convert</code> prints the findings to standard error, writes nothing and exits
+with 1. Warnings are printed and do not stop it.</p>
+<p>One dashboard prints as that dashboard. Anything more prints as a bundle.</p>
+<p>The output keeps the order of the document's keys. YAML output never wraps a
+line, and quotes a string only where YAML would otherwise read it as something
+else.</p>
+<h2 id="lint">Lint</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 15"><code class="language-sh">paprika-insights lint dashboards/
+</code></pre></div>
+<p><code>lint</code> reads JSON and YAML sources, with or without rows, and reports the same
+findings a save reports. It exits with 0 when no document has an error, 1 when
+one does, and 2 when a path cannot be read.</p>
+<h2 id="plan-apply-and-export">Plan, apply and export</h2>
+<p>The <code>paprika</code> command talks to a server with the sign-in and the server URL it
+already uses. Its <code>insights</code> commands work on the server's dashboards and saved
+queries.</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 16"><code class="language-sh">paprika insights export --as yaml --out dashboards/
+paprika insights plan dashboards/
+paprika insights apply --source git@example.com:team/dashboards.git dashboards/
+paprika insights release checkout-health
+</code></pre></div>
+<ul>
+<li><code>export</code> writes the server's dashboards and saved queries. Without ids it
+writes all of them. <code>--as</code> is <code>json</code> (the default), <code>yaml</code>, <code>typescript</code>, or
+<code>terraform</code>. With <code>--out DIR</code>
+it writes one file for each document, <code>DIR/&lt;id&gt;.&lt;ext&gt;</code>, and saved queries go
+to <code>DIR/saved-queries/</code>. Without <code>--out</code> it writes one bundle to standard
+output.</li>
+<li><code>plan</code> reads the sources, compares them with the server, and prints one line
+for each document that would be created, updated or deleted. An update lists
+what differs: changed top-level fields, and widgets added, removed or changed
+by id. Unchanged documents are counted, not listed. The exit code is 0 when
+nothing would change, 2 when something would, and 1 on an error. <code>--prune</code>
+also plans the deletion of managed documents from the source that the sources
+no longer hold.</li>
+<li><code>apply</code> does what <code>plan</code> shows. First it checks every document as a save would,
+and if any has an error it stops and sends nothing. Then it writes the creates
+and updates in plan order, saved queries first. Each write names the version
+the plan read, so a document changed on the server since then is refused, not
+overwritten. With <code>--prune</code> it deletes after the writes. <code>--dry-run</code> stops
+after the plan.</li>
+<li><code>--source</code> names where the documents come from, such as a repository and path.
+It is recorded on each write. Without it, <code>apply</code> uses the origin remote of the
+working directory. If there is no origin remote and no <code>--source</code>, it stops
+with a usage error. A source is 1 to 200 printable ASCII characters.</li>
+<li><code>--adopt</code> takes over a document that exists and is not managed, or one that is
+managed from another source. Without it those writes are refused.</li>
+<li>Writing stops at the first refusal. The output says which documents were
+written, which one was refused and why, and which were not written, and the
+command exits with 1. Documents written before the refusal stay written.</li>
+<li><code>release</code> removes the managed record from a dashboard, or from a saved query
+with <code>--saved-query</code>. The document stays, as an ordinary one.</li>
+</ul>
+<h2 id="managed-dashboards">Managed dashboards</h2>
+<p>A dashboard or saved query that <code>apply</code> writes is managed. The server keeps a
+small record beside it: who applied it (<code>cli</code>, <code>terraform</code> or <code>mcp</code>), from which
+source, and when. The record is not part of the document, so an export carries
+nothing about it, and the saved JSON stays the same.</p>
+<p>While the record is there, a save that does not come from the same manager and
+source is refused with HTTP 409 and a message that says what to do:</p>
+<ul>
+<li>a save from the console, or any save without the ownership headers, is refused
+with <code>this dashboard is managed by cli from &lt;source&gt;; change it there, or release it first</code>;</li>
+<li>a save from another source, or from another manager, is refused with
+<code>this dashboard is managed by &lt;manager&gt; from &lt;source&gt;; adopt it to take it over</code>;</li>
+<li>a managed save onto a dashboard that exists and is not managed is refused with
+<code>this dashboard exists and is not managed; adopt it to take it over</code>.</li>
+</ul>
+<p>To change a managed dashboard, change it in its source and apply again. To take
+it over from the console, release it first. <code>--adopt</code> is for the cases where a
+person has decided that the source should take over. A restore of an old
+revision is a save from the console, so it is refused too.</p>
+<p>The record guards against accidents. It is not access control: anyone who can
+write Insights can still apply, adopt or release a dashboard, and the server
+does not check who the applier is.</p>
+<h2 id="through-observe-mcp">Through Observe MCP</h2>
+<p>Agents connected to <code>/observe/mcp</code> can run the same dashboards-as-code workflow without shelling out to the CLI:</p>
+<ul>
+<li><code>convert_dashboard</code> (<code>paprika:observe</code>) — convert a dashboard between YAML (<code>rows</code> shorthand) and canonical JSON.</li>
+<li><code>plan_dashboards</code> (<code>paprika:observe</code>) — compare submitted YAML/JSON sources against the server and return planned creates, updates, deletes (with <code>prune: true</code>), and exact ETags.</li>
+<li><code>apply_dashboards</code> (<code>paprika:observe</code> + <code>paprika:insights:write</code>) — validate and commit the planned batch with the returned ETags, optionally stamping a managed <code>source</code> (<code>manager: mcp</code>) and <code>prune: true</code> for source-owned documents.</li>
+<li><code>release_dashboard</code> (<code>paprika:observe</code> + <code>paprika:insights:write</code>) — remove the managed ownership record so a dashboard or saved query can be edited interactively in the console again.</li>
+</ul>
+<h2 id="in-the-chart-browser">In the chart browser</h2>
+<p><strong>Insights → Chart types</strong> shows every chart type with live examples. Beside
+each example is its widget in four forms, chosen with a switch: JSON, YAML, TS
+(a TypeScript program) and TF (a Terraform <code>widget { ... }</code> block for the
+<code>paprika</code> provider, <code>paprikacd/paprika</code>). A Copy button copies the form on screen, ready to
+paste into a source file. A form that has no text for an example says so in
+place of the source; TF needs a layout of four whole numbers.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/dashboards/" rel="prev"><span>Previous guide</span><strong>Build and query Paprika Insights dashboards</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/" rel="next"><span>Next guide</span><strong>Explore and adapt Insights dashboard examples</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

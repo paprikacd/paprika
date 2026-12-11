@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Inspect trace waterfalls and span details · Paprika docs</title>
+<meta name="description" content="Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/trace-waterfalls/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Inspect trace waterfalls and span details · Paprika docs"/>
+<meta property="og:description" content="Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/trace-waterfalls/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/observe-gateway.png"/>
+<meta property="og:image:alt" content="Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Inspect trace waterfalls and span details · Paprika docs"/>
+<meta name="twitter:description" content="Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/observe-gateway.png"/>
+<meta name="twitter:image:alt" content="Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#webpage","url":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/","name":"Inspect trace waterfalls and span details · Paprika docs","description":"Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Inspect trace waterfalls and span details","item":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#article","headline":"Inspect trace waterfalls and span details","description":"Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.","url":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues.","caption":"Trace search and on-demand waterfall expansion use the same delegated Observe authorization boundary.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=public-content-1" defer></script>
+
+<!-- paprika-analytics:start -->
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Inspect trace waterfalls and span details</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/" aria-current="page">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#find-a-run">Find a run</a></li><li class="toc-level-2"><a href="#view-a-sandbox-provisioning-run">View a sandbox provisioning run</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="trace-waterfall">Inspect trace waterfalls and span details</h1><p class="article-description">Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/insights-trace-waterfall.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>The trace explorer can expand a Tempo search result into an on-demand span
+waterfall. Choose <strong>View waterfall</strong> on a trace row to load that trace through
+the same authenticated Insights and delegated Observe provider path. Closing
+the row cancels any in-flight read. Saved-query bindings and dashboard filters
+continue to govern the original search; the selected trace ID is sent only for
+the detail read.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/observe-gateway-mobile.png" width="600" height="820"/><img src="../../article-images/observe-gateway.png" alt="Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues." width="1200" height="675" decoding="async"/></picture><figcaption><span>Trace search and on-demand waterfall expansion use the same delegated Observe authorization boundary.</span> <a href="../../article-images/observe-gateway.png">Open full-size diagram</a></figcaption></figure>
+<p>Bars use the returned span start and end times, positioned against the earliest
+start and latest end in the returned trace. Parent/child rows use recorded span
+IDs; missing parents are retained as roots. Hover a bar for its exact timestamp
+and duration, or focus it for its accessible description. Error spans are
+distinguished from other statuses. The search list reports <code>unknown</code> where
+Tempo search does not provide a trace-wide status.
+The span detail shows its start in the viewer's local timezone, matching the
+trace list; its machine-readable timestamp and title retain the exact UTC value.</p>
+<p>Use <strong>Filter spans</strong> to search the returned service, operation, span ID,
+status or allowed attribute values. <strong>Errors only</strong> restricts matches to spans
+with recorded error status. Recorded parent spans remain visible as context,
+including their timing; missing parents are never invented. Filtering operates
+only on the already-loaded trace and does not issue another provider query.</p>
+<p>Detail is currently supported for Tempo providers with 32-character hex trace
+IDs. Other providers return a clear unavailable message. Responses are bounded
+to 500 spans and marked partial when truncated. Each span's <strong>Details</strong> control
+shows the recorded timing, IDs and status, plus at most eight safe semantic
+dimensions. Only allowlisted HTTP methods/statuses and protocol versions, database and RPC systems,
+database operations, messaging systems/operations, and network transport or
+protocol values are returned. gRPC status codes are restricted to 0–16. Unknown values, duplicate attributes and other
+attributes are withheld and counted; headers, query text, arbitrary strings and
+resource attributes other than the existing service name are not returned. There is no
+critical-path calculation or inferred missing span. The local gallery generates
+synthetic four-span distributed traces, not production telemetry.</p>
+<h2 id="find-a-run">Find a run</h2>
+<p>On a dashboard with recordings, search by run name, trace ID, service or span.
+<strong>Filter recorded traces</strong> accepts codes such as <code>503</code> and classes such as
+<code>5xx</code>. Span status and HTTP code must match the same span. Minimum and
+maximum duration apply to the entire recording. Start-time bounds use your
+local time, inclusive at the start and exclusive at the end. Clear filters
+to restore every recording. Open a match to inspect all of its spans.</p>
+<p>To open a particular waterfall from the dashboard URL, set <code>openOnLoad: true</code>
+on that recording in <code>traceCapture</code>. Closing the waterfall returns to the
+searchable list. Opening the dashboard link again opens the chosen recording.</p>
+<p>For a live Tempo source, open <strong>Build a trace search</strong> in Explore. Set the
+service, span name, HTTP code, span status or total duration, choose <strong>Use
+generated TraceQL</strong>, then run the query for the selected time range. This
+search runs at the provider before its result limit applies.</p>
+<h2 id="view-a-sandbox-provisioning-run">View a sandbox provisioning run</h2>
+<p>The <strong>Sandbox provisioning trace</strong> acceptance workflow starts a disposable
+Kind cluster and creates a workload through the console. Download its
+<code>sandbox-provisioning-trace</code> artifact and import <code>sandbox-provisioning.json</code>
+as a dashboard in Insights. The waterfall includes the CreateWorkload HTTP
+response, Sandbox and Pod creation, PodScheduled, the container start, Pod
+readiness and a checked echo from that container. Kubernetes milestones have
+one-second timestamp precision. The client spans measure elapsed time.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/" rel="prev"><span>Previous guide</span><strong>Explore and adapt Insights dashboard examples</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/" rel="next"><span>Next guide</span><strong>Validate dashboard data coverage and freshness</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

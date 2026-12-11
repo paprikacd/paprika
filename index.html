@@ -236,10 +236,10 @@
       <div class="shell">
         <div class="story-heading chart-showcase-heading">
           <div data-enter><p class="eyeline">Paprika Insights · live demo</p><h2 id="dashboards-title">The console itself,<br />on sample data.</h2></div>
-          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. Thirty example dashboards run in your browser on labelled sample data that follows the day and the week. A rush, a release or an incident shows on every chart it touches at the same moment. Change the time range, filter by a variable, follow a drilldown from a cluster to a namespace to a workload, or browse all thirty-one chart types. No provider is connected, and your edits stay in this browser.</p>
+          <p class="section-lede" data-enter>This is the Insights console from the product, published as static files. 39 example dashboards run in your browser on labelled sample data that follows the day and the week. A rush, a release or an incident shows on every chart it touches at the same moment. Change the time range, filter by a variable, follow a drilldown from a cluster to a namespace to a workload, or browse all 36 chart types. No provider is connected, and your edits stay in this browser.</p>
         </div>
         <div class="chart-showcase-facts" aria-label="Live demo coverage" data-enter>
-          <span><strong data-demo-count>38</strong> example dashboards</span>
+          <span><strong data-demo-count>39</strong> example dashboards</span>
           <span><strong data-demo-charts>36</strong> chart types</span>
           <span><strong>0</strong> live provider connections</span>
         </div>
@@ -247,14 +247,14 @@
           <div class="chart-showcase-controls">
             <div class="chart-showcase-tabs" role="group" aria-label="Choose a demo dashboard">
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service" data-demo-dashboard="example-paprika-storefront-service" data-demo-description="One service of a synthetic online shop over a day: traffic by status class, the latency distribution, scaling and its objective. Rushes, releases and incidents mark every chart they touch." aria-current="true">Service health</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-control-plane" data-demo-dashboard="example-paprika-control-plane" data-demo-description="Paprika&#x27;s own control plane and GitOps delivery board: reconcile throughput and liveness, stale apps, drift table, promotion topology, 30-day controller SLOs, waterfall traces and container headroom.">Paprika control plane</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-analytics" data-demo-dashboard="example-paprika-postgres-analytics" data-demo-description="Follow query activity, storage, sessions, and replication across a primary and its replicas with click-to-filter tables and four dedicated drilldowns.">PostgreSQL analytics</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-frontend-rum" data-demo-dashboard="example-paprika-frontend-rum" data-demo-description="Compare Core Web Vitals, hydration budgets, JavaScript errors, bundle treemaps, and browser-to-API waterfall traces.">Frontend Web Vitals</a>
+              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-platform-command" data-demo-dashboard="example-paprika-platform-command" data-demo-description="Six stats over a latency heatmap, objectives, gauges in a table, waterfall traces, 180 monitors and a service flow.">Platform command</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-reliability" data-demo-dashboard="example-paprika-storefront-reliability" data-demo-description="Thirty days of the same shop: the burn rate with its major incidents, the state of each service, the days with a long incident, 240 synthetic checks and releases.">Reliability</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-edge" data-demo-dashboard="example-paprika-storefront-edge" data-demo-description="The shop&#x27;s edge network: traffic in both directions, top destinations, request outcomes, risk by source and where requests come from.">Edge and traffic</a>
-              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-grid" data-demo-dashboard="example-paprika-studies-grid" data-demo-description="An invented electricity network over a day: demand against forecast, the generation mix, the battery, the state of each asset and the lines near their limits.">Grid operations</a>
-              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-inference" data-demo-dashboard="example-paprika-studies-inference" data-demo-description="An invented fleet of GPUs serving six language models: utilisation by rack, the time to first token, queues, routing and each model&#x27;s workload.">Inference fleet</a>
-              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-market" data-demo-dashboard="example-paprika-studies-market" data-demo-description="An invented investment portfolio over thirty days: holdings, return against a benchmark, drawdown, correlation, liquidity and each position.">Market risk</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-description="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it.">Kubernetes explorer</a>
-              <a href="./demo/dashboard/insights/?view=charts" data-demo-view="charts" data-demo-description="All thirty-one chart types, each drawn from a widget of these dashboards. Choose one to see what it is good for, what data it needs and its settings.">Chart types</a>
-              <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-shorted-operations" data-demo-dashboard="example-shorted-operations" data-demo-description="A 25-panel operations board reproduced from Grafana: request rates, latency and errors by service.">Operations board</a>
+              <a href="./demo/dashboard/insights/?view=charts" data-demo-view="charts" data-demo-description="All 36 chart types, each drawn from a widget of these dashboards with JSON, YAML, TypeScript, and Terraform snippets to copy.">Chart types</a>
               <a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-slo" data-demo-dashboard="example-uptime-slo" data-demo-description="Objectives and error budgets as stats and record tables, over a window you choose.">SLO dashboard</a>
             </div>
             <a class="chart-showcase-open" href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service" data-demo-open>Open the demo console <span aria-hidden="true">↗</span></a>
@@ -270,7 +270,7 @@
           </div>
         </div>
         <div class="dashboard-demo-index" data-enter>
-          <h3>All thirty dashboards</h3>
+          <h3>All 39 dashboards</h3>
           <div class="dashboard-demo-groups">
             <div><span class="chart-showcase-context-label">Storefront, with shared rushes, releases and incidents</span>
             <ul>
@@ -286,6 +286,7 @@
             </ul>
             <span class="chart-showcase-context-label">Services and signals</span>
             <ul>
+              <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-control-plane" data-demo-dashboard="example-paprika-control-plane" data-demo-widgets="13" data-demo-description="Paprika&#x27;s own control plane and GitOps delivery board: reconcile throughput and liveness, stale apps, drift table, promotion topology, 30-day controller SLOs, waterfall traces and container headroom."><span>Paprika control plane</span><small>13 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-dashboard="service-overview" data-demo-widgets="7" data-demo-description="Traffic, latency, errors and a health grid for six sample services, filtered by service."><span>Service overview</span><small>7 widgets</small></a></li>
               <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features" data-demo-dashboard="example-paprika-signal-features" data-demo-widgets="5" data-demo-description="Metrics, a status history and traces on one board, sharing one service filter."><span>Signal interactions</span><small>5 widgets</small></a></li>
             </ul>
@@ -338,8 +339,8 @@
         </div>
         <div class="chart-showcase-context" data-enter>
           <div><span class="chart-showcase-context-label">Demo · try</span><h3>Nothing is mocked up.</h3><p>The demo is the console's own build with its sample workspace. Tooltips, variables, time ranges, Compact view, the query inspector and the widget editor all work as they do in a cluster. Queries are answered from fixtures in the page, so nothing leaves your browser.</p><a class="link-arrow" href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Open the demo console</a></div>
-          <div><span class="chart-showcase-context-label">Charts · browse</span><h3>Charts by signal type</h3><p>The chart browser draws every chart type from a widget of these dashboards: time series, distributions, status histories, maps, flows and the Kubernetes views. Each has what it is good for, the data it needs and its settings.</p><a class="link-arrow" href="./demo/dashboard/insights/?view=charts">Browse the chart types</a></div>
-          <div><span class="chart-showcase-context-label">Cluster · connect</span><h3>Then point it at your own data.</h3><p>In a cluster the same console reads Prometheus, Tempo, PostgreSQL and the other providers you allow, and saves dashboards for your team. The example dashboards are in every install, under Examples.</p><a data-analytics-event="docs_open" class="link-arrow" href="./docs/dashboards/">Dashboard builder documentation</a></div>
+          <div><span class="chart-showcase-context-label">Charts · browse</span><h3>36 chart types by signal</h3><p>The chart browser draws every chart type from a widget of these dashboards—including histograms, box plots, scatter quadrants, lock trees, streamgraphs, trace waterfalls, maps, and Kubernetes views—with JSON, YAML, TypeScript, and Terraform snippets ready to copy.</p><a class="link-arrow" href="./demo/dashboard/insights/?view=charts">Browse the chart types</a></div>
+          <div><span class="chart-showcase-context-label">Code · embed · connect</span><h3>Author in UI, code, or MCP.</h3><p>Connect Prometheus, Tempo, PostgreSQL, AWS, GCP, and application providers in a cluster, sync YAML <code>rows</code>, TypeScript, or Terraform via <code>paprika insights plan/apply</code>, or embed dashboards anywhere with <code>&lt;paprika-insights&gt;</code>.</p><a data-analytics-event="docs_open" class="link-arrow" href="./docs/dashboards/">Insights guide</a> · <a data-analytics-event="docs_open" class="link-arrow" href="./docs/dashboards-as-code/">Dashboards as code</a></div>
         </div>
       </div>
     </section>
@@ -502,7 +503,7 @@ claude mcp login paprika</code></pre></div><p class="mcp-host-note">Replace the 
         </div>
         <section id="observe-plugin" class="observe-install" aria-labelledby="observe-plugin-title" data-enter>
           <div class="observe-install-heading">
-            <div><p class="eyeline">Observe / plugin</p><h3 id="observe-plugin-title">Your telemetry. In your agent.</h3><p>Install the Paprika Observe skill and remote MCP connection together. Explore Prometheus metrics, traces, saved dashboards and the data behind each chart.</p></div>
+            <div><p class="eyeline">Observe / plugin</p><h3 id="observe-plugin-title">Your telemetry &amp; dashboards. In your agent.</h3><p>Install the Paprika Observe plugin with both bundled skills (<code>paprika-observe</code> and <code>paprika-dashboards</code>) and the remote <code>/observe/mcp</code> connection. Discover starters and schemas, patch dashboards atomically with exact ETags, query every signal in one attention-first board (plus the interactive <code>ui://paprika/dashboard</code> MCP App), and verify layouts with the browser renderer.</p></div>
             <a data-analytics-event="docs_open" class="link-arrow" href="./docs/observe-plugin/">Read Observe setup guide</a>
           </div>
           <div class="observe-install-commands">
@@ -517,13 +518,16 @@ claude mcp login paprika</code></pre></div><p class="mcp-host-note">Replace the 
           </div>
           <div class="observe-install-foot">
             <div><p id="observe-copy-guidance">Copy unavailable? Select the command text and copy it manually.</p><p id="observe-copy-feedback" role="status" aria-live="polite" aria-atomic="true"></p></div>
-            <p><strong>Authentication is a separate step.</strong> After installing, open a new session and complete native OAuth with <code>paprika:observe</code>. Verify <code>list_observability_providers</code> before trusting live charts. ChatGPT requires a separately registered custom MCP app; npx cannot create its OAuth connection.</p>
+            <p><strong>Authentication is a separate step.</strong> After installing, open a new session and complete native OAuth with <code>paprika:observe</code> (add <code>paprika:insights:write</code> for authoring). Verify <code>list_observability_providers</code> before trusting live charts. ChatGPT requires a separately registered custom MCP app; npx cannot create its OAuth connection.</p>
           </div>
         </section>
         <div class="mcp-capability-grid" data-enter>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">◎</span><span><strong>Inspect the fleet.</strong><small>Health, resources, logs and delivery records</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Read Application and cluster state, resource trees, releases, rollouts and Pipeline runs with the tools allowed by your read scope.</p><code>fleet_status · get_resource_tree · get_pipeline_run</code></div></details>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">⌕</span><span><strong>Follow the evidence.</strong><small>A guided investigation, one resource at a time</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>The skill starts with fleet context, investigates the affected Application, then follows logs and resource evidence.</p><code>fleet_status → investigate → get_logs</code></div></details>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">↗</span><span><strong>Act with permission.</strong><small>Sync, gates, rollout and Pipeline controls</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Read and write scopes are separate. Actions need <code>paprika:write</code>; destructive actions require confirmation bound to the exact arguments.</p><code>sync_application · hold_rollout · retry_step</code></div></details>
+          <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">⊞</span><span><strong>Build &amp; patch dashboards.</strong><small>Starters, 36 chart schemas and exact-ETag edits</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Inspect live plugin schemas and first-party starters, dry-run queries with <code>validate_dashboard</code>, and apply atomic <code>widget_edits</code> or YAML-as-code plans with <code>paprika-dashboards</code>.</p><code>get_insights_schema · validate_dashboard · patch_dashboard</code></div></details>
+          <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">▤</span><span><strong>See all signals at once.</strong><small>Attention-first board, sparklines and MCP App</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p><code>query_dashboard</code> runs each distinct query once over a shared range and variables, returning structured signals, a Markdown board, deep links, and the interactive <code>ui://paprika/dashboard</code> view.</p><code>query_dashboard · list_application_dashboards · ui://paprika/dashboard</code></div></details>
+          <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">▣</span><span><strong>Verify layouts visually.</strong><small>Real screenshots, DOM checks and safe revisions</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>When the browser worker is enabled, render filtered views at desktop and mobile widths in both themes, then roll back cleanly via retained revisions if needed.</p><code>render_dashboard · list_dashboard_revisions · restore_dashboard_revision</code></div></details>
         </div>
       </div>
     </section>

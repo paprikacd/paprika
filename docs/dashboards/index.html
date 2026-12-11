@@ -2,24 +2,24 @@
 <html lang="en"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Use dashboard examples with real data · Paprika docs</title>
-<meta name="description" content="Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback."/>
+<title>Build and query Paprika Insights dashboards · Paprika docs</title>
+<meta name="description" content="Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP."/>
 
 <link rel="canonical" href="https://paprikacd.github.io/paprika/docs/dashboards/"/>
 <link rel="icon" type="image/png" href="../../paprika-mark.png"/>
 <meta name="theme-color" content="#1d2d3d"/>
 <meta property="og:site_name" content="Paprika"/>
 <meta property="og:type" content="website"/>
-<meta property="og:title" content="Use dashboard examples with real data · Paprika docs"/>
-<meta property="og:description" content="Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback."/>
+<meta property="og:title" content="Build and query Paprika Insights dashboards · Paprika docs"/>
+<meta property="og:description" content="Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP."/>
 <meta property="og:url" content="https://paprikacd.github.io/paprika/docs/dashboards/"/>
 <meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
 <meta property="og:image:alt" content="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout."/>
 <meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
 
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="Use dashboard examples with real data · Paprika docs"/>
-<meta name="twitter:description" content="Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback."/>
+<meta name="twitter:title" content="Build and query Paprika Insights dashboards · Paprika docs"/>
+<meta name="twitter:description" content="Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP."/>
 <meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
 <meta name="twitter:image:alt" content="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout."/>
 <link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="../../site.css?v=public-content-1"/>
 <link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#webpage","url":"https://paprikacd.github.io/paprika/docs/dashboards/","name":"Use dashboard examples with real data · Paprika docs","description":"Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Use dashboard examples with real data","item":"https://paprikacd.github.io/paprika/docs/dashboards/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#article","headline":"Use dashboard examples with real data","description":"Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback.","url":"https://paprikacd.github.io/paprika/docs/dashboards/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout.","caption":"Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.","representativeOfPage":true}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#webpage","url":"https://paprikacd.github.io/paprika/docs/dashboards/","name":"Build and query Paprika Insights dashboards · Paprika docs","description":"Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Build and query Paprika Insights dashboards","item":"https://paprikacd.github.io/paprika/docs/dashboards/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#article","headline":"Build and query Paprika Insights dashboards","description":"Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP.","url":"https://paprikacd.github.io/paprika/docs/dashboards/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/dashboards/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/dashboards/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout.","caption":"Author dashboards visually, as code, or over Observe MCP against the same validated document contract.","representativeOfPage":true}]}</script>
 <script src="../../content.js?v=public-content-1" defer></script>
 
 <!-- paprika-analytics:start -->
@@ -37,187 +37,98 @@
 <!-- paprika-analytics:end -->
 </head><body class="content-page">
 <a href="#main-content" class="skip-link">Skip to main content</a>
-<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
-<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Use dashboard examples with real data</span></li></ol></nav></div>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Build and query Paprika Insights dashboards</span></li></ol></nav></div>
 <div class="article-layout shell">
-<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/" aria-current="page">Use dashboard examples with real data</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#sample-data">Sample data</a></li><li class="toc-level-2"><a href="#chart-types">Chart types</a></li><li class="toc-level-2"><a href="#explore-locally">Explore locally</a></li><li class="toc-level-2"><a href="#connect-live-data">Connect live data</a></li><li class="toc-level-2"><a href="#saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li></ol></nav></details></aside>
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/" aria-current="page">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#try-the-live-workspace-without-a-cluster">Try the live workspace without a cluster</a></li><li class="toc-level-2"><a href="#core-capabilities">Core capabilities</a></li><li class="toc-level-3"><a href="#36-chart-types-across-metrics-traces-and-records">36 chart types across metrics, traces, and records</a></li><li class="toc-level-3"><a href="#saved-queries-variables-and-interactive-investigation">Saved queries, variables, and interactive investigation</a></li><li class="toc-level-3"><a href="#first-party-starters--revision-history">First-party starters &amp; revision history</a></li><li class="toc-level-2"><a href="#build-query-and-verify-dashboards-with-observe-mcp">Build, query, and verify dashboards with Observe MCP</a></li><li class="toc-level-2"><a href="#dashboards-as-code--embedding">Dashboards as code &amp; embedding</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
-<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="shorted-and-uptime-dashboard-examples">Use dashboard examples with real data</h1><p class="article-description">Explore Paprika Insights examples, map their queries to connected providers, and inspect live results without a sample-data fallback.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/dashboard-repository-examples.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="paprika-insights-dashboards">Build and query Paprika Insights dashboards</h1><p class="article-description">Compose dashboards across 36 chart types, saved queries, dynamic variables, SLO cards, trace waterfalls, dashboards-as-code, and Observe MCP.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/insights.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
-<div class="prose"><p>Open <strong>Insights → Examples</strong> to browse the repository library. It contains the
-seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
-Overview, SLO and Reliability dashboards, a Shorted widget collection, a
-Paprika signal-interaction example, a Kubernetes explorer, a Storefront,
-three domain studies and four high-density showcases: 20 entries, 29 sample
-dashboards and 324 sample widgets in total.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
-<p>The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
-cluster, one namespace and one workload. Choose a namespace or a deployment on
-a chart to open it, and choose a pod on the namespace dashboard to filter its
-charts. It has no live bundle; <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/kubernetes-widgets.md">Kubernetes widgets</a>
-has the PromQL for a real cluster.</p>
-<p>The Storefront is three dashboards for a synthetic online shop: one service
-over a day, reliability over thirty days and the edge network. They use the
-chart types no source dashboard uses, such as the distribution heatmap, the
-availability objective, the uptime calendar, the maps and the request path.
-A rush, a release or an incident shows on every chart it touches at the same
-moment: traffic jumps, the pods saturate, replicas follow, errors burst, and
-the event is a marker on the charts and a row in the events table. It has no
-live bundle.</p>
-<p>The domain studies are three dashboards outside web operations: an
-electricity grid over a day, a fleet of GPUs serving language models, and the
-risk of an investment portfolio over a month. They show the same widgets
-reading other subjects. Every figure in them is invented, and so are the
-places, assets, models and companies. They have no live bundle.</p>
-<p>The high-density showcases are four dense dashboards that show many chart
-features at once: maps with borders, zoom and a locked view; an operations
-board of stats, heatmaps, objectives, traces and monitors; Kubernetes
-placement and cloud spend; and a lab of spiky, ramping, surging and
-oscillating signals to zoom by dragging. They read the Storefront's and the
-Kubernetes explorer's series, and records of their own. They have no live
-bundle.</p>
-<p>A number that one of these dashboards shows twice is the same number: a stat
-reads the series its chart draws, and the parts of a total add up to it.</p>
-<h2 id="sample-data">Sample data</h2>
-<p>Sample series follow the clock. A request rate rises through the day and
-falls at night and at the weekend, latency has short stalls, a heap climbs and
-drops back, and a queue builds and drains. A wider range shows more of the
-same line, a narrower one shows it in more detail, and a refresh adds new
-points at the right edge. The day is read in your browser's time zone.</p>
-<p>Four kinds of event move the series of a dashboard together:</p>
+<div class="prose"><p>Paprika Insights is the observability workspace built into the Paprika console at <code>/dashboard/insights</code>. It composes metrics, distributed traces, and typed records from authorized <code>ObservabilityProvider</code> sources into versioned dashboards you can author visually in the browser, programmatically as code (YAML, JSON, TypeScript, or Terraform), or interactively through an AI agent over Observe MCP.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Discover real provider IDs, bind saved queries and parameters to dashboard widgets, then verify data and layout." width="1200" height="675" decoding="async"/></picture><figcaption><span>Author dashboards visually, as code, or over Observe MCP against the same validated document contract.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="try-the-live-workspace-without-a-cluster">Try the live workspace without a cluster</h2>
+<p>Every installation includes an offline sample workspace at <code>/dashboard/insights/?example=1</code>, and the public documentation site publishes the exact same static console build with <strong>39 example dashboards</strong> and all <strong>36 chart types</strong> running on labelled synthetic fixtures. Nothing leaves your browser until you connect a live provider in a cluster.</p>
+<h2 id="core-capabilities">Core capabilities</h2>
+<h3 id="36-chart-types-across-metrics-traces-and-records">36 chart types across metrics, traces, and records</h3>
+<p>Insights ships <strong>6 built-in widget types</strong> and <strong>30 registered plugins</strong> — every one persisted as declarative data (dashboard documents never contain executable code):</p>
+<ul>
+<li><strong>Over time (6):</strong> <code>timeseries</code>, <code>stacked-timeseries</code>, <code>small-multiples</code>, <code>directional-traffic</code>, <code>streamgraph</code>, <code>records-line</code></li>
+<li><strong>Single values &amp; objectives (3):</strong> <code>stat</code> (sparkline + prior-window <code>compare</code>), <code>threshold-gauge</code> (<code>linear</code>, <code>segmented</code>, <code>radial</code>), <code>slo-summary</code> (multi-window burn rates &amp; error budget)</li>
+<li><strong>Comparison &amp; ranking (6):</strong> <code>bar</code>, <code>pie</code>, <code>records-bar</code>, <code>record-treemap</code>, <code>record-matrix</code>, <code>scatter-quadrant</code></li>
+<li><strong>Distributions (3):</strong> <code>distribution-heatmap</code> (cumulative <code>le</code> buckets with brush-to-traces), <code>histogram</code> (auto p50/p95/p99 + baseline/SLA lines), <code>box-plot</code> (five-number spread + outliers)</li>
+<li><strong>Status &amp; history (6):</strong> <code>heatmap</code> (latest-sample status cells), <code>status-grid</code> (up to 2,048 monitors), <code>status-history</code>, <code>uptime-calendar</code>, <code>uptime-timeline</code>, <code>incident-calendar</code></li>
+<li><strong>Tables, records &amp; traces (4):</strong> <code>table</code>, <code>record-table</code> (inline <code>cellStyles</code>: bars, segmented gauges, sparklines, status badges, <code>rank</code>, and <code>timeSelection</code>), <code>record-list</code>, <code>traces</code> (<code>list</code> and inline <code>waterfall</code> with <code>traceColorMode</code> and <code>traceIcons</code>)</li>
+<li><strong>Maps, topology &amp; hierarchies (4):</strong> <code>connection-map</code>, <code>geo-heatmap</code>, <code>pipeline-topology</code> (with automatic latency, error-rate, and sparkline tooltips), <code>lock-tree</code></li>
+<li><strong>Kubernetes capacity (4):</strong> <code>kubernetes-placement</code>, <code>kubernetes-resource-bars</code>, <code>kubernetes-throttle-matrix</code>, <code>kubernetes-resource-trend</code></li>
+</ul>
+<p>Browse live interactive specimens, settings, and four-format code snippets (JSON, YAML, TypeScript, Terraform) under <strong>Insights → Chart types</strong> (<code>/dashboard/insights/?view=charts</code>). The machine-generated field catalogue lives in <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/contract-reference.md">the contract reference</a> and <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/widget-plugins.json">widget-plugins.json</a>.</p>
+<h3 id="saved-queries-variables-and-interactive-investigation">Saved queries, variables, and interactive investigation</h3>
+<ul>
+<li><strong>Saved queries (<code>queryRef</code>):</strong> Create reusable PromQL, TraceQL, SQL, or structured records queries once with typed parameters and bind them across multiple widgets.</li>
+<li><strong>Dashboard variables:</strong> Declare shared filters with a <code>defaultValue</code> and static <code>options</code> or dynamic <code>source</code> (<code>labelValues</code> from Prometheus/Tempo or <code>savedQuery</code> from records). Enable <code>multi: true</code> for multi-select filters (<code>[]</code> selects All).</li>
+<li><strong>Click-to-filter &amp; drilldowns:</strong> Bind clicks on selectable charts or rows to dashboard variables (<code>selectionBindings</code>) or navigate to linked dashboards carrying the selected labels and active time range (<code>drilldowns</code>).</li>
+<li><strong>Annotations &amp; tooltip widgets:</strong> Overlay releases or incidents across time-based charts with <code>annotationSource</code> (<a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/insights-chart-events.md">recorded chart events</a>) and configure bounded drill-in sub-widgets on hover/pin with <code>tooltipView</code>.</li>
+<li><strong>Application coverage (<code>covers</code>):</strong> Attach a dashboard to matching Kubernetes Applications (<code>namespace</code>/<code>name</code> globs + variable bindings + <code>summaryWidgetId</code>) so it appears directly on Application detail pages and via <code>list_application_dashboards</code>.</li>
+</ul>
+<h3 id="first-party-starters--revision-history">First-party starters &amp; revision history</h3>
+<p>Four first-party starters ship with the Insights service (<code>list_starters</code> / <code>get_starter</code> over MCP, or <strong>New from starter</strong> in the UI):</p>
 <div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
 <thead>
 <tr>
-<th>Event</th>
-<th>How often</th>
-<th>What it does</th>
+<th>Starter ID</th>
+<th>Focus</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Rush</td>
-<td>At lunchtime and in the evening, with a larger sale one weekday a week</td>
-<td>Traffic jumps, CPU saturates, replicas follow a few minutes late, queues build</td>
+<td><code>service-overview</code></td>
+<td>Golden signals (request rate, error ratio, latency quantiles, distribution heatmap, endpoint breakdown, traces)</td>
 </tr>
 <tr>
-<td>Release</td>
-<td>Twice on a weekday</td>
-<td>Latency settles at a new level; one release in five raises errors and is rolled back</td>
+<td><code>slo-burn-rate</code></td>
+<td>Multi-window availability SLOs (<code>slo-summary</code>), error budget burn, and failing endpoints</td>
 </tr>
 <tr>
-<td>Short incident</td>
-<td>About two a day for each service, 5 to 40 minutes</td>
-<td>Errors burst, latency spikes, a dependency goes down</td>
+<td><code>namespace-capacity</code></td>
+<td>Kubernetes CPU/memory usage vs requests/limits, throttling matrix, and pod placement</td>
 </tr>
 <tr>
-<td>Long incident</td>
-<td>About three a month for each service, 2 to 8 hours</td>
-<td>Errors and latency stay raised for hours, less sharply than in a short incident; the burn rate rises and the service's state shows the incident</td>
+<td><code>paprika-control-plane</code></td>
+<td>Paprika controller liveness, reconcile lag, stale apps, exhausted retries, Insights query latency, and container resources</td>
 </tr>
 </tbody>
 </table></div>
-<p>If you opened the example workspace before, your browser kept its copy. New
-example dashboards are added to that copy once; one you remove stays removed.</p>
-<p>The values are generated, not recorded. Each chart is labelled as sample data.</p>
-<h2 id="chart-types">Chart types</h2>
-<p>Open <strong>Chart types</strong> in the Insights sidebar, or
-<code>/dashboard/insights/?view=charts</code>, to browse every chart type the widget
-library offers. It has two panes of one height. The left one lists the chart
-types, each with its own icon: search it, or narrow it by group or by the kind
-of data a chart reads. The right one shows the chosen chart type in tabs: one
-for each example, drawn from a widget of the example dashboards at the size it
-has on its dashboard with its JSON beside it to copy, then its settings. What
-the chart is good for and the data it needs stay at the foot of the pane. On a
-narrow screen the list is a row above the chart. Each chart type has its own
-address, such as <code>?view=charts&amp;chart=distribution-heatmap</code>. The browser always
-uses sample data, in a live workspace too.</p>
-<p>The gallery records source paths, revisions, query mappings and adaptation
-limits. The <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/repository-examples/implementation-notes.md">coverage inventory</a>
-accounts for every source Grafana target and the application dashboard regions.
-These are native Paprika adaptations; source-specific controls and presentation
-differences are documented alongside each entry.</p>
-<h2 id="explore-locally">Explore locally</h2>
-<p>Open <code>/dashboard/insights/?example=1</code>. A fresh browser example workspace includes
-the whole library under <strong>Repository examples</strong>. Existing edited workspaces are
-preserved; use <strong>Examples</strong> to import another entry. Samples are explicitly
-labelled and use local fixture data without contacting providers.</p>
-<p>The housing examples include the source's authored historical data and formulas,
-with their original dates. Those are static source-backed examples, not live
-telemetry. Other sample data is illustrative.</p>
-<h2 id="connect-live-data">Connect live data</h2>
+<p>Every dashboard keeps its <strong>last 20 revisions</strong> with author attribution and an optional commit message. Restoring an earlier revision creates a new revision using the current ETag and reports <code>driftedSavedQueries</code> when referenced saved queries changed in the meantime.</p>
+<h2 id="build-query-and-verify-dashboards-with-observe-mcp">Build, query, and verify dashboards with Observe MCP</h2>
+<p>When the <a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a> and Insights are enabled, AI agents connected to <code>/observe/mcp</code> (via the <a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Observe plugin</a>, bundling the <code>paprika-observe</code> and <code>paprika-dashboards</code> skills) can author, inspect, and visually verify the exact same saved dashboards:</p>
 <ol>
-<li>Configure the required provider on <strong>Observability</strong>, using the provider
-catalog's field and credential guidance. Existing Prometheus and Tempo
-providers remain usable.</li>
-<li>In the live Insights workspace, open <strong>Examples</strong>, choose a dashboard and
-review <strong>Adaptations and data requirements</strong>.</li>
-<li>Map every placeholder to a connected provider of the matching type. Review
-the dashboard and saved-query conflicts, then import. Imports preserve the
-normal Keep/Copy/Replace choices and ETag checks.</li>
-<li>Select dashboard variables and inspect the returned data. Empty, unavailable
-and partial results remain visible; no live query falls back to sample data.</li>
+<li><strong>Discover &amp; inspect schemas:</strong> <code>list_observability_providers</code>, <code>list_insights_providers</code> (maps <code>providerRef</code> <code>&lt;namespace&gt;/&lt;name&gt;</code> to <code>providerId</code>), <code>list_starters</code>, <code>get_starter</code>, <code>list_application_dashboards</code>, and <code>get_insights_schema</code> (<code>kind: &quot;dashboard&quot; | &quot;widget&quot; | &quot;saved_query&quot; | &quot;plugin&quot;</code>).</li>
+<li><strong>Validate &amp; edit safely:</strong> <code>validate_dashboard</code> (<code>execute: true</code> dry-runs every distinct widget query without saving), <code>create_saved_query</code> / <code>create_dashboard</code>, and atomic exact-ETag <code>patch_dashboard</code> (<code>widget_edits</code> add/update/remove). Observe MCP exposes no <code>delete_*</code> tools.</li>
+<li><strong>See all signals in one place (<code>query_dashboard</code>):</strong> Executes every distinct widget query once over a shared <code>range</code> (<code>15m</code>..<code>30d</code>) or <code>start</code>/<code>end</code> with optional <code>variables</code> and <code>history_points</code>. Returns:
+<ul>
+<li>Authoritative <code>structuredContent</code> with <code>attention</code> counts, threshold bands, breach summaries, SLO budgets, freshness, <code>warnings</code>, and a deep-linked <code>dashboard.uiUrl</code>.</li>
+<li>A compact synopsis plus an attention-first <strong>Markdown All-Signals Board</strong> (<code>CRITICAL → WARNING → FAILED → STALE → OK</code>) with inline Unicode sparklines, min..max ranges, deltas, and compact record/trace tables.</li>
+<li>An interactive <strong><code>ui://paprika/dashboard</code> MCP App</strong> in hosts supporting MCP Apps, letting you switch time ranges, variables, filters, and light/dark themes inline.</li>
+</ul>
+</li>
+<li><strong>Render snapshots &amp; visual QA (<code>render_dashboard</code>, <code>render_chart</code>):</strong> Works out of the box with a built-in pure-Go native renderer (<code>engine: &quot;native&quot;</code> or automatic fallback under <code>engine: &quot;auto&quot;</code>, zero Playwright required) producing crisp Gamma light/dark 1x/2x PNGs (~150 ms) or standalone vector SVGs (<code>format: &quot;svg&quot;</code>, &lt;5 ms) directly from live <code>query_dashboard</code> signals. When the optional private <a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">browser renderer</a> sidecar is also deployed, <code>engine: &quot;auto&quot;</code> / <code>&quot;browser&quot;</code> captures the live Insights UI (<code>chrome: &quot;full&quot;</code> or clean presentation <code>chrome: &quot;canvas&quot;</code>, <code>390</code>/<code>768</code>/<code>1512</code>/<code>2560</code> px, or <code>render_chart</code> with <code>inspect: true</code> for live tooltips/sub-charts) and runs DOM visual QA checks (<code>visual.clipped-text</code>, <code>visual.internal-scroll</code>, <code>visual.empty-plot</code>, <code>visual.page-overflow</code>, <code>visual.widget-error</code>). Both engines return structured capture/widget metadata (<code>engine</code>, <code>format</code>, <code>bounds</code>, <code>state</code>, <code>sha256</code>, <code>byteLength</code>).</li>
 </ol>
-<p>Application and database sources use these adapters:</p>
-<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
-<thead>
-<tr>
-<th>Source</th>
-<th>Adapter and access</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Shorted RPC, market and news data</td>
-<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/shorted-provider.md">Shorted</a>, with fixed read operations and optional public-source credentials</td>
-</tr>
-<tr>
-<td>Shorted admin dashboard</td>
-<td>Shorted with a separate authorized <code>adminToken</code>; fixed GET reads only</td>
-</tr>
-<tr>
-<td>Uptime application dashboards</td>
-<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/uptime-provider.md">Uptime</a>, with organization membership and a bearer or Firebase refresh credential</td>
-</tr>
-<tr>
-<td>Shorted SQL dashboards</td>
-<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/postgresql-provider.md">PostgreSQL</a>, with a dedicated SELECT-only reader and verified TLS</td>
-</tr>
-</tbody>
-</table></div>
-<p>Selecting a provider does not provision source credentials or database grants.
-The PostgreSQL adapter rejects privileged writer/admin roles. A private database
-certificate authority must be trusted by the gateway runtime. Source metric
-names, tables and permissions must exist at the selected destination.</p>
-<h2 id="saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</h2>
-<p>Application queries use a JSON operation editor. PostgreSQL uses a SQL editor
-with separate typed bindings; dashboard variables belong in the binding array,
-while SQL contains <code>$1</code>, <code>$2</code>, and so on. Record previews offer tables, cards,
-treemaps, matrices, line charts and bar charts with explicit column mappings.</p>
-<p>Bundles include all referenced saved queries and can be downloaded as portable
-JSON. Imported documents use the same storage as Paprika Observe MCP. Discover
-providers with <code>list_insights_providers</code>, inspect authoring shapes with
-<code>get_insights_schema</code>, and create or patch saved queries and dashboards with
-the existing authoring tools. Updates require the current ETag and synchronize
-with clean UI views without overwriting unsaved drafts.</p>
-<p>Use <code>query_records</code> to read a provider's typed rows. Use <code>query_dashboard</code> to
-collect a saved dashboard's bound queries once and receive compact signals.
-Record summaries include a bounded preview, the returned-row count, and
-separate provider/summary truncation indicators. A returned page count is not
-the source's total inventory count.</p>
-<h2 id="verification">Verification</h2>
-<p>Run the repository gallery browser suite against a local UI:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh">cd ui
-node e2e/run-insights.mjs e2e/insights-repository-examples.e2e.mjs
-</code></pre></div>
-<p>It renders every sample widget in light/dark modes, checks overflow and runtime
-errors, validates portable query closure, and verifies that sample mode makes
-no live provider requests. The application-records suite additionally runs the
-Observe → Insights → UI flow with a real isolated PostgreSQL database. Its
-required local database setting is documented in
-<code>ui/e2e/insights-application-records.e2e.mjs</code>.</p>
+<h2 id="dashboards-as-code--embedding">Dashboards as code &amp; embedding</h2>
+<ul>
+<li><strong>Git-managed dashboards:</strong> Author dashboards in concise YAML (<code>rows</code> shorthand), canonical JSON, the TypeScript SDK (<code>@paprika/insights</code>), or Terraform (<code>paprikacd/paprika</code>). Preview diffs and sync with <code>paprika insights plan</code> / <code>apply</code> / <code>release</code> or the MCP tools <code>convert_dashboard</code>, <code>plan_dashboards</code>, <code>apply_dashboards</code>, and <code>release_dashboard</code>. See <a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Dashboards as code</a>.</li>
+<li><strong>Embeddable web component:</strong> Mount live or readonly Insights dashboards inside internal portals using the <code>&lt;paprika-insights&gt;</code> custom element from <code>@paprika/insights-ui</code>.</li>
+</ul>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Dashboards as code</a> — YAML <code>rows</code>, TypeScript SDK, Terraform provider, CLI, and managed ownership.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Dashboard examples</a> — Browse all 38 catalog dashboards and connect them to live providers.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a> — <code>ObservabilityProvider</code> CRDs, connectors, capacity budgets, and MCP tools.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a> — Deploy the isolated Chromium verification worker.</li>
+<li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Trace waterfalls</a> &amp; <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/insights-chart-events.md">recorded chart events</a> — Deep dives on spans, icons, and event annotations.</li>
+</ul>
 </div>
 </article>
-<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/observability-gateway/" rel="prev"><span>Previous guide</span><strong>Connect the observability gateway</strong></a><a data-analytics-event="docs_open" href="../../docs/metrics/" rel="next"><span>Next guide</span><strong>Monitor Paprika metrics and alerts</strong></a></nav>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/observability-gateway/" rel="prev"><span>Previous guide</span><strong>Connect the observability gateway</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/" rel="next"><span>Next guide</span><strong>Manage Insights dashboards as code</strong></a></nav>
 </main></div>
 <footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
 </body></html>
