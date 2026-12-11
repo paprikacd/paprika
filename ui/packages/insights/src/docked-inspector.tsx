@@ -113,14 +113,31 @@ function formatInspectorTimestamp(ms: number, timeZone: string): string {
   }
 }
 
-export function DockedInspectionProvider({ children }: { children: ReactNode }) {
-  const [pinned, setPinned] = useState<DockedObservation | null>(null);
-  const [clearedNotice, setClearedNotice] = useState<DockedClearedNotice | null>(null);
+export function DockedInspectionProvider({
+  scopeKey,
+  children,
+}: {
+  scopeKey?: string;
+  children: ReactNode;
+}) {
+  const [pinnedEntry, setPinnedEntry] = useState<{
+    scopeKey: string | undefined;
+    value: DockedObservation;
+  } | null>(null);
+  const [clearedEntry, setClearedEntry] = useState<{
+    scopeKey: string | undefined;
+    value: DockedClearedNotice;
+  } | null>(null);
+  const pinned = pinnedEntry && pinnedEntry.scopeKey === scopeKey ? pinnedEntry.value : null;
+  const clearedNotice =
+    clearedEntry && clearedEntry.scopeKey === scopeKey ? clearedEntry.value : null;
   const pinnedRef = useRef<DockedObservation | null>(null);
+  const scopeKeyRef = useRef<string | undefined>(scopeKey);
 
   useEffect(() => {
     pinnedRef.current = pinned;
-  }, [pinned]);
+    scopeKeyRef.current = scopeKey;
+  }, [pinned, scopeKey]);
 
   const pin = useCallback((observation: DockedObservation) => {
     const previous = pinnedRef.current;
@@ -128,25 +145,28 @@ export function DockedInspectionProvider({ children }: { children: ReactNode }) 
       previous.onDismiss?.();
     }
     pinnedRef.current = observation;
-    setPinned(observation);
-    setClearedNotice(null);
+    setPinnedEntry({ scopeKey: scopeKeyRef.current, value: observation });
+    setClearedEntry(null);
   }, []);
 
   const clear = useCallback((reason: DockClearReason = "clear") => {
     const previous = pinnedRef.current;
     if (!previous) return;
     pinnedRef.current = null;
-    setPinned(null);
+    setPinnedEntry(null);
     previous.onDismiss?.();
     if (reason === "refresh") {
-      setClearedNotice({
-        widgetId: previous.widgetId,
-        widgetTitle: previous.widgetTitle,
-        timestamp: previous.timestamp,
-        reason: "refresh",
+      setClearedEntry({
+        scopeKey: scopeKeyRef.current,
+        value: {
+          widgetId: previous.widgetId,
+          widgetTitle: previous.widgetTitle,
+          timestamp: previous.timestamp,
+          reason: "refresh",
+        },
       });
     } else if (reason === "clear" || reason === "escape") {
-      setClearedNotice(null);
+      setClearedEntry(null);
       if (previous.opener && previous.opener.isConnected) {
         restoreTooltipFocus(previous.opener);
       }
@@ -164,14 +184,14 @@ export function DockedInspectionProvider({ children }: { children: ReactNode }) 
     if (!current || current.widgetId !== widgetId) return;
     if (observation) {
       pinnedRef.current = observation;
-      setPinned(observation);
+      setPinnedEntry({ scopeKey: scopeKeyRef.current, value: observation });
     } else {
       clear("refresh");
     }
   }, [clear]);
 
   const dismissNotice = useCallback(() => {
-    setClearedNotice(null);
+    setClearedEntry(null);
   }, []);
 
   const actions = useMemo<DockedInspectionActions>(
@@ -291,8 +311,8 @@ export function DockedInspectorPanel({ narrow }: { narrow: boolean }) {
       data-dock-layout={narrow ? "narrow" : "desktop"}
       data-transition-phase={phase}
       data-observation-series={pinned.seriesIdentity}
-      data-observation-timestamp={String(pinned.timestamp)}
-      data-observation-value={pinned.value === null ? "missing" : String(pinned.value)}
+      data-observation-timestamp={`${pinned.timestamp}`}
+      data-observation-value={pinned.value === null ? "missing" : `${pinned.value}`}
     >
       <div className={styles.header}>
         <div className={styles.headerMeta}>

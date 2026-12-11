@@ -31,7 +31,8 @@ import styles from "./chart-styles.module.css";
 import { useChartCursorPublisher } from "./chart-cursor";
 import { GammaButton } from "./gamma/button";
 import type { DrilldownContext } from "./drilldown";
-import { useWidgetDrilldown } from "./widget-drilldown";
+import { NO_DATA } from "./benign-states";
+import { useWidgetDrilldown, WidgetDrilldownProvider } from "./widget-drilldown";
 import { metricContext, selectionContextReason } from "./widget-context";
 import { useAppliedFilter } from "./selection-state";
 import { seriesIdentity } from "./series-colors";
@@ -410,30 +411,35 @@ export function usePlotTooltip(
       const observed = typeof point.value === "number" && Number.isFinite(point.value);
       const formattedValue = observed
         ? formatMetric(point.value!, displayUnit, false, decimals)
-        : "No data";
-      const exactVal = observed ? exactMetric(point.value!, displayUnit) : "No data";
+        : NO_DATA;
+      const exactVal = observed ? exactMetric(point.value!, displayUnit) : NO_DATA;
 
       const dockedActions = (
         <>
           {filterAction && (
-            filterAction.applied
-              ? <GammaButton size="sm" variant="secondary" disabled aria-current="true" data-filter-active="">
-                  <Filter size={12} aria-hidden="true" /> Filtered by {filterAction.name}
-                </GammaButton>
-              : <GammaButton size="sm" variant="secondary" disabled={!!filterAction.reason} onClick={() => onActivate?.(filterAction.context)}>
-                  <Filter size={12} aria-hidden="true" /> Filter by {filterAction.name}
-                </GammaButton>
+            <div className={styles.tooltipActions}>
+              {filterAction.applied
+                ? <GammaButton size="sm" variant="secondary" disabled aria-current="true" data-filter-active="">
+                    <Filter size={12} aria-hidden="true" /> Filtered by {filterAction.name}
+                  </GammaButton>
+                : <GammaButton size="sm" variant="secondary" disabled={!!filterAction.reason} onClick={() => onActivate?.(filterAction.context)}>
+                    <Filter size={12} aria-hidden="true" /> Filter by {filterAction.name}
+                  </GammaButton>}
+              {filterAction.reason && <span className={styles.plotTooltipCaption}>{filterAction.reason}</span>}
+            </div>
           )}
           {!!widget.drilldowns?.length && (openDrilldown || onContextChange) && (
-            <ObservationDrilldowns
-              widget={widget}
-              context={{
-                series: seriesName(entry, seriesIdx),
-                labels: entry.labels,
-                value: point.value,
-                timestamp: point.timestamp,
-              }}
-            />
+            <WidgetDrilldownProvider open={openDrilldown}>
+              <ObservationDrilldowns
+                widget={widget}
+                context={{
+                  series: seriesName(entry, seriesIdx),
+                  labels: entry.labels,
+                  value: point.value,
+                  timestamp: point.timestamp,
+                }}
+              />
+            </WidgetDrilldownProvider>
           )}
         </>
       );

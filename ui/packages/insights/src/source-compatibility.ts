@@ -1,4 +1,5 @@
 import { inferUnitFromFieldName, normalizeUnitName } from "./binding-repair";
+import { exactMetric } from "./chart-data";
 import { builtinWidgetTypes, type DataKind, type QueryResult, type SavedQuery } from "./schema";
 import { getWidgetDefinition, getWidgetPlugins, type WidgetDefinition } from "./widget-registry";
 
@@ -220,7 +221,7 @@ export function buildSourceCompatibilityReport(input: {
         .slice(0, 4)
         .map((s) => {
           const last = s.points[s.points.length - 1];
-          return last?.value !== null && last?.value !== undefined ? String(last.value) : "null";
+          return last?.value !== null && last?.value !== undefined ? exactMetric(last.value, "") : "null";
         }),
     });
 
@@ -229,7 +230,7 @@ export function buildSourceCompatibilityReport(input: {
       const row: Record<string, string> = {};
       for (const f of fields) {
         if (f.name === "value") {
-          row[f.name] = last?.value !== null && last?.value !== undefined ? String(last.value) : "—";
+          row[f.name] = last?.value !== null && last?.value !== undefined ? exactMetric(last.value, "") : "—";
         } else {
           row[f.name] = entry.labels?.[f.name] ?? "—";
         }
@@ -324,22 +325,27 @@ function evaluateVisualizationCompatibility(input: {
     });
   }
 
-  const selectedIds = new Set([
-    "timeseries",
-    "bar",
-    "stat",
-    "table",
-    "traces",
-    "distribution-heatmap",
-    "record-table",
-    "records-bar",
-    "records-line",
-    "histogram",
-  ]);
+  const configKeysOf = (def: WidgetDefinition): Set<string> => {
+    const keys = new Set<string>();
+    if (def.type !== "plugin") return keys;
+    for (const f of def.configFields ?? []) keys.add(f.key);
+    const schema = def.configSchema as { shape?: Record<string, unknown> } | undefined;
+    if (schema?.shape) {
+      for (const k of Object.keys(schema.shape)) keys.add(k);
+    }
+    return keys;
+  };
 
   for (const def of input.definitions) {
     const id = def.type === "plugin" ? def.id : def.type;
-    if (!selectedIds.has(id)) continue;
+    const keys = configKeysOf(def);
+    const isBucketHeatmap = def.type === "plugin" && def.dataKind === "metrics" && keys.has("bucketLabel");
+    const isXYRecordPlot = def.type === "plugin" && def.dataKind === "records" && keys.has("x") && keys.has("y");
+    const isBucketRecordPlot = def.type === "plugin" && def.dataKind === "records" && (keys.has("bins") || keys.has("bucket"));
+    const isBuiltIn = def.type !== "plugin";
+    if (!isBuiltIn && !isBucketHeatmap && !isXYRecordPlot && !isBucketRecordPlot && def.dataKind !== input.dataKind) {
+      continue;
+    }
 
     if (def.dataKind !== input.dataKind) {
       entries.push({
@@ -353,7 +359,7 @@ function evaluateVisualizationCompatibility(input: {
       continue;
     }
 
-    if (id === "distribution-heatmap" && input.dataKind === "metrics") {
+    if (isBucketHeatmap) {
       if (input.isHistogramBuckets) {
         entries.push({
           id,
@@ -377,12 +383,12 @@ function evaluateVisualizationCompatibility(input: {
       continue;
     }
 
-    if (id === "records-bar" || id === "records-line") {
+    if (isXYRecordPlot) {
       const reasons: string[] = [];
       if (!hasNumeric) reasons.push("Missing required numeric value column (y role).");
       if (!hasCategory) reasons.push("Missing required category or timestamp column (x role).");
-      if (id === "records-line" && !hasTimestamp && !hasCategory) {
-        reasons.push("Line view needs an ordered x-axis column.");
+      if (!hasTimestamp && !hasCategory) {
+        reasons.push("Chart needs an ordered or categorical x-axis column.");
       }
       entries.push({
         id,
@@ -403,7 +409,7 @@ function evaluateVisualizationCompatibility(input: {
       continue;
     }
 
-    if (id === "histogram" && input.dataKind === "records") {
+    if (isBucketRecordPlot) {
       const hasBucket = input.fields.some((f) => /bucket|le|bound/i.test(f.name));
       const hasCount = input.fields.some((f) => f.sourceType === "number");
       entries.push({

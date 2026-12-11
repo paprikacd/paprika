@@ -506,7 +506,7 @@ const Tile = memo(function Tile({
   }, [fetcher, widget.providerId, widget.query, widget.queryRef, provider?.minStepSeconds, plannedStep]);
   // A provider that ignores its step would return the same samples for a finer window, so only one that publishes its minimum step can refine a zoom.
   const refinable = provider?.minStepSeconds !== undefined;
-  const windowActions = useMemo(() => ({ apply: editing ? undefined : onTimeRange, previous, refine: refinable ? refine : undefined, minStepSeconds: provider?.minStepSeconds, rangeStart: (dated && shownStart !== undefined ? shownStart : start) * 1000, rangeEnd: (dated && shownEnd !== undefined ? shownEnd : end) * 1000 }), [editing, onTimeRange, previous, refine, refinable, provider?.minStepSeconds, start, end, dated, shownStart, shownEnd]);
+  const windowActions = useMemo(() => ({ apply: editing ? undefined : onTimeRange, previous, refine: refinable ? refine : undefined, minStepSeconds: provider?.minStepSeconds, rangeStart: (shownStart !== undefined ? shownStart : start) * 1000, rangeEnd: (shownEnd !== undefined ? shownEnd : end) * 1000 }), [editing, onTimeRange, previous, refine, refinable, provider?.minStepSeconds, start, end, shownStart, shownEnd]);
   const compare = widget.type === "stat" ? widget.options?.compare : undefined;
   const baseline = widget.type === "timeseries" ? widget.options?.baseline : undefined;
   const connectionKey = queryConnectionKey(widget, { start, end });
@@ -1331,7 +1331,7 @@ export function DashboardCanvas({
       {/* Above the measured canvas, so tile geometry stays relative to the anchor and the strip reserves its own height. */}
       {/* Not in focus mode: the workbench owns the top of the page, and the tiles it hides keep their last known state in the store. */}
       {!!dashboard.widgets.length && !focus && <AttentionStrip widgets={attentionOrder} scopeRef={containerRef} autoRefresh={autoRefresh} />}
-      <DockedInspectionProvider key={dashboard.id}>
+      <DockedInspectionProvider scopeKey={dashboard.id}>
       <DockedCanvasLayout narrow={mode === "stacked"} disabled={!!focus}>
       <div
         ref={containerRef}

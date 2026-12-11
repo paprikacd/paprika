@@ -18,7 +18,7 @@ import {
   type MemoryLedgerSort,
   type MemoryRequestLedgerRow,
 } from "./memory-request-ledger-data";
-import "../lazy-style-boundary.css?kubernetes";
+import "../lazy-style-boundary.css?memory-request-ledger";
 import styles from "./memory-request-ledger.module.css";
 
 const SORT_OPTIONS: { value: MemoryLedgerSort; label: string }[] = [

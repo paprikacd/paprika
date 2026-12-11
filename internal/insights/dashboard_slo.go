@@ -16,7 +16,7 @@ const dashboardSLODefaultListed = 3
 // threshold. Groups lists at most max_series groups; GroupsOmitted counts the rest, including any the
 // config's maxRows already left out.
 type DashboardSLO struct {
-	SLIKind       string              `json:"sliKind"`
+	SLIKind       string              `json:"sliKind,omitempty"`
 	Basis         string              `json:"basis"`
 	Objective     float64             `json:"objective"`
 	Period        string              `json:"period"`

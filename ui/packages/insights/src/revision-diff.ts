@@ -124,7 +124,7 @@ function formatScalar(value: JSONValue | undefined, path: string): string {
   }
   if (typeof value === "number" || typeof value === "boolean" || value === null) {
     if (path === "refreshInterval" && typeof value === "number") return value === 0 ? "Off" : `${value}s`
-    return String(value)
+    return `${value}`
   }
   const encoded = JSON.stringify(value)
   return encoded.length > MAX_VALUE_LENGTH ? `${encoded.slice(0, MAX_VALUE_LENGTH)}…` : encoded

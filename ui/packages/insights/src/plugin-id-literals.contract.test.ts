@@ -38,6 +38,10 @@ const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
     ids: ["histogram"],
     reason: "\"histogram\" is a synthetic metric profile name in sample fixtures, not the histogram plugin.",
   },
+  "source-compatibility.ts": {
+    ids: ["histogram"],
+    reason: "\"histogram\" is a Prometheus /api/v1/metadata metric family type, not the histogram plugin.",
+  },
   "explorer.tsx": {
     ids: ["record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line"],
     reason: "The explorer's records view switcher offers these plugins by id and maps each to its column fields.",

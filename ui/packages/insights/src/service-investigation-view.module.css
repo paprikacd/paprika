@@ -56,7 +56,7 @@
   padding: 2px 8px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-control, 4px);
-  background: var(--gamma-surface-muted, var(--gamma-surface));
+  background: var(--gamma-surface-2, var(--gamma-surface));
   font-size: 11.5px;
   color: var(--gamma-ink);
   max-width: 100%;
@@ -81,7 +81,7 @@
   padding: 3px 8px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-control, 4px);
-  background: var(--gamma-surface-muted, var(--gamma-surface));
+  background: var(--gamma-surface-2, var(--gamma-surface));
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--gamma-ink);
@@ -451,7 +451,7 @@
   padding: 10px 12px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-panel, 8px);
-  background: var(--gamma-surface-muted, var(--gamma-surface));
+  background: var(--gamma-surface-2, var(--gamma-surface));
   color: var(--gamma-ink);
   font-size: 12px;
 }

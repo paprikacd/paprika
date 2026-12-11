@@ -532,7 +532,7 @@ export function DashboardHistory({
                   )}
 
                   {missingProvidersList.length > 0 && (
-                    <div role="note" className="rounded-md border border-[var(--gamma-status-warning-border,var(--gamma-border))] bg-[var(--gamma-warning-soft,var(--gamma-surface-2))] px-2.5 py-2 text-xs text-[var(--gamma-ink)]">
+                    <div role="note" className="rounded-md border border-[var(--gamma-status-warning,var(--gamma-border))] bg-[var(--gamma-warning-soft,var(--gamma-surface-2))] px-2.5 py-2 text-xs text-[var(--gamma-ink)]">
                       Missing data sources in this workspace: <strong>{missingProvidersList.join(", ")}</strong>. Restoring keeps the definition, but affected panels cannot query until those sources exist.
                     </div>
                   )}

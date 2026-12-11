@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NO_DATA } from "./benign-states";
 
 /**
  * Shared evidence coverage & provenance contract (F03 / #216).
@@ -88,7 +89,7 @@ export const COVERAGE_STATE_META: Record<
 > = {
   received: { label: "Received", shortLabel: "Received", glyph: "✓" },
   zero_valued: { label: "Observed zero", shortLabel: "Zero", glyph: "0" },
-  no_data: { label: "No observations (quiet)", shortLabel: "No data", glyph: "·" },
+  no_data: { label: "No observations (quiet)", shortLabel: NO_DATA, glyph: "·" },
   missing_expected: { label: "Expected (missing)", shortLabel: "Missing", glyph: "✕" },
   sampled: { label: "Sampling policy · coverage unknown", shortLabel: "Sampled", glyph: "○" },
   stale: { label: "Stale", shortLabel: "Stale", glyph: "◷" },

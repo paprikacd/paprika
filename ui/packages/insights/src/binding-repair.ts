@@ -397,7 +397,7 @@ function buildCandidate(
               : numeric;
         const sourceLabel =
           labelIdx >= 0 && row[labelIdx] !== null && row[labelIdx] !== undefined
-            ? String(row[labelIdx])
+            ? `${row[labelIdx]}`
             : `row-${i + 1}`;
         previewSamples.push({
           sourceLabel,

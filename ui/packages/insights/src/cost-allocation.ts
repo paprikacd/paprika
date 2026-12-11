@@ -225,8 +225,8 @@ export function evaluateCostAllocationLedger(
 /**
  * Exact canonical F08 fixture from docs/design/feature-catalogue/fixtures/f08.json:
  * 24-hour AUD allocation pool:
- * - Compute 76 / 84 / 20 = 180; Database 26 / 30 / 16 = 72;
- *   Network 12 / 12 / 6 = 30; Observability 6 / 6 / 6 = 18
+ * - Compute 76, 84, 20 = 180; Database 26, 30, 16 = 72;
+ *   Network 12, 12, 6 = 30; Observability 6, 6, 6 = 18
  * - Totals: Control A$120, Canary A$132, Unallocated A$48, Grand Total A$300
  * - 100,000 unique attempts each (0 retries); completions 99,600 / 93,800
  * - Per 1,000 attempts: A$1.20 -> A$1.32 (+10%)

@@ -249,7 +249,7 @@ describe("signal-specific dashboard drilldowns", () => {
     const firstChart = screen.getByRole("img", { name: "Requests" });
     act(() => firstChart.focus());
     fireEvent.keyDown(firstChart, { key: "Enter" });
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Pinned");
+    expect(screen.getByRole("region", { name: "Pinned observation inspector: Requests" })).toHaveTextContent("Selected observation");
     expect(container.querySelector('[data-chart-cursor-source="requests"]')).not.toBeNull();
 
     rerender(<Canvas dashboardId="next-overview" current={{ ...current, id: "errors", title: "Errors" }} />);
@@ -260,13 +260,13 @@ describe("signal-specific dashboard drilldowns", () => {
     expect(measuredCanvas.isConnected).toBe(true);
     expect(screen.queryByRole("article", { name: "Requests" })).not.toBeInTheDocument();
     expect(screen.getByRole("article", { name: "Errors" })).toBeInTheDocument();
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Pinned observation inspector/ })).not.toBeInTheDocument();
     expect(container.querySelector("[data-chart-cursor-time]")).toBeNull();
 
     const nextChart = screen.getByRole("img", { name: "Errors" });
     act(() => nextChart.focus());
     fireEvent.keyDown(nextChart, { key: "Enter" });
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Pinned");
+    expect(screen.getByRole("region", { name: "Pinned observation inspector: Errors" })).toHaveTextContent("Selected observation");
     expect(container.querySelector('[data-chart-cursor-source="errors"]')).not.toBeNull();
   });
 
