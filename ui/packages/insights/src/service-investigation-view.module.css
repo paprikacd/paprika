@@ -1,0 +1,495 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  color: var(--gamma-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  container-type: inline-size;
+}
+
+/* Single consolidated scope, freshness, and reading-pause bar (no duplicate per-panel toolbars). */
+.scopeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+}
+
+.scopeIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gamma-ink);
+  overflow-wrap: anywhere;
+}
+
+.scopeChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.scopeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control, 4px);
+  background: var(--gamma-surface-muted, var(--gamma-surface));
+  font-size: 11.5px;
+  color: var(--gamma-ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.scopeChipLabel {
+  color: var(--gamma-muted);
+}
+
+.scopeControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pausedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control, 4px);
+  background: var(--gamma-surface-muted, var(--gamma-surface));
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gamma-ink);
+}
+
+/* Main composition grid with explicit desktop vs 390px priority order. */
+.compositionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
+  grid-template-areas:
+    "latest latest"
+    "primary inspector"
+    "supporting inspector"
+    "traces traces";
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+/* Compact Latest strip: always paired with latest timestamp, distinct from selected timestamp. */
+.latestStrip {
+  grid-area: latest;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+}
+
+.latestHeading {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gamma-ink);
+  white-space: nowrap;
+}
+
+.latestMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.latestCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.latestLabel {
+  font-size: 11px;
+  color: var(--gamma-muted);
+}
+
+.latestValue {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gamma-ink);
+}
+
+.coverageNote {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gamma-muted);
+  margin-left: auto;
+}
+
+/* Dominant latency panel */
+.primaryCard {
+  grid-area: primary;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+}
+
+.supportingStack {
+  grid-area: supporting;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.trackCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gamma-ink);
+  overflow-wrap: anywhere;
+}
+
+.legendRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 11.5px;
+  color: var(--gamma-ink);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendSwatch {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top-width: 2px;
+}
+
+.plotWrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.plotSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  cursor: crosshair;
+}
+
+.plotSvg:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: 2px;
+  border-radius: var(--gamma-radius-control, 4px);
+}
+
+.gapCaption {
+  font-size: 11px;
+  color: var(--gamma-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Single docked persistent inspector */
+.inspectorCard {
+  grid-area: inspector;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+  scroll-margin-top: 96px;
+}
+
+.inspectorHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspectorTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gamma-ink);
+}
+
+.readingList {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+
+.readingTerm {
+  font-size: 12px;
+  color: var(--gamma-muted);
+}
+
+.readingValue {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--gamma-ink);
+}
+
+.inspectorMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gamma-border);
+  font-size: 11.5px;
+  color: var(--gamma-muted);
+  overflow-wrap: anywhere;
+}
+
+.availabilityText {
+  font-weight: 600;
+  color: var(--gamma-ink);
+}
+
+.stepRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inspectorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+/* Exact data table (Study 08: same observation, Observed vs Missing) */
+.exactDataSection {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gamma-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exactDataHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  max-height: 240px;
+  min-width: 0;
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dataTable th {
+  text-align: left;
+  padding: 5px 8px 6px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gamma-muted);
+  border-bottom: 1px solid var(--gamma-border);
+  white-space: nowrap;
+}
+
+.dataTable td {
+  padding: 5px 8px 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--gamma-border) 55%, transparent);
+  vertical-align: middle;
+}
+
+.dataTable tr[data-selected="true"] {
+  background: var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 12%, transparent));
+  font-weight: 600;
+}
+
+.rowSelectBtn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: var(--gamma-radius-control, 4px);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rowSelectBtn:focus-visible {
+  outline: 2px solid var(--gamma-accent);
+  outline-offset: 1px;
+}
+
+/* Matching returned traces region */
+.tracesCard {
+  grid-area: traces;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface);
+  min-width: 0;
+}
+
+.traceId {
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+.operationCell {
+  overflow-wrap: anywhere;
+}
+
+.coverageDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.coverageComplete {
+  background: var(--gamma-status-ok, #15803d);
+}
+
+.coveragePartial {
+  background: var(--gamma-status-warning, #b45309);
+}
+
+.statusBanner {
+  padding: 10px 12px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel, 8px);
+  background: var(--gamma-surface-muted, var(--gamma-surface));
+  color: var(--gamma-ink);
+  font-size: 12px;
+}
+
+.statusBannerError {
+  border-color: var(--gamma-status-critical, #b91c1c);
+}
+
+/* Tablet & narrow 390px deliberate priority ordering (Study 08):
+   1. Latest summary strip
+   2. Primary latency plot (appears early at 390px!)
+   3. Docked selected-observation inspector
+   4. Supporting tracks (throughput + 5xx)
+   5. Matching returned traces */
+@container (max-width: 820px) {
+  .compositionGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "latest"
+      "primary"
+      "inspector"
+      "supporting"
+      "traces";
+  }
+
+  .coverageNote {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 820px) {
+  .compositionGrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "latest"
+      "primary"
+      "inspector"
+      "supporting"
+      "traces";
+  }
+}
