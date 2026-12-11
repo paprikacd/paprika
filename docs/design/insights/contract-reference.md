@@ -165,9 +165,11 @@
 | kubernetes-placement | pressure | number | 0.5..1 | no |
 | kubernetes-placement | resource | enum | cpu, memory | no |
 | kubernetes-placement | showPods | boolean |  | no |
+| kubernetes-resource-bars | displayMode | enum | bars, memory-request-ledger | no |
 | kubernetes-resource-bars | groupLabel | string |  | no |
 | kubernetes-resource-bars | labelTheme | enum | editorial, mono-terminal, badge-pills, high-contrast, accent-ink, compact-muted | no |
 | kubernetes-resource-bars | maxGroups | integer | 1..16 | no |
+| kubernetes-resource-bars | scaleMaxPercent | number | 100..2000 | no |
 | kubernetes-resource-bars | showLimits | boolean |  | no |
 | kubernetes-resource-bars | showValues | boolean |  | no |
 | kubernetes-resource-trend | fill | boolean |  | no |

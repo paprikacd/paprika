@@ -1005,6 +1005,9 @@ type barItem struct {
 // drawBarWidget draws horizontal or vertical rounded bars honoring barRadius, barGap,
 // showValues, thresholds, resourceLabelTheme, and kubernetes-resource-bars limits.
 func drawBarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
+	if w.Kind() == "kubernetes-resource-bars" && cfgString(w.Config, "displayMode") == "memory-request-ledger" {
+		return drawMemoryRequestLedgerWidget(c, t, w, body)
+	}
 	items := extractBarItems(t, w)
 	if len(items) == 0 {
 		drawEmptyOrError(c, t, body, "No bar data", false)
@@ -1038,6 +1041,206 @@ func drawBarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		return "ready"
 	}
 	drawVerticalBars(c, t, w, body, items, maxVal, radius)
+	return "ready"
+}
+
+type memoryLedgerRow struct {
+	pod          string
+	usedMiB      *float64
+	requestMiB   *float64
+	ratioPercent *float64
+	stateLabel   string
+	stateOrder   int
+}
+
+func convertToMiB(val float64, unit string) (float64, bool) {
+	if math.IsNaN(val) || math.IsInf(val, 0) || val < 0 {
+		return 0, false
+	}
+	switch strings.TrimSpace(unit) {
+	case "", "B", "b", "byte", "bytes", "decbytes":
+		return val / (1024 * 1024), true
+	case "KiB", "kib":
+		return val / 1024, true
+	case "MiB", "mib":
+		return val, true
+	case "GiB", "gib":
+		return val * 1024, true
+	case "TiB", "tib":
+		return val * 1024 * 1024, true
+	case "KB", "kB":
+		return (val * 1e3) / (1024 * 1024), true
+	case "MB":
+		return (val * 1e6) / (1024 * 1024), true
+	case "GB":
+		return (val * 1e9) / (1024 * 1024), true
+	default:
+		return 0, false
+	}
+}
+
+func drawMemoryRequestLedgerWidget(c *Canvas, t Theme, w Widget, body Rect) string {
+	type bucket struct {
+		pod        string
+		usedMiB    *float64
+		requestMiB *float64
+	}
+	byPod := map[string]*bucket{}
+	for _, s := range w.Data.Series {
+		sig := s.Labels["signal"]
+		if sig != "memory-usage" && sig != "memory-request" {
+			continue
+		}
+		pod := strings.TrimSpace(s.Labels["pod"])
+		if pod == "" {
+			continue
+		}
+		key := pod
+		if ns := strings.TrimSpace(s.Labels["namespace"]); ns != "" {
+			key = ns + "/" + pod
+		}
+		b, ok := byPod[key]
+		if !ok {
+			b = &bucket{pod: pod}
+			byPod[key] = b
+		}
+		if s.Last == nil || s.Last.Missing {
+			continue
+		}
+		unit := s.Labels["unit"]
+		if unit == "" {
+			unit = w.Unit
+		}
+		mib, valid := convertToMiB(s.Last.Value, unit)
+		if !valid {
+			continue
+		}
+		v := mib
+		if sig == "memory-usage" {
+			b.usedMiB = &v
+		} else {
+			b.requestMiB = &v
+		}
+	}
+	if len(byPod) == 0 {
+		drawEmptyOrError(c, t, body, "No pod memory data", false)
+		return "empty"
+	}
+
+	rows := make([]memoryLedgerRow, 0, len(byPod))
+	scaleMax := 500.0
+	if cfgMax, ok := cfgFloat(w.Config, "scaleMaxPercent"); ok && cfgMax >= 100 {
+		scaleMax = min(2000.0, cfgMax)
+	}
+	for _, b := range byPod {
+		row := memoryLedgerRow{pod: b.pod, usedMiB: b.usedMiB, requestMiB: b.requestMiB}
+		switch {
+		case b.usedMiB == nil:
+			row.stateLabel = "Usage unavailable"
+			row.stateOrder = 5
+		case b.requestMiB == nil:
+			row.stateLabel = "Request absent"
+			row.stateOrder = 3
+		case *b.requestMiB == 0:
+			row.stateLabel = "Zero request"
+			row.stateOrder = 4
+		default:
+			r := (*b.usedMiB / *b.requestMiB) * 100.0
+			row.ratioPercent = &r
+			if r > scaleMax {
+				scaleMax = math.Ceil(r/100.0) * 100.0
+			}
+			switch {
+			case *b.usedMiB == 0:
+				row.stateLabel = "Observed zero"
+				row.stateOrder = 2
+			case r > 100:
+				row.stateLabel = "Above request"
+				row.stateOrder = 0
+			default:
+				row.stateLabel = "Within request"
+				row.stateOrder = 1
+			}
+		}
+		rows = append(rows, row)
+	}
+
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].ratioPercent != nil && rows[j].ratioPercent != nil {
+			if *rows[i].ratioPercent != *rows[j].ratioPercent {
+				return *rows[i].ratioPercent > *rows[j].ratioPercent
+			}
+			return rows[i].pod < rows[j].pod
+		}
+		if rows[i].ratioPercent != nil {
+			return true
+		}
+		if rows[j].ratioPercent != nil {
+			return false
+		}
+		if rows[i].stateOrder != rows[j].stateOrder {
+			return rows[i].stateOrder < rows[j].stateOrder
+		}
+		return rows[i].pod < rows[j].pod
+	})
+
+	// Header strip with shared 0-scaleMax% linear axis and explicit request-is-not-limit note.
+	hdrY := body.Y + 11
+	hdrStyle := TextStyle{Family: FontBold, Size: 9.2, Color: t.Muted, Align: AlignLeft}
+	noteStyle := TextStyle{Family: FontRegular, Size: 9.0, Color: t.Muted, Align: AlignRight}
+	c.DrawText("Pod", body.X, hdrY, hdrStyle)
+	c.DrawText("Request is not a memory limit", body.X+body.W, hdrY, noteStyle)
+
+	podColW := min(175.0, body.W*0.36)
+	stateColW := 96.0
+	pctColW := 48.0
+	trackX := body.X + podColW + 8
+	trackW := max(48.0, body.W-podColW-stateColW-pctColW-20)
+	refX := trackX + trackW*(100.0/scaleMax)
+
+	listTop := body.Y + 20
+	c.DrawLine(body.X, listTop, body.X+body.W, listTop, 0.8, t.Border, "solid")
+	rowH := min(24.0, max(16.0, (body.H-24)/float64(max(1, len(rows)))))
+	maxRows := min(len(rows), max(1, int((body.H-24)/rowH)))
+	podStyle := TextStyle{Family: FontMono, Size: 9.5, Color: t.Ink, Align: AlignLeft}
+	pctStyle := TextStyle{Family: FontMono, Size: 9.5, Color: t.Ink, Align: AlignRight}
+	stateStyle := TextStyle{Family: FontRegular, Size: 9.2, Color: t.Muted, Align: AlignLeft}
+	barColor := t.Series[0]
+	if len(t.Series) == 0 {
+		barColor = t.AccentText
+	}
+
+	for i := 0; i < maxRows; i++ {
+		r := rows[i]
+		ry := listTop + 4 + float64(i)*rowH
+		cy := ry + rowH/2
+		c.DrawText(c.TruncateText(r.pod, podColW-4, podStyle), body.X, cy+3, podStyle)
+		if r.ratioPercent != nil {
+			barH := min(11.0, rowH*0.55)
+			c.FillRoundedRect(trackX, cy-barH/2, trackW, barH, 2, t.Surface2)
+			if *r.ratioPercent == 0 {
+				c.FillRoundedRect(trackX, cy-barH/2, 2, barH, 1, t.Ink)
+			} else {
+				fw := max(2.0, trackW*clamp01(*r.ratioPercent/scaleMax))
+				fill := barColor
+				if *r.ratioPercent <= 100 {
+					fill = t.StatusOK
+				}
+				c.FillRoundedRect(trackX, cy-barH/2, fw, barH, 2, fill)
+			}
+			c.DrawLine(refX, cy-barH/2-2, refX, cy+barH/2+2, 1.0, WithAlpha(t.Ink, 0.65), "dashed")
+			c.DrawText(fmt.Sprintf("%.1f%%", *r.ratioPercent), trackX+trackW+pctColW, cy+3, pctStyle)
+		} else {
+			c.DrawText("—", trackX+trackW+pctColW, cy+3, TextStyle{Family: FontMono, Size: 9.5, Color: t.Muted, Align: AlignRight})
+		}
+		stColor := t.Muted
+		if r.stateLabel == "Above request" {
+			stColor = t.StatusWarning
+		} else if r.stateLabel == "Within request" {
+			stColor = t.StatusOK
+		}
+		c.DrawText(r.stateLabel, body.X+body.W-stateColW+4, cy+3, TextStyle{Family: stateStyle.Family, Size: stateStyle.Size, Color: stColor, Align: AlignLeft})
+	}
 	return "ready"
 }
 
