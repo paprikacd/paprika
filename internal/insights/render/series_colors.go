@@ -269,6 +269,9 @@ func identityLabelText(labels map[string]string) string {
 }
 
 func seriesIdentity(s Series) string {
+	if s.ID != "" {
+		return s.ID
+	}
 	if txt := identityLabelText(s.Labels); txt != "" {
 		return txt
 	}
@@ -276,6 +279,9 @@ func seriesIdentity(s Series) string {
 }
 
 func isGenericSeries(s Series) bool {
+	if s.ID != "" {
+		return false
+	}
 	if identityLabelText(s.Labels) != "" {
 		return false
 	}

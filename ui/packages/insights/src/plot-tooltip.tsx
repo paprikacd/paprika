@@ -33,6 +33,7 @@ import type { DrilldownContext } from "./drilldown";
 import { useWidgetDrilldown } from "./widget-drilldown";
 import { metricContext, selectionContextReason } from "./widget-context";
 import { useAppliedFilter } from "./selection-state";
+import { seriesIdentity } from "./series-colors";
 
 export interface PlotDatum extends Point {
   seriesIndex: number;
@@ -50,6 +51,8 @@ interface ActivePoint {
   anchor: SVGSVGElement;
   pinned: boolean;
   revision: unknown;
+  configRevision: unknown;
+  seriesIdentity: string;
   peers: PlotPoint[];
 }
 
@@ -91,9 +94,13 @@ export function usePlotTooltip(
   const cursor = useChartCursorPublisher();
   const isApplied = useAppliedFilter();
   const openDrilldown = useWidgetDrilldown();
+  const configRevision = useMemo(
+    () => ({ view: widget.options?.tooltipView, unit: widget.unit, color: widget.color, seriesColors: widget.options?.seriesColors, options: widget.options, title: widget.title }),
+    [widget.options, widget.title, widget.unit, widget.color],
+  );
   const revision = useMemo(
-    () => ({ series, view: widget.options?.tooltipView, unit: widget.unit, color: widget.color, seriesColors: widget.options?.seriesColors, options: widget.options, title: widget.title }),
-    [series, widget.options, widget.title, widget.unit, widget.color],
+    () => ({ series, configRevision }),
+    [series, configRevision],
   );
   const scene = useRef<PlotScene | null>(null);
   const armedRevision = useRef<unknown>(null);
@@ -144,9 +151,10 @@ export function usePlotTooltip(
         return;
       }
       const anchor = scene.current?.svg;
-      if (!anchor || !series[point.datum.seriesIndex]) return;
+      const entry = series[point.datum.seriesIndex];
+      if (!anchor || !entry) return;
       // Keyboard focus on a bar sets only the drilldown context, as a table row does. Activation is a separate step in onSelect.
-      if (widget.type === "bar" && !pointerOver.current) onContextChange?.(metricContext(series[point.datum.seriesIndex], point.datum.seriesIndex));
+      if (widget.type === "bar" && !pointerOver.current) onContextChange?.(metricContext(entry, point.datum.seriesIndex));
       hover.cancel();
       const peers = widget.type === "timeseries" ? coincidentPoints(scene.current?.points ?? [], point, series) : [];
       setActive((current) => ({
@@ -154,10 +162,12 @@ export function usePlotTooltip(
         anchor,
         pinned: current?.revision === revision && current.pinned,
         revision,
+        configRevision,
+        seriesIdentity: seriesIdentity(entry),
         peers,
       }));
     },
-    [enabled, series, revision, hover, widget.type, onContextChange],
+    [enabled, series, revision, configRevision, hover, widget.type, onContextChange],
   );
   const onSelect = useCallback(
     (point: PlotPoint | null) => {
@@ -169,18 +179,59 @@ export function usePlotTooltip(
         onActivate?.(context);
       }
       if (!enabled) return;
-      if (!point || (active?.pinned && active.revision === revision)) {
+      if (!point || (active?.pinned && (active.revision === revision || (!widget.options?.tooltipView && active.configRevision === configRevision)))) {
         dismiss();
         return;
       }
       const anchor = scene.current?.svg;
-      if (!anchor || !series[point.datum.seriesIndex]) return;
+      const entry = series[point.datum.seriesIndex];
+      if (!anchor || !entry) return;
       hover.cancel();
-      setActive({ point, anchor, pinned: true, revision, peers: widget.type === "timeseries" ? coincidentPoints(scene.current?.points ?? [], point, series) : [] });
+      setActive({
+        point,
+        anchor,
+        pinned: true,
+        revision,
+        configRevision,
+        seriesIdentity: seriesIdentity(entry),
+        peers: widget.type === "timeseries" ? coincidentPoints(scene.current?.points ?? [], point, series) : [],
+      });
     },
-    [enabled, active, revision, series, dismiss, hover, widget.type, onActivate, onContextChange],
+    [enabled, active, revision, configRevision, series, dismiss, hover, widget.type, widget.options?.tooltipView, onActivate, onContextChange],
   );
-  const current = enabled && active?.revision === revision ? active : null;
+  // Reconcile a pinned observation across data refreshes, reordering, and filtering by stable series identity + timestamp
+  // when no child tooltipView query requires invalidation. Disappearing series or timestamps clear cleanly.
+  const current = useMemo<ActivePoint | null>(() => {
+    if (!enabled || !active) return null;
+    if (active.revision === revision) return active;
+    if (!active.pinned || widget.options?.tooltipView || active.configRevision !== configRevision) return null;
+    const matchedIndex = series.findIndex((candidate) => seriesIdentity(candidate) === active.seriesIdentity);
+    if (matchedIndex < 0) return null;
+    const ts = active.point.datum.timestamp;
+    const matchedSample = series[matchedIndex].points.find((sample) => sample.timestamp === ts);
+    if (!matchedSample || typeof matchedSample.value !== "number" || !Number.isFinite(matchedSample.value)) return null;
+    const reconciledPoint: PlotPoint = {
+      ...active.point,
+      datum: { timestamp: ts, value: matchedSample.value, seriesIndex: matchedIndex },
+    };
+    const reconciledPeers: PlotPoint[] = widget.type === "timeseries"
+      ? series.flatMap((peerSeries, peerIndex) => {
+          if (peerIndex === matchedIndex) return [];
+          const peerSample = peerSeries.points.find((sample) => sample.timestamp === ts);
+          if (!peerSample || typeof peerSample.value !== "number" || !Number.isFinite(peerSample.value)) return [];
+          return [{
+            ...reconciledPoint,
+            key: `reconciled-${peerIndex}-${ts}`,
+            datum: { timestamp: ts, value: peerSample.value, seriesIndex: peerIndex },
+          }];
+        })
+      : [];
+    return {
+      ...active,
+      point: reconciledPoint,
+      peers: reconciledPeers,
+    };
+  }, [enabled, active, revision, configRevision, series, widget.type, widget.options?.tooltipView]);
   const selectedTimestamp = current?.point.datum.timestamp;
   const pinned = current?.pinned ?? false;
   useEffect(() => {

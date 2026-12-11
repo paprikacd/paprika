@@ -1,10 +1,12 @@
 "use client";
 
 import { NO_DATA } from "../benign-states";
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { z } from "zod";
 import { EmptyState, MetricDetails, ObservationTooltip } from "../chart-renderers";
 import { eventsAt, useAnnotationEvents } from "../annotation-events";
+import { useChartCursor, useChartCursorPublisher } from "../chart-cursor";
+import { useDashboardWindow } from "../dashboard-window";
 import { EventTicks } from "../event-ticks";
 import { InspectorEvents } from "../inspector-events";
 import { formatSharedScale } from "../units";
@@ -28,13 +30,23 @@ const configSchema = z.strictObject({ maxSeries: z.number().int().min(1).max(12)
 const left = 2, right = 598, top = 8, bottom = 92;
 type Domains = { start: number; end: number; min: number; max: number };
 
-/** Shared axes derive from every returned observation, not only sampled marks. */
-export function smallMultiplesDomains(series: readonly Series[], options: Widget["options"]): Domains | undefined {
+/** Shared axes derive from every returned observation and optional authoritative dashboard bounds, never array indices. */
+export function smallMultiplesDomains(
+  series: readonly Series[],
+  options: Widget["options"],
+  authoritative?: { start?: number; end?: number },
+): Domains | undefined {
   let start = Infinity, end = -Infinity, min = Infinity, max = -Infinity;
   for (const entry of series) for (const point of entry.points) {
     if (!validTimestamp(point.timestamp)) continue;
     start = Math.min(start, point.timestamp); end = Math.max(end, point.timestamp);
     if (typeof point.value === "number" && Number.isFinite(point.value)) { min = Math.min(min, point.value); max = Math.max(max, point.value); }
+  }
+  if (authoritative?.start !== undefined && Number.isFinite(authoritative.start) &&
+      authoritative?.end !== undefined && Number.isFinite(authoritative.end) &&
+      authoritative.end > authoritative.start) {
+    start = Number.isFinite(start) ? Math.min(start, authoritative.start) : authoritative.start;
+    end = Number.isFinite(end) ? Math.max(end, authoritative.end) : authoritative.end;
   }
   if (!Number.isFinite(start)) return;
   if (!Number.isFinite(min)) { min = 0; max = 1; }
@@ -103,11 +115,21 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
   const points = useMemo(() => downsamplePoints(entry.points, maxPoints), [entry.points, maxPoints]);
   const name = seriesName(entry, index), latest = latestPoint(entry);
   const id = useId();
-  // One owner per panel: its single anchor is the plot. The owner is retained by the result revision, as before.
+  const sharedCursor = useChartCursor();
+  const cursorPublisher = useChartCursorPublisher();
+  const cursorSource = `${widget.id}:multiple:${index}`;
+  // Key selection by exact Unix ms timestamp (never array index) so refreshes/re-sampling preserve timestamp semantics.
   const owner = useObservationOwner({ enabled: interactive, retention: { revision: result } });
   const current = owner.active;
-  const selectedIndex = current ? Number(current.key) : undefined;
-  const selected = selectedIndex !== undefined ? points[selectedIndex] : undefined;
+  const selectedTimestamp = current ? Number(current.key) : undefined;
+  const selectedIndex = selectedTimestamp !== undefined ? points.findIndex(p => p.timestamp === selectedTimestamp) : -1;
+  const selected = selectedIndex >= 0 ? points[selectedIndex] : undefined;
+  useEffect(() => {
+    if (!interactive) return;
+    if (selected) cursorPublisher.publish(cursorSource, selected.timestamp, current?.pinned ?? false);
+    else cursorPublisher.clear(cursorSource);
+    return () => cursorPublisher.clear(cursorSource);
+  }, [interactive, selected, current?.pinned, cursorPublisher, cursorSource]);
   // Event ticks mark the panel's time, and the pinned sample names the events that cover its time.
   const eventData = useAnnotationEvents();
   const eventTolerance = points.length > 1 ? Math.abs(points[1].timestamp - points[0].timestamp) / 2 : 0;
@@ -123,21 +145,26 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
   const select = (pointIndex: number, anchor: SVGSVGElement) => {
     const point = points[pointIndex]; if (!point) return;
     onContextChange?.({ labels: entry.labels, series: name, value: typeof point.value === "number" && Number.isFinite(point.value) ? point.value : null });
-    owner.toggle(String(pointIndex), anchor);
+    owner.toggle(String(point.timestamp), anchor);
   };
   const onKey = (event: KeyboardEvent<SVGSVGElement>) => {
-    const position = current ? Number(current.key) : Math.max(0, points.length - 1);
+    const position = selectedIndex >= 0 ? selectedIndex : Math.max(0, points.length - 1);
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault(); const next = position + (event.key === "ArrowRight" ? 1 : -1);
-      const key = String(Math.max(0, Math.min(points.length - 1, next)));
+      event.preventDefault(); const next = Math.max(0, Math.min(points.length - 1, position + (event.key === "ArrowRight" ? 1 : -1)));
+      const nextPoint = points[next];
+      if (!nextPoint) return;
+      const key = String(nextPoint.timestamp);
       if (current?.pinned) owner.pin(key, event.currentTarget); else owner.preview(key, event.currentTarget);
     } else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(position, event.currentTarget); }
   };
   const path = smallMultiplesPath(points, domain), coordinatesOfSelected = selected ? coordinates(selected, domain) : undefined;
+  const externalCursorX = !selected && interactive && sharedCursor && sharedCursor.timestamp >= domain.start && sharedCursor.timestamp <= domain.end
+    ? coordinates({ timestamp: sharedCursor.timestamp, value: null }, domain).x
+    : undefined;
   const showArea = widget.options?.display === "area";
   const areaPath = showArea ? smallMultiplesAreaPath(points, domain) : "";
   const fillOpacity = Math.max(0.06, Math.min(0.42, widget.options?.fillOpacity ?? 0.2));
-  const stats = useMemo(() => smallMultipleStats(points, selectedIndex), [points, selectedIndex]);
+  const stats = useMemo(() => smallMultipleStats(points, selectedIndex >= 0 ? selectedIndex : undefined), [points, selectedIndex]);
   // A singleton observation has no line segment; draw it explicitly without
   // connecting it across missing samples.
   const isolated = points.flatMap((point, pointIndex) => {
@@ -154,9 +181,9 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
     <div className={styles.plotLayout}><div className={styles.yAxis} aria-hidden="true"><span>{topLabel}</span><span>{bottomLabel}</span></div>
     <svg className={styles.plot} viewBox="0 0 600 100" preserveAspectRatio="none" role="group" aria-label={`${name} trend. Shared scales.${interactive && points.length ? " Arrow keys inspect samples; Enter pins." : ""}`} aria-describedby={detailsEnabled && selected ? id : undefined} tabIndex={interactive && points.length ? 0 : undefined}
       data-domain-start={domain.start} data-domain-end={domain.end} data-domain-min={domain.min} data-domain-max={domain.max}
-      onFocus={event => owner.engage(String(points.length - 1), event.currentTarget, "focus")}
+      onFocus={event => { const last = points[points.length - 1]; if (last) owner.engage(String(last.timestamp), event.currentTarget, "focus"); }}
       onBlur={event => owner.leave(event.currentTarget, "focus")} onKeyDown={onKey}
-      onPointerMove={event => { if (event.pointerType === "touch") return; const point = pointAt(event); if (point !== undefined) owner.engage(String(point), event.currentTarget, "pointer"); else owner.leave(event.currentTarget, "pointer"); }}
+      onPointerMove={event => { if (event.pointerType === "touch") return; const point = pointAt(event); if (point !== undefined) owner.engage(String(points[point].timestamp), event.currentTarget, "pointer"); else owner.leave(event.currentTarget, "pointer"); }}
       onPointerLeave={event => owner.leave(event.currentTarget, "pointer")} onClick={event => { const point = pointAt(event as unknown as PointerEvent<SVGSVGElement>); if (point !== undefined) select(point, event.currentTarget); }}>
       <defs>
         <clipPath id={`${id}-plot`}><rect x={left} y={top} width={right-left} height={bottom-top} /></clipPath>
@@ -168,6 +195,7 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
         <path d={path} className={styles.line} stroke={color} data-multiple-path="true" />
         {isolated.map(({x,y}, pointIndex) => <circle key={pointIndex} cx={x} cy={y} r="3" fill={color} className={styles.point} data-isolated-sample="true" />)}
         {coordinatesOfSelected !== undefined && <line x1={coordinatesOfSelected.x} x2={coordinatesOfSelected.x} y1={top} y2={bottom} stroke={color} className={styles.crosshair} data-multiple-crosshair="true" />}
+        {externalCursorX !== undefined && <line x1={externalCursorX} x2={externalCursorX} y1={top} y2={bottom} stroke="var(--gamma-muted)" strokeDasharray="3 2" className={styles.crosshair} data-chart-cursor-time={sharedCursor!.timestamp} data-chart-cursor-source={sharedCursor!.source} />}
         {coordinatesOfSelected?.y !== undefined && <><circle cx={coordinatesOfSelected.x} cy={coordinatesOfSelected.y} r="6" fill={color} fillOpacity={0.22} className={styles.pointHalo} /><circle cx={coordinatesOfSelected.x} cy={coordinatesOfSelected.y} r="3.5" fill={color} className={styles.point} /></>}
       </g>
       {eventData.events.length > 0 && <EventTicks events={eventData.events} range={domain} x={timestamp => coordinates({ timestamp, value: null }, domain).x} top={top} bottom={bottom} />}
@@ -198,13 +226,17 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
 
 export function SmallMultiples({ widget, result, embedded, onContextChange }: WidgetRendererProps) {
   const config = configSchema.parse(widget.config ?? {}), parentEmbedded = useEmbeddedWidget();
+  const { rangeStart, rangeEnd } = useDashboardWindow();
   const series = useMemo(() => (result.series ?? []).slice(0, config.maxSeries ?? 6), [result.series, config.maxSeries]);
   // Colours come from every returned series, so a panel keeps its colour whatever maxSeries shows.
   const colors = useMemo(() => widgetSeriesColors(result.series ?? [], widget), [result.series, widget]);
   // Resolve names against all returned peers, not just visible panels, so an
   // omitted series cannot make a shortened identity ambiguous.
   const displayNames = useMemo(() => compactSeriesLabels(result.series ?? []), [result.series]);
-  const domain = useMemo(() => smallMultiplesDomains(series, widget.options), [series, widget.options]);
+  const domain = useMemo(
+    () => smallMultiplesDomains(series, widget.options, embedded || parentEmbedded ? undefined : { start: rangeStart, end: rangeEnd }),
+    [series, widget.options, embedded, parentEmbedded, rangeStart, rangeEnd],
+  );
   const scroll = useRef<HTMLDivElement>(null), grid = useRef<HTMLDivElement>(null), overflowId = useId();
   const [overflow, setOverflow] = useState(false);
   useLayoutEffect(() => {

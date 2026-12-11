@@ -451,7 +451,7 @@ const Tile = memo(function Tile({
   const awaitingSources = waitingOn !== null;
   // A shared tile stays busy while the shared catalog reloads, even though it still queries.
   const busyOnSources = waitingOn === "pending" || (sourceStatus === "pending" && provider?.source === "observability");
-  const { data, loading, error, errorCode, refresh, settled, stale, asOf, shownEnd } = useWidgetQuery(widget, {
+  const { data, loading, error, errorCode, refresh, settled, stale, asOf, shownStart, shownEnd } = useWidgetQuery(widget, {
     fetcher,
     start,
     end,
@@ -502,7 +502,7 @@ const Tile = memo(function Tile({
   }, [fetcher, widget.providerId, widget.query, widget.queryRef, provider?.minStepSeconds, plannedStep]);
   // A provider that ignores its step would return the same samples for a finer window, so only one that publishes its minimum step can refine a zoom.
   const refinable = provider?.minStepSeconds !== undefined;
-  const windowActions = useMemo(() => ({ apply: editing ? undefined : onTimeRange, previous, refine: refinable ? refine : undefined, minStepSeconds: provider?.minStepSeconds, rangeEnd: (dated && shownEnd !== undefined ? shownEnd : end) * 1000 }), [editing, onTimeRange, previous, refine, refinable, provider?.minStepSeconds, end, dated, shownEnd]);
+  const windowActions = useMemo(() => ({ apply: editing ? undefined : onTimeRange, previous, refine: refinable ? refine : undefined, minStepSeconds: provider?.minStepSeconds, rangeStart: (dated && shownStart !== undefined ? shownStart : start) * 1000, rangeEnd: (dated && shownEnd !== undefined ? shownEnd : end) * 1000 }), [editing, onTimeRange, previous, refine, refinable, provider?.minStepSeconds, start, end, dated, shownStart, shownEnd]);
   const compare = widget.type === "stat" ? widget.options?.compare : undefined;
   const baseline = widget.type === "timeseries" ? widget.options?.baseline : undefined;
   const connectionKey = queryConnectionKey(widget, { start, end });

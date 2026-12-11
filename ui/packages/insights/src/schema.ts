@@ -1139,6 +1139,8 @@ export interface QueryResult {
   truncation?: { reason: string; limit?: number; unit?: string }
   spans?: { spanId: string; parentSpanId?: string; service: string; operation: string; startTime: number; durationMs: number; status: string; attributes?: { key: string; value: string }[]; attributesOmitted?: number }[]
   series?: {
+    /** Optional stable semantic identifier distinct from display name and labels (used for identity collisions). */
+    id?: string
     name: string
     labels: Record<string, string>
     points: { timestamp: number; value: number | null }[]

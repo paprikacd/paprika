@@ -527,6 +527,12 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	if !hasHistory {
 		return drawBarWidget(c, t, w, body)
 	}
+	if w.Data.RangeStartMs != nil && !math.IsNaN(*w.Data.RangeStartMs) && !math.IsInf(*w.Data.RangeStartMs, 0) {
+		minT = min(minT, *w.Data.RangeStartMs)
+	}
+	if w.Data.RangeEndMs != nil && !math.IsNaN(*w.Data.RangeEndMs) && !math.IsInf(*w.Data.RangeEndMs, 0) {
+		maxT = max(maxT, *w.Data.RangeEndMs)
+	}
 	if stacked && len(series) > 1 {
 		minV = 0
 		maxLen := 0

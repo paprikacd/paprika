@@ -824,6 +824,8 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     stale: sameSeries && state.stale,
     /** When the result on screen settled, in Unix milliseconds. */
     asOf: shown?.asOf,
+    /** The range start the result on screen answered, in Unix seconds. */
+    shownStart: shown?.start,
     /** The range end the result on screen answered, in Unix seconds. */
     shownEnd: shown?.end,
     refresh,

@@ -172,11 +172,13 @@ func (w Widget) Kind() string {
 
 // WidgetData holds live query results attached to a widget.
 type WidgetData struct {
-	State      string // "ready", "empty", "error", "unknown"
-	Error      string
-	Attention  string // "critical", "warning", "failed", "stale", ""
-	Freshness  string // "fresh", "stale", "unknown", ""
-	Threshold  *MatchedThreshold
+	State        string // "ready", "empty", "error", "unknown"
+	Error        string
+	Attention    string // "critical", "warning", "failed", "stale", ""
+	Freshness    string // "fresh", "stale", "unknown", ""
+	RangeStartMs *float64
+	RangeEndMs   *float64
+	Threshold    *MatchedThreshold
 	Comparison *Comparison
 	SLO        *SLOSummary
 	Series     []Series
@@ -227,6 +229,7 @@ type SLOGroup struct {
 
 // Series is a single metric time series with summary stats and bounded history points.
 type Series struct {
+	ID      string
 	Name    string
 	Labels  map[string]string
 	Last    *Sample
