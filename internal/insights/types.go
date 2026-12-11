@@ -151,6 +151,7 @@ type QueryTruncation struct {
 type TraceSpan struct {
 	SpanID            string           `json:"spanId"`
 	ParentSpanID      string           `json:"parentSpanId,omitempty"`
+	Kind              string           `json:"kind,omitempty"`
 	Service           string           `json:"service"`
 	Operation         string           `json:"operation"`
 	StartTime         float64          `json:"startTime"`

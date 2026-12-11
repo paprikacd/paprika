@@ -1140,7 +1140,7 @@ export interface QueryResult {
   truncated?: boolean
   /** Why the result is truncated. Absent from older backends; see truncation.ts. */
   truncation?: { reason: string; limit?: number; unit?: string }
-  spans?: { spanId: string; parentSpanId?: string; service: string; operation: string; startTime: number; durationMs: number; status: string; attributes?: { key: string; value: string }[]; attributesOmitted?: number }[]
+  spans?: { spanId: string; parentSpanId?: string; kind?: string; service: string; operation: string; startTime: number; durationMs: number; status: string; attributes?: { key: string; value: string }[]; attributesOmitted?: number }[]
   series?: {
     /** Optional stable semantic identifier distinct from display name and labels (used for identity collisions). */
     id?: string

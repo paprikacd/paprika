@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,6 +28,7 @@ type tempoSpan struct {
 	TraceID    string           `json:"traceId"`
 	SpanID     string           `json:"spanId"`
 	Parent     string           `json:"parentSpanId"`
+	Kind       json.RawMessage  `json:"kind"`
 	Name       string           `json:"name"`
 	Attributes []tempoAttribute `json:"attributes"`
 	Start      string           `json:"startTimeUnixNano"`
@@ -55,6 +57,7 @@ var safeSpanDimensions = map[string]bool{
 	"rpc.grpc.status_code": true,
 	"db.system":            true, "db.system.name": true, "db.operation.name": true,
 	"rpc.system":       true,
+	"peer.service":     true,
 	"messaging.system": true, "messaging.operation.type": true,
 	"network.protocol.name": true, "network.transport": true,
 	"paprika.probe.outcome": true, "process.exit.code": true,
@@ -109,8 +112,13 @@ var (
 	safeCacheResults = []string{"env", "path", "skipped", "attached", "busy-exclusive", "store-failed", "cache-disk-unavailable", "no-store-to-read", "shared-store-retired"}
 )
 
+var safePeerServicePattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
+
 func safeSpanAttributeValue(attribute *tempoAttribute) (string, bool) {
 	switch attribute.Key {
+	case "peer.service":
+		value := strings.TrimSpace(attribute.Value.String)
+		return value, safePeerServicePattern.MatchString(value)
 	case "micropod.cache.tools", "micropod.cache.outcomes":
 		return safeCacheListValue(attribute)
 	case "http.response.status_code", "http.status_code", "rpc.grpc.status_code", "process.exit.code", "paprika.pods.desired", "micropod.mount.count":
@@ -218,6 +226,23 @@ func tempoSpanStatus(code json.RawMessage) string {
 	}
 }
 
+func tempoSpanKind(kind json.RawMessage) string {
+	switch strings.TrimSpace(string(kind)) {
+	case `"SPAN_KIND_INTERNAL"`, `1`:
+		return "internal"
+	case `"SPAN_KIND_SERVER"`, `2`:
+		return "server"
+	case `"SPAN_KIND_CLIENT"`, `3`:
+		return "client"
+	case `"SPAN_KIND_PRODUCER"`, `4`:
+		return "producer"
+	case `"SPAN_KIND_CONSUMER"`, `5`:
+		return "consumer"
+	default:
+		return ""
+	}
+}
+
 func normalizeTempoSpan(span *tempoSpan, requested string) (TraceSpan, error) {
 	traceID, valid := tempoID(span.TraceID, 16)
 	id, idValid := tempoID(span.SpanID, 8)
@@ -252,6 +277,7 @@ func appendTempoBatch(result *QueryResult, batch *tempoBatch, requested string, 
 				continue
 			}
 			span.Service = service
+			span.Kind = tempoSpanKind(raw.Kind)
 			span.Operation = traceText(raw.Name)
 			span.Status = tempoSpanStatus(raw.Status.Code)
 			span.Attributes, span.AttributesOmitted = safeSpanAttributes(raw.Attributes)

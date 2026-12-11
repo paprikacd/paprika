@@ -11,6 +11,9 @@ import { GammaInput } from "./gamma/input"
 import styles from "./trace-waterfall.module.css"
 
 import { useTraceFetcher, type FetchTrace, type Span, type TraceColorMode } from "./trace-fetcher"
+import type { EvidenceCoverageMatrix, EvidenceScope } from "./evidence-coverage"
+import { TraceLogWorkbench } from "./trace-log-workbench"
+import type { RelatedLogFetcher } from "./trace-log-correlation"
 import { resolveTraceIcon, type TraceIconConfig } from "./trace-icons"
 import { TraceSpanIcon } from "./trace-span-icon"
 import { useReportAutoTileHeight } from "./auto-tile-height"
@@ -339,6 +342,9 @@ export function TraceWaterfall({
   fitHeight = false,
   widgetId,
   hasDescription = false,
+  relatedLogFetcher,
+  coverageMatrix,
+  scope,
 }: {
   traceId: string
   decimals?: number
@@ -350,6 +356,9 @@ export function TraceWaterfall({
   fitHeight?: boolean
   widgetId?: string
   hasDescription?: boolean
+  relatedLogFetcher?: RelatedLogFetcher
+  coverageMatrix?: EvidenceCoverageMatrix
+  scope?: EvidenceScope
 }) {
   const milliseconds = (value: number) => formatMilliseconds(value, decimals)
   const fetchTrace = useTraceFetcher()
@@ -514,5 +523,15 @@ export function TraceWaterfall({
     })}</ol></div></div>
     {!!invalidCount && <p role="status">{invalidCount} {invalidCount === 1 ? "span omitted because its timing is invalid" : "spans omitted because their timing is invalid"}.</p>}
     {current?.result?.truncated && <p>Partial trace: showing the first returned spans.</p>}
+    {(relatedLogFetcher || coverageMatrix) && (
+      <TraceLogWorkbench
+        traceId={traceId}
+        spans={spans}
+        scope={scope}
+        coverageMatrix={coverageMatrix}
+        relatedLogFetcher={relatedLogFetcher}
+        initialSpanId={selection?.traceId === traceId ? selection.spanId : undefined}
+      />
+    )}
   </section>
 }
