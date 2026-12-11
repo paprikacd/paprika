@@ -210,3 +210,21 @@ test("the probe function is self-contained, so Playwright can serialize its sour
   assert.ok(!/\brequire\(|\bimport\(/.test(source), "no module references inside the serialized body")
   assert.doesNotThrow(() => new Function("return " + source))
 })
+
+test("widgetSummaries captures bounded per-widget state and geometry", () => {
+  const doc = page(
+    tile("ok-card", `<div id="k">OK</div>`) +
+    tile("empty-card", `<div data-widget-state="empty">No data</div>`) +
+    tile("err-card", `<div id="e" role="alert">Query failed</div>`),
+  )
+  place(doc, '[data-widget-id="ok-card"]', {x: 16, y: 20, w: 300, h: 180})
+  place(doc, '[data-widget-id="empty-card"]', {x: 332, y: 20, w: 300, h: 180})
+  place(doc, '[data-widget-id="err-card"]', {x: 648, y: 20, w: 300, h: 180})
+  place(doc, "#e", {x: 656, y: 30, w: 120, h: 20})
+  const probed = dashboardProbe({document: doc})
+  assert.deepEqual(probed.widgetSummaries, [
+    {id: "ok-card", state: "ready", bounds: {x: 16, y: 20, width: 300, height: 180}},
+    {id: "empty-card", state: "empty", bounds: {x: 332, y: 20, width: 300, height: 180}},
+    {id: "err-card", state: "error", bounds: {x: 648, y: 20, width: 300, height: 180}},
+  ])
+})

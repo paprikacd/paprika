@@ -33,8 +33,10 @@ Built with the [Kubebuilder](https://book.kubebuilder.io) framework, paprika ext
 - **Drift Metrics** — `paprika_out_of_sync` and `paprika_prunable` gauges for real-time drift observability
 - **Approval Gates** — Manual approval gates that pause promotion between stages
 - **Pipeline Workflows** — Sequential step execution (build, test, deploy) with Kubernetes Job backing
-- **Dashboard UI** — Next.js dashboard with real-time application, release, and resource status
-- **Codex and Claude plugin** — Inspect app health, debug failures, and manage delivery through authenticated MCP tools; [installation and usage guide](docs/guides/mcp-plugin.md)
+- **Dashboard UI** — Next.js operations console with real-time application, release, rollout, and resource status
+- **Paprika Insights** — Built-in observability dashboarding workspace with **36 chart types** (6 built-ins + 30 plugins), saved queries, dynamic variables, SLO objectives, trace waterfalls, **dashboards-as-code** (YAML, JSON, TypeScript SDK, Terraform), `<paprika-insights>` embedding, and an interactive [live demo](https://paprikacd.github.io/paprika/#dashboards); [Insights guide](docs/guides/insights.md) & [dashboards-as-code guide](docs/guides/dashboards-as-code.md)
+- **Observability Gateway** — Separate `/observe/mcp` surface querying Prometheus, Loki, Tempo, OTLP, AWS, GCP, Vultr Monitoring, Shorted, Uptime, and read-only PostgreSQL through `ObservabilityProvider` CRDs, with `query_dashboard` + inline `ui://paprika/dashboard` MCP App; [Observability Gateway guide](docs/guides/observability-gateway.md)
+- **Codex and Claude plugins** — Inspect fleet health and delivery (`plugins/paprika`), or discover providers, query dashboards in one place, and author/verify charts (`plugins/paprika-observe` with `paprika-observe` & `paprika-dashboards` skills); [fleet plugin guide](docs/guides/mcp-plugin.md) & [Observe plugin guide](plugins/paprika-observe/README.md)
 - **Prometheus Metrics** — Controller-runtime and OTel metrics for reconciliation, phase transitions, drift, and prune activity
 
 ## CLI Quickstart
@@ -82,8 +84,10 @@ plugin package is in [`plugins/paprika/`](plugins/paprika/).
 
 ## Paprika Observe plugin
 
-Paprika Observe connects the independent observability MCP surface to Codex or
-Claude Code, including dashboard queries, metrics, traces and the Observe skill.
+Paprika Observe connects the independent observability MCP surface (`/observe/mcp`)
+to Codex or Claude Code, bundling telemetry queries, dashboard authoring/patching,
+all-signals `query_dashboard` (with Markdown board and inline `ui://paprika/dashboard`
+MCP App), and both the `paprika-observe` and `paprika-dashboards` skills.
 Install directly from this GitHub repository with Node.js 20+:
 
 ```sh
@@ -157,6 +161,7 @@ relationship to DeepHost's local E2E suite.
 | `ConftestPolicy` | pipelines.paprika.io | User-authored Rego policy evaluated before promotion |
 | `NotificationConfig` | pipelines.paprika.io | Event-driven notifications (Slack/email/webhook) |
 | `Cluster` | clusters.paprika.io | Registered target cluster with health checks |
+| `ObservabilityProvider` | observability.paprika.io | Authorized telemetry backend connector (Prometheus, Loki, Tempo, OTLP, AWS, GCP, Vultr, PostgreSQL, Shorted, Uptime) |
 | `AppProject` | core.paprika.io | Tenant boundaries / quotas / RBAC |
 | `Repository` | core.paprika.io | Named Git / Helm / OCI source config |
 | `Policy` | policy.paprika.io | Cluster-scoped CEL governance policy |

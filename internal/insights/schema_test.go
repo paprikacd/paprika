@@ -80,32 +80,44 @@ func TestAuthoringSchemaDiscoversRichChartContracts(t *testing.T) {
 			var response authoringSchemaResponse
 			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 			notes := strings.Join(response.Notes, "\n")
-			for _, plugin := range []string{"stacked-timeseries", "directional-traffic", "distribution-heatmap", "threshold-gauge", "connection-map", "geo-heatmap", "pipeline-topology", "incident-calendar", "status-grid", "uptime-calendar", "uptime-timeline", "small-multiples"} {
-				require.Contains(t, notes, plugin, "MCP authors must discover each installed rich plugin without inspecting UI code")
-			}
-			for _, contract := range []string{"legendDisplay?:compact|table", "legendPosition?:bottom|right", "seriesMode?:first|all", "columns?:1..12", "orientation?:horizontal|vertical", "maxSeries?:1..12", "maxColumns?:8..120", "density?:compact|comfortable", "showSearch?:boolean", "arithmetic mean", "query-side rates", "nonnegative", "numeric degrees", "Cycles remain explicit", "Days without observations stay unknown"} {
-				require.Contains(t, notes, contract)
-			}
-			require.Contains(t, notes, "cellStyles?:[{column:string,display:bar|bar-segments|color-text|color-background")
-			require.Contains(t, notes, "sparkline string contains an ordered JSON array")
-			require.Contains(t, notes, "filtering never rescales bars")
 			require.Contains(t, notes, "options.seriesColors", "AI authors must discover how to style a time-series by exact metric labels")
-			for _, contract := range []string{"display=status-badge", "barColorMode=gradient|value", "unmapped and missing values remain neutral", "colorField?:string,colorMin?:number,colorMax?:number", "not underlying scrape or ingestion health", "options.staleAfterSeconds", "showStatus?:boolean", "showStatus defaults to false", "missing observation is Unknown"} {
-				require.Contains(t, notes, contract)
-			}
+			require.Contains(t, notes, "not underlying scrape or ingestion health")
+			require.Contains(t, notes, "options.staleAfterSeconds")
 			require.Contains(t, notes, "A time series hatches the time after that sample", "Time-series staleness must be discoverable")
-			require.Contains(t, notes, "colorMode?:intensity|thresholds", "Incident calendar coloring must be discoverable")
-			require.Contains(t, notes, "sparkline cellStyle may set thresholdColumn", "Row-based sparkline coloring must be discoverable")
-			require.Contains(t, notes, "config.showRowNumbers", "Displayed row numbering must be discoverable")
-			require.Contains(t, notes, "colorScale?:linear|logarithmic", "Heatmap authors must discover logarithmic density coloring")
-			require.Contains(t, notes, "keeping zero separate", "Logarithmic heatmap coloring must explain observed zero")
 			require.Contains(t, notes, `{"range":"start"}`, "SQL authors must discover request-range parameters")
 			require.Contains(t, notes, "does not automatically filter SQL", "Do not imply that SQL follows dashboard time automatically")
-			require.Contains(t, notes, "options.thresholds color the aggregated daily value", "Describe the threshold input, not individual records")
+			require.Contains(t, notes, "options.traceIconMode", "Trace icon options must be discoverable")
+			require.Contains(t, notes, schemaPluginPointerNote, "dashboard and widget kinds must point at kind=plugin for plugin configuration")
 			require.Contains(t, string(response.Schema), `"seriesColors"`)
 			require.LessOrEqual(t, w.Body.Len(), maxSchemaResponseBytes)
 		})
 	}
+	t.Run("plugin", func(t *testing.T) {
+		w := request(t, s.Handler(), http.MethodGet, "/api/schemas/plugin", nil, nil)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var response authoringSchemaResponse
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+		notes := strings.Join(response.Notes, "\n")
+		for _, plugin := range []string{"stacked-timeseries", "directional-traffic", "distribution-heatmap", "threshold-gauge", "connection-map", "geo-heatmap", "pipeline-topology", "incident-calendar", "status-grid", "uptime-calendar", "uptime-timeline", "small-multiples", "histogram", "box-plot", "scatter-quadrant", "lock-tree", "streamgraph"} {
+			require.Contains(t, notes, plugin, "MCP authors must discover each installed rich plugin without inspecting UI code")
+		}
+		for _, contract := range []string{"legendDisplay?:compact|table", "legendPosition?:bottom|right", "seriesMode?:first|all", "columns?:1..12", "orientation?:horizontal|vertical", "maxSeries?:1..12", "maxColumns?:8..120", "density?:compact|comfortable", "showSearch?:boolean", "arithmetic mean", "query-side rates", "nonnegative", "numeric degrees", "Cycles remain explicit", "Days without observations stay unknown", "latency_ms/p95_ms/duration_ms"} {
+			require.Contains(t, notes, contract)
+		}
+		require.Contains(t, notes, "cellStyles?:[{column:string,display:bar|bar-segments|color-text|color-background")
+		require.Contains(t, notes, "sparkline string contains an ordered JSON array")
+		require.Contains(t, notes, "filtering never rescales bars")
+		for _, contract := range []string{"display=status-badge", "barColorMode=gradient|value", "unmapped and missing values remain neutral", "colorField?:string,colorMin?:number,colorMax?:number", "showStatus?:boolean", "showStatus defaults to false", "missing observation is Unknown"} {
+			require.Contains(t, notes, contract)
+		}
+		require.Contains(t, notes, "colorMode?:intensity|thresholds", "Incident calendar coloring must be discoverable")
+		require.Contains(t, notes, "sparkline cellStyle may set thresholdColumn", "Row-based sparkline coloring must be discoverable")
+		require.Contains(t, notes, "config.showRowNumbers", "Displayed row numbering must be discoverable")
+		require.Contains(t, notes, "colorScale?:linear|logarithmic", "Heatmap authors must discover logarithmic density coloring")
+		require.Contains(t, notes, "keeping zero separate", "Logarithmic heatmap coloring must explain observed zero")
+		require.Contains(t, notes, "options.thresholds color the aggregated daily value", "Describe the threshold input, not individual records")
+		require.LessOrEqual(t, w.Body.Len(), maxSchemaResponseBytes)
+	})
 }
 
 func TestRecordChartAuthoringExamplesCanBeSavedTogether(t *testing.T) {

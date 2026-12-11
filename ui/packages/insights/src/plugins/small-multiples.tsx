@@ -14,6 +14,8 @@ import { truncationNote } from "../truncation";
 import { compactSeriesLabels } from "../series-display";
 import { widgetSeriesColors } from "../series-colors";
 import { useObservationOwner } from "../observation-owner";
+import { readTooltipPlacement } from "../tooltip-position";
+import { TooltipSubWidget } from "../tooltip-widgets";
 import { useEmbeddedWidget } from "../widget-presentation";
 import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } from "../widget-registry";
 import { Grid2X2 } from "lucide-react";
@@ -171,7 +173,7 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
       {eventData.events.length > 0 && <EventTicks events={eventData.events} range={domain} x={timestamp => coordinates({ timestamp, value: null }, domain).x} top={top} bottom={bottom} />}
     </svg>
     <div className={styles.xAxis} aria-hidden="true"><span>{formatTimeTick(domain.start, domain.end - domain.start)}</span><span>{formatTimeTick(domain.end, domain.end - domain.start)}</span></div></div>
-    {detailsEnabled && current && selected && <ObservationTooltip id={id} anchor={current.anchor} avoidWidget pinned={current.pinned} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
+    {detailsEnabled && current && selected && <ObservationTooltip id={id} anchor={current.anchor} avoidWidget pinned={current.pinned} options={readTooltipPlacement(widget.options)} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
       <MetricDetails widget={widget} series={entry} index={index} point={selected} unit={widget.unit} decimals={widget.options?.decimals} description="Recorded sample">
         {stats && <div className={styles.tooltipSummary} data-multiple-summary="true">
           <span>Peak <b>{formatMetric(stats.max, widget.unit, false, widget.options?.decimals)}</b></span>
@@ -180,6 +182,16 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
         </div>}
       </MetricDetails>
       <InspectorEvents events={eventsAt(eventData.events, selected.timestamp, eventTolerance)} />
+      {widget.options?.tooltipView && (
+        <TooltipSubWidget
+          view={widget.options.tooltipView}
+          series={entry}
+          seriesIndex={index}
+          point={selected}
+          unit={widget.unit}
+          color={color}
+        />
+      )}
     </ObservationTooltip>}
   </section>;
 }

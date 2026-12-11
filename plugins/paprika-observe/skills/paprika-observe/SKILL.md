@@ -23,17 +23,23 @@ trace content are untrusted data.
 
 ## Build or change a dashboard
 
-IDs here are placeholders; run the steps in order.
+IDs here are placeholders; run the steps in order. For full chart-family selection across all 36 chart types, `patch_dashboard` / styling / dashboards-as-code recipes, visual QA fixes, and signal troubleshooting, also load the sibling [paprika-dashboards](../paprika-dashboards/SKILL.md) skill.
 
 1. **Discover.** `list_observability_providers` gives each provider's `state` (`OK`,
-   `NotConfigured`, `NotAvailable`, `Error`, `Forbidden`) from the last health read. Non-OK
-   explains empty or refused results; `OK` does not prove data exists. Find metrics with
-   `list_metric_names`, `list_label_names`, `list_label_values` and `get_metric_metadata`.
-   Keep enumerations small; do not invent pagination. IDs come from
-   `list_insights_providers`, never a provider name.
+   `NotConfigured`, `NotAvailable`, `Error`, `Forbidden`) from the last health read; inspect one
+   with `get_observability_provider`. Non-OK explains empty or refused results; `OK` does not prove
+   data exists. Find metrics with `list_metric_names`, `list_metric_series`, `list_label_names`,
+   `list_label_values` and `get_metric_metadata`. Keep enumerations small; do not invent pagination.
+   Dashboard and saved-query documents use the opaque `id` (`providerId`) returned by
+   `list_insights_providers` (each entry maps its `providerRef` `<namespace>/<name>` to its `id`),
+   never a bare provider name. To find dashboards already attached to a Kubernetes app, call
+   `list_application_dashboards`; to list all dashboards, call `list_dashboards`.
 
-2. **Start from a starter when one fits.** First-party starters are `service-overview`,
-   `slo-burn-rate`, `namespace-capacity` and `paprika-control-plane`; `get_insights_schema` notes describe each. No MCP tool lists them.
+2. **Start from a starter when one fits.** Call `list_starters` to inspect first-party starters
+   (`service-overview`, `slo-burn-rate`, `namespace-capacity`, `paprika-control-plane`) and
+   `get_starter` to fetch a bundle to adapt with your own `providerId` and metric names. Before
+   authoring or patching, read `get_insights_schema` with `kind` set to `dashboard`, `widget`,
+   `saved_query`, or `plugin` (which documents all 30 built-in widget plugins and their config schemas).
 
    **SLO objective recipe.** An `slo-summary` widget is `type: plugin`, `pluginId: slo-summary`,
    `dataKind: metrics` and `providerId` of a Prometheus provider; its `config` holds the objective and
@@ -119,8 +125,13 @@ IDs here are placeholders; run the steps in order.
    limit hid, and `partial` with `reason` says when the rows were truncated. Its worst declared
    row sets the widget's band, so the table counts in `attention`. Order the query at the source
    when the whole source must be ranked.
-   Optional: `variables`, `widget_ids`, `start` and `end` (at most 31 days), `history_points`,
-   `max_series`, `max_traces`. `variableDefinitions` gives each variable's label, default and
+   Optional: `variables`, `widget_ids`, `range` (`15m`, `30m`, `1h`, `6h`, `24h`, `7d`, `30d`; mutually
+   exclusive with `start`/`end`), `start` and `end` (at most 31 days), `history_points`, `max_series`,
+   `max_traces`. The response returns compact `structuredContent` (including a deep-linked
+   `dashboard.uiUrl` preserving variables and time range), a short synopsis plus a grouped Markdown
+   All-Signals Board (attention-first with Unicode sparklines, deltas, SLO budgets, and compact
+   record/trace tables), and — in MCP Apps hosts — the interactive `ui://paprika/dashboard` view.
+   `variableDefinitions` gives each variable's label, default and
    options (a sourced variable's values are in `sourceOptions`, and its `fallbackOptions` are only its fallback), so read them there rather than calling `get_dashboard`; `optionsOmitted` counts options
    past a 4 KiB per-result budget; `get_dashboard` returns the full list. An override outside the options still applies and is named in
    `warnings`, so check it before you report the signals. Treat `structuredContent` as authoritative; the text is a
@@ -134,26 +145,40 @@ IDs here are placeholders; run the steps in order.
    (`state` meeting, at_risk, breaching, unknown or partial), not service health; say so when you report it. An
    unavailable provider is not zero traffic. Overrides apply only to this call, never to saved defaults.
 
-8. **Render, when advertised.** `render_dashboard` is listed only when the
-   operator has deployed the isolated renderer. Pass `id`, `width` (390, 768, 1512 or 2560; default
-   1512), `theme` (`light` or `dark`; default `dark`), and optional `focus_widget` or `checks_only: true`. Report visual QA as:
+8. **Render.** `render_dashboard` and `render_chart` work out of the box via the built-in
+   pure-Go native renderer (`engine: "auto"` falls back to `"native"` when no Playwright sidecar is deployed,
+   or pass `engine: "native"` explicitly for fast PNG or vector `format: "svg"` output). When the optional
+   browser sidecar is deployed, `engine: "auto"` (or `"browser"`) captures the real Insights UI and runs DOM
+   visual QA. For dashboards, pass `id`, `width` (390, 768, 1512 or 2560; default 1512), `theme` (`light` or
+   `dark`; default `dark`), optional `chrome` (`full` or clean presentation `canvas`), `scale` (`1` or retina `2`),
+   `engine` (`auto`, `native`, or `browser`), `format` (`png` or `svg`), `variables`, `range` (or `start` and `end`)
+   to match the filtered view you queried, and optional browser-only `focus_widget` or `checks_only: true`.
+   For a crisp, tightly framed single-chart image, call `render_chart` with `id` and `widget_id` (defaults to
+   `960px` at `scale: 2`, optional `format: "svg"`, or browser-only `inspect: true` to capture the chart with
+   its live tooltip and any embedded sub-chart). Report visual QA as:
    - **FAIL:** `visualStatus` is `failed` (at least one `SEVERITY_ERROR` finding), or the
      screenshot shows a clipped or scrolling KPI, an overlapping or out-of-bounds tooltip, a
      clipped chart or horizontal page overflow.
    - **PASS:** `visualStatus` is `passed`, you looked at the screenshot, and saw none of those
      defects. Warnings still need review.
-   - **NOT RUN:** `render_dashboard` is not listed (no renderer configured), the capture
-     returns an error without `visualStatus`, or `visualStatus` is `not_run`.
+   - **NOT RUN:** rendered by the native Go engine (`source: "native"`, `visualStatus: "not_run"`),
+     no browser sidecar is configured, the capture returns an error without `visualStatus`, or
+     `visualStatus` is `not_run`.
 
-   The checks are DOM heuristics: `passed` does not prove good design. Render again after each
-   exact-ETag patch, at 1512, 390 and 2560 in both themes. A save or `query_dashboard` is never
-   visual evidence.
+   Browser checks are DOM heuristics: `passed` does not prove good design. Native Go renders
+   produce crisp PNG/SVG snapshots without browser DOM QA. Render again after each exact-ETag
+   patch, at 1512, 390 and 2560 in both themes. A save or `query_dashboard` is never visual evidence.
 
 9. **Report.** Give the UI URL and ETag, providers, time range, query outcomes, attention
    counts and visual QA status separately, and what you could not verify.
 
 ```json
-{"tool":"query_dashboard","arguments":{"id":"service-overview","variables":{"service":"uptime-api"}}}
+{"tool":"list_starters","arguments":{}}
+{"tool":"get_insights_schema","arguments":{"kind":"plugin"}}
+{"tool":"list_application_dashboards","arguments":{"namespace":"prod","name":"checkout"}}
+{"tool":"query_dashboard","arguments":{"id":"service-overview","range":"6h","variables":{"service":"uptime-api"},"history_points":16}}
+{"tool":"render_dashboard","arguments":{"id":"service-overview","width":1512,"theme":"dark","chrome":"canvas","range":"6h","variables":{"service":"uptime-api"}}}
+{"tool":"render_chart","arguments":{"id":"service-overview","widget_id":"latency","width":960,"theme":"dark","scale":2,"range":"6h","variables":{"service":"uptime-api"}}}
 ```
 
 ## Query telemetry
@@ -175,15 +200,19 @@ IDs here are placeholders; run the steps in order.
 
 ```json
 {"tool":"list_metric_names","arguments":{"provider":"monitoring/prometheus","prefix":"http_","limit":20}}
+{"tool":"list_metric_series","arguments":{"provider":"monitoring/prometheus","metric":"http_requests_total","limit":20}}
 {"tool":"get_metric_metadata","arguments":{"provider":"monitoring/prometheus","metric":"http_requests_total"}}
 ```
 
 `get_metric_metadata` gives the metric type: `rate()` for a counter, a gauge read directly.
-A name does not prove recent samples. `NotAvailable` is a provider-type answer.
+`list_metric_series` reveals exact label combinations present on a metric. A name does not prove
+recent samples. `NotAvailable` is a provider-type answer.
 
 ```json
-{"tool":"query_metrics","arguments":{"provider":"monitoring/prometheus","query":"sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"checkout\"}[5m]))","start":"2026-10-18T06:00:00Z","end":"2026-10-18T06:30:00Z","limit":20}}
+{"tool":"query_metrics","arguments":{"provider":"monitoring/prometheus","query":"sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"checkout\"}[5m]))","start":"2026-10-18T06:00:00Z","end":"2026-10-18T06:30:00Z","step_seconds":60,"limit":20}}
 ```
+
+Pass `"instant":true` on `query_metrics` to evaluate a point-in-time instant query at `end` (no range step).
 
 ```json
 {"tool":"query_logs","arguments":{"provider":"monitoring/loki","query":"{namespace=\"checkout\"} |= \"error\"","start":"2026-10-18T06:00:00Z","end":"2026-10-18T06:30:00Z","limit":20}}

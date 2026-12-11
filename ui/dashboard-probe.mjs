@@ -86,13 +86,16 @@ export function dashboardProbe(options = {}) {
   const within = (tile, selector) => (tile.matches(selector) ? tile : tile.querySelector(selector))
 
   const tiles = [...doc.querySelectorAll("[data-widget-id]")]
+  const widgetSummaries = []
   for (const tile of tiles) {
     const id = tile.getAttribute("data-widget-id") ?? ""
+    const tileRect = rect(tile)
     const elements = [...tile.querySelectorAll("*")].filter(el => el.namespaceURI === HTML)
     elements.unshift(tile)
 
     // visual.widget-error
-    if ([...tile.querySelectorAll('[role="alert"], [data-widget-state="source-unavailable"]')].some(shown)) {
+    const hasError = [...tile.querySelectorAll('[role="alert"], [data-widget-state="source-unavailable"]')].some(shown)
+    if (hasError) {
       finding("visual.widget-error", "SEVERITY_ERROR", id, "Widget shows an error instead of data.",
         "Fix the query, provider or source binding, then check again. Do not accept this render as a pass.")
     }
@@ -167,6 +170,22 @@ export function dashboardProbe(options = {}) {
           "Check the line width, display mode and series options so the series is drawn.")
       }
     }
+
+    const widgetState = hasError
+      ? "error"
+      : within(tile, '[data-widget-state="empty"], [data-widget-state="no-data"]') !== null
+        ? "empty"
+        : "ready"
+    widgetSummaries.push({
+      id,
+      state: widgetState,
+      bounds: {
+        x: Math.max(0, Math.round(tileRect.left + (view.scrollX ?? 0))),
+        y: Math.max(0, Math.round(tileRect.top + (view.scrollY ?? 0))),
+        width: Math.max(0, Math.round(tileRect.width)),
+        height: Math.max(0, Math.round(tileRect.height)),
+      },
+    })
   }
 
   // visual.page-overflow
@@ -175,5 +194,5 @@ export function dashboardProbe(options = {}) {
       "Reduce the widget width, or wrap long text, so the page fits the viewport without horizontal scrolling.")
   }
 
-  return { findings, widgets: tiles.length, probeMs: Math.round(now() - started) }
+  return { findings, widgets: tiles.length, widgetSummaries, probeMs: Math.round(now() - started) }
 }

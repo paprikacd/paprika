@@ -1,7 +1,7 @@
 "use client"
 
 import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, RotateCcw, Search, Shuffle, Sparkles } from "lucide-react"
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, MessageSquareCode, RotateCcw, Search, Shuffle, Sparkles } from "lucide-react"
 import { stringify } from "yaml"
 import gammaTheme from "../gamma/gamma-theme.module.css"
 import { GammaSelect } from "../gamma/select"
@@ -20,17 +20,23 @@ import { findSpecimen, MountWhenNear, SpecimenTile, type FoundSpecimen } from ".
 import {
   applyStyleLook,
   applyWidgetStylePatch,
+  availableTooltipPresets,
   buildStaticReferenceLines,
   buildThresholdsForScheme,
+  buildTooltipViewPreset,
   COLOR_RAMP_OPTIONS,
   describeWidgetStyle,
+  inferTooltipPresetId,
   MAP_REGION_OPTIONS,
   PALETTE_OPTIONS,
   randomizeWidgetStyle,
+  randomizeWidgetTooltip,
   RESOURCE_LABEL_THEME_OPTIONS,
   SLO_COLOR_PRESETS,
   STYLE_LOOKS,
   THRESHOLD_COLOR_SCHEMES,
+  TOOLTIP_HEIGHT_OPTIONS,
+  TOOLTIP_PLACEMENT_OPTIONS,
   widgetKindId,
   type CellSizeOption,
   type CurveOption,
@@ -48,6 +54,9 @@ import {
   type ResourceLabelThemeOption,
   type StatToneOption,
   type TableDisplayOption,
+  type TooltipHeightOption,
+  type TooltipPlacementOption,
+  type TooltipPresetId,
   type TraceColorModeOption,
   type TraceIconModeOption,
   type TraceViewOption,
@@ -482,6 +491,15 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
     if (GENERATED_FORMS.includes(form)) onForm("json")
   }, [found, form, onForm])
 
+  const handleRandomiseTooltip = useCallback(() => {
+    if (!found) return
+    seedCounter.current += 1
+    const nextSeed = seedCounter.current * 1597334677 + found.widget.id.length * 131
+    setStyledWidget((current) => randomizeWidgetTooltip(current ?? found.widget, nextSeed))
+    setActiveLook("")
+    if (GENERATED_FORMS.includes(form)) onForm("json")
+  }, [found, form, onForm])
+
   const handleReset = useCallback(() => {
     setStyledWidget(null)
     setActiveLook("")
@@ -570,6 +588,7 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
           isCustomized={isCustomized}
           activeLook={activeLook}
           onRandomise={handleRandomise}
+          onRandomiseTooltip={handleRandomiseTooltip}
           onReset={handleReset}
           onLook={handleLook}
           onPatch={handlePatch}
@@ -613,6 +632,7 @@ function StyleStudio({
   isCustomized,
   activeLook,
   onRandomise,
+  onRandomiseTooltip,
   onReset,
   onLook,
   onPatch,
@@ -624,6 +644,7 @@ function StyleStudio({
   isCustomized: boolean
   activeLook: string
   onRandomise: () => void
+  onRandomiseTooltip: () => void
   onReset: () => void
   onLook: (lookId: string) => void
   onPatch: (patch: WidgetStylePatch) => void
@@ -666,14 +687,25 @@ function StyleStudio({
   const isK8sPlacement = kind === "kubernetes-placement"
   const isK8sBars = kind === "kubernetes-resource-bars"
   const isK8sThrottle = kind === "kubernetes-throttle-matrix"
+  const isK8sTrend = kind === "kubernetes-resource-trend"
   const isK8s = kind.startsWith("kubernetes-")
+  const isScatter = kind === "scatter-quadrant"
+  const isHistogram = kind === "histogram"
+  const isBoxPlot = kind === "box-plot"
+  const isLockTree = kind === "lock-tree"
+  const isStreamgraph = kind === "streamgraph"
+  const isSmallMultiples = kind === "small-multiples"
+  const isStatusHistory = kind === "status-history"
+  const tooltipPresets = availableTooltipPresets(widget)
+  const canTooltipSubChart = tooltipPresets.length > 0
+  const activeTooltipPreset = inferTooltipPresetId(options.tooltipView)
   const isStatusItem =
     isHeatmap ||
     isStatusGrid ||
     isGauge ||
     isTable ||
     isStat ||
-    kind === "status-history" ||
+    isStatusHistory ||
     kind === "uptime-calendar" ||
     kind === "uptime-timeline" ||
     isIncidentCalendar
@@ -786,7 +818,11 @@ function StyleStudio({
     isRecordTable ||
     isRecordList ||
     isTreemap ||
-    isMatrix
+    isMatrix ||
+    isScatter ||
+    isHistogram ||
+    isBoxPlot ||
+    isLockTree
 
   const activeThresholdSchemeId = useMemo(() => {
     const firstColor = options.thresholds?.[0]?.color?.toLowerCase()
@@ -825,6 +861,18 @@ function StyleStudio({
             <Shuffle size={13} aria-hidden="true" />
             Randomise style
           </button>
+          {canTooltipSubChart && (
+            <button
+              type="button"
+              className={css.randomiseTooltipButton}
+              data-testid="randomise-tooltip"
+              title="Randomise floating tooltip sub-chart & placement"
+              onClick={onRandomiseTooltip}
+            >
+              <MessageSquareCode size={13} aria-hidden="true" />
+              Randomise tooltip
+            </button>
+          )}
           {isCustomized && (
             <button
               type="button"
@@ -1940,6 +1988,534 @@ function StyleStudio({
             >
               Values
             </button>
+          </>
+        )}
+
+        {isSmallMultiples && (
+          <span className={css.styleField}>
+            <span className={css.styleFieldLabel}>Columns</span>
+            <span className={css.styleSegment} role="group" aria-label="Small multiples columns">
+              {[2, 3, 4].map((cols) => (
+                <button
+                  key={cols}
+                  type="button"
+                  aria-pressed={Number(cfg.columns ?? 3) === cols}
+                  onClick={() => onPatch({ configPatch: { columns: cols } })}
+                >
+                  {cols}
+                </button>
+              ))}
+            </span>
+          </span>
+        )}
+
+        {isStatusHistory && (
+          <>
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.segmented === true}
+              onClick={() => onPatch({ configPatch: { segmented: !cfg.segmented } })}
+            >
+              Segmented
+            </button>
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.showTimeAxis !== false}
+              onClick={() => onPatch({ configPatch: { showTimeAxis: cfg.showTimeAxis === false } })}
+            >
+              Time axis
+            </button>
+          </>
+        )}
+
+        {isK8sTrend && (
+          <>
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.fill !== false}
+              onClick={() => onPatch({ configPatch: { fill: cfg.fill === false } })}
+            >
+              Area fill
+            </button>
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.showRequested !== false}
+              onClick={() => onPatch({ configPatch: { showRequested: cfg.showRequested === false } })}
+            >
+              Requested
+            </button>
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.showNetwork !== false}
+              onClick={() => onPatch({ configPatch: { showNetwork: cfg.showNetwork === false } })}
+            >
+              Network
+            </button>
+          </>
+        )}
+
+        {isScatter && (
+          <>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Color mode</span>
+              <span className={css.styleSegment} role="group" aria-label="Scatter color mode">
+                {([
+                  ["thresholds", "Status"],
+                  ["ramp", "Ramp"],
+                  ["palette", "Palette"],
+                ] as const).map(([mode, label]) => {
+                  const activeMode = options.colorRamp
+                    ? "ramp"
+                    : options.seriesColorMode === "index"
+                      ? "palette"
+                      : "thresholds"
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={activeMode === mode}
+                      onClick={() => {
+                        if (mode === "ramp") {
+                          onPatch({ colorRamp: options.colorRamp ?? "plasma", thresholds: null, seriesColorMode: "name" })
+                        } else if (mode === "palette") {
+                          onPatch({ colorRamp: null, thresholds: null, seriesColorMode: "index" })
+                        } else {
+                          onPatch({
+                            colorRamp: null,
+                            seriesColorMode: "name",
+                            thresholds: options.thresholds?.length
+                              ? options.thresholds
+                              : buildThresholdsForScheme(widget, THRESHOLD_COLOR_SCHEMES[0]),
+                          })
+                        }
+                      }}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </span>
+            </span>
+
+            {options.colorRamp && (
+              <span className={css.styleField}>
+                <span className={css.styleFieldLabel}>Ramp</span>
+                <GammaSelect
+                  size="sm"
+                  aria-label="Scatter color ramp"
+                  value={options.colorRamp}
+                  onValueChange={(next) => onPatch({ colorRamp: next as ColorRampName, thresholds: null, seriesColorMode: "name" })}
+                  options={COLOR_RAMP_OPTIONS.map((item) => ({ value: item.value, label: item.label }))}
+                />
+              </span>
+            )}
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>X scale</span>
+              <span className={css.styleSegment} role="group" aria-label="Scatter X scale">
+                {(["linear", "log"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={(cfg.xScale ?? "linear") === s}
+                    onClick={() => onPatch({ configPatch: { xScale: s } })}
+                  >
+                    {s === "linear" ? "Linear" : "Log"}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Y scale</span>
+              <span className={css.styleSegment} role="group" aria-label="Scatter Y scale">
+                {(["linear", "log"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={(cfg.yScale ?? "linear") === s}
+                    onClick={() => onPatch({ configPatch: { yScale: s } })}
+                  >
+                    {s === "linear" ? "Linear" : "Log"}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Fill</span>
+              <span className={css.styleSegment} role="group" aria-label="Scatter bubble opacity">
+                {([
+                  [0.38, "Soft"],
+                  [0.62, "Mid"],
+                  [0.86, "Bold"],
+                ] as const).map(([op, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={Math.abs((options.fillOpacity ?? 0.62) - op) < 0.08}
+                    onClick={() => onPatch({ fillOpacity: op })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Grid</span>
+              <span className={css.styleSegment} role="group" aria-label="Scatter grid style">
+                {([
+                  ["solid", "Solid"],
+                  ["dashed", "Dashed"],
+                  ["dotted", "Dotted"],
+                  ["off", "Off"],
+                ] as const).map(([gs, label]) => (
+                  <button
+                    key={gs}
+                    type="button"
+                    aria-pressed={gs === "off" ? options.showGrid === false : options.showGrid !== false && (options.gridStyle ?? "dashed") === gs}
+                    onClick={() => onPatch(gs === "off" ? { showGrid: false } : { showGrid: true, gridStyle: gs })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showLabels !== false}
+              onClick={() => onPatch({ showLabels: options.showLabels === false })}
+            >
+              Labels
+            </button>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showValues === true}
+              onClick={() => onPatch({ showValues: !options.showValues })}
+            >
+              Values
+            </button>
+          </>
+        )}
+
+        {isHistogram && (
+          <>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Bar ramp</span>
+              <GammaSelect
+                size="sm"
+                aria-label="Histogram bar color ramp"
+                value={options.colorRamp ?? "none"}
+                onValueChange={(next) => onPatch({ colorRamp: next === "none" ? null : (next as ColorRampName) })}
+                options={[
+                  { value: "none", label: "Palette solid" },
+                  ...COLOR_RAMP_OPTIONS.map((item) => ({ value: item.value, label: item.label })),
+                ]}
+              />
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Corners</span>
+              <span className={css.styleSegment} role="group" aria-label="Histogram bar corner radius">
+                {[0, 3, 6, 9].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={(options.barRadius ?? 4) === r}
+                    onClick={() => onPatch({ barRadius: r })}
+                  >
+                    {r}px
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Gap</span>
+              <span className={css.styleSegment} role="group" aria-label="Histogram bar gap">
+                {([
+                  [0.05, "Tight"],
+                  [0.16, "Mid"],
+                  [0.32, "Wide"],
+                ] as const).map(([gap, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={Math.abs((options.barGap ?? 0.16) - gap) < 0.05}
+                    onClick={() => onPatch({ barGap: gap })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.showQuantiles !== false}
+              onClick={() => onPatch({ configPatch: { showQuantiles: cfg.showQuantiles === false } })}
+            >
+              Quantiles
+            </button>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={cfg.showBaseline !== false}
+              onClick={() => onPatch({ configPatch: { showBaseline: cfg.showBaseline === false } })}
+            >
+              Baseline
+            </button>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showValues === true}
+              onClick={() => onPatch({ showValues: !options.showValues })}
+            >
+              Counts
+            </button>
+          </>
+        )}
+
+        {isBoxPlot && (
+          <>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Colors</span>
+              <span className={css.styleSegment} role="group" aria-label="Box plot color mode">
+                {([
+                  ["name", "Status"],
+                  ["index", "Palette"],
+                ] as const).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={(options.seriesColorMode ?? "name") === mode}
+                    onClick={() => onPatch({ seriesColorMode: mode })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Fill</span>
+              <span className={css.styleSegment} role="group" aria-label="Box fill opacity">
+                {([
+                  [0.14, "Light"],
+                  [0.24, "Mid"],
+                  [0.42, "Rich"],
+                ] as const).map(([op, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={Math.abs((options.fillOpacity ?? 0.22) - op) < 0.06}
+                    onClick={() => onPatch({ fillOpacity: op })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showPoints !== false}
+              onClick={() => onPatch({ showPoints: options.showPoints === false })}
+            >
+              Outliers
+            </button>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showValues === true}
+              onClick={() => onPatch({ showValues: !options.showValues })}
+            >
+              Median labels
+            </button>
+          </>
+        )}
+
+        {isLockTree && (
+          <>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Cards</span>
+              <span className={css.styleSegment} role="group" aria-label="Lock tree card style">
+                {(["editorial", "flow", "compact"] as readonly PipelineStyleOption[]).map((ps) => (
+                  <button
+                    key={ps}
+                    type="button"
+                    aria-pressed={(options.pipelineStyle ?? "editorial") === ps}
+                    onClick={() => onPatch({ pipelineStyle: ps })}
+                  >
+                    {ps[0].toUpperCase() + ps.slice(1)}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Links</span>
+              <span className={css.styleSegment} role="group" aria-label="Lock tree link curve">
+                {([
+                  ["monotone", "Smooth"],
+                  ["step", "Elbow"],
+                  ["linear", "Straight"],
+                ] as readonly [CurveOption, string][]).map(([c, label]) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={(options.curve ?? "monotone") === c}
+                    onClick={() => onPatch({ curve: c })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showGrid === true}
+              onClick={() => onPatch({ showGrid: !options.showGrid })}
+            >
+              Depth guides
+            </button>
+          </>
+        )}
+
+        {isStreamgraph && (
+          <>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Layout</span>
+              <span className={css.styleSegment} role="group" aria-label="Streamgraph layout offset">
+                {([
+                  ["silhouette", "Silhouette"],
+                  ["wiggle", "Wiggle"],
+                  ["expand", "100%"],
+                ] as const).map(([offset, label]) => (
+                  <button
+                    key={offset}
+                    type="button"
+                    aria-pressed={(cfg.offset ?? "silhouette") === offset}
+                    onClick={() => onPatch({ configPatch: { offset } })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Opacity</span>
+              <span className={css.styleSegment} role="group" aria-label="Streamgraph layer opacity">
+                {([
+                  [0.68, "Soft"],
+                  [0.82, "Mid"],
+                  [0.95, "Solid"],
+                ] as const).map(([op, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={Math.abs((options.fillOpacity ?? 0.82) - op) < 0.06}
+                    onClick={() => onPatch({ fillOpacity: op })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              className={css.styleToggle}
+              aria-pressed={options.showLegend !== false}
+              onClick={() => onPatch({ showLegend: options.showLegend === false })}
+            >
+              Legend
+            </button>
+          </>
+        )}
+
+        {canTooltipSubChart && (
+          <>
+            <span className={css.styleField}>
+              <span className={css.styleFieldLabel}>Tooltip</span>
+              <GammaSelect
+                size="sm"
+                aria-label="Tooltip sub-chart"
+                value={activeTooltipPreset}
+                onValueChange={(next) => {
+                  const presetId = next as TooltipPresetId
+                  const nextView = buildTooltipViewPreset(widget, presetId, {
+                    palette,
+                    height: (options.tooltipView?.height as TooltipHeightOption | undefined) ?? 120,
+                    showGrid: options.tooltipView?.showGrid ?? true,
+                    showAxis: options.tooltipView?.showAxis ?? true,
+                  })
+                  onPatch({
+                    showTooltip: true,
+                    tooltipView: nextView,
+                  })
+                }}
+                options={tooltipPresets.map((item) => ({ value: item.id, label: item.label }))}
+              />
+            </span>
+
+            {options.tooltipView && (
+              <>
+                <span className={css.styleField}>
+                  <span className={css.styleFieldLabel}>Tip height</span>
+                  <span className={css.styleSegment} role="group" aria-label="Tooltip sub-chart height">
+                    {TOOLTIP_HEIGHT_OPTIONS.map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        aria-pressed={(options.tooltipView?.height ?? 120) === item.value}
+                        onClick={() =>
+                          onPatch({
+                            tooltipView: { ...options.tooltipView!, height: item.value },
+                          })
+                        }
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </span>
+                </span>
+
+                <span className={css.styleField}>
+                  <span className={css.styleFieldLabel}>Tip side</span>
+                  <span className={css.styleSegment} role="group" aria-label="Tooltip placement">
+                    {TOOLTIP_PLACEMENT_OPTIONS.map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        aria-pressed={(options.tooltipPlacement ?? "auto") === item.value}
+                        onClick={() => onPatch({ tooltipPlacement: item.value as TooltipPlacementOption })}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </span>
+                </span>
+              </>
+            )}
           </>
         )}
 

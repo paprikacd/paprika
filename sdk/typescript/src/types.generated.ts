@@ -383,6 +383,16 @@ export interface WidgetOptions {
   }
   traceView?: "list" | "waterfall"
   traceColorMode?: "service" | "status" | "duration"
+  traceIconMode?: "auto" | "icons" | "favicons" | "emoji" | "none"
+  traceIcons?: ({
+    match: string
+    target?: "any" | "service" | "operation" | "host" | "attribute"
+    attributeKey?: string
+    kind: "favicon" | "emoji" | "icon"
+    value: string
+    label?: string
+  })[]
+  traceFaviconTemplate?: string
   resourceLabelTheme?: "editorial" | "mono-terminal" | "badge-pills" | "high-contrast" | "accent-ink" | "compact-muted"
   pieHoverRaise?: boolean
   pieCallout?: boolean
@@ -421,6 +431,21 @@ export interface SavedQuery {
     multi?: boolean
     defaultValue?: string | string[] | number
   })[]
+}
+
+export interface BoxPlotConfig {
+  category: string
+  min: string
+  q1: string
+  median: string
+  q3: string
+  max: string
+  mean?: string
+  outliers?: string
+  status?: string
+  count?: string
+  slaThreshold?: number
+  slaLabel?: string
 }
 
 export interface ConnectionMapConfig {
@@ -479,6 +504,21 @@ export interface GeoHeatmapConfig {
   maxRecords?: number
 }
 
+export interface HistogramConfig {
+  bucket: string
+  count: string
+  lower?: string
+  upper?: string
+  baseline?: string
+  group?: string
+  slaThreshold?: number
+  slaLabel?: string
+  showQuantiles?: boolean
+  showBaseline?: boolean
+  xLabel?: string
+  yLabel?: string
+}
+
 export interface IncidentCalendarConfig {
   date?: string
   value?: string
@@ -517,6 +557,18 @@ export interface KubernetesThrottleMatrixConfig {
   groupLabel?: string
   rows?: number
   ceiling?: number
+}
+
+export interface LockTreeConfig {
+  id: string
+  parent: string
+  label: string
+  mode?: string
+  value?: string
+  detail?: string
+  table?: string
+  status?: string
+  valueLabel?: string
 }
 
 export interface PieConfig {
@@ -625,6 +677,23 @@ export interface RecordsLineConfig {
   })[]
 }
 
+export interface ScatterQuadrantConfig {
+  label: string
+  x: string
+  y: string
+  size?: string
+  color?: string
+  group?: string
+  xScale?: "linear" | "log"
+  yScale?: "linear" | "log"
+  xLabel?: string
+  yLabel?: string
+  sizeLabel?: string
+  xSplit?: number
+  ySplit?: number
+  quadrantLabels?: [string, string, string, string]
+}
+
 export interface SmallMultiplesConfig {
   maxSeries?: number
   columns?: number
@@ -662,6 +731,12 @@ export interface StatusHistoryConfig {
   segmented?: boolean
 }
 
+export interface StreamgraphConfig {
+  offset?: "silhouette" | "wiggle" | "expand"
+  maxSeries?: number
+  labelField?: string
+}
+
 export interface ThresholdGaugeConfig {
   label?: string
   display?: "linear" | "segmented" | "radial"
@@ -685,15 +760,18 @@ export interface UptimeTimelineConfig {
 }
 
 export interface PluginConfigs {
+  "box-plot": BoxPlotConfig
   "connection-map": ConnectionMapConfig
   "directional-traffic": DirectionalTrafficConfig
   "distribution-heatmap": DistributionHeatmapConfig
   "geo-heatmap": GeoHeatmapConfig
+  histogram: HistogramConfig
   "incident-calendar": IncidentCalendarConfig
   "kubernetes-placement": KubernetesPlacementConfig
   "kubernetes-resource-bars": KubernetesResourceBarsConfig
   "kubernetes-resource-trend": KubernetesResourceTrendConfig
   "kubernetes-throttle-matrix": KubernetesThrottleMatrixConfig
+  "lock-tree": LockTreeConfig
   pie: PieConfig
   "pipeline-topology": PipelineTopologyConfig
   "record-list": RecordListConfig
@@ -702,10 +780,12 @@ export interface PluginConfigs {
   "record-treemap": RecordTreemapConfig
   "records-bar": RecordsBarConfig
   "records-line": RecordsLineConfig
+  "scatter-quadrant": ScatterQuadrantConfig
   "small-multiples": SmallMultiplesConfig
   "stacked-timeseries": StackedTimeseriesConfig
   "status-grid": StatusGridConfig
   "status-history": StatusHistoryConfig
+  streamgraph: StreamgraphConfig
   "threshold-gauge": ThresholdGaugeConfig
   "uptime-calendar": UptimeCalendarConfig
   "uptime-timeline": UptimeTimelineConfig

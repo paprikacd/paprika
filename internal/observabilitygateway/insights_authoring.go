@@ -91,12 +91,37 @@ func decodeInsightsAuthoringArgs(raw json.RawMessage) (insightsAuthoringArgs, er
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&args); err != nil {
-		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid Insights tool arguments"))
+		return args, insightsDecodeArgsError(err)
 	}
 	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("expected one argument object"))
 	}
 	return args, nil
+}
+
+// insightsDecodeArgsError turns a JSON decode failure into an actionable, safe
+// CodeInvalidArgument naming the bad field or syntax problem without echoing
+// arbitrary caller values.
+func insightsDecodeArgsError(err error) error {
+	if err == nil {
+		return nil
+	}
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) {
+		if typeErr.Field != "" {
+			return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid Insights tool arguments: field %q has wrong type (%s)", typeErr.Field, typeErr.Value))
+		}
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid Insights tool arguments: expected JSON object, got %s", typeErr.Value))
+	}
+	var syntaxErr *json.SyntaxError
+	if errors.As(err, &syntaxErr) {
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid Insights tool arguments: malformed JSON at byte %d", syntaxErr.Offset))
+	}
+	msg := err.Error()
+	if strings.HasPrefix(msg, "json: unknown field ") && len(msg) <= 120 {
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid Insights tool arguments: %s", strings.TrimPrefix(msg, "json: ")))
+	}
+	return connect.NewError(connect.CodeInvalidArgument, errors.New("invalid Insights tool arguments"))
 }
 
 func (c *InsightsAuthoringClient) credential(ctx context.Context, write bool) (string, error) {

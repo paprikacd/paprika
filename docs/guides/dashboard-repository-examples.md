@@ -1,11 +1,31 @@
-# Shorted and Uptime dashboard examples
+# Paprika Insights dashboard examples
 
 Open **Insights → Examples** to browse the repository library. It contains the
 seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
 Overview, SLO and Reliability dashboards, a Shorted widget collection, a
 Paprika signal-interaction example, a Kubernetes explorer, a Storefront,
-three domain studies and four high-density showcases: 20 entries, 29 sample
-dashboards and 324 sample widgets in total.
+three domain studies, four high-density showcases, eight engineering & product
+packs, and a Paprika Control Plane & GitOps Delivery board: **22 entries,
+38 sample dashboards, and 458 sample widgets** in total (39 dashboards in the
+sample workspace when combined with the built-in `service-overview` starter,
+covering all **36 chart types**).
+
+The **Paprika Control Plane & GitOps Delivery** dashboard (`example-paprika-control-plane`)
+models Paprika's own operational telemetry: stale applications, out-of-sync
+resources, exhausted retries, controller reconcile throughput and liveness, a
+GitOps promotion pipeline topology (`Git → Repo Server → Controller → Dev → Staging → Canary → Production`),
+30-day controller reconcile SLOs, a ranked application drift table with sparklines,
+query latency distribution, release reconciliation waterfall traces, and
+control-plane container resources. For a live cluster, start from the
+`paprika-control-plane` starter via `list_starters` / `get_starter`.
+
+The **Engineering & Product Packs** (`paprika-engineering-packs`) add eight
+linked dashboards: PostgreSQL Analytics (with click-to-filter by table and four
+dedicated drilldowns for Storage & Vacuum, Queries & Plans, Pools & Sessions,
+and Replication — showcasing the analytical `histogram`, `box-plot`,
+`scatter-quadrant`, `lock-tree`, and `streamgraph` plugins), Frontend Health &
+Web Vitals (RUM), Product & API Delivery (DORA), and per-component telemetry
+with waterfall traces.
 
 The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
 cluster, one namespace and one workload. Choose a namespace or a deployment on
@@ -69,7 +89,8 @@ library offers. It has two panes of one height. The left one lists the chart
 types, each with its own icon: search it, or narrow it by group or by the kind
 of data a chart reads. The right one shows the chosen chart type in tabs: one
 for each example, drawn from a widget of the example dashboards at the size it
-has on its dashboard with its JSON beside it to copy, then its settings. What
+has on its dashboard with a **four-format code switcher** (JSON, YAML, TypeScript,
+and Terraform) to copy, plus a style look randomizer and live settings controls. What
 the chart is good for and the data it needs stay at the foot of the pane. On a
 narrow screen the list is a row above the chart. Each chart type has its own
 address, such as `?view=charts&chart=distribution-heatmap`. The browser always

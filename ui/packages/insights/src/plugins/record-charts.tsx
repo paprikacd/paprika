@@ -20,6 +20,8 @@ import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } f
 import { seriesShown } from "../benign-states"
 import { useObservationOwner } from "../observation-owner"
 import { isRestoringTooltipFocus } from "../tooltip-focus"
+import { readTooltipPlacement } from "../tooltip-position"
+import { TooltipSubWidget } from "../tooltip-widgets"
 import { useAppliedFilter } from "../selection-state"
 import styles from "./records.module.css"
 import tooltipStyles from "../chart-styles.module.css"
@@ -58,7 +60,7 @@ function plotData(frame:RecordFrame, config:Config) {
   return {series,position,category,categories,omitted,xColumn:frame.columns[x],groupKey:config.group}
 }
 
-function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererProps & {bar?:boolean}) {
+function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRendererProps & {bar?:boolean}) {
   const timeZone = useDashboardTimeZone()
   const unique=useId()
   const plot=useRef<SVGSVGElement>(null)
@@ -71,6 +73,7 @@ function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererPro
   const revision=useMemo(()=>({data,zoom,tooltipEnabled}),[data,zoom,tooltipEnabled])
   // Points are kept by their series and position in it; a new data set or zoom closes the panel.
   const owner=useObservationOwner({enabled:tooltipEnabled,retention:{revision}})
+  const isApplied = useAppliedFilter()
   const accessiblePoints=useMemo(()=>data?.series.slice(0,24).flatMap((entry,seriesIndex)=>entry.points.filter(point=>!zoom||point.x>=zoom.start&&point.x<=zoom.end).slice(0,bar?100:1000).filter(point=>point.value!==null).map(point=>({seriesIndex,point})))??[],[data,zoom,bar])
   const lensSeries=useMemo(()=>data?.xColumn.type==="timestamp"?data.series.slice(0,24).map(entry=>({name:entry.name,labels:{},points:entry.points.map(point=>({timestamp:point.x,value:point.value}))})):[],[data])
   // Each column keeps its colour across zoom and refresh. Records carry no labels, so the series name is its identity.
@@ -204,7 +207,6 @@ function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererPro
   const ticks=(data.category?[minX,positions[Math.floor((positions.length-1)/2)],maxX]:[minX,identifierX?nearestId:midX,maxX]).filter((x,i,list)=>list.indexOf(x)===i)
   const xAxis=numericX?axisScale([minX,maxX],"",{decimals:widget.options?.decimals,ticks}):undefined
   const xTickText=(x:number)=>xAxis?(identifierX?(Number.isInteger(x)?String(x):xAxis.label(x).replace(/,(?=\d{3})/g,"")):xAxis.label(x)):xText(x)
-  const isApplied = useAppliedFilter()
   const contextOf=(entry:PlotSeries,point:Datum)=>({series:entry.name,value:point.value,labels:Object.fromEntries(frame.columns.flatMap((column,i)=>point.row[i]===null?[]:[[column.key,String(point.row[i])]])),...(data.xColumn.type==="timestamp"?{timestamp:point.x}:{})})
   const select=(entry:PlotSeries,point:Datum)=>onContextChange?.(contextOf(entry,point))
   const hasFilteredMark=series.some(entry=>entry.points.some(point=>point.value!==null&&isApplied(contextOf(entry,point))))
@@ -307,9 +309,23 @@ function RecordChart({widget,result,onContextChange,bar=false}:WidgetRendererPro
         <text x={plotRight - 4} y={Math.max(plotTop + 9, ly - 4)} textAnchor="end" style={{ fill: refLine.color, fontSize: "9.5px", fontWeight: 600 }}>{refLine.label}</text>
       </g>
     })}</g>
-  </svg>{current&&<ObservationTooltip id={tooltipId} anchor={current.anchor} anchorRect={anchorRect} preferSide avoidWidget pinned={current.pinned} onDismiss={()=>owner.dismiss()} onEnter={()=>owner.panelEnter()} onLeave={()=>owner.panelLeave()}>
-    <div data-record-observation={current.point.x}><div className={tooltipStyles.plotTooltipTime}><span>Selected observation</span><span>{xText(current.point.x,true)}</span></div><div className={tooltipStyles.plotTooltipValues}><ul><li className={tooltipStyles.plotTooltipSelected}><i aria-hidden="true" style={{background:colorOf(current.seriesIndex)}}/><span>{series[current.seriesIndex].name}</span><strong>{formatMetric(current.point.value!,series[current.seriesIndex].unit==="percent"?"%":series[current.seriesIndex].unit||widget.unit,false,widget.options?.decimals)}</strong></li></ul></div>
+  </svg>{current&&<ObservationTooltip id={tooltipId} anchor={current.anchor} anchorRect={anchorRect} preferSide avoidWidget pinned={current.pinned} options={readTooltipPlacement(widget.options)} onDismiss={()=>owner.dismiss()} onEnter={()=>owner.panelEnter()} onLeave={()=>owner.panelLeave()}>
+    <div data-record-observation={current.point.x}><div className={tooltipStyles.plotTooltipTime}><span>{widget.options?.tooltipTitle || "Selected observation"}</span><span>{xText(current.point.x,true)}</span></div><div className={tooltipStyles.plotTooltipValues}><ul><li className={tooltipStyles.plotTooltipSelected}><i aria-hidden="true" style={{background:colorOf(current.seriesIndex)}}/><span>{series[current.seriesIndex].name}</span><strong>{formatMetric(current.point.value!,series[current.seriesIndex].unit==="percent"?"%":series[current.seriesIndex].unit||widget.unit,false,widget.options?.decimals)}</strong></li></ul></div>
       {contextFields.length>0&&<div className={tooltipStyles.tooltipLabels}><dl>{contextFields.slice(0,8).map(({column,value})=><div key={column.key}><dt>{column.label??column.key}: </dt><dd>{value===null?NO_DATA:contextText(value).length>128?`${contextText(value).slice(0,128)}…`:contextText(value)}</dd></div>)}</dl>{contextFields.length>8&&<small>Additional fields are available in the record.</small>}</div>}
+      {!embedded && widget.options?.tooltipView && (
+        <TooltipSubWidget
+          view={widget.options.tooltipView}
+          series={{
+            name: series[current.seriesIndex].name,
+            labels: contextOf(series[current.seriesIndex], current.point).labels ?? {},
+            points: [],
+          }}
+          seriesIndex={current.seriesIndex}
+          point={{ timestamp: Number.NaN, value: current.point.value }}
+          unit={series[current.seriesIndex].unit === "percent" ? "%" : series[current.seriesIndex].unit || widget.unit}
+          color={colorOf(current.seriesIndex)}
+        />
+      )}
       </div>
   </ObservationTooltip>}{widget.options?.showLegend!==false&&!identityTitle&&<div className={styles.legend} role="list" aria-label="Plotted series">{series.map((entry,index)=>{const label=legendNames[index];return <span key={index} role="listitem" title={label===entry.name?undefined:entry.name}><i style={{background:colorOf(index)}}/>{label===entry.name?label:<><span aria-hidden="true">{label}</span><span className={styles.srOnly}>{entry.name}</span></>}{entry.right?" (right axis)":""}</span>})}</div>}<WidgetFooterActions widget={widget} compare={<DashboardWindowProvider value={{}}><TimeWindowLens title={widget.title} series={lensSeries} unit={widget.unit} seriesUnits={data.series.slice(0,24).map(entry=>entry.unit==="percent"?"%":entry.unit||widget.unit)} maxSeries={24} decimals={widget.options?.decimals} zoom={zoom} onZoom={window=>setSelected({source:data,window})} onReset={()=>setSelected(undefined)} /></DashboardWindowProvider>} inspect={lensSeries} />
   {(frame.truncated||data.omitted>0||data.series.length>24||(bar&&series.some(s=>s.points.length>100)))&&<div className={styles.note}>{truncationNote(result)&&<span>{truncationNote(result)}</span>}{data.omitted>0&&<span>{data.omitted} observations have no x coordinate</span>}{data.series.length>24&&<span>{seriesShown(24, data.series.length)}</span>}{bar&&series.some(s=>s.points.length>100)&&<span>Showing first 100 points per series</span>}</div>}</div>

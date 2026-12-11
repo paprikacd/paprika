@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Paprika Insights — Dashboard Signals</title>
+<style>
+:root {
+  --bg: #0f1419;
+  --surface: #151c24;
+  --surface-2: #1b242f;
+  --border: rgba(255,255,255,0.09);
+  --border-strong: rgba(255,255,255,0.16);
+  --ink: #eef2f6;
+  --ink-muted: #93a3b5;
+  --ink-dim: #6c7d90;
+  --accent: #e05a3a;
+  --accent-soft: rgba(224,90,58,0.14);
+  --series: #5ea3e8;
+  --series-2: #e69d45;
+  --series-3: #4dbb8c;
+  --ok: #38b27c;
+  --ok-bg: rgba(56,178,124,0.13);
+  --warn: #e5a336;
+  --warn-bg: rgba(229,163,54,0.15);
+  --crit: #e5534b;
+  --crit-bg: rgba(229,83,75,0.16);
+  --stale: #8e9aaf;
+  --stale-bg: rgba(142,154,175,0.15);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+html[data-theme="light"] {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --surface-2: #f1f4f6;
+  --border: rgba(29,45,61,0.10);
+  --border-strong: rgba(29,45,61,0.18);
+  --ink: #1b2733;
+  --ink-muted: #526372;
+  --ink-dim: #738494;
+  --accent: #c84427;
+  --accent-soft: rgba(200,68,39,0.10);
+  --series: #256eb8;
+  --series-2: #c97a16;
+  --series-3: #1f8a5b;
+  --ok: #1f8a5b;
+  --ok-bg: rgba(31,138,91,0.11);
+  --warn: #b5760c;
+  --warn-bg: rgba(181,118,12,0.12);
+  --crit: #c8332b;
+  --crit-bg: rgba(200,51,43,0.12);
+  --stale: #5d6d7e;
+  --stale-bg: rgba(93,109,126,0.12);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.shell { padding: 14px 16px 18px; max-width: 1440px; margin: 0 auto; }
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: 10px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.title-wrap { min-width: 0; flex: 1 1 280px; }
+.kicker {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 600;
+}
+.kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; }
+h1 { margin: 2px 0 4px; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+.meta-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums;
+}
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.range-group {
+  display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden;
+  background: var(--surface);
+}
+.range-btn {
+  border: 0; background: transparent; color: var(--ink-muted); padding: 4px 8px;
+  font-size: 11.5px; font-weight: 550; cursor: pointer; font-family: inherit;
+}
+.range-btn:hover { color: var(--ink); background: var(--surface-2); }
+.range-btn.active { background: var(--accent); color: #fff; }
+.btn {
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 550; cursor: pointer;
+  font-family: inherit; display: inline-flex; align-items: center; gap: 5px;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: 0.5; cursor: progress; }
+.btn-accent { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 14px; padding: 10px 0 12px;
+}
+.vars { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.var-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 12px;
+}
+.var-pill label { color: var(--ink-muted); font-weight: 500; }
+.var-pill select {
+  background: transparent; border: 0; color: var(--ink); font-size: 12px; font-weight: 600;
+  font-family: inherit; outline: none; cursor: pointer;
+}
+.var-pill select option { background: var(--surface); color: var(--ink); }
+.attention-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+.pill-crit { background: var(--crit-bg); color: var(--crit); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-stale { background: var(--stale-bg); color: var(--stale); }
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-neutral { background: var(--surface-2); color: var(--ink-muted); border-color: var(--border); }
+.filter-btn { cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted); }
+.filter-btn.active { border-color: var(--ink); color: var(--ink); font-weight: 650; }
+.banner {
+  margin-bottom: 12px; padding: 8px 11px; border-radius: 7px; font-size: 12px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted);
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+}
+.banner-warn { border-color: rgba(229,163,54,0.4); background: var(--warn-bg); color: var(--ink); }
+.banner-err { border-color: rgba(229,83,75,0.45); background: var(--crit-bg); color: var(--ink); }
+.grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  padding: 12px 13px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+.card[data-severity="critical"] { border-top: 2px solid var(--crit); }
+.card[data-severity="warning"] { border-top: 2px solid var(--warn); }
+.card[data-severity="failed"] { border-top: 2px solid var(--crit); }
+.card[data-severity="stale"] { border-top: 2px solid var(--stale); }
+.card-wide { grid-column: span 2; }
+@media (max-width: 720px) { .card-wide { grid-column: span 1; } }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.card-title { font-size: 13px; font-weight: 650; color: var(--ink); margin: 0; word-break: break-word; }
+.card-sub { font-size: 11px; color: var(--ink-dim); margin-top: 1px; }
+.reading-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.reading { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.reading-unit { font-size: 13px; font-weight: 500; color: var(--ink-muted); margin-left: 3px; }
+.delta { font-size: 11.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.delta-better { background: var(--ok-bg); color: var(--ok); }
+.delta-worse { background: var(--crit-bg); color: var(--crit); }
+.delta-flat { background: var(--surface-2); color: var(--ink-muted); }
+.spark-wrap { position: relative; width: 100%; height: 54px; }
+.spark-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.spark-meta {
+  display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-dim);
+  font-variant-numeric: tabular-nums; margin-top: 2px;
+}
+.series-list { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--border); padding-top: 6px; }
+.series-item {
+  display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; font-variant-numeric: tabular-nums;
+}
+.series-name { color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.series-val { font-weight: 600; flex-shrink: 0; }
+.slo-bar { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.slo-fill { height: 100%; border-radius: 4px; }
+.table-wrap { overflow-x: auto; max-height: 190px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--ink-muted); background: var(--surface-2); padding: 5px 7px; position: sticky; top: 0; border-bottom: 1px solid var(--border); }
+td { padding: 5px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+tr:last-child td { border-bottom: 0; }
+.card-foot { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 2px; }
+.tag { font-size: 11px; color: var(--ink-muted); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+.empty-state {
+  text-align: center; padding: 36px 20px; border: 1px dashed var(--border-strong);
+  border-radius: 10px; color: var(--ink-muted);
+}
+.footer-note {
+  margin-top: 12px; font-size: 11px; color: var(--ink-dim);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+}
+</style>
+</head>
+<body>
+<div id="root" class="shell">
+  <div class="empty-state">Waiting for dashboard signal snapshot from <code>query_dashboard</code>…</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const PRESETS = ["15m", "30m", "1h", "6h", "24h", "7d", "30d"];
+  const root = document.getElementById("root");
+  let state = {
+    data: null,
+    loading: false,
+    error: null,
+    filter: "all",
+    activeRange: "",
+    hostReady: false,
+  };
+  let rpcId = 1;
+  const pending = new Map();
+
+  function esc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function fmtNum(v, decimals) {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+    const n = Number(v);
+    if (typeof decimals === "number" && decimals >= 0 && decimals <= 6) return n.toFixed(decimals);
+    const abs = Math.abs(n);
+    if (abs >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    if (abs >= 10) return n.toFixed(1).replace(/\.0$/, "");
+    return Number(n.toPrecision(3)).toString();
+  }
+  function fmtTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+  function fmtMsTime(ms) {
+    if (!Number.isFinite(ms)) return "—";
+    return new Date(ms).toISOString().slice(11, 19) + "Z";
+  }
+  function fmtAge(sec) {
+    if (!Number.isFinite(sec)) return "";
+    if (sec < 60) return Math.round(sec) + "s";
+    if (sec < 3600) return Math.round(sec / 60) + "m";
+    return (sec / 3600).toFixed(1) + "h";
+  }
+  function sevRank(a) {
+    return a === "critical" ? 0 : a === "warning" ? 1 : a === "failed" ? 2 : a === "stale" ? 3 : 4;
+  }
+  function pillClass(level) {
+    if (level === "critical" || level === "breaching" || level === "failed" || level === "error") return "pill-crit";
+    if (level === "warning" || level === "at_risk" || level === "partial") return "pill-warn";
+    if (level === "stale" || level === "unknown" || level === "empty") return "pill-stale";
+    if (level === "ok" || level === "meeting") return "pill-ok";
+    return "pill-neutral";
+  }
+
+  function renderSparklineSVG(history, strokeColor) {
+    if (!Array.isArray(history) || history.length < 2) return "";
+    const pts = history.map((pair) => ({
+      t: Number(pair[0]),
+      v: pair[1] === null || pair[1] === undefined ? null : Number(pair[1]),
+    }));
+    const finite = pts.filter((p) => p.v !== null && Number.isFinite(p.v));
+    if (finite.length < 2) return "";
+    const lo = Math.min(...finite.map((p) => p.v));
+    const hi = Math.max(...finite.map((p) => p.v));
+    const span = hi - lo || 1;
+    const w = 260, h = 50, pad = 3;
+    const xOf = (i) => pad + (i / (pts.length - 1)) * (w - pad * 2);
+    const yOf = (v) => pad + (1 - (v - lo) / span) * (h - pad * 2);
+    let line = "";
+    let area = "";
+    let segStart = -1;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (p.v === null || !Number.isFinite(p.v)) {
+        if (segStart >= 0) {
+          area += ` L ${xOf(i - 1).toFixed(1)} ${h} L ${xOf(segStart).toFixed(1)} ${h} Z`;
+          segStart = -1;
+        }
+        continue;
+      }
+      const x = xOf(i).toFixed(1), y = yOf(p.v).toFixed(1);
+      if (segStart < 0) {
+        line += `M ${x} ${y}`;
+        area += `M ${x} ${y}`;
+        segStart = i;
+      } else {
+        line += ` L ${x} ${y}`;
+        area += ` L ${x} ${y}`;
+      }
+    }
+    if (segStart >= 0) {
+      area += ` L ${xOf(pts.length - 1).toFixed(1)} ${h} L ${xOf(segStart).toFixed(1)} ${h} Z`;
+    }
+    const lastIdx = pts.map((p, i) => (p.v !== null && Number.isFinite(p.v) ? i : -1)).filter((i) => i >= 0).pop();
+    const dot = lastIdx !== undefined
+      ? `<circle cx="${xOf(lastIdx).toFixed(1)}" cy="${yOf(pts[lastIdx].v).toFixed(1)}" r="2.7" fill="${strokeColor}" />`
+      : "";
+    return `<div class="spark-wrap"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${area}" fill="${strokeColor}" fill-opacity="0.13" />
+      <path d="${line}" fill="none" stroke="${strokeColor}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+      ${dot}
+    </svg></div>`;
+  }
+
+  function renderPanel(w, sig) {
+    const status = w.attention || (w.error || sig?.error ? "error" : w.slo?.state || (w.threshold?.state === "matched" && w.threshold?.status) || sig?.state || "ok");
+    const isWide = Boolean((sig?.records?.rows?.length) || (sig?.traces?.examples?.length));
+    const sub = w.type === "plugin" && w.pluginId ? w.pluginId : w.type;
+    const tags = [];
+
+    if (w.threshold?.state === "matched" && w.threshold.label) tags.push(`Band: ${w.threshold.label}`);
+    if (w.breaches?.summary?.length) {
+      w.breaches.summary.forEach((b) => tags.push(`${b.level} breach (${b.intervals + b.samples})`));
+    }
+    if (w.baseline?.outside > 0) tags.push(`${w.baseline.outside}/${w.baseline.evaluated} outside ${w.baseline.window} baseline`);
+    const sample = w.sample || w.freshness;
+    if (sample?.state === "stale" && Number.isFinite(sample.ageSeconds)) tags.push(`Stale (${fmtAge(sample.ageSeconds)} old)`);
+    if (sig?.providerTruncated) tags.push("Source truncated");
+    if (sig?.seriesReturned > 1) tags.push(`${sig.seriesReturned} series`);
+
+    let body = "";
+    if (w.error || sig?.error) {
+      const err = w.error || sig.error;
+      body = `<div class="banner banner-err" style="margin:0"><strong>${esc(err.code)}</strong><span>${esc(err.message)}</span></div>`;
+    } else if (w.slo) {
+      const g = w.slo.groups?.[0];
+      const avail = g && g.availability != null ? fmtNum(g.availability, w.decimals ?? 2) + "%" : "—";
+      const budget = g && g.budgetRemaining != null ? fmtNum(g.budgetRemaining, w.decimals ?? 1) + "%" : "—";
+      const fillPct = g && g.budgetRemaining != null ? Math.max(0, Math.min(100, Number(g.budgetRemaining))) : 0;
+      const fillColor = w.slo.state === "breaching" ? "var(--crit)" : w.slo.state === "at_risk" ? "var(--warn)" : "var(--ok)";
+      body = `<div class="reading-row">
+        <div class="reading">${esc(avail)}<span class="reading-unit">avail (target ${esc(w.slo.objective)}% / ${esc(w.slo.period)})</span></div>
+      </div>
+      <div class="slo-bar"><div class="slo-fill" style="width:${fillPct}%;background:${fillColor}"></div></div>
+      <div class="spark-meta"><span>Budget remaining: <strong>${esc(budget)}</strong></span><span>ok ${w.slo.counts.meeting} · risk ${w.slo.counts.at_risk} · breach ${w.slo.counts.breaching}</span></div>`;
+    } else if (sig?.records) {
+      const cols = (sig.records.columns || []).slice(0, 6);
+      const rows = (sig.records.rows || []).slice(0, 5);
+      const thead = cols.map((c) => `<th>${esc(c.label || c.key)}</th>`).join("");
+      const tbody = rows.map((r) => `<tr>${cols.map((c, ci) => `<td>${esc(r[ci] === null || r[ci] === undefined ? "—" : r[ci])}${c.unit ? " " + esc(c.unit) : ""}</td>`).join("")}</tr>`).join("");
+      body = `<div class="reading-row"><div class="reading">${esc(sig.records.returned)}<span class="reading-unit">rows</span></div></div>` +
+        (rows.length ? `<div class="table-wrap"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>` : `<div class="card-sub">No rows in preview</div>`);
+    } else if (sig?.traces) {
+      const counts = Object.entries(sig.traces.statusCounts || {}).map(([k, v]) => `${k}: ${v}`).join(" · ");
+      const rows = (sig.traces.examples || []).slice(0, 4).map((t) =>
+        `<tr><td><code>${esc((t.traceId || "").slice(0, 10))}</code></td><td>${esc(t.service || "—")}</td><td>${esc(t.operation || "—")}</td><td><span class="pill ${pillClass(t.status)}">${esc(t.status)}</span></td><td>${t.durationMs != null ? esc(fmtNum(t.durationMs, 1)) + " ms" : "—"}</td><td>${esc(fmtMsTime(t.startTime))}</td></tr>`
+      ).join("");
+      body = `<div class="reading-row"><div class="reading">${esc(sig.traces.returned)}<span class="reading-unit">traces</span></div><span class="card-sub">${esc(counts)}</span></div>` +
+        (rows ? `<div class="table-wrap"><table><thead><tr><th>Trace</th><th>Service</th><th>Operation</th><th>Status</th><th>Duration</th><th>UTC</th></tr></thead><tbody>${rows}</tbody></table></div>` : "");
+    } else if (sig?.series?.length) {
+      const primary = sig.series[sig.primarySeries ?? 0] || sig.series[0];
+      const val = primary.last ? fmtNum(primary.last.value, w.decimals) : "—";
+      let deltaHTML = "";
+      if (w.comparison?.state === "ok" && w.comparison.delta != null) {
+        const sign = w.comparison.delta > 0 ? "+" : "";
+        const cls = w.comparison.assessment === "better" ? "delta-better" : w.comparison.assessment === "worse" ? "delta-worse" : "delta-flat";
+        deltaHTML = `<span class="delta ${cls}">${esc(sign + fmtNum(w.comparison.delta, w.decimals))}${w.comparison.changeUnit ? " " + esc(w.comparison.changeUnit) : ""} vs ${esc(w.comparison.window)}</span>`;
+      }
+      const stroke = status === "critical" ? "var(--crit)" : status === "warning" ? "var(--warn)" : "var(--series)";
+      const spark = renderSparklineSVG(primary.history, stroke);
+      const rangeMeta = (primary.min != null && primary.max != null)
+        ? `<div class="spark-meta"><span>min ${esc(fmtNum(primary.min, w.decimals))}</span><span>mean ${esc(fmtNum(primary.mean, w.decimals))}</span><span>max ${esc(fmtNum(primary.max, w.decimals))} ${esc(w.unit || "")}</span></div>`
+        : primary.mean != null ? `<div class="spark-meta"><span>mean ${esc(fmtNum(primary.mean, w.decimals))} ${esc(w.unit || "")}</span></div>` : "";
+      const extras = sig.series.length > 1
+        ? `<div class="series-list">${sig.series.slice(0, 4).map((s) =>
+            `<div class="series-item"><span class="series-name">${esc(s.name || "#" + s.index)}</span><span class="series-val">${esc(s.last ? fmtNum(s.last.value, w.decimals) : "—")} ${esc(w.unit || "")}</span></div>`
+          ).join("")}</div>`
+        : "";
+      body = `<div class="reading-row"><div class="reading">${esc(val)}<span class="reading-unit">${esc(w.unit || "")}</span></div>${deltaHTML}</div>${spark}${rangeMeta}${extras}`;
+    } else {
+      body = `<div class="card-sub">No observations returned (${esc(sig?.state || "empty")}).</div>`;
+    }
+
+    return `<article class="card${isWide ? " card-wide" : ""}" data-severity="${esc(w.attention || "")}">
+      <div class="card-head">
+        <div style="min-width:0"><h2 class="card-title">${esc(w.title || w.id)}</h2><div class="card-sub">${esc(sub)}</div></div>
+        <span class="pill ${pillClass(status)}">${esc(String(status).toUpperCase())}</span>
+      </div>
+      ${body}
+      ${tags.length ? `<div class="card-foot">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+    </article>`;
+  }
+
+  function render() {
+    const d = state.data;
+    if (!d) {
+      root.innerHTML = `<div class="empty-state">${state.error ? esc(state.error) : "Waiting for dashboard signal snapshot from <code>query_dashboard</code>…"}</div>`;
+      return;
+    }
+    const signalsByID = new Map((d.signals || []).map((s) => [s.id, s]));
+    const widgets = [...(d.widgets || [])].sort((a, b) => sevRank(a.attention) - sevRank(b.attention));
+    const filtered = widgets.filter((w) => {
+      if (state.filter === "attention") return Boolean(w.attention);
+      if (state.filter === "errors") return Boolean(w.error || signalsByID.get(w.signalId)?.error);
+      return true;
+    });
+    const att = d.attention;
+    const vars = d.variables || {};
+    const defs = d.variableDefinitions || [];
+    const varControls = defs.map((def) => {
+      const opts = (def.sourceOptions?.state === "ready" && def.sourceOptions.values?.length) ? def.sourceOptions.values : (def.options || def.fallbackOptions || []);
+      const cur = Array.isArray(vars[def.name]) ? vars[def.name][0] ?? "" : (vars[def.name] ?? def.defaultValue ?? "");
+      if (!opts.length) {
+        return `<span class="var-pill"><label>${esc(def.label || def.name)}</label><strong>${esc(cur || "All")}</strong></span>`;
+      }
+      const list = opts.includes(cur) || !cur ? opts : [cur, ...opts];
+      return `<span class="var-pill"><label for="var-${esc(def.name)}">${esc(def.label || def.name)}</label><select id="var-${esc(def.name)}" data-var="${esc(def.name)}" ${state.loading ? "disabled" : ""}>${list.map((o) => `<option value="${esc(o)}"${o === cur ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></span>`;
+    }).join("");
+
+    const banners = [];
+    if (state.error) banners.push(`<div class="banner banner-err">${esc(state.error)}</div>`);
+    if (d.omitted?.length) banners.push(`<div class="banner banner-warn">Omitted for 130 KiB budget: <strong>${esc(d.omitted.join(", "))}</strong>. Filter widgets to inspect full detail.</div>`);
+    if (d.warnings?.length) banners.push(`<div class="banner banner-warn">${d.warnings.map(esc).join(" · ")}</div>`);
+
+    const curTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    root.innerHTML = `
+      <header class="topbar">
+        <div class="title-wrap">
+          <div class="kicker"><span class="kicker-dot"></span>Paprika Insights · ${esc(d.dashboard?.id || "")}</div>
+          <h1>${esc(d.dashboard?.title || d.dashboard?.id || "Dashboard")}</h1>
+          <div class="meta-row">
+            <span>${esc(fmtTime(d.range?.start))} → ${esc(fmtTime(d.range?.end))}</span>
+            ${d.range?.stepSeconds ? `<span>step ${esc(fmtNum(d.range.stepSeconds, 0))}s</span>` : ""}
+            <span>state: <strong>${esc(d.state || "ok")}</strong></span>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="range-group" role="group" aria-label="Time range">
+            ${PRESETS.map((r) => `<button type="button" class="range-btn${state.activeRange === r ? " active" : ""}" data-range="${r}" ${state.loading ? "disabled" : ""}>${r}</button>`).join("")}
+          </div>
+          <button type="button" class="btn" data-action="refresh" ${state.loading ? "disabled" : ""}>${state.loading ? "Refreshing…" : "Refresh"}</button>
+          <button type="button" class="btn" data-action="theme">${curTheme === "dark" ? "Light" : "Dark"}</button>
+          ${d.dashboard?.uiUrl ? `<button type="button" class="btn btn-accent" data-action="open-ui">Open in Paprika ↗</button>` : ""}
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="attention-strip">
+          ${att ? `
+            ${att.critical ? `<span class="pill pill-crit">${att.critical} critical</span>` : ""}
+            ${att.warning ? `<span class="pill pill-warn">${att.warning} warning</span>` : ""}
+            ${att.failed ? `<span class="pill pill-crit">${att.failed} failed</span>` : ""}
+            ${att.stale ? `<span class="pill pill-stale">${att.stale} stale</span>` : ""}
+            <span class="pill pill-neutral">${att.checked}/${att.widgets} checked</span>
+          ` : ""}
+          <button type="button" class="pill filter-btn${state.filter === "all" ? " active" : ""}" data-filter="all">All (${widgets.length})</button>
+          <button type="button" class="pill filter-btn${state.filter === "attention" ? " active" : ""}" data-filter="attention">Attention</button>
+          <button type="button" class="pill filter-btn${state.filter === "errors" ? " active" : ""}" data-filter="errors">Errors</button>
+        </div>
+        ${varControls ? `<div class="vars">${varControls}</div>` : ""}
+      </div>
+      ${banners.join("")}
+      <section class="grid">${filtered.length ? filtered.map((w) => renderPanel(w, signalsByID.get(w.signalId))).join("") : `<div class="empty-state">No panels match this filter.</div>`}</section>
+      <footer class="footer-note">
+        <span>Declared thresholds, failures and staleness only — not an automated health verdict.</span>
+        <span>ETag ${esc((d.dashboard?.etag || "").slice(0, 14))}</span>
+      </footer>`;
+    notifySize();
+  }
+
+  function post(msg) {
+    if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*");
+  }
+  function rpc(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = rpcId++;
+      pending.set(id, { resolve, reject });
+      post({ jsonrpc: "2.0", id, method, params });
+      setTimeout(() => {
+        if (pending.has(id)) { pending.delete(id); reject(new Error("MCP host request timed out")); }
+      }, 25000);
+    });
+  }
+  function notifySize() {
+    post({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { width: document.documentElement.scrollWidth, height: Math.ceil(root.getBoundingClientRect().height) } });
+  }
+  function applyHostContext(ctx) {
+    if (ctx?.theme === "light" || ctx?.theme === "dark") document.documentElement.dataset.theme = ctx.theme;
+  }
+  function ingestToolResult(result) {
+    const payload = result?.structuredContent ?? result;
+    if (payload && typeof payload === "object" && payload.dashboard && Array.isArray(payload.widgets)) {
+      state.data = payload;
+      state.error = null;
+      state.loading = false;
+      render();
+    }
+  }
+  async function requery(overrides) {
+    if (!state.data?.dashboard?.id) return;
+    state.loading = true;
+    state.error = null;
+    render();
+    const args = {
+      id: state.data.dashboard.id,
+      variables: { ...(state.data.variables || {}), ...(overrides.variables || {}) },
+      history_points: 20,
+    };
+    const nextRange = overrides.range !== undefined ? overrides.range : state.activeRange;
+    if (nextRange) args.range = nextRange;
+    try {
+      let res;
+      if (window.openai?.callTool) {
+        res = await window.openai.callTool("query_dashboard", args);
+      } else {
+        res = await rpc("tools/call", { name: "query_dashboard", arguments: args });
+      }
+      if (overrides.range !== undefined) state.activeRange = overrides.range;
+      ingestToolResult(res);
+    } catch (err) {
+      state.loading = false;
+      state.error = err?.message || "Failed to refresh dashboard signals.";
+      render();
+    }
+  }
+
+  root.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.disabled) return;
+    if (btn.dataset.filter) { state.filter = btn.dataset.filter; render(); return; }
+    if (btn.dataset.range) { void requery({ range: btn.dataset.range }); return; }
+    if (btn.dataset.action === "refresh") { void requery({}); return; }
+    if (btn.dataset.action === "theme") {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      render();
+      return;
+    }
+    if (btn.dataset.action === "open-ui" && state.data?.dashboard?.uiUrl) {
+      const url = state.data.dashboard.uiUrl;
+      if (state.hostReady) { void rpc("ui/open-link", { url }).catch(() => window.open(url, "_blank", "noopener")); }
+      else { window.open(url, "_blank", "noopener"); }
+    }
+  });
+  root.addEventListener("change", (e) => {
+    const sel = e.target.closest("select[data-var]");
+    if (!sel) return;
+    void requery({ variables: { [sel.dataset.var]: sel.value } });
+  });
+
+  window.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+    if (msg.id !== undefined && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || "RPC error"));
+      else resolve(msg.result);
+      return;
+    }
+    if (msg.method === "ui/notifications/tool-result") ingestToolResult(msg.params);
+    if (msg.method === "ui/notifications/host-context-changed") applyHostContext(msg.params);
+    if (msg.method === "ui/notifications/tool-cancelled") { state.loading = false; state.error = "Dashboard query cancelled."; render(); }
+  });
+
+  window.__PAPRIKA_SET_RESULT__ = ingestToolResult;
+
+  if (window.openai?.toolOutput) ingestToolResult(window.openai.toolOutput);
+  if (window.parent && window.parent !== window) {
+    rpc("ui/initialize", {
+      protocolVersion: "2026-01-26",
+      appInfo: { name: "Paprika Insights", version: "0.3.0" },
+      appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+    }).then((res) => {
+      state.hostReady = true;
+      applyHostContext(res?.hostContext);
+      post({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} });
+      render();
+    }).catch(() => {});
+  }
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(notifySize).observe(root);
+})();
+</script>
+</body>
+</html>

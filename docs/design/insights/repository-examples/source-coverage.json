@@ -1,7 +1,7 @@
 {
   "version": 1,
   "canonicalDashboardCount": 14,
-  "supplementalCollections": 7,
+  "supplementalCollections": 8,
   "sourceGrafanaTargets": 96,
   "entries": [
     {
@@ -6224,6 +6224,193 @@
       ],
       "limitations": [
         "Domain engineering packs built with synthetic fixtures covering PostgreSQL (with interactive table filtering and four drilldown views), Frontend Web Vitals / RUM, Product & API Delivery, and per-component drilldowns."
+      ]
+    },
+    {
+      "id": "paprika-control-plane",
+      "title": "Paprika control plane & GitOps delivery",
+      "project": "paprika",
+      "source": {
+        "revision": "working-tree",
+        "paths": [
+          "ui/packages/insights/src/repository-examples/control_plane.py",
+          "internal/insights/starters/paprika-control-plane.json"
+        ]
+      },
+      "liveStatus": "unavailable",
+      "coverage": [
+        {
+          "sourceId": "cp-stale-apps",
+          "sourceTitle": "Stale Applications",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-stale-apps"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-out-of-sync",
+          "sourceTitle": "Out-of-Sync Resources",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-out-of-sync"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-retries-exhausted",
+          "sourceTitle": "Retries Exhausted",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-retries-exhausted"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-reconcile-rate",
+          "sourceTitle": "Reconciles / sec",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-reconcile-rate"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-reconcile-outcomes",
+          "sourceTitle": "Controller Reconciles by Outcome",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-reconcile-outcomes"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-controller-liveness",
+          "sourceTitle": "Controller Liveness (Seconds Since Last Reconcile)",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-controller-liveness"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-delivery-pipeline",
+          "sourceTitle": "GitOps Promotion & Reconciliation Flow",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-delivery-pipeline"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-reconcile-slo",
+          "sourceTitle": "30-Day Controller Reconcile SLOs",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-reconcile-slo"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-app-drift-table",
+          "sourceTitle": "Application Drift & Reconcile Lag",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-app-drift-table"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-component-health",
+          "sourceTitle": "Control-Plane & Satellite Health Timeline",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-component-health"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-insights-latency",
+          "sourceTitle": "Insights & Observe Query Latency Distribution",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-insights-latency"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-release-traces",
+          "sourceTitle": "Recent Release & Gateway Reconciliation Traces",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-release-traces"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        },
+        {
+          "sourceId": "cp-container-resources",
+          "sourceTitle": "Control-Plane Container CPU & Memory vs Requests",
+          "sourceType": "paprika-feature",
+          "sampleWidgetIds": [
+            "cp-container-resources"
+          ],
+          "liveWidgetIds": [],
+          "status": "unsupported-live",
+          "notes": [
+            "Paprika Control Plane: synthetic operational showcase based on Paprika controller and Insights metrics."
+          ]
+        }
+      ],
+      "limitations": [
+        "Synthetic showcase based on Paprika control-plane metrics. For a live cluster, start from the paprika-control-plane starter via list_starters/get_starter and bind your Prometheus provider."
       ]
     }
   ]

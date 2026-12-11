@@ -28,7 +28,7 @@ const schemaFiles = {
 
 // Keywords the generator turns into types.
 const TYPED_KEYWORDS = new Set([
-  "type", "properties", "required", "additionalProperties", "items", "enum", "const",
+  "type", "properties", "required", "additionalProperties", "items", "prefixItems", "enum", "const",
   "anyOf", "oneOf", "allOf", "if", "then", "else", "$ref", "$defs",
 ])
 // Annotations that do not change the type.
@@ -87,6 +87,9 @@ function checkKeywords(node, pointer, file) {
     visit(sub, `${pointer}/$defs/${escapePointer(name)}`)
   }
   if (isSchemaObject(node.items)) visit(node.items, `${pointer}/items`)
+  if (Array.isArray(node.prefixItems)) {
+    node.prefixItems.forEach((sub, i) => visit(sub, `${pointer}/prefixItems/${i}`))
+  }
   if (isSchemaObject(node.additionalProperties)) visit(node.additionalProperties, `${pointer}/additionalProperties`)
   for (const key of ["anyOf", "oneOf", "allOf"]) {
     ;(node[key] ?? []).forEach((sub, i) => visit(sub, `${pointer}/${key}/${i}`))
@@ -114,7 +117,7 @@ function pascal(id) {
 
 // A subschema that contributes to a type rather than only constraining it.
 function isTyped(node) {
-  return isSchemaObject(node) && ["type", "const", "enum", "$ref", "properties", "items", "anyOf", "oneOf"].some((k) => k in node)
+  return isSchemaObject(node) && ["type", "const", "enum", "$ref", "properties", "items", "prefixItems", "anyOf", "oneOf"].some((k) => k in node)
 }
 
 // notesOf lists the rules at a node that the type does not express.
@@ -232,6 +235,10 @@ class Generator {
       case "null":
         return "null"
       case "array": {
+        if (Array.isArray(node.prefixItems)) {
+          const tuple = node.prefixItems.map((sub, i) => this.typeOf(sub, label, `${pointer}/prefixItems/${i}`, indent))
+          return `[${tuple.join(", ")}]`
+        }
         if (node.items === undefined) return "unknown[]"
         if (Array.isArray(node.items)) throw new Error(`tuple items are not supported at ${at}`)
         const item = this.typeOf(node.items, label, `${pointer}/items`, indent)

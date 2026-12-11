@@ -39,6 +39,8 @@ import { widgetTextColor } from "../appearance";
 import { thresholdPaint, thresholdText } from "../status";
 import { STATUS_WORDS, StatusChip, bandReading } from "../status-chip";
 import { useEmbeddedWidget } from "../widget-presentation";
+import { readTooltipPlacement } from "../tooltip-position";
+import { TooltipSubWidget } from "../tooltip-widgets";
 import { compactSeriesLabels } from "../series-display";
 import { truncationNote } from "../truncation";
 import meterStyles from "./capacity-meter.module.css";
@@ -385,17 +387,27 @@ function GaugeItem({ widget, result, onContextChange, embedded, series, index, c
     label={`${onContextChange ? "Select signal" : "Inspect value"} for ${title}: ${shownReading}`}
     enabled={interactive && options.showTooltip !== false}
     avoidWidget
+    options={readTooltipPlacement(options)}
     className={`${styles.gaugeSelection} ${display === "radial" ? meterStyles.radialReading : meterStyles.reading}`}
     revision={result}
     onSelect={interactive && onContextChange ? () => onContextChange(metricContext(series, index, true)) : undefined}
-    details={<MetricDetails widget={widget} series={series} index={index} point={point} unit={widget.unit} decimals={options.decimals} description="Latest sample"
+    details={<><MetricDetails widget={widget} series={series} index={index} point={point} unit={widget.unit} decimals={options.decimals} description="Latest sample"
       seriesLabel={displayLabel ?? name}>
       <span className={styles.tooltipStatus}>{threshold?.status ? <StatusChip status={threshold.status} color={threshold.color} label={threshold.label} /> : <>{threshold && <i data-gauge-threshold-swatch aria-hidden="true" style={{ background: thresholdPaint(threshold) }} />}{value === undefined ? "Unknown" : threshold?.label ?? "Observed value"}</>}</span>
       {headroom && <span className={styles.tooltipRange} data-gauge-headroom="true">{headroom}</span>}
       {scaleNotice && <span className={styles.tooltipRange}>{scaleNotice}</span>}
       {band && <span className={styles.tooltipRange}>{band}</span>}
       <span className={styles.tooltipRange}>Scale: {panelScale.bound(min)}{unitSuffix(panelScale.unit)} to {panelScale.bound(max)}{unitSuffix(panelScale.unit)}</span>
-    </MetricDetails>}>
+    </MetricDetails>{interactive && options.tooltipView && (
+      <TooltipSubWidget
+        view={options.tooltipView}
+        series={series}
+        seriesIndex={index}
+        point={point}
+        unit={widget.unit}
+        color={thresholdPaint(threshold) ?? widget.color}
+      />
+    )}</>}>
     <span className={`${styles.gaugeValue} ${display === "radial" ? meterStyles.radialValue : meterStyles.value} ${bank && threshold ? meterStyles.statusValue : ""}`}
       data-gauge-value={value === undefined ? "unknown" : value} title={interactive && options.showTooltip !== false ? undefined : exact}
       style={{ color: widgetTextColor(options) ?? (bank ? undefined : thresholdText(threshold) ?? widget.color), ...(bank && threshold ? { "--gauge-status-color": thresholdPaint(threshold) } : {}) } as CSSProperties}>

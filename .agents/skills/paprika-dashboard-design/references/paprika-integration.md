@@ -16,7 +16,7 @@ This map points at code owners; it is not a claim of rendered verification. Re-r
 
 Target `/dashboard/insights` unless the request identifies another surface. Root `DESIGN.md` is the design context for this independently themed Gamma workspace; `.impeccable.md` records the audience and the console's light-only shell. Do not spread an Insights palette change across the main shell. The audience is DevOps/platform engineers performing operational work. Reference screenshots and generated artboards inform hierarchy and craft; they do not establish data, available features or permission to invent observations.
 
-Read installed versions from `ui/package.json` (Next.js 16, React 19, `@tanstack/charts`, d3-shape, react-grid-layout, Zod, Vitest, Playwright); avoid introducing another chart library by default.
+Read installed versions from `ui/packages/insights/package.json` and `ui/package.json` (Next.js 16, React 19, `@tanstack/charts`, `@visx/*`, d3-shape, react-grid-layout, Zod, Vitest, Playwright); avoid introducing another chart library by default.
 
 ## Find the canonical owner
 
@@ -42,11 +42,11 @@ Paths below are relative to `ui/packages/insights/src/` unless qualified. This t
 
 ## Distinguish built-ins from plugins
 
-The current persisted built-in types are `timeseries`, `bar`, `stat`, `table`, `traces` and `heatmap`. `heatmap` is a latest-sample status visualization, not a distribution histogram. A trace list does not establish waterfall support.
+The current persisted built-in types are `timeseries`, `bar`, `stat`, `table`, `traces` and `heatmap`. `heatmap` is a latest-sample status visualization, not a distribution histogram. `traces` supports both `traceView: "list"` and inline `traceView: "waterfall"` with `traceColorMode` (`service`, `status`, `duration`) and `traceIconMode` / `traceIcons` service badges.
 
 Rich renderers are persisted as `type: "plugin"`, with a registered `pluginId`, explicit `dataKind` and bounded `config`. They are not new values in the built-in type enum.
 
-The built-in plugin IDs are listed in [`docs/design/insights/widget-plugins.json`](../../../../docs/design/insights/widget-plugins.json), which `widget-plugin-list.contract.test.ts` regenerates from the registry. Read the registration in `plugins/` for each one's config.
+The 30 built-in plugin IDs are listed in [`docs/design/insights/widget-plugins.json`](../../../../docs/design/insights/widget-plugins.json) (generated from the registry by `widget-plugin-list.contract.test.ts`), and their complete field table is in [`docs/design/insights/contract-reference.md`](../../../../docs/design/insights/contract-reference.md). Read the registration in `plugins/` for each one's config.
 
 Reuse an existing renderer when it expresses the data truthfully. For a new trusted plugin:
 
@@ -68,7 +68,7 @@ Reuse an existing renderer when it expresses the data truthfully. For a new trus
 - Embedded widgets are bounded and readonly, without nested tooltip, inspector or drilldown actions. Preserve scoped theme inheritance for portalled content.
 - Keep source identity and configuration in authoring/inspection or actionable failure UI. Ordinary widget chrome prioritizes title, data and meaningful actions.
 
-Compose with the existing `paprika-observe` skill for live discovery, provider-specific querying and authorized document operations. It lives at `plugins/paprika-observe/skills/paprika-observe/SKILL.md`, in the standalone Observe plugin. Discover real provider capabilities, metric metadata, labels and returned samples before designing queries. Observe read access (`paprika:observe`) and Insights authoring (`paprika:insights:write`) are distinct scopes. Do not infer dashboard visualization support from gateway query support.
+Compose with the shipped `paprika-observe` (`plugins/paprika-observe/skills/paprika-observe/SKILL.md`) and `paprika-dashboards` (`plugins/paprika-observe/skills/paprika-dashboards/SKILL.md`) skills for live discovery, provider-specific querying, chart selection, and authorized document operations. Discover real provider capabilities, metric metadata, labels and returned samples before designing queries. Observe read access (`paprika:observe`) and Insights authoring (`paprika:insights:write`) are distinct scopes. Do not infer dashboard visualization support from gateway query support.
 
 ## Check implementation hazards
 
@@ -81,20 +81,22 @@ Compose with the existing `paprika-observe` skill for live discovery, provider-s
 | Latest finite vs current | Core `latestPoint()` selects the latest finite reading; some status renderers retain missing latest samples. Label age and reducer semantics explicitly instead of implying a fresh observation. |
 | Cosmetic sampling | `chart-data.ts` already uses min/max sampling with a 480-point default, endpoints and gap separation. Preserve short spikes/troughs and missingness; do not replace it with stride sampling or averaging for smoothness. |
 | Rich-chart meaning | Stack exact timestamps; preserve missing contributions. Mirror outbound geometry while retaining raw positive traffic. Difference cumulative histogram buckets only under the declared contract, preserving invalid/missing groups. |
-| Capability overstatement | Current `QueryResult` exposes metrics, traces and records. Observe can query logs, but that does not supply a logs widget. Do not claim native histograms, alert evaluation, complete Grafana import/parity or a trace waterfall without verified implementation. |
+| Capability overstatement | Current `QueryResult` exposes metrics, traces and records. Observe can query logs, but that does not supply a logs widget. Do not claim native histograms, alert evaluation, or complete Grafana import/parity without verified implementation. |
 
 ## Select validation
 
-Read `docs/design/insights/premium-ui.json` first. It requires unit, E2E, typecheck and build; targeted checks accelerate iteration but do not replace a required project gate. Resolve missing wrappers or prerequisites explicitly and never report an unrun check as passed.
+Read `docs/design/insights/premium-ui.json` and `docs/guides/insights-dev-loop.md` first. It requires unit, contract, E2E, typecheck and build; targeted checks accelerate iteration but do not replace a required project gate. Resolve missing wrappers or prerequisites explicitly and never report an unrun check as passed.
 
-Run these targeted examples, selecting files affected by the change. The unit tests run from `ui/packages/insights` and the E2E suites from `ui/`:
+Run these targeted examples from the repository root or `ui/packages/insights`:
 
 ```sh
-npx vitest run src/charts.test.tsx src/numeric-precision.test.tsx src/chart-cursor.test.tsx
-npx vitest run src/plugins/rich-metrics-data.test.ts src/plugins/rich-metrics.test.tsx
-npx vitest run src/schema.test.ts src/schema-artifacts.contract.test.ts src/widget-registry.test.tsx
-npx vitest run src/responsive-layout.test.ts src/query.test.tsx
-node e2e/run-insights.mjs e2e/insights-rich-charts.e2e.mjs e2e/insights-responsive.e2e.mjs
+npm run check:fast
+npm run test:unit
+npm --prefix ui/packages/insights run test:contract
+npm --prefix ui/packages/insights exec -- vitest run src/charts.test.tsx src/numeric-precision.test.tsx src/chart-cursor.test.tsx
+npm --prefix ui/packages/insights exec -- vitest run src/plugins/rich-metrics-data.test.ts src/plugins/rich-metrics.test.tsx
+npm --prefix ui/packages/insights exec -- vitest run src/schema.test.ts src/schema-artifacts.contract.test.ts src/widget-registry.test.tsx
+node ui/e2e/run-insights.mjs ui/e2e/insights-rich-charts.e2e.mjs ui/e2e/insights-responsive.e2e.mjs
 ```
 
 The E2E wrapper starts an isolated development server when `INSIGHTS_E2E_URL` is absent. Further relevant scripts are `e2e/insights-widget-audit.e2e.mjs`, `e2e/insights-reference-dashboards.e2e.mjs` and `e2e/insights-tooltip-query.e2e.mjs`. Read their prerequisites before running service-backed checks.

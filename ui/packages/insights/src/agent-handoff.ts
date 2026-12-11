@@ -27,7 +27,7 @@ export function buildAgentHandoff({ id, title, request, endpoint, draft }: Agent
     `Edit the Paprika Insights dashboard ${JSON.stringify(title)} (id: ${id}).`,
     endpoint ? `Use the Paprika Observe MCP server at ${endpoint}.` : "Use your Paprika Observe MCP server.",
     `Request: ${request?.trim() || "Improve the layout while keeping existing queries and providers."}`,
-    `1. Read get_insights_schema (kind "dashboard" and "widget") and list_insights_providers.`,
+    `1. Read get_insights_schema (kind "dashboard", "widget", and "plugin") and list_insights_providers.`,
     `2. Read get_dashboard with id "${id}".`,
     `3. Change only the widgets the request needs. Express each change as a widget_edits item: {"op":"update","id","patch"}, {"op":"add","widget"} or {"op":"remove","id"}. Use "patch" only for dashboard fields.`,
     `4. Check the merged dashboard with validate_dashboard and fix every error.`,

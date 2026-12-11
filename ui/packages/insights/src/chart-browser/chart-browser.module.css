@@ -443,11 +443,34 @@
   transform: scale(0.98);
 }
 .randomiseButton:focus-visible,
+.randomiseTooltipButton:focus-visible,
 .resetStyleButton:focus-visible,
 .styleLookButton:focus-visible,
 .styleToggle:focus-visible {
   outline: 2px solid var(--gamma-accent);
   outline-offset: 2px;
+}
+.randomiseTooltipButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--gamma-accent) 42%, var(--gamma-border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gamma-accent) 10%, var(--gamma-surface));
+  color: var(--gamma-ink);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, transform 90ms ease;
+}
+.randomiseTooltipButton:hover {
+  background: color-mix(in srgb, var(--gamma-accent) 18%, var(--gamma-surface));
+}
+.randomiseTooltipButton:active {
+  transform: scale(0.98);
 }
 .resetStyleButton {
   display: inline-flex;

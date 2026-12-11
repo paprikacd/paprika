@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +27,7 @@ import (
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/insights/checkwire"
+	"github.com/benebsworth/paprika/internal/insights/variablevalue"
 )
 
 const (
@@ -40,11 +43,17 @@ const (
 	maxVisualTextLines = 16
 )
 
-// dashboardRenderWidths are the viewport widths the renderer captures. The worker
-// keeps the same list in ui/render-worker.mjs.
-var dashboardRenderWidths = []int{390, 768, 1512, 2560}
+// dashboardRenderWidths are the viewport widths the renderer captures for full
+// dashboards. dashboardChartRenderWidths adds report-friendly single-chart widths.
+// The worker keeps the same lists in ui/render-worker.mjs.
+var (
+	dashboardRenderWidths      = []int{390, 768, 1512, 2560}
+	dashboardChartRenderWidths = []int{390, 640, 768, 960, 1200, 1512, 2560}
+)
 
-const dashboardRenderSchema = `{"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":` + insightsIDSchema + `,"width":{"enum":[390,768,1512,2560],"type":"integer"},"theme":{"enum":["dark","light"],"type":"string"},"focus_widget":` + insightsIDSchema + `,"checks_only":{"type":"boolean","description":"Run the visual checks without capturing an image. Cannot be combined with focus_widget."}}}`
+const dashboardRenderSchema = `{"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":` + insightsIDSchema + `,"width":{"enum":[390,640,768,960,1200,1512,2560],"type":"integer","description":"CSS viewport width in pixels. Full dashboards accept 390, 768, 1512 or 2560 (default 1512); single-chart captures with widget_id also accept 640, 960 and 1200."},"height":{"type":"integer","minimum":240,"maximum":1600,"description":"Optional CSS height in pixels when capturing a single chart with widget_id."},"theme":{"enum":["dark","light"],"type":"string"},"chrome":{"enum":["full","canvas","card"],"type":"string","description":"Framing mode: full captures the console page (default for dashboards); canvas strips navigation/editor chrome for clean report screenshots; card frames a single widget_id."},"widget_id":` + insightsIDSchema + `,"scale":{"enum":[1,2],"type":"integer","description":"Pixel density multiplier (1 = standard, 2 = retina HiDPI). Defaults to 1."},"padding":{"type":"integer","minimum":0,"maximum":48,"description":"Outer framing padding in CSS pixels for canvas (default 24) or card/widget_id (default 20) captures."},"engine":{"enum":["auto","native","browser"],"type":"string","description":"Rendering backend: auto (default; uses browser sidecar when configured, otherwise built-in native Go renderer), native (fast zero-Playwright in-process Go renderer for PNG or SVG), or browser (requires Playwright sidecar for full DOM visual QA)."},"format":{"enum":["png","svg"],"type":"string","description":"Output image format: png (default) or svg (standalone vector SVG via the built-in native engine)."},"inspect":{"type":"boolean","description":"Open an observation tooltip and any embedded sub-chart on widget_id before capture (browser engine)."},"focus_widget":` + insightsIDSchema + `,"checks_only":{"type":"boolean","description":"Run browser DOM visual checks without capturing an image. Requires the browser engine and cannot be combined with focus_widget, widget_id, or format=svg."},"variables":{"type":"object","maxProperties":20,"additionalProperties":{"anyOf":[{"type":"string","maxLength":1024},{"type":"array","maxItems":100,"uniqueItems":true,"items":{"type":"string","maxLength":1024}}]},"description":"Optional variable overrides applied via dashboard URL parameters (matching query_dashboard)."},"range":{"type":"string","enum":["15m","30m","1h","6h","24h","7d","30d"],"description":"Optional relative range preset; mutually exclusive with start/end."},"start":{"type":"string","format":"date-time","description":"Optional RFC3339 start timestamp; provide end too."},"end":{"type":"string","format":"date-time","description":"Optional RFC3339 end timestamp; provide start too (at most 31 days after start)."}}}`
+
+const chartRenderSchema = `{"type":"object","additionalProperties":false,"required":["id","widget_id"],"properties":{"id":` + insightsIDSchema + `,"widget_id":` + insightsIDSchema + `,"width":{"enum":[390,640,768,960,1200,1512,2560],"type":"integer","description":"CSS capture width in pixels (defaults to 960)."},"height":{"type":"integer","minimum":240,"maximum":1600,"description":"Optional CSS capture height in pixels (defaults automatically from the widget's layout height)."},"theme":{"enum":["dark","light"],"type":"string","description":"Appearance theme (defaults to dark)."},"scale":{"enum":[1,2],"type":"integer","description":"Pixel density multiplier (defaults to 2 for crisp retina chart screenshots)."},"padding":{"type":"integer","minimum":0,"maximum":48,"description":"Outer framing padding in CSS pixels (defaults to 20)."},"engine":{"enum":["auto","native","browser"],"type":"string","description":"Rendering backend: auto (default; browser sidecar when configured, otherwise built-in native Go renderer), native (fast zero-Playwright Go renderer), or browser (Playwright sidecar)."},"format":{"enum":["png","svg"],"type":"string","description":"Output format: png (default) or svg (vector SVG via the native engine)."},"inspect":{"type":"boolean","description":"Open an observation tooltip (and any embedded sub-chart) on the chart before capture (browser engine)."},"variables":{"type":"object","maxProperties":20,"additionalProperties":{"anyOf":[{"type":"string","maxLength":1024},{"type":"array","maxItems":100,"uniqueItems":true,"items":{"type":"string","maxLength":1024}}]},"description":"Optional variable overrides applied via dashboard URL parameters (matching query_dashboard)."},"range":{"type":"string","enum":["15m","30m","1h","6h","24h","7d","30d"],"description":"Optional relative range preset; mutually exclusive with start/end."},"start":{"type":"string","format":"date-time","description":"Optional RFC3339 start timestamp; provide end too."},"end":{"type":"string","format":"date-time","description":"Optional RFC3339 end timestamp; provide start too (at most 31 days after start)."}}}`
 
 // Visual statuses are the structured verdict an agent acts on. failed means at
 // least one error finding; passed means the checks ran with no errors; not_run
@@ -92,11 +101,40 @@ type dashboardPreviewRenderer struct {
 	client   *http.Client
 }
 type dashboardRenderArgs struct {
-	ID          string `json:"id"`
-	Width       int    `json:"width,omitempty"`
-	Theme       string `json:"theme,omitempty"`
-	FocusWidget string `json:"focus_widget,omitempty"` //nolint:tagliatelle // MCP uses snake_case.
-	ChecksOnly  bool   `json:"checks_only,omitempty"`  //nolint:tagliatelle // MCP uses snake_case.
+	ID          string                         `json:"id"`
+	Width       int                            `json:"width,omitempty"`
+	Height      int                            `json:"height,omitempty"`
+	Theme       string                         `json:"theme,omitempty"`
+	Chrome      string                         `json:"chrome,omitempty"`
+	WidgetID    string                         `json:"widget_id,omitempty"`    //nolint:tagliatelle // MCP uses snake_case.
+	Scale       int                            `json:"scale,omitempty"`
+	Padding     *int                           `json:"padding,omitempty"`
+	Engine      string                         `json:"engine,omitempty"`
+	Format      string                         `json:"format,omitempty"`
+	Inspect     bool                           `json:"inspect,omitempty"`
+	FocusWidget string                         `json:"focus_widget,omitempty"` //nolint:tagliatelle // MCP uses snake_case.
+	ChecksOnly  bool                           `json:"checks_only,omitempty"`  //nolint:tagliatelle // MCP uses snake_case.
+	Variables   map[string]variablevalue.Value `json:"variables,omitempty"`
+	Range       string                         `json:"range,omitempty"`
+	Start       string                         `json:"start,omitempty"`
+	End         string                         `json:"end,omitempty"`
+}
+
+type chartRenderArgs struct {
+	ID        string                         `json:"id"`
+	WidgetID  string                         `json:"widget_id"` //nolint:tagliatelle // MCP uses snake_case.
+	Width     int                            `json:"width,omitempty"`
+	Height    int                            `json:"height,omitempty"`
+	Theme     string                         `json:"theme,omitempty"`
+	Scale     int                            `json:"scale,omitempty"`
+	Padding   *int                           `json:"padding,omitempty"`
+	Engine    string                         `json:"engine,omitempty"`
+	Format    string                         `json:"format,omitempty"`
+	Inspect   bool                           `json:"inspect,omitempty"`
+	Variables map[string]variablevalue.Value `json:"variables,omitempty"`
+	Range     string                         `json:"range,omitempty"`
+	Start     string                         `json:"start,omitempty"`
+	End       string                         `json:"end,omitempty"`
 }
 
 // ConfigureDashboardRenderer enables a local, separate Chromium sidecar.
@@ -129,7 +167,7 @@ func (c *InsightsAuthoringClient) ConfigureDashboardRenderer(endpoint, secret st
 //nolint:cyclop // Validate every independent bound on untrusted MCP arguments.
 func parseDashboardRenderArgs(raw json.RawMessage) (dashboardRenderArgs, error) {
 	var args dashboardRenderArgs
-	if len(raw) == 0 || len(raw) > 2048 {
+	if len(raw) == 0 || len(raw) > 16<<10 {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("browser render arguments are too large"))
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -139,30 +177,211 @@ func parseDashboardRenderArgs(raw json.RawMessage) (dashboardRenderArgs, error) 
 	}
 	if err := dec.Decode(new(any)); !errors.Is(err, io.EOF) ||
 		!insightsDocumentID.MatchString(args.ID) ||
-		(args.FocusWidget != "" && !insightsDocumentID.MatchString(args.FocusWidget)) {
+		(args.FocusWidget != "" && !insightsDocumentID.MatchString(args.FocusWidget)) ||
+		(args.WidgetID != "" && !insightsDocumentID.MatchString(args.WidgetID)) {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid dashboard or widget identifier"))
 	}
 	if args.Width == 0 {
-		args.Width = 1512
+		if args.WidgetID != "" {
+			args.Width = 960
+		} else {
+			args.Width = 1512
+		}
 	}
 	if args.Theme == "" {
 		args.Theme = "dark"
 	}
-	if !slices.Contains(dashboardRenderWidths, args.Width) {
+	if args.Chrome == "" {
+		if args.WidgetID != "" {
+			args.Chrome = "card"
+		} else {
+			args.Chrome = "full"
+		}
+	}
+	if args.Scale == 0 {
+		args.Scale = 1
+	}
+	if args.Engine == "" {
+		args.Engine = "auto"
+	}
+	if args.Format == "" {
+		args.Format = "png"
+	}
+	if args.WidgetID != "" {
+		if !slices.Contains(dashboardChartRenderWidths, args.Width) {
+			return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported chart width; use one of 390, 640, 768, 960, 1200, 1512, 2560"))
+		}
+	} else if !slices.Contains(dashboardRenderWidths, args.Width) {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported preview width; use one of 390, 768, 1512, 2560"))
 	}
 	if args.Theme != "dark" && args.Theme != "light" {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported preview appearance"))
 	}
-	if args.ChecksOnly && args.FocusWidget != "" {
-		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("checks_only does not capture an image, so it cannot focus a widget"))
+	if args.Chrome != "full" && args.Chrome != "canvas" && args.Chrome != "card" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported chrome mode; use full, canvas, or card"))
+	}
+	if args.Engine != "auto" && args.Engine != "native" && args.Engine != "browser" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("engine must be auto, native, or browser"))
+	}
+	if args.Format != "png" && args.Format != "svg" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("format must be png or svg"))
+	}
+	if args.Format == "svg" && args.Engine == "browser" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("format=svg is supported only by the native engine"))
+	}
+	if args.Format == "svg" && (args.ChecksOnly || args.FocusWidget != "") {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("format=svg cannot be combined with checks_only or focus_widget"))
+	}
+	if args.Engine == "native" && (args.ChecksOnly || args.FocusWidget != "") {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("checks_only and focus_widget require the browser engine"))
+	}
+	if args.Chrome == "card" && args.WidgetID == "" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("chrome=card requires widget_id"))
+	}
+	if args.WidgetID != "" && args.Chrome == "canvas" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("chrome=canvas cannot be combined with widget_id"))
+	}
+	if args.Scale != 1 && args.Scale != 2 {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("scale must be 1 or 2"))
+	}
+	if args.Height != 0 && (args.WidgetID == "" || args.Height < 240 || args.Height > 1600) {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("height must be between 240 and 1600 and requires widget_id"))
+	}
+	if args.Padding != nil && (*args.Padding < 0 || *args.Padding > 48) {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("padding must be between 0 and 48"))
+	}
+	if args.Inspect && args.WidgetID == "" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("inspect requires widget_id"))
+	}
+	if args.ChecksOnly && (args.FocusWidget != "" || args.WidgetID != "") {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("checks_only does not capture an image, so it cannot focus or isolate a widget"))
+	}
+	if args.WidgetID != "" && args.FocusWidget != "" {
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("widget_id cannot be combined with focus_widget; use inspect=true with widget_id"))
+	}
+	if err := validateDashboardRenderWindowAndVars(args.Variables, args.Range, args.Start, args.End); err != nil {
+		return args, err
 	}
 	return args, nil
 }
 
+func parseChartRenderArgs(raw json.RawMessage) (dashboardRenderArgs, error) {
+	var in chartRenderArgs
+	if len(raw) == 0 || len(raw) > 16<<10 {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("chart render arguments are too large"))
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid chart render arguments"))
+	}
+	if err := dec.Decode(new(any)); !errors.Is(err, io.EOF) ||
+		!insightsDocumentID.MatchString(in.ID) || !insightsDocumentID.MatchString(in.WidgetID) {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid dashboard or widget identifier"))
+	}
+	width := in.Width
+	if width == 0 {
+		width = 960
+	}
+	theme := in.Theme
+	if theme == "" {
+		theme = "dark"
+	}
+	scale := in.Scale
+	if scale == 0 {
+		scale = 2
+	}
+	padding := in.Padding
+	if padding == nil {
+		defaultPad := 20
+		padding = &defaultPad
+	}
+	engine := in.Engine
+	if engine == "" {
+		engine = "auto"
+	}
+	format := in.Format
+	if format == "" {
+		format = "png"
+	}
+	args := dashboardRenderArgs{
+		ID:        in.ID,
+		WidgetID:  in.WidgetID,
+		Width:     width,
+		Height:    in.Height,
+		Theme:     theme,
+		Chrome:    "card",
+		Scale:     scale,
+		Padding:   padding,
+		Engine:    engine,
+		Format:    format,
+		Inspect:   in.Inspect,
+		Variables: in.Variables,
+		Range:     in.Range,
+		Start:     in.Start,
+		End:       in.End,
+	}
+	if !slices.Contains(dashboardChartRenderWidths, args.Width) {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported chart width; use one of 390, 640, 768, 960, 1200, 1512, 2560"))
+	}
+	if args.Theme != "dark" && args.Theme != "light" {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported preview appearance"))
+	}
+	if args.Engine != "auto" && args.Engine != "native" && args.Engine != "browser" {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("engine must be auto, native, or browser"))
+	}
+	if args.Format != "png" && args.Format != "svg" {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("format must be png or svg"))
+	}
+	if args.Format == "svg" && args.Engine == "browser" {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("format=svg is supported only by the native engine"))
+	}
+	if args.Scale != 1 && args.Scale != 2 {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("scale must be 1 or 2"))
+	}
+	if args.Height != 0 && (args.Height < 240 || args.Height > 1600) {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("height must be between 240 and 1600"))
+	}
+	if *args.Padding < 0 || *args.Padding > 48 {
+		return dashboardRenderArgs{}, connect.NewError(connect.CodeInvalidArgument, errors.New("padding must be between 0 and 48"))
+	}
+	if err := validateDashboardRenderWindowAndVars(args.Variables, args.Range, args.Start, args.End); err != nil {
+		return dashboardRenderArgs{}, err
+	}
+	return args, nil
+}
+
+func validateDashboardRenderWindowAndVars(variables map[string]variablevalue.Value, rng, start, end string) error {
+	if len(variables) > 20 {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("variables must contain at most 20 entries"))
+	}
+	for k, v := range variables {
+		if !insightsDocumentID.MatchString(k) || v.Validate() != nil {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("invalid variable override"))
+		}
+	}
+	if rng != "" {
+		if !dashboardQueryValidRanges[rng] {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("range must be one of 15m, 30m, 1h, 6h, 24h, 7d, or 30d"))
+		}
+		if start != "" || end != "" {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("range cannot be combined with start or end"))
+		}
+	} else if (start != "") != (end != "") {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("start and end must both be provided"))
+	} else if start != "" {
+		s, errS := time.Parse(time.RFC3339Nano, start)
+		e, errE := time.Parse(time.RFC3339Nano, end)
+		if errS != nil || errE != nil || !e.After(s) || e.Sub(s) > 31*24*time.Hour {
+			return connect.NewError(connect.CodeInvalidArgument, errors.New("start and end must be increasing RFC3339 timestamps at most 31 days apart"))
+		}
+	}
+	return nil
+}
+
 func insightsRenderDashboardTool(c *InsightsAuthoringClient) mcp.Tool {
-	return mcp.Tool{Name: "render_dashboard", Title: "Render Insights dashboard in browser",
-		Description: "Read-only browser screenshot of an authorized saved dashboard, with the source ETag and viewport (width 390, 768, 1512 or 2560 px). The result starts with a verdict line and a structured visualStatus: failed, passed or not_run. ANY SEVERITY_ERROR finding means visualStatus is failed, and the dashboard does not pass visual QA. A passed status with warnings still needs a look at each one. Findings have source SOURCE_VISUAL and rule ids visual.widget-error, visual.clipped-text, visual.internal-scroll, visual.empty-plot and visual.page-overflow, with the widget pointer where one applies. checks_only returns the findings and timings without an image. The checks are DOM heuristics, so a passed status does not prove the design is good. Requires the operator's isolated screenshot worker; no arbitrary URLs and no saved-document mutations.",
+	return mcp.Tool{Name: "render_dashboard", Title: "Render Insights dashboard image",
+		Description: "Read-only rendered snapshot of an authorized saved dashboard (or a cleanly framed single chart with widget_id), returning structured capture metadata, rendered widget inventory, visual QA status, and an image/png (or vector image/svg+xml when format='svg'). Works out of the box with the built-in pure-Go native engine (no Playwright required; fast ~150ms 2x PNG or <5ms SVG), or automatically uses the operator's isolated browser sidecar when configured for full DOM visual QA. Set engine='native' for fast zero-browser PNG/SVG snapshots, or engine='browser' (requires sidecar) for DOM visual QA and tooltip inspection. Use chrome='canvas' for clean presentation captures, scale=2 for retina HiDPI output, and widget_id for a tightly framed single chart. The result starts with a verdict line and structured visualStatus: failed, passed (browser QA) or not_run (native engine or checks unavailable). ANY SEVERITY_ERROR finding means visualStatus is failed. checks_only requires the browser engine.",
 		Scope:       mcp.ScopeObserve, InputSchema: json.RawMessage(dashboardRenderSchema),
 		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, raw json.RawMessage) (any, error) {
 			if err := requireDashboardQueryAdmission(ctx); err != nil {
@@ -177,43 +396,155 @@ func insightsRenderDashboardTool(c *InsightsAuthoringClient) mcp.Tool {
 	}
 }
 
+func insightsRenderChartTool(c *InsightsAuthoringClient) mcp.Tool {
+	return mcp.Tool{Name: "render_chart", Title: "Render single Insights chart image",
+		Description: "Capture a cleanly framed, HiDPI (2x retina by default) snapshot of a single chart/widget from an authorized saved dashboard, returning structured metadata (capture dimensions, engine, sha256, widget bounds, visual QA status) plus image/png (or image/svg+xml when format='svg'). Runs out of the box via the built-in pure-Go native renderer with zero Playwright dependency, or uses the isolated browser sidecar when configured (supporting inspect=true observation tooltips). Supports custom width/height/padding, light/dark themes, variable/time-range overrides, and zero document mutations.",
+		Scope:       mcp.ScopeObserve, InputSchema: json.RawMessage(chartRenderSchema),
+		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, raw json.RawMessage) (any, error) {
+			if err := requireDashboardQueryAdmission(ctx); err != nil {
+				return nil, err
+			}
+			args, err := parseChartRenderArgs(raw)
+			if err != nil {
+				return nil, err
+			}
+			return c.renderDashboard(ctx, args)
+		},
+	}
+}
+
+type dashboardRenderDocDetails struct {
+	Title       string                      `json:"title"`
+	Description string                      `json:"description,omitempty"`
+	TimeRange   string                      `json:"timeRange,omitempty"`
+	Widgets     []dashboardRenderDocWidget  `json:"widgets"`
+}
+
+type dashboardRenderDocWidget struct {
+	ID       string `json:"id"`
+	Title    string `json:"title,omitempty"`
+	Type     string `json:"type,omitempty"`
+	PluginID string `json:"pluginId,omitempty"`
+	Layout   *struct {
+		X int `json:"x"`
+		Y int `json:"y"`
+		W int `json:"w"`
+		H int `json:"h"`
+	} `json:"layout,omitempty"`
+}
+
+func defaultChartRenderHeight(w dashboardRenderDocWidget) int {
+	if w.Type == "stat" && (w.Layout == nil || w.Layout.H <= 2) {
+		return 280
+	}
+	if w.Layout != nil && w.Layout.H > 0 {
+		h := w.Layout.H*96 + 96
+		return min(max(h, 320), 960)
+	}
+	return 520
+}
+
+func resolveRenderEngine(args dashboardRenderArgs, hasBrowser bool) (string, error) {
+	format := args.Format
+	if format == "" {
+		format = "png"
+	}
+	engine := args.Engine
+	if engine == "" {
+		engine = "auto"
+	}
+	if format == "svg" {
+		if engine == "browser" {
+			return "", connect.NewError(connect.CodeInvalidArgument, errors.New("format=svg is supported only by the native engine"))
+		}
+		return "native", nil
+	}
+	switch engine {
+	case "native":
+		return "native", nil
+	case "browser":
+		if !hasBrowser {
+			return "", connect.NewError(connect.CodeUnavailable, errors.New("dashboard browser renderer is not configured"))
+		}
+		return "browser", nil
+	default: // "auto"
+		if args.ChecksOnly || args.FocusWidget != "" {
+			if !hasBrowser {
+				return "", connect.NewError(connect.CodeUnavailable, errors.New("dashboard browser renderer is not configured"))
+			}
+			return "browser", nil
+		}
+		if hasBrowser {
+			return "browser", nil
+		}
+		return "native", nil
+	}
+}
+
 //nolint:cyclop // Keep caller authorization and image checks explicit.
 func (c *InsightsAuthoringClient) renderDashboard(ctx context.Context, args dashboardRenderArgs) (*sdkmcp.CallToolResult, error) {
-	if c.renderer == nil {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("dashboard browser renderer is not configured"))
+	if args.Engine == "" {
+		args.Engine = "auto"
 	}
-	// The existing Insights GET path validates human read access before the
-	// renderer receives any delegated token. No web URL comes from callers.
+	if args.Format == "" {
+		args.Format = "png"
+	}
+	selectedEngine, err := resolveRenderEngine(args, c.renderer != nil)
+	if err != nil {
+		return nil, err
+	}
+	// The existing Insights GET path validates human read access before either
+	// the native renderer or browser worker executes any queries.
 	doc, err := c.get(ctx, "dashboards", args.ID)
 	if err != nil {
 		return nil, err
 	}
-	var details struct {
-		Title   string `json:"title"`
-		Widgets []struct {
-			ID string `json:"id"`
-		} `json:"widgets"`
-	}
+	var details dashboardRenderDocDetails
 	if json.Unmarshal(doc.Document, &details) != nil {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("invalid saved dashboard"))
 	}
-	if args.FocusWidget != "" {
-		found := false
-		for _, widget := range details.Widgets {
-			if widget.ID == args.FocusWidget {
-				found = true
+	if args.Scale == 0 {
+		args.Scale = 1
+	}
+	if args.Chrome == "" {
+		if args.WidgetID != "" {
+			args.Chrome = "card"
+		} else {
+			args.Chrome = "full"
+		}
+	}
+	targetWidgetID := args.FocusWidget
+	if args.WidgetID != "" {
+		targetWidgetID = args.WidgetID
+	}
+	var targetWidget *dashboardRenderDocWidget
+	if targetWidgetID != "" {
+		for i := range details.Widgets {
+			if details.Widgets[i].ID == targetWidgetID {
+				targetWidget = &details.Widgets[i]
 				break
 			}
 		}
-		if !found {
+		if targetWidget == nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("widget does not exist in this dashboard"))
 		}
+	}
+	if args.WidgetID != "" && args.Height == 0 && targetWidget != nil {
+		args.Height = defaultChartRenderHeight(*targetWidget)
+	}
+	if selectedEngine == "native" {
+		return c.renderDashboardNative(ctx, args, doc, details, targetWidget)
 	}
 	token, err := c.credential(ctx, false)
 	if err != nil {
 		return nil, err
 	}
-	payload, err := json.Marshal(args)
+	// Strip gateway-only routing fields before forwarding to render-worker.mjs,
+	// which enforces a closed allowlist of JSON keys.
+	workerArgs := args
+	workerArgs.Engine = ""
+	workerArgs.Format = ""
+	payload, err := json.Marshal(workerArgs)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("invalid renderer request"))
 	}
@@ -245,25 +576,65 @@ func (c *InsightsAuthoringClient) renderDashboard(ctx context.Context, args dash
 		return nil, connect.NewError(connect.CodeAborted, errors.New("dashboard changed during browser capture; render again"))
 	}
 	if args.ChecksOnly {
-		return dashboardRenderResult(args, doc.ETag, details.Title, nil, outcome, widgetIDs(details.Widgets), nil), nil
+		return dashboardRenderResult(args, doc.ETag, details, targetWidget, nil, outcome, nil), nil
 	}
 	config, err := png.DecodeConfig(bytes.NewReader(outcome.png))
 	if err != nil {
 		return dashboardRenderFailureResult("png_decode_failed", response.StatusCode, 0, nil), nil
 	}
-	if config.Width != args.Width || config.Height < 1 || config.Height > 12000 {
+	expectedWidth := args.Width * args.Scale
+	maxHeight := 12000 * args.Scale
+	badWidth := config.Width != expectedWidth
+	if args.WidgetID != "" {
+		badWidth = config.Width < 1 || config.Width > expectedWidth
+	}
+	if badWidth || config.Height < 1 || config.Height > maxHeight {
 		return dashboardRenderFailureResult("png_dimensions_mismatch", response.StatusCode, 0, map[string]int{
-			"expectedWidth": args.Width, "actualWidth": config.Width, "actualHeight": config.Height,
+			"expectedWidth": expectedWidth, "actualWidth": config.Width, "actualHeight": config.Height,
 		}), nil
 	}
-	return dashboardRenderResult(args, doc.ETag, details.Title, &config, outcome, widgetIDs(details.Widgets), outcome.png), nil
+	return dashboardRenderResult(args, doc.ETag, details, targetWidget, &config, outcome, outcome.png), nil
 }
 
 // dashboardRenderResult is the successful tool result. It always starts with the
 // verdict, so a client that reads only the first line still sees pass or fail. A
 // capture that ran its checks is a success with a verdict, not a tool error.
-func dashboardRenderResult(args dashboardRenderArgs, etag, title string, config *image.Config, outcome dashboardRenderOutcome, widgets []string, pngData []byte) *sdkmcp.CallToolResult {
-	structured := map[string]any{"id": args.ID, "etag": etag, "width": args.Width, "theme": args.Theme, "source": "browser"}
+func dashboardRenderResult(args dashboardRenderArgs, etag string, details dashboardRenderDocDetails, targetWidget *dashboardRenderDocWidget, config *image.Config, outcome dashboardRenderOutcome, pngData []byte) *sdkmcp.CallToolResult {
+	widgets := widgetIDs(details.Widgets)
+	structured := map[string]any{
+		"id":     args.ID,
+		"etag":   etag,
+		"width":  args.Width,
+		"theme":  args.Theme,
+		"source": "browser",
+	}
+	dashboardMeta := map[string]any{
+		"id":          args.ID,
+		"title":       details.Title,
+		"widgetCount": len(details.Widgets),
+	}
+	if details.Description != "" {
+		dashboardMeta["description"] = details.Description
+	}
+	if details.TimeRange != "" {
+		dashboardMeta["timeRange"] = details.TimeRange
+	}
+	structured["dashboard"] = dashboardMeta
+	if args.Range != "" || args.Start != "" {
+		window := map[string]any{}
+		if args.Range != "" {
+			window["range"] = args.Range
+		}
+		if args.Start != "" {
+			window["start"] = args.Start
+			window["end"] = args.End
+		}
+		structured["window"] = window
+	}
+	if len(args.Variables) > 0 {
+		structured["variables"] = args.Variables
+	}
+
 	var report *insightsv1.CheckReport
 	if outcome.checks != nil {
 		report = visualCheckReport(outcome.checks, widgets)
@@ -276,18 +647,96 @@ func dashboardRenderResult(args dashboardRenderArgs, etag, title string, config 
 	}
 	status := visualStatusOf(report)
 	structured["visualStatus"] = status
+
+	renderedWidgets := buildRenderedWidgetSummaries(details.Widgets, outcome.widgets, report, args.WidgetID)
+	if len(renderedWidgets) > 0 {
+		structured["widgets"] = renderedWidgets
+	}
+
+	effectivePad := 0
+	if args.Padding != nil {
+		effectivePad = *args.Padding
+	} else if args.WidgetID != "" {
+		effectivePad = 20
+	} else if args.Chrome == "canvas" {
+		effectivePad = 24
+	}
+	mode := "dashboard"
+	if args.WidgetID != "" {
+		mode = "widget"
+	}
+	captureMeta := map[string]any{
+		"engine":  "browser",
+		"format":  "png",
+		"mode":    mode,
+		"chrome":  args.Chrome,
+		"theme":   args.Theme,
+		"scale":   args.Scale,
+		"padding": effectivePad,
+	}
+	if args.WidgetID != "" {
+		captureMeta["widgetId"] = args.WidgetID
+		if targetWidget != nil {
+			if targetWidget.Title != "" {
+				captureMeta["widgetTitle"] = targetWidget.Title
+			}
+			if targetWidget.Type != "" {
+				captureMeta["widgetType"] = targetWidget.Type
+			}
+			if targetWidget.PluginID != "" {
+				captureMeta["pluginId"] = targetWidget.PluginID
+			}
+		}
+		if args.Inspect {
+			captureMeta["inspected"] = outcome.capture == nil || outcome.capture.Inspected
+		}
+	} else if args.FocusWidget != "" {
+		captureMeta["focusWidget"] = args.FocusWidget
+		captureMeta["inspected"] = true
+	}
+
 	lines := []string{visualVerdict(status, report)}
 	if config == nil {
 		structured["checksOnly"] = true
-		lines = append(lines, fmt.Sprintf("Visual checks of %q without an image.", title))
+		captureMeta["checksOnly"] = true
+		lines = append(lines, fmt.Sprintf("Visual checks of %q without an image.", details.Title))
 	} else {
+		sum := sha256.Sum256(pngData)
+		digest := hex.EncodeToString(sum[:])
+		cssW := config.Width / max(args.Scale, 1)
+		cssH := config.Height / max(args.Scale, 1)
 		structured["height"] = config.Height
 		structured["mimeType"] = "image/png"
-		caption := fmt.Sprintf("Browser screenshot of %q at %dpx, %s theme.", title, args.Width, args.Theme)
+		captureMeta["mimeType"] = "image/png"
+		captureMeta["pixelWidth"] = config.Width
+		captureMeta["pixelHeight"] = config.Height
+		captureMeta["cssWidth"] = cssW
+		captureMeta["cssHeight"] = cssH
+		captureMeta["byteLength"] = len(pngData)
+		captureMeta["sha256"] = digest
+		var caption string
+		if args.WidgetID != "" {
+			chartTitle := args.WidgetID
+			if targetWidget != nil && targetWidget.Title != "" {
+				chartTitle = targetWidget.Title
+			}
+			caption = fmt.Sprintf("Chart screenshot of %q (%s) from %q at %dx%dpx (%dx, %s theme, %s chrome, %.1f KiB, sha256:%s).",
+				chartTitle, args.WidgetID, details.Title, config.Width, config.Height, args.Scale, args.Theme, args.Chrome, float64(len(pngData))/1024.0, digest[:12])
+		} else {
+			caption = fmt.Sprintf("Browser screenshot of %q at %dpx, %s theme.", details.Title, args.Width, args.Theme)
+			if args.Chrome != "full" || args.Scale > 1 {
+				caption = fmt.Sprintf("Browser screenshot of %q at %dx%dpx (%dx, %s theme, %s chrome, %.1f KiB, sha256:%s).",
+					details.Title, config.Width, config.Height, args.Scale, args.Theme, args.Chrome, float64(len(pngData))/1024.0, digest[:12])
+			}
+		}
 		if report != nil {
 			caption += " Visual checks are DOM heuristics: a passed status does not prove the design is good."
 		}
 		lines = append(lines, caption)
+	}
+	structured["capture"] = captureMeta
+	if len(renderedWidgets) > 0 && (report == nil || report.GetTotal() <= 8) {
+		lines = append(lines, renderedWidgetSummaryLines(renderedWidgets)...)
 	}
 	lines = append(lines, visualFindingLines(report)...)
 	lines = append(lines, "Use query_dashboard separately to verify current data and errors.")
@@ -499,14 +948,154 @@ func severityCounts(findings []*insightsv1.CheckFinding) (errors, warnings, info
 	return errors, warnings, infos
 }
 
-func widgetIDs(widgets []struct {
-	ID string `json:"id"`
-}) []string {
+func widgetIDs(widgets []dashboardRenderDocWidget) []string {
 	ids := make([]string, 0, len(widgets))
 	for _, widget := range widgets {
 		ids = append(ids, widget.ID)
 	}
 	return ids
+}
+
+type dashboardRenderWidgetBounds struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+type dashboardRenderWorkerWidget struct {
+	ID     string                       `json:"id"`
+	State  string                       `json:"state"`
+	Bounds *dashboardRenderWidgetBounds `json:"bounds,omitempty"`
+}
+
+type dashboardRenderWorkerCapture struct {
+	Chrome      string `json:"chrome,omitempty"`
+	WidgetID    string `json:"widgetId,omitempty"`
+	Inspected   bool   `json:"inspected,omitempty"`
+	Scale       int    `json:"scale,omitempty"`
+	Padding     int    `json:"padding,omitempty"`
+	PixelWidth  int    `json:"pixelWidth,omitempty"`
+	PixelHeight int    `json:"pixelHeight,omitempty"`
+	CSSWidth    int    `json:"cssWidth,omitempty"`
+	CSSHeight   int    `json:"cssHeight,omitempty"`
+}
+
+func sanitizeWidgetBounds(b *dashboardRenderWidgetBounds) *dashboardRenderWidgetBounds {
+	if b == nil {
+		return nil
+	}
+	clamp := func(v int) int { return min(max(v, 0), 65536) }
+	return &dashboardRenderWidgetBounds{
+		X: clamp(b.X), Y: clamp(b.Y), Width: clamp(b.Width), Height: clamp(b.Height),
+	}
+}
+
+func sanitizeWidgetState(state string) string {
+	switch state {
+	case "ready", "empty", "error":
+		return state
+	default:
+		return "unknown"
+	}
+}
+
+// buildRenderedWidgetSummaries merges trusted saved-document widget metadata with
+// strictly sanitized bounds/state measured by the browser worker.
+func buildRenderedWidgetSummaries(docWidgets []dashboardRenderDocWidget, workerWidgets []dashboardRenderWorkerWidget, report *insightsv1.CheckReport, filterWidgetID string) []map[string]any {
+	byWorker := make(map[string]dashboardRenderWorkerWidget, len(workerWidgets))
+	for _, w := range workerWidgets {
+		if w.ID != "" {
+			byWorker[w.ID] = w
+		}
+	}
+	findingCounts := map[string]int{}
+	if report != nil {
+		for _, issue := range report.GetIssues() {
+			if wid := issue.GetWidgetId(); wid != "" {
+				findingCounts[wid]++
+			}
+		}
+	}
+	out := make([]map[string]any, 0, len(docWidgets))
+	for _, w := range docWidgets {
+		if filterWidgetID != "" && w.ID != filterWidgetID {
+			continue
+		}
+		if len(out) >= 48 {
+			break
+		}
+		entry := map[string]any{
+			"id":           w.ID,
+			"findingCount": findingCounts[w.ID],
+		}
+		if w.Title != "" {
+			entry["title"] = w.Title
+		}
+		if w.Type != "" {
+			entry["type"] = w.Type
+		}
+		if w.PluginID != "" {
+			entry["pluginId"] = w.PluginID
+		}
+		if w.Layout != nil {
+			entry["layout"] = map[string]int{"x": w.Layout.X, "y": w.Layout.Y, "w": w.Layout.W, "h": w.Layout.H}
+		}
+		if observed, ok := byWorker[w.ID]; ok {
+			entry["state"] = sanitizeWidgetState(observed.State)
+			if bounds := sanitizeWidgetBounds(observed.Bounds); bounds != nil {
+				entry["bounds"] = bounds
+			}
+		}
+		out = append(out, entry)
+	}
+	return out
+}
+
+func renderedWidgetSummaryLines(widgets []map[string]any) []string {
+	const maxRows = 8
+	lines := []string{"Widgets:"}
+	for i, w := range widgets {
+		if i == maxRows {
+			lines = append(lines, fmt.Sprintf("… %d more widget(s) in structuredContent.widgets.", len(widgets)-maxRows))
+			break
+		}
+		id, _ := w["id"].(string)
+		title, _ := w["title"].(string)
+		kind, _ := w["pluginId"].(string)
+		if kind == "" {
+			kind, _ = w["type"].(string)
+		}
+		state, _ := w["state"].(string)
+		findings, _ := w["findingCount"].(int)
+		label := checkwire.Printable(id)
+		if title != "" && title != id {
+			cleanTitle := checkwire.Printable(title)
+			if len(cleanTitle) > 40 {
+				cleanTitle = cleanTitle[:39] + "…"
+			}
+			label += " (" + cleanTitle + ")"
+		}
+		var meta []string
+		if kind != "" {
+			meta = append(meta, checkwire.Printable(kind))
+		}
+		if b, ok := w["bounds"].(*dashboardRenderWidgetBounds); ok && b != nil && b.Width > 0 && b.Height > 0 {
+			meta = append(meta, fmt.Sprintf("%dx%dpx", b.Width, b.Height))
+		}
+		if state != "" {
+			meta = append(meta, state)
+		}
+		if findings > 0 {
+			meta = append(meta, fmt.Sprintf("%d finding(s)", findings))
+		}
+		if len(meta) > 0 {
+			lines = append(lines, fmt.Sprintf("- %s [%s]", label, strings.Join(meta, ", ")))
+		} else {
+			lines = append(lines, fmt.Sprintf("- %s", label))
+		}
+	}
+	return lines
 }
 
 // dashboardRenderChecks is the worker's CheckReport list shape. Issues stay raw
@@ -532,6 +1121,8 @@ func boundedTimings(timings dashboardRenderTimings) dashboardRenderTimings {
 type dashboardRenderOutcome struct {
 	png     []byte
 	checks  *dashboardRenderChecks
+	widgets []dashboardRenderWorkerWidget
+	capture *dashboardRenderWorkerCapture
 	timings dashboardRenderTimings
 }
 
@@ -575,15 +1166,22 @@ func readDashboardRenderEnvelope(data []byte, status int, checksOnly bool) (dash
 		return dashboardRenderOutcome{}, connect.NewError(connect.CodeResourceExhausted, errors.New("dashboard screenshot exceeds 4 MiB"))
 	}
 	var envelope struct {
-		PNG     string                 `json:"png"`
-		Checks  *dashboardRenderChecks `json:"checks"`
-		Timings dashboardRenderTimings `json:"timings"`
+		PNG     string                        `json:"png"`
+		Checks  *dashboardRenderChecks        `json:"checks"`
+		Widgets []dashboardRenderWorkerWidget `json:"widgets"`
+		Capture *dashboardRenderWorkerCapture `json:"capture"`
+		Timings dashboardRenderTimings        `json:"timings"`
 	}
 	malformed := &dashboardRenderFailure{category: "renderer_response_read", status: status}
 	if json.Unmarshal(data, &envelope) != nil || envelope.Checks == nil {
 		return dashboardRenderOutcome{}, malformed
 	}
-	outcome := dashboardRenderOutcome{checks: envelope.Checks, timings: boundedTimings(envelope.Timings)}
+	outcome := dashboardRenderOutcome{
+		checks:  envelope.Checks,
+		widgets: envelope.Widgets,
+		capture: envelope.Capture,
+		timings: boundedTimings(envelope.Timings),
+	}
 	if checksOnly {
 		return outcome, nil
 	}

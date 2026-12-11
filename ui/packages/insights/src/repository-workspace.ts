@@ -54,6 +54,7 @@ export const LIBRARY_ADDITIONS: readonly (readonly string[])[] = [
     "example-paprika-postgres-sessions",
     "example-paprika-postgres-replication",
   ],
+  ["example-paprika-control-plane"],
 ]
 
 /**

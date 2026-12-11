@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -43,6 +44,7 @@ var widgetStyleChoices = []widgetStyleChoice{
 	{"pipelineStyle", []string{"editorial", "flow", "compact"}},
 	{"traceView", []string{"list", "waterfall"}},
 	{"traceColorMode", []string{"service", "status", "duration"}},
+	{"traceIconMode", []string{"auto", "icons", "favicons", "emoji", "none"}},
 	{"resourceLabelTheme", []string{"editorial", "mono-terminal", "badge-pills", "high-contrast", "accent-ink", "compact-muted"}},
 	{"statTone", []string{"surface", "subtle-fill", "accent"}},
 	{"statLabelPosition", []string{"top-left", "top-right"}},
@@ -67,8 +69,24 @@ var widgetStyleNumbers = []widgetStyleNumber{
 // sloColorFields are the optional six-digit hex colours of options.sloColors.
 var sloColorFields = []string{"ok", "warning", "critical", "track"}
 
-// validateWidgetStyleOptions checks the styling options: flags, then choices, then numbers, then sloColors, each in
-// table order, so the same document always names the same member. A value outside its range is refused, not clamped.
+// traceIconRequiredFields and traceIconOptionalFields match options.traceIcons[] items in dashboard.schema.json.
+var (
+	traceIconRequiredFields = []string{"match", "kind", "value"}
+	traceIconOptionalFields = []string{"target", "attributeKey", "label"}
+)
+
+const (
+	maxTraceIcons          = 32
+	maxTraceIconMatchLen   = 120
+	maxTraceIconAttrKeyLen = 120
+	maxTraceIconValueLen   = 32768
+	maxTraceIconLabelLen   = 80
+	maxTraceFaviconTmplLen = 256
+)
+
+// validateWidgetStyleOptions checks the styling options: flags, then choices, then numbers, then sloColors and trace
+// icon options, each in table order, so the same document always names the same member. A value outside its range is
+// refused, not clamped.
 func validateWidgetStyleOptions(options map[string]json.RawMessage) error {
 	for _, field := range widgetStyleFlags {
 		if err := validateWidgetStyleFlag(options, field); err != nil {
@@ -86,7 +104,19 @@ func validateWidgetStyleOptions(options map[string]json.RawMessage) error {
 		}
 	}
 	if value, ok := options["sloColors"]; ok {
-		return in("sloColors", validateSLOColors(value))
+		if err := in("sloColors", validateSLOColors(value)); err != nil {
+			return err
+		}
+	}
+	if value, ok := options["traceIcons"]; ok {
+		if err := in("traceIcons", validateTraceIcons(value)); err != nil {
+			return err
+		}
+	}
+	if value, ok := options["traceFaviconTemplate"]; ok {
+		if err := validateTrimmedStringField(value, "traceFaviconTemplate", maxTraceFaviconTmplLen); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -137,6 +167,70 @@ func validateSLOColors(raw json.RawMessage) error {
 		if json.Unmarshal(value, &color) != nil || !validWidgetColor.MatchString(color) {
 			return fieldErr(field, "sloColors."+field+" must be a six-digit hex color")
 		}
+	}
+	return nil
+}
+
+func validateTraceIcons(raw json.RawMessage) error {
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return fieldErr("", "traceIcons must be an array")
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return fieldErr("", "traceIcons must be an array")
+	}
+	if len(items) > maxTraceIcons {
+		return fieldErr("", fmt.Sprintf("traceIcons allows at most %d rules", maxTraceIcons))
+	}
+	for idx, item := range items {
+		if err := in(strconv.Itoa(idx), validateTraceIconRule(item)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateTraceIconRule(raw json.RawMessage) error {
+	fields, err := requireObjectShape(raw, traceIconRequiredFields, traceIconOptionalFields)
+	if err != nil {
+		return err
+	}
+	if err := validateTrimmedStringField(fields["match"], "match", maxTraceIconMatchLen); err != nil {
+		return err
+	}
+	if err := validateWidgetEnum(fields, "target", []string{"any", "service", "operation", "host", "attribute"}, "target must be one of any, service, operation, host, attribute"); err != nil {
+		return err
+	}
+	if value, ok := fields["attributeKey"]; ok {
+		if err := validateTrimmedStringField(value, "attributeKey", maxTraceIconAttrKeyLen); err != nil {
+			return err
+		}
+	}
+	if err := validateWidgetEnum(fields, "kind", []string{"favicon", "emoji", "icon"}, "kind must be one of favicon, emoji, icon"); err != nil {
+		return err
+	}
+	if err := validateTrimmedStringField(fields["value"], "value", maxTraceIconValueLen); err != nil {
+		return err
+	}
+	if value, ok := fields["label"]; ok {
+		if err := validateTrimmedStringField(value, "label", maxTraceIconLabelLen); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateTrimmedStringField(raw json.RawMessage, field string, maxLen int) error {
+	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return fieldErr(field, fmt.Sprintf("%s must be a non-empty string", field))
+	}
+	var text string
+	if err := json.Unmarshal(raw, &text); err != nil {
+		return fieldErr(field, fmt.Sprintf("%s must be a string", field))
+	}
+	trimmed := strings.TrimSpace(text)
+	if len(trimmed) == 0 || len([]rune(trimmed)) > maxLen {
+		return fieldErr(field, fmt.Sprintf("%s must be 1..%d characters", field, maxLen))
 	}
 	return nil
 }

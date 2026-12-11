@@ -24,7 +24,7 @@ const insightsSchemaOutputSchema = `{"type":"object","required":["schemaVersion"
 func insightsSchemaTool(c *InsightsAuthoringClient) mcp.Tool {
 	return mcp.Tool{
 		Name: "get_insights_schema", Title: "Inspect Insights authoring schema", Scope: mcp.ScopeObserve,
-		Description: "Get the full canonical dashboard, widget or saved-query JSON Schema and an illustrative valid example from the deployed Insights service. Read this before constructing or editing documents. Includes options, bindings, metadata, layout bounds and runtime-validation notes. Read-only; requires paprika:observe and existing Insights read permission, not authoring consent.",
+		Description: "Get the full canonical dashboard, widget, saved_query, or plugin JSON Schema, illustrative valid examples, and runtime-validation notes from the deployed Insights service. Read kind=dashboard or widget before authoring, and kind=plugin for all built-in widget plugin config schemas and semantics. Read-only; requires paprika:observe and existing Insights read permission, not authoring consent.",
 		InputSchema: json.RawMessage(insightsSchemaInputSchema), OutputSchema: json.RawMessage(insightsSchemaOutputSchema),
 		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, raw json.RawMessage) (any, error) {
 			kind, err := decodeInsightsSchemaKind(raw)

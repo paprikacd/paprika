@@ -16,7 +16,7 @@
   flex: 1 1 auto;
   min-height: 150px;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .svg {
@@ -188,8 +188,16 @@
   pointer-events: none;
 }
 
-.root:hover .treeLinkPulse {
+.root:hover .treeLinkPulse,
+.treeLinkFlow {
   animation: lockFlow 1.6s linear infinite;
+}
+
+.valueCallout {
+  fill: var(--gamma-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
 .treeLinkDimmed {
@@ -366,6 +374,26 @@
   text-align: right;
   font-weight: 600;
   color: var(--gamma-ink);
+}
+
+.tooltipRich {
+  min-width: 248px;
+  max-width: 380px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  pointer-events: none;
+  --tooltip-gutter: 0px;
+}
+
+.tooltipPortal {
+  position: fixed;
+  z-index: 60;
+  max-height: calc(100vh - 24px);
+  pointer-events: none;
+}
+
+.tooltipSubWrap {
+  margin-top: 8px;
 }
 
 .tooltipHint {

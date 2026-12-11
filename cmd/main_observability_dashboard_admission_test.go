@@ -42,6 +42,7 @@ func TestObservabilityDashboardAdmissionAgreesWithSDK(t *testing.T) {
 		{"escaped exact name", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"query_metrics","n\u0061me":"query_dashboard"}}`, observabilityDashboardRequest},
 		{"dashboard ignores differently cased name", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"query_dashboard","Name":"query_metrics"}}`, observabilityDashboardRequest},
 		{"render dashboard", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"render_dashboard","arguments":{"id":"demo"}}}`, observabilityDashboardRequest},
+		{"render chart", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"render_chart","arguments":{"id":"demo","widget_id":"latency"}}}`, observabilityDashboardRequest},
 		{"validate with execute true", validateExecuteEnvelope, observabilityDashboardRequest},
 		{"validate without execute", validatePlainEnvelope, observabilityWorkRequest},
 		{"validate execute false", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"validate_dashboard","arguments":{"id":"demo","execute":false}}}`, observabilityWorkRequest},
@@ -81,7 +82,7 @@ func sdkOrchestrates(tool string, arguments json.RawMessage) bool {
 	if json.Unmarshal(arguments, &fields) != nil || json.Unmarshal(fields["execute"], &execute) != nil {
 		execute = false
 	}
-	return tool == "query_dashboard" || tool == "render_dashboard" || (tool == "validate_dashboard" && execute)
+	return tool == "query_dashboard" || tool == "render_dashboard" || tool == "render_chart" || (tool == "validate_dashboard" && execute)
 }
 
 func TestObservabilityDashboardAdmissionBoundsAndPreservesBody(t *testing.T) {

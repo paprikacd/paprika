@@ -48,7 +48,11 @@ test('npm package includes marketplace, OAuth configuration and skills', () => {
     'plugins/paprika-observe/plugin.json',
     'plugins/paprika-observe/mcp.json',
     'plugins/paprika-observe/.mcp.json',
-    'plugins/paprika-observe/skills/paprika-observe/SKILL.md'
+    'plugins/paprika-observe/skills/paprika-observe/SKILL.md',
+    'plugins/paprika-observe/skills/paprika-dashboards/SKILL.md',
+    'plugins/paprika-observe/skills/paprika-dashboards/references/chart-families.md',
+    'plugins/paprika-observe/skills/paprika-dashboards/references/patching-and-styling.md',
+    'plugins/paprika-observe/skills/paprika-dashboards/references/troubleshooting-signals.md'
   ]) {
     assert.ok(paths.has(file), 'npx package missing ' + file);
   }

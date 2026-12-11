@@ -66,7 +66,7 @@ func decodeInsightsValidateArgs(raw json.RawMessage) (insightsValidateArgs, erro
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&args); err != nil {
-		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid Insights tool arguments"))
+		return args, insightsDecodeArgsError(err)
 	}
 	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
 		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("expected one argument object"))

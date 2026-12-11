@@ -14,6 +14,8 @@ import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } f
 import { CalendarDays, ChartNoAxesCombined } from "lucide-react";
 import { UTC_DAY, uptimeObservations, type ObservationDay } from "./uptime-observations";
 import { occurrenceKeys } from "../tooltip-identity";
+import { readTooltipPlacement } from "../tooltip-position";
+import { TooltipSubWidget } from "../tooltip-widgets";
 import { useObservationOwner } from "../observation-owner";
 import styles from "./uptime-views.module.css";
 import { formatBounds } from "../units";
@@ -125,9 +127,19 @@ function UptimeView({ widget, result, onContextChange, embedded, calendar }: Wid
       </section>)}
     </div>
     <div className={styles.footer}>{widget.options?.showLegend !== false && <div className={styles.legend} role="group" aria-label="Recorded day legend">{thresholds.map((threshold,index) => <span key={index}>{threshold.status ? <StatusChip status={threshold.status} color={threshold.color} label={threshold.label ?? legendBound(threshold.value)} /> : <><i style={{ background: thresholdPaint(threshold) }} />{threshold.label ?? legendBound(threshold.value)}</>}</span>)}<span><i className={styles.mixed} />Mixed / incomplete</span><span><i className={styles.unknown} />No recorded value</span></div>}<span>Recorded observations · UTC days</span><span>Not a measured uptime percentage</span>{data.truncatedDays && <span>Showing latest {config.maxDays ?? 90} days</span>}{data.truncatedSeries && <span>{seriesShown(data.rows.length, source.length)}</span>}{truncationNote(result) && <span>{truncationNote(result)}</span>}</div>
-    {open && <ObservationTooltip id={id} anchor={open.anchor} avoidWidget pinned={open.pinned} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
+    {open && <ObservationTooltip id={id} anchor={open.anchor} avoidWidget pinned={open.pinned} options={readTooltipPlacement(widget.options)} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}>
       <div className={styles.detail}><strong>{dayText(open.day.day)} UTC</strong>{open.day.kind === "observed" && open.day.threshold?.status ? <StatusChip status={open.day.threshold.status} color={open.day.threshold.color} label={open.day.threshold.label} /> : <span>{stateText(open.day)}</span>}<span>{open.day.count} recorded sample{open.day.count === 1 ? "" : "s"}{open.day.missing ? ` · ${open.day.missing} missing` : ""}</span><span>Samples do not establish availability for the full day.</span></div>
       {open.day.latest && <MetricDetails widget={widget} series={open.entry} index={open.index} point={open.day.latest} unit={widget.unit} decimals={widget.options?.decimals} subject={names[open.index]} seriesLabel={widget.title} description="Latest recorded sample that day" />}
+      {widget.options?.tooltipView && (
+        <TooltipSubWidget
+          view={widget.options.tooltipView}
+          series={open.entry}
+          seriesIndex={open.index}
+          point={open.day.latest}
+          unit={widget.unit}
+          color={thresholdPaint(open.day.threshold) ?? widget.color}
+        />
+      )}
     </ObservationTooltip>}
   </div>;
 }

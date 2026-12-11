@@ -20,6 +20,8 @@ import "../lazy-style-boundary.css?operational-records"
 import styles from "./operational-records.module.css"
 import { ObservationDetails, type TooltipPlacementOptions } from "../observation-tooltip"
 import { TooltipDetail, TooltipFact } from "../tooltip-content"
+import { readTooltipPlacement } from "../tooltip-position"
+import { TooltipSubWidget } from "../tooltip-widgets"
 import { formatBounds } from "../units"
 import { GeographicPlot } from "../geographic-plot"
 import { MAP_REGIONS, projectToRegion } from "../map-regions"
@@ -35,8 +37,21 @@ const coordinate = (value: number) => String(Number(value.toFixed(4)))
 function Inspect({label, context, details, children, className, props, selectOnFocus, avoidWidget, tabIndex, mark, observationKey, options}: {
   label: string; context: DrilldownContext; details: ReactNode; children: ReactNode; className?: string; props: WidgetRendererProps; selectOnFocus?: boolean; avoidWidget?: boolean; tabIndex?: number; mark?: boolean; observationKey?: string; options?: TooltipPlacementOptions
 }) {
-  return <ObservationDetails label={label} className={className} details={details} revision={props.result} observationKey={observationKey}
-    selectOnFocus={selectOnFocus} avoidWidget={avoidWidget} tabIndex={tabIndex} mark={mark} options={options}
+  const tooltipView = !props.embedded ? props.widget.options?.tooltipView : undefined
+  const content = tooltipView ? (
+    <>
+      {details}
+      <TooltipSubWidget
+        view={tooltipView}
+        series={{ name: context.series ?? label, labels: context.labels ?? {}, points: [] }}
+        point={{ timestamp: context.timestamp ?? Number.NaN, value: context.value ?? null }}
+        unit={props.widget.unit}
+        color={props.widget.color}
+      />
+    </>
+  ) : details
+  return <ObservationDetails label={label} className={className} details={content} revision={props.result} observationKey={observationKey}
+    selectOnFocus={selectOnFocus} avoidWidget={avoidWidget} tabIndex={tabIndex} mark={mark} options={options ?? readTooltipPlacement(props.widget.options)}
     enabled={!props.embedded && props.widget.options?.showTooltip !== false}
     onSelect={!props.embedded && props.onContextChange ? () => props.onContextChange!(context) : undefined}>{children}</ObservationDetails>
 }
@@ -228,6 +243,15 @@ export function PipelineTopology(props: WidgetRendererProps) {
   const [hoveredNode, setHoveredNode] = useState<string | null>(null)
   const config = useMemo(() => pipelineTopologyConfig.parse(widget.config ?? {}), [widget.config])
   const data = useMemo(() => result.records ? buildPipelineTopology(result.records, config) : undefined, [result.records, config])
+  const connectedNodes = useMemo(() => {
+    if (!hoveredNode || !data) return null
+    const set = new Set<string>([hoveredNode])
+    for (const edge of data.edges) {
+      if (edge.source === hoveredNode) set.add(edge.target)
+      if (edge.target === hoveredNode) set.add(edge.source)
+    }
+    return set
+  }, [hoveredNode, data])
   if (!data) return <EmptyState/>
   const unit = widget.unit || data.valueUnit, decimals = widget.options?.decimals
   const formatVal = (value: number | null) => metric(value, unit, decimals)
@@ -254,15 +278,6 @@ export function PipelineTopology(props: WidgetRendererProps) {
   const edgeColors = data.edges.map((edge, idx) => edgeColorFor(edge, idx))
   const uniqueColors = [...new Set(edgeColors)]
   const markerIdFor = (color: string) => `${arrowId}-${uniqueColors.indexOf(color)}`
-  const connectedNodes = useMemo(() => {
-    if (!hoveredNode) return null
-    const set = new Set<string>([hoveredNode])
-    for (const edge of data.edges) {
-      if (edge.source === hoveredNode) set.add(edge.target)
-      if (edge.target === hoveredNode) set.add(edge.source)
-    }
-    return set
-  }, [hoveredNode, data.edges])
   const hasDrilldowns = Boolean(widget.drilldowns?.length && !props.embedded)
   const tooltipOpts: TooltipPlacementOptions = { maxWidth: 348, maxHeight: 520 }
   return <div className={styles.wrapper} data-operational-chart="pipeline-topology" data-pipeline-style={pipelineStyle}>

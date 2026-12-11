@@ -23,10 +23,10 @@
     "logo": "./assets/paprika-logo.png",
     "composerIcon": "./assets/paprika-logo.png",
     "defaultPrompt": [
-      "Discover the observability providers and the signals each supports.",
-      "Find metric names and labels before running a bounded metrics query.",
-      "Inspect recent logs and traces for one selected provider.",
-      "Create a saved query and dashboard from an authorized provider, then open it in Insights."
+      "Discover the observability providers and query a dashboard to see all its live signals in one place.",
+      "Find metric names, series, and labels before running a bounded metrics query.",
+      "Create a dashboard from a starter template with verified providers and saved queries, then validate and open it in Insights.",
+      "Patch an existing Insights dashboard to add a chart, tune thresholds, and run visual QA."
     ]
   }
 }

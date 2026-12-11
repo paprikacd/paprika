@@ -762,9 +762,13 @@ CATALOG.append(e);FIXTURES.extend(showcase_fixtures)
 import engineering_packs
 e,engineering_fixtures=engineering_packs.build()
 CATALOG.append(e);FIXTURES.extend(engineering_fixtures)
+# Paprika Control Plane & GitOps Delivery showcase.
+import control_plane
+e,cp_fixtures=control_plane.build()
+CATALOG.append(e);FIXTURES.extend(cp_fixtures)
 
 # Strong generator invariants; runtime schemas and query execution are also covered in TypeScript tests.
-assert len(CATALOG)==21
+assert len(CATALOG)==22
 assert len({e['id'] for e in CATALOG})==len(CATALOG)
 assert len({f['metric'] for f in FIXTURES})==len(FIXTURES)
 assert sum(1 for e in CATALOG[:7] for c in e['coverage'] if c.get('language'))==96
@@ -786,7 +790,7 @@ def js_numbers(value):
  if isinstance(value,dict): return {k:js_numbers(v) for k,v in value.items()}
  if isinstance(value,list): return [js_numbers(v) for v in value]
  return value
-for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':7,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
+for path,data in [(OUT/'catalog.json',CATALOG),(OUT/'catalog-meta.json',{'count':len(CATALOG),'ids':[e['id'] for e in CATALOG]}),(OUT/'fixtures.json',FIXTURES),(DOC/'source-coverage.json',{'version':1,'canonicalDashboardCount':14,'supplementalCollections':8,'sourceGrafanaTargets':96,'entries':[{k:e[k] for k in ['id','title','project','source','liveStatus','coverage','limitations']} for e in CATALOG]})]:
  path.write_text(json.dumps(js_numbers(data),ensure_ascii=False,indent=2)+'\n')
 
 # Also keep chart-sources.generated.json populated with TypeScript and Terraform snippets for engineering packs.

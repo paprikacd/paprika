@@ -305,3 +305,35 @@ Policy results:
 ```
 
 The apply proceeds and the warning is stored in the `Release` status.
+
+## Dashboards as code (`paprika insights` and `paprika-insights`)
+
+Manage Insights dashboards and saved queries from version-controlled YAML (`rows` shorthand), JSON, TypeScript (`@paprika/insights`), or Terraform (`paprikacd/paprika`). See [Dashboards as code](guides/dashboards-as-code.md) for the complete reference.
+
+### Server commands (`paprika insights`)
+
+`paprika insights` uses your configured Paprika server and sign-in from `paprika login`:
+
+```sh
+paprika insights export --as yaml --out dashboards/
+paprika insights plan dashboards/
+paprika insights apply --source git@example.com:team/dashboards.git dashboards/
+paprika insights release checkout-health
+```
+
+- `export [--as json|yaml|typescript|terraform] [--out DIR] [ID...]` downloads dashboards and saved queries.
+- `plan [--prune] PATH...` diffs local YAML/JSON files against the server (`0` no diff, `2` changes planned, `1` error).
+- `apply [--source URI] [--adopt] [--prune] [--dry-run] PATH...` validates every document, then writes saved queries and dashboards using the ETags from the plan.
+- `release [--saved-query] ID` removes the managed read-only lock so the document can be edited in the console again.
+
+### Offline authoring commands (`paprika-insights`)
+
+The companion `paprika-insights` binary runs locally without a server:
+
+```sh
+paprika-insights lint dashboards/
+paprika-insights convert --to yaml dashboards/checkout.json --out dashboards/checkout.yaml
+paprika-insights convert --to typescript dashboards/checkout.yaml --out dashboards/checkout.ts
+paprika-insights convert --to terraform dashboards/checkout.yaml --out dashboards/checkout.tf
+paprika-insights synth dashboards/checkout.ts --out dashboards/checkout.yaml
+```

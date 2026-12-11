@@ -47,7 +47,7 @@ and [portable bundles](../../../../docs/design/insights/portable-bundles.md). Th
 | Bar | Categories keep their values, colours and selection. Long names stay understandable; negative and zero bars have a true baseline. A latest observation is not presented as a time aggregation. |
 | Stat | The intended latest or aggregate value and unit, including zero, at the smallest card. `showSparkline` (default off) draws the same series as the value. A change (`options.compare`) comes from a declared window, never sample math. |
 | Table | Values and labels stay aligned; full content is inspectable; scrolling stays inside the card; a row cap is a neutral fact. Row selection has visible, keyboard-reachable state and passes that row's context. |
-| Traces | Trace ID, service, operation, duration, status and time come from the source. Empty and failed searches differ. A list never implies a waterfall. |
+| Traces | Trace ID, service, operation, duration, status and time come from the source. Empty and failed searches differ. Both `traceView: "list"` and `traceView: "waterfall"` preserve span hierarchy, `traceColorMode`, and bounded `traceIconMode` / `traceIcons` without leaking raw URLs. |
 | Status heatmap | One tile per series from its latest sample, not a time histogram. A missing latest sample shows no data. Test values below, on and above thresholds; labels and values hide independently. Tooltip shows exact value, status range, labels and sample time, stays in the viewport, and pins, dismisses and scrolls by keyboard and touch. |
 
 ## Plugins

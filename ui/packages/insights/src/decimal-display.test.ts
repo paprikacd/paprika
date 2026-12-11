@@ -86,7 +86,16 @@ describe("no raw metric strings outside the formatters", () => {
       ["plugins/record-charts.tsx", "const categories="],
       ["plugins/record-charts.tsx", "categories.indexOf(String(value))"],
       ["plugins/record-charts.tsx", "onContextChange?.("],
+      ["plugins/record-charts.tsx", "const contextOf="],
       ["plugins/records.tsx", "[[col.key, String(row[i])]]"],
+      // Categorical / text column extractions (not metric display values).
+      ["plugins/visx-charts-data.ts", "const groupValue ="],
+      ["plugins/visx-charts-data.ts", "const status ="],
+      ["plugins/visx-charts-data.ts", "const group ="],
+      ["plugins/visx-charts-data.ts", "mode: modeIdx"],
+      ["plugins/visx-charts-data.ts", "detail: detIdx"],
+      ["plugins/visx-charts-data.ts", "table: tblIdx"],
+      ["plugins/visx-charts-data.ts", "status: stIdx"],
     ];
     const offenders: string[] = [];
     const walk = (directory: string) => {

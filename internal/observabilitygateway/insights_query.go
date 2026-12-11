@@ -55,7 +55,8 @@ const dashboardQueryInputSchema = `{"type":"object","additionalProperties":false
 "id":` + insightsIDSchema + `,
 "variables":{"type":"object","maxProperties":20,"additionalProperties":{"anyOf":[{"type":"string","maxLength":1024},{"type":"array","maxItems":100,"uniqueItems":true,"items":{"type":"string","maxLength":1024}}]},"description":"Overrides declared dashboard variables for this read only; saved defaults are unchanged. A list picks several values for a variable declared with multi; an empty list is All. A string for a multi variable is one value."},
 "widget_ids":{"type":"array","minItems":1,"maxItems":48,"uniqueItems":true,"items":` + insightsIDSchema + `,"description":"Optional widget subset; omitted queries all widgets."},
-"start":{"type":"string","format":"date-time","description":"RFC3339 inclusive start; provide end too. Otherwise use the saved dashboard time range."},
+"range":{"type":"string","enum":["15m","30m","1h","6h","24h","7d","30d"],"description":"Optional relative range preset; mutually exclusive with start/end. Otherwise uses the saved dashboard time range."},
+"start":{"type":"string","format":"date-time","description":"RFC3339 inclusive start; provide end too. Otherwise use range or the saved dashboard time range."},
 "end":{"type":"string","format":"date-time","description":"RFC3339 end; provide start too. At most 31 days after start."},
 "history_points":{"anyOf":[{"const":0},{"type":"integer","minimum":2,"maximum":32}],"default":0,"description":"Optional bounded chronological history per returned series with explicit missing values. Zero (default) omits history; 2–32 limits points. Exact first/last values and extrema remain in the summary."},
 "max_series":{"type":"integer","minimum":1,"maximum":8,"default":3,"description":"Maximum series summaries per signal; omitted series are reported explicitly."},
@@ -68,7 +69,7 @@ const dashboardQueryOutputSchema = `{"type":"object","required":["schemaVersion"
 "schemaVersion":{"const":1},
 "attention":{"type":"object","additionalProperties":false,"required":["basis","widgets","checked","critical","warning","failed","stale"],"description":"Dashboard-level count of widgets that need attention. Each widget is counted once, under its most severe reason: critical or warning (an author-declared band, or a time series with such a breach in the window), failed (its query or planning failed) or stale. Checked counts widgets whose query returned usable data. This is a count of declared statuses, failures and staleness, not a health verdict; state is data availability.","properties":{"basis":{"type":"string"},"widgets":{"type":"integer","minimum":0},"checked":{"type":"integer","minimum":0},"critical":{"type":"integer","minimum":0},"warning":{"type":"integer","minimum":0},"failed":{"type":"integer","minimum":0},"stale":{"type":"integer","minimum":0}}},
 "omitted":{"type":"array","description":"Optional detail dropped, in this order, so the structured result fits the 130 KiB cap. Each name is omitted everywhere it applies: variableOptions removes every sourced variable's listed values, and their count moves into sourceOptions.valuesOmitted (state, currentValue, truncated and error stay); baselineSeries removes each time series' listed band series and their runs (its totals and seriesOmitted count stay); breachIntervals removes the listed breach intervals and their series names (window summaries, latest levels and intervalsOmitted counts stay); rankingRows removes each ranked record table's previewed rows, columns and statuses (its counts, hidden rows and reason stay); breaches removes each widget's breach object, with its summary and latest level; bandSeries removes each multi-series band's whole bandSeries object, so the drawn and omitted counts and the series that set the band are absent (the band threshold stays); sample removes the time-series freshness object; it removes each stale sample on a widget whose attention already reads stale, and each sample whose state is not stale, entirely, so a widget then has no sample; and it removes the basis, staleAfterSeconds, lastTimestamp and ageSeconds of every other stale sample (its state stays). A stat's first-contract freshness is never removed. sloBurn removes the burn windows of each slo-summary group; its state, reasons, counts and budget stay. Attention counts are computed before any omission and are never changed. Narrow the query with widget_ids to get omitted detail back. Absent when nothing was dropped.","items":{"enum":["variableOptions","baselineSeries","breachIntervals","rankingRows","breaches","bandSeries","sample","sloBurn"]},"uniqueItems":true},
-"dashboard":{"type":"object","required":["id","title","etag"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"etag":{"type":"string"}}},
+"dashboard":{"type":"object","required":["id","title","etag"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"etag":{"type":"string"},"uiUrl":{"type":"string"}}},
 "observedAt":{"type":"string","format":"date-time"},
 "range":{"type":"object","required":["start","end","stepSeconds"],"properties":{"start":{"type":"string","format":"date-time"},"end":{"type":"string","format":"date-time"},"stepSeconds":{"type":"number","description":"The shared step policy for the whole range, given the coarsest provider minimum among its metrics queries. A metrics signal carries its own stepSeconds only when it differs from this one."}}},
 "variables":{"type":"object","additionalProperties":{"anyOf":[{"type":"string"},{"type":"array","items":{"type":"string"}}]},"description":"The effective value of each variable for this call: the saved default, or the override. A list holds the values of a multi variable; an empty list is All."},
@@ -96,13 +97,15 @@ const dashboardQueryOutputSchema = `{"type":"object","required":["schemaVersion"
 func insightsQueryDashboardTool(c *InsightsAuthoringClient) mcp.Tool {
 	return mcp.Tool{
 		Name: "query_dashboard", Title: "Read dashboard signals", Scope: mcp.ScopeObserve,
+		Meta: dashboardQueryAppMeta(),
 		Description: "Execute a saved dashboard with its live saved queries and optional variable overrides. Returns compact, versioned machine-readable signals: exact latest values, unweighted means of returned finite samples, bounded range summaries, trace samples and record previews, plus document versions and missing/error/truncation states. Structured content carries an attention summary (author-declared warning and critical statuses, query failures and staleness, counted per widget), per-widget declared bands, time-series breach intervals within the window and freshness for metric widgets. Compact text leads with that attention summary and includes the execution range, bounded selected variables, widget and provider errors, declared bands, breach intervals and bounded per-series observations for multi-series signals, with omissions disclosed; structured content remains authoritative and may contain more detail. Sample means include duplicate timestamps and are not time weighted or source-wide. Declared bands, breaches and attention describe author-configured thresholds, not alert or service health. Record previews include at most 3 rows and 12 columns; returned counts describe the fetched page, never a source-wide total. When the encoded result would exceed 130 KiB, optional detail is dropped in the order listed in the top-level omitted field (variable source values, breach intervals, per-widget breaches, band series objects, sample detail), and the text names what was dropped; attention and state are never dropped. Identical queries execute once. variableDefinitions declares each variable's label, default and options; an override outside its options is still applied and named in warnings. A stat with options.compare also returns its change against an earlier window (comparison); state not_run means the window was not queried within budget and is never no change. No layout, query expressions or raw metric sample arrays by default. State describes data availability, not service health. A sourced variable's sourceOptions lists the values its source returned for the current values and range; a current value outside them is kept and marked not_in_values, never replaced. To load a dependent variable's values, pass its parent's value. A variable declared with multi takes a list of strings in variables, and [] is All; a string is one item. Its reported value is a list, so an output changes only for a dashboard that declares a multi variable. Read-only; requires paprika:observe and human Insights read permission, not authoring consent.",
 		InputSchema: json.RawMessage(dashboardQueryInputSchema), OutputSchema: json.RawMessage(dashboardQueryOutputSchema),
 		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, raw json.RawMessage) (any, error) {
 			if err := requireDashboardQueryAdmission(ctx); err != nil {
 				return nil, err
 			}
-			if err := validateDashboardQueryEnvelope(raw); err != nil {
+			reqMeta, err := validateDashboardQueryEnvelope(raw)
+			if err != nil {
 				return nil, err
 			}
 			body, _, err := c.requestAuthorized(ctx, http.MethodPost, "query-dashboard", raw, nil, false, dashboardQueryResponseBytes)
@@ -111,40 +114,62 @@ func insightsQueryDashboardTool(c *InsightsAuthoringClient) mcp.Tool {
 			}
 			// A change that rounds to nothing reads as unchanged in the structured output and the text alike.
 			body = settleDashboardComparisons(body)
+			if c != nil && c.publicURL != "" {
+				body = attachDashboardQueryUIURL(body, c.publicURL, reqMeta.Range, reqMeta.Start != "" && reqMeta.End != "")
+			}
 			text, err := dashboardQueryText(body)
 			if err != nil {
 				return nil, connect.NewError(connect.CodeInternal, errors.New("insights returned an invalid dashboard summary"))
 			}
-			return &sdkmcp.CallToolResult{StructuredContent: body, Content: []sdkmcp.Content{&sdkmcp.TextContent{Text: text}}}, nil
+			contents := []sdkmcp.Content{&sdkmcp.TextContent{Text: text}}
+			if board := dashboardSignalBoardMarkdown(body); board != "" {
+				contents = append(contents, &sdkmcp.TextContent{Text: board})
+			}
+			return &sdkmcp.CallToolResult{StructuredContent: body, Content: contents}, nil
 		},
 	}
 }
 
+type dashboardQueryEnvelope struct {
+	ID            string                         `json:"id"`
+	Variables     map[string]variablevalue.Value `json:"variables,omitempty"`
+	WidgetIDs     []string                       `json:"widget_ids,omitempty"` //nolint:tagliatelle // MCP arguments use snake_case.
+	Range         string                         `json:"range,omitempty"`
+	Start         string                         `json:"start,omitempty"`
+	End           string                         `json:"end,omitempty"`
+	HistoryPoints *int                           `json:"history_points,omitempty"` //nolint:tagliatelle // MCP arguments use snake_case.
+	MaxSeries     *int                           `json:"max_series,omitempty"`     //nolint:tagliatelle // MCP arguments use snake_case.
+	MaxTraces     *int                           `json:"max_traces,omitempty"`     //nolint:tagliatelle // MCP arguments use snake_case.
+}
+
+var dashboardQueryValidRanges = map[string]bool{
+	"15m": true, "30m": true, "1h": true, "6h": true, "24h": true, "7d": true, "30d": true,
+}
+
 // Runtime performs full field validation; reject malformed and oversized input
 // before it can enter the authenticated proxy or any provider execution.
-func validateDashboardQueryEnvelope(raw json.RawMessage) error {
+func validateDashboardQueryEnvelope(raw json.RawMessage) (dashboardQueryEnvelope, error) {
+	var args dashboardQueryEnvelope
 	if len(raw) > 32<<10 || len(bytes.TrimSpace(raw)) == 0 || bytes.TrimSpace(raw)[0] != '{' {
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("dashboard query arguments must be an object of at most 32 KiB"))
-	}
-	var args struct {
-		ID            string                         `json:"id"`
-		Variables     map[string]variablevalue.Value `json:"variables,omitempty"`
-		WidgetIDs     []string                       `json:"widget_ids,omitempty"` //nolint:tagliatelle // MCP arguments use snake_case.
-		Start         string                         `json:"start,omitempty"`
-		End           string                         `json:"end,omitempty"`
-		HistoryPoints *int                           `json:"history_points,omitempty"` //nolint:tagliatelle // MCP arguments use snake_case.
-		MaxSeries     *int                           `json:"max_series,omitempty"`     //nolint:tagliatelle // MCP arguments use snake_case.
-		MaxTraces     *int                           `json:"max_traces,omitempty"`     //nolint:tagliatelle // MCP arguments use snake_case.
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("dashboard query arguments must be an object of at most 32 KiB"))
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&args); err != nil || !insightsDocumentID.MatchString(args.ID) {
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("invalid dashboard query arguments"))
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid dashboard query arguments"))
 	}
 	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("expected one dashboard query argument object"))
+		return args, connect.NewError(connect.CodeInvalidArgument, errors.New("expected one dashboard query argument object"))
 	}
-	return nil
+	if args.Range != "" {
+		if !dashboardQueryValidRanges[args.Range] {
+			return args, connect.NewError(connect.CodeInvalidArgument, errors.New("range must be one of 15m, 30m, 1h, 6h, 24h, 7d, or 30d"))
+		}
+		if args.Start != "" || args.End != "" {
+			return args, connect.NewError(connect.CodeInvalidArgument, errors.New("range cannot be combined with start or end"))
+		}
+	}
+	return args, nil
 }
 
 type dashboardTextSample struct {
@@ -357,10 +382,18 @@ type dashboardTextSummary struct {
 	Attention     *dashboardTextAttention `json:"attention"`
 	SchemaVersion int                     `json:"schemaVersion"`
 	Dashboard     struct {
-		ID   string `json:"id"`
-		ETag string `json:"etag"`
+		ID    string `json:"id"`
+		Title string `json:"title"`
+		ETag  string `json:"etag"`
+		UIURL string `json:"uiUrl"`
 	} `json:"dashboard"`
-	ObservedAt string `json:"observedAt"`
+	ObservedAt  string `json:"observedAt"`
+	Annotations *struct {
+		SavedQueryID string              `json:"savedQueryId"`
+		SignalID     string              `json:"signalId"`
+		Error        *dashboardTextError `json:"error"`
+		WidgetIDs    []string            `json:"widgetIds"`
+	} `json:"annotations"`
 	Range      struct {
 		Start       string  `json:"start"`
 		End         string  `json:"end"`
@@ -395,23 +428,29 @@ func dashboardQueryText(raw json.RawMessage) (string, error) {
 	appendDashboardDeclaredVariablesText(&out, summary.VariableDefinitions)
 	appendDashboardWarningsText(&out, summary.Warnings)
 	// A widget can fail before it has a signal (for example, a missing saved
-	// query). Report these first so a text-only client does not miss the error.
-	if appendDashboardWidgetDiagnostics(&out, summary.Widgets) {
-		return out.String(), nil
-	}
+	// query). Report these within a dedicated diagnostic budget so errors never
+	// starve thresholds, SLOs, breaches, or signal summaries.
+	appendDashboardWidgetDiagnostics(&out, summary.Widgets, summary.Annotations)
 	appendDashboardThresholdsText(&out, summary.Widgets)
 	appendDashboardRankingText(&out, summary.Widgets)
 	appendDashboardComparisonText(&out, summary.Widgets)
 	appendDashboardBaselineText(&out, summary.Widgets)
 	appendDashboardBreachesText(&out, summary.Widgets)
 	appendDashboardSLOText(&out, summary.Widgets)
+	dashboardAnnotationSignalID := ""
+	if summary.Annotations != nil {
+		dashboardAnnotationSignalID = summary.Annotations.SignalID
+	}
 	for index := range summary.Signals {
-		line := dashboardSignalText(&summary.Signals[index], summary.Widgets)
+		line := dashboardSignalText(&summary.Signals[index], summary.Widgets, dashboardAnnotationSignalID)
 		if out.Len()+len(line)+80 > dashboardQueryTextBytes {
 			out.WriteString("More signals are available in structuredContent.\n")
 			break
 		}
 		out.WriteString(line + "\n")
+	}
+	if summary.Dashboard.UIURL != "" && out.Len()+len(summary.Dashboard.UIURL)+20 <= dashboardQueryTextBytes {
+		fmt.Fprintf(&out, "Open in Paprika: %s\n", summary.Dashboard.UIURL)
 	}
 	return out.String(), nil
 }
@@ -683,17 +722,32 @@ func appendDashboardHeaderText(out *strings.Builder, summary *dashboardTextSumma
 	}
 }
 
-func appendDashboardWidgetDiagnostics(out *strings.Builder, widgets []dashboardTextWidget) bool {
+func appendDashboardWidgetDiagnostics(out *strings.Builder, widgets []dashboardTextWidget, annotations *struct {
+	SavedQueryID string              `json:"savedQueryId"`
+	SignalID     string              `json:"signalId"`
+	Error        *dashboardTextError `json:"error"`
+	WidgetIDs    []string            `json:"widgetIds"`
+}) {
+	const diagnosticBudget = 2400
+	var lines strings.Builder
+	truncated := false
+	truncatedErrors := false
+	if annotations != nil && annotations.Error != nil {
+		line := fmt.Sprintf("dashboard events: error %s: %s\n", strconv.Quote(shortDashboardText(annotations.Error.Code, 80)), strconv.Quote(shortDashboardText(annotations.Error.Message, 240)))
+		if out.Len()+len(line)+128 <= dashboardQueryTextBytes {
+			lines.WriteString(line)
+		}
+	}
 	for index := range widgets {
 		widget := &widgets[index]
 		// Freshness is described only where a limit judges it; an unjudged age stays in the
 		// structured output.
 		if line, judged := dashboardFreshnessText(widget); judged {
-			if out.Len()+len(line)+80 > dashboardQueryTextBytes {
-				out.WriteString("More widget details and signals are available in structuredContent.\n")
-				return true
+			if lines.Len()+len(line) > diagnosticBudget || out.Len()+lines.Len()+len(line)+128 > dashboardQueryTextBytes {
+				truncated = true
+				break
 			}
-			out.WriteString(line)
+			lines.WriteString(line)
 		}
 		for _, detail := range []struct {
 			suffix string
@@ -702,15 +756,26 @@ func appendDashboardWidgetDiagnostics(out *strings.Builder, widgets []dashboardT
 			if detail.err == nil {
 				continue
 			}
-			line := fmt.Sprintf("widget %s %s%s: error %s: %s", strconv.Quote(shortDashboardText(widget.ID, 80)), strconv.Quote(shortDashboardText(widget.Title, 160)), detail.suffix, strconv.Quote(shortDashboardText(detail.err.Code, 80)), strconv.Quote(shortDashboardText(detail.err.Message, 240)))
-			if out.Len()+len(line)+80 > dashboardQueryTextBytes {
-				out.WriteString("More widget errors and signals are available in structuredContent.\n")
-				return true
+			line := fmt.Sprintf("widget %s %s%s: error %s: %s\n", strconv.Quote(shortDashboardText(widget.ID, 80)), strconv.Quote(shortDashboardText(widget.Title, 160)), detail.suffix, strconv.Quote(shortDashboardText(detail.err.Code, 80)), strconv.Quote(shortDashboardText(detail.err.Message, 240)))
+			if lines.Len()+len(line) > diagnosticBudget || out.Len()+lines.Len()+len(line)+128 > dashboardQueryTextBytes {
+				truncated = true
+				truncatedErrors = true
+				break
 			}
-			out.WriteString(line + "\n")
+			lines.WriteString(line)
+		}
+		if truncated {
+			break
 		}
 	}
-	return false
+	out.WriteString(lines.String())
+	if truncated {
+		if truncatedErrors {
+			out.WriteString("More widget errors and signals are available in structuredContent.\n")
+		} else {
+			out.WriteString("More widget details and signals are available in structuredContent.\n")
+		}
+	}
 }
 
 // dashboardNumberText formats a reading for text: six significant digits, so floating-point noise such as
@@ -1150,7 +1215,7 @@ func appendDashboardWarningsText(out *strings.Builder, warnings []string) {
 	}
 }
 
-func dashboardSignalIdentity(signalID string, widgets []dashboardTextWidget) (title, unit, view string, decimals *int, matched int) {
+func dashboardSignalIdentity(signalID string, widgets []dashboardTextWidget, dashboardAnnotationSignalID string) (title, unit, view string, decimals *int, matched int) {
 	title = signalID
 	for index := range widgets {
 		widget := &widgets[index]
@@ -1165,22 +1230,29 @@ func dashboardSignalIdentity(signalID string, widgets []dashboardTextWidget) (ti
 		}
 	}
 	if title == signalID {
-		title = dashboardAnnotationTitle(signalID, title, widgets)
+		title = dashboardAnnotationTitle(signalID, title, widgets, dashboardAnnotationSignalID)
 	}
 	return title, unit, view, decimals, matched
 }
 
-func dashboardAnnotationTitle(signalID, fallback string, widgets []dashboardTextWidget) string {
+func dashboardAnnotationTitle(signalID, fallback string, widgets []dashboardTextWidget, dashboardAnnotationSignalID string) string {
 	for index := range widgets {
 		if widgets[index].AnnotationSignalID == signalID {
 			return widgets[index].Title + " events"
 		}
 	}
+	if dashboardAnnotationSignalID != "" && signalID == dashboardAnnotationSignalID {
+		return "dashboard events"
+	}
 	return fallback
 }
 
-func dashboardSignalText(signal *dashboardTextSignal, widgets []dashboardTextWidget) string {
-	title, unit, view, decimals, matched := dashboardSignalIdentity(signal.ID, widgets)
+func dashboardSignalText(signal *dashboardTextSignal, widgets []dashboardTextWidget, annotationSignalIDs ...string) string {
+	dashboardAnnotationSignalID := ""
+	if len(annotationSignalIDs) > 0 {
+		dashboardAnnotationSignalID = annotationSignalIDs[0]
+	}
+	title, unit, view, decimals, matched := dashboardSignalIdentity(signal.ID, widgets, dashboardAnnotationSignalID)
 	var line strings.Builder
 	fmt.Fprintf(&line, "%s %s: %s", signal.ID, strconv.Quote(shortDashboardText(title, 160)), signal.State)
 	if view != "" {

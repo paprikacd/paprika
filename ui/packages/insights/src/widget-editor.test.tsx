@@ -510,7 +510,7 @@ describe("widget inspector", () => {
     registerDefaultWidgetPlugins();
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, options: { tooltipView: { type: "stat" }, showTooltip: false } }} />);
-    choose("Visualization", /^Threshold gauge/);
+    choose("Visualization", /^SLO objective/);
     expect(screen.getByText(/tooltip widget is inactive/i)).toBeVisible();
     expect(screen.getByRole("button", { name: "Remove inactive tooltip widget" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -520,7 +520,7 @@ describe("widget inspector", () => {
     expect(screen.getByRole("switch", { name: "Show tooltips" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("switch", { name: "Show tooltips" }));
     expect(screen.getByRole("button", { name: "Remove tooltip widget" })).toBeVisible();
-    choose("Visualization", /^Threshold gauge/);
+    choose("Visualization", /^SLO objective/);
     fireEvent.click(screen.getByRole("button", { name: "Remove inactive tooltip widget" }));
     expect(screen.queryByText(/tooltip widget is inactive/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));

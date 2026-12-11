@@ -230,6 +230,12 @@ function sortedProperties(node: Json): Array<[string, Json]> {
 function describeField(node: Json): { type: string; allowed: string } {
   if (Array.isArray(node.enum)) return { type: "enum", allowed: (node.enum as unknown[]).map(String).join(", ") }
   if (node.type === "array") {
+    if (Array.isArray(node.prefixItems)) {
+      const items = (node.prefixItems as Json[]).map((entry) => describeField(entry))
+      const types = [...new Set(items.map((item) => item.type))]
+      const type = types.length === 1 ? `array of ${types[0]}` : `tuple (${items.map((item) => item.type).join(", ")})`
+      return { type, allowed: bounds(node.minItems ?? items.length, node.maxItems ?? items.length) }
+    }
     const inner = describeField((node.items ?? {}) as Json)
     // JSON Schema's default lower bound is 0, so a maximum alone still reads as a range.
     const minimum = node.minItems ?? (node.maxItems === undefined ? undefined : 0)

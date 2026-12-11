@@ -191,8 +191,10 @@ func TestDashboardQueryRecordsContractAndCompactText(t *testing.T) {
 	require.True(t, ok)
 	structured, ok := wire.StructuredContent.(json.RawMessage)
 	require.True(t, ok)
-	require.JSONEq(t, dashboardRecordsQueryFixture, string(structured), "null, zero and false must survive in the authoritative record tuples")
+	expectedRecords := strings.Replace(dashboardRecordsQueryFixture, `"etag":"v1"`, `"etag":"v1","uiUrl":"https://paprika.example.test/dashboard/insights/?dashboard=service-records"`, 1)
+	require.JSONEq(t, expectedRecords, string(structured), "null, zero and false must survive in the authoritative record tuples")
 	require.Equal(t, int32(1), calls.Load())
+	require.Len(t, wire.Content, 2)
 	content, ok := wire.Content[0].(*sdkmcp.TextContent)
 	require.True(t, ok)
 	require.Contains(t, content.Text, "returned records=7 (bounded page)")
@@ -200,6 +202,10 @@ func TestDashboardQueryRecordsContractAndCompactText(t *testing.T) {
 	require.Contains(t, content.Text, `first record (3/4 columns): "service"="api", "requests"=0 req/s, "active"=false`)
 	require.NotContains(t, content.Text, "worker", "later record rows belong only in structuredContent")
 	require.LessOrEqual(t, len(content.Text), dashboardQueryTextBytes)
+	board, ok := wire.Content[1].(*sdkmcp.TextContent)
+	require.True(t, ok)
+	require.Contains(t, board.Text, "## Service records (`service-records`)")
+	require.Contains(t, board.Text, "| Service records | OK | 7 rows |")
 
 	var schema jsonschema.Schema
 	require.NoError(t, json.Unmarshal(tool.OutputSchema, &schema))
@@ -480,7 +486,9 @@ func TestDashboardQueryUsesObserveReadAndHumanInsightsRead(t *testing.T) {
 				require.False(t, wire.IsError, "partial telemetry is an honest result, not a tool transport error")
 				structured, ok := wire.StructuredContent.(json.RawMessage)
 				require.True(t, ok)
-				require.JSONEq(t, dashboardQueryFixture, string(structured))
+				expectedOverview := strings.Replace(dashboardQueryFixture, `"etag":"v1"`, `"etag":"v1","uiUrl":"https://paprika.example.test/dashboard/insights/?dashboard=service-overview&vars=%7B%22service%22%3A%22api%22%7D"`, 1)
+				require.JSONEq(t, expectedOverview, string(structured))
+				require.Len(t, wire.Content, 2)
 				content, ok := wire.Content[0].(*sdkmcp.TextContent)
 				require.True(t, ok)
 				text := content.Text
@@ -489,7 +497,11 @@ func TestDashboardQueryUsesObserveReadAndHumanInsightsRead(t *testing.T) {
 				require.NotContains(t, text, "1.234567890123")
 				require.Contains(t, text, "returned traces=100 (bounded sample)")
 				require.NotContains(t, text, `"samples":300`)
-				require.Less(t, len(text), len(dashboardQueryFixture))
+				require.Less(t, len(text), len(expectedOverview))
+				board, ok := wire.Content[1].(*sdkmcp.TextContent)
+				require.True(t, ok)
+				require.Contains(t, board.Text, "## Service overview (`service-overview`)")
+				require.Contains(t, board.Text, "Open in Paprika")
 				require.Equal(t, before+1, calls.Load())
 				return
 			}

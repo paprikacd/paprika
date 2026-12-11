@@ -88,6 +88,7 @@ const statedCharts = landing.match(/<strong data-demo-charts>(\d+)<\/strong>/);
 assert.ok(chartTypes > 0 && statedCharts && Number(statedCharts[1]) === chartTypes, `Landing page states ${statedCharts?.[1]} chart types; the chart browser has ${chartTypes}`);
 const stated = landing.match(/<strong data-demo-count>(\d+)<\/strong>/);
 assert.ok(stated && Number(stated[1]) === library.size, `Landing page states ${stated?.[1]} example dashboards; the demo has ${library.size}`);
+assert.doesNotMatch(landing, /\b(?:thirty example dashboards|thirty-one chart types|all thirty dashboards)\b/i, 'Landing page prose contains stale dashboard or chart-type counts');
 for (const asset of ['dashboard-demo.js', 'dashboard-demo.css']) assert.ok(existsSync(join(built, asset)), `Landing asset is missing: ${asset}`);
 
 console.log(`Verified the public demo console (${files.length} files, ${total} B) and its ${library.size} dashboards on the landing page.`);

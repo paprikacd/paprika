@@ -34,83 +34,115 @@
   ],
   "capabilities": {
     "box-plot": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "connection-map": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "directional-traffic": {
-      "annotations": true
+      "annotations": true,
+      "tooltipView": true
     },
     "distribution-heatmap": {
-      "annotations": true
+      "annotations": true,
+      "tooltipView": true
     },
     "geo-heatmap": {
       "selection": true,
       "tooltipView": true
     },
     "histogram": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
-    "incident-calendar": {},
+    "incident-calendar": {
+      "tooltipView": true
+    },
     "kubernetes-placement": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "kubernetes-resource-bars": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "kubernetes-resource-trend": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "kubernetes-throttle-matrix": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "lock-tree": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "pie": {
       "selection": true,
       "tooltipView": true
     },
-    "pipeline-topology": {},
+    "pipeline-topology": {
+      "tooltipView": true
+    },
     "record-list": {
       "selection": true
     },
     "record-matrix": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "record-table": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "record-treemap": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "records-bar": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "records-line": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "scatter-quadrant": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "slo-summary": {},
     "small-multiples": {
-      "annotations": true
+      "annotations": true,
+      "tooltipView": true
     },
     "stacked-timeseries": {
-      "annotations": true
+      "annotations": true,
+      "tooltipView": true
     },
-    "status-grid": {},
+    "status-grid": {
+      "tooltipView": true
+    },
     "status-history": {
       "annotations": true,
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "streamgraph": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
-    "threshold-gauge": {},
-    "uptime-calendar": {},
-    "uptime-timeline": {}
+    "threshold-gauge": {
+      "tooltipView": true
+    },
+    "uptime-calendar": {
+      "tooltipView": true
+    },
+    "uptime-timeline": {
+      "tooltipView": true
+    }
   }
 }

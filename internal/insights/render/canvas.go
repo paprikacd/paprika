@@ -1,0 +1,904 @@
+package render
+
+import (
+	"bytes"
+	"encoding/xml"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"math"
+	"strings"
+	"sync"
+
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/gomedium"
+	"golang.org/x/image/font/gofont/gomono"
+	"golang.org/x/image/font/gofont/goregular"
+	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/math/fixed"
+	"golang.org/x/image/vector"
+)
+
+// FontFamily selects the typeface for canvas text.
+type FontFamily uint8
+
+const (
+	FontRegular FontFamily = iota
+	FontMedium
+	FontBold
+	FontMono
+)
+
+// TextAlign controls horizontal text alignment relative to x.
+type TextAlign uint8
+
+const (
+	AlignLeft TextAlign = iota
+	AlignCenter
+	AlignRight
+)
+
+// TextStyle specifies font appearance in logical CSS pixels.
+type TextStyle struct {
+	Family FontFamily
+	Size   float64
+	Color  color.NRGBA
+	Align  TextAlign
+}
+
+// Pt is a 2D point in logical CSS pixels.
+type Pt struct {
+	X, Y float64
+}
+
+// Rect is a rectangle in logical CSS pixels.
+type Rect struct {
+	X, Y, W, H float64
+}
+
+var (
+	parsedFontsOnce sync.Once
+	parsedFonts     [4]*opentype.Font
+	parsedFontsErr  error
+)
+
+func loadParsedFonts() error {
+	parsedFontsOnce.Do(func() {
+		raws := [4][]byte{goregular.TTF, gomedium.TTF, gobold.TTF, gomono.TTF}
+		for i, data := range raws {
+			f, err := opentype.Parse(data)
+			if err != nil {
+				parsedFontsErr = fmt.Errorf("parse embedded font %d: %w", i, err)
+				return
+			}
+			parsedFonts[i] = f
+		}
+	})
+	return parsedFontsErr
+}
+
+type faceKey struct {
+	family FontFamily
+	size10 int
+}
+
+// Canvas records anti-aliased vector graphics in logical CSS pixels and
+// renders either a crisp 1x/2x PNG or a standalone SVG.
+type Canvas struct {
+	cssW   int
+	cssH   int
+	scale  float64
+	svg    bool
+	img    *image.RGBA
+	faces  map[faceKey]font.Face
+	clips  []image.Rectangle
+	svgDef strings.Builder
+	svgOut strings.Builder
+	gradID int
+	clipID int
+	drawn  int
+}
+
+// DrawnCount returns the number of geometric/text primitives painted so far.
+// Used by the renderer framework and conformance tests to detect silent empty plots.
+func (c *Canvas) DrawnCount() int { return c.drawn }
+
+// NewCanvas creates a dual-capable canvas. When svgMode is true, vector
+// geometry is emitted as SVG (with embedded OpenType metrics for exact text
+// measurement/ellipsis) and rasterization is skipped.
+func NewCanvas(cssW, cssH, scale int, svgMode bool) (*Canvas, error) {
+	if err := loadParsedFonts(); err != nil {
+		return nil, err
+	}
+	if scale < 1 {
+		scale = 1
+	}
+	if cssW < 1 {
+		cssW = 1
+	}
+	if cssH < 1 {
+		cssH = 1
+	}
+	c := &Canvas{
+		cssW:  cssW,
+		cssH:  cssH,
+		scale: float64(scale),
+		svg:   svgMode,
+		faces: make(map[faceKey]font.Face, 16),
+	}
+	if !svgMode {
+		c.img = image.NewRGBA(image.Rect(0, 0, cssW*scale, cssH*scale))
+	}
+	return c, nil
+}
+
+// Close releases font faces owned by the canvas.
+func (c *Canvas) Close() {
+	for _, f := range c.faces {
+		_ = f.Close()
+	}
+	c.faces = nil
+}
+
+// PixelSize returns the raster pixel dimensions.
+func (c *Canvas) PixelSize() (int, int) {
+	return int(math.Round(float64(c.cssW) * c.scale)), int(math.Round(float64(c.cssH) * c.scale))
+}
+
+func (c *Canvas) face(family FontFamily, cssSize float64) font.Face {
+	if cssSize < 6 {
+		cssSize = 6
+	}
+	s := c.scale
+	if c.svg {
+		s = 1
+	}
+	key := faceKey{family: family, size10: int(math.Round(cssSize * s * 10))}
+	if f, ok := c.faces[key]; ok {
+		return f
+	}
+	f, err := opentype.NewFace(parsedFonts[family], &opentype.FaceOptions{
+		Size:    cssSize * s,
+		DPI:     72,
+		Hinting: font.HintingFull,
+	})
+	if err != nil {
+		return nil
+	}
+	c.faces[key] = f
+	return f
+}
+
+func (c *Canvas) activeClip() image.Rectangle {
+	if c.img == nil {
+		return image.Rectangle{}
+	}
+	if len(c.clips) == 0 {
+		return c.img.Bounds()
+	}
+	return c.clips[len(c.clips)-1]
+}
+
+// PushClip restricts subsequent drawing to the given CSS rectangle.
+func (c *Canvas) PushClip(x, y, w, h float64) {
+	if c.svg {
+		c.clipID++
+		id := fmt.Sprintf("cp%d", c.clipID)
+		fmt.Fprintf(&c.svgDef, `<clipPath id="%s"><rect x="%.2f" y="%.2f" width="%.2f" height="%.2f"/></clipPath>`,
+			id, x, y, max(0, w), max(0, h))
+		fmt.Fprintf(&c.svgOut, `<g clip-path="url(#%s)">`, id)
+		return
+	}
+	r := image.Rect(
+		int(math.Floor(x*c.scale)),
+		int(math.Floor(y*c.scale)),
+		int(math.Ceil((x+w)*c.scale)),
+		int(math.Ceil((y+h)*c.scale)),
+	).Intersect(c.activeClip())
+	c.clips = append(c.clips, r)
+}
+
+// PopClip restores the previous clip rectangle.
+func (c *Canvas) PopClip() {
+	if c.svg {
+		c.svgOut.WriteString(`</g>`)
+		return
+	}
+	if len(c.clips) > 0 {
+		c.clips = c.clips[:len(c.clips)-1]
+	}
+}
+
+// FillBackground fills the entire canvas with a solid opaque color.
+func (c *Canvas) FillBackground(col color.NRGBA) {
+	if c.svg {
+		fmt.Fprintf(&c.svgOut, `<rect x="0" y="0" width="%d" height="%d" fill="%s"/>`, c.cssW, c.cssH, SVGColor(col))
+		return
+	}
+	draw.Draw(c.img, c.img.Bounds(), image.NewUniform(col), image.Point{}, draw.Src)
+}
+
+// FillRect draws a filled rectangle.
+func (c *Canvas) FillRect(x, y, w, h float64, col color.NRGBA) {
+	if w <= 0 || h <= 0 || col.A == 0 {
+		return
+	}
+	c.drawn++
+	if c.svg {
+		fmt.Fprintf(&c.svgOut, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="%s"/>`,
+			x, y, w, h, SVGColor(col))
+		return
+	}
+	c.rasterizePath(x, y, x+w, y+h, col, func(r *vector.Rasterizer, ox, oy float32) {
+		x0, y0 := float32(x*c.scale)-ox, float32(y*c.scale)-oy
+		x1, y1 := float32((x+w)*c.scale)-ox, float32((y+h)*c.scale)-oy
+		r.MoveTo(x0, y0)
+		r.LineTo(x1, y0)
+		r.LineTo(x1, y1)
+		r.LineTo(x0, y1)
+		r.ClosePath()
+	})
+}
+
+// FillRoundedRect draws an anti-aliased rounded rectangle.
+func (c *Canvas) FillRoundedRect(x, y, w, h, radius float64, col color.NRGBA) {
+	if w <= 0 || h <= 0 || col.A == 0 {
+		return
+	}
+	r := clampRadius(radius, w, h)
+	if r <= 0.1 {
+		c.FillRect(x, y, w, h, col)
+		return
+	}
+	c.drawn++
+	if c.svg {
+		fmt.Fprintf(&c.svgOut, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" ry="%.2f" fill="%s"/>`,
+			x, y, w, h, r, r, SVGColor(col))
+		return
+	}
+	c.rasterizePath(x, y, x+w, y+h, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		addRoundedRectPath(ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
+	})
+}
+
+// StrokeRoundedRect draws an anti-aliased rounded rectangle outline.
+func (c *Canvas) StrokeRoundedRect(x, y, w, h, radius, strokeW float64, col color.NRGBA) {
+	if w <= 0 || h <= 0 || strokeW <= 0 || col.A == 0 {
+		return
+	}
+	r := clampRadius(radius, w, h)
+	if c.svg {
+		inset := strokeW / 2
+		fmt.Fprintf(&c.svgOut, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" ry="%.2f" fill="none" stroke="%s" stroke-width="%.2f"/>`,
+			x+inset, y+inset, max(0, w-strokeW), max(0, h-strokeW), max(0, r-inset), max(0, r-inset), SVGColor(col), strokeW)
+		return
+	}
+	// Outer clockwise minus inner counter-clockwise yields an exact non-zero
+	// winding annular rounded border with razor-sharp hairlines.
+	c.rasterizePath(x-1, y-1, x+w+1, y+h+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		sw := strokeW * c.scale
+		addRoundedRectPath(ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
+		iw := w*c.scale - 2*sw
+		ih := h*c.scale - 2*sw
+		if iw > 0 && ih > 0 {
+			ir := max(0, r*c.scale-sw)
+			addRoundedRectPath(ras, x*c.scale+sw-float64(ox), y*c.scale+sw-float64(oy), iw, ih, ir, true)
+		}
+	})
+}
+
+// FillCircle draws a smooth anti-aliased filled circle.
+func (c *Canvas) FillCircle(cx, cy, radius float64, col color.NRGBA) {
+	if radius <= 0 || col.A == 0 {
+		return
+	}
+	c.drawn++
+	if c.svg {
+		fmt.Fprintf(&c.svgOut, `<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/>`, cx, cy, radius, SVGColor(col))
+		return
+	}
+	c.rasterizePath(cx-radius-1, cy-radius-1, cx+radius+1, cy+radius+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		addCirclePath(ras, cx*c.scale-float64(ox), cy*c.scale-float64(oy), radius*c.scale, false)
+	})
+}
+
+// StrokeCircle draws an anti-aliased circle ring.
+func (c *Canvas) StrokeCircle(cx, cy, radius, strokeW float64, col color.NRGBA) {
+	if radius <= 0 || strokeW <= 0 || col.A == 0 {
+		return
+	}
+	if c.svg {
+		fmt.Fprintf(&c.svgOut, `<circle cx="%.2f" cy="%.2f" r="%.2f" fill="none" stroke="%s" stroke-width="%.2f"/>`,
+			cx, cy, radius, SVGColor(col), strokeW)
+		return
+	}
+	ro := radius + strokeW/2
+	ri := max(0, radius-strokeW/2)
+	c.rasterizePath(cx-ro-1, cy-ro-1, cx+ro+1, cy+ro+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		addCirclePath(ras, cx*c.scale-float64(ox), cy*c.scale-float64(oy), ro*c.scale, false)
+		if ri > 0.1 {
+			addCirclePath(ras, cx*c.scale-float64(ox), cy*c.scale-float64(oy), ri*c.scale, true)
+		}
+	})
+}
+
+// FillAnnularSector draws a pie slice (rInner==0) or donut/gauge arc sector.
+// Angles are in radians (0 = 3 o'clock, increasing clockwise).
+func (c *Canvas) FillAnnularSector(cx, cy, rInner, rOuter, startAngle, endAngle float64, col color.NRGBA) {
+	if rOuter <= 0 || endAngle <= startAngle || col.A == 0 {
+		return
+	}
+	c.drawn++
+	sweep := endAngle - startAngle
+	if sweep >= 2*math.Pi-1e-4 {
+		if rInner <= 0.1 {
+			c.FillCircle(cx, cy, rOuter, col)
+		} else {
+			c.StrokeCircle(cx, cy, (rOuter+rInner)/2, rOuter-rInner, col)
+		}
+		return
+	}
+	if c.svg {
+		large := 0
+		if sweep > math.Pi {
+			large = 1
+		}
+		x0, y0 := cx+rOuter*math.Cos(startAngle), cy+rOuter*math.Sin(startAngle)
+		x1, y1 := cx+rOuter*math.Cos(endAngle), cy+rOuter*math.Sin(endAngle)
+		if rInner <= 0.1 {
+			fmt.Fprintf(&c.svgOut, `<path d="M %.2f %.2f L %.2f %.2f A %.2f %.2f 0 %d 1 %.2f %.2f Z" fill="%s"/>`,
+				cx, cy, x0, y0, rOuter, rOuter, large, x1, y1, SVGColor(col))
+		} else {
+			x2, y2 := cx+rInner*math.Cos(endAngle), cy+rInner*math.Sin(endAngle)
+			x3, y3 := cx+rInner*math.Cos(startAngle), cy+rInner*math.Sin(startAngle)
+			fmt.Fprintf(&c.svgOut, `<path d="M %.2f %.2f A %.2f %.2f 0 %d 1 %.2f %.2f L %.2f %.2f A %.2f %.2f 0 %d 0 %.2f %.2f Z" fill="%s"/>`,
+				x0, y0, rOuter, rOuter, large, x1, y1, x2, y2, rInner, rInner, large, x3, y3, SVGColor(col))
+		}
+		return
+	}
+	c.rasterizePath(cx-rOuter-1, cy-rOuter-1, cx+rOuter+1, cy+rOuter+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		sx := cx*c.scale - float64(ox)
+		sy := cy*c.scale - float64(oy)
+		ro := rOuter * c.scale
+		ri := rInner * c.scale
+		steps := max(4, int(math.Ceil(sweep/(math.Pi/24))))
+		if ri <= 0.1 {
+			ras.MoveTo(float32(sx), float32(sy))
+			for i := 0; i <= steps; i++ {
+				a := startAngle + sweep*float64(i)/float64(steps)
+				ras.LineTo(float32(sx+ro*math.Cos(a)), float32(sy+ro*math.Sin(a)))
+			}
+			ras.ClosePath()
+			return
+		}
+		ras.MoveTo(float32(sx+ro*math.Cos(startAngle)), float32(sy+ro*math.Sin(startAngle)))
+		for i := 1; i <= steps; i++ {
+			a := startAngle + sweep*float64(i)/float64(steps)
+			ras.LineTo(float32(sx+ro*math.Cos(a)), float32(sy+ro*math.Sin(a)))
+		}
+		for i := steps; i >= 0; i-- {
+			a := startAngle + sweep*float64(i)/float64(steps)
+			ras.LineTo(float32(sx+ri*math.Cos(a)), float32(sy+ri*math.Sin(a)))
+		}
+		ras.ClosePath()
+	})
+}
+
+// DrawLine draws an anti-aliased line segment with optional dash pattern ("solid", "dashed", "dotted").
+func (c *Canvas) DrawLine(x1, y1, x2, y2, strokeW float64, col color.NRGBA, dashStyle string) {
+	if strokeW <= 0 || col.A == 0 {
+		return
+	}
+	c.DrawPolyline([]Pt{{X: x1, Y: y1}, {X: x2, Y: y2}}, strokeW, col, dashStyle, false)
+}
+
+// DrawPolyline strokes a polyline with optional monotone smoothing and dash style.
+func (c *Canvas) DrawPolyline(pts []Pt, strokeW float64, col color.NRGBA, dashStyle string, smooth bool) {
+	if len(pts) < 2 || strokeW <= 0 || col.A == 0 {
+		return
+	}
+	c.drawn++
+	if smooth && len(pts) >= 3 {
+		pts = smoothPolyline(pts, 6)
+	}
+	if c.svg {
+		var d strings.Builder
+		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
+		for i := 1; i < len(pts); i++ {
+			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
+		}
+		dashAttr := ""
+		switch dashStyle {
+		case "dashed":
+			dashAttr = ` stroke-dasharray="5 4"`
+		case "dotted":
+			dashAttr = ` stroke-dasharray="1.6 3.2"`
+		}
+		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round"%s/>`,
+			d.String(), SVGColor(col), strokeW, dashAttr)
+		return
+	}
+	var segments [][]Pt
+	switch dashStyle {
+	case "dashed":
+		segments = dashPolyline(pts, 5, 4)
+	case "dotted":
+		segments = dashPolyline(pts, 1.5, 3.2)
+	default:
+		segments = [][]Pt{pts}
+	}
+	for _, seg := range segments {
+		if len(seg) < 2 {
+			continue
+		}
+		c.strokeSolidPolylinePNG(seg, strokeW, col)
+	}
+}
+
+func (c *Canvas) strokeSolidPolylinePNG(pts []Pt, strokeW float64, col color.NRGBA) {
+	minX, minY := pts[0].X, pts[0].Y
+	maxX, maxY := minX, minY
+	for _, p := range pts[1:] {
+		minX = min(minX, p.X)
+		minY = min(minY, p.Y)
+		maxX = max(maxX, p.X)
+		maxY = max(maxY, p.Y)
+	}
+	pad := strokeW + 2
+	half := (strokeW * c.scale) / 2
+	c.rasterizePath(minX-pad, minY-pad, maxX+pad, maxY+pad, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		for i := 0; i < len(pts)-1; i++ {
+			x0, y0 := pts[i].X*c.scale-float64(ox), pts[i].Y*c.scale-float64(oy)
+			x1, y1 := pts[i+1].X*c.scale-float64(ox), pts[i+1].Y*c.scale-float64(oy)
+			dx, dy := x1-x0, y1-y0
+			dist := math.Hypot(dx, dy)
+			if dist < 1e-4 {
+				continue
+			}
+			nx, ny := -dy/dist*half, dx/dist*half
+			// Extend each segment very slightly along its direction at interior joins
+			// to prevent micro-notches between consecutive segments.
+			ex, ey := 0.0, 0.0
+			if half > 0.6 {
+				ex, ey = dx/dist*(half*0.35), dy/dist*(half*0.35)
+			}
+			ras.MoveTo(float32(x0-ex+nx), float32(y0-ey+ny))
+			ras.LineTo(float32(x1+ex+nx), float32(y1+ey+ny))
+			ras.LineTo(float32(x1+ex-nx), float32(y1+ey-ny))
+			ras.LineTo(float32(x0-ex-nx), float32(y0-ey-ny))
+			ras.ClosePath()
+		}
+	})
+}
+
+// FillPolygon draws an anti-aliased filled polygon.
+func (c *Canvas) FillPolygon(pts []Pt, col color.NRGBA) {
+	if len(pts) < 3 || col.A == 0 {
+		return
+	}
+	c.drawn++
+	if c.svg {
+		var d strings.Builder
+		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
+		for i := 1; i < len(pts); i++ {
+			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
+		}
+		d.WriteString(" Z")
+		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="%s"/>`, d.String(), SVGColor(col))
+		return
+	}
+	minX, minY, maxX, maxY := polyBounds(pts)
+	c.rasterizePath(minX-1, minY-1, maxX+1, maxY+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
+		ras.MoveTo(float32(pts[0].X*c.scale)-ox, float32(pts[0].Y*c.scale)-oy)
+		for i := 1; i < len(pts); i++ {
+			ras.LineTo(float32(pts[i].X*c.scale)-ox, float32(pts[i].Y*c.scale)-oy)
+		}
+		ras.ClosePath()
+	})
+}
+
+// FillAreaGradient fills a closed polygon with a vertical linear gradient from topY to bottomY.
+func (c *Canvas) FillAreaGradient(pts []Pt, topY, bottomY float64, topCol, bottomCol color.NRGBA) {
+	if len(pts) < 3 || (topCol.A == 0 && bottomCol.A == 0) {
+		return
+	}
+	c.drawn++
+	if c.svg {
+		c.gradID++
+		gid := fmt.Sprintf("gr%d", c.gradID)
+		fmt.Fprintf(&c.svgDef, `<linearGradient id="%s" x1="0" y1="%.2f" x2="0" y2="%.2f" gradientUnits="userSpaceOnUse"><stop offset="0%%" stop-color="#%02x%02x%02x" stop-opacity="%.3f"/><stop offset="100%%" stop-color="#%02x%02x%02x" stop-opacity="%.3f"/></linearGradient>`,
+			gid, topY, bottomY,
+			topCol.R, topCol.G, topCol.B, float64(topCol.A)/255.0,
+			bottomCol.R, bottomCol.G, bottomCol.B, float64(bottomCol.A)/255.0)
+		var d strings.Builder
+		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
+		for i := 1; i < len(pts); i++ {
+			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
+		}
+		d.WriteString(" Z")
+		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="url(#%s)"/>`, d.String(), gid)
+		return
+	}
+	minX, minY, maxX, maxY := polyBounds(pts)
+	bounds := c.pixelBounds(minX-1, minY-1, maxX+1, maxY+1)
+	if bounds.Empty() {
+		return
+	}
+	ras := vector.NewRasterizer(bounds.Dx(), bounds.Dy())
+	ox, oy := float32(bounds.Min.X), float32(bounds.Min.Y)
+	ras.MoveTo(float32(pts[0].X*c.scale)-ox, float32(pts[0].Y*c.scale)-oy)
+	for i := 1; i < len(pts); i++ {
+		ras.LineTo(float32(pts[i].X*c.scale)-ox, float32(pts[i].Y*c.scale)-oy)
+	}
+	ras.ClosePath()
+	src := &verticalGradient{
+		y0:   topY * c.scale,
+		y1:   bottomY * c.scale,
+		top:  topCol,
+		bot:  bottomCol,
+		rect: bounds,
+	}
+	ras.Draw(c.img, bounds, src, bounds.Min)
+}
+
+// MeasureText returns the width of s in logical CSS pixels.
+func (c *Canvas) MeasureText(s string, style TextStyle) float64 {
+	if s == "" {
+		return 0
+	}
+	f := c.face(style.Family, style.Size)
+	if f == nil {
+		return float64(len([]rune(s))) * style.Size * 0.58
+	}
+	adv := font.MeasureString(f, s)
+	px := float64(adv) / 64.0
+	if c.svg {
+		return px
+	}
+	return px / c.scale
+}
+
+// TruncateText shortens s with an ellipsis so its rendered width fits maxWidth.
+func (c *Canvas) TruncateText(s string, maxWidth float64, style TextStyle) string {
+	if s == "" || maxWidth <= 0 {
+		return ""
+	}
+	if c.MeasureText(s, style) <= maxWidth {
+		return s
+	}
+	ellW := c.MeasureText("…", style)
+	if ellW >= maxWidth {
+		return ""
+	}
+	runes := []rune(s)
+	lo, hi := 0, len(runes)
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if c.MeasureText(string(runes[:mid]), style)+ellW <= maxWidth {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	if lo == 0 {
+		return ""
+	}
+	return strings.TrimRight(string(runes[:lo]), " ") + "…"
+}
+
+// DrawText draws s at baseline y in logical CSS pixels.
+func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
+	if s == "" || style.Color.A == 0 {
+		return
+	}
+	c.drawn++
+	if c.svg {
+		anchor := "start"
+		switch style.Align {
+		case AlignCenter:
+			anchor = "middle"
+		case AlignRight:
+			anchor = "end"
+		}
+		fam := `system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`
+		weight := "400"
+		switch style.Family {
+		case FontMedium:
+			weight = "500"
+		case FontBold:
+			weight = "600"
+		case FontMono:
+			fam = `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
+		}
+		fmt.Fprintf(&c.svgOut, `<text x="%.2f" y="%.2f" fill="%s" font-family="%s" font-size="%.2f" font-weight="%s" text-anchor="%s">%s</text>`,
+			x, y, SVGColor(style.Color), fam, style.Size, weight, anchor, escapeXML(s))
+		return
+	}
+	f := c.face(style.Family, style.Size)
+	if f == nil {
+		return
+	}
+	clip := c.activeClip()
+	if clip.Empty() {
+		return
+	}
+	dst, ok := c.img.SubImage(clip).(draw.Image)
+	if !ok {
+		return
+	}
+	adv := font.MeasureString(f, s)
+	px := fixed.I(int(math.Round(x * c.scale)))
+	switch style.Align {
+	case AlignCenter:
+		px -= adv / 2
+	case AlignRight:
+		px -= adv
+	}
+	py := fixed.I(int(math.Round(y * c.scale)))
+	d := font.Drawer{
+		Dst:  dst,
+		Src:  image.NewUniform(style.Color),
+		Face: f,
+		Dot:  fixed.Point26_6{X: px, Y: py},
+	}
+	d.DrawString(s)
+}
+
+// EncodePNG encodes the rasterized canvas to PNG bytes.
+func (c *Canvas) EncodePNG() ([]byte, error) {
+	if c.img == nil {
+		return nil, fmt.Errorf("canvas was initialized in SVG mode")
+	}
+	var buf bytes.Buffer
+	enc := png.Encoder{CompressionLevel: png.BestSpeed}
+	if err := enc.Encode(&buf, c.img); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// EncodeSVG returns the self-contained SVG document bytes.
+func (c *Canvas) EncodeSVG() []byte {
+	var out bytes.Buffer
+	fmt.Fprintf(&out, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">`,
+		c.cssW, c.cssH, c.cssW, c.cssH)
+	if c.svgDef.Len() > 0 {
+		out.WriteString("<defs>")
+		out.WriteString(c.svgDef.String())
+		out.WriteString("</defs>")
+	}
+	out.WriteString(c.svgOut.String())
+	out.WriteString("</svg>")
+	return out.Bytes()
+}
+
+func (c *Canvas) pixelBounds(minX, minY, maxX, maxY float64) image.Rectangle {
+	r := image.Rect(
+		int(math.Floor(minX*c.scale)),
+		int(math.Floor(minY*c.scale)),
+		int(math.Ceil(maxX*c.scale)),
+		int(math.Ceil(maxY*c.scale)),
+	)
+	return r.Intersect(c.activeClip())
+}
+
+func (c *Canvas) rasterizePath(minX, minY, maxX, maxY float64, col color.NRGBA, build func(*vector.Rasterizer, float32, float32)) {
+	bounds := c.pixelBounds(minX, minY, maxX, maxY)
+	if bounds.Empty() {
+		return
+	}
+	ras := vector.NewRasterizer(bounds.Dx(), bounds.Dy())
+	build(ras, float32(bounds.Min.X), float32(bounds.Min.Y))
+	ras.Draw(c.img, bounds, image.NewUniform(col), image.Point{})
+}
+
+// verticalGradient implements image.Image for anti-aliased linear vertical fades.
+type verticalGradient struct {
+	y0, y1   float64
+	top, bot color.NRGBA
+	rect     image.Rectangle
+}
+
+func (g *verticalGradient) ColorModel() color.Model { return color.NRGBAModel }
+func (g *verticalGradient) Bounds() image.Rectangle { return g.rect }
+func (g *verticalGradient) At(_, y int) color.Color {
+	span := g.y1 - g.y0
+	if span <= 0 {
+		return g.top
+	}
+	t := (float64(y) - g.y0) / span
+	return LerpColor(g.top, g.bot, t)
+}
+
+func clampRadius(r, w, h float64) float64 {
+	if r < 0 {
+		return 0
+	}
+	m := min(w, h) / 2
+	if r > m {
+		return m
+	}
+	return r
+}
+
+func addRoundedRectPath(ras *vector.Rasterizer, x, y, w, h, r float64, ccw bool) {
+	r = clampRadius(r, w, h)
+	k := 0.5522847498 * r
+	x0, y0 := float32(x), float32(y)
+	x1, y1 := float32(x+w), float32(y+h)
+	rf, kf := float32(r), float32(k)
+	if !ccw {
+		ras.MoveTo(x0+rf, y0)
+		ras.LineTo(x1-rf, y0)
+		ras.CubeTo(x1-rf+kf, y0, x1, y0+rf-kf, x1, y0+rf)
+		ras.LineTo(x1, y1-rf)
+		ras.CubeTo(x1, y1-rf+kf, x1-rf+kf, y1, x1-rf, y1)
+		ras.LineTo(x0+rf, y1)
+		ras.CubeTo(x0+rf-kf, y1, x0, y1-rf+kf, x0, y1-rf)
+		ras.LineTo(x0, y0+rf)
+		ras.CubeTo(x0, y0+rf-kf, x0+rf-kf, y0, x0+rf, y0)
+		ras.ClosePath()
+		return
+	}
+	ras.MoveTo(x0+rf, y0)
+	ras.CubeTo(x0+rf-kf, y0, x0, y0+rf-kf, x0, y0+rf)
+	ras.LineTo(x0, y1-rf)
+	ras.CubeTo(x0, y1-rf+kf, x0+rf-kf, y1, x0+rf, y1)
+	ras.LineTo(x1-rf, y1)
+	ras.CubeTo(x1-rf+kf, y1, x1, y1-rf+kf, x1, y1-rf)
+	ras.LineTo(x1, y0+rf)
+	ras.CubeTo(x1, y0+rf-kf, x1-rf+kf, y0, x1-rf, y0)
+	ras.LineTo(x0+rf, y0)
+	ras.ClosePath()
+}
+
+func addCirclePath(ras *vector.Rasterizer, cx, cy, r float64, ccw bool) {
+	k := 0.5522847498 * r
+	cxf, cyf, rf, kf := float32(cx), float32(cy), float32(r), float32(k)
+	if !ccw {
+		ras.MoveTo(cxf, cyf-rf)
+		ras.CubeTo(cxf+kf, cyf-rf, cxf+rf, cyf-kf, cxf+rf, cyf)
+		ras.CubeTo(cxf+rf, cyf+kf, cxf+kf, cyf+rf, cxf, cyf+rf)
+		ras.CubeTo(cxf-kf, cyf+rf, cxf-rf, cyf+kf, cxf-rf, cyf)
+		ras.CubeTo(cxf-rf, cyf-kf, cxf-kf, cyf-rf, cxf, cyf-rf)
+		ras.ClosePath()
+		return
+	}
+	ras.MoveTo(cxf, cyf-rf)
+	ras.CubeTo(cxf-kf, cyf-rf, cxf-rf, cyf-kf, cxf-rf, cyf)
+	ras.CubeTo(cxf-rf, cyf+kf, cxf-kf, cyf+rf, cxf, cyf+rf)
+	ras.CubeTo(cxf+kf, cyf+rf, cxf+rf, cyf+kf, cxf+rf, cyf)
+	ras.CubeTo(cxf+rf, cyf-kf, cxf+kf, cyf-rf, cxf, cyf-rf)
+	ras.ClosePath()
+}
+
+func polyBounds(pts []Pt) (minX, minY, maxX, maxY float64) {
+	minX, minY = pts[0].X, pts[0].Y
+	maxX, maxY = minX, minY
+	for _, p := range pts[1:] {
+		minX = min(minX, p.X)
+		minY = min(minY, p.Y)
+		maxX = max(maxX, p.X)
+		maxY = max(maxY, p.Y)
+	}
+	return
+}
+
+// smoothPolyline applies Fritsch-Carlson monotone cubic interpolation so
+// smoothed time series curves never overshoot local extrema.
+func smoothPolyline(pts []Pt, subdiv int) []Pt {
+	n := len(pts)
+	if n < 3 {
+		return pts
+	}
+	slopes := make([]float64, n-1)
+	dx := make([]float64, n-1)
+	for i := 0; i < n-1; i++ {
+		dx[i] = pts[i+1].X - pts[i].X
+		if math.Abs(dx[i]) > 1e-6 {
+			slopes[i] = (pts[i+1].Y - pts[i].Y) / dx[i]
+		}
+	}
+	m := make([]float64, n)
+	m[0] = slopes[0]
+	m[n-1] = slopes[n-2]
+	for i := 1; i < n-1; i++ {
+		if slopes[i-1]*slopes[i] <= 0 {
+			m[i] = 0
+		} else {
+			m[i] = (slopes[i-1] + slopes[i]) / 2
+		}
+	}
+	for i := 0; i < n-1; i++ {
+		if math.Abs(slopes[i]) < 1e-9 {
+			m[i], m[i+1] = 0, 0
+			continue
+		}
+		a := m[i] / slopes[i]
+		b := m[i+1] / slopes[i]
+		if h := math.Hypot(a, b); h > 3 {
+			tau := 3 / h
+			m[i] = tau * a * slopes[i]
+			m[i+1] = tau * b * slopes[i]
+		}
+	}
+	out := make([]Pt, 0, (n-1)*subdiv+1)
+	out = append(out, pts[0])
+	for i := 0; i < n-1; i++ {
+		h := dx[i]
+		if math.Abs(h) < 1e-6 {
+			out = append(out, pts[i+1])
+			continue
+		}
+		for s := 1; s <= subdiv; s++ {
+			t := float64(s) / float64(subdiv)
+			t2, t3 := t*t, t*t*t
+			h00 := 2*t3 - 3*t2 + 1
+			h10 := t3 - 2*t2 + t
+			h01 := -2*t3 + 3*t2
+			h11 := t3 - t2
+			x := pts[i].X + t*h
+			y := h00*pts[i].Y + h10*h*m[i] + h01*pts[i+1].Y + h11*h*m[i+1]
+			out = append(out, Pt{X: x, Y: y})
+		}
+	}
+	return out
+}
+
+// dashPolyline splits a polyline into alternating on/off sub-polylines.
+func dashPolyline(pts []Pt, onLen, offLen float64) [][]Pt {
+	if len(pts) < 2 || onLen <= 0 {
+		return [][]Pt{pts}
+	}
+	var out [][]Pt
+	drawing := true
+	rem := onLen
+	var cur []Pt
+	cur = append(cur, pts[0])
+	for i := 0; i < len(pts)-1; i++ {
+		a, b := pts[i], pts[i+1]
+		segLen := math.Hypot(b.X-a.X, b.Y-a.Y)
+		if segLen < 1e-6 {
+			continue
+		}
+		pos := 0.0
+		for pos < segLen {
+			step := min(rem, segLen-pos)
+			nextPos := pos + step
+			t := nextPos / segLen
+			p := Pt{X: a.X + (b.X-a.X)*t, Y: a.Y + (b.Y-a.Y)*t}
+			if drawing {
+				cur = append(cur, p)
+			}
+			rem -= step
+			pos = nextPos
+			if rem <= 1e-6 {
+				if drawing {
+					if len(cur) >= 2 {
+						out = append(out, cur)
+					}
+					cur = nil
+					drawing = false
+					rem = offLen
+				} else {
+					drawing = true
+					rem = onLen
+					cur = []Pt{p}
+				}
+			}
+		}
+	}
+	if drawing && len(cur) >= 2 {
+		out = append(out, cur)
+	}
+	return out
+}
+
+func escapeXML(s string) string {
+	var b bytes.Buffer
+	_ = xml.EscapeText(&b, []byte(s))
+	return b.String()
+}

@@ -8,6 +8,7 @@ describe("buildAgentHandoff", () => {
     expect(lines[0]).toBe('Edit the Paprika Insights dashboard "Service" (id: svc).');
     expect(lines[1]).toBe("Use the Paprika Observe MCP server at https://example.test/observe/mcp.");
     expect(lines[2]).toBe("Request: Show p95 latency");
+    expect(handoff.text).toContain('get_insights_schema (kind "dashboard", "widget", and "plugin")');
     expect(handoff.text).toContain('get_dashboard with id "svc"');
     expect(handoff.text).toContain('{"id":"svc","widget_edits":[…]}');
     expect(handoff.text).toContain("Do not call patch_dashboard or update_dashboard.");

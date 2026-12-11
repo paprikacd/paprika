@@ -13,7 +13,8 @@ first evaluation.
 | Deploy your first application | [Getting started](getting-started.md) | Operator readiness, the created Release and workload health. |
 | Promote a tested revision | [Environment promotion](guides/environment-promotion.md) | Upstream revision, verification results, target settings and candidate approval. |
 | Investigate a changed or unhealthy workload | [Drift and prune](guides/drift-and-prune.md) | Desired/live differences and resource health are separate observations. |
-| Build a dashboard with your telemetry | [Dashboard examples](guides/dashboard-repository-examples.md) | Provider mappings, query bindings, fresh samples and the rendered layout. |
+| Build a dashboard with your telemetry | [Insights dashboards](guides/insights.md) & [Examples](guides/dashboard-repository-examples.md) | Provider mappings, query bindings, fresh samples and the rendered layout. |
+| Manage dashboards as code | [Dashboards as code](guides/dashboards-as-code.md) | `paprika-insights lint`, `paprika insights plan`, exact-ETag applies, and managed locks. |
 | Run CI on a short-lived Boat worker | [Micropod caches and scratch disk](guides/compute-console.md#run-build-jobs-on-a-boat-worker) | Job completion, cache reuse, disk cleanup and startup timings. |
 | Connect an agent to delivery or observability | [Fleet plugin](guides/mcp-plugin.md) or [Observe plugin](../plugins/paprika-observe/README.md) | The selected endpoint, OAuth scopes and an actual authorized read. |
 
@@ -63,9 +64,10 @@ setup guide before running commands against a server.
 | **Drift Metrics** | `paprika_out_of_sync` and `paprika_prunable` gauges updated on every diff evaluation. | [Metrics and Alerting](guides/metrics.md) |
 | **Prune Metrics** | `paprika_prune_total` counter per application and kind. | [Metrics and Alerting](guides/metrics.md) |
 | **OTel Metrics** | Render, git, auth, SSE, and event metrics via OpenTelemetry with Prometheus export. | [Metrics and Alerting](guides/metrics.md) |
-| **Observability Gateway** | Second MCP surface at `/observe/mcp` for querying logs, metrics, and traces through pluggable `ObservabilityProvider` connectors (Prometheus, Loki, Tempo, OTLP), with its own `paprika:observe` scope and token audience. | [Observability Gateway](guides/observability-gateway.md) |
-| **Insights dashboards** | Compose widgets, reuse saved queries, bind dashboard variables, and import examples with explicit mappings to live providers. | [Dashboard Examples](guides/dashboard-repository-examples.md) |
-| **Observe authoring** | Create or update shared saved queries and dashboards through MCP with explicit `paprika:insights:write` consent, existing Insights write permission, and exact ETags for edits. | [Observe Plugin](../plugins/paprika-observe/README.md) |
+| **Observability Gateway** | Second MCP surface at `/observe/mcp` for querying logs, metrics, traces, and typed records through pluggable `ObservabilityProvider` connectors (Prometheus, Loki, Tempo, OTLP, AWS, GCP, Vultr Monitoring, Shorted, Uptime, PostgreSQL), with its own `paprika:observe` scope and token audience. | [Observability Gateway](guides/observability-gateway.md) |
+| **Insights dashboards** | Built-in workspace with **36 chart types** (6 built-ins + 30 plugins), saved queries, dynamic/multi variables, click-to-filter drilldowns, `slo-summary` burn-rate cards, trace waterfalls, 4 first-party starters, 20-revision history, and `<paprika-insights>` embedding. | [Insights Dashboards](guides/insights.md), [Examples](guides/dashboard-repository-examples.md) |
+| **Dashboards as code** | Author and sync dashboards from YAML (`rows` shorthand), JSON, TypeScript (`@paprika/insights`), or Terraform (`paprikacd/paprika`) with `plan`/`apply`/`release` over CLI or Observe MCP. | [Dashboards as Code](guides/dashboards-as-code.md) |
+| **Observe authoring & MCP App** | Discover starters and schemas (`get_insights_schema(kind="plugin")`), dry-run with `validate_dashboard`, edit atomically via `patch_dashboard`, and query all signals in one place (`query_dashboard` + Markdown board + interactive `ui://paprika/dashboard` MCP App), bundled with the `paprika-observe` and `paprika-dashboards` skills. | [Observe Plugin](../plugins/paprika-observe/README.md) |
 | **Visual verification** | Optional private browser worker captures actual saved dashboards and focused widget inspectors; use live queries separately to check values and freshness. | [Browser Renderer](guides/observe-browser-renderer.md) |
 
 ## Interfaces

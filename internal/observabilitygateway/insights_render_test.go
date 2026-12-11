@@ -65,18 +65,22 @@ func TestDashboardRendererConfigurationIsLoopbackOnly(t *testing.T) {
 	require.NotNil(t, c.renderer)
 }
 
-func TestDashboardRenderToolOnlyAdvertisedWhenConfigured(t *testing.T) {
+func TestDashboardRenderToolsAlwaysAvailableWithNativeEngine(t *testing.T) {
 	c := &InsightsAuthoringClient{}
 	tools := mcp.NewRegistry()
 	require.NoError(t, RegisterInsightsTools(tools, c, nil))
-	_, present := tools.Lookup("render_dashboard")
-	require.False(t, present)
-	require.NoError(t, c.ConfigureDashboardRenderer("http://127.0.0.1:9081/render", strings.Repeat("x", 32)))
-	tools = mcp.NewRegistry()
-	require.NoError(t, RegisterInsightsTools(tools, c, nil))
-	tool, present := tools.Lookup("render_dashboard")
-	require.True(t, present)
-	require.Equal(t, mcp.ScopeObserve, tool.Scope)
+	dashTool, present := tools.Lookup("render_dashboard")
+	require.True(t, present, "render_dashboard is always registered via the built-in native Go renderer")
+	require.Equal(t, mcp.ScopeObserve, dashTool.Scope)
+	chartTool, present := tools.Lookup("render_chart")
+	require.True(t, present, "render_chart is always registered via the built-in native Go renderer")
+	require.Equal(t, mcp.ScopeObserve, chartTool.Scope)
+
+	// Explicitly requesting browser engine or browser-only DOM checks fails cleanly when no sidecar is configured.
+	_, err := c.renderDashboard(operatorContext(t), dashboardRenderArgs{ID: "demo", Width: 1512, Theme: "dark", Engine: "browser"})
+	require.Equal(t, connect.CodeUnavailable, connect.CodeOf(err))
+	_, err = c.renderDashboard(operatorContext(t), dashboardRenderArgs{ID: "demo", Width: 1512, Theme: "dark", ChecksOnly: true})
+	require.Equal(t, connect.CodeUnavailable, connect.CodeOf(err))
 }
 
 func TestDashboardRenderEmitsBrowserImageWithoutExposingToken(t *testing.T) {
@@ -606,4 +610,252 @@ func TestDashboardRenderProbeCrashIsItsOwnFailure(t *testing.T) {
 	details, ok := content["error"].(map[string]any)
 	require.True(t, ok)
 	require.Equal(t, "visual_check_failed", details["category"], "a probe crash is not reported as render_failed")
+}
+
+func TestRenderChartToolRegisteredAndProducesStructuredHiDPIScreenshot(t *testing.T) {
+	var received map[string]any
+	renderer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&received))
+		_, hasEngine := received["engine"]
+		_, hasFormat := received["format"]
+		require.False(t, hasEngine, "gateway must strip engine before calling render-worker.mjs")
+		require.False(t, hasFormat, "gateway must strip format before calling render-worker.mjs")
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Paprika-Dashboard-ETag", r.Header.Get("X-Paprika-Dashboard-ETag"))
+		img := mustPNG(t, 1920, 1152) // 960x576 at 2x retina scale
+		body := `{"timings":{"readyMs":85,"probeMs":2,"renderMs":210},"checks":{"issues":[],"total":0,"truncated":false},` +
+			`"widgets":[{"id":"scatter","state":"ready","bounds":{"x":20,"y":20,"width":920,"height":536}},{"id":"rogue","state":"hacked","bounds":{"x":-5,"y":999999,"width":10,"height":10}}],` +
+			`"capture":{"chrome":"card","widgetId":"scatter","inspected":true,"scale":2,"padding":20,"pixelWidth":1920,"pixelHeight":1152,"cssWidth":960,"cssHeight":576},` +
+			`"png":"` + base64.StdEncoding.EncodeToString(img) + `"}`
+		_, _ = w.Write([]byte(body))
+	}))
+	defer renderer.Close()
+
+	service := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"`+strings.Repeat("a", 64)+`"`)
+		_, _ = w.Write([]byte(`{"id":"pg-perf","title":"Postgres Performance","description":"Query latency & bloat","timeRange":"6h","widgets":[{"id":"kpi","title":"Queries/s","type":"stat","layout":{"x":0,"y":0,"w":3,"h":2}},{"id":"scatter","title":"Statement Impact Quadrant","type":"plugin","pluginId":"scatter-quadrant","layout":{"x":0,"y":2,"w":6,"h":5}}]}`))
+	})
+	c := &InsightsAuthoringClient{
+		client:    &http.Client{Transport: mcp.NewInProcessTransport(service)},
+		secret:    []byte(strings.Repeat("k", 32)),
+		publicURL: "https://paprika.example.com",
+	}
+	require.NoError(t, c.ConfigureDashboardRenderer(renderer.URL+"/render", strings.Repeat("s", 32)))
+
+	tools := mcp.NewRegistry()
+	require.NoError(t, RegisterInsightsTools(tools, c, nil))
+	chartTool, present := tools.Lookup("render_chart")
+	require.True(t, present)
+	require.Equal(t, mcp.ScopeObserve, chartTool.Scope)
+
+	rawResult, err := chartTool.Invoke(operatorContext(t), nil, json.RawMessage(`{"id":"pg-perf","widget_id":"scatter","inspect":true,"range":"6h","variables":{"db":"orders"}}`))
+	require.NoError(t, err)
+	result, ok := rawResult.(*sdkmcp.CallToolResult)
+	require.True(t, ok)
+	require.False(t, result.IsError)
+	require.Len(t, result.Content, 2)
+
+	// Verify auto-computed height (h=5 -> 5*96+96 = 576) and retina defaults reached the worker.
+	require.Equal(t, "scatter", received["widget_id"])
+	require.Equal(t, float64(960), received["width"])
+	require.Equal(t, float64(576), received["height"])
+	require.Equal(t, float64(2), received["scale"])
+	require.Equal(t, "card", received["chrome"])
+	require.Equal(t, true, received["inspect"])
+	require.Equal(t, float64(20), received["padding"])
+
+	// Verify structured capture & widget metadata (rogue worker widget dropped!).
+	structured, ok := result.StructuredContent.(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, visualStatusPassed, structured["visualStatus"])
+	dashMeta, ok := structured["dashboard"].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, "Postgres Performance", dashMeta["title"])
+	require.Equal(t, 2, dashMeta["widgetCount"])
+
+	capMeta, ok := structured["capture"].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, "widget", capMeta["mode"])
+	require.Equal(t, "card", capMeta["chrome"])
+	require.Equal(t, "scatter", capMeta["widgetId"])
+	require.Equal(t, "Statement Impact Quadrant", capMeta["widgetTitle"])
+	require.Equal(t, "scatter-quadrant", capMeta["pluginId"])
+	require.Equal(t, true, capMeta["inspected"])
+	require.Equal(t, 2, capMeta["scale"])
+	require.Equal(t, 1920, capMeta["pixelWidth"])
+	require.Equal(t, 1152, capMeta["pixelHeight"])
+	require.Equal(t, 960, capMeta["cssWidth"])
+	require.Equal(t, 576, capMeta["cssHeight"])
+	require.Len(t, capMeta["sha256"], 64)
+	require.Greater(t, capMeta["byteLength"], 0)
+
+	widgets, ok := structured["widgets"].([]map[string]any)
+	require.True(t, ok)
+	require.Len(t, widgets, 1, "only the authorized targeted widget is returned; unknown worker widgets are dropped")
+	require.Equal(t, "scatter", widgets[0]["id"])
+	require.Equal(t, "ready", widgets[0]["state"])
+	bounds, ok := widgets[0]["bounds"].(*dashboardRenderWidgetBounds)
+	require.True(t, ok)
+	require.Equal(t, 920, bounds.Width)
+
+	text := textOf(t, result)
+	require.True(t, strings.HasPrefix(text, "Visual checks passed with no findings."))
+	require.Contains(t, text, `Chart screenshot of "Statement Impact Quadrant" (scatter)`)
+	require.Contains(t, text, "1920x1152px (2x, dark theme, card chrome")
+	require.Contains(t, text, "scatter (Statement Impact Quadrant) [scatter-quadrant, 920x536px, ready]")
+	require.NotContains(t, text, "rogue")
+}
+
+func TestRenderDashboardCanvasChromeAndScaleValidation(t *testing.T) {
+	valid, err := parseDashboardRenderArgs(json.RawMessage(`{"id":"demo","width":1512,"chrome":"canvas","scale":2,"padding":24}`))
+	require.NoError(t, err)
+	require.Equal(t, "canvas", valid.Chrome)
+	require.Equal(t, 2, valid.Scale)
+	require.NotNil(t, valid.Padding)
+	require.Equal(t, 24, *valid.Padding)
+
+	for _, bad := range []string{
+		`{"id":"demo","chrome":"card"}`,
+		`{"id":"demo","widget_id":"panel","chrome":"canvas"}`,
+		`{"id":"demo","widget_id":"panel","focus_widget":"other"}`,
+		`{"id":"demo","widget_id":"panel","checks_only":true}`,
+		`{"id":"demo","scale":3}`,
+		`{"id":"demo","padding":60}`,
+		`{"id":"demo","height":400}`,
+		`{"id":"demo","inspect":true}`,
+	} {
+		_, err := parseDashboardRenderArgs(json.RawMessage(bad))
+		require.Error(t, err, bad)
+	}
+
+	for _, badChart := range []string{
+		`{"id":"demo"}`,
+		`{"id":"demo","widget_id":"../bad"}`,
+		`{"id":"demo","widget_id":"panel","width":500}`,
+		`{"id":"demo","widget_id":"panel","height":100}`,
+		`{"id":"demo","widget_id":"panel","scale":4}`,
+		`{"id":"demo","widget_id":"panel","engine":"webkit"}`,
+		`{"id":"demo","widget_id":"panel","format":"webp"}`,
+		`{"id":"demo","widget_id":"panel","engine":"browser","format":"svg"}`,
+	} {
+		_, err := parseChartRenderArgs(json.RawMessage(badChart))
+		require.Error(t, err, badChart)
+	}
+	for _, badEngine := range []string{
+		`{"id":"demo","engine":"invalid"}`,
+		`{"id":"demo","format":"jpeg"}`,
+		`{"id":"demo","engine":"browser","format":"svg"}`,
+		`{"id":"demo","engine":"native","checks_only":true}`,
+		`{"id":"demo","engine":"native","focus_widget":"panel"}`,
+		`{"id":"demo","format":"svg","checks_only":true}`,
+	} {
+		_, err := parseDashboardRenderArgs(json.RawMessage(badEngine))
+		require.Error(t, err, badEngine)
+	}
+}
+
+func TestDashboardRenderNativeEngineWorksWithoutPlaywrightSidecar(t *testing.T) {
+	etag := `"` + strings.Repeat("c", 64) + `"`
+	var lastQueryReq map[string]any
+	service := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/insights/dashboards/fleet":
+			w.Header().Set("ETag", etag)
+			_, _ = w.Write([]byte(`{"id":"fleet","title":"Fleet Overview","description":"Live cluster telemetry","timeRange":"1h","widgets":[{"id":"rps","title":"Requests/s","type":"stat","unit":"req/s","layout":{"x":0,"y":0,"w":4,"h":2}},{"id":"lat","title":"Reconcile Latency","type":"timeseries","unit":"ms","options":{"palette":"vivid"},"layout":{"x":0,"y":2,"w":12,"h":4}}]}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/insights/query-dashboard":
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&lastQueryReq))
+			quotedETag, _ := json.Marshal(etag)
+			_, _ = w.Write([]byte(`{"schemaVersion":1,"dashboard":{"id":"fleet","title":"Fleet Overview","etag":` + string(quotedETag) + `},"observedAt":"2026-12-11T14:00:00Z","range":{"start":"2026-12-11T13:00:00Z","end":"2026-12-11T14:00:00Z","stepSeconds":60},"variables":{"cluster":"omega"},"attention":{"basis":"declared","widgets":2,"checked":2,"critical":0,"warning":0,"failed":0,"stale":0},"widgets":[{"id":"rps","title":"Requests/s","type":"stat","unit":"req/s","signalId":"sig-rps"},{"id":"lat","title":"Reconcile Latency","type":"timeseries","unit":"ms","signalId":"sig-lat"}],"savedQueries":[],"signals":[{"id":"sig-rps","kind":"metrics","state":"ok","series":[{"index":0,"name":"rps","samples":4,"valid":4,"missing":0,"last":{"timestamp":1797000000000,"value":3420},"history":[[1796999700000,3100],[1796999800000,3280],[1796999900000,3350],[1797000000000,3420]]}]},{"id":"sig-lat","kind":"metrics","state":"ok","series":[{"index":0,"name":"p95","samples":4,"valid":4,"missing":0,"last":{"timestamp":1797000000000,"value":48.5},"history":[[1796999700000,42.1],[1796999800000,51.0],[1796999900000,44.2],[1797000000000,48.5]]}]}],"queryCount":{"planned":2,"executed":2,"deduplicated":0},"state":"ok"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	// Note: c.renderer is intentionally nil (no Playwright sidecar!).
+	c := &InsightsAuthoringClient{
+		client:    &http.Client{Transport: mcp.NewInProcessTransport(service)},
+		secret:    []byte(strings.Repeat("k", 32)),
+		publicURL: "https://paprika.example.com",
+	}
+	tools := mcp.NewRegistry()
+	require.NoError(t, RegisterInsightsTools(tools, c, nil))
+
+	// 1. Full dashboard PNG via auto fallback -> native Go renderer.
+	dashTool, ok := tools.Lookup("render_dashboard")
+	require.True(t, ok)
+	rawRes, err := dashTool.Invoke(operatorContext(t), nil, json.RawMessage(`{"id":"fleet","width":1512,"scale":2,"theme":"dark","range":"1h","variables":{"cluster":"omega"}}`))
+	require.NoError(t, err)
+	res := rawRes.(*sdkmcp.CallToolResult)
+	require.False(t, res.IsError)
+	require.Equal(t, float64(32), lastQueryReq["history_points"])
+	require.Equal(t, float64(8), lastQueryReq["max_series"])
+	require.Equal(t, "1h", lastQueryReq["range"])
+
+	structured := res.StructuredContent.(map[string]any)
+	require.Equal(t, "native", structured["source"])
+	require.Equal(t, visualStatusNotRun, structured["visualStatus"])
+	require.Equal(t, "image/png", structured["mimeType"])
+	capMeta := structured["capture"].(map[string]any)
+	require.Equal(t, "native", capMeta["engine"])
+	require.Equal(t, "png", capMeta["format"])
+	require.Equal(t, 3024, capMeta["pixelWidth"])
+	require.Len(t, res.Content, 2)
+	imgContent, ok := res.Content[1].(*sdkmcp.ImageContent)
+	require.True(t, ok)
+	require.Equal(t, "image/png", imgContent.MIMEType)
+	cfg, err := png.DecodeConfig(bytes.NewReader(imgContent.Data))
+	require.NoError(t, err)
+	require.Equal(t, 3024, cfg.Width)
+	require.True(t, strings.HasPrefix(textOf(t, res), "Visual checks NOT RUN:"))
+
+	// 2. Single-chart SVG via render_chart -> native Go vector SVG EmbeddedResource.
+	chartTool, ok := tools.Lookup("render_chart")
+	require.True(t, ok)
+	svgRaw, err := chartTool.Invoke(operatorContext(t), nil, json.RawMessage(`{"id":"fleet","widget_id":"lat","format":"svg","theme":"light"}`))
+	require.NoError(t, err)
+	svgRes := svgRaw.(*sdkmcp.CallToolResult)
+	require.False(t, svgRes.IsError)
+	require.Equal(t, []any{"lat"}, lastQueryReq["widget_ids"])
+	svgStruct := svgRes.StructuredContent.(map[string]any)
+	require.Equal(t, "image/svg+xml", svgStruct["mimeType"])
+	svgCap := svgStruct["capture"].(map[string]any)
+	require.Equal(t, "svg", svgCap["format"])
+	require.Equal(t, "native", svgCap["engine"])
+	require.Len(t, svgRes.Content, 2)
+	embedded, ok := svgRes.Content[1].(*sdkmcp.EmbeddedResource)
+	require.True(t, ok)
+	require.Equal(t, "image/svg+xml", embedded.Resource.MIMEType)
+	require.True(t, strings.HasPrefix(embedded.Resource.Text, "<svg "))
+	require.Contains(t, embedded.Resource.Text, "Reconcile Latency")
+}
+
+func TestDashboardRenderExplicitNativeBypassesConfiguredBrowserSidecar(t *testing.T) {
+	etag := `"` + strings.Repeat("d", 64) + `"`
+	browserCalled := false
+	renderer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		browserCalled = true
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer renderer.Close()
+	service := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/insights/dashboards/demo":
+			w.Header().Set("ETag", etag)
+			_, _ = w.Write([]byte(`{"id":"demo","title":"Demo","widgets":[{"id":"panel","title":"Panel","type":"stat","layout":{"x":0,"y":0,"w":4,"h":2}}]}`))
+		case "/api/insights/query-dashboard":
+			quotedETag, _ := json.Marshal(etag)
+			_, _ = w.Write([]byte(`{"schemaVersion":1,"dashboard":{"id":"demo","title":"Demo","etag":` + string(quotedETag) + `},"widgets":[{"id":"panel","signalId":"s1"}],"signals":[{"id":"s1","kind":"metrics","state":"ok","series":[{"index":0,"name":"v","last":{"timestamp":1797000000000,"value":42}}]}]}`))
+		}
+	})
+	c := &InsightsAuthoringClient{
+		client:    &http.Client{Transport: mcp.NewInProcessTransport(service)},
+		secret:    []byte(strings.Repeat("k", 32)),
+		publicURL: "https://paprika.example.com",
+	}
+	require.NoError(t, c.ConfigureDashboardRenderer(renderer.URL+"/render", strings.Repeat("s", 32)))
+
+	res, err := c.renderDashboard(operatorContext(t), dashboardRenderArgs{ID: "demo", Width: 768, Theme: "dark", Engine: "native", Format: "png"})
+	require.NoError(t, err)
+	require.False(t, browserCalled, "engine=native must not invoke the browser sidecar")
+	structured := res.StructuredContent.(map[string]any)
+	require.Equal(t, "native", structured["source"])
 }

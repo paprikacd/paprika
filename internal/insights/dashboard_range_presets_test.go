@@ -28,3 +28,18 @@ func TestDashboardPresetRanges(t *testing.T) {
 		})
 	}
 }
+
+func TestDashboardQueryRangePresetOverride(t *testing.T) {
+	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
+	doc := &dashboardReadDocument{
+		TimeRange:       "1h",
+		CustomTimeRange: &dashboardReadTimeRange{From: "2026-10-20T00:00:00Z", To: "2026-10-21T00:00:00Z"},
+	}
+	result, from, to, err := dashboardQueryTimeRange(&dashboardQueryRequest{Range: "6h"}, doc, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if to-from != (6 * time.Hour).Seconds() || result.StepSeconds <= 0 {
+		t.Fatalf("expected 6h override range, got %#v (%v to %v)", result, from, to)
+	}
+}

@@ -35,17 +35,17 @@ function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQu
 }
 
 describe("source-derived repository example library", () => {
-  // paprika-charts added paprika-showcase (4 dashboards) and paprika-engineering-packs (8 dashboards: PostgreSQL overview + 4 drilldowns, Frontend RUM, Product Delivery, Component Detail).
-  it("keeps all fourteen canonical dashboards and seven explicit supplemental collections", () => {
-    expect(repositoryExamples).toHaveLength(21)
-    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(21)
+  // paprika-charts added paprika-showcase (4 dashboards), paprika-engineering-packs (8 dashboards), and paprika-control-plane (1 dashboard).
+  it("keeps all fourteen canonical dashboards and eight explicit supplemental collections", () => {
+    expect(repositoryExamples).toHaveLength(22)
+    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(22)
     expect(repositoryExamples.filter(entry => entry.project === "shorted")).toHaveLength(12)
     expect(repositoryExamples.filter(entry => entry.project === "uptime")).toHaveLength(3)
-    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs"])
+    expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs", "paprika-control-plane"])
     // Dashboard ids are unique across the library: the sample workspace opens them all together.
     const dashboards = repositoryExamples.flatMap(entry => entry.sample.dashboards.map(dashboard => dashboard.id))
     expect(new Set(dashboards).size).toBe(dashboards.length)
-    expect(dashboards).toHaveLength(37)
+    expect(dashboards).toHaveLength(38)
   })
 
   it("requires independent mappings for Shorted production telemetry and each local analysis workload", () => {
@@ -102,7 +102,7 @@ describe("source-derived repository example library", () => {
         for (const widget of dashboard.widgets) {
           // The Kubernetes explorer, the Storefront, the domain studies, paprika-charts' showcases and the engineering packs write their queries on the widgets;
           // every other example reads saved queries.
-          if (!["paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
+          if (!["paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs", "paprika-control-plane"].includes(entry.id)) expect(widget.queryRef, widget.id).toBeDefined()
           const query = widgetQuery(dashboard, widget, bundle.savedQueries)
           expect(query.query).not.toContain("{{")
           if (mode === "live") {

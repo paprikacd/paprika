@@ -1,5 +1,5 @@
 {
-  "count": 21,
+  "count": 22,
   "ids": [
     "shorted-operations",
     "shorted-stealth-scraping",
@@ -21,6 +21,7 @@
     "paprika-storefront",
     "paprika-studies",
     "paprika-showcase",
-    "paprika-engineering-packs"
+    "paprika-engineering-packs",
+    "paprika-control-plane"
   ]
 }

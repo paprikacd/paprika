@@ -5,13 +5,18 @@ import { dashboardSchema, widgetSchema, type Widget } from "../schema"
 import {
   applyStyleLook,
   applyWidgetStylePatch,
+  availableTooltipPresets,
   buildStaticReferenceLines,
   buildThresholdsForScheme,
+  buildTooltipViewPreset,
   describeWidgetStyle,
+  inferTooltipPresetId,
   randomizeWidgetStyle,
+  randomizeWidgetTooltip,
   STYLE_LOOKS,
   THRESHOLD_COLOR_SCHEMES,
 } from "./style-randomizer"
+import { supportsTooltipView } from "../schema"
 
 const sampleWidgets: readonly Widget[] = [
   {
@@ -182,6 +187,258 @@ const sampleWidgets: readonly Widget[] = [
     config: { source: "source", target: "target", value: "value", status: "status" },
     layout: { x: 0, y: 0, w: 7, h: 5 },
   },
+  {
+    id: "scatter-1",
+    title: "Table bloat vs size",
+    type: "plugin",
+    pluginId: "scatter-quadrant",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "%",
+    config: { label: "table_name", x: "size_gb", y: "bloat_pct", size: "dead_tuples", color: "cache_hit_pct", xScale: "linear", yScale: "linear" },
+    layout: { x: 0, y: 0, w: 6, h: 5 },
+  },
+  {
+    id: "hist-1",
+    title: "Query latency histogram",
+    type: "plugin",
+    pluginId: "histogram",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "calls",
+    config: { bucket: "bucket", count: "count", lower: "lower", upper: "upper", baseline: "baseline", slaThreshold: 100, showQuantiles: true, showBaseline: true },
+    layout: { x: 0, y: 0, w: 6, h: 5 },
+  },
+  {
+    id: "box-1",
+    title: "Latency quartiles by table",
+    type: "plugin",
+    pluginId: "box-plot",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "ms",
+    config: { category: "table_name", min: "min", q1: "q1", median: "median", q3: "q3", max: "max", mean: "mean" },
+    layout: { x: 0, y: 0, w: 6, h: 5 },
+  },
+  {
+    id: "lock-1",
+    title: "Blocking lock tree",
+    type: "plugin",
+    pluginId: "lock-tree",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "s",
+    config: { id: "pid", parent: "blocked_by", label: "label", mode: "lock_mode", value: "wait_sec", table: "table_name", status: "status" },
+    layout: { x: 0, y: 0, w: 8, h: 5 },
+  },
+  {
+    id: "stream-1",
+    title: "Wait event streamgraph",
+    type: "plugin",
+    pluginId: "streamgraph",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "sum by (wait_event) (pg_stat_activity_count)",
+    unit: "sessions",
+    config: { offset: "silhouette", maxSeries: 8 },
+    layout: { x: 0, y: 0, w: 8, h: 5 },
+  },
+  {
+    id: "stacked-1",
+    title: "Requests by status class",
+    type: "plugin",
+    pluginId: "stacked-timeseries",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "sum by (status) (rate(http_requests_total[5m]))",
+    unit: "req/s",
+    config: {},
+    layout: { x: 0, y: 0, w: 6, h: 4 },
+  },
+  {
+    id: "multiples-1",
+    title: "Latency by region",
+    type: "plugin",
+    pluginId: "small-multiples",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "ms",
+    config: { columns: 3 },
+    layout: { x: 0, y: 0, w: 8, h: 5 },
+  },
+  {
+    id: "history-1",
+    title: "Service status history",
+    type: "plugin",
+    pluginId: "status-history",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "",
+    config: { segmented: false, showTimeAxis: true },
+    layout: { x: 0, y: 0, w: 8, h: 4 },
+  },
+  {
+    id: "upcal-1",
+    title: "Uptime calendar",
+    type: "plugin",
+    pluginId: "uptime-calendar",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "",
+    config: { maxDays: 90, maxSeries: 1 },
+    layout: { x: 0, y: 0, w: 6, h: 4 },
+  },
+  {
+    id: "upline-1",
+    title: "Uptime timeline",
+    type: "plugin",
+    pluginId: "uptime-timeline",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "",
+    config: { maxDays: 90, maxSeries: 4 },
+    layout: { x: 0, y: 0, w: 6, h: 4 },
+  },
+  {
+    id: "inc-1",
+    title: "Incident calendar",
+    type: "plugin",
+    pluginId: "incident-calendar",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "incidents",
+    config: { date: "date", value: "count" },
+    layout: { x: 0, y: 0, w: 8, h: 4 },
+  },
+  {
+    id: "rbar-1",
+    title: "Deploys by week",
+    type: "plugin",
+    pluginId: "records-bar",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "deploys",
+    config: { x: "week", y: ["deploys"] },
+    layout: { x: 0, y: 0, w: 6, h: 4 },
+  },
+  {
+    id: "rline-1",
+    title: "Revenue trend",
+    type: "plugin",
+    pluginId: "records-line",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "USD",
+    config: { x: "date", y: ["revenue"] },
+    layout: { x: 0, y: 0, w: 6, h: 4 },
+  },
+  {
+    id: "rtab-1",
+    title: "Top queries",
+    type: "plugin",
+    pluginId: "record-table",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "",
+    config: { pageSize: 10 },
+    layout: { x: 0, y: 0, w: 8, h: 5 },
+  },
+  {
+    id: "rlist-1",
+    title: "Recent incidents",
+    type: "plugin",
+    pluginId: "record-list",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "",
+    config: { title: "title" },
+    layout: { x: 0, y: 0, w: 6, h: 6 },
+  },
+  {
+    id: "rtree-1",
+    title: "Storage treemap",
+    type: "plugin",
+    pluginId: "record-treemap",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "GB",
+    config: { label: "name", value: "size" },
+    layout: { x: 0, y: 0, w: 6, h: 5 },
+  },
+  {
+    id: "rmat-1",
+    title: "Correlation matrix",
+    type: "plugin",
+    pluginId: "record-matrix",
+    dataKind: "records",
+    providerId: "example-records",
+    query: "{}",
+    unit: "",
+    config: { x: "x", y: "y", value: "value" },
+    layout: { x: 0, y: 0, w: 6, h: 5 },
+  },
+  {
+    id: "k8s-place-1",
+    title: "Cluster placement",
+    type: "plugin",
+    pluginId: "kubernetes-placement",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "cores",
+    config: { resource: "cpu", groupBy: "zone", colorBy: "namespace" },
+    layout: { x: 0, y: 0, w: 8, h: 6 },
+  },
+  {
+    id: "k8s-bars-1",
+    title: "Pod resource comparison",
+    type: "plugin",
+    pluginId: "kubernetes-resource-bars",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "cores",
+    config: { groupLabel: "pod" },
+    layout: { x: 0, y: 0, w: 6, h: 5 },
+  },
+  {
+    id: "k8s-throttle-1",
+    title: "CPU throttling matrix",
+    type: "plugin",
+    pluginId: "kubernetes-throttle-matrix",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "%",
+    config: { groupLabel: "pod" },
+    layout: { x: 0, y: 0, w: 8, h: 5 },
+  },
+  {
+    id: "k8s-trend-1",
+    title: "Namespace resource trend",
+    type: "plugin",
+    pluginId: "kubernetes-resource-trend",
+    dataKind: "metrics",
+    providerId: "example-prometheus",
+    query: "up",
+    unit: "cores",
+    config: { fill: true, showRequested: true, showNetwork: true },
+    layout: { x: 0, y: 0, w: 8, h: 5 },
+  },
 ]
 
 test("exampleDashboard passes strict dashboardSchema validation", () => {
@@ -199,7 +456,8 @@ test("randomizeWidgetStyle is deterministic per seed and changes style across ro
   assert.notEqual(first.options?.palette, second.options?.palette)
 })
 
-test("randomizeWidgetStyle produces schema-valid widgets across all 15 chart & plugin types", () => {
+test("randomizeWidgetStyle produces schema-valid widgets across all 36 chart & plugin types", () => {
+  assert.equal(sampleWidgets.length, 36)
   for (const widget of sampleWidgets) {
     let current = widget
     for (let seed = 1; seed <= 8; seed++) {
@@ -211,6 +469,74 @@ test("randomizeWidgetStyle produces schema-valid widgets across all 15 chart & p
         `Widget ${widget.type}${widget.pluginId ? `:${widget.pluginId}` : ""} failed schema validation on seed ${seed}: ${parsed.success ? "" : JSON.stringify(parsed.error.issues)}`,
       )
     }
+  }
+})
+
+test("scatter-quadrant and newer Visx charts cycle rich visual styles and sub-chart tooltips", () => {
+  const scatter = sampleWidgets.find((w) => w.id === "scatter-1")!
+  const seenColorModes = new Set<string>()
+  const seenTooltips = new Set<string>()
+  let cur = scatter
+  for (let i = 1; i <= 12; i++) {
+    cur = randomizeWidgetStyle(cur, i * 104729)
+    assert.equal(widgetSchema.safeParse(cur).success, true)
+    const mode = cur.options?.colorRamp ? "ramp" : cur.options?.seriesColorMode === "index" ? "palette" : "thresholds"
+    seenColorModes.add(mode)
+    if (cur.options?.tooltipView) seenTooltips.add(inferTooltipPresetId(cur.options.tooltipView))
+  }
+  assert.ok(seenColorModes.size >= 2, `Expected scatter-quadrant to explore multiple color modes, got ${[...seenColorModes]}`)
+  assert.ok(seenTooltips.size >= 3, `Expected scatter-quadrant to explore multiple tooltip sub-charts, got ${[...seenTooltips]}`)
+
+  const hist = randomizeWidgetStyle(sampleWidgets.find((w) => w.id === "hist-1")!, 1337)
+  assert.ok(hist.options?.barRadius !== undefined)
+  assert.ok(hist.options?.tooltipView)
+
+  const box = randomizeWidgetStyle(sampleWidgets.find((w) => w.id === "box-1")!, 2027)
+  assert.ok(box.options?.fillOpacity !== undefined)
+  assert.ok(box.options?.tooltipView)
+
+  const lock = randomizeWidgetStyle(sampleWidgets.find((w) => w.id === "lock-1")!, 3037)
+  assert.ok(lock.options?.pipelineStyle)
+  assert.ok(lock.options?.curve)
+  assert.ok(lock.options?.tooltipView)
+
+  const stream = randomizeWidgetStyle(sampleWidgets.find((w) => w.id === "stream-1")!, 4049)
+  assert.ok((stream.config as Record<string, unknown>)?.offset)
+  assert.ok(stream.options?.fillOpacity !== undefined)
+  assert.ok(stream.options?.tooltipView)
+  assert.ok(describeWidgetStyle(stream).some((part) => part.startsWith("Tooltip:")))
+})
+
+test("randomizeWidgetTooltip and buildTooltipViewPreset generate schema-valid sub-chart tooltips for every capable chart", () => {
+  for (const widget of sampleWidgets) {
+    const presets = availableTooltipPresets(widget)
+    if (!supportsTooltipView(widget.type, widget.pluginId)) {
+      assert.equal(presets.length, 0)
+      continue
+    }
+    assert.ok(presets.length >= 4, `Expected tooltip presets for ${widget.id}`)
+    for (const preset of presets) {
+      const view = buildTooltipViewPreset(widget, preset.id, { palette: "ocean", height: 120, seed: 7 })
+      const patched = applyWidgetStylePatch(widget, { tooltipView: view })
+      const parsed = widgetSchema.safeParse(patched)
+      assert.equal(
+        parsed.success,
+        true,
+        `Tooltip preset ${preset.id} on ${widget.id} failed schema validation: ${parsed.success ? "" : JSON.stringify(parsed.error.issues)}`,
+      )
+      if (preset.id !== "none") {
+        assert.ok(patched.options?.tooltipView)
+      } else {
+        assert.equal(patched.options?.tooltipView, undefined)
+      }
+    }
+    const r1 = randomizeWidgetTooltip(widget, 101)
+    const r2 = randomizeWidgetTooltip(r1, 202)
+    assert.equal(widgetSchema.safeParse(r1).success, true)
+    assert.equal(widgetSchema.safeParse(r2).success, true)
+    assert.ok(r1.options?.tooltipView)
+    assert.ok(r2.options?.tooltipView)
+    assert.notEqual(inferTooltipPresetId(r1.options?.tooltipView), inferTooltipPresetId(r2.options?.tooltipView))
   }
 })
 

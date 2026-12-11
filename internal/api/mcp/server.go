@@ -120,6 +120,10 @@ type ServerConfig struct {
 	// that only serve non-console tools (the observability gateway) set this.
 	DisableConsoleResources bool
 
+	// RegisterResources optionally registers surface-specific MCP resources
+	// (for example, Observe's ui://paprika/dashboard MCP App) on the SDK server.
+	RegisterResources func(*sdkmcp.Server)
+
 	// LinkRequestCancellation restores the HTTP carrier's cancellation and
 	// deadline for tool handlers on legacy protocols too. The SDK propagates
 	// those signals only for newer protocols. Enable this for the read-only
@@ -204,6 +208,7 @@ type Server struct {
 	audience                string
 	supportedScopes         []Scope
 	disableConsoleResources bool
+	registerResources       func(*sdkmcp.Server)
 	linkRequestCancellation bool
 
 	// authorizeAuthenticator authenticates GET /mcp/authorize and POST
@@ -260,6 +265,7 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		audience:                shape.audience,
 		supportedScopes:         shape.supportedScopes,
 		disableConsoleResources: cfg.DisableConsoleResources,
+		registerResources:       cfg.RegisterResources,
 		linkRequestCancellation: cfg.LinkRequestCancellation,
 		gzipLevel:               cfg.GzipLevel,
 	}
@@ -474,6 +480,9 @@ func newStreamableHandler(s *Server, r *Registry) *sdkmcp.StreamableHTTPHandler 
 	if !s.disableConsoleResources {
 		s.registerAppResources(sdkSrv)
 	}
+	if s.registerResources != nil {
+		s.registerResources(sdkSrv)
+	}
 
 	return sdkmcp.NewStreamableHTTPHandler(
 		func(*http.Request) *sdkmcp.Server { return sdkSrv },
@@ -512,11 +521,11 @@ func (s *Server) toolAuthMeta(tool *Tool) sdkmcp.Meta {
 // this initialize response.
 func observeAuthoringInstructions() string {
 	return strings.Join([]string{
-		"Prefer query_dashboard when a saved dashboard covers the question: list_dashboards finds its ID, and a variables map sets shared filters (variableDefinitions give each default and options). One call collects all main-widget signals over one range and executes identical queries once. Read structuredContent for exact values, states and ETags; text is a synopsis. It needs paprika:observe and Insights and provider read access, not authoring consent.",
-		"Preserve provider errors, unavailable signals and truncation; empty results do not establish health. For standalone provider queries, discover authorized providers and signal capabilities, then metric names, labels and trace services; use an explicit namespace and name, a short range and a small limit.",
-		"Writes also need explicit paprika:insights:write consent and Insights write permission; they grant no provider configuration or fleet delivery writes. Read current documents first, then create with a new ID or prefer patch_saved_query or patch_dashboard with widget_edits by widget ID and the exact ETag just read. Reread conflicts; unsaved drafts stay protected.",
-		"Dashboard workflow: " + strings.Join(guidance.MCPDashboardWorkflow(), " "),
-		"Composition: " + strings.Join(guidance.MCPDashboardComposition(), " ") + " Before authoring, read get_insights_schema (kind dashboard or widget) and list_insights_providers; its notes hold the full rules.",
+		"Prefer query_dashboard when a dashboard covers the question: list_application_dashboards or list_dashboards finds its ID; a variables map and optional range set filters. One call collects all widget signals and runs identical queries once. Read structuredContent for exact values, states and ETags. Needs paprika:observe, not authoring consent.",
+		"Preserve errors, unavailable signals and truncation; empty results do not establish health. For standalone queries, discover authorized providers, metric names, labels and trace services; use namespace/name, short range and small limit.",
+		"Writes need paprika:insights:write and Insights write permission. Read current docs first (get_dashboard/get_saved_query), then create with a new ID or patch_saved_query/patch_dashboard (widget_edits + exact ETag). Revisions: list/get/restore_dashboard_revision. As-code: convert/plan/apply/release_dashboard.",
+		"Workflow: " + strings.Join(guidance.MCPDashboardWorkflow(), " "),
+		"Composition: " + strings.Join(guidance.MCPDashboardComposition(), " ") + " Before authoring, call get_insights_schema (dashboard, widget, plugin, saved_query), list_starters/get_starter and list_insights_providers.",
 	}, " ")
 }
 
