@@ -23,7 +23,7 @@ func registerK8sStoreFlags(fs *flag.FlagSet) k8sStoreFlags {
 	return k8sStoreFlags{
 		namespace:  fs.String("k8s-store-namespace", "", "Kubernetes namespace for durable ConfigMap mirroring of dashboards, revisions, saved queries, ownership, and providers"),
 		prefix:     fs.String("k8s-store-prefix", "paprika-insights", "ConfigMap name prefix and paprika.io/insights-store label value"),
-		kubeconfig: fs.String("kubeconfig", "", "Optional kubeconfig path when mirroring to Kubernetes outside a cluster"),
+		kubeconfig: fs.String("k8s-kubeconfig", "", "Optional kubeconfig path when mirroring to Kubernetes outside a cluster"),
 	}
 }
 

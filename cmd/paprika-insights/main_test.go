@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"net"
 	"net/http"
 	"os"
@@ -97,4 +98,15 @@ func TestListenMetrics(t *testing.T) {
 	require.Nil(t, listener)
 	_, err = listenMetrics("127.0.0.1:99999")
 	require.ErrorContains(t, err, "listen Insights metrics")
+}
+
+// Registering Insights' Kubernetes store flags on flag.CommandLine must not collide
+// with transitive init() flags such as controller-runtime's -kubeconfig.
+func TestRegisterK8sStoreFlagsOnCommandLine(t *testing.T) {
+	require.NotPanics(t, func() {
+		flags := registerK8sStoreFlags(flag.CommandLine)
+		require.NotNil(t, flags.namespace)
+		require.NotNil(t, flags.prefix)
+		require.NotNil(t, flags.kubeconfig)
+	})
 }
