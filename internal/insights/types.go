@@ -132,6 +132,7 @@ type QueryResult struct {
 	// Truncation says why Truncated is set. It is present only when Truncated is.
 	Truncation  *QueryTruncation  `json:"truncation,omitempty"`
 	Diagnostics *QueryDiagnostics `json:"diagnostics,omitempty"`
+	Coverage    *EvidenceCoverage `json:"coverage,omitempty"`
 }
 
 // QueryTruncation names the reason a result is incomplete.

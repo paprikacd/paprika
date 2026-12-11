@@ -6,6 +6,7 @@ import { statusLevels } from "./status"
 import { sloSummaryConfigSchema } from "./slo-config"
 import { timeZones } from "./time-zones.generated"
 import { parseDocument, stringify } from "yaml"
+import type { EvidenceCoverage } from "./evidence-coverage"
 
 export const MAX_WIDGETS = 48
 export const MAX_DOCUMENT_BYTES = 256 * 1024
@@ -1129,6 +1130,8 @@ export function parseQueryDiagnostics(value: unknown): QueryDiagnostics | undefi
 
 export interface QueryResult {
   diagnostics?: QueryDiagnostics
+  /** Shared evidence coverage and provenance metadata (#216). */
+  coverage?: EvidenceCoverage
   /** When the server answered, in Unix seconds, from the response's Date header. The series store settles samples by it, so a wrong browser clock cannot settle a sample early. */
   serverTime?: number
   /** Set by the series store on a merged answer. `step` is in seconds; `settledUntil` is the newest settled grid sample in Unix milliseconds, absent when none is settled. */
