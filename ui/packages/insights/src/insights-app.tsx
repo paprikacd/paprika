@@ -42,6 +42,7 @@ import { registerDefaultWidgetPlugins } from "./plugins/threshold-gauge"
 import styles from "./insights.module.css"
 import "./client"
 import { SourceStatusContext } from "./source-status"
+import { ReadingPauseProvider } from "./reading-pause"
 import "./gamma/button"
 import "./gamma/input"
 import "./gamma/select"
@@ -222,6 +223,7 @@ function InsightsWorkspace({
     message,
     messageAction,
     panel,
+    readingPaused,
     reflectView,
     remoteDashboard,
     returnTo,
@@ -235,6 +237,7 @@ function InsightsWorkspace({
     setMessage,
     setMessageAction,
     setPanel,
+    setReadingPaused,
     setRemoteDashboard,
     setReturnTo,
     setSaveFindings,
@@ -440,6 +443,7 @@ function InsightsWorkspace({
     mounted,
     navigation,
     navigationToggle,
+    readingPaused,
     reset,
     retry,
     retryFocus,
@@ -675,6 +679,15 @@ function InsightsWorkspace({
 
   return (
     <SavedQueryLibraryProvider queries={savedQueries} variables={dashboard.variables ?? NO_VARIABLES} values={variableValues} loading={queriesLoading} error={queriesError} onOpenExplorer={openQueryExplorer} onRefresh={refreshSavedQueries} onDeclareVariable={declareVariable} dashboardId={dashboard.id}>
+    <ReadingPauseProvider
+      paused={readingPaused}
+      setPaused={setReadingPaused}
+      onResume={() => {
+        advanceEnd(false)
+        setRefreshedAt(Date.now())
+        setQueryRevision((value) => value + 1)
+      }}
+    >
     <SourceStatusContext.Provider value={sourceContext}>
     <div ref={layoutRoot} className={`${styles.root} ${gammaTheme.scope}`} data-insights-theme={resolvedTheme} data-density={dense && !editing ? "compact" : "standard"} data-compact-shell={compactShell || undefined} data-phone-shell={phoneShell || undefined} data-widget-focus={focusedWidget || undefined}>
       <GammaConfirmation request={confirmation.request} onResolve={confirmation.resolve} />
@@ -704,6 +717,7 @@ function InsightsWorkspace({
     {shortcutsOpen && <Suspense fallback={null}><ShortcutList isMac={applePlatform} onClose={() => setShortcutsOpen(false)} /></Suspense>}
     </div>
     </SourceStatusContext.Provider>
+    </ReadingPauseProvider>
     </SavedQueryLibraryProvider>
   )
 }

@@ -99,6 +99,7 @@ import recordStyles from "./plugins/records.module.css";
 import { queryConnectionKey, queryFields, type QueryFieldSnapshot } from "./query-connections";
 import { AttentionStoreProvider, SampleAsOfProvider, settledRequestEnd, useAttentionPublisher, useSampleAsOf } from "./attention-store";
 import { AttentionStrip, type AutoRefresh } from "./attention-strip";
+import { useReadingPause } from "./reading-pause";
 import { isAttentionLevel, widgetAttention, WidgetAttentionContext, type AttentionFailure } from "./widget-attention";
 import { statusToken, thresholdPaint } from "./status";
 import { ariaKeyshortcutsFor } from "./shortcuts";
@@ -451,12 +452,14 @@ const Tile = memo(function Tile({
   const awaitingSources = waitingOn !== null;
   // A shared tile stays busy while the shared catalog reloads, even though it still queries.
   const busyOnSources = waitingOn === "pending" || (sourceStatus === "pending" && provider?.source === "observability");
+  const { paused: readingPaused } = useReadingPause();
   const { data, loading, error, errorCode, refresh, settled, stale, asOf, shownStart, shownEnd } = useWidgetQuery(widget, {
     fetcher,
     start,
     end,
     step: queryStep(end - start, DEFAULT_TARGET_POINTS, provider?.minStepSeconds),
     enabled: active && (engaged || prefetching) && !savedQueryLoading && !awaitingSources && (!!widget.queryRef || !!provider),
+    paused: readingPaused,
     debounceMs: editing && selected ? 350 : 0,
     retention: memoryOf.retention,
     priority: prefetching ? "background" : "interactive",
@@ -471,7 +474,7 @@ const Tile = memo(function Tile({
   // response. Keep that distinction through the observer-to-effect handoff.
   const canQuery = !!widget.queryRef || (!!provider && !!widget.providerId && !!widget.query.trim());
   const awaitingFirstResult = active && canQuery && !data && !error;
-  const annotationData = useRecordedEvents(widget.annotationSource, fetcher, widget.providerId, start, end, active && engaged && !library.loading && !library.error, memoryOf.annotationRetention);
+  const annotationData = useRecordedEvents(widget.annotationSource, fetcher, widget.providerId, start, end, active && engaged && !readingPaused && !library.loading && !library.error, memoryOf.annotationRetention);
   // A widget's own event source always wins. Otherwise a time-based widget shows the dashboard's events unless it opts out.
   const inheritedEvents = useContext(DashboardEventsContext);
   const inheritsEvents = !widget.annotationSource && supportsAnnotationSource(widget.type, widget.pluginId) && widget.options?.showEvents !== false;
@@ -1246,7 +1249,8 @@ export function DashboardCanvas({
   // that has no source of its own. Its provider is the first time-based widget's, the same one a widget's own source uses.
   const dashboardEventsRetention = useMemo(() => memoryFor(memory, `${dashboard.id}:dashboard-events`).annotationRetention, [memory, dashboard.id]);
   const dashboardEventProvider = useMemo(() => dashboard.widgets.find(widget => supportsAnnotationSource(widget.type, widget.pluginId))?.providerId ?? "", [dashboard.widgets]);
-  const dashboardEvents = useRecordedEvents(dashboard.annotationSource, fetcher, dashboardEventProvider, range.start, range.end, active && !!dashboard.annotationSource && !library.loading && !library.error, dashboardEventsRetention);
+  const { paused: readingPaused } = useReadingPause();
+  const dashboardEvents = useRecordedEvents(dashboard.annotationSource, fetcher, dashboardEventProvider, range.start, range.end, active && !readingPaused && !!dashboard.annotationSource && !library.loading && !library.error, dashboardEventsRetention);
   const focusMinimum = focus ? Math.max(focus.widget.type === "stat" ? 180 : 360, rowsToPixels(canvasLayout([
     { ...focus.widget, layout: { ...focus.widget.layout, h: 2 } },
   ], mode, width, minimumHeights, layoutHintsOf([focus.widget]))[0].h)) : undefined;

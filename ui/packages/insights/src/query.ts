@@ -482,6 +482,8 @@ export interface WidgetQueryOptions {
   /** Polling interval in milliseconds. Zero disables polling. */
   refreshInterval?: number;
   enabled?: boolean;
+  /** Session-only reading pause: aborts in-flight fetches and freezes the displayed snapshot without mutating saved refreshInterval. */
+  paused?: boolean;
   /** Coalesce live authoring changes without retaining a previous query’s data. */
   debounceMs?: number;
   /** Where the host keeps this widget's last outcome, so a remounted widget does not start from a placeholder. */
@@ -597,6 +599,7 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     step,
     refreshInterval = 0,
     enabled = true,
+    paused = false,
     debounceMs = 0,
     retention,
     priority,
@@ -648,6 +651,16 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
       if (timer) clearTimeout(timer);
       timer = undefined;
     };
+
+    if (paused) {
+      // Session reading pause aborts any prior effect's controller (via cleanup) and skips all polling/fetches.
+      runRef.current = () => {};
+      return () => {
+        disposed = true;
+        controller?.abort();
+        clearTimer();
+      };
+    }
 
     async function run(manual = false) {
       clearTimer();
@@ -798,6 +811,7 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
     executedStep,
     refreshInterval,
     enabled,
+    paused,
     fetcherRevision,
     referenceKey,
     key,
@@ -813,7 +827,7 @@ export function useWidgetQuery(widget: Widget, options: WidgetQueryOptions) {
   const shown = sameSeries ? state.shown : undefined;
   return {
     data: sameSeries ? state.data : undefined,
-    loading: current ? state.loading : enabled,
+    loading: paused ? false : (current ? state.loading : enabled),
     error: sameSeries ? state.error : null,
     errorCode: sameSeries ? state.errorCode : null,
     /** Whether `data` and `error` answer the request just asked for, not an earlier window that is still on screen. */

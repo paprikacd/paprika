@@ -33,6 +33,7 @@ export function useWorkspaceBoot(
   mounted: AfterTileActions["mounted"],
   navigation: AfterTileActions["navigation"],
   navigationToggle: AfterTileActions["navigationToggle"],
+  readingPaused: AfterTileActions["readingPaused"],
   reset: AfterTileActions["reset"],
   retry: AfterTileActions["retry"],
   retryFocus: AfterTileActions["retryFocus"],
@@ -280,8 +281,8 @@ export function useWorkspaceBoot(
   }, [drawerOpen, navigation, navigationToggle, setMobileSidebar, portal])
 
   useEffect(() => {
-    // A fixed window pauses auto refresh; a relative window keeps refreshing at the view's interval.
-    if (!viewDashboard.refreshInterval || viewDashboard.customTimeRange) return
+    // A fixed window or active session reading pause suspends auto refresh without changing saved refreshInterval.
+    if (readingPaused || !viewDashboard.refreshInterval || viewDashboard.customTimeRange) return
     const timer = setInterval(() => {
       if (!document.hidden) advanceEnd(true)
     }, viewDashboard.refreshInterval * 1000)
@@ -293,7 +294,7 @@ export function useWorkspaceBoot(
       clearInterval(timer)
       document.removeEventListener("visibilitychange", onVisible)
     }
-  }, [viewDashboard.refreshInterval, viewDashboard.customTimeRange, advanceEnd])
+  }, [readingPaused, viewDashboard.refreshInterval, viewDashboard.customTimeRange, advanceEnd])
   return [
     enterExample,
   ] as const
