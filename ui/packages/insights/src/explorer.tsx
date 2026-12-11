@@ -35,6 +35,8 @@ import {
 } from "./saved-queries";
 import { QueryBuilder } from "./query-builder";
 import { summarizeExplorerResult } from "./explorer-result-summary";
+import { buildSourceCompatibilityReport } from "./source-compatibility";
+import { SourceCompatibilityWorkbench } from "./source-compatibility-workbench";
 import { limitFact } from "./truncation";
 import { assertProviderQueryTemplate } from "./provider-query-template";
 import { WidgetVisualization } from "./charts";
@@ -282,6 +284,17 @@ export function Explorer({
   // time range must not leave a previous request's failure on the new draft.
   const activeRunError = runError?.key === executionKey ? runError.message : "";
   const resultSummary = useMemo(() => executed ? summarizeExplorerResult(executed.query.kind, executed.result) : undefined, [executed]);
+  const compatibilityReport = useMemo(() => {
+    if (!executed) return undefined;
+    const prov = providers.find((item) => item.id === executed.query.providerId);
+    return buildSourceCompatibilityReport({
+      providerId: executed.query.providerId,
+      providerKind: prov?.type ?? "unknown",
+      dataKind: executed.query.kind,
+      query: executed.query.query,
+      result: executed.result,
+    });
+  }, [executed, providers]);
   const previewFields = recordPreviewFields(view);
   const previewColumns = executed?.result.records?.columns ?? [];
   const previewMapping = recordMappings[view] ?? {};
@@ -803,6 +816,16 @@ export function Explorer({
                   </p>
                   <pre>{executed.query.query}</pre>
                 </details>
+                {compatibilityReport && (
+                  <details className={styles.executedQuery}>
+                    <summary>Source &amp; visualization compatibility</summary>
+                    <SourceCompatibilityWorkbench
+                      report={compatibilityReport}
+                      query={executed.query}
+                      onUseInPanel={(handoff) => onUse(handoff.query)}
+                    />
+                  </details>
+                )}
               </>
             ) : (
               <div className={styles.empty}>

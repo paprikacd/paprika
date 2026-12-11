@@ -67,9 +67,18 @@ type ProviderConfigView struct {
 func (p *Provider) supports(kind string) bool { return slices.Contains(p.Capabilities, kind) }
 
 type MetadataResult struct {
-	Values    []string              `json:"values"`
-	Truncated bool                  `json:"truncated,omitempty"`
-	Series    *MetricSeriesMetadata `json:"series,omitempty"`
+	Values     []string              `json:"values"`
+	Truncated  bool                  `json:"truncated,omitempty"`
+	Series     *MetricSeriesMetadata `json:"series,omitempty"`
+	MetricInfo *PrometheusMetricInfo `json:"metricInfo,omitempty"`
+}
+
+// PrometheusMetricInfo reports observed metric family metadata from Prometheus /api/v1/metadata.
+type PrometheusMetricInfo struct {
+	Metric string `json:"metric"`
+	Type   string `json:"type"`
+	Unit   string `json:"unit,omitempty"`
+	Help   string `json:"help,omitempty"`
 }
 
 // MetricSeriesMetadata describes a bounded set of stored series in an approximate
