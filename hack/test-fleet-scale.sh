@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly GO_IMAGE_TAG="golang:1.26.0-bookworm"
+readonly GO_IMAGE_TAG="golang:1.27.5-bookworm"
 readonly GO_IMAGE_DIGEST="sha256:4f7e5f23bfacf4c2934ba70c132532742b6a53f01a4209e2c2eb7bd06c16f0bc"
 readonly GO_IMAGE_REF="${GO_IMAGE_TAG}@${GO_IMAGE_DIGEST}"
 readonly PLAYWRIGHT_IMAGE_TAG="mcr.microsoft.com/playwright:v1.61.1-noble"

@@ -15,7 +15,7 @@ FROM ${KO_IMAGE} AS ko-build
 # deliberately ships no git and uses go-git.
 FROM alpine:3.24
 WORKDIR /
-RUN apk add --no-cache ca-certificates "git~2.54" && \
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates "git~2.54" && \
     addgroup -S -g 65532 nonroot && \
     adduser -S -D -H -u 65532 -G nonroot nonroot
 COPY --from=ko-build /ko-app/cmd /manager

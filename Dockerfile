@@ -20,7 +20,7 @@ COPY internal/api/mcp/ui/ .
 RUN npm run build
 
 # Build the manager binary
-FROM --platform=$BUILDPLATFORM golang:1.27 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS builder
 ARG TARGETOS
 ARG TARGETARCH
 # Build identity — stamped into every served endpoint (GetSystemStatus,
@@ -60,7 +60,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -
 # deliberately ships no git and uses go-git.
 FROM alpine:3.24
 WORKDIR /
-RUN apk add --no-cache ca-certificates "git~2.54" && \
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates "git~2.54" && \
     addgroup -S -g 65532 nonroot && \
     adduser -S -D -H -u 65532 -G nonroot nonroot
 COPY --from=builder /workspace/manager .
