@@ -446,6 +446,41 @@ describe("metric distributions",()=>{
     expect(parseFloat(a[3].style.left)).toBeCloseTo(100)
     expect(screen.getByRole("group",{name:"Status history legend"})).toHaveTextContent("Unknown")
   })
+  it("renders a tooltipView sub-graph on pie slice hover even when pieCallout is default",()=>{
+    const pieWithSubgraph: Widget = {
+      ...widget,
+      unit: "AUD",
+      options: {
+        decimals: 2,
+        tooltipView: {
+          type: "timeseries",
+          source: { type: "series" },
+          height: 120,
+          showAxis: true,
+          showGrid: true,
+          title: "Cost over time",
+          unit: "AUD",
+          decimals: 2,
+        },
+      },
+    }
+    const result: QueryResult = {
+      series: [
+        series("Cloud Run", [9.45, 11.75, 14.14]),
+        series("Cloud Storage", [2.10, 2.12, 2.16]),
+      ],
+    }
+    const { container } = render(<MetricPie widget={pieWithSubgraph} result={result} />)
+    const slice = screen.getByRole("button", { name: "Cloud Run: 14.14 AUD" })
+    fireEvent.pointerEnter(slice, { pointerType: "mouse" })
+    expect(slice).toHaveAttribute("data-pie-raised", "true")
+    expect(container.querySelector("[data-pie-callout-box]")).toBeNull()
+    const tooltip = screen.getByRole("tooltip")
+    expect(tooltip).toHaveTextContent("Share of positive observations:")
+    expect(tooltip).toHaveTextContent("Signal history")
+    expect(tooltip).toHaveTextContent("3 samples")
+    expect(within(tooltip).getByRole("img", { name: "Cloud Run time series" })).toBeInTheDocument()
+  })
   it("renders continuous stable sampled bands and marks hidden changes or missing observations distinctly",()=>{
     const values:(number|null)[]=Array.from({length:100},(_,index)=>index===24 ? null : index===25 ? 3 : 0)
     const options={...widget.options,thresholds:[{value:0,color:"#00aa00",label:"Healthy"},{value:2,color:"#cc0000",label:"Critical"}]}

@@ -90,6 +90,7 @@ describe("plugin capability conformance", () => {
     // A tooltip view on a widget that cannot show it is kept and flagged in the editor, not rejected.
     expect(current.filter((entry) => entry.feature === "tooltipView").every((entry) => entry.valid)).toBe(true)
     expect(supportsTooltipView("plugin", "geo-heatmap")).toBe(true)
+    expect(supportsTooltipView("plugin", "pie")).toBe(true)
     expect(supportsTooltipView("plugin", "host-plugin")).toBe(false)
   })
 })

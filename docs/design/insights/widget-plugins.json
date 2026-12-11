@@ -69,7 +69,8 @@
       "selection": true
     },
     "pie": {
-      "selection": true
+      "selection": true,
+      "tooltipView": true
     },
     "pipeline-topology": {},
     "record-list": {

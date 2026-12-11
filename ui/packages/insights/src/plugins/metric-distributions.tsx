@@ -26,6 +26,8 @@ import { occurrenceKeys } from "../tooltip-identity"
 import { useObservationOwner } from "../observation-owner"
 import { isRestoringTooltipFocus } from "../tooltip-focus"
 import { seriesSlot } from "../series-palette"
+import { readTooltipPlacement } from "../tooltip-position"
+import { TooltipSubWidget } from "../tooltip-widgets"
 
 const pieConfig = z.strictObject({ donut: z.boolean().optional() })
 const historyConfig = z.strictObject({ maxSeries: z.number().int().min(1).max(24).optional(), maxPoints: z.number().int().min(8).max(120).optional(), labelField: z.string().trim().min(1).max(128).optional(), showTimeAxis: z.boolean().optional(), segmented: z.boolean().optional() })
@@ -51,9 +53,11 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
   const config = pieConfig.parse(widget.config ?? {})
   const parentEmbedded = useEmbeddedWidget(), interactive = !embedded && !parentEmbedded
   const showTooltip = widget.options?.showTooltip !== false
-  const useCallout = widget.options?.pieCallout !== false
+  const hasTooltipView = Boolean(widget.options?.tooltipView)
+  const useCallout = widget.options?.pieCallout !== false && !hasTooltipView
   const hoverRaise = widget.options?.pieHoverRaise !== false
   const floatingTooltipEnabled = interactive && showTooltip && !useCallout
+  const placement = useMemo(() => readTooltipPlacement(widget.options), [widget.options])
   const id = useId()
   const legendRef = useRef<HTMLDivElement>(null)
   const [legendOverflow,setLegendOverflow] = useState(false)
@@ -244,7 +248,7 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
         </g>
       )}
     </svg>
-    {floatingTooltipEnabled && current && active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget pinned={active.pinned} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}><MetricDetails widget={widget} series={{...current.series,name:current.name}} index={active.index} point={current.latest!} unit={widget.unit} decimals={widget.options?.decimals} description="Latest observation" timestampFirst>{total > 0 && <span>Share of positive observations: {formatMetric(weight(current.latest!.value!) / total * 100,"%",false,widget.options?.decimals)}</span>}</MetricDetails></ObservationTooltip>}
+    {floatingTooltipEnabled && current && active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget pinned={active.pinned} options={placement} onDismiss={owner.dismiss} onEnter={owner.panelEnter} onLeave={owner.panelLeave}><MetricDetails widget={widget} series={{...current.series,name:current.name}} index={active.index} point={current.latest!} unit={widget.unit} decimals={widget.options?.decimals} description="Latest observation" timestampFirst>{total > 0 && <span>Share of positive observations: {formatMetric(weight(current.latest!.value!) / total * 100,"%",false,widget.options?.decimals)}</span>}</MetricDetails>{widget.options?.tooltipView && <TooltipSubWidget view={widget.options.tooltipView} series={{...current.series,name:current.name}} seriesIndex={active.index} point={current.latest!} unit={widget.unit} color={widget.color ?? seriesSlot(active.index, widget.options?.palette)} />}</ObservationTooltip>}
     {widget.options?.showLegend !== false && <><div ref={legendRef} className={`${styles.legend} ${styles.pieLegend}`} role="region" aria-label={`Legend for ${widget.title}`} tabIndex={legendOverflow ? 0 : undefined}>{positive.map((sample,index) => {
       const fill = sliceColor(index, sample.latest!.value!)
       return <span key={index} role="group" title={sample.name} onPointerEnter={() => setHoveredIndex(index)} onPointerLeave={() => setHoveredIndex(prev => prev === index ? undefined : prev)} style={{ cursor: interactive ? "pointer" : undefined, fontWeight: raisedIndex === index ? 650 : undefined }} aria-label={`${sample.name}: ${formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)}`}><i aria-hidden="true" style={{background:fill}} />{displayNames[index]} <b>{formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)}</b></span>
