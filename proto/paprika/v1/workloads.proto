@@ -111,6 +111,8 @@ message ComputeWorker {
   // Non-terminal Pods bound to this dedicated worker, including pending Pods.
   optional int32 assigned_pods = 13;
   ComputeVM vm = 14;
+  // Operator-configured price for the entire worker per hour, never a bill.
+  WorkloadCharge hourly_rate = 15;
 }
 
 // Guest capacity and provider lifecycle are sampled independently of Node readiness.
@@ -143,6 +145,12 @@ message ComputePod {
   repeated ComputeContainer containers = 11;
   string runtime = 12;
   string worker_agent = 13;
+  // Creation to the latest first start across declared containers. No restarts.
+  optional int64 startup_millis = 14;
+  // Kubernetes controlling owner kind. Empty when the Pod has no controller.
+  string controller_kind = 15;
+  // Creation to the true PodScheduled transition, bounded by startup when known.
+  optional int64 scheduled_millis = 16;
 }
 
 message ComputeContainer {

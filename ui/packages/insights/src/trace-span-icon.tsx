@@ -41,6 +41,16 @@ const BRAND_TINT: Partial<Record<BuiltinTraceIconId, string>> = {
   grpc: "#0891b2",
 }
 
+// Static URLs are bundled with the component for both the console and embedded viewers.
+const BRAND_MARKS: Partial<Record<BuiltinTraceIconId, string>> = {
+  agent37: new URL("./assets/trace-brands/agent37.png", import.meta.url).href,
+  boat: new URL("./assets/trace-brands/boat.png", import.meta.url).href,
+  kubernetes: new URL("./assets/trace-brands/kubernetes.svg", import.meta.url).href,
+  micropod: new URL("./assets/trace-brands/micropod.png", import.meta.url).href,
+  paprika: new URL("./assets/trace-brands/paprika.png", import.meta.url).href,
+  sail: new URL("./assets/trace-brands/sail.png", import.meta.url).href,
+}
+
 function renderBuiltinGlyph(id: BuiltinTraceIconId, size: number): ReactNode {
   switch (id) {
     case "kubernetes":
@@ -119,7 +129,10 @@ export function TraceSpanIcon({
   className?: string
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const imageFailed = icon.kind === "favicon" && failedUrl === icon.value
+  const glyphId = icon.kind === "icon" ? (icon.value as BuiltinTraceIconId) : icon.fallbackIcon
+  const brand = icon.kind === "icon" ? BRAND_MARKS[glyphId] : undefined
+  const imageUrl = icon.kind === "favicon" ? icon.value : brand
+  const imageFailed = Boolean(imageUrl && failedUrl === imageUrl)
   const tint = BRAND_TINT[icon.fallbackIcon] ?? CATEGORY_TINT[icon.category]
   const boxSize = size + 4
 
@@ -147,11 +160,12 @@ export function TraceSpanIcon({
     )
   }
 
-  if (icon.kind === "favicon" && !imageFailed) {
+  if (imageUrl && !imageFailed) {
     return (
       <span
         className={className}
-        data-trace-icon-kind="favicon"
+        data-trace-icon-kind={icon.kind}
+        data-trace-icon-id={brand ? glyphId : undefined}
         data-trace-icon-source={icon.source}
         title={icon.label}
         aria-hidden="true"
@@ -169,14 +183,14 @@ export function TraceSpanIcon({
         }}
       >
         <img
-          src={icon.value}
+          src={imageUrl}
           alt=""
           width={size}
           height={size}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(icon.value)}
+          onError={() => setFailedUrl(imageUrl)}
           style={{ width: size, height: size, objectFit: "contain", display: "block" }}
         />
       </span>
@@ -184,7 +198,6 @@ export function TraceSpanIcon({
   }
 
   // Built-in vector mark (or clean fallback when a favicon image cannot load)
-  const glyphId = icon.kind === "icon" ? (icon.value as BuiltinTraceIconId) : icon.fallbackIcon
   const showMonogram = imageFailed && icon.fallbackIcon === "external" && icon.domain
 
   return (

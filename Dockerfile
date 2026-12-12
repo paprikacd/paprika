@@ -14,7 +14,7 @@ RUN npm ci
 
 # Build the UI
 COPY ui/ .
-RUN npm run build
+RUN --mount=type=cache,target=/ui/.next/cache npm run build
 
 # Bundle the MCP App with its pinned host bridge SDKs.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS mcp-ui-builder
@@ -26,14 +26,6 @@ RUN npm run build
 
 # Build the manager binary
 FROM --platform=$BUILDPLATFORM golang:1.27.5 AS builder
-ARG TARGETOS
-ARG TARGETARCH
-# Build identity — stamped into every served endpoint (GetSystemStatus,
-# paprika_build_info, MCP initialize). Release builds pass the tag.
-ARG VERSION=dev
-ARG GIT_COMMIT=none
-ARG BUILD_DATE=unknown
-
 WORKDIR /workspace
 # Copy the Go Modules manifests
 COPY go.mod go.mod
@@ -49,11 +41,22 @@ COPY . .
 COPY --from=ui-builder /ui/out/ internal/api/uistatic/
 COPY --from=mcp-ui-builder /mcp-ui/dist/console.html internal/api/mcp/ui/dist/console.html
 
+ARG TARGETOS
+ARG TARGETARCH
+# Build identity — stamped into every served endpoint (GetSystemStatus,
+# paprika_build_info, MCP initialize). Release builds pass the tag.
+ARG VERSION=dev
+ARG GIT_COMMIT=none
+ARG BUILD_DATE=unknown
+
 # Build
 # Docker buildx supplies TARGETARCH in CI. The amd64 fallback keeps local builds
-# compatible with the current VKE node architecture.
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w -X github.com/benebsworth/paprika/internal/version.Version=${VERSION} -X github.com/benebsworth/paprika/internal/version.Commit=${GIT_COMMIT} -X github.com/benebsworth/paprika/internal/version.Date=${BUILD_DATE}" -a -o manager ./cmd
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w" -o insights ./cmd/paprika-insights
+# compatible with the current VKE node architecture. Keep Go's compiler cache
+# across source-layer changes on the same builder.
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w -X github.com/benebsworth/paprika/internal/version.Version=${VERSION} -X github.com/benebsworth/paprika/internal/version.Commit=${GIT_COMMIT} -X github.com/benebsworth/paprika/internal/version.Date=${BUILD_DATE}" -o manager ./cmd
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w" -o insights ./cmd/paprika-insights
 
 # Alpine: runtime needs ca-certificates for outbound TLS and tar (busybox) for
 # S3 archives. Helm rendering is in-process (Helm SDK).

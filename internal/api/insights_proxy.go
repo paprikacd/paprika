@@ -101,15 +101,13 @@ func insightsRequestPermission(r *http.Request) (auth.Action, auth.Resource) {
 //
 //nolint:cyclop // explicit allowlist of read-only POST routes keeps the auth boundary auditable
 func insightsReadPost(path string) bool {
-	return path == InsightsPrefix+"/query" ||
-		path == InsightsPrefix+"/query-dashboard" ||
-		path == InsightsPrefix+"/related-logs" ||
-		path == InsightsPrefix+"/rule-dryrun" ||
-		path == InsightsPrefix+"/synthetic-journeys/summarize" ||
-		path == InsightsPrefix+"/cost-allocation/evaluate" ||
-		path == InsightsPrefix+"/dashboards/validate" ||
-		path == InsightsPrefix+"/dashboards/convert" ||
-		(strings.HasPrefix(path, InsightsPrefix+"/providers/") && strings.HasSuffix(path, "/test")) ||
+	switch path {
+	case InsightsPrefix + "/query", InsightsPrefix + "/query-dashboard", InsightsPrefix + "/related-logs",
+		InsightsPrefix + "/rule-dryrun", InsightsPrefix + "/synthetic-journeys/summarize", InsightsPrefix + "/cost-allocation/evaluate",
+		InsightsPrefix + "/dashboards/validate", InsightsPrefix + "/dashboards/convert":
+		return true
+	}
+	return (strings.HasPrefix(path, InsightsPrefix+"/providers/") && strings.HasSuffix(path, "/test")) ||
 		(strings.HasPrefix(path, InsightsPrefix+"/dashboards/") && strings.HasSuffix(path, "/variable-options"))
 }
 

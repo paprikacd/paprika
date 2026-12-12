@@ -9,6 +9,7 @@ import {
   type SourceCompatibilityReport,
   type VisualizationCompatibilityEntry,
 } from "./source-compatibility";
+import "./lazy-style-boundary.css?source-compatibility-workbench"
 import styles from "./source-compatibility-workbench.module.css";
 
 function provenanceLabel(p: "provider_fact" | "user_assertion" | "inference"): string {

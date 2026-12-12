@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   // Keep compiler/cache files separate from the static export in out/.
   // Sharing the directory lets a production build erase the dev server cache.
   distDir: ".next",
+  experimental: { turbopackFileSystemCacheForBuild: true },
   basePath,
   transpilePackages: ["@paprika/insights-ui"],
   env: { NEXT_PUBLIC_BASE_PATH: basePath },

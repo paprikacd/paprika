@@ -28,15 +28,12 @@ import (
 
 	"github.com/benebsworth/paprika/internal/api/auth"
 	pb "github.com/benebsworth/paprika/internal/api/paprika/v1"
+	"github.com/benebsworth/paprika/internal/compute"
 )
 
 const (
-	computeProviderLabel = "compute.paprika.io/provider"
-	computeRuntimeLabel  = "compute.paprika.io/runtime"
-	computeAgentLabel    = "compute.paprika.io/node-agent"
-	computeNamespaceUID  = "compute.paprika.io/namespace-uid"
-	computeTrace         = "compute.paprika.io/Trace"
-	computeLogLimit      = 64 << 10
+	computeTrace    = "compute.paprika.io/Trace"
+	computeLogLimit = 64 << 10
 )
 
 var (
@@ -108,7 +105,7 @@ func (s *PaprikaServer) ListCompute(ctx context.Context, req *connect.Request[pb
 		return nil, err
 	}
 	active, assigned := computePodAssignments(pods.Items, namespaces)
-	var placements map[string]computePlacement
+	var placements map[string]compute.Placement
 	out.Workers, placements, err = s.collectComputeWorkers(ctx, nodes.Items, namespaces, active, assigned)
 	if err != nil {
 		return nil, err
@@ -139,7 +136,7 @@ func (s *PaprikaServer) listComputeObjects(ctx context.Context, namespace string
 
 // projectComputePods projects the Pods of authorized namespaces. A Pod on a bridged worker registered for another
 // namespace gets no placement.
-func projectComputePods(pods []corev1.Pod, namespaces map[string]string, placements map[string]computePlacement) []*pb.ComputePod {
+func projectComputePods(pods []corev1.Pod, namespaces map[string]string, placements map[string]compute.Placement) []*pb.ComputePod {
 	var out []*pb.ComputePod
 	for i := range pods {
 		pod := &pods[i]
@@ -148,8 +145,8 @@ func projectComputePods(pods []corev1.Pod, namespaces map[string]string, placeme
 			continue
 		}
 		placement := placements[pod.Spec.NodeName]
-		if placement.bridged && placement.namespaceUID != uid {
-			placement = computePlacement{}
+		if !placement.AllowsNamespace(uid) {
+			placement = compute.Placement{}
 		}
 		out = append(out, projectComputePod(pod, placement))
 	}
@@ -183,12 +180,13 @@ func computePodAssignments(pods []corev1.Pod, namespaces map[string]string) (act
 func (s *PaprikaServer) collectComputeWorkers(
 	ctx context.Context, nodes []corev1.Node, namespaces map[string]string,
 	active map[string]bool, assigned map[computeWorkerBinding]int,
-) ([]*pb.ComputeWorker, map[string]computePlacement, error) {
+) ([]*pb.ComputeWorker, map[string]compute.Placement, error) {
 	namespaceUIDs := make(map[string]bool, len(namespaces))
 	for _, uid := range namespaces {
 		namespaceUIDs[uid] = true
 	}
-	placements := make(map[string]computePlacement)
+	delete(namespaceUIDs, "") // A missing binding never grants access.
+	placements := make(map[string]compute.Placement)
 	var workers, nativeWorkers []*pb.ComputeWorker
 	var summaries errgroup.Group
 	summaries.SetLimit(8)
@@ -196,17 +194,17 @@ func (s *PaprikaServer) collectComputeWorkers(
 	defer cancel()
 	for i := range nodes {
 		node := &nodes[i]
-		placement := nodeComputePlacement(node)
-		if placement.bridged && !namespaceUIDs[placement.namespaceUID] {
+		placement := compute.Identify(node)
+		if placement.Bridged && !namespaceUIDs[placement.NamespaceUID] {
 			continue
 		}
 		placements[node.Name] = placement
-		if !placement.bridged && !active[node.Name] {
+		if !placement.Bridged && !active[node.Name] {
 			continue
 		}
 		item := projectComputeWorker(node, placement)
-		if placement.bridged {
-			assignedPods := safeInt32(assigned[computeWorkerBinding{node.Name, placement.namespaceUID}])
+		if placement.Bridged {
+			assignedPods := safeInt32(assigned[computeWorkerBinding{node.Name, placement.NamespaceUID}])
 			item.AssignedPods = &assignedPods
 			// Sample authorized workers concurrently within the same request deadline.
 			summaries.Go(func() error {
@@ -230,68 +228,22 @@ func (s *PaprikaServer) collectComputeWorkers(
 	return workers, placements, nil
 }
 
-type computePlacement struct {
-	runtime, provider, agent string
-	namespaceUID             string
-	bridged                  bool
-}
-
-func nodeComputePlacement(node *corev1.Node) computePlacement {
-	provider := node.Labels[computeProviderLabel]
-	if placement, bridged := bridgedComputePlacement(node, provider); bridged {
-		return placement
-	}
-	runtime := "kubernetes"
-	if node.Labels[computeRuntimeLabel] == "instance" {
-		runtime = "instance"
-	}
-	if provider == "" {
-		provider, _, _ = strings.Cut(node.Spec.ProviderID, "://")
-		if len(validation.IsDNS1123Label(provider)) != 0 {
-			provider = ""
-		}
-	}
-	return computePlacement{runtime: runtime, provider: provider, agent: "kubelet"}
-}
-
-// bridgedComputePlacement reports the placement of a Node that a compute bridge registered.
-func bridgedComputePlacement(node *corev1.Node, provider string) (computePlacement, bool) {
-	// Bridge identity is carried on older Nodes by the provider label. Keep
-	// the namespace fence even when an operator has not registered its UID.
-	switch provider {
-	case "agent37", "sail", "boat", "micropod-local":
-	default:
-		return computePlacement{}, false
-	}
-	if provider != "micropod-local" && node.Annotations[computeNamespaceUID] == "" &&
-		node.Labels[computeRuntimeLabel] != "sandbox" && node.Labels["compute.paprika.io/worker"] == "" {
-		return computePlacement{}, false
-	}
-	runtime := "sandbox"
-	if node.Labels[computeRuntimeLabel] == "instance" {
-		runtime = "instance"
-	}
-	agent := node.Labels[computeAgentLabel]
-	if provider == "micropod-local" {
-		provider, agent = "local", "micropod"
-	}
-	return computePlacement{runtime: runtime, provider: provider, agent: agent,
-		namespaceUID: node.Annotations[computeNamespaceUID], bridged: true}, true
-}
-
-func projectComputeWorker(node *corev1.Node, placement computePlacement) *pb.ComputeWorker {
+func projectComputeWorker(node *corev1.Node, placement compute.Placement) *pb.ComputeWorker {
 	a := node.Status.Allocatable
 	item := &pb.ComputeWorker{
-		Name: node.Name, Provider: placement.provider, Runtime: placement.runtime, WorkerAgent: placement.agent, Health: "Unknown",
+		Name: node.Name, Provider: placement.Provider, Runtime: placement.Runtime, WorkerAgent: placement.Agent, Health: "Unknown",
 		AllocatableCpuMillicores: a.Cpu().MilliValue(),
 		AllocatableMemoryBytes:   a.Memory().Value(),
 		AllocatablePods:          safeInt32(int(a.Pods().Value())),
 	}
-	if placement.bridged {
+	if amount, currency, ok := compute.HourlyRate(node); ok {
+		item.HourlyRate = &pb.WorkloadCharge{AmountMicros: amount, Currency: currency}
+	}
+	if placement.Bridged {
 		item.Vm = projectComputeVM(node)
 	}
 	if condition := nodeReadyCondition(node); condition != nil {
-		applyNodeReadiness(item, condition, placement.bridged)
+		applyNodeReadiness(item, condition, placement.Bridged)
 	}
 	return item
 }
@@ -338,16 +290,29 @@ func applyNodeReadiness(item *pb.ComputeWorker, condition *corev1.NodeCondition,
 	}
 }
 
-func projectComputePod(pod *corev1.Pod, placement computePlacement) *pb.ComputePod {
+func projectComputePod(pod *corev1.Pod, placement compute.Placement) *pb.ComputePod {
 	out := &pb.ComputePod{
 		Namespace: pod.Namespace, Name: pod.Name, Uid: string(pod.UID), Worker: pod.Spec.NodeName,
-		Provider: placement.provider, Runtime: placement.runtime, WorkerAgent: placement.agent, CreatedAt: workloadTimestamp(&pod.CreationTimestamp), Phase: string(pod.Status.Phase),
+		Provider: placement.Provider, Runtime: placement.Runtime, WorkerAgent: placement.Agent, CreatedAt: workloadTimestamp(&pod.CreationTimestamp), Phase: string(pod.Status.Phase),
 		Reason: pod.Status.Reason,
 	}
 	if pod.DeletionTimestamp != nil {
 		out.Phase = "Terminating"
 	} else if out.Phase == "" {
 		out.Phase = "Pending"
+	}
+	if startup, ok := compute.Startup(pod); ok {
+		ms := startup.Milliseconds()
+		out.StartupMillis = &ms
+	}
+	if owner := metav1.GetControllerOfNoCopy(pod); owner != nil {
+		out.ControllerKind = owner.Kind
+	}
+	if scheduled, ok := compute.Scheduled(pod); ok {
+		ms := scheduled.Milliseconds()
+		if out.StartupMillis == nil || ms <= *out.StartupMillis {
+			out.ScheduledMillis = &ms
+		}
 	}
 	applyComputePodConditions(out, pod.Status.Conditions)
 	projectComputeContainers(out, pod)
@@ -363,7 +328,7 @@ func applyComputePodConditions(out *pb.ComputePod, conditions []corev1.PodCondit
 		if condition.Type == corev1.PodReady {
 			out.Ready = condition.Status == corev1.ConditionTrue
 		} else if condition.Type == computeTrace {
-			if computeTraceID.MatchString(condition.Message) && condition.Message != strings.Repeat("0", 32) {
+			if condition.Status == corev1.ConditionTrue && computeTraceID.MatchString(condition.Message) && condition.Message != strings.Repeat("0", 32) {
 				out.TraceId = condition.Message
 			}
 		} else if condition.Type == corev1.PodScheduled && out.Reason == "" && condition.Status == corev1.ConditionFalse {
@@ -418,10 +383,10 @@ func (s *PaprikaServer) GetComputePod(ctx context.Context, req *connect.Request[
 
 // attachComputePodUsage adds container usage from metrics.k8s.io for a native worker, or from the bridge's summary for
 // a bridged one.
-func (s *PaprikaServer) attachComputePodUsage(ctx context.Context, out *pb.ComputePod, node string, placement computePlacement) {
-	if placement.runtime != "" && !placement.bridged {
+func (s *PaprikaServer) attachComputePodUsage(ctx context.Context, out *pb.ComputePod, node string, placement compute.Placement) {
+	if placement.Runtime != "" && !placement.Bridged {
 		s.nativeComputeUsage(ctx, out)
-	} else if placement.bridged {
+	} else if placement.Bridged {
 		if summary := computeStats(ctx, node); summary != nil {
 			summary.applyContainerUsage(out)
 		}
@@ -430,7 +395,7 @@ func (s *PaprikaServer) attachComputePodUsage(ctx context.Context, out *pb.Compu
 
 // attachComputePodLogs adds the requested container's log tail, when one was requested. A container outside the Pod
 // is refused; logs that cannot be read are reported as unavailable.
-func (s *PaprikaServer) attachComputePodLogs(ctx context.Context, out *pb.GetComputePodResponse, pod *corev1.Pod, placement computePlacement, name string) error {
+func (s *PaprikaServer) attachComputePodLogs(ctx context.Context, out *pb.GetComputePodResponse, pod *corev1.Pod, placement compute.Placement, name string) error {
 	if name == "" {
 		return nil
 	}
@@ -461,27 +426,27 @@ func (s *PaprikaServer) getComputePod(ctx context.Context, msg *pb.GetComputePod
 
 // computePodPlacement returns the placement of the Node a Pod runs on. A bridged Node registered for another
 // namespace gives no placement, so its telemetry never reaches this Pod's caller.
-func (s *PaprikaServer) computePodPlacement(ctx context.Context, pod *corev1.Pod) (computePlacement, error) {
+func (s *PaprikaServer) computePodPlacement(ctx context.Context, pod *corev1.Pod) (compute.Placement, error) {
 	if pod.Spec.NodeName == "" {
-		return computePlacement{}, nil
+		return compute.Placement{}, nil
 	}
 	var node corev1.Node
 	if err := s.client.Get(ctx, client.ObjectKey{Name: pod.Spec.NodeName}, &node); err != nil {
 		if apierrors.IsNotFound(err) {
-			return computePlacement{}, nil
+			return compute.Placement{}, nil
 		}
-		return computePlacement{}, fmt.Errorf("get compute node: %w", err)
+		return compute.Placement{}, fmt.Errorf("get compute node: %w", err)
 	}
-	placement := nodeComputePlacement(&node)
-	if !placement.bridged {
+	placement := compute.Identify(&node)
+	if !placement.Bridged {
 		return placement, nil
 	}
 	var namespace corev1.Namespace
 	if err := s.client.Get(ctx, client.ObjectKey{Name: pod.Namespace}, &namespace); err != nil {
-		return computePlacement{}, fmt.Errorf("get compute namespace: %w", err)
+		return compute.Placement{}, fmt.Errorf("get compute namespace: %w", err)
 	}
-	if placement.namespaceUID != string(namespace.UID) {
-		return computePlacement{}, nil
+	if !placement.AllowsNamespace(string(namespace.UID)) {
+		return compute.Placement{}, nil
 	}
 	return placement, nil
 }
@@ -600,14 +565,14 @@ func computeMetricQuantity(entry map[string]any, name string) (resource.Quantity
 	return q, true
 }
 
-func (s *PaprikaServer) computeLogs(ctx context.Context, pod *corev1.Pod, placement computePlacement, name string) ([]byte, bool) {
-	if placement.bridged {
+func (s *PaprikaServer) computeLogs(ctx context.Context, pod *corev1.Pod, placement compute.Placement, name string) ([]byte, bool) {
+	if placement.Bridged {
 		if len(pod.Spec.Containers) != 1 || !computePodUID.MatchString(string(pod.UID)) {
 			return nil, false
 		}
 		return readComputeBridge(ctx, pod.Spec.NodeName, "/logs/"+string(pod.UID), computeLogLimit)
 	}
-	if placement.runtime == "" || s.k8sClient == nil {
+	if placement.Runtime == "" || s.k8sClient == nil {
 		return nil, false
 	}
 	count, limit := int64(100), int64(computeLogLimit)

@@ -1,6 +1,6 @@
 # Sandbox and SandboxRun API decisions
 
-Proposed for maintainer review under #278. The admission and installation paths below ship with #280. The [control-plane PRD](sandbox-native-control-plane-prd.md) tracks the provider and controller milestones in epic #277.
+Decision for v1alpha1 under #278. The admission and installation paths below ship with #280. The [control-plane PRD](sandbox-native-control-plane-prd.md) tracks the provider and controller milestones in epic #277.
 
 ## What an application submits
 
@@ -39,6 +39,19 @@ At this milestone the API server persists requests and applies defaults. Status 
 | Run command and exports | Command required, exports optional | 1–128 ordered arguments, up to 32 distinct absolute guest paths |
 
 These limits define the alpha API envelope. Project policy and provider capabilities may further limit a request. Credentials, access tokens, signed URLs and stdout do not belong in status. Exported results are identified by names of same-namespace Paprika Artifacts.
+
+## Scheduling and ownership
+
+Authorize the project and namespace, check the provider selector and required capabilities, then confirm capacity and policy before binding. Preserve the binding on retry. A changed label or price never authorizes moving a running Sandbox. A missing required capability blocks placement. A bridge heartbeat or a visible Node alone cannot authorize an execution.
+
+| Request | Scheduler | Durable identity | What the console can establish |
+| --- | --- | --- | --- |
+| Native Pod or Job | Kubernetes | Namespace, Pod UID and node name | Worker, container starts and available metrics |
+| Pod on a dedicated worker | Kubernetes, then the registered bridge | Current namespace UID, Node registration and Pod UID | Guest usage and provider state when fresh, recorded trace ID when present |
+| Sandbox or SandboxRun | Sandbox control plane | Sandbox UID, adapter and instance ID, then run UID and fenced attempt | Resource status, adapter and reported charges |
+| Local emulator or Kind agent lab | Isolated development reconciler | Sandbox UID plus owned ConfigMap or Pod UID | Lifecycle tests only, with no hosted capacity |
+
+The provider identifies the infrastructure. The runtime describes how Paprika uses the worker. The node agent implements the worker interface. Record all three separately. The same infrastructure can host multiple runtimes. For native nodes use the explicit provider label or a validated provider ID scheme. For dedicated registrations require the exact namespace UID even when the vendor is new or absent. Keep the local Micropod alias for compatibility. A namespace recreated under the old name must never inherit a binding. [Compute inventory and measurement rules](../guides/compute-console.md#compare-providers) cover the corresponding read path.
 
 ## Kubernetes compatibility
 

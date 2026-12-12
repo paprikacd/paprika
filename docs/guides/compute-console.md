@@ -4,6 +4,25 @@ Open **Fleet → Compute** to see the namespaces you can access, or enter a name
 
 Each worker shows its Ready condition, last heartbeat, allocatable CPU, memory and Pod capacity, and resource samples when available. Select a Pod to inspect its containers, recent logs, and provisioning trace. Native Kubernetes samples come from Metrics Server. The worker bridge reports Micropod samples and serves the latest 100 log lines, up to 64 KiB. A configured Insights trace source provides the waterfall for a recorded trace ID.
 
+## Compare providers
+
+**Fleet → Compute** groups visible Pods and workers by provider and runtime. Choose a provider row to inspect its workers or use the trace count to open the most recently created Pod with a recorded trace ID. The trace source must still have the spans and allow access. The runtime and attention filters scope the comparison. The provider controls below it filter the Sandbox inventory.
+
+| View | Population and units |
+| --- | --- |
+| Startup | Current Pods with a first start time for every app container. Time from Pod creation to the latest of those starts. Excludes restarts, missing starts and negative intervals. The tick and bar end show nearest-rank p50 and p95. One sample gives identical ranks. Kubernetes can round to whole seconds. |
+| CPU and memory | Latest whole-worker usage in millicores and bytes. Shared nodes include other tenants. Samples older than 60 seconds on native nodes or 20 seconds on guest VMs are omitted. Only complete sums get bars. |
+| Rate per hour | Sum of operator-supplied prices for the visible workers with rates, grouped by currency. Applies once per worker regardless of Pod count or uptime. |
+| Accrued charges | Cumulative provider charges per visible Sandbox, grouped by adapter and currency. Shown only in the all-runtime view because a Sandbox and a Pod cannot be joined by name. |
+
+Set both Node annotations through the worker registration system to display prices. For example, `compute.paprika.io/hourly-rate-currency: "USD"` and `compute.paprika.io/hourly-rate-micros: "125000"` represent USD 0.125 per worker hour. Use a three-letter uppercase code and a nonnegative integer in millionths. A missing or invalid rate stays unknown. Explicit zero is a valid reading. Paprika applies no exchange rates or uptime extrapolation.
+
+Expand **Startup by controller** to compare Jobs, ReplicaSets and other controlling resources separately. Paprika measures creation to the true PodScheduled transition and that transition to the last app container's first start. The second interval can include pulls, init work and other delays. It cannot isolate any one cause. Stage statistics require both timestamps in order. Percentiles are calculated per stage and cannot be added together. Select the slowest observed Pod to inspect its individual intervals, logs and trace.
+
+Download the comparison as JSON to keep a point-in-time report with namespace, filters, observation times, sample counts and amounts. Integers for bytes, CPU and micros are decimal strings. Deleted Pods and Sandboxes require history from a telemetry or billing source. Use the provisioning waterfall to separate API calls, scheduling, runtime work and readiness.
+
+For a repeatable UI check, build the console, serve its exported files on loopback and run `PAPRIKA_COMPUTE_URL=http://127.0.0.1:3000/dashboard/compute/ node ui/e2e/compute-providers.e2e.mjs`. This exercises fixtures. Use `ui/e2e/compute-console.e2e.mjs` with the isolated compute demo to check real container logs and spans.
+
 ## Inspect sandbox VM health
 
 Select **Sandbox** for the provider-grouped VM inventory. The resource bars use guest CPU, memory and disk capacity. Memory shows guest total minus available memory, and disk shows capacity minus available space on the filesystem that backs workload volumes. Reserved scratch space can therefore increase disk usage before a build writes its files.

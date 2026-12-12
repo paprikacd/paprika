@@ -1,0 +1,88 @@
+.board {
+  container-type: inline-size;
+  scroll-margin-top: 7rem;
+  min-width: 0;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.board header, .bills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .625rem 1.25rem;
+  padding: .75rem 1rem;
+}
+.heading, .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 0.75fr 0.6fr minmax(12rem, 2.6fr) 1.25fr 0.8fr;
+  align-items: center;
+  padding: .75rem 1rem;
+  gap: 1rem;
+  border-top: 1px solid var(--rule-soft);
+}
+.heading {
+  padding-block: .5rem;
+  font-weight: 600;
+  background: var(--color-inset);
+}
+.heading, .note, .board small, .prices span {
+  font-size: .75rem;
+  color: var(--muted-foreground);
+}
+.board small { display: block; }
+.board strong { display: block; font-weight: 600; }
+.identity, .trace {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  text-align: left;
+  color: var(--color-steel-700);
+  cursor: pointer;
+  min-height: 2.25rem;
+}
+.identity:hover strong, .trace:hover { text-decoration: underline; text-underline-offset: 3px; }
+.trace { font-weight: 600; }
+.reading { min-width: 0; }
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .125rem .5rem;
+}
+.track {
+  position: relative;
+  height: 6px;
+  background: var(--muted);
+  margin: .375rem 0 .125rem;
+}
+.track div { height: 100%; background: var(--color-steel-500); }
+.track i {
+  position: absolute;
+  top: -2px;
+  height: 10px;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--foreground);
+  box-shadow: 0 0 0 1px var(--card);
+}
+.note { padding: .625rem 1rem; border-top: 1px solid var(--rule-soft); }
+.bills { justify-content: start; border-top: 1px solid var(--rule); }
+.bills > div { display: flex; gap: .5rem; }
+.bills > small { flex-basis: 100%; }
+.board .mobileLabel { display: none; }
+
+@container (max-width: 50rem) {
+  .heading { display: none; }
+  .row { grid-template-columns: 2fr 1fr 1fr 1fr; gap: .75rem; }
+  .reading { grid-area: 2 / 1 / 3 / 4; }
+  .board .mobileLabel { display: block; }
+  .row > div:nth-child(5) { grid-area: 2 / 4; }
+}
+@container (max-width: 28rem) {
+  .board header, .row, .note, .bills { padding-inline: .75rem; }
+  .row { grid-template-columns: 1.5fr 1fr 1fr; }
+  .row > div:nth-child(5) { grid-area: 3 / 1 / 4 / 3; }
+}

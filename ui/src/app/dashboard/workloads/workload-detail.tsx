@@ -7,7 +7,7 @@ import { ArrowLeft, CircleAlert, Play, Square } from "lucide-react"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { Workload } from "@/gen/paprika/v1/workloads_pb"
-import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
+import { workloadDetailInterval, type WorkloadObservation } from "./workload-observation"
 import type { WorkloadAction } from "./workload-form"
 import { charge, cpu, memory, placement, timestamp, tone, unreported, type WorkloadClient } from "./workload-model"
 
@@ -19,15 +19,15 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
     </div>)}</dl>
 }
 
-export function WorkloadDetail({ target, client, onAction, onBack }: {
-  target: Workload; client: WorkloadClient; onAction: (action: WorkloadAction) => void; onBack: () => void
+export function WorkloadDetail({ target, client, observation, onAction, onBack }: {
+  target: Workload; client: WorkloadClient; observation?: WorkloadObservation; onAction: (action: WorkloadAction) => void; onBack: () => void
 }) {
   const [tab, setTab] = useState<"Overview" | "Runs" | "Placement">("Overview")
   const { namespace, name, uid } = target
   const detail = useQuery({
     queryKey: ["workloads", "detail", namespace, name, uid],
     queryFn: ({ signal }) => client.getWorkload({ namespace, name, uid }, { signal }),
-    refetchInterval: FOCUSED_REFRESH_INTERVAL_MS, retry: false,
+    refetchInterval: query => workloadDetailInterval(observation, query.state.data, query.state.status === "error"), retry: false,
   })
   const result = detail.isError ? undefined : detail.data
   const item = result?.workload
