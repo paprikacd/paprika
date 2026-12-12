@@ -11,6 +11,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 
+import { buildGoBinary } from "./insights-go-build.mjs"
 import { assertMetricCall, assertObserveMCP, assertObserveREST, readObserveProtocol } from "./observe-protocol.mjs"
 import { plannedStep } from "./query-step.mjs";
 
@@ -202,8 +203,7 @@ async function discardDialog() {
 
 try {
   await mkdir(output, { recursive: true })
-  const build = spawn("go", ["build", "-o", binary, "./hack/insights-observe-e2e"], { cwd: repository, stdio: "inherit" })
-  assert.equal((await once(build, "exit"))[0], 0, "Authoring integration fixture must build")
+  await buildGoBinary(repository, "./hack/insights-observe-e2e", binary)
   await startFixture()
   browser = await chromium.launch({ headless: true })
   await openBrowser()

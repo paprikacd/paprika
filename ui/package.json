@@ -11,7 +11,7 @@
     "build:gh-pages": "PAPRIKA_BASE_PATH=/paprika next build",
     "check:insights-budget": "node scripts/check-insights-budget.mjs",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "test": "vitest run",
     "schema:generate": "npm run schema:generate -w @paprika/insights-ui",
     "test:e2e": "playwright test",

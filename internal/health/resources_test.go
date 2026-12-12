@@ -29,7 +29,7 @@ func TestResourceHealthChecker_CheckCronJob(t *testing.T) {
 	}).Build())
 
 	health := checker.Check(context.Background(), "CronJob", "search-index-sync", "default")
-	assert.Equal(t, "Healthy", string(health.Health))
+	assert.Equal(t, "Healthy", health.Health)
 	assert.Equal(t, "cronjob suspended", health.Message)
 }
 
@@ -51,7 +51,7 @@ func TestResourceHealthChecker_CheckActiveCronJob(t *testing.T) {
 	}).Build())
 
 	health := checker.Check(context.Background(), "CronJob", "search-index-sync", "default")
-	assert.Equal(t, "Progressing", string(health.Health))
+	assert.Equal(t, "Progressing", health.Health)
 	assert.Equal(t, "1 active jobs", health.Message)
 }
 
@@ -196,11 +196,11 @@ func TestAssessObjectHealthMatrix(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
+
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			health := AssessObject(test.obj)
-			assert.Equal(t, test.wantHealth, string(health.Health))
+			assert.Equal(t, test.wantHealth, health.Health)
 			if test.wantMessage != "" {
 				assert.Equal(t, test.wantMessage, health.Message)
 			}
@@ -216,7 +216,7 @@ func TestAssessObjectTerminatingIsProgressing(t *testing.T) {
 	obj.SetDeletionTimestamp(&now)
 
 	health := AssessObject(obj)
-	assert.Equal(t, "Progressing", string(health.Health))
+	assert.Equal(t, "Progressing", health.Health)
 	assert.Equal(t, "terminating", health.Message)
 }
 

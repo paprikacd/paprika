@@ -46,6 +46,7 @@ const maxMetadataWindow = 31 * 24 * time.Hour
 // template with values already quoted, so it carries no other syntax.
 var validSeriesSelector = regexp.MustCompile(`^(?:[A-Za-z_:][A-Za-z0-9_:]*)?\{[^{}]*\}$|^[A-Za-z_:][A-Za-z0-9_:]*$`)
 
+//nolint:cyclop // dispatches each supported metadata kind with explicit provider guards
 func (p *providerClient) metadata(ctx context.Context, q *metadataQuery) (MetadataResult, error) {
 	if p.public.Type != "prometheus" && p.public.Type != "tempo" {
 		return MetadataResult{}, errors.New("metric label discovery is unavailable for this provider; use its documented operations or SQL schema")

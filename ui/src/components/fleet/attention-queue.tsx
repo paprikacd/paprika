@@ -38,6 +38,7 @@ const GRID = "28px 16px minmax(0,1.2fr) minmax(0,1fr) 140px minmax(0,1fr)"
 export function AttentionQueue(props: ApplicationCollectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const rowTargets = useRef(new Map<string, HTMLElement>())
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual's hook API is intentionally used unmemoized.
   const virtualizer = useVirtualizer({
     count: props.applications.length,
     getScrollElement: () => scrollRef.current,

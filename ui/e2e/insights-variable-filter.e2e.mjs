@@ -9,6 +9,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { buildGoBinary } from "./insights-go-build.mjs"
 import { selectGammaOption, setDashboardTheme, toggleGammaOptions, dashboardSaveButton } from "./gamma-controls.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
 
@@ -242,8 +243,7 @@ try {
   await mkdir(output, { recursive: true })
   const providerPort = await listen(upstream), reservation = createServer(), servicePort = await listen(reservation)
   await new Promise(resolve => reservation.close(resolve)); serviceURL = `http://127.0.0.1:${servicePort}`
-  const build = spawn("go", ["build", "-o", binary, "./cmd/paprika-insights"], { cwd: repository, stdio: "inherit" })
-  assert.equal((await once(build, "exit"))[0], 0)
+  await buildGoBinary(repository, "./cmd/paprika-insights", binary)
   await writeFile(join(temporary, "providers.json"), JSON.stringify({ providers: [{ id: "metrics", name: "Prometheus fixture", type: "prometheus", url: `http://127.0.0.1:${providerPort}` }] }))
   service = spawn(binary, ["--dev", `--listen=127.0.0.1:${servicePort}`, `--data-dir=${join(temporary, "data")}`, `--providers=${join(temporary, "providers.json")}`], { cwd: repository, env: { ...process.env, OTEL_EXPORTER_OTLP_ENDPOINT: "" }, stdio: ["ignore", "pipe", "pipe"] })
   service.stdout.on("data", data => { serviceOutput += data }); service.stderr.on("data", data => { serviceOutput += data })

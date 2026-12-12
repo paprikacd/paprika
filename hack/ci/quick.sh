@@ -78,7 +78,7 @@ ui_files=$(printf '%s\n' "$changed" | grep -E '^ui/.*\.(ts|tsx|js|mjs|cjs)$' | s
 if [ -n "$ui_files" ]; then
   [ -d "$CI_REPO_ROOT/ui/node_modules" ] || ci_die "ui/node_modules is missing; run: (cd ui && npm ci)"
   # shellcheck disable=SC2086
-  if (cd "$CI_REPO_ROOT/ui" && PATH="$node_bin:$PATH" npx --no-install eslint $ui_files); then
+  if (cd "$CI_REPO_ROOT/ui" && PATH="$node_bin:$PATH" npx --no-install eslint --max-warnings 0 $ui_files); then
     ci_log "ok    eslint (ui)"
   else
     note_fail "eslint (ui)"

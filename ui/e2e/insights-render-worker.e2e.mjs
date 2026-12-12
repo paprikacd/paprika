@@ -10,6 +10,7 @@ import {tmpdir} from "node:os"
 import {join,resolve} from "node:path"
 import {fileURLToPath} from "node:url"
 import {chromium} from "playwright"
+import {buildGoBinary} from "./insights-go-build.mjs"
 import {createRenderServer,closeRenderBrowser} from "../render-worker.mjs"
 import {dashboardProbe} from "../dashboard-probe.mjs"
 
@@ -407,8 +408,7 @@ async function verifyProbeRuleMatrix() {
 try {
   await mkdir(output,{recursive:true})
   await verifyResponseIsolation()
-  const build=spawn("go",["build","-o",binary,"./hack/insights-observe-e2e"],{cwd:repository,stdio:"inherit"})
-  assert.equal((await once(build,"exit"))[0],0,"render fixture must build")
+  await buildGoBinary(repository,"./hack/insights-observe-e2e",binary)
   // Exercise the same compiled static UI served in production, including its
   // asset paths. The surrounding browser suite's Next dev URL is irrelevant.
   processHandle=spawn(binary,["--ready-file="+ready,"--ui-dir="+join(repository,"ui/out"),"--data-dir="+join(temporary,"data")],{cwd:repository,stdio:["ignore","pipe","pipe"]})

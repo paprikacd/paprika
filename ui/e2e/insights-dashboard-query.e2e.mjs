@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { assertNoLegacyDataTools, assertObserveREST } from "./observe-protocol.mjs"
 import { selectGammaOption } from "./gamma-controls.mjs"
+import { buildGoBinary } from "./insights-go-build.mjs"
 import { plannedStep } from "./query-step.mjs"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -80,8 +81,7 @@ async function showService(service) {
 
 try {
   await mkdir(output, { recursive: true })
-  const build = spawn("go", ["build", "-o", binary, "./hack/insights-observe-e2e"], { cwd: repository, stdio: "inherit" })
-  assert.equal((await once(build, "exit"))[0], 0)
+  await buildGoBinary(repository, "./hack/insights-observe-e2e", binary)
   child = spawn(binary, [`--ready-file=${ready}`, `--ui-dir=${join(repository, "ui/out")}`, `--data-dir=${join(temporary, "data")}`, ...(process.env.INSIGHTS_E2E_URL ? [`--ui-url=${process.env.INSIGHTS_E2E_URL}`] : [])], { cwd: repository, stdio: ["ignore", "pipe", "pipe"] })
   child.stdout.on("data", data => { fixtureLog += data })
   child.stderr.on("data", data => { fixtureLog += data })

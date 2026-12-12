@@ -81,7 +81,7 @@ func TestQueryStatusIncludesEveryAttentionReason(t *testing.T) {
 		{"health-unknown", HealthUnknown},
 		{"health-missing", HealthMissing},
 	} {
-		state := state
+
 		add(state.name, func(application *ApplicationSummary) { application.Health = state.health })
 	}
 	for _, state := range []struct {
@@ -91,7 +91,7 @@ func TestQueryStatusIncludesEveryAttentionReason(t *testing.T) {
 		{"sync-out-of-sync", SyncStateOutOfSync},
 		{"sync-unknown", SyncStateUnknown},
 	} {
-		state := state
+
 		add(state.name, func(application *ApplicationSummary) { application.Sync = state.sync })
 	}
 	add("blocked-gate", func(application *ApplicationSummary) { application.BlockedGateCount = 1 })
@@ -103,7 +103,7 @@ func TestQueryStatusIncludesEveryAttentionReason(t *testing.T) {
 		{"release-rolled-back", ReleaseStateRolledBack},
 		{"release-awaiting-approval", ReleaseStateAwaitingApproval},
 	} {
-		state := state
+
 		add(state.name, func(application *ApplicationSummary) { application.ReleaseState = state.state })
 	}
 	for _, state := range []struct {
@@ -116,7 +116,7 @@ func TestQueryStatusIncludesEveryAttentionReason(t *testing.T) {
 		{"rollout-rolled-back", RolloutStateRolledBack},
 		{"rollout-aborted", RolloutStateAborted},
 	} {
-		state := state
+
 		add(state.name, func(application *ApplicationSummary) { application.RolloutState = state.state })
 	}
 	add("repository-connection", func(application *ApplicationSummary) {
@@ -168,7 +168,7 @@ func TestQueryStatusAttentionLimitUsesServerSemantics(t *testing.T) {
 		{name: "one", limit: 1, want: 1},
 		{name: "maximum", limit: 100, want: 100},
 	} {
-		test := test
+
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			status, err := snapshot.QueryStatus(scope, StatusQuery{AttentionLimit: test.limit})
@@ -321,7 +321,7 @@ func TestQueryStatusAttentionOrderingIsLexicographic(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
+
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			status, err := newQuerySnapshot(t, test.applications...).QueryStatus(

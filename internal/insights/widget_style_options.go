@@ -87,6 +87,8 @@ const (
 // validateWidgetStyleOptions checks the styling options: flags, then choices, then numbers, then sloColors and trace
 // icon options, each in table order, so the same document always names the same member. A value outside its range is
 // refused, not clamped.
+//
+//nolint:cyclop // sequential table-order validation preserves deterministic error reporting
 func validateWidgetStyleOptions(options map[string]json.RawMessage) error {
 	for _, field := range widgetStyleFlags {
 		if err := validateWidgetStyleFlag(options, field); err != nil {
@@ -222,14 +224,14 @@ func validateTraceIconRule(raw json.RawMessage) error {
 
 func validateTrimmedStringField(raw json.RawMessage, field string, maxLen int) error {
 	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
-		return fieldErr(field, fmt.Sprintf("%s must be a non-empty string", field))
+		return fieldErr(field, field+" must be a non-empty string")
 	}
 	var text string
 	if err := json.Unmarshal(raw, &text); err != nil {
-		return fieldErr(field, fmt.Sprintf("%s must be a string", field))
+		return fieldErr(field, field+" must be a string")
 	}
 	trimmed := strings.TrimSpace(text)
-	if len(trimmed) == 0 || len([]rune(trimmed)) > maxLen {
+	if trimmed == "" || len([]rune(trimmed)) > maxLen {
 		return fieldErr(field, fmt.Sprintf("%s must be 1..%d characters", field, maxLen))
 	}
 	return nil

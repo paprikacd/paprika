@@ -268,6 +268,8 @@ func (s *Server) savedQueryTag(id string) string {
 
 // savedQueryReferences lists the saved-query ids that a document reads via widget queries, annotations, variable
 // sources, or tooltip sub-widget queries.
+//
+//nolint:cyclop // walks each distinct document reference slot in a single pass
 func savedQueryReferences(document Dashboard) []string {
 	type reference struct {
 		ID string `json:"id"`

@@ -34,14 +34,14 @@ func TestPluginCapabilitiesMatchTheUI(t *testing.T) {
 	for _, entry := range fixtures.Cases {
 		families[entry.Name] = true
 		t.Run(entry.Name+"/"+entry.Feature, func(t *testing.T) {
-			err := validateDashboard("capabilities", Dashboard(entry.Dashboard))
+			err := validateDashboard("capabilities", entry.Dashboard)
 			require.Equal(t, entry.Valid, err == nil, "validateDashboard: %v", err)
 			if entry.Feature != "selection" {
 				return
 			}
 			require.NotNil(t, entry.SelectionActive, "selection cases record whether the bindings are active")
 			inactive := false
-			for _, finding := range lintFor(t, Dashboard(entry.Dashboard)) {
+			for _, finding := range lintFor(t, entry.Dashboard) {
 				if finding.GetRuleId() == "selection.inactive-binding" {
 					inactive = true
 				}

@@ -51,7 +51,7 @@ func TestHandler_ServeHTTP_GitHubPush(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			app := &paprika.Application{

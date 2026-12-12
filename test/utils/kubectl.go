@@ -121,7 +121,7 @@ func StripFinalizers(resources ...string) {
 			if err != nil {
 				continue
 			}
-			for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+			for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
 				parts := strings.Fields(line)
 				if len(parts) != 2 {
 					continue

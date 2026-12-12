@@ -339,7 +339,7 @@ func newManagerCommand(start func(context.Context, *cliConfig) error) (*cobra.Co
 	}
 
 	for _, mode := range []string{"operator", "api", "webhook", "repo-server", "agent", "satellite", "observability-gateway"} {
-		mode := mode
+
 		root.AddCommand(&cobra.Command{
 			Use:   mode,
 			Short: fmt.Sprintf("Run in %s mode (equivalent to --mode=%s)", mode, mode),

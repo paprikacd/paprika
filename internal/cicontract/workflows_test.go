@@ -32,6 +32,7 @@ type workflowRunStep struct {
 }
 
 var pinnedActionRevisions = map[string]string{
+	"actions/cache":                      "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
 	"actions/checkout":                   "3d3c42e5aac5ba805825da76410c181273ba90b1",
 	"anchore/sbom-action/download-syft":  "dfcb83b97731532d72be422cbc51ee64adb6fd56",
 	"actions/upload-artifact":            "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
@@ -106,30 +107,33 @@ func testCanonicalCIValidation(t *testing.T) {
 		t.Errorf("ci.yml push.branches = %v, want exactly [master]", branches)
 	}
 
-	for _, jobID := range []string{"terraform", "go-test", "go-lint", "ui", "generated", "chart", "release-contract", "distribution-contracts", "fleet-ui-smoke", "fleet-scale", "cluster-integration", "publish"} {
+	for _, jobID := range []string{"go-test", "go-test-envtest", "go-lint", "ui", "generated", "contracts", "fleet-ui-smoke", "application-records", "cluster-integration", "publish"} {
 		if _, ok := workflow.jobs[jobID]; !ok {
 			t.Errorf("ci.yml is missing required job ID %q", jobID)
 		}
 	}
 
 	contracts := []validationJobContract{
-		{id: "terraform", commands: []string{"bash hack/test-terraform.sh"}},
 		{id: "go-test", commands: []string{
-			"make test-race",
+			"make test-race-core",
+			"bash hack/test-dashboard-renderer.sh",
 			"bash hack/test-check-vke-pod-conditions.sh",
 			"bash hack/test-github-actions-oidc-token.sh",
 			"bash hack/test-github-actions-vke-token.sh",
 		}},
+		{id: "go-test-envtest", commands: []string{
+			"make test-race-envtest",
+		}},
 		{id: "go-lint", commands: []string{"make lint-config", "make lint"}},
 		{id: "ui", commands: []string{"npm ci", "npm test", "npm run lint", "npm run build"}, workingDirectory: "ui"},
 		{id: "generated", commands: []string{"make generate-proto", "git diff --exit-code"}},
-		{id: "chart", commands: []string{
+		{id: "contracts", commands: []string{
 			"bash hack/compare-helm-chart.sh --self-test",
 			"helm lint charts/chart/",
 			"helm template paprika charts/chart/",
 			"helm template paprika charts/chart/ --values deploy/test-values.yaml",
+			"bash hack/test-terraform.sh",
 		}},
-		{id: "fleet-scale", commands: []string{"bash hack/test-fleet-scale.sh"}},
 		{id: "cluster-integration", commands: []string{
 			"kind create cluster --name paprika-ci-integration",
 			"kind load docker-image \"${IMG}\" --name paprika-ci-integration",
@@ -178,16 +182,12 @@ func testCanonicalCIActionPins(t *testing.T) {
 
 func testCanonicalCIJobTimeouts(t *testing.T) {
 	workflow := loadWorkflow(t, "ci.yml")
-	for _, jobID := range []string{"terraform", "go-test", "go-lint", "ui", "generated", "chart", "release-contract", "distribution-contracts", "fleet-ui-smoke", "cluster-integration", "publish"} {
+	for _, jobID := range []string{"go-test", "go-test-envtest", "go-lint", "ui", "generated", "contracts", "fleet-ui-smoke", "application-records", "cluster-integration", "publish"} {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
 		timeout, ok := job["timeout-minutes"].(int)
 		if !ok || timeout < 5 || timeout > 30 {
 			t.Errorf("ci.yml job %q timeout-minutes = %v, want an integer from 5 through 30", jobID, job["timeout-minutes"])
 		}
-	}
-	fleetScale := requireMappingValue(t, workflow.jobs, "fleet-scale", "ci.yml jobs")
-	if timeout, ok := fleetScale["timeout-minutes"].(int); !ok || timeout != 90 {
-		t.Errorf("ci.yml job %q timeout-minutes = %v, want exactly 90", "fleet-scale", fleetScale["timeout-minutes"])
 	}
 }
 
@@ -198,7 +198,7 @@ func testCanonicalCICuttlefishRouting(t *testing.T) {
 		nodeCache        = `runner.environment == 'github-hosted' && 'npm' || ''`
 	)
 	workflow := loadWorkflow(t, "ci.yml")
-	portable := []string{"terraform", "go-test", "go-lint", "ui", "mcp-console", "generated", "chart", "release-contract", "distribution-contracts", "fleet-ui-smoke"}
+	portable := []string{"go-test", "go-test-envtest", "go-lint", "ui", "generated", "contracts", "fleet-ui-smoke"}
 	for _, jobID := range portable {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
 		if got := normalizeExpression(scalarString(job["runs-on"])); got != cuttlefishRunsOn {
@@ -224,7 +224,7 @@ func testCanonicalCICuttlefishRouting(t *testing.T) {
 			}
 		}
 	}
-	for _, jobID := range []string{"fleet-scale", "cluster-integration", "publish"} {
+	for _, jobID := range []string{"application-records", "cluster-integration", "publish"} {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
 		if got := scalarString(job["runs-on"]); got != "ubuntu-latest" {
 			t.Errorf("ci.yml job %q runs-on = %q, want ubuntu-latest", jobID, got)
@@ -256,38 +256,39 @@ func testCanonicalCICuttlefishRouting(t *testing.T) {
 
 func testCLIReleaseContractJob(t *testing.T) {
 	workflow := loadWorkflow(t, "ci.yml")
-	assertValidationJob(t, workflow, validationJobContract{id: "release-contract", commands: []string{
+	assertValidationJob(t, workflow, validationJobContract{id: "contracts", commands: []string{
 		"bash hack/test-cli-release-contract.sh",
 		"bash hack/test-find-github-release.sh",
 		"bash hack/test-verify-release-archives.sh",
+		"bash hack/test-prepare-release.sh",
 		"goreleaser build --snapshot --clean --id cli",
 	}})
-	job := requireMappingValue(t, workflow.jobs, "release-contract", "ci.yml jobs")
-	step := requireUsesStep(t, job, "goreleaser/goreleaser-action@", "ci.yml release-contract job")
+	job := requireMappingValue(t, workflow.jobs, "contracts", "ci.yml jobs")
+	step := requireUsesStep(t, job, "goreleaser/goreleaser-action@", "ci.yml contracts job")
 	if got := scalarString(requireMappingValue(t, step, "with", "ci.yml GoReleaser install step")["version"]); got != "v2.16.0" {
 		t.Errorf("ci.yml GoReleaser version = %q, want v2.16.0", got)
 	}
 	publish := requireMappingValue(t, workflow.jobs, "publish", "ci.yml jobs")
-	if !contains(stringList(publish["needs"]), "release-contract") {
-		t.Error("ci.yml publish job must need release-contract")
+	if !contains(stringList(publish["needs"]), "contracts") {
+		t.Error("ci.yml publish job must need contracts")
 	}
 }
 
 func testDistributionContractsJob(t *testing.T) {
 	workflow := loadWorkflow(t, "ci.yml")
-	assertValidationJob(t, workflow, validationJobContract{id: "distribution-contracts", commands: []string{
+	assertValidationJob(t, workflow, validationJobContract{id: "contracts", commands: []string{
 		"bash hack/test-cli-install.sh",
 		"bash hack/test-taskfile-contract.sh",
 		"bash hack/test-landing-install.sh",
 	}})
-	job := requireMappingValue(t, workflow.jobs, "distribution-contracts", "ci.yml jobs")
-	setup := requireUsesStep(t, job, "go-task/setup-task@", "ci.yml distribution-contracts job")
+	job := requireMappingValue(t, workflow.jobs, "contracts", "ci.yml jobs")
+	setup := requireUsesStep(t, job, "go-task/setup-task@", "ci.yml contracts job")
 	if got := scalarString(requireMappingValue(t, setup, "with", "ci.yml Task install step")["version"]); got != "3.52.0" {
 		t.Errorf("ci.yml Task version = %q, want 3.52.0", got)
 	}
 	publish := requireMappingValue(t, workflow.jobs, "publish", "ci.yml jobs")
-	if !contains(stringList(publish["needs"]), "distribution-contracts") {
-		t.Error("ci.yml publish job must need distribution-contracts")
+	if !contains(stringList(publish["needs"]), "contracts") {
+		t.Error("ci.yml publish job must need contracts")
 	}
 }
 
@@ -528,7 +529,7 @@ func testPublication(t *testing.T) {
 	publish := requireMappingValue(t, workflow.jobs, "publish", "ci.yml jobs")
 
 	needs := stringList(publish["needs"])
-	for _, jobID := range []string{"go-test", "go-lint", "ui", "generated", "chart", "fleet-ui-smoke", "fleet-scale", "cluster-integration"} {
+	for _, jobID := range []string{"go-test", "go-test-envtest", "go-lint", "ui", "generated", "contracts", "fleet-ui-smoke", "application-records", "cluster-integration"} {
 		if !contains(needs, jobID) {
 			t.Errorf("ci.yml publish.needs = %v, want dependency on %q", needs, jobID)
 		}
@@ -910,6 +911,7 @@ func testVKEPodConditionValidation(t *testing.T) {
 
 func testDownstreamActionPins(t *testing.T) {
 	for _, name := range []string{
+		"deep-qa.yml",
 		"deploy-vke.yml",
 		"deploy-vke-manual.yml",
 		"deploy-gke.yml",
@@ -919,7 +921,7 @@ func testDownstreamActionPins(t *testing.T) {
 		"gh-pages.yml",
 		"release.yml",
 	} {
-		name := name
+
 		t.Run(name, func(t *testing.T) {
 			workflow := loadWorkflow(t, name)
 			assertWorkflowActionPins(t, workflow)
@@ -946,6 +948,7 @@ func testDownstreamActionPins(t *testing.T) {
 
 func testDownstreamJobTimeouts(t *testing.T) {
 	contracts := map[string]map[string][2]int{
+		"deep-qa.yml":         {"fleet-scale": {30, 90}, "insights-deep-qa": {15, 60}},
 		"deploy-vke.yml":      {"deploy": {5, 30}},
 		"deploy-gke.yml":      {"deploy": {5, 30}},
 		"deploy-cloudrun.yml": {"deploy": {5, 30}},
@@ -1166,7 +1169,9 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 		`needs.helm.outputs.chart_digest_ref`, `^ghcr.io/paprikacd/charts/paprika@sha256:[0-9a-f]{64}$`,
 		`hack/compare-helm-chart.sh" --oci`, `current chart tag digest changed`,
 		`hack/verify-release-archives.sh" . "${VERSION}"`,
-		`gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -f make_latest=true`,
+		`hack/compose-release-body.sh"`,
+		`jq -Rs '{body: ., draft: false, make_latest: "true"}' final-body.md`,
+		`| gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input -`,
 	} {
 		if !containsActiveShellFragment(verifyScript, fragment) {
 			t.Errorf("release.yml final verification must contain %q", fragment)
@@ -1176,8 +1181,8 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 		t.Error("release.yml final verification must query the exact tag, never latest or implicit release state")
 	}
 	activeLines := strings.Split(activeShellText(verifyScript), "\n")
-	if got := activeLines[len(activeLines)-1]; got != `gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -f make_latest=true` {
-		t.Errorf("release.yml final active command = %q, want exact publish mutation last", got)
+	if got := activeLines[len(activeLines)-1]; got != `| gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input -` {
+		t.Errorf("release.yml final active command = %q, want exact atomic publish mutation last", got)
 	}
 	if strings.Count(activeShellText(verifyScript), `gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}"`) < 2 {
 		t.Error("release.yml must re-fetch and validate the draft by ID immediately before the final PATCH")
@@ -1281,7 +1286,6 @@ func testPrivilegedManualEntrypoints(t *testing.T) {
 		"agent37-e2e.yml":       "agent37-e2e",
 	}
 	for name, eventType := range contracts {
-		name, eventType := name, eventType
 		t.Run(name, func(t *testing.T) {
 			assertExactRepositoryDispatch(t, loadWorkflow(t, name), eventType)
 		})
@@ -1294,7 +1298,6 @@ func testLegacyDeployments(t *testing.T) {
 		"deploy-cloudrun.yml": "deploy-cloudrun",
 	}
 	for name, eventType := range contracts {
-		name, eventType := name, eventType
 		t.Run(name, func(t *testing.T) {
 			workflow := loadWorkflow(t, name)
 			assertExactRepositoryDispatch(t, workflow, eventType)
@@ -1409,7 +1412,10 @@ func assertHelmPublishPreflightOrder(t *testing.T, publish map[string]any) {
 	lint, lintIndex := requireNamedStepAt(t, publish, "Lint chart", "helm-publish.yml publish job")
 	render, renderIndex := requireNamedStepAt(t, publish, "Render chart", "helm-publish.yml publish job")
 	_, packageIndex := requireNamedStepAt(t, publish, "Package chart", "helm-publish.yml publish job")
-	_, pushIndex := requireNamedStepAt(t, publish, "Push to OCI registry", "helm-publish.yml publish job")
+	push, pushIndex := requireNamedStepAt(t, publish, "Push to OCI registry (refuse silent overwrite)", "helm-publish.yml publish job")
+	if !containsActiveShellFragment(scalarString(push["run"]), "refusing to overwrite an immutable version") {
+		t.Error("helm-publish.yml push step must refuse silent overwrite of an existing differing chart version")
+	}
 	if !containsActiveShellLine(scalarString(lint["run"]), "helm lint charts/chart/") || !stepFailureEnforcing(lint) {
 		t.Error("helm-publish.yml must actively enforce exact helm lint charts/chart/ before publication")
 	}
@@ -1550,7 +1556,7 @@ func testGitHubActionsTokenExchangeChartWiring(t *testing.T) {
 
 func testNoMainBranchTargets(t *testing.T) {
 	for _, path := range workflowPaths(t) {
-		path := path
+
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			workflow := loadWorkflowPath(t, path)
 			for _, branches := range mappingsNamed(workflow.triggers, "branches") {

@@ -205,7 +205,7 @@ func (r *Registry) collectEvidence(ctx context.Context, ref *ResourceRef) []Evid
 		wg       sync.WaitGroup
 	)
 	for _, src := range r.Sources() {
-		src := src
+
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -231,7 +231,7 @@ func (r *Registry) detectFindings(ctx context.Context, in *Input) []Finding {
 		wg       sync.WaitGroup
 	)
 	for _, det := range r.Detectors() {
-		det := det
+
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

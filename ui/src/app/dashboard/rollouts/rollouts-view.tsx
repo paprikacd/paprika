@@ -30,7 +30,6 @@ import {
 } from "./rollout-chrome"
 import { RolloutHistoryBoard } from "./rollout-history-board"
 import {
-  findDataSource,
   gateFor,
   nextStepWeight,
   rolloutPhaseState,

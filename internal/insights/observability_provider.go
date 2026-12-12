@@ -498,6 +498,7 @@ func validObserveCatalogProvider(p observeCatalogProvider) bool {
 		(p.MinStepSeconds == 0 || validMinStepSeconds(p.MinStepSeconds))
 }
 
+//nolint:cyclop // explicit route-to-metadata-kind dispatch keeps supported endpoints readable
 func setObserveMetadataKind(input *observeRESTExplore, path string) error {
 	switch {
 	case path == "/api/v1/label/__name__/values":

@@ -33,7 +33,7 @@ func sampleShowcaseDashboard() Dashboard {
 	p95Hist := makeWave(46, 14, 0.8, 28)
 	p99Hist := makeWave(112, 34, 1.1, 28)
 	p50Hist := makeWave(18, 5, 0.3, 28)
-	cpuApi := makeWave(38, 12, 0.1, 24)
+	cpuAPI := makeWave(38, 12, 0.1, 24)
 	cpuCtrl := makeWave(26, 9, 1.2, 24)
 	cpuRepo := makeWave(19, 7, 2.3, 24)
 
@@ -132,7 +132,7 @@ func sampleShowcaseDashboard() Dashboard {
 				Data: WidgetData{
 					State: "ready",
 					Series: []Series{
-						{Name: "api-server", Last: &cpuApi[len(cpuApi)-1], History: cpuApi},
+						{Name: "api-server", Last: &cpuAPI[len(cpuAPI)-1], History: cpuAPI},
 						{Name: "controller-manager", Last: &cpuCtrl[len(cpuCtrl)-1], History: cpuCtrl},
 						{Name: "repo-server", Last: &cpuRepo[len(cpuRepo)-1], History: cpuRepo},
 					},
@@ -258,7 +258,7 @@ func TestRenderDashboardPNGAndSVG(t *testing.T) {
 
 			if outDir := os.Getenv("PAPRIKA_WRITE_RENDER_SAMPLES"); outDir != "" {
 				ext := tc.format
-				require.NoError(t, os.WriteFile(filepath.Join(outDir, tc.name+"."+ext), res.Data, 0o600))
+				require.NoError(t, os.WriteFile(filepath.Join(outDir, tc.name+"."+ext), res.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
 			}
 		})
 	}
@@ -286,7 +286,7 @@ func TestRenderSingleChartAndExtraVisualizations(t *testing.T) {
 	require.Equal(t, "ts-latency", res.Widgets[0].ID)
 
 	if outDir := os.Getenv("PAPRIKA_WRITE_RENDER_SAMPLES"); outDir != "" {
-		require.NoError(t, os.WriteFile(filepath.Join(outDir, "single-chart-2x.png"), res.Data, 0o600))
+		require.NoError(t, os.WriteFile(filepath.Join(outDir, "single-chart-2x.png"), res.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
 	}
 
 	// Verify extra chart families: pie, bar, histogram, box-plot, heatmap, treemap, lock-tree, empty, error.
@@ -356,7 +356,7 @@ func TestRenderSingleChartAndExtraVisualizations(t *testing.T) {
 	require.Equal(t, "empty", extraRes.Widgets[6].State)
 	require.Equal(t, "error", extraRes.Widgets[7].State)
 	if outDir := os.Getenv("PAPRIKA_WRITE_RENDER_SAMPLES"); outDir != "" {
-		require.NoError(t, os.WriteFile(filepath.Join(outDir, "extra-viz-2x.png"), extraRes.Data, 0o600))
+		require.NoError(t, os.WriteFile(filepath.Join(outDir, "extra-viz-2x.png"), extraRes.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
 	}
 }
 
@@ -581,7 +581,7 @@ func TestRenderRichGammaStylingShowcase(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, res.Widgets, len(doc.Widgets))
 		if outDir := os.Getenv("PAPRIKA_WRITE_RENDER_SAMPLES"); outDir != "" {
-			require.NoError(t, os.WriteFile(filepath.Join(outDir, "styling-showcase-"+theme+"-2x.png"), res.Data, 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(outDir, "styling-showcase-"+theme+"-2x.png"), res.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
 		}
 	}
 }

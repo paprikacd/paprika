@@ -1,12 +1,9 @@
 import {
   AnalysisRunResult,
-  DataState,
   FleetRolloutState,
   RolloutOutcome,
   type AnalysisRun,
   type Condition,
-  type DataClass,
-  type DataSourceStatus,
   type Rollout,
   type RolloutAnalysisCheck,
 } from "@/gen/paprika/v1/api_pb"

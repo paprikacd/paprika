@@ -35,8 +35,8 @@ ci_cleanup() {
 docker info >/dev/null 2>&1 || ci_die "the Docker engine of context $(docker context show 2>/dev/null) does not answer; on the owner's Macs it is Micropod: check micropod machine status (never switch to another engine)"
 docker buildx version >/dev/null
 
-# ci.yml: Build manager image (push: false, load: true). CI builds linux/amd64; here the host platform.
-docker buildx build --load --tag "$IMG" .
+# ci.yml: Build manager image (file: Dockerfile.e2e-core, push: false, load: true). CI builds linux/amd64; here the host platform.
+docker buildx build --load -f Dockerfile.e2e-core --tag "$IMG" .
 
 # ci.yml: Install kind (v0.32.0, checksum-verified) -> pinned by hack/ci/tools.sh.
 

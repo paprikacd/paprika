@@ -1,18 +1,19 @@
 # Local CI and local deploy
 
-The GitHub `CI` workflow (`.github/workflows/ci.yml`) is disabled. Its checks run on the developer
-machine through Task commands, git hooks enforce the gate before a commit or push, and `task deploy`
-replaces the GitHub `publish` and `deploy-vke` jobs. The workflow files stay in the repository unchanged,
-because the local job definitions mirror them and the contract tests in `internal/cicontract` parse them.
+The GitHub `CI` workflow (`.github/workflows/ci.yml`) runs 9 fast parallel validation lanes on PRs and
+`master`, while `.github/workflows/deep-qa.yml` runs the heavy fleet-scale and micro-visual regression suites
+weekly and on demand. The same 9 `ci.yml` validation checks can also run locally through Task commands, git
+hooks enforce the gate before a commit or push, and `task deploy` mirrors `publish` and `deploy-vke`. The
+contract tests in `internal/cicontract` enforce 1:1 parity between `ci.yml` and `hack/ci/jobs/*.sh`.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `task ci` | Runs all 13 ci.yml jobs for `HEAD`, each in a detached worktree of that commit (see Job worktrees below). |
-| `task ci FRESH=1` | As `task ci`, and `go-test` runs without cached test results (`-count=1`). The job worktrees are also rebuilt without their kept caches (see below). |
+| `task ci` | Runs all 9 ci.yml validation jobs for `HEAD`, each in a detached worktree of that commit (see Job worktrees below). |
+| `task ci FRESH=1` | As `task ci`, and `go-test` / `go-test-envtest` run without cached test results (`-count=1`). The job worktrees are also rebuilt without their kept caches (see below). |
 | `task ci -- --jobs ui,go-lint` | Runs selected jobs and merges their results into the stamp. |
-| `task ci:job JOB=chart` | Runs one job. |
+| `task ci:job JOB=contracts` | Runs one job. |
 | `task ci -- --rerun-failed` | Runs only jobs that are not passing in the stamp for this tree. |
 | `task ci:status` | Shows the stamp for `HEAD`. Exits nonzero unless every job passed. |
 | `task ci:quick` | Fast checks on what `HEAD` changed against `origin/master` (used by the pre-push hook). |
@@ -70,8 +71,8 @@ Locally, a test that needs Docker skips when Docker is missing, but with `CI=tru
 it fails instead. Go caches a skip as a pass, so a skip could otherwise be reused on a machine where Docker is present.
 
 Jobs run three at a time (`--parallel N` or `PAPRIKA_CI_PARALLEL` changes it). The Docker jobs
-(`application-records`, `fleet-scale`, `cluster-integration`) run one after another at the end. The CPU-heavy jobs
-(`go-test`, `ui`, `fleet-ui-smoke`) never overlap each other, since together they push timing-sensitive tests past their
+(`application-records`, `cluster-integration`) run one after another at the end. The CPU-heavy jobs
+(`go-test`, `go-test-envtest`, `ui`, `fleet-ui-smoke`) never overlap each other, since together they push timing-sensitive tests past their
 limits on a laptop; the lighter jobs run beside them.
 
 Logs go to `artifacts/ci/<tree12>/<job>.log`. The run ends with a table of job, result, duration and log path. A rerun of the same tree first moves each selected job's previous log and diagnostics to `artifacts/ci/<tree12>/previous/<run id>/`, so a failure is not lost when a later run passes; the newest `PAPRIKA_CI_KEEP_PREVIOUS_RUNS` (default 5) previous runs are kept for each tree.

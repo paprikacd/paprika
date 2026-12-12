@@ -41,7 +41,7 @@ type lintInput struct {
 func inputsOfSet(set ascode.Set) []lintInput {
 	inputs := make([]lintInput, 0, len(set.Dashboards)+len(set.SavedQueries))
 	for _, dashboard := range set.Dashboards {
-		inputs = append(inputs, lintInput{name: dashboard.Origin, document: insights.Dashboard(dashboard.Document)})
+		inputs = append(inputs, lintInput{name: dashboard.Origin, document: dashboard.Document})
 	}
 	for _, query := range set.SavedQueries {
 		inputs = append(inputs, lintInput{name: query.Origin, saved: query.Document})
@@ -272,7 +272,7 @@ func documentsFromArray(path string, elements []json.RawMessage) ([]lintInput, e
 			return nil, fmt.Errorf("%s[%d]: %w", path, i, err)
 		}
 		if catalog.Sample == nil && catalog.Live == nil {
-			inputs = append(inputs, lintInput{name: fmt.Sprintf("%s[%d]", path, i), document: insights.Dashboard(element)})
+			inputs = append(inputs, lintInput{name: fmt.Sprintf("%s[%d]", path, i), document: element})
 			continue
 		}
 		// Sample before live, in a fixed order, so the report is the same on every run.
@@ -281,7 +281,7 @@ func documentsFromArray(path string, elements []json.RawMessage) ([]lintInput, e
 			dashboards []json.RawMessage
 		}{{"sample", dashboardsOf(catalog.Sample)}, {"live", dashboardsOf(catalog.Live)}} {
 			for j, dashboard := range part.dashboards {
-				inputs = append(inputs, lintInput{name: fmt.Sprintf("%s[%s %s %d]", path, catalog.ID, part.name, j), document: insights.Dashboard(dashboard)})
+				inputs = append(inputs, lintInput{name: fmt.Sprintf("%s[%s %s %d]", path, catalog.ID, part.name, j), document: dashboard})
 			}
 		}
 	}

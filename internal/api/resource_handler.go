@@ -412,7 +412,7 @@ func (s *PaprikaServer) getResourceEvents(
 			Reason:             e.Reason,
 			Message:            e.Message,
 			LastTimestamp:      e.LastTimestamp.Format("2006-01-02T15:04:05Z07:00"),
-			Count:              int32(e.Count),
+			Count:              e.Count,
 			InvolvedObjectKind: e.InvolvedObject.Kind,
 			InvolvedObjectName: e.InvolvedObject.Name,
 		})

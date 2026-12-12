@@ -5,8 +5,10 @@ run:
 linters:
   default: none
   enable:
+    - bidichk
     - bodyclose
     - contextcheck
+    - copyloopvar
     - cyclop
     - dogsled
     - dupl
@@ -14,6 +16,7 @@ linters:
     - errcheck
     - errorlint
     - exhaustive
+    - exptostd
     - forcetypeassert
     - funlen
     - gocognit
@@ -25,16 +28,20 @@ linters:
     - ineffassign
     - mirror
     - nestif
+    - nilnesserr
     - noctx
     - nolintlint
     - perfsprint
     - prealloc
     - reassign
     - revive
+    - rowserrcheck
+    - sqlclosecheck
     - staticcheck
     - tagalign
     - tagliatelle
     - testableexamples
+    - unconvert
     - unused
     - usestdlibvars
     - wastedassign
@@ -167,6 +174,34 @@ linters:
           - cyclop
           - exhaustive
           - nolintlint
+      # Pure-Go 36-chart SVG/PNG renderer and its native MCP adapter: geometry,
+      # layout and chart-drawing routines carry unavoidable branching and value-struct
+      # rendering parameters while keeping all correctness, error, security and
+      # hygiene linters enforced.
+      - path: internal/insights/render/.*
+        regex: true
+        linters:
+          - cyclop
+          - dupl
+          - funlen
+          - gocognit
+          - gocritic
+          - gocyclo
+          - nestif
+      - path: internal/observabilitygateway/insights_(render.*|query.*)\.go
+        regex: true
+        linters:
+          - cyclop
+          - funlen
+          - gocognit
+          - gocritic
+          - gocyclo
+          - nestif
+          - nolintlint
+      - path: internal/insights/dashboard_query\.go
+        regex: true
+        linters:
+          - nestif
       # Intentionally disabled G204 (subprocess launched with variable) for
       # specific exec.Command calls in the engine, source resolvers, and
       # rollout packages — the command arguments are constructed from trusted

@@ -19,8 +19,10 @@ export function provisioningDashboard({ request, runRequest, sandbox, pod, conta
   for (const op of ["sandbox.provider.apply", "sandbox.provider.exec"]) {
     assert.ok(measured.some(s => s.operation === op && s.status === "ok"), "missing successful " + op)
   }
-  for (const { traceId: _, ...s } of measured) {
-    spans.push({ ...s, service: s.service === "paprika.agentclient" ? "Paprika provider client" : "Paprika Connect API" })
+  for (const s of measured) {
+    const rest = { ...s }
+    delete rest.traceId
+    spans.push({ ...rest, service: s.service === "paprika.agentclient" ? "Paprika provider client" : "Paprika Connect API" })
   }
   for (const s of measured) assert.ok(spans.some(p => p.spanId === s.parentSpanId), "missing parent for " + s.operation)
   const event = (service, name, timestamp) => span(service, name, Date.parse(timestamp), 0, root)

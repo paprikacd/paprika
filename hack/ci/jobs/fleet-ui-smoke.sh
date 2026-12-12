@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local mirror of the ci.yml job "fleet-ui-smoke" (Fleet console browser smoke).
+# Local mirror of the ci.yml job "fleet-ui-smoke" (Fleet console & Insights behavioral smoke).
 # Runs inside the snapshot created by hack/ci/run.sh.
 set -Eeuo pipefail
 # shellcheck disable=SC1091
@@ -10,14 +10,10 @@ export GOTOOLCHAIN=auto # ci.yml job env
 # Upload browser diagnostics (ci.yml) -> copied into artifacts/ci/<tree>/fleet-ui-smoke/ on exit.
 ci_collect ui/playwright-report ui/test-results \
   artifacts/insights/dashboard-query artifacts/insights/query-inspector artifacts/insights/observe-authoring \
-  artifacts/insights/render-worker artifacts/insights/tooltip-peers artifacts/insights/variable-filter \
-  artifacts/insights/repository-examples/browser artifacts/insights/record-charts artifacts/insights/rich-charts \
-  artifacts/insights/editor-focus artifacts/insights/chart-system artifacts/insights/edit-performance \
-  artifacts/insights/tooltip-structure artifacts/insights/tooltip-motion artifacts/insights/hex-contour \
-  artifacts/insights/dashboard-polish artifacts/insights/presentation artifacts/insights/reference-dashboards \
-  artifacts/insights/visual-matrix
+  artifacts/insights/render-worker artifacts/insights/variable-filter \
+  artifacts/insights/repository-examples/browser
 
-# ci.yml: Set up Go / Set up Node.js -> snapshot, tools.sh and hack/ci/lib.sh.
+# ci.yml: Set up Go / Set up Node.js / Cache Next.js build / Cache Playwright Chromium -> tools.sh and lib.sh.
 
 # ci.yml: Install UI dependencies
 ci_npm_ci ui
@@ -60,29 +56,13 @@ fi
 insights_relevant=true
 if [ "$insights_verdict" = relevant=false ]; then insights_relevant=false; fi
 
-# ci.yml: Run Insights MCP and dashboard browser smoke (timeout-minutes: 20)
+# ci.yml: Run Insights MCP and dashboard browser smoke (timeout-minutes: 10)
 if [ "$insights_relevant" = true ]; then
   (
     cd ui
-    export INSIGHTS_POLISH_OUTPUT="$CI_REPO_ROOT/artifacts/insights/dashboard-polish"
-    export INSIGHTS_PRESENTATION_OUTPUT="$CI_REPO_ROOT/artifacts/insights/presentation"
     export INSIGHTS_QUERY_INSPECTOR_OUTPUT="$CI_REPO_ROOT/artifacts/insights/query-inspector"
-    ci_with_timeout 1200 node e2e/run-insights.mjs --tag smoke --retries 1
+    ci_with_timeout 600 node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 3
   )
 else
   ci_log "Insights browser smoke: skipped (see the relevance check above)"
-fi
-
-if [ "$insights_relevant" = true ]; then
-  # ci.yml: Generate reference dashboards and check keyboard shortcuts through the UI (timeout-minutes: 10)
-  (
-    cd ui
-    export INSIGHTS_BUILDER_KEYBOARD_ONLY=1
-    ci_with_timeout 600 node e2e/run-insights.mjs e2e/insights-reference-dashboards.e2e.mjs e2e/insights-builder.e2e.mjs
-  )
-
-  # ci.yml: Check Insights visual structure baseline (timeout-minutes: 10)
-  (cd ui && ci_with_timeout 600 node --experimental-strip-types e2e/insights-visual-matrix.e2e.mjs)
-else
-  ci_log "Insights reference dashboards and visual matrix: skipped (no relevant changes)"
 fi

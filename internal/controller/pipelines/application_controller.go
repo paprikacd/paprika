@@ -933,7 +933,7 @@ func (r *ApplicationReconciler) reconcileAppPipeline(ctx context.Context, app *p
 //nolint:cyclop // one branch per optional Application field.
 func buildTemplateSpec(app *paprikav1.Application) paprikav1.TemplateSpec {
 	spec := paprikav1.TemplateSpec{
-		Type:       string(app.Spec.Source.Type),
+		Type:       app.Spec.Source.Type,
 		Chart:      app.Spec.Source.Chart,
 		Namespace:  app.Namespace,
 		ValuesFile: app.Spec.Source.ValuesFile,
@@ -1240,7 +1240,7 @@ func (r *ApplicationReconciler) buildStageSpec(app *paprikav1.Application, promo
 			Labels: withProjectLabels(app, map[string]string{
 				engine.ManagedByLabelKey:       engine.ManagedByLabelValue,
 				engine.ApplicationNameLabelKey: app.Name,
-				"app.paprika.io/ring":          strconv.Itoa(int(promotionStage.Ring)),
+				"app.paprika.io/ring":          strconv.Itoa(promotionStage.Ring),
 			}),
 		},
 		Spec: paprikav1.StageSpec{

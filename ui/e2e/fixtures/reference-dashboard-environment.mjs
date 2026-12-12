@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises"
 import { rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { buildGoBinary } from "../insights-go-build.mjs"
 import { until } from "../insights-portable-fixture.mjs"
 import { stopProcessGroup } from "./lab-process.mjs"
 
@@ -42,15 +43,7 @@ export async function createReferenceDashboardEnvironment(repository, staticURL,
   const managed = options.onSpawn !== undefined
 
   async function build() {
-    const child = spawn("go", ["build", "-o", binary, "./hack/insights-observe-e2e"], {
-      cwd: repository, stdio: ["ignore", "pipe", "pipe"],
-    })
-    let output = ""
-    const capture = data => { output = (output + data).slice(-64 * 1024) }
-    child.stdout.on("data", capture)
-    child.stderr.on("data", capture)
-    const [code] = await once(child, "exit")
-    assert.equal(code, 0, `Reference dashboard harness failed to build:\n${output}`)
+    await buildGoBinary(repository, "./hack/insights-observe-e2e", binary)
   }
 
   async function api(path, method = "GET", document, headers = {}, expected = 200) {

@@ -7,7 +7,6 @@ import { useSearchParams } from "next/navigation"
 import { useMemo } from "react"
 
 import {
-  hasData,
   useDataSources,
   type DataSourceReading,
 } from "@/app/dashboard/clusters/data-sources"

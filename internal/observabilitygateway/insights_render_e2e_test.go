@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -44,7 +45,7 @@ func TestInsightsRenderEndToEndOverMCP(t *testing.T) {
 		switch r.URL.Path {
 		case "/api/search":
 			tsNano := func(offsetSec int64) string {
-				return fmt.Sprintf("%d", now.Add(-time.Duration(offsetSec)*time.Second).UnixNano())
+				return strconv.FormatInt(now.Add(-time.Duration(offsetSec)*time.Second).UnixNano(), 10)
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"traces": []map[string]any{
@@ -217,8 +218,8 @@ func TestInsightsRenderEndToEndOverMCP(t *testing.T) {
 		require.Contains(t, toolsByName, expected, "expected MCP tool %q to be registered", expected)
 	}
 	for _, renderTool := range []string{"render_dashboard", "render_chart"} {
-		rawSchema, err := json.Marshal(toolsByName[renderTool].InputSchema)
-		require.NoError(t, err)
+		rawSchema, marshalErr := json.Marshal(toolsByName[renderTool].InputSchema)
+		require.NoError(t, marshalErr)
 		require.Contains(t, string(rawSchema), `"engine"`)
 		require.Contains(t, string(rawSchema), `"format"`)
 	}
@@ -412,10 +413,10 @@ func TestInsightsRenderEndToEndOverMCP(t *testing.T) {
 
 	// Optional artifact dump for visual review when running manual verification.
 	if dumpDir := strings.TrimSpace(os.Getenv("PAPRIKA_MCP_RENDER_DUMP_DIR")); dumpDir != "" {
-		require.NoError(t, os.MkdirAll(dumpDir, 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(dumpDir, "dashboard-dark-2x.png"), dashImg.Data, 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(dumpDir, "dashboard-light.svg"), []byte(dashSVG.Resource.Text), 0o644))
-		require.NoError(t, os.WriteFile(filepath.Join(dumpDir, "chart-latency-2x.png"), chartImg.Data, 0o644))
+		require.NoError(t, os.MkdirAll(dumpDir, 0o750))                                                                       //nolint:gosec // optional developer visual dump directory
+		require.NoError(t, os.WriteFile(filepath.Join(dumpDir, "dashboard-dark-2x.png"), dashImg.Data, 0o600))                //nolint:gosec // optional developer visual dump directory
+		require.NoError(t, os.WriteFile(filepath.Join(dumpDir, "dashboard-light.svg"), []byte(dashSVG.Resource.Text), 0o600)) //nolint:gosec // optional developer visual dump directory
+		require.NoError(t, os.WriteFile(filepath.Join(dumpDir, "chart-latency-2x.png"), chartImg.Data, 0o600))                //nolint:gosec // optional developer visual dump directory
 		t.Logf("Wrote MCP-rendered artifacts to %s (dash PNG %dx%d %dB, dash SVG %dB, chart PNG %dx%d %dB)",
 			dumpDir, dashCfg.Width, dashCfg.Height, len(dashImg.Data), len(dashSVG.Resource.Text), chartCfg.Width, chartCfg.Height, len(chartImg.Data))
 	}

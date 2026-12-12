@@ -255,11 +255,12 @@ ENABLE_WEBHOOKS=false make run
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| [CI](.github/workflows/ci.yml) | PR; push to `master` | Parallel Go race tests, linting, UI/Insights checks, release-contract tests, Helm validation, Kind integration, and immutable GHCR image publishing on `master`. |
+| [CI](.github/workflows/ci.yml) | PR; push to `master` | 9 parallel fast lanes (<5m target): sharded Go race tests (core + envtest), Go/shell/UI linting, Insights & MCP console checks, Helm/Terraform/release/distribution contracts, curated behavioral browser smoke, Postgres application-records integration, Kind integration, and immutable GHCR publishing on `master`. |
+| [Deep QA](.github/workflows/deep-qa.yml) | Weekly; manual | Controlled fleet scale gate (`fleet-scale`) and micro-layout, visual matrix, motion & performance regression suites (`--tag deep-qa`). |
 | [Release](.github/workflows/release.yml) | `v*.*.*` tag push | Preflight immutability guard → GoReleaser multi-arch CLI archives, SPDX SBOMs & server image → OCI Helm chart publish → end-to-end binary/image/chart digest verification → draft publish with verified artifact digests. |
 | [Publish Helm Chart](.github/workflows/helm-publish.yml) | `charts/chart/**` on `master`; dispatch | Lints, renders, checks overwrite safety, and publishes versioned OCI charts to `oci://ghcr.io/paprikacd/charts/paprika`. |
 | [GitHub Pages](.github/workflows/gh-pages.yml) | Docs/landing/UI changes on `master`; dispatch | Builds docs, blog, interactive chart gallery, and Demo Explorer with automated content and Playwright verification. |
-| [E2E Tests](.github/workflows/e2e.yml) | Nightly; manual | Full Kind cluster end-to-end verification suite. |
+| [E2E Tests](.github/workflows/test-e2e.yml) | Manual | Full Kind cluster end-to-end verification suite. |
 
 ---
 

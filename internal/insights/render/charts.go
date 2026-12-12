@@ -453,8 +453,7 @@ func drawMiniSparklineStyled(c *Canvas, t Theme, pts []Sample, area Rect, col co
 	}
 	span := maxV - minV
 	if span < 1e-9 {
-		minV -= 1
-		maxV += 1
+		minV--
 		span = 2
 	}
 	padY := area.H * 0.12
@@ -695,9 +694,10 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 				c.DrawLine(tx, plot.Y, tx, plot.Y+plot.H, 0.8, WithAlpha(t.Grid, 0.75), gridStyle)
 			}
 			st := xTickStyle
-			if i == 0 {
+			switch i {
+			case 0:
 				st.Align = AlignLeft
-			} else if i == xTickCount-1 {
+			case xTickCount - 1:
 				st.Align = AlignRight
 			}
 			c.DrawText(FormatTimestamp(ts, tSpan), tx, plot.Y+plot.H+14, st)
@@ -1225,7 +1225,6 @@ func memoryLedgerStateColor(t *Theme, label string) color.NRGBA {
 	}
 }
 
-//nolint:gocritic // Matches the uniform draw*Widget(c, t, w, body) dispatch signature in charts.go.
 func drawMemoryRequestLedgerWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	byPod := collectMemoryLedgerBuckets(&w)
 	if len(byPod) == 0 {

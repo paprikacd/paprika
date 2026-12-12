@@ -77,7 +77,7 @@ func TestGatewayAPIRouterSetWeight(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
+
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			hr := newFakeHTTPRoute("test-route", "default", tt.stableSvc, tt.canarySvc, tt.initialW[0], tt.initialW[1])
