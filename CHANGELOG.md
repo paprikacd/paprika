@@ -7,21 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
+### Security
+
+- Carried forward all `v0.4.8` security patches onto `master`: upgraded Go toolchain and builder images to Go `1.27.5`, Helm SDK to `v3.21.4`, `golang.org/x/crypto` to `v0.61.0`, `golang.org/x/net` to `v0.64.0`, and enabled `apk upgrade --no-cache` across runtime container images.
+
 ### Features
 
-- **Paprika Insights Grafana parity & investigation workbenches** (`#435`): added correlated Loki log drilldowns, live Grafana Pyroscope Flamebearer v1 differential CPU/memory profiling, bounded OpenCost interval cost allocations, historical Prometheus alert rule dry-runs, synthetic journey monitoring, SLO burn-window event populations, pod memory request ledger, source compatibility checks, 20-revision semantic diffs, reading pause, docked inspector, and dashboards-as-code (YAML rows, JSON, TypeScript SDK, Terraform).
+- **Paprika Insights Grafana parity & investigation workbenches** (`#435`): added correlated Loki log drilldowns, live Grafana Pyroscope Flamebearer v1 differential CPU/memory profiling, bounded OpenCost interval cost allocations, historical Prometheus alert rule dry-runs, synthetic journey monitoring, SLO burn-window event populations, pod memory request ledger, source compatibility checks, 20-revision semantic diffs, reading pause, docked inspector, and release cohort/dependency comparison.
 - **Observability Gateway integration** (`#435`): added `pyroscope` and `opencost` `ObservabilityProvider` connectors with caller-delegated RBAC and bounded time/payload controls over `/observe/mcp` and HTTP routes.
-- **Pure-Go native Insights renderer** (`#434`): implemented 1:1 pure-Go native SVG/PNG rendering synced across all 36 chart types for `render_dashboard` and `render_chart` MCP tools without requiring a browser sidecar.
+- **Pure-Go native Insights renderer & embedding** (`#434`): implemented 1:1 pure-Go native SVG/PNG rendering synced across all 36 chart types for `render_dashboard` and `render_chart` MCP tools without requiring a browser sidecar, plus `<paprika-insights>` shadow-DOM embedding.
+- **Dashboards as Code**: added YAML rows, JSON, TypeScript SDK (`paprika-insights synth`), Terraform provider (`terraform/`), `paprika insights` CLI (`export`, `plan`, `apply`, `release`), managed read-only locks, and matching Observe MCP tools.
 - **Kubernetes ConfigMap storage mirroring for Insights** (`#432`): added optional ConfigMap persistence mirroring for dashboards and store state, plus hover `tooltipView` sub-graphs on pie slices (`#431`).
-- **Unified analytics consent banner & GA4 integration**: added a strict opt-in cookie consent banner governing both Google Analytics 4 (activated via `GA_MEASUREMENT_ID` repository variable) and Flaggr across the public docs, blog, and landing site.
-- **Release pipeline & SemVer tooling**: fixed GoReleaser scoped Conventional Commit filtering and duplicate changelog rendering, added `.github/release.yml`, stamped verified immutable server image and OCI Helm chart digests plus optional `docs/releases/vX.Y.Z.md` highlights on publish, added overwrite protection to `helm-publish.yml`, and added `hack/prepare-release.sh` + `task release:prepare` / `task release:check`.
+- **Sandboxes API (`sandboxes.paprika.io/v1alpha1`)**: added `Sandbox` and `SandboxRun` CRDs and local/Kind compute emulator support.
+- **Unified analytics consent banner & GA4 integration** (`#439`): added a strict opt-in cookie consent banner governing both Google Analytics 4 (activated via `GA_MEASUREMENT_ID` repository variable) and Flaggr across the public docs, blog, and landing site.
+- **Release pipeline & SemVer tooling** (`#439`): fixed GoReleaser scoped Conventional Commit filtering and duplicate changelog rendering, added `.github/release.yml`, stamped verified immutable server image and OCI Helm chart digests plus optional `docs/releases/vX.Y.Z.md` highlights on publish, added overwrite protection to `helm-publish.yml`, and added `hack/prepare-release.sh` + `task release:prepare` / `task release:check`.
 
 ### Documentation
 
 - Documented all Insights parity workbenches, Pyroscope/OpenCost providers, and gateway APIs (`#436`).
 - Added custom MDX documentation components (`<Callout>`, `<Tabs>`, `<Steps>`, `<Figure>`, `<DemoLink>`), 11 live Demo Explorer screenshots, and removed private environment references (`#437`).
 - Published four engineering blog articles on AI-first dashboarding, Kubernetes orchestration, investigation workbenches, dashboards-as-code co-authoring, and truthful reliability views (`#438`).
-- Added [Releasing Paprika](docs/guides/releasing.md) and the agentic release skill (`.agents/skills/paprika-release/SKILL.md`), and modernized `README.md`.
+- Added [Releasing Paprika](docs/guides/releasing.md) and the agentic release skill (`.agents/skills/paprika-release/SKILL.md`), and modernized `README.md` (`#439`).
 
 ### Bug Fixes
 
@@ -110,7 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.4.8...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/paprikacd/paprika/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/paprikacd/paprika/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/paprikacd/paprika/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/paprikacd/paprika/compare/v0.4.5...v0.4.6

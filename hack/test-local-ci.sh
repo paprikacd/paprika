@@ -535,7 +535,7 @@ expect_output "no stamp for tree"
 say "a ci.yml change gets a new tree and no inherited pass"
 
 # R13: a pinned version that drifts from ci.yml stops the runner before any job runs.
-sed -i.bak "s/go-version: '1.27.4'/go-version: '1.27.3'/" "$runner/.github/workflows/ci.yml"
+sed -i.bak "s/go-version: '1.27.5'/go-version: '1.27.3'/" "$runner/.github/workflows/ci.yml"
 rm -f "$runner/.github/workflows/ci.yml.bak"
 git -C "$runner" -c core.hooksPath=/dev/null commit --quiet -am "drift pin"
 run_cmd fail "pin drift" bash -c "cd '$runner' && bash hack/ci/status.sh HEAD"
@@ -568,7 +568,7 @@ if grep -q PLANTED "$job_env"; then
   die "a planted setting reached a job: $(grep PLANTED "$job_env" | head -3 | tr '\n' ' ')"
 fi
 if grep -q BASH_ENV_MARK "$job_env" || grep -q '^go()' "$job_env"; then die "BASH_ENV or an exported function reached a job"; fi
-for expected in GOFLAGS= TZ=UTC DOCKER_CONTEXT=default PAPRIKA_CI_KEEP=kept GOTOOLCHAIN=go1.27.4 CI=true \
+for expected in GOFLAGS= TZ=UTC DOCKER_CONTEXT=default PAPRIKA_CI_KEEP=kept GOTOOLCHAIN=go1.27.5 CI=true \
   "KUBECONFIG=$jt/kubeconfig" "GOENV=$jt/goenv" "GOCACHE=$jt/go-build" "npm_config_userconfig=$jt/npmrc"; do
   grep -qxF -- "$expected" "$job_env" || die "the job env lacks $expected"
 done
@@ -582,7 +582,7 @@ say "job environments are an allowlist: planted Go, Node, cloud, Docker, cluster
 
 # R16: every job gets its own worktree, so two jobs running at once never share a directory.
 # R13 left a drifted pin in the runner clone; restore it so the runner starts.
-sed -i.bak "s/go-version: '1.27.3'/go-version: '1.27.4'/" "$runner/.github/workflows/ci.yml"
+sed -i.bak "s/go-version: '1.27.3'/go-version: '1.27.5'/" "$runner/.github/workflows/ci.yml"
 rm -f "$runner/.github/workflows/ci.yml.bak"
 git -C "$runner" -c core.hooksPath=/dev/null commit --quiet -am "restore pin for the isolation tests"
 roots=$work/roots
@@ -619,7 +619,7 @@ fi
 if grep -q PLANTED "$envdump" || grep -q BASH_ENV_MARK "$envdump"; then
   die "a planted setting reached a job run by run.sh: $(grep -e PLANTED -e BASH_ENV_MARK "$envdump" | head -3 | tr '\n' ' ')"
 fi
-for expected in GOFLAGS= TZ=UTC CI=true GOTOOLCHAIN=go1.27.4 DOCKER_CONTEXT=fake-ctx; do
+for expected in GOFLAGS= TZ=UTC CI=true GOTOOLCHAIN=go1.27.5 DOCKER_CONTEXT=fake-ctx; do
   grep -qxF -- "$expected" "$envdump" || die "the job environment lacks $expected"
 done
 grep -Eq '^npm_config_userconfig=.*/job-terraform[.][A-Za-z0-9]+/npmrc$' "$envdump" ||

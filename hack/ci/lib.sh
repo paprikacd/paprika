@@ -21,7 +21,7 @@ ci_clear_git_env
 
 # Pinned versions. ci_check_pins compares them with .github/workflows/ci.yml so
 # that they cannot drift silently. Tools are resolved per run by tools.sh.
-CI_GO_VERSION=1.27.4
+CI_GO_VERSION=1.27.5
 CI_NODE_VERSION=$(cat "$CI_REPO_ROOT/.nvmrc")
 CI_HELM_VERSION=v3.21.2
 CI_KIND_VERSION=v0.32.0
