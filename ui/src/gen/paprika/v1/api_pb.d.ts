@@ -2419,6 +2419,25 @@ export declare class Application extends Message<Application> {
    */
   operationalMetadata: { [key: string]: string };
 
+  /**
+   * Last successfully applied revision and parameters, distinct from desired spec.
+   *
+   * @generated from field: string applied_revision = 30;
+   */
+  appliedRevision: string;
+
+  /**
+   * @generated from field: map<string, string> applied_parameters = 31;
+   */
+  appliedParameters: { [key: string]: string };
+
+  /**
+   * Failure message surfaced from the active Release when render or rollout fails.
+   *
+   * @generated from field: string last_release_error = 32;
+   */
+  lastReleaseError: string;
+
   constructor(data?: PartialMessage<Application>);
 
   static readonly runtime: typeof proto3;

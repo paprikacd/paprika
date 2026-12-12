@@ -860,6 +860,9 @@ export const Application = /*@__PURE__*/ proto3.makeMessageType(
     { no: 27, name: "health_check_definitions", kind: "message", T: HealthCheck, repeated: true },
     { no: 28, name: "operations", kind: "message", T: Ownership },
     { no: 29, name: "operational_metadata", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 9 /* ScalarType.STRING */} },
+    { no: 30, name: "applied_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 31, name: "applied_parameters", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 9 /* ScalarType.STRING */} },
+    { no: 32, name: "last_release_error", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

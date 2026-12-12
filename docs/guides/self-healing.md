@@ -85,21 +85,27 @@ health and drift while it holds the release. These observations do not clear
 the retry-exhausted latch or silently restart deployment, and the held phase
 can remain RolledBack even when the running resources are healthy.
 
-Inspect the failed checks, release conditions, and running workload before
-retrying. If the failure was transient or its cause is resolved, request a
-manual sync on the Application. Confirm the target context immediately before
-the write:
+Inspect the failed checks, `RetryNeeded` condition (`status.lastReleaseError`),
+release conditions, and running workload before retrying. If the failure was
+transient or its cause is resolved, retry from the CLI (`paprika apps retry`) or
+request a manual sync on the Application. Confirm the target context immediately
+before the write:
 
 ```sh
+paprika apps retry <app> -n <namespace> --watch
+
+# Or directly via kubectl:
 kubectl --kubeconfig <kubeconfig> config current-context
 kubectl --kubeconfig <kubeconfig> -n <namespace> annotate application <app> \
   paprika.io/sync="$(date +%s)" \
   paprika.io/manual-sync="$(date +%s)" --overwrite
 ```
 
-An Application manual sync clears the current release's old rollback request
-and automatic retry counter as it requests a resync. Annotating
-`paprika.io/resync` directly on the Release does not perform that reset.
+An Application retry/manual sync force-refreshes the tracked source, supersedes
+the failed or held release into a fresh Release when the source or parameters
+changed, or clears the current release's old rollback request and automatic
+retry counter as it requests a resync. Annotating `paprika.io/resync` directly
+on the Release does not re-resolve the source or reset the retry counter.
 After the write, inspect the Application and its referenced Release, and wait
 for the rollout and health checks to settle:
 

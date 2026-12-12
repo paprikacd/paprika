@@ -243,6 +243,11 @@ message Application {
   repeated HealthCheck health_check_definitions = 27;
   Ownership operations = 28;
   map<string, string> operational_metadata = 29;
+  // Last successfully applied revision and parameters, distinct from desired spec.
+  string applied_revision = 30;
+  map<string, string> applied_parameters = 31;
+  // Failure message surfaced from the active Release when render or rollout fails.
+  string last_release_error = 32;
 }
 
 message Pipeline {

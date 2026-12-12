@@ -667,7 +667,7 @@ var legacyFleetMessageDescriptorHashes = map[string]string{
 	"AnalysisResult":                  "36bf3e50d081bbfd652ae8dcc12539d562659da94765dec980e39f0c5998c5a4",
 	"AnalysisRunResult":               "c6579c4b88cd99359b7462942f50ee61676847ffd54314a3efac0c2ee822835d",
 	"AnalysisRun":                     "6a84dcb7147ad7ba8d7763a395e2336e8a0e8b1f1a9b8ae32120ef930462a798",
-	"Application":                     "23f310ce28f71c96669763956a96fa382dde6a956a11fcec44be5d84f1cb0c48",
+	"Application":                     "13a1f6bfc96cc5c62fbbe52c017b69ed19ca4243d677fe85ac4f2cbe1d7eb7c6",
 	"Pipeline":                        "0569d43ff198497537987d88afea6d8531b1cbf57d7f15fb8871d39590079ff2",
 	"ManifestSource":                  "6fd2c813b5b4e5998fe5095419248a5bbfbb8c5d63b155e527264a3564f9b729",
 	"PolicyResult":                    "cf37eb8bbc14a30b100d648b0276c2ca311f20b38090813773451e6431e2ee42",

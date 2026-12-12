@@ -37,6 +37,12 @@ const (
 // becomes Healthy.
 const ConditionReleaseRetriesExhausted = "ReleaseRetriesExhausted"
 
+// ConditionRetryNeeded is the Application condition type set when the active
+// Release failed or is parked and needs either a new source/spec revision or
+// an explicit operator retry. Its message surfaces the active Release's failure
+// reason and how to retry.
+const ConditionRetryNeeded = "RetryNeeded"
+
 // SyncPolicy defines how the application syncs.
 // SyncPolicy defines how the application syncs.
 type SyncPolicy string
@@ -809,6 +815,25 @@ type ApplicationStatus struct {
 
 	// Last deployed revision (git commit hash or chart version)
 	Revision string `json:"revision,omitempty"`
+
+	// AppliedRevision is the source revision from the last Release that
+	// successfully completed and applied to the cluster, distinct from
+	// sourceRevision (the latest resolved desired revision).
+	// +optional
+	AppliedRevision string `json:"appliedRevision,omitempty"`
+
+	// AppliedParameters records the parameter set from the last Release that
+	// successfully completed and applied to the cluster, distinct from desired
+	// spec.parameters so tooling can tell when a newer desired parameter patch
+	// has not yet been applied.
+	// +optional
+	AppliedParameters map[string]string `json:"appliedParameters,omitempty"`
+
+	// LastReleaseError surfaces the failure message from the active Release when
+	// rendering, policy evaluation, or rollout fails, allowing operators and
+	// deploy scripts to fail fast without inspecting the Release separately.
+	// +optional
+	LastReleaseError string `json:"lastReleaseError,omitempty"`
 
 	// Owned resource references
 	SourceHash     string   `json:"sourceHash,omitempty"`

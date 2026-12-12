@@ -939,6 +939,13 @@ func (in *ApplicationStatus) DeepCopyInto(out *ApplicationStatus) {
 			(*in)[i].DeepCopyInto(&(*out)[i])
 		}
 	}
+	if in.AppliedParameters != nil {
+		in, out := &in.AppliedParameters, &out.AppliedParameters
+		*out = make(map[string]string, len(*in))
+		for key, val := range *in {
+			(*out)[key] = val
+		}
+	}
 	if in.StageRefs != nil {
 		in, out := &in.StageRefs, &out.StageRefs
 		*out = make([]string, len(*in))

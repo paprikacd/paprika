@@ -579,11 +579,28 @@ Key metrics for debugging:
 - `paprika_application_phase_total{application, namespace, phase}` — phase
   transitions
 
-### Manual Sync
+### Retrying a Failed or Parked Release
 
-Force a release retry (e.g. after fixing a terminal release):
+When a Release fails (for example, a Helm render error or failed first rollout)
+or parks after exhausting its automatic retry budget, the Application surfaces:
+
+- `status.synced: false`
+- `status.lastReleaseError` with the Release's failure message
+- A `RetryNeeded=True` condition describing why a retry is needed
+- `status.appliedRevision` and `status.appliedParameters` holding the last
+  successfully completed revision and parameter set, kept separate from desired
+  `spec.parameters` and `status.sourceRevision` so deploy scripts can fail fast
+
+For branch-tracking Git applications, pushing a fix to the tracked branch (or
+updating `spec.source.revision`) automatically re-resolves on the next poll and
+supersedes the failed Release. To retry immediately from the CLI or via
+`kubectl`:
 
 ```sh
+# Preferred CLI action (re-resolves source and creates a fresh release or resets retry state):
+paprika apps retry <app> -n <ns> --watch
+
+# Equivalent annotation pair (both annotations together force source refresh and reset retry caps):
 kubectl -n <ns> annotate application <app> \
   paprika.io/sync="$(date +%s)" paprika.io/manual-sync="$(date +%s)" --overwrite
 ```

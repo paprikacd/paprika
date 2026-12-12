@@ -17,11 +17,16 @@ limitations under the License.
 package main
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
+
+	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
+	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
 func TestParseResourceSelector(t *testing.T) {
@@ -112,5 +117,57 @@ func TestFriendlyError(t *testing.T) {
 	plain := errors.New("plain")
 	if !errors.Is(friendlyError(plain), plain) {
 		t.Error("non-connect error should pass through unchanged")
+	}
+}
+
+type retryStubClient struct {
+	v1connect.PaprikaServiceClient
+	gotReq *paprikav1.SyncApplicationRequest
+	resp   *paprikav1.Application
+}
+
+func (s *retryStubClient) SyncApplication(_ context.Context, req *connect.Request[paprikav1.SyncApplicationRequest]) (*connect.Response[paprikav1.SyncApplicationResponse], error) {
+	s.gotReq = req.Msg
+	return connect.NewResponse(&paprikav1.SyncApplicationResponse{Application: s.resp}), nil
+}
+
+func TestRetryAppCmd_CallsSyncAndDisplaysAppliedVsDesiredState(t *testing.T) {
+	stub := &retryStubClient{
+		resp: &paprikav1.Application{
+			Name:              "web",
+			Namespace:         "prod",
+			Phase:             "Degraded",
+			Revision:          "good111",
+			SourceRevision:    "bad222",
+			AppliedRevision:   "good111",
+			AppliedParameters: map[string]string{"image.digest": "sha256:oldgood"},
+			LastReleaseError:  "render manifests: parse error at _helpers.tpl:174",
+			Synced:            false,
+		},
+	}
+	outFmt := outputTable
+	cmd := retryAppCmd(context.Background(), func() (v1connect.PaprikaServiceClient, error) {
+		return stub, nil
+	}, func() string { return "prod" }, &outFmt)
+
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+	cmd.SetArgs([]string{"web"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("retry command failed: %v", err)
+	}
+	if stub.gotReq == nil || stub.gotReq.Name != "web" || stub.gotReq.Namespace != "prod" {
+		t.Fatalf("unexpected SyncApplicationRequest: %+v", stub.gotReq)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		"Source Revision:", "bad222",
+		"Applied Revision:", "good111",
+		"Last Release Error:", "_helpers.tpl:174",
+		"Applied Parameters:", "image.digest:", "sha256:oldgood",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected output to contain %q, got:\n%s", want, out)
+		}
 	}
 }

@@ -3723,6 +3723,21 @@ spec:
                   - phase
                   type: object
                 type: array
+              appliedParameters:
+                additionalProperties:
+                  type: string
+                description: |-
+                  AppliedParameters records the parameter set from the last Release that
+                  successfully completed and applied to the cluster, distinct from desired
+                  spec.parameters so tooling can tell when a newer desired parameter patch
+                  has not yet been applied.
+                type: object
+              appliedRevision:
+                description: |-
+                  AppliedRevision is the source revision from the last Release that
+                  successfully completed and applied to the cluster, distinct from
+                  sourceRevision (the latest resolved desired revision).
+                type: string
               canaryStepIndex:
                 description: Index into the canary steps array
                 type: integer
@@ -3995,6 +4010,12 @@ spec:
                   - status
                   type: object
                 type: array
+              lastReleaseError:
+                description: |-
+                  LastReleaseError surfaces the failure message from the active Release when
+                  rendering, policy evaluation, or rollout fails, allowing operators and
+                  deploy scripts to fail fast without inspecting the Release separately.
+                type: string
               lastSelfHealTime:
                 description: LastSelfHealTime records the last time a self-heal action
                   was taken.
