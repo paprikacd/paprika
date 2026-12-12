@@ -222,4 +222,87 @@
       }
     });
   }
+
+  // Progressive Tabs enhancement: stacked readable panels without JS, ARIA tablist with JS.
+  document.querySelectorAll('[data-mdx-tabs]').forEach((group) => {
+    const list = group.querySelector('.mdx-tab-list');
+    const tabs = Array.from(group.querySelectorAll('[data-mdx-tab-index]'));
+    const panels = Array.from(group.querySelectorAll('[data-mdx-tab-panel]'));
+    if (!list || !tabs.length || tabs.length !== panels.length) return;
+    list.hidden = false;
+    group.classList.add('mdx-tabs--ready');
+    function select(index, focus = false) {
+      tabs.forEach((tab, i) => {
+        const active = i === index;
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.tabIndex = active ? 0 : -1;
+        panels[i].hidden = !active;
+      });
+      if (focus) tabs[index].focus();
+    }
+    select(0);
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') { event.preventDefault(); select((i + 1) % tabs.length, true); }
+        else if (event.key === 'ArrowLeft') { event.preventDefault(); select((i - 1 + tabs.length) % tabs.length, true); }
+        else if (event.key === 'Home') { event.preventDefault(); select(0, true); }
+        else if (event.key === 'End') { event.preventDefault(); select(tabs.length - 1, true); }
+      });
+    });
+  });
+
+  // Progressive screenshot lightbox: falls back to direct image link when JS is off.
+  const zooms = document.querySelectorAll('[data-mdx-zoom]');
+  if (zooms.length && typeof HTMLDialogElement === 'function') {
+    let dialog;
+    let trigger;
+    const ensureDialog = () => {
+      if (dialog) return dialog;
+      dialog = document.createElement('dialog');
+      dialog.className = 'mdx-lightbox';
+      dialog.setAttribute('aria-label', 'Enlarged documentation screenshot');
+      const head = document.createElement('div');
+      head.className = 'mdx-lightbox-head';
+      const titleEl = document.createElement('span');
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'mdx-lightbox-close';
+      closeBtn.textContent = 'Close';
+      head.append(titleEl, closeBtn);
+      const body = document.createElement('div');
+      body.className = 'mdx-lightbox-body';
+      const img = document.createElement('img');
+      body.append(img);
+      const cap = document.createElement('div');
+      cap.className = 'mdx-lightbox-caption';
+      dialog.append(head, body, cap);
+      document.body.append(dialog);
+      closeBtn.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+      dialog.addEventListener('close', () => { if (trigger) trigger.focus(); });
+      dialog._parts = { titleEl, img, cap };
+      return dialog;
+    };
+    zooms.forEach((link) => {
+      link.setAttribute('data-mdx-zoom-ready', 'true');
+      link.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const sourceImg = link.querySelector('img');
+        if (!sourceImg) return;
+        event.preventDefault();
+        trigger = link;
+        const dlg = ensureDialog();
+        const figure = link.closest('.mdx-figure');
+        const heading = figure?.querySelector('.mdx-figure-title')?.textContent?.trim() || sourceImg.alt;
+        const caption = figure?.querySelector('.mdx-figure-caption-text')?.textContent?.trim() || '';
+        dlg._parts.titleEl.textContent = heading;
+        dlg._parts.img.src = link.href;
+        dlg._parts.img.alt = sourceImg.alt;
+        dlg._parts.cap.textContent = caption;
+        dlg._parts.cap.hidden = !caption;
+        dlg.showModal();
+      });
+    });
+  }
 })();

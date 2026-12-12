@@ -3,7 +3,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Explore and adapt Insights dashboard examples · Paprika docs</title>
-<meta name="description" content="Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers."/>
+<meta name="description" content="Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers."/>
 
 <link rel="canonical" href="https://paprikacd.github.io/paprika/docs/dashboard-examples/"/>
 <link rel="icon" type="image/png" href="../../paprika-mark.png"/>
@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="Paprika"/>
 <meta property="og:type" content="website"/>
 <meta property="og:title" content="Explore and adapt Insights dashboard examples · Paprika docs"/>
-<meta property="og:description" content="Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers."/>
+<meta property="og:description" content="Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers."/>
 <meta property="og:url" content="https://paprikacd.github.io/paprika/docs/dashboard-examples/"/>
 <meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
 <meta property="og:image:alt" content="Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures."/>
@@ -19,7 +19,7 @@
 
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="Explore and adapt Insights dashboard examples · Paprika docs"/>
-<meta name="twitter:description" content="Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers."/>
+<meta name="twitter:description" content="Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers."/>
 <meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
 <meta name="twitter:image:alt" content="Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures."/>
 <link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
@@ -27,10 +27,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="../../site.css?v=public-content-1"/>
-<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#webpage","url":"https://paprikacd.github.io/paprika/docs/dashboard-examples/","name":"Explore and adapt Insights dashboard examples · Paprika docs","description":"Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Explore and adapt Insights dashboard examples","item":"https://paprikacd.github.io/paprika/docs/dashboard-examples/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#article","headline":"Explore and adapt Insights dashboard examples","description":"Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers.","url":"https://paprikacd.github.io/paprika/docs/dashboard-examples/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures.","caption":"Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.","representativeOfPage":true}]}</script>
-<script src="../../content.js?v=public-content-1" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#webpage","url":"https://paprikacd.github.io/paprika/docs/dashboard-examples/","name":"Explore and adapt Insights dashboard examples · Paprika docs","description":"Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Explore and adapt Insights dashboard examples","item":"https://paprikacd.github.io/paprika/docs/dashboard-examples/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#article","headline":"Explore and adapt Insights dashboard examples","description":"Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers.","url":"https://paprikacd.github.io/paprika/docs/dashboard-examples/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/dashboard-examples/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures.","caption":"Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
 
 <!-- paprika-analytics:start -->
 <script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
@@ -41,199 +41,151 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Explore and adapt Insights dashboard examples</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/" aria-current="page">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#sample-data">Sample data</a></li><li class="toc-level-2"><a href="#chart-types">Chart types</a></li><li class="toc-level-2"><a href="#explore-locally">Explore locally</a></li><li class="toc-level-2"><a href="#connect-live-data">Connect live data</a></li><li class="toc-level-2"><a href="#saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#featured-dashboards-in-the-live-demo-explorer">Featured dashboards in the live Demo Explorer</a></li><li class="toc-level-3"><a href="#storefront--synchronized-service-reliability-and-edge-telemetry">Storefront — synchronized service, reliability, and edge telemetry</a></li><li class="toc-level-3"><a href="#paprika-control-plane--gitops-delivery">Paprika Control Plane &amp; GitOps Delivery</a></li><li class="toc-level-3"><a href="#kubernetes-explorer--cluster-namespace-and-workload-drilldowns">Kubernetes Explorer — cluster, namespace, and workload drilldowns</a></li><li class="toc-level-3"><a href="#engineering--product-packs">Engineering &amp; Product Packs</a></li><li class="toc-level-3"><a href="#high-density-showcases-operations-boards-and-domain-studies">High-density showcases, operations boards, and domain studies</a></li><li class="toc-level-2"><a href="#sample-data">Sample data</a></li><li class="toc-level-2"><a href="#chart-types">Chart types</a></li><li class="toc-level-2"><a href="#explore-locally">Explore locally</a></li><li class="toc-level-2"><a href="#connect-live-data">Connect live data</a></li><li class="toc-level-2"><a href="#saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</a></li><li class="toc-level-2"><a href="#verification">Verification</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
-<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="paprika-insights-dashboard-examples">Explore and adapt Insights dashboard examples</h1><p class="article-description">Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/dashboard-repository-examples.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="paprika-insights-dashboard-examples">Explore and adapt Insights dashboard examples</h1><p class="article-description">Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/dashboard-repository-examples.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
-<div class="prose"><p>Open <strong>Insights → Examples</strong> to browse the repository library. It contains the
-seven Shorted Grafana dashboards, Shorted's application dashboards, Uptime's
-Overview, SLO and Reliability dashboards, a Shorted widget collection, a
-Paprika signal-interaction example, a Kubernetes explorer, a Storefront,
-three domain studies, four high-density showcases, eight engineering &amp; product
-packs, and a Paprika Control Plane &amp; GitOps Delivery board: <strong>22 entries,
-38 sample dashboards, and 458 sample widgets</strong> in total (39 dashboards in the
-sample workspace when combined with the built-in <code>service-overview</code> starter,
-covering all <strong>36 chart types</strong>).</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
-<p>The <strong>Paprika Control Plane &amp; GitOps Delivery</strong> dashboard (<code>example-paprika-control-plane</code>)
-models Paprika's own operational telemetry: stale applications, out-of-sync
-resources, exhausted retries, controller reconcile throughput and liveness, a
-GitOps promotion pipeline topology (<code>Git → Repo Server → Controller → Dev → Staging → Canary → Production</code>),
-30-day controller reconcile SLOs, a ranked application drift table with sparklines,
-query latency distribution, release reconciliation waterfall traces, and
-control-plane container resources. For a live cluster, start from the
-<code>paprika-control-plane</code> starter via <code>list_starters</code> / <code>get_starter</code>.</p>
-<p>The <strong>Engineering &amp; Product Packs</strong> (<code>paprika-engineering-packs</code>) add eight
-linked dashboards: PostgreSQL Analytics (with click-to-filter by table and four
-dedicated drilldowns for Storage &amp; Vacuum, Queries &amp; Plans, Pools &amp; Sessions,
-and Replication — showcasing the analytical <code>histogram</code>, <code>box-plot</code>,
-<code>scatter-quadrant</code>, <code>lock-tree</code>, and <code>streamgraph</code> plugins), Frontend Health &amp;
-Web Vitals (RUM), Product &amp; API Delivery (DORA), and per-component telemetry
-with waterfall traces.</p>
-<p>The Kubernetes explorer is three linked dashboards on a synthetic cluster: the
-cluster, one namespace and one workload. Choose a namespace or a deployment on
-a chart to open it, and choose a pod on the namespace dashboard to filter its
-charts. It has no live bundle; <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/kubernetes-widgets.md">Kubernetes widgets</a>
-has the PromQL for a real cluster.</p>
-<p>The Storefront is three dashboards for a synthetic online shop: one service
-over a day, reliability over thirty days and the edge network. They use the
-chart types no source dashboard uses, such as the distribution heatmap, the
-availability objective, the uptime calendar, the maps and the request path.
-A rush, a release or an incident shows on every chart it touches at the same
-moment: traffic jumps, the pods saturate, replicas follow, errors burst, and
-the event is a marker on the charts and a row in the events table. It has no
-live bundle.</p>
-<p>The domain studies are three dashboards outside web operations: an
-electricity grid over a day, a fleet of GPUs serving language models, and the
-risk of an investment portfolio over a month. They show the same widgets
-reading other subjects. Every figure in them is invented, and so are the
-places, assets, models and companies. They have no live bundle.</p>
-<p>The high-density showcases are four dense dashboards that show many chart
-features at once: maps with borders, zoom and a locked view; an operations
-board of stats, heatmaps, objectives, traces and monitors; Kubernetes
-placement and cloud spend; and a lab of spiky, ramping, surging and
-oscillating signals to zoom by dragging. They read the Storefront's and the
-Kubernetes explorer's series, and records of their own. They have no live
-bundle.</p>
-<p>A number that one of these dashboards shows twice is the same number: a stat
-reads the series its chart draws, and the parts of a total add up to it.</p>
+<div class="prose"><p>Explore <strong>39 interactive dashboards</strong> and <strong>36 chart types</strong> directly in your browser without deploying a cluster. The public Demo Explorer runs the real Paprika Insights console against deterministic sample data—tooltips, variables, drag-zoom, Compact mode, Explore, and Dashboard-as-Code all work identically to a cluster installation.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Example dashboard bundles mapped explicitly to connected providers without falling back to synthetic fixtures." width="1200" height="675" decoding="async"/></picture><figcaption><span>Adapt examples by binding their queries to actual providers. Execute the saved dashboard and inspect returned data before relying on its panels.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+<section class="mdx-focus mdx-focus--demo" aria-label="Try Paprika Insights live in your browser"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Interactive Demo Explorer</span><span class="mdx-badge mdx-badge--demo">39 dashboards · 36 chart types</span></div><p class="mdx-focus-title">Try Paprika Insights live in your browser</p><div class="mdx-focus-body"><p>Every example runs locally in your browser on labelled sample fixtures—no sign-in required and no network requests leave your machine. Open any dashboard below to inspect panels, switch variables, drag-zoom time windows, or copy JSON, YAML, TypeScript, and Terraform snippets.</p>
+</div><div class="mdx-focus-actions"><a class="mdx-focus-cta" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Launch Demo Explorer <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="featured-dashboards-in-the-live-demo-explorer">Featured dashboards in the live Demo Explorer</h2>
+<h3 id="storefront--synchronized-service-reliability-and-edge-telemetry">Storefront — synchronized service, reliability, and edge telemetry</h3>
+<p>The Storefront suite models an online shop across three linked dashboards: one service over 24 hours, 30-day reliability and error-budget burn, and the edge network. Shared rushes, releases, and incidents appear on every panel they touch at the same moment—traffic jumps, pods saturate, replicas follow, latency spikes, and event annotations mark the exact window.</p>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">Storefront · Service Health</span><span class="mdx-figure-badge">Demo Explorer · 17 widgets</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-storefront-service.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika Insights Storefront Service Health dashboard showing request rate, error ratio, p95 latency, replicas, latency distribution heatmap, and availability objective"><img src="../../content-assets/docs/images/insights-storefront-service.png" alt="Paprika Insights Storefront Service Health dashboard showing request rate, error ratio, p95 latency, replicas, latency distribution heatmap, and availability objective" width="1440" height="860" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Synchronized KPI stats, status-class traffic area chart, latency distribution heatmap, percentile curves, and 30-day availability objective with burn-window controls.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Open in Demo Explorer <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-storefront-service.png">Full size</a></span></figcaption></figure>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Storefront · 24h</span><span class="mdx-card-badge">17 widgets</span></div><p class="mdx-card-title">Service health</p><div class="mdx-card-body"><p>Request classes, latency distribution heatmap, scaling, dependency latency, and 30-day SLO burn for one service.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Storefront · 30d</span><span class="mdx-card-badge">13 widgets</span></div><p class="mdx-card-title">Reliability &amp; SLOs</p><div class="mdx-card-body"><p>Multi-window burn rates, service objectives, state-by-service strip, incident calendar, and 240 synthetic checks.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-reliability">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Storefront · Edge</span><span class="mdx-card-badge">17 widgets</span></div><p class="mdx-card-title">Edge and traffic</p><div class="mdx-card-body"><p>Directional ingress/egress traffic, top destinations, status outcomes, source risk, and geographic connection map.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-edge">Open live dashboard <span aria-hidden="true">↗</span></a></div></article></div>
+<h3 id="paprika-control-plane--gitops-delivery">Paprika Control Plane &amp; GitOps Delivery</h3>
+<p>The <strong>Paprika Control Plane &amp; GitOps Delivery</strong> board models Paprika's own operational telemetry: stale applications, out-of-sync resources, exhausted retries, controller reconcile throughput and liveness, a GitOps promotion pipeline topology (<code>Git → Repo Server → Controller → Dev → Staging → Canary → Production</code>), 30-day controller reconcile SLOs, a ranked application drift table with sparklines, query latency distribution, release reconciliation waterfall traces, and control-plane container resources.</p>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">Paprika Control Plane &amp; GitOps Delivery</span><span class="mdx-figure-badge">Demo Explorer · 13 widgets</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-control-plane.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika Control Plane and GitOps Delivery dashboard showing stale applications, out-of-sync resources, reconcile outcomes, GitOps promotion topology, and 30-day reconcile SLOs"><img src="../../content-assets/docs/images/insights-control-plane.png" alt="Paprika Control Plane and GitOps Delivery dashboard showing stale applications, out-of-sync resources, reconcile outcomes, GitOps promotion topology, and 30-day reconcile SLOs" width="1440" height="876" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Reconcile throughput by outcome, controller freshness liveness, interactive GitOps promotion topology, and 30-day controller reconcile SLOs.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-control-plane">Open in Demo Explorer <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-control-plane.png">Full size</a></span></figcaption></figure>
+<aside class="mdx-callout mdx-callout--tip" aria-label="Run this board on your live cluster"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-3 9v2.2h6V11.5a5 5 0 0 0-3-9Z"/><path d="M7.5 16.5h5"/></svg></span><span class="mdx-callout-kind">Tip</span><strong class="mdx-callout-title">Run this board on your live cluster</strong></div><div class="mdx-callout-body"><p>Start from the built-in <code>paprika-control-plane</code> starter via <strong>New from starter</strong> in the Insights UI or <code>list_starters</code> / <code>get_starter</code> over Observe MCP.</p>
+</div></aside>
+<h3 id="kubernetes-explorer--cluster-namespace-and-workload-drilldowns">Kubernetes Explorer — cluster, namespace, and workload drilldowns</h3>
+<p>Three linked dashboards model a synthetic cluster from cluster-wide pod placement down to a single namespace and workload. Choose a namespace or deployment on a chart to drill directly into its child dashboard carrying the active filter and time range, or choose a pod on the namespace board to cross-filter its charts.</p>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">Kubernetes Explorer · Cluster</span><span class="mdx-figure-badge">Demo Explorer · 12 widgets</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-kubernetes-cluster.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika Insights Kubernetes Cluster Explorer showing pod placement by availability zone and node, CPU and memory request-versus-limit bars, and node readiness history"><img src="../../content-assets/docs/images/insights-kubernetes-cluster.png" alt="Paprika Insights Kubernetes Cluster Explorer showing pod placement by availability zone and node, CPU and memory request-versus-limit bars, and node readiness history" width="1440" height="860" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Availability-zone pod placement treemap, per-node CPU/memory request vs. limit bars, node readiness strip, and namespace utilization.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster">Open in Demo Explorer <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-kubernetes-cluster.png">Full size</a></span></figcaption></figure>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Kubernetes</span><span class="mdx-card-badge">12 widgets</span></div><p class="mdx-card-title">Cluster overview</p><div class="mdx-card-body"><p>Pod placement across zones and nodes, allocatable requests vs. limits, and node readiness history.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Kubernetes</span><span class="mdx-card-badge">11 widgets</span></div><p class="mdx-card-title">Namespace view</p><div class="mdx-card-body"><p>Namespace usage against requests, CPU throttling matrix, and clickable pod-level cross-filtering.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-namespace">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Kubernetes</span><span class="mdx-card-badge">11 widgets</span></div><p class="mdx-card-title">Workload detail</p><div class="mdx-card-body"><p>Replica readiness, pod memory against limits, restart counts, and live PromQL guidance in <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/kubernetes-widgets.md">Kubernetes widgets</a>.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-workload">Open live dashboard <span aria-hidden="true">↗</span></a></div></article></div>
+<h3 id="engineering--product-packs">Engineering &amp; Product Packs</h3>
+<p>Eight linked dashboards showcase analytical charts (<code>histogram</code>, <code>box-plot</code>, <code>scatter-quadrant</code>, <code>lock-tree</code>, and <code>streamgraph</code>) across database diagnostics, frontend Real User Monitoring, and API delivery:</p>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">PostgreSQL Analytics · Primary &amp; Replicas</span><span class="mdx-figure-badge">Demo Explorer · 21 widgets</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-postgres-analytics.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika Insights PostgreSQL Analytics dashboard showing connections, cache hit ratio, active sessions by wait event, query latency heatmap, and WAL replay rate"><img src="../../content-assets/docs/images/insights-postgres-analytics.png" alt="Paprika Insights PostgreSQL Analytics dashboard showing connections, cache hit ratio, active sessions by wait event, query latency heatmap, and WAL replay rate" width="1440" height="860" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Active sessions by wait event, query execution latency heatmap, tuple operations, and WAL write vs. streaming replica replay with click-to-filter drilldowns.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-analytics">Open in Demo Explorer <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-postgres-analytics.png">Full size</a></span></figcaption></figure>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Database · Pack</span><span class="mdx-card-badge">21 widgets</span></div><p class="mdx-card-title">PostgreSQL analytics</p><div class="mdx-card-body"><p>Primary and replica health with linked drilldowns for <a href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-disk">Storage &amp; Vacuum</a>, <a href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-queries">Queries &amp; Plans</a>, <a href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-sessions">Pools &amp; Sessions</a>, and <a href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-replication">Replication</a>.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-analytics">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Frontend · RUM</span><span class="mdx-card-badge">14 widgets</span></div><p class="mdx-card-title">Frontend health &amp; Web Vitals</p><div class="mdx-card-body"><p>Core Web Vitals (LCP, INP, CLS), hydration duration, JavaScript error rates, and browser-to-API waterfall traces.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-frontend-rum">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Delivery · DORA</span><span class="mdx-card-badge">14 widgets</span></div><p class="mdx-card-title">Product &amp; API delivery</p><div class="mdx-card-body"><p>Deployment frequency, API availability, dependency health, and linked <a href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-component-detail">Component telemetry &amp; traces</a>.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-product-delivery">Open live dashboard <span aria-hidden="true">↗</span></a></div></article></div>
+<h3 id="high-density-showcases-operations-boards-and-domain-studies">High-density showcases, operations boards, and domain studies</h3>
+<p>Beyond core infrastructure boards, the Demo Explorer includes four high-density showcases, Grafana-imported operations and exporter boards, SLO/uptime dashboards, and three non-web domain studies illustrating the same widgets across grid operations, GPU inference fleets, and portfolio risk:</p>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">FinOps &amp; Kubernetes Mesh · Capacity &amp; Spend</span><span class="mdx-figure-badge">Demo Explorer · 11 widgets</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-finops-cost.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika Insights FinOps and Kubernetes Mesh dashboard showing workload placement, North America regional spend hexmap, fleet efficiency bars, and spend treemap"><img src="../../content-assets/docs/images/insights-finops-cost.png" alt="Paprika Insights FinOps and Kubernetes Mesh dashboard showing workload placement, North America regional spend hexmap, fleet efficiency bars, and spend treemap" width="1440" height="860" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Workload placement beside regional cloud-spend hexmaps, fleet CPU vs. memory efficiency pills, and domain spend treemaps.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-finops-mesh">Open in Demo Explorer <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-finops-cost.png">Full size</a></span></figcaption></figure>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">High-density</span><span class="mdx-card-badge">16 widgets</span></div><p class="mdx-card-title">Platform command</p><div class="mdx-card-body"><p>Six headline KPIs over a latency heatmap, SLO objectives, inline gauges, waterfall traces, 180 monitors, and service flow.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-platform-command">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">High-density</span><span class="mdx-card-badge">12 widgets</span></div><p class="mdx-card-title">Global &amp; regional atlas</p><div class="mdx-card-body"><p>Interactive country and state maps with locked viewports, edge traffic, routing topology, and a 36-PoP table.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-atlas-command">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Signals &amp; traces</span><span class="mdx-card-badge">5 widgets</span></div><p class="mdx-card-title">Signal interactions</p><div class="mdx-card-body"><p>Metrics, status history, and an expandable distributed trace waterfall sharing a single service variable.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Domain study</span><span class="mdx-card-badge">13 widgets</span></div><p class="mdx-card-title">Grid operations</p><div class="mdx-card-body"><p>Synthetic electricity grid over 24 hours: demand vs. forecast, generation mix, battery dispatch, and line limits.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-grid">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Domain study</span><span class="mdx-card-badge">15 widgets</span></div><p class="mdx-card-title">Inference fleet</p><div class="mdx-card-body"><p>Synthetic GPU fleet serving language models: rack utilization, time to first token, queue depth, and routing.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-inference">Open live dashboard <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Domain study</span><span class="mdx-card-badge">12 widgets</span></div><p class="mdx-card-title">Market risk</p><div class="mdx-card-body"><p>Synthetic 30-day portfolio risk: benchmark return, drawdown, correlation matrix, and position liquidity.</p>
+</div><div class="mdx-card-footer"><a class="mdx-card-link" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-market">Open live dashboard <span aria-hidden="true">↗</span></a></div></article></div>
+<aside class="mdx-callout mdx-callout--note" aria-label="Consistent numbers across every panel"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5"/><path d="M10 6.2h.01"/></svg></span><span class="mdx-callout-kind">Note</span><strong class="mdx-callout-title">Consistent numbers across every panel</strong></div><div class="mdx-callout-body"><p>Every number shown twice on a sample dashboard is derived from the exact same underlying series: summary stats read the series their companion chart draws, and stacked parts add up to their reported total.</p>
+</div></aside>
 <h2 id="sample-data">Sample data</h2>
-<p>Sample series follow the clock. A request rate rises through the day and
-falls at night and at the weekend, latency has short stalls, a heap climbs and
-drops back, and a queue builds and drains. A wider range shows more of the
-same line, a narrower one shows it in more detail, and a refresh adds new
-points at the right edge. The day is read in your browser's time zone.</p>
-<p>Four kinds of event move the series of a dashboard together:</p>
+<p>Sample series follow your browser's clock. Request rates climb through the day and dip overnight and on weekends, latency exhibits short stalls, heaps climb and reset, and queues build and drain. Widening the time range exposes more of the same curve; narrowing it increases resolution; refreshing appends new points at the right edge.</p>
+<p>Four synthetic event classes move all affected charts on a dashboard together:</p>
 <div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
 <thead>
 <tr>
 <th>Event</th>
-<th>How often</th>
-<th>What it does</th>
+<th>Cadence</th>
+<th>Observed effect across panels</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Rush</td>
-<td>At lunchtime and in the evening, with a larger sale one weekday a week</td>
-<td>Traffic jumps, CPU saturates, replicas follow a few minutes late, queues build</td>
+<td>Lunchtime, evening, and one larger weekly peak</td>
+<td>Traffic jumps, CPU saturates, replicas trail by several minutes, queues build</td>
 </tr>
 <tr>
 <td>Release</td>
-<td>Twice on a weekday</td>
-<td>Latency settles at a new level; one release in five raises errors and is rolled back</td>
+<td>Twice per weekday</td>
+<td>Latency shifts to a new baseline; one release in five raises errors and rolls back</td>
 </tr>
 <tr>
 <td>Short incident</td>
-<td>About two a day for each service, 5 to 40 minutes</td>
-<td>Errors burst, latency spikes, a dependency goes down</td>
+<td>~2 per day per service, 5–40 minutes</td>
+<td>Errors burst, latency spikes, and a downstream dependency degrades</td>
 </tr>
 <tr>
 <td>Long incident</td>
-<td>About three a month for each service, 2 to 8 hours</td>
-<td>Errors and latency stay raised for hours, less sharply than in a short incident; the burn rate rises and the service's state shows the incident</td>
+<td>~3 per month per service, 2–8 hours</td>
+<td>Sustained error and latency elevation raises burn rate and marks service state history</td>
 </tr>
 </tbody>
 </table></div>
-<p>If you opened the example workspace before, your browser kept its copy. New
-example dashboards are added to that copy once; one you remove stays removed.</p>
-<p>The values are generated, not recorded. Each chart is labelled as sample data.</p>
+<aside class="mdx-callout mdx-callout--note" aria-label="Browser-local workspace persistence"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5"/><path d="M10 6.2h.01"/></svg></span><span class="mdx-callout-kind">Note</span><strong class="mdx-callout-title">Browser-local workspace persistence</strong></div><div class="mdx-callout-body"><p>Edits you make in the Demo Explorer stay in your browser's local storage. New example dashboards are added once; any example you delete stays deleted until you re-import it from <strong>Examples</strong>. Every chart is explicitly labelled as sample data.</p>
+</div></aside>
 <h2 id="chart-types">Chart types</h2>
-<p>Open <strong>Chart types</strong> in the Insights sidebar, or
-<code>/dashboard/insights/?view=charts</code>, to browse every chart type the widget
-library offers. It has two panes of one height. The left one lists the chart
-types, each with its own icon: search it, or narrow it by group or by the kind
-of data a chart reads. The right one shows the chosen chart type in tabs: one
-for each example, drawn from a widget of the example dashboards at the size it
-has on its dashboard with a <strong>four-format code switcher</strong> (JSON, YAML, TypeScript,
-and Terraform) to copy, plus a style look randomizer and live settings controls. What
-the chart is good for and the data it needs stay at the foot of the pane. On a
-narrow screen the list is a row above the chart. Each chart type has its own
-address, such as <code>?view=charts&amp;chart=distribution-heatmap</code>. The browser always
-uses sample data, in a live workspace too.</p>
-<p>The gallery records source paths, revisions, query mappings and adaptation
-limits. The <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/repository-examples/implementation-notes.md">coverage inventory</a>
-accounts for every source Grafana target and the application dashboard regions.
-These are native Paprika adaptations; source-specific controls and presentation
-differences are documented alongside each entry.</p>
+<p>Open <strong>Chart types</strong> in the <a href="../../demo/dashboard/insights/?view=charts">live Demo Explorer</a> (or <code>/dashboard/insights/?view=charts</code> on your cluster) to browse all <strong>36 chart types</strong> with a four-format code switcher (<strong>JSON</strong>, <strong>YAML</strong>, <strong>TypeScript</strong>, and <strong>Terraform</strong>), preset style looks, and live option controls. You can also explore the standalone <a href="../../charts/#charts">public Chart Showcase</a> with 85+ working examples and 26 interactive study lenses.</p>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">Paprika Chart Showcase · Working Chart Coverage</span><span class="mdx-figure-badge">85+ examples · 26 lenses</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-chart-browser.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika public Chart Showcase displaying the interactive global Connection Geography map alongside the working chart catalog"><img src="../../content-assets/docs/images/insights-chart-browser.png" alt="Paprika public Chart Showcase displaying the interactive global Connection Geography map alongside the working chart catalog" width="1440" height="900" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Interactive chart library showing data contracts, live wide/narrow panel testing, fixture switching, and selection context.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../charts/#charts">Open Chart Showcase <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-chart-browser.png">Full size</a></span></figcaption></figure>
+<p>Each chart type in the Demo Explorer has a deep link—for example <a href="../../demo/dashboard/insights/?view=charts&amp;chart=distribution-heatmap"><code>?view=charts&amp;chart=distribution-heatmap</code></a> or <a href="../../demo/dashboard/insights/?view=charts&amp;chart=slo-summary"><code>?view=charts&amp;chart=slo-summary</code></a>. The <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/repository-examples/implementation-notes.md">coverage inventory</a> documents source adaptations and query mappings.</p>
 <h2 id="explore-locally">Explore locally</h2>
-<p>Open <code>/dashboard/insights/?example=1</code>. A fresh browser example workspace includes
-the whole library under <strong>Repository examples</strong>. Existing edited workspaces are
-preserved; use <strong>Examples</strong> to import another entry. Samples are explicitly
-labelled and use local fixture data without contacting providers.</p>
-<p>The housing examples include the source's authored historical data and formulas,
-with their original dates. Those are static source-backed examples, not live
-telemetry. Other sample data is illustrative.</p>
+<p>Every Paprika installation includes the exact same offline sample workspace at <code>/dashboard/insights/?example=1</code>. Open <strong>Examples</strong> in the Insights sidebar to browse or re-import entries without contacting any live telemetry provider.</p>
 <h2 id="connect-live-data">Connect live data</h2>
-<ol>
-<li>Configure the required provider on <strong>Observability</strong>, using the provider
-catalog's field and credential guidance. Existing Prometheus and Tempo
-providers remain usable.</li>
-<li>In the live Insights workspace, open <strong>Examples</strong>, choose a dashboard and
-review <strong>Adaptations and data requirements</strong>.</li>
-<li>Map every placeholder to a connected provider of the matching type. Review
-the dashboard and saved-query conflicts, then import. Imports preserve the
-normal Keep/Copy/Replace choices and ETag checks.</li>
-<li>Select dashboard variables and inspect the returned data. Empty, unavailable
-and partial results remain visible; no live query falls back to sample data.</li>
-</ol>
-<p>Application and database sources use these adapters:</p>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Configure your telemetry providers</p><p>Create the required <code>ObservabilityProvider</code> resources on <strong>Observability</strong> (or via <code>kubectl</code>), keeping credentials inside Kubernetes Secrets labelled <code>observability.paprika.io/credentials=true</code>.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Review example requirements in the live workspace</p><p>Open <strong>Examples</strong> in your cluster's live Insights workspace, choose a dashboard bundle, and inspect <strong>Adaptations and data requirements</strong> to see every placeholder provider and expected signal.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Map placeholders and run preflight</p><p>Map each placeholder to a connected provider of the matching type (Prometheus, Tempo, PostgreSQL, Pyroscope, OpenCost, or Uptime). Review any dashboard or saved-query collisions with Keep/Copy/Replace choices and exact ETag checks before importing.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">04</span><div class="mdx-step-body"><p class="mdx-step-title">Verify live coverage across variables</p><p>Select dashboard variables and inspect the returned series and records. Empty, unavailable, and partial states remain explicit—no live query ever falls back to sample fixtures. See <a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">validating dashboard data coverage</a>.</p>
+</div></li></ol>
+<p>Supported live adapters for metrics, traces, profiles, costs, and typed records:</p>
 <div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
 <thead>
 <tr>
-<th>Source</th>
-<th>Adapter and access</th>
+<th>Telemetry domain</th>
+<th>Adapter &amp; access requirements</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Shorted RPC, market and news data</td>
-<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/shorted-provider.md">Shorted</a>, with fixed read operations and optional public-source credentials</td>
+<td>Metrics &amp; histograms</td>
+<td><a data-analytics-event="docs_open" href="../../docs/observability-gateway/#configuring-providers">Prometheus</a> or OTLP metrics provider with <code>metrics:read</code> credentials</td>
 </tr>
 <tr>
-<td>Shorted admin dashboard</td>
-<td>Shorted with a separate authorized <code>adminToken</code>; fixed GET reads only</td>
+<td>Distributed traces</td>
+<td><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Tempo</a> or OTLP trace provider</td>
 </tr>
 <tr>
-<td>Uptime application dashboards</td>
-<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/uptime-provider.md">Uptime</a>, with organization membership and a bearer or Firebase refresh credential</td>
+<td>Continuous profiles</td>
+<td><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Grafana Pyroscope</a> with bounded Flamebearer v1 stack queries</td>
 </tr>
 <tr>
-<td>Shorted SQL dashboards</td>
-<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/postgresql-provider.md">PostgreSQL</a>, with a dedicated SELECT-only reader and verified TLS</td>
+<td>Kubernetes interval costs</td>
+<td><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">OpenCost</a> with explicit unallocated spend separation</td>
+</tr>
+<tr>
+<td>SQL analytics dashboards</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/postgresql-provider.md">PostgreSQL</a> with a dedicated <code>SELECT</code>-only reader role and verified TLS</td>
+</tr>
+<tr>
+<td>Uptime &amp; SLO dashboards</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/uptime-provider.md">Uptime</a> with organization membership and bearer/refresh credentials</td>
 </tr>
 </tbody>
 </table></div>
-<p>Selecting a provider does not provision source credentials or database grants.
-The PostgreSQL adapter rejects privileged writer/admin roles. A private database
-certificate authority must be trusted by the gateway runtime. Source metric
-names, tables and permissions must exist at the selected destination.</p>
+<aside class="mdx-callout mdx-callout--warning" aria-label="Provider selection does not provision grants"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.8 18 17H2L10 2.8Z"/><path d="M10 8v4"/><path d="M10 14.5h.01"/></svg></span><span class="mdx-callout-kind">Warning</span><strong class="mdx-callout-title">Provider selection does not provision grants</strong></div><div class="mdx-callout-body"><p>Selecting a provider during import does not create database roles, scrape jobs, or upstream tokens. The PostgreSQL connector rejects privileged writer/admin roles, private CAs must be trusted via <code>observabilityGateway.additionalCACertificates</code>, and target metrics or tables must exist at the destination.</p>
+</div></aside>
 <h2 id="saved-queries-widgets-and-mcp">Saved queries, widgets and MCP</h2>
-<p>Application queries use a JSON operation editor. PostgreSQL uses a SQL editor
-with separate typed bindings; dashboard variables belong in the binding array,
-while SQL contains <code>$1</code>, <code>$2</code>, and so on. Record previews offer tables, cards,
-treemaps, matrices, line charts and bar charts with explicit column mappings.</p>
-<p>Bundles include all referenced saved queries and can be downloaded as portable
-JSON. Imported documents use the same storage as Paprika Observe MCP. Discover
-providers with <code>list_insights_providers</code>, inspect authoring shapes with
-<code>get_insights_schema</code>, and create or patch saved queries and dashboards with
-the existing authoring tools. Updates require the current ETag and synchronize
-with clean UI views without overwriting unsaved drafts.</p>
-<p>Use <code>query_records</code> to read a provider's typed rows. Use <code>query_dashboard</code> to
-collect a saved dashboard's bound queries once and receive compact signals.
-Record summaries include a bounded preview, the returned-row count, and
-separate provider/summary truncation indicators. A returned page count is not
-the source's total inventory count.</p>
+<p>SQL queries use a parameterized editor with positional bindings (<code>$1</code>, <code>$2</code>, …) separated from the SQL statement; structured record providers use a typed JSON operation editor. Record previews support tables, cards, treemaps, matrices, line charts, and bar charts with explicit column mappings.</p>
+<p>Exported bundles include every referenced saved query as portable JSON and share the exact storage layer as <a data-analytics-event="docs_open" href="../../docs/observability-gateway/#the-mcp-surface">Paprika Observe MCP</a>:</p>
+<ul>
+<li>Discover providers with <code>list_insights_providers</code> and authoring schemas with <code>get_insights_schema</code>.</li>
+<li>Query typed rows with <code>query_records</code> or execute an entire saved dashboard in one call with <code>query_dashboard</code>.</li>
+<li>Update shared documents safely with exact ETags—clean UI tabs synchronize automatically without overwriting unsaved drafts.</li>
+</ul>
 <h2 id="verification">Verification</h2>
 <p>Run the repository gallery browser suite against a local UI:</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh">cd ui
 node e2e/run-insights.mjs e2e/insights-repository-examples.e2e.mjs
 </code></pre></div>
-<p>It renders every sample widget in light/dark modes, checks overflow and runtime
-errors, validates portable query closure, and verifies that sample mode makes
-no live provider requests. The application-records suite additionally runs the
-Observe → Insights → UI flow with a real isolated PostgreSQL database. Its
-required local database setting is documented in
-<code>ui/e2e/insights-application-records.e2e.mjs</code>.</p>
+<p>It renders every sample widget in light and dark themes, checks overflow and runtime errors, validates portable query closure, and verifies that sample mode makes zero live provider requests. The application-records suite additionally runs the Observe → Insights → UI flow against an isolated PostgreSQL instance (<code>ui/e2e/insights-application-records.e2e.mjs</code>).</p>
 </div>
 </article>
 <nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/" rel="prev"><span>Previous guide</span><strong>Manage Insights dashboards as code</strong></a><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/" rel="next"><span>Next guide</span><strong>Inspect trace waterfalls and span details</strong></a></nav>

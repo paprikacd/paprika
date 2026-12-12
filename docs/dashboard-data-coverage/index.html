@@ -27,10 +27,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="../../site.css?v=public-content-1"/>
-<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#webpage","url":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/","name":"Validate dashboard data coverage and freshness · Paprika docs","description":"Verify metric schemas, scrape labels, unit scaling, and live provider data coverage before relying on an imported Insights dashboard.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Validate dashboard data coverage and freshness","item":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#article","headline":"Validate dashboard data coverage and freshness","description":"Verify metric schemas, scrape labels, unit scaling, and live provider data coverage before relying on an imported Insights dashboard.","url":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/dashboard-data-coverage/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/metrics.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/metrics.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Live metric discovery and data coverage checks confirm real samples rather than inferring health from empty results.","caption":"A reachable provider does not prove the expected workload metrics exist; inspect actual series, labels, and freshness.","representativeOfPage":true}]}</script>
-<script src="../../content.js?v=public-content-1" defer></script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
 
 <!-- paprika-analytics:start -->
 <script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
@@ -41,88 +41,77 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Validate dashboard data coverage and freshness</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/" aria-current="page">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#service-overview">Service overview</a></li><li class="toc-level-2"><a href="#shorted-imported-dashboards">Shorted imported dashboards</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#service-overview-and-mixed-otel-schemas">Service overview and mixed OTel schemas</a></li><li class="toc-level-2"><a href="#mapping-imported-dashboards-to-real-telemetry-stacks">Mapping imported dashboards to real telemetry stacks</a></li><li class="toc-level-2"><a href="#verification-workflow">Verification workflow</a></li><li class="toc-level-2"><a href="#automated-browser-checks">Automated browser checks</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="validating-dashboard-data-coverage">Validate dashboard data coverage and freshness</h1><p class="article-description">Verify metric schemas, scrape labels, unit scaling, and live provider data coverage before relying on an imported Insights dashboard.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/dashboard-data-coverage.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
-<div class="prose"><p>A healthy provider proves that its endpoint is reachable. A successful query
-with zero series does not prove that a dashboard has the telemetry it needs.
-Validate the source identity, metric names, labels, units and time window before
-calling an imported dashboard live.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/metrics-mobile.png" width="600" height="820"/><img src="../../article-images/metrics.png" alt="Live metric discovery and data coverage checks confirm real samples rather than inferring health from empty results." width="1200" height="675" decoding="async"/></picture><figcaption><span>A reachable provider does not prove the expected workload metrics exist; inspect actual series, labels, and freshness.</span> <a href="../../article-images/metrics.png">Open full-size diagram</a></figcaption></figure>
-<h2 id="service-overview">Service overview</h2>
-<p>The shared service variable binds both HTTP metrics and Tempo trace searches.
-Uptime uses <code>http_request_count_total</code> and millisecond duration buckets with
-<code>otel_scope_name=&quot;uptime-api&quot;</code> in the Telesis scrape dataset. Brandbrain uses the
-stable OTel <code>http_server_request_duration_seconds</code> histogram with
-<code>service_name=&quot;brandbrain-api&quot;</code> in its own scrape job. Its histogram count is
-the request count; its quantiles must be multiplied by 1000 for millisecond
-widgets. The two schemas are selected independently rather than added together.</p>
-<p>Brandbrain must initialize an OTel MeterProvider and Prometheus exporter before
-constructing its HTTP middleware. A TraceProvider alone does not record HTTP
-metrics, even when traces and the <code>/metrics</code> endpoint both work.</p>
-<p>The tested query patches and exact-ETag migration are documented in
-<a href="https://github.com/paprikacd/paprika/blob/master/hack/service-overview/README.md"><code>hack/service-overview/README.md</code></a>.
-Apply them only after the owning scrape job exposes the expected metric and
-service labels. Leave missing telemetry empty; an absent error-class series may
-become zero only relative to observed request traffic. Zero-traffic percentages
-and quantiles remain undefined.</p>
-<p><code>ui/e2e/insights-service-overview.e2e.mjs</code> requires real data for every configured
-service by default. It checks finite chart history, stat precision, matching
-trace services, shared filters, light/dark rendering and unchanged saved
-documents. Use explicit empty expectations only for intentional negative cases,
-not to waive a missing production source.</p>
-<h2 id="shorted-imported-dashboards">Shorted imported dashboards</h2>
-<p>The source repository contains several different monitoring environments:</p>
+<div class="prose"><p>A healthy provider proves that its endpoint is reachable. A successful query with zero series does not prove that a dashboard has the telemetry it needs. Validate the source identity, metric names, labels, units, and time window before treating an imported or newly authored dashboard as live.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/metrics-mobile.png" width="600" height="820"/><img src="../../article-images/metrics.png" alt="Live metric discovery and data coverage checks confirm real samples rather than inferring health from empty results." width="1200" height="675" decoding="async"/></picture><figcaption><span>A reachable provider does not prove the expected workload metrics exist; inspect actual series, labels, and freshness.</span> <a href="../../article-images/metrics.png">Open full-size diagram</a></figcaption></figure>
+<aside class="mdx-callout mdx-callout--important" aria-label="Reachability is not coverage"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Reachability is not coverage</strong></div><div class="mdx-callout-body"><p>An empty result can mean a paused stack, a missing metric exporter, a mismatched service label, or an ingestion-only token that lacks <code>metrics:read</code>. Paprika never fabricates zeros or falls back to sample fixtures when live data is absent.</p>
+</div></aside>
+<h2 id="service-overview-and-mixed-otel-schemas">Service overview and mixed OTel schemas</h2>
+<p>A shared <code>service</code> variable commonly binds both HTTP metrics and Tempo trace searches on the same board. Different services in a cluster often emit different HTTP metric conventions:</p>
+<div class="mdx-columns mdx-columns--2"><div class="mdx-column"><p class="mdx-column-title">Legacy / custom HTTP counters</p><p>Services emitting custom request counters (for example <code>http_request_count_total</code>) and millisecond histogram buckets scoped by <code>otel_scope_name</code> or <code>job</code>. Keep queries scoped to the owning job rather than summing across incompatible instruments.</p>
+</div><div class="mdx-column"><p class="mdx-column-title">Stable OTel HTTP conventions</p><p>Services emitting <code>http_server_request_duration_seconds_bucket</code> and <code>_count</code> keyed by <code>service_name</code>. Multiply second-based quantiles by <code>1000</code> for millisecond panels, and verify that both a <code>MeterProvider</code> and Prometheus exporter are initialized alongside tracing.</p>
+</div></div>
+<aside class="mdx-callout mdx-callout--warning" aria-label="Traces alone do not populate HTTP metrics"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.8 18 17H2L10 2.8Z"/><path d="M10 8v4"/><path d="M10 14.5h.01"/></svg></span><span class="mdx-callout-kind">Warning</span><strong class="mdx-callout-title">Traces alone do not populate HTTP metrics</strong></div><div class="mdx-callout-body"><p>Initializing an OpenTelemetry <code>TraceProvider</code> and exposing <code>/metrics</code> is not sufficient if the application has not registered an OTel <code>MeterProvider</code> before wiring its HTTP middleware. Verify active series in <strong>Explore</strong> or via <code>list_metric_names</code> before editing panel expressions.</p>
+</div></aside>
+<p>Follow these rules whenever you patch or migrate service-overview queries:</p>
+<ul>
+<li>Select each schema independently instead of summing incompatible metric families together.</li>
+<li>Keep missing telemetry empty. An absent error-class series may become <code>0</code> only relative to observed request traffic (<code>&gt; 0</code>).</li>
+<li>Zero-traffic error percentages and latency quantiles remain undefined (<code>null</code> / <code>N/A</code>), never <code>0%</code> or <code>0 ms</code>.</li>
+<li>Apply bulk query migrations with exact-ETag checks (for example using the patch tooling under <a href="https://github.com/paprikacd/paprika/blob/master/hack/service-overview/README.md"><code>hack/service-overview/README.md</code></a>) only after the owning scrape job exposes the expected metric and service labels.</li>
+</ul>
+<h2 id="mapping-imported-dashboards-to-real-telemetry-stacks">Mapping imported dashboards to real telemetry stacks</h2>
+<p>An imported dashboard bundle often spans several independent monitoring backends. A compatible Prometheus API is not evidence that it contains the intended workload's metrics:</p>
 <div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
 <thead>
 <tr>
-<th>Dashboard</th>
-<th>Required source</th>
+<th>Dashboard family</th>
+<th>Typical required source</th>
+<th>Common mismatch to check</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Operations; Stealth Scraping &amp; Logo Discovery</td>
-<td>Shorted production telemetry in Grafana Cloud</td>
+<td>Application operations &amp; RED metrics</td>
+<td>Workload Prometheus / Mimir / Grafana Cloud Prometheus</td>
+<td>Reading a cluster-infra Prometheus that does not scrape application workloads</td>
 </tr>
 <tr>
-<td>Grafana metrics</td>
-<td>Grafana in the local <code>analysis/sql</code> monitoring stack</td>
+<td>Database exporter &amp; SQL analytics</td>
+<td>Exporter (<code>postgres_exporter</code>) or read-only PostgreSQL adapter for the target database</td>
+<td>Matching <code>pg_stat_database_*</code> from an unrelated database instance (<code>datname</code>)</td>
 </tr>
 <tr>
-<td>PostgreSQL Exporter</td>
-<td>Exporter connected to the Shorted analysis database</td>
+<td>Prometheus self-monitoring</td>
+<td>The Prometheus instance serving the target scrape pool</td>
+<td>Querying a federated or remote-write target that drops self-scrape metrics</td>
 </tr>
 <tr>
-<td>Prometheus Stats</td>
-<td>Prometheus serving that local analysis stack</td>
+<td>Traces &amp; span waterfalls</td>
+<td>Tempo or OTLP backend receiving spans for the same <code>service.name</code></td>
+<td>Mismatched service naming between Prometheus labels and Tempo resource attributes</td>
 </tr>
 <tr>
-<td>Stock and application dashboards</td>
-<td>The configured Shorted PostgreSQL or application adapter</td>
+<td>Profiles &amp; interval costs</td>
+<td>Pyroscope and OpenCost providers scoped to the same cluster and namespace</td>
+<td>Unlabelled credentials or misaligned window bounds (<code>&lt;= 24h</code> for profiles, <code>1h–168h</code> for OpenCost)</td>
 </tr>
 </tbody>
 </table></div>
-<p>These requirements need independent mappings. A compatible Prometheus API is
-not evidence that it contains the intended workload. For example, Cuttlefish's
-<code>pg_stat_database_*{datname=&quot;cuttlefish&quot;}</code> and Cuttlefish alert rules are real
-observations, but are not Shorted database or Grafana observations. Reusing an
-example with another workload must be explicitly labelled as such.</p>
-<p>Shorted production exports OTLP to Grafana Cloud. Discover its actual Prometheus
-endpoint and tenant from stack metadata, then use a credential with
-<code>metrics:read</code>. Ingestion credentials may have only write access. Keep credentials
-in labelled Kubernetes Secrets; never in dashboards, queries or committed
-configuration. A paused stack or denied read scope is a connection problem, not
-a zero-traffic result.</p>
-<p>After connecting the real source, discover native metric names and labels before
-adapting imported expressions. OTel exporters can add unit/type suffixes. Error
-ratios require matching vector labels on both operands. Batch jobs may require a
-longer window than five minutes; use actual source timestamps and do not invent
-continuous history for periodically sampled records.</p>
-<p>Changing a saved query's provider changes its identity. Create a new saved query,
-then update the owning dashboard's references using its fresh ETag. Preserve
-shared parameter bindings and unrelated widgets. Verify MCP bundles and browser
-results against the native provider, including a second filter selection.</p>
+<aside class="mdx-callout mdx-callout--tip" aria-label="Keep ingestion and read credentials separate"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-3 9v2.2h6V11.5a5 5 0 0 0-3-9Z"/><path d="M7.5 16.5h5"/></svg></span><span class="mdx-callout-kind">Tip</span><strong class="mdx-callout-title">Keep ingestion and read credentials separate</strong></div><div class="mdx-callout-body"><p>OTLP and remote-write ingestion credentials frequently have write-only scope. Discover your Prometheus query endpoint and tenant from stack metadata, then provision a dedicated credential with <code>metrics:read</code> inside a Kubernetes Secret labelled <code>observability.paprika.io/credentials=true</code>. Never embed tokens in dashboards, saved queries, or Git.</p>
+</div></aside>
+<h2 id="verification-workflow">Verification workflow</h2>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Discover live metric names, labels, and metadata</p><p>Use <strong>Insights → Explore</strong> (which queries Prometheus <code>metric_metadata</code> automatically via <code>GET /api/providers/{id}/metadata?kind=metric_metadata</code>) or the Observe MCP tools <code>list_metric_names</code>, <code>list_label_names</code>, and <code>list_label_values</code>. Check for OTel unit or type suffixes (<code>_seconds</code>, <code>_total</code>) and verify that error-ratio operands share identical vector labels.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Match window length to scrape and batch cadence</p><p>Periodically sampled batch jobs and billing exports may require windows longer than five minutes. Use actual source timestamps and avoid inventing continuous history between sparse runs.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Rebind saved queries cleanly when switching providers</p><p>Changing a saved query's provider changes its identity. Create a new saved query targeting the verified provider, then update the dashboard's widget references using the dashboard's latest ETag while preserving shared parameter bindings and unrelated widgets.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">04</span><div class="mdx-step-body"><p class="mdx-step-title">Verify live execution across multiple variable values</p><p>Run <code>query_dashboard</code> (or inspect the live workspace) and test a second filter selection—such as a second service or namespace—to confirm variable substitution, finite chart history, stat precision, and matching trace services.</p>
+</div></li></ol>
+<section class="mdx-focus mdx-focus--demo" aria-label="Compare healthy coverage with intentional empty states"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Interactive reference</span><span class="mdx-badge mdx-badge--demo">Demo Explorer</span></div><p class="mdx-focus-title">Compare healthy coverage with intentional empty states</p><div class="mdx-focus-body"><p>Explore how Paprika Insights renders synchronized traffic, latency heatmaps, and SLO burn rates in the live browser demo, or review the <a data-analytics-event="docs_open" href="../../docs/insights-workbenches/#evidence-coverage-and-sampling-provenance">investigation workbenches guide</a> for all nine evidence coverage states.</p>
+</div><div class="mdx-focus-actions"><a class="mdx-focus-cta" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service">Open Service Health in Demo Explorer <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="automated-browser-checks">Automated browser checks</h2>
+<p><code>ui/e2e/insights-service-overview.e2e.mjs</code> enforces real data coverage for every configured service by default. It verifies finite chart history, stat precision, matching trace services, shared filters, light and dark rendering, and unchanged saved documents. Reserve explicit empty expectations strictly for intentional negative test cases rather than waiving a missing production source.</p>
 </div>
 </article>
 <nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/" rel="prev"><span>Previous guide</span><strong>Inspect trace waterfalls and span details</strong></a><a data-analytics-event="docs_open" href="../../docs/metrics/" rel="next"><span>Next guide</span><strong>Monitor Paprika metrics and alerts</strong></a></nav>

@@ -27,10 +27,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="../../site.css?v=public-content-1"/>
-<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#webpage","url":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/","name":"Inspect trace waterfalls and span details · Paprika docs","description":"Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Inspect trace waterfalls and span details","item":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#article","headline":"Inspect trace waterfalls and span details","description":"Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.","url":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/trace-waterfalls/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues.","caption":"Trace search and on-demand waterfall expansion use the same delegated Observe authorization boundary.","representativeOfPage":true}]}</script>
-<script src="../../content.js?v=public-content-1" defer></script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
 
 <!-- paprika-analytics:start -->
 <script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
@@ -45,73 +45,26 @@
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="trace-waterfall">Inspect trace waterfalls and span details</h1><p class="article-description">Expand Tempo traces into bounded span waterfalls, filter error spans, and inspect safe semantic attributes in Paprika Insights.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/insights-trace-waterfall.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
-<div class="prose"><p>The trace explorer can expand a Tempo search result into an on-demand span
-waterfall. Choose <strong>View waterfall</strong> on a trace row to load that trace through
-the same authenticated Insights and delegated Observe provider path. Closing
-the row cancels any in-flight read. Saved-query bindings and dashboard filters
-continue to govern the original search; the selected trace ID is sent only for
-the detail read.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/observe-gateway-mobile.png" width="600" height="820"/><img src="../../article-images/observe-gateway.png" alt="Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues." width="1200" height="675" decoding="async"/></picture><figcaption><span>Trace search and on-demand waterfall expansion use the same delegated Observe authorization boundary.</span> <a href="../../article-images/observe-gateway.png">Open full-size diagram</a></figcaption></figure>
-<p>Bars use the returned span start and end times, positioned against the earliest
-start and latest end in the returned trace. Parent/child rows use recorded span
-IDs; missing parents are retained as roots. Hover a bar for its exact timestamp
-and duration, or focus it for its accessible description. Error spans are
-distinguished from other statuses. The search list reports <code>unknown</code> where
-Tempo search does not provide a trace-wide status.
-The span detail shows its start in the viewer's local timezone, matching the
-trace list; its machine-readable timestamp and title retain the exact UTC value.</p>
-<p>Use <strong>Filter spans</strong> to search the returned service, operation, span ID,
-status or allowed attribute values. <strong>Errors only</strong> restricts matches to spans
-with recorded error status. Recorded parent spans remain visible as context,
-including their timing; missing parents are never invented. Filtering operates
-only on the already-loaded trace and does not issue another provider query.</p>
-<p>Detail is currently supported for Tempo providers with 32-character hex trace
-IDs. Other providers return a clear unavailable message. Responses are bounded
-to 500 spans and marked partial when truncated. Each span's <strong>Details</strong> control
-shows the recorded timing, IDs and status, plus at most eight safe semantic
-dimensions. Only allowlisted HTTP methods/statuses and protocol versions, database and RPC systems,
-database operations, messaging systems/operations, and network transport or
-protocol values are returned. gRPC status codes are restricted to 0–16. Unknown values, duplicate attributes and other
-attributes are withheld and counted; headers, query text, arbitrary strings and
-resource attributes other than the existing service name are not returned. There is no
-critical-path calculation or inferred missing span. The local gallery generates
-synthetic four-span distributed traces, not production telemetry.</p>
+<div class="prose"><p>The trace explorer expands a Tempo search result into an on-demand span waterfall. Choose <strong>View waterfall</strong> on a trace row to load that trace through the same authenticated Insights and delegated Observe provider path. Closing the row cancels any in-flight read. Saved-query bindings and dashboard filters continue to govern the original search; the selected trace ID is sent only for the detail read.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/observe-gateway-mobile.png" width="600" height="820"/><img src="../../article-images/observe-gateway.png" alt="Authenticated trace queries expand into bounded parent-child span waterfalls with explicit error and attribute cues." width="1200" height="675" decoding="async"/></picture><figcaption><span>Trace search and on-demand waterfall expansion use the same delegated Observe authorization boundary.</span> <a href="../../article-images/observe-gateway.png">Open full-size diagram</a></figcaption></figure>
+<figure class="mdx-figure"><div class="mdx-figure-bar"><span class="mdx-figure-title">Signal Interactions · Metrics, Status &amp; Trace Waterfall</span><span class="mdx-figure-badge">Demo Explorer · Trace waterfall</span></div><div class="mdx-figure-frame"><a class="mdx-figure-zoom" href="../../content-assets/docs/images/insights-trace-waterfall.png" data-mdx-zoom aria-label="View full-size screenshot: Paprika Insights Signal Interactions dashboard showing request rate, error ratio, latency, service status history, and a 10-span color-coded Trace waterfall"><img src="../../content-assets/docs/images/insights-trace-waterfall.png" alt="Paprika Insights Signal Interactions dashboard showing request rate, error ratio, latency, service status history, and a 10-span color-coded Trace waterfall" width="1440" height="860" loading="lazy" decoding="async"/></a></div><figcaption class="mdx-figure-caption"><span class="mdx-figure-caption-text">Request rate, error ratio, latency, and service status synchronized alongside an expandable multi-service span waterfall with span filtering and Errors-only toggle.</span><span class="mdx-figure-links"><a class="mdx-figure-demo" href="../../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features">Open in Demo Explorer <span aria-hidden="true">↗</span></a><a class="mdx-figure-full" href="../../content-assets/docs/images/insights-trace-waterfall.png">Full size</a></span></figcaption></figure>
+<p>Bars use the returned span start and end times, positioned against the earliest start and latest end in the returned trace. Parent/child rows use recorded span IDs; missing parents are retained as roots. Hover a bar for its exact timestamp and duration, or focus it for its accessible description. Error spans are distinguished from other statuses. The search list reports <code>unknown</code> where Tempo search does not provide a trace-wide status. The span detail shows its start in the viewer's local timezone, matching the trace list; its machine-readable timestamp and title retain the exact UTC value.</p>
+<p>Use <strong>Filter spans</strong> to search the returned service, operation, span ID, status or allowed attribute values. <strong>Errors only</strong> restricts matches to spans with recorded error status. Recorded parent spans remain visible as context, including their timing; missing parents are never invented. Filtering operates only on the already-loaded trace and does not issue another provider query.</p>
+<aside class="mdx-callout mdx-callout--important" aria-label="Bounded spans and safe semantic attribute allowlist"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Bounded spans and safe semantic attribute allowlist</strong></div><div class="mdx-callout-body"><p>Detail reads are supported for Tempo providers with 32-character hex trace IDs and are bounded to <strong>500 spans</strong> (marked partial when truncated). Each span's <strong>Details</strong> drawer shows timing, IDs, status, and at most <strong>eight allowlisted semantic dimensions</strong> (HTTP method/status/version, DB/RPC system &amp; operation, messaging system/operation, network transport/protocol, and gRPC codes <code>0–16</code>). Arbitrary headers, SQL text, and unknown attributes are withheld and counted—never leaked into the UI.</p>
+</div></aside>
+<p>There is no critical-path calculation or inferred missing span. The local gallery generates synthetic distributed traces, not production telemetry.</p>
 <h2 id="find-a-run">Find a run</h2>
-<p>On a dashboard with recordings, search by run name, trace ID, service or span.
-<strong>Filter recorded traces</strong> accepts codes such as <code>503</code> and classes such as
-<code>5xx</code>. Span status and HTTP code must match the same span. Minimum and
-maximum duration apply to the entire recording. Start-time bounds use your
-local time, inclusive at the start and exclusive at the end. Clear filters
-to restore every recording. Open a match to inspect all of its spans.</p>
-<p>To open a particular waterfall from the dashboard URL, set <code>openOnLoad: true</code>
-on that recording in <code>traceCapture</code>. Closing the waterfall returns to the
-searchable list. Opening the dashboard link again opens the chosen recording.</p>
-<p>For a live Tempo source, open <strong>Build a trace search</strong> in Explore. Set the
-service, span name, HTTP code, span status or total duration, choose <strong>Use
-generated TraceQL</strong>, then run the query for the selected time range. This
-search runs at the provider before its result limit applies.</p>
+<p>On a dashboard with recordings, search by run name, trace ID, service, or span. <strong>Filter recorded traces</strong> accepts codes such as <code>503</code> and classes such as <code>5xx</code>. Span status and HTTP code must match the same span. Minimum and maximum duration apply to the entire recording. Start-time bounds use your local time, inclusive at the start and exclusive at the end. Clear filters to restore every recording. Open a match to inspect all of its spans.</p>
+<aside class="mdx-callout mdx-callout--tip" aria-label="Deep-link a specific waterfall recording"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-3 9v2.2h6V11.5a5 5 0 0 0-3-9Z"/><path d="M7.5 16.5h5"/></svg></span><span class="mdx-callout-kind">Tip</span><strong class="mdx-callout-title">Deep-link a specific waterfall recording</strong></div><div class="mdx-callout-body"><p>Set <code>openOnLoad: true</code> on a recording in <code>traceCapture</code> to open that waterfall directly when the dashboard URL loads. Closing the waterfall returns to the searchable list.</p>
+</div></aside>
+<p>For a live Tempo source, open <strong>Build a trace search</strong> in Explore. Set the service, span name, HTTP code, span status, or total duration, choose <strong>Use generated TraceQL</strong>, then run the query for the selected time range. This search runs at the provider before its result limit applies.</p>
 <h2 id="correlated-logs">Correlated logs</h2>
-<p>From a selected trace or span, Insights can query an authorized Observability
-Gateway Loki provider via <code>POST /api/insights/related-logs</code> without silently
-broadening the lookup:</p>
-<ul>
-<li><strong><code>exact_id</code></strong> requires a verified 32-hex <code>traceId</code> (plus optional 16-hex
-<code>spanId</code>) and fails closed with <code>absent_correlation_ids</code> when IDs are absent.</li>
-<li><strong><code>approximate_service_time</code></strong> is an explicit opt-in search bounded to a safe
-<code>service</code> label and at most a 15-minute window (default 50 rows, hard cap 200
-rows).</li>
-</ul>
-<p>Loki streams and structured JSON log lines are decoded and returned as a
-validated <code>dataframe.Frame</code>. See
-<a data-analytics-event="docs_open" href="../../docs/insights-workbenches/#correlated-trace-to-log-inspection">Correlated trace-to-log inspection</a>
-for the request/response schema and RBAC details.</p>
+<p>From a selected trace or span, Insights queries an authorized Observability Gateway Loki provider via <code>POST /api/insights/related-logs</code> without silently broadening the lookup:</p>
+<div class="mdx-columns mdx-columns--2"><div class="mdx-column"><p class="mdx-column-title">Exact ID correlation (exact_id)</p><p>Requires a verified 32-hex <code>traceId</code> (plus optional 16-hex <code>spanId</code>). Fails closed with <code>absent_correlation_ids</code> when IDs are missing instead of guessing or broadening to unrelated service logs.</p>
+</div><div class="mdx-column"><p class="mdx-column-title">Approximate service window (approximate_service_time)</p><p>Explicit opt-in search bounded to a validated <code>service</code> label and at most a <strong>15-minute</strong> window (default <strong>50</strong> rows, hard cap <strong>200</strong> rows). Always visibly labelled as approximate.</p>
+</div></div>
+<p>Loki streams and structured JSON log lines are decoded and returned as a validated <code>dataframe.Frame</code>. See <a data-analytics-event="docs_open" href="../../docs/insights-workbenches/#correlated-trace-to-log-inspection">Correlated trace-to-log inspection</a> for the full request/response schema and RBAC details.</p>
 <h2 id="view-a-sandbox-provisioning-run">View a sandbox provisioning run</h2>
-<p>The <strong>Sandbox provisioning trace</strong> acceptance workflow starts a disposable
-Kind cluster and creates a workload through the console. Download its
-<code>sandbox-provisioning-trace</code> artifact and import <code>sandbox-provisioning.json</code>
-as a dashboard in Insights. The waterfall includes the CreateWorkload HTTP
-response, Sandbox and Pod creation, PodScheduled, the container start, Pod
-readiness and a checked echo from that container. Kubernetes milestones have
-one-second timestamp precision. The client spans measure elapsed time.</p>
+<p>The <strong>Sandbox provisioning trace</strong> acceptance workflow starts a disposable Kind cluster and creates a workload through the console. Download its <code>sandbox-provisioning-trace</code> artifact and import <code>sandbox-provisioning.json</code> as a dashboard in Insights. The waterfall includes the CreateWorkload HTTP response, Sandbox and Pod creation, PodScheduled, the container start, Pod readiness, and a checked echo from that container. Kubernetes milestones have one-second timestamp precision; client spans measure elapsed time.</p>
 </div>
 </article>
 <nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/" rel="prev"><span>Previous guide</span><strong>Explore and adapt Insights dashboard examples</strong></a><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/" rel="next"><span>Next guide</span><strong>Validate dashboard data coverage and freshness</strong></a></nav>

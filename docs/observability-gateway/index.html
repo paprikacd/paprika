@@ -27,10 +27,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="../../site.css?v=public-content-1"/>
-<link rel="stylesheet" href="../../content.css?v=dashboard-notes-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#webpage","url":"https://paprikacd.github.io/paprika/docs/observability-gateway/","name":"Connect the observability gateway · Paprika docs","description":"Configure Paprika Observe providers (Prometheus, Loki, Tempo, Pyroscope, OpenCost, cloud and application connectors) and authenticated MCP access.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Connect the observability gateway","item":"https://paprikacd.github.io/paprika/docs/observability-gateway/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#article","headline":"Connect the observability gateway","description":"Configure Paprika Observe providers (Prometheus, Loki, Tempo, Pyroscope, OpenCost, cloud and application connectors) and authenticated MCP access.","url":"https://paprikacd.github.io/paprika/docs/observability-gateway/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/observability-gateway/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/observe-gateway.png","width":1200,"height":675,"encodingFormat":"image/png","description":"An authenticated MCP client queries the Observe gateway, which authorizes bounded reads against metrics, logs, traces, profiles and cost providers.","caption":"The separate /observe/mcp surface connects authorized clients to telemetry providers. Inspect freshness and query results as well as provider reachability.","representativeOfPage":true}]}</script>
-<script src="../../content.js?v=public-content-1" defer></script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
 
 <!-- paprika-analytics:start -->
 <script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-1" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
@@ -76,7 +76,7 @@ acceptance, see <a href="https://github.com/paprikacd/paprika/blob/master/docs/g
        connector.New(type).Query(...)  (stateless; config travels per-request)
                      │
                      ▼
-       prometheus / loki / tempo / otlp / pyroscope / opencost / AWS / GCP / vultr / shorted / uptime / postgresql
+       prometheus / loki / tempo / otlp / pyroscope / opencost / AWS / GCP / vultr / uptime / postgresql
 </code></pre></div>
 <ul>
 <li><code>internal/observabilitygateway/connector</code> — the connector framework:
@@ -211,7 +211,7 @@ startup.</p>
 <tr>
 <td>8</td>
 <td>Backend connector (<code>internal/observabilitygateway/connector/…</code>)</td>
-<td>Per-connector client timeouts: Shorted <code>queryTimeout</code> 10 s (<code>connector/shorted</code>), Uptime <code>queryTimeout</code> 20 s (<code>connector/uptime</code>), PostgreSQL connect 5 s (<code>connector/postgresql</code>). The 30 s budget applies to all of them</td>
+<td>Per-connector client timeouts: Uptime <code>queryTimeout</code> 20 s (<code>connector/uptime</code>), PostgreSQL connect 5 s (<code>connector/postgresql</code>), application RPC connectors 10–20 s. The 30 s budget applies to all of them</td>
 <td>Code only</td>
 <td>A provider failure is a sanitized error state in the result, or <strong>502</strong> <code>server_error</code> on REST. Insights passes a gateway 504 through as 504 without Retry-After (<code>observeHTTPError</code>)</td>
 <td>Yes, with backoff</td>
@@ -592,7 +592,7 @@ values as <code>--observability-*</code> arguments on the gateway container
 </tr>
 <tr>
 <td><code>query_records</code></td>
-<td>Bounded typed rows from Shorted, Uptime or read-only PostgreSQL</td>
+<td>Bounded typed rows from Pyroscope, OpenCost, read-only PostgreSQL, Uptime, or custom application connectors</td>
 </tr>
 <tr>
 <td><code>list_metric_names</code></td>
@@ -637,12 +637,14 @@ and <code>end</code> bounds. Series enumeration defaults to the trailing thirty 
 explicit windows are limited to 31 days. A bounded series sample is not a
 global active-series count. Insights consumes the supported Prometheus/Tempo
 tools through this MCP endpoint using the signed-in user's delegated access.</p>
-<p>Insights also uses <code>query_records</code> for application and SQL dashboards. These
-providers can project numeric columns through <code>query_metrics</code>; inventories do
-not become historical series unless the source supplies timestamps. See the
-<a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">repository example library</a> and the
-<a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/shorted-provider.md">Shorted</a>, <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/uptime-provider.md">Uptime</a> and
-<a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/postgresql-provider.md">PostgreSQL</a> adapter contracts.</p>
+<p>Insights also uses <code>query_records</code> for profiling, cost allocation, SQL, and
+application record dashboards. Record providers can project numeric columns
+through <code>query_metrics</code>; inventories do not become historical series unless the
+source supplies timestamps. See the
+<a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">dashboard examples guide</a> and the
+<a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Pyroscope</a>, <a data-analytics-event="docs_open" href="../../docs/opencost-provider/">OpenCost</a>,
+<a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/postgresql-provider.md">PostgreSQL</a>, and <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/uptime-provider.md">Uptime</a> adapter
+contracts.</p>
 <p>When Insights is configured, the same MCP endpoint additionally exposes:</p>
 <div class="table-scroll" role="region" aria-label="Table 4, scroll horizontally if needed" tabindex="0"><table>
 <thead>
@@ -909,18 +911,20 @@ branded console consent page is follow-up work.</li>
 kind: ObservabilityProvider
 metadata:
   name: prometheus
-  namespace: paprika-e2e
+  namespace: observability
 spec:
   type: prometheus                     # prometheus | loki | tempo | otlp | pyroscope | opencost |
                                        # gcp-cloudlogging | gcp-cloudmonitoring | gcp-cloudtrace |
                                        # aws-cloudwatch-logs | aws-cloudwatch-metrics |
                                        # aws-xray | aws-cloudtrail | vultr-monitoring |
-                                       # postgresql | shorted | uptime | mock
+                                       # postgresql | uptime | mock
   config:
     endpoint: http://kube-prometheus-stack-prometheus.monitoring:9090
   # credentialsSecretRef:             # optional
   #   name: grafana-cloud-token       # namespace/key optional (default: CR ns, &quot;credentials&quot;)
 </code></pre></div>
+<aside class="mdx-callout mdx-callout--important" aria-label="Secret opt-in label required"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Secret opt-in label required</strong></div><div class="mdx-callout-body"><p>The referenced Secret must carry the label <code>observability.paprika.io/credentials=true</code>. Any unlabelled Secret is refused and reported as <code>NotConfigured</code>, preventing a provider manifest from reading arbitrary cluster Secrets.</p>
+</div></aside>
 <ul>
 <li><code>spec.config</code> is opaque per-connector JSON, validated at admission by the
 connector itself (webhook <code>rejectInlineCredentials</code> refuses literal
@@ -1002,11 +1006,6 @@ when unset.</li>
 <td><code>postgresql</code></td>
 <td>metrics, records</td>
 <td>Single read-only <code>SELECT</code>/<code>WITH</code> in <code>BEGIN READ ONLY</code> with verified TLS, unprivileged reader-role check, positional bind parameters, and optional metric projection; probe = <code>SELECT 1 AS value</code>. See <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/postgresql-provider.md">PostgreSQL provider</a></td>
-</tr>
-<tr>
-<td><code>shorted</code></td>
-<td>metrics, records</td>
-<td>Allowlisted Shorted Connect RPC read operations (JSON <code>operation</code> + typed <code>args</code> + optional metric <code>projection</code>). See <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/shorted-provider.md">Shorted provider</a></td>
 </tr>
 <tr>
 <td><code>uptime</code></td>
@@ -1130,9 +1129,9 @@ release. When the installed chart is newer, use the separate
 <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/observability-addon.md">gateway-only Helm add-on</a> to preserve its controllers
 and resources. Its render-only helper emits three resources and keeps public
 routing disabled unless explicitly requested and approved.</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 7"><code class="language-sh">helm upgrade paprika-e2e charts/chart/ \
-  --namespace paprika-e2e --values deploy/test-values.yaml \
-  --values deploy/omega-values.yaml \
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 7"><code class="language-sh">helm upgrade paprika charts/chart/ \
+  --namespace paprika-system \
+  --values values.yaml \
   --set observabilityGateway.enabled=true --wait --timeout 5m
 </code></pre></div>
 <p>Preconditions enforced at render time (<code>helm template</code> fails otherwise):
@@ -1152,9 +1151,9 @@ Public exposure reuses the api-server's Gateway/hostname:</p>
     enabled: true     # HTTPRoute: path prefix /observe → gateway Service
 </code></pre></div>
 <p>Verify:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 9"><code class="language-sh">curl -s https://paprika.benebsworth.com/.well-known/oauth-protected-resource/observe/mcp | jq .
-# { &quot;resource&quot;: &quot;https://paprika.benebsworth.com/observe/mcp&quot;,
-#   &quot;authorization_servers&quot;: [&quot;https://paprika.benebsworth.com/observe&quot;],
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 9"><code class="language-sh">curl -s https://paprika.example.com/.well-known/oauth-protected-resource/observe/mcp | jq .
+# { &quot;resource&quot;: &quot;https://paprika.example.com/observe/mcp&quot;,
+#   &quot;authorization_servers&quot;: [&quot;https://paprika.example.com/observe&quot;],
 #   &quot;scopes_supported&quot;: [&quot;paprika:observe&quot;, &quot;paprika:insights:write&quot;] }
 # The authoring scope is present only when Insights is configured.
 </code></pre></div>
@@ -1288,7 +1287,7 @@ itself is agnostic to that: tools already accept any <code>namespace/name</code>
 <li><code>cmd/main_observability_gateway.go</code> — the <code>--mode=observability-gateway</code> runner</li>
 <li><code>internal/observabilitygateway/</code> — backend (CR + credential resolution), MCP tools, catalog/validate HTTP handlers, consent page, <code>New(providerType)</code> connector registry</li>
 <li><code>internal/observabilitygateway/connector/</code> — connector framework + registry</li>
-<li><code>internal/observabilitygateway/connector/{prometheus,loki,tempo,otlp,pyroscope,opencost,postgresql,shorted,uptime,vultrmonitoring}/</code> — OSS, profiling, cost, and application connectors</li>
+<li><code>internal/observabilitygateway/connector/{prometheus,loki,tempo,otlp,pyroscope,opencost,postgresql,uptime,vultrmonitoring}/</code> — OSS, profiling, cost, SQL, and monitoring connectors</li>
 <li><code>internal/observabilitygateway/connector/{awscommon,awscloudwatchlogs,awscloudwatchmetrics,awsxray,awscloudtrail}/</code> — AWS connectors (SDK v2, snake_case key JSON or ambient chain)</li>
 <li><code>internal/observabilitygateway/connector/{gcpcommon,gcpcloudlogging,gcpcloudmonitoring,gcpcloudtrace}/</code> — GCP connectors (x/oauth2 service-account/external_account/impersonated JSON or ambient, hand-rolled REST)</li>
 <li><code>internal/observabilitygateway/catalog/</code> — the provider-type library (metadata, config-field specs, onboarding steps, probes)</li>
@@ -1313,23 +1312,27 @@ states are preserved. Exploration (<code>POST /observe/api/explore</code>) adds 
 metric series, Prometheus <code>metric_metadata</code> (used automatically by Insights
 Explore for unit and histogram compatibility), and Tempo tags, including
 truncation indicators, for label cardinality and editor completion.</p>
-<p>Insights advertises <strong>8 Insights-queryable gateway provider types</strong> —
-Prometheus, Tempo, typed-records connectors (PostgreSQL, Shorted, Uptime),
-Grafana Pyroscope (<code>pyroscope</code>), OpenCost (<code>opencost</code>), and Mock — maintains
-stable IDs from the full provider <code>namespace/name</code>, and normalizes results for
-existing widgets and workbenches. Insights also calls <code>POST /observe/api/query</code>
-with <code>signal: &quot;logs&quot;</code> against authorized Loki providers for
+<p>Insights advertises shared gateway providers across Prometheus, Tempo,
+Grafana Pyroscope (<code>pyroscope</code>), OpenCost (<code>opencost</code>), read-only PostgreSQL,
+Uptime, custom application record adapters, and Mock — maintaining stable IDs
+from the full provider <code>namespace/name</code> and normalizing results for widgets and
+workbenches. Insights also calls <code>POST /observe/api/query</code> with <code>signal: &quot;logs&quot;</code>
+against authorized Loki providers for
 <a data-analytics-event="docs_open" href="../../docs/insights-workbenches/#correlated-trace-to-log-inspection">trace-to-log correlation</a>
 (<code>POST /api/insights/related-logs</code>). Its API proxy mints a 30-second token for
 the authenticated human; it never queries as a shared service account. OAuth
 authorization and refresh also retain exact group membership. See the
 <a href="https://github.com/paprikacd/paprika/blob/master/docs/design/insights/README.md#shared-observability-mcp-providers">Insights integration guide</a>.</p>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Profiles</span><span class="mdx-card-badge">Flamebearer v1</span></div><p class="mdx-card-title">Grafana Pyroscope</p><div class="mdx-card-body"><p>Bounded CPU and memory stack frames for differential profiling in Insights.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/pyroscope-provider/">Configure Pyroscope <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">FinOps</span><span class="mdx-card-badge">1h–168h</span></div><p class="mdx-card-title">OpenCost allocations</p><div class="mdx-card-body"><p>Interval Kubernetes spend by cohort with unallocated costs kept separate.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/opencost-provider/">Configure OpenCost <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Workbenches</span><span class="mdx-card-badge">Read-only</span></div><p class="mdx-card-title">Insights investigation</p><div class="mdx-card-body"><p>Trace-to-log correlation, rule dry-runs, synthetic journeys, and revision diffs.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/insights-workbenches/">Open workbenches guide <span aria-hidden="true">↗</span></a></div></article></div>
 <h2 id="delegate-reads-for-an-application">Delegate reads for an application</h2>
 <p>Set these Helm values to enable app telemetry.</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 12"><code class="language-yaml">observabilityGateway:
   appTelemetry:
     enabled: true
-    issuer: deephost-production
+    issuer: app-platform-production
     publicKeys:
       key-2026-11: |
         -----BEGIN PUBLIC KEY-----
