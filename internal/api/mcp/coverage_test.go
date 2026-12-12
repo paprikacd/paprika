@@ -86,6 +86,7 @@ var optedOutRPCs = map[string]string{
 	"GetRolloutHold":            "hold detail (held_by/expiry/reason) beyond get_rollout's paused state; too narrow a marginal use case to justify a separate tool.",
 	"GetApplicationSyncWindows": "sync-window schedule forecast and rule inspector for the console Policy tab and CLI; current sync-window status is already surfaced on get_application and has no dedicated MCP tool contract yet.",
 	"GetPipelineRetryPreview":   "selected-step retry-impact preview and Kubernetes Job/Pod stop-check inspector for the console pipeline detail view and CLI; has no dedicated MCP tool contract yet.",
+	"GetReleaseRollbackPlan":    "release rollback plan preview and snapshot/target binding inspector for the console release history and CLI; has no dedicated MCP tool contract yet.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

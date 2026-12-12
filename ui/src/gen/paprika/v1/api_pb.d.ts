@@ -4437,6 +4437,51 @@ export declare class RollbackReleaseRequest extends Message<RollbackReleaseReque
    */
   name: string;
 
+  /**
+   * Optional review-binding fields populated from GetReleaseRollbackPlan.
+   * When any binding field is supplied, RollbackRelease validates and binds
+   * execution to this exact current release, restore snapshot, target config,
+   * and plan version before mutating the Release.
+   *
+   * @generated from field: optional string expected_current_release_uid = 3;
+   */
+  expectedCurrentReleaseUid?: string;
+
+  /**
+   * @generated from field: optional string restore_release_name = 4;
+   */
+  restoreReleaseName?: string;
+
+  /**
+   * @generated from field: optional string expected_restore_release_uid = 5;
+   */
+  expectedRestoreReleaseUid?: string;
+
+  /**
+   * @generated from field: optional string expected_snapshot_name = 6;
+   */
+  expectedSnapshotName?: string;
+
+  /**
+   * @generated from field: optional string expected_snapshot_uid = 7;
+   */
+  expectedSnapshotUid?: string;
+
+  /**
+   * @generated from field: optional string expected_snapshot_hash = 8;
+   */
+  expectedSnapshotHash?: string;
+
+  /**
+   * @generated from field: optional string expected_target_config_hash = 9;
+   */
+  expectedTargetConfigHash?: string;
+
+  /**
+   * @generated from field: optional string expected_plan_version = 10;
+   */
+  expectedPlanVersion?: string;
+
   constructor(data?: PartialMessage<RollbackReleaseRequest>);
 
   static readonly runtime: typeof proto3;
@@ -4460,6 +4505,43 @@ export declare class RollbackReleaseResponse extends Message<RollbackReleaseResp
    * @generated from field: paprika.v1.Release release = 1;
    */
   release?: Release;
+
+  /**
+   * Distinct audit & receipt identities keeping Current release and Restore snapshot explicit.
+   *
+   * @generated from field: string current_release_name = 2;
+   */
+  currentReleaseName: string;
+
+  /**
+   * @generated from field: string current_release_uid = 3;
+   */
+  currentReleaseUid: string;
+
+  /**
+   * @generated from field: string restore_release_name = 4;
+   */
+  restoreReleaseName: string;
+
+  /**
+   * @generated from field: string restore_release_uid = 5;
+   */
+  restoreReleaseUid: string;
+
+  /**
+   * @generated from field: string snapshot_name = 6;
+   */
+  snapshotName: string;
+
+  /**
+   * @generated from field: string snapshot_hash = 7;
+   */
+  snapshotHash: string;
+
+  /**
+   * @generated from field: string plan_version = 8;
+   */
+  planVersion: string;
 
   constructor(data?: PartialMessage<RollbackReleaseResponse>);
 
@@ -13128,6 +13210,425 @@ export declare class GetPipelineRetryPreviewResponse extends Message<GetPipeline
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetPipelineRetryPreviewResponse;
 
   static equals(a: GetPipelineRetryPreviewResponse | PlainMessage<GetPipelineRetryPreviewResponse> | undefined, b: GetPipelineRetryPreviewResponse | PlainMessage<GetPipelineRetryPreviewResponse> | undefined): boolean;
+}
+
+/**
+ * Release rollback plan preview and target binding (issue #241).
+ *
+ * @generated from message paprika.v1.GetReleaseRollbackPlanRequest
+ */
+export declare class GetReleaseRollbackPlanRequest extends Message<GetReleaseRollbackPlanRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * Current (source) Release name to roll back from.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Optional alternate retained candidate release name; when empty, uses controller selection rules.
+   *
+   * @generated from field: string restore_release_name = 3;
+   */
+  restoreReleaseName: string;
+
+  constructor(data?: PartialMessage<GetReleaseRollbackPlanRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetReleaseRollbackPlanRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetReleaseRollbackPlanRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetReleaseRollbackPlanRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReleaseRollbackPlanRequest;
+
+  static equals(a: GetReleaseRollbackPlanRequest | PlainMessage<GetReleaseRollbackPlanRequest> | undefined, b: GetReleaseRollbackPlanRequest | PlainMessage<GetReleaseRollbackPlanRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RollbackReleaseIdentity
+ */
+export declare class RollbackReleaseIdentity extends Message<RollbackReleaseIdentity> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string uid = 3;
+   */
+  uid: string;
+
+  /**
+   * @generated from field: string phase = 4;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string revision = 5;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: string pipeline = 6;
+   */
+  pipeline: string;
+
+  /**
+   * @generated from field: string target = 7;
+   */
+  target: string;
+
+  /**
+   * @generated from field: int64 created_at = 8;
+   */
+  createdAt: bigint;
+
+  /**
+   * @generated from field: string snapshot_name = 9;
+   */
+  snapshotName: string;
+
+  /**
+   * @generated from field: string snapshot_uid = 10;
+   */
+  snapshotUid: string;
+
+  /**
+   * @generated from field: string snapshot_hash = 11;
+   */
+  snapshotHash: string;
+
+  /**
+   * @generated from field: bool snapshot_retained = 12;
+   */
+  snapshotRetained: boolean;
+
+  constructor(data?: PartialMessage<RollbackReleaseIdentity>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RollbackReleaseIdentity";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RollbackReleaseIdentity;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RollbackReleaseIdentity;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RollbackReleaseIdentity;
+
+  static equals(a: RollbackReleaseIdentity | PlainMessage<RollbackReleaseIdentity> | undefined, b: RollbackReleaseIdentity | PlainMessage<RollbackReleaseIdentity> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RollbackTargetIdentity
+ */
+export declare class RollbackTargetIdentity extends Message<RollbackTargetIdentity> {
+  /**
+   * @generated from field: string stage_name = 1;
+   */
+  stageName: string;
+
+  /**
+   * @generated from field: string stage_uid = 2;
+   */
+  stageUid: string;
+
+  /**
+   * @generated from field: int32 ring = 3;
+   */
+  ring: number;
+
+  /**
+   * @generated from field: string cluster_name = 4;
+   */
+  clusterName: string;
+
+  /**
+   * @generated from field: string cluster_mode = 5;
+   */
+  clusterMode: string;
+
+  /**
+   * @generated from field: string target_config_hash = 6;
+   */
+  targetConfigHash: string;
+
+  /**
+   * @generated from field: bool stage_available = 7;
+   */
+  stageAvailable: boolean;
+
+  constructor(data?: PartialMessage<RollbackTargetIdentity>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RollbackTargetIdentity";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RollbackTargetIdentity;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RollbackTargetIdentity;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RollbackTargetIdentity;
+
+  static equals(a: RollbackTargetIdentity | PlainMessage<RollbackTargetIdentity> | undefined, b: RollbackTargetIdentity | PlainMessage<RollbackTargetIdentity> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RollbackResourceDelta
+ */
+export declare class RollbackResourceDelta extends Message<RollbackResourceDelta> {
+  /**
+   * @generated from field: string api_version = 1;
+   */
+  apiVersion: string;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string namespace = 3;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 4;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string change_kind = 5;
+   */
+  changeKind: string;
+
+  /**
+   * @generated from field: string field_summary = 6;
+   */
+  fieldSummary: string;
+
+  /**
+   * @generated from field: string before_summary = 7;
+   */
+  beforeSummary: string;
+
+  /**
+   * @generated from field: string after_summary = 8;
+   */
+  afterSummary: string;
+
+  /**
+   * @generated from field: string summary = 9;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: repeated string changed_paths = 10;
+   */
+  changedPaths: string[];
+
+  constructor(data?: PartialMessage<RollbackResourceDelta>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RollbackResourceDelta";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RollbackResourceDelta;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RollbackResourceDelta;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RollbackResourceDelta;
+
+  static equals(a: RollbackResourceDelta | PlainMessage<RollbackResourceDelta> | undefined, b: RollbackResourceDelta | PlainMessage<RollbackResourceDelta> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RollbackPlanBlocker
+ */
+export declare class RollbackPlanBlocker extends Message<RollbackPlanBlocker> {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+
+  constructor(data?: PartialMessage<RollbackPlanBlocker>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RollbackPlanBlocker";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RollbackPlanBlocker;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RollbackPlanBlocker;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RollbackPlanBlocker;
+
+  static equals(a: RollbackPlanBlocker | PlainMessage<RollbackPlanBlocker> | undefined, b: RollbackPlanBlocker | PlainMessage<RollbackPlanBlocker> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RollbackCandidateSummary
+ */
+export declare class RollbackCandidateSummary extends Message<RollbackCandidateSummary> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string uid = 2;
+   */
+  uid: string;
+
+  /**
+   * @generated from field: string phase = 3;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string revision = 4;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: int64 created_at = 5;
+   */
+  createdAt: bigint;
+
+  /**
+   * @generated from field: string snapshot_name = 6;
+   */
+  snapshotName: string;
+
+  /**
+   * @generated from field: bool snapshot_retained = 7;
+   */
+  snapshotRetained: boolean;
+
+  /**
+   * @generated from field: bool controller_selected = 8;
+   */
+  controllerSelected: boolean;
+
+  constructor(data?: PartialMessage<RollbackCandidateSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RollbackCandidateSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RollbackCandidateSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RollbackCandidateSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RollbackCandidateSummary;
+
+  static equals(a: RollbackCandidateSummary | PlainMessage<RollbackCandidateSummary> | undefined, b: RollbackCandidateSummary | PlainMessage<RollbackCandidateSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetReleaseRollbackPlanResponse
+ */
+export declare class GetReleaseRollbackPlanResponse extends Message<GetReleaseRollbackPlanResponse> {
+  /**
+   * @generated from field: string application_name = 1;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string plan_version = 2;
+   */
+  planVersion: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 3;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool eligible = 4;
+   */
+  eligible: boolean;
+
+  /**
+   * @generated from field: string selection_mode = 5;
+   */
+  selectionMode: string;
+
+  /**
+   * @generated from field: paprika.v1.RollbackReleaseIdentity current_release = 6;
+   */
+  currentRelease?: RollbackReleaseIdentity;
+
+  /**
+   * @generated from field: paprika.v1.RollbackReleaseIdentity restore_snapshot = 7;
+   */
+  restoreSnapshot?: RollbackReleaseIdentity;
+
+  /**
+   * @generated from field: paprika.v1.RollbackTargetIdentity target = 8;
+   */
+  target?: RollbackTargetIdentity;
+
+  /**
+   * @generated from field: repeated paprika.v1.RollbackResourceDelta changes = 9;
+   */
+  changes: RollbackResourceDelta[];
+
+  /**
+   * @generated from field: repeated paprika.v1.RollbackPlanBlocker blockers = 10;
+   */
+  blockers: RollbackPlanBlocker[];
+
+  /**
+   * @generated from field: repeated paprika.v1.RollbackCandidateSummary candidates = 11;
+   */
+  candidates: RollbackCandidateSummary[];
+
+  /**
+   * @generated from field: string scope_notice = 12;
+   */
+  scopeNotice: string;
+
+  /**
+   * @generated from field: string sync_behavior_notice = 13;
+   */
+  syncBehaviorNotice: string;
+
+  /**
+   * @generated from field: string application_sync_policy = 14;
+   */
+  applicationSyncPolicy: string;
+
+  constructor(data?: PartialMessage<GetReleaseRollbackPlanResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetReleaseRollbackPlanResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetReleaseRollbackPlanResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetReleaseRollbackPlanResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReleaseRollbackPlanResponse;
+
+  static equals(a: GetReleaseRollbackPlanResponse | PlainMessage<GetReleaseRollbackPlanResponse> | undefined, b: GetReleaseRollbackPlanResponse | PlainMessage<GetReleaseRollbackPlanResponse> | undefined): boolean;
 }
 
 /**

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 
 import { ApplicationReleaseHistory } from "@/components/dashboard/application-release-history"
+import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
 import { ApplicationPlacements, ObservedApplicationDetail } from "@/components/dashboard/application-placements"
 import { InvestigationTriage } from "@/components/dashboard/investigation-triage"
 import {
@@ -36,9 +37,11 @@ import {
   type CommitInfo,
   type DataSourceStatus,
   type DrilldownLink,
+  type GetReleaseRollbackPlanResponse,
   type LifecyclePhaseStatus,
   type Ownership,
   type Release,
+  type RollbackReleaseResponse,
 } from "@/gen/paprika/v1/api_pb"
 import { useConnection } from "@/lib/connection-context"
 import { FOCUSED_REFRESH_INTERVAL_MS, useFocusedRefresh } from "@/lib/fleet-refresh"
@@ -402,6 +405,113 @@ function ApplicationDetail() {
     [fetchData]
   )
 
+  const [rollbackReviewRelease, setRollbackReviewRelease] = useState<Release | null>(null)
+  const [rollbackRestoreTarget, setRollbackRestoreTarget] = useState("")
+  const [rollbackPlanNonce, setRollbackPlanNonce] = useState(0)
+  const [rollbackPlanState, setRollbackPlanState] = useState<{
+    key: string
+    plan: GetReleaseRollbackPlanResponse | null
+    error: string | null
+  } | null>(null)
+  const [rollbackSubmitting, setRollbackSubmitting] = useState(false)
+  const [rollbackActionError, setRollbackActionError] = useState<string | null>(null)
+  const [rollbackReceipt, setRollbackReceipt] = useState<RollbackReleaseResponse | null>(null)
+
+  const openRollbackReview = useCallback((release: Release) => {
+    setRollbackReviewRelease(release)
+    setRollbackRestoreTarget("")
+    setRollbackActionError(null)
+    setRollbackReceipt(null)
+    setRollbackPlanNonce((n) => n + 1)
+  }, [])
+
+  const rollbackPlanKey = rollbackReviewRelease
+    ? `${rollbackReviewRelease.namespace}/${rollbackReviewRelease.name}/${rollbackRestoreTarget}/${rollbackPlanNonce}`
+    : ""
+
+  useEffect(() => {
+    if (!rollbackReviewRelease || !rollbackPlanKey) return
+    let active = true
+    client
+      .getReleaseRollbackPlan({
+        namespace: rollbackReviewRelease.namespace || namespace,
+        name: rollbackReviewRelease.name,
+        restoreReleaseName: rollbackRestoreTarget,
+      })
+      .then((res) => {
+        if (active) {
+          setRollbackPlanState({ key: rollbackPlanKey, plan: res, error: null })
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setRollbackPlanState({
+            key: rollbackPlanKey,
+            plan: null,
+            error: err instanceof Error ? err.message : "Failed to load rollback plan",
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [namespace, rollbackPlanKey, rollbackRestoreTarget, rollbackReviewRelease])
+
+  const rollbackPlanSettled = Boolean(rollbackPlanKey) && rollbackPlanState?.key === rollbackPlanKey
+  const rollbackPlan = rollbackPlanSettled ? rollbackPlanState.plan : null
+  const rollbackPlanError = rollbackPlanSettled ? rollbackPlanState.error : null
+  const rollbackPlanLoading = Boolean(rollbackReviewRelease) && !rollbackPlanSettled
+
+  const handleRefreshRollbackPlan = useCallback(() => {
+    setRollbackActionError(null)
+    setRollbackReceipt(null)
+    setRollbackPlanNonce((n) => n + 1)
+  }, [])
+
+  const handleSelectRestoreRelease = useCallback((restoreName: string) => {
+    setRollbackRestoreTarget(restoreName)
+    setRollbackActionError(null)
+    setRollbackReceipt(null)
+    setRollbackPlanNonce((n) => n + 1)
+  }, [])
+
+  const handleExecuteBoundRollback = useCallback(async () => {
+    if (
+      !rollbackPlan ||
+      !rollbackPlan.eligible ||
+      !rollbackPlan.currentRelease ||
+      !rollbackPlan.restoreSnapshot ||
+      !rollbackPlan.target
+    ) {
+      return
+    }
+    setRollbackSubmitting(true)
+    setRollbackActionError(null)
+    setRollbackReceipt(null)
+    try {
+      const response = await client.rollbackRelease({
+        namespace: rollbackPlan.currentRelease.namespace || namespace,
+        name: rollbackPlan.currentRelease.name,
+        expectedCurrentReleaseUid: rollbackPlan.currentRelease.uid,
+        restoreReleaseName: rollbackPlan.restoreSnapshot.name,
+        expectedRestoreReleaseUid: rollbackPlan.restoreSnapshot.uid,
+        expectedSnapshotName: rollbackPlan.restoreSnapshot.snapshotName,
+        expectedSnapshotUid: rollbackPlan.restoreSnapshot.snapshotUid,
+        expectedSnapshotHash: rollbackPlan.restoreSnapshot.snapshotHash,
+        expectedTargetConfigHash: rollbackPlan.target.targetConfigHash,
+        expectedPlanVersion: rollbackPlan.planVersion,
+      })
+      setRollbackReceipt(response)
+      await fetchData().catch(() => {})
+    } catch (err) {
+      setRollbackActionError(
+        err instanceof Error ? err.message : "Failed to execute bound rollback"
+      )
+    } finally {
+      setRollbackSubmitting(false)
+    }
+  }, [fetchData, namespace, rollbackPlan])
+
   const changeTab = (next: SubTab) => {
     const currentIndex = SUB_TABS.findIndex((item) => item.id === tab)
     const nextIndex = SUB_TABS.findIndex((item) => item.id === next)
@@ -527,17 +637,13 @@ function ApplicationDetail() {
           <div className="flex flex-none flex-wrap items-center gap-1.5">
             {currentRelease ? (
               <ActionButton
-                busy={busyAction === "rollback"}
-                onClick={() =>
-                  runAction("rollback", "Rollback", () =>
-                    client.rollbackRelease({
-                      namespace: currentRelease.namespace,
-                      name: currentRelease.name,
-                    })
-                  )
-                }
+                busy={rollbackSubmitting}
+                onClick={() => {
+                  changeTab("releases")
+                  openRollbackReview(currentRelease)
+                }}
               >
-                Rollback
+                Review rollback
               </ActionButton>
             ) : null}
             <ApplicationMetricsLink namespace={namespace} name={name} />
@@ -701,18 +807,30 @@ function ApplicationDetail() {
         ) : null}
 
         {tab === "releases" ? (
-          <ApplicationReleaseHistory
-            releases={appReleases}
-            rollingBack={busyAction === "rollback" ? currentRelease?.name : null}
-            onRollback={(release) =>
-              void runAction("rollback", "Rollback", () =>
-                client.rollbackRelease({
-                  namespace: release.namespace,
-                  name: release.name,
-                })
-              )
-            }
-          />
+          <div className="space-y-4">
+            {rollbackReviewRelease ? (
+              <ReleaseRollbackPlanPanel
+                sourceReleaseName={rollbackReviewRelease.name}
+                plan={rollbackPlan}
+                loading={rollbackPlanLoading}
+                loadError={rollbackPlanError}
+                submitting={rollbackSubmitting}
+                actionError={rollbackActionError}
+                receipt={rollbackReceipt}
+                selectedRestoreRelease={rollbackRestoreTarget}
+                onSelectRestoreRelease={handleSelectRestoreRelease}
+                onRefresh={handleRefreshRollbackPlan}
+                onExecute={() => void handleExecuteBoundRollback()}
+                onClose={() => setRollbackReviewRelease(null)}
+              />
+            ) : null}
+            <ApplicationReleaseHistory
+              releases={appReleases}
+              rollingBack={rollbackSubmitting ? rollbackReviewRelease?.name ?? null : null}
+              selectedReleaseName={rollbackReviewRelease?.name ?? null}
+              onRollback={openRollbackReview}
+            />
+          </div>
         ) : null}
 
         {tab === "pipelines" ? <PipelinesBoard application={application} /> : null}

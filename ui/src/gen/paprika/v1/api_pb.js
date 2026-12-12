@@ -1554,6 +1554,14 @@ export const RollbackReleaseRequest = /*@__PURE__*/ proto3.makeMessageType(
   () => [
     { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "expected_current_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 4, name: "restore_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 5, name: "expected_restore_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 6, name: "expected_snapshot_name", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 7, name: "expected_snapshot_uid", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 8, name: "expected_snapshot_hash", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 9, name: "expected_target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 10, name: "expected_plan_version", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ],
 );
 
@@ -1564,6 +1572,13 @@ export const RollbackReleaseResponse = /*@__PURE__*/ proto3.makeMessageType(
   "paprika.v1.RollbackReleaseResponse",
   () => [
     { no: 1, name: "release", kind: "message", T: Release },
+    { no: 2, name: "current_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "current_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "restore_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "restore_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "snapshot_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "snapshot_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "plan_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 
@@ -4147,6 +4162,127 @@ export const GetPipelineRetryPreviewResponse = /*@__PURE__*/ proto3.makeMessageT
     { no: 20, name: "stop_check", kind: "message", T: PipelineRetryStopCheck },
     { no: 21, name: "next_execution_id_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 22, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * Release rollback plan preview and target binding (issue #241).
+ *
+ * @generated from message paprika.v1.GetReleaseRollbackPlanRequest
+ */
+export const GetReleaseRollbackPlanRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetReleaseRollbackPlanRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "restore_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RollbackReleaseIdentity
+ */
+export const RollbackReleaseIdentity = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RollbackReleaseIdentity",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "pipeline", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "target", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "created_at", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "snapshot_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "snapshot_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "snapshot_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "snapshot_retained", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RollbackTargetIdentity
+ */
+export const RollbackTargetIdentity = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RollbackTargetIdentity",
+  () => [
+    { no: 1, name: "stage_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "stage_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "ring", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 4, name: "cluster_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "cluster_mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "stage_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RollbackResourceDelta
+ */
+export const RollbackResourceDelta = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RollbackResourceDelta",
+  () => [
+    { no: 1, name: "api_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "change_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "field_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "before_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "after_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "changed_paths", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RollbackPlanBlocker
+ */
+export const RollbackPlanBlocker = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RollbackPlanBlocker",
+  () => [
+    { no: 1, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RollbackCandidateSummary
+ */
+export const RollbackCandidateSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RollbackCandidateSummary",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "created_at", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "snapshot_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "snapshot_retained", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "controller_selected", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetReleaseRollbackPlanResponse
+ */
+export const GetReleaseRollbackPlanResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetReleaseRollbackPlanResponse",
+  () => [
+    { no: 1, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "plan_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "eligible", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "selection_mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "current_release", kind: "message", T: RollbackReleaseIdentity },
+    { no: 7, name: "restore_snapshot", kind: "message", T: RollbackReleaseIdentity },
+    { no: 8, name: "target", kind: "message", T: RollbackTargetIdentity },
+    { no: 9, name: "changes", kind: "message", T: RollbackResourceDelta, repeated: true },
+    { no: 10, name: "blockers", kind: "message", T: RollbackPlanBlocker, repeated: true },
+    { no: 11, name: "candidates", kind: "message", T: RollbackCandidateSummary, repeated: true },
+    { no: 12, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "sync_behavior_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "application_sync_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

@@ -136,41 +136,6 @@ func restartAppCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServic
 	return cmd
 }
 
-func rollbackAppCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
-	var yes bool
-	cmd := &cobra.Command{
-		Use:   "rollback NAME",
-		Short: "Roll the application's release back to the previous revision",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if !yes {
-				return errors.New("rollback is destructive; re-run with --yes to confirm")
-			}
-			client, err := clientFn()
-			if err != nil {
-				return fmt.Errorf("create client: %w", err)
-			}
-			res, err := client.RollbackRelease(ctx, connect.NewRequest(&paprikav1.RollbackReleaseRequest{
-				Name:      args[0],
-				Namespace: nsFn(),
-			}))
-			if err != nil {
-				return fmt.Errorf("rollback %s: %w", args[0], friendlyError(err))
-			}
-			if *output == outputJSON || *output == outputYAML {
-				return writeProtoOutput(cmd.OutOrStdout(), *output, res.Msg)
-			}
-			if _, err = fmt.Fprintf(cmd.OutOrStdout(), "Rolled back %s to release %s\n",
-				args[0], res.Msg.GetRelease().GetName()); err != nil {
-				return fmt.Errorf("write output: %w", err)
-			}
-			return nil
-		},
-	}
-	cmd.Flags().BoolVar(&yes, "yes", false, "Confirm the rollback")
-	return cmd
-}
-
 func ignoreDiffAppCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ignore-diff",

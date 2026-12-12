@@ -605,10 +605,30 @@ message ApplyBundleResponse {
 message RollbackReleaseRequest {
   string namespace = 1;
   string name = 2;
+  // Optional review-binding fields populated from GetReleaseRollbackPlan.
+  // When any binding field is supplied, RollbackRelease validates and binds
+  // execution to this exact current release, restore snapshot, target config,
+  // and plan version before mutating the Release.
+  optional string expected_current_release_uid = 3;
+  optional string restore_release_name = 4;
+  optional string expected_restore_release_uid = 5;
+  optional string expected_snapshot_name = 6;
+  optional string expected_snapshot_uid = 7;
+  optional string expected_snapshot_hash = 8;
+  optional string expected_target_config_hash = 9;
+  optional string expected_plan_version = 10;
 }
 
 message RollbackReleaseResponse {
   Release release = 1;
+  // Distinct audit & receipt identities keeping Current release and Restore snapshot explicit.
+  string current_release_name = 2;
+  string current_release_uid = 3;
+  string restore_release_name = 4;
+  string restore_release_uid = 5;
+  string snapshot_name = 6;
+  string snapshot_hash = 7;
+  string plan_version = 8;
 }
 
 message Rollout {
@@ -2508,6 +2528,7 @@ service PaprikaService {
   rpc GetComputePod(GetComputePodRequest) returns (GetComputePodResponse);
   rpc GetApplicationSyncWindows(GetApplicationSyncWindowsRequest) returns (GetApplicationSyncWindowsResponse);
   rpc GetPipelineRetryPreview(GetPipelineRetryPreviewRequest) returns (GetPipelineRetryPreviewResponse);
+  rpc GetReleaseRollbackPlan(GetReleaseRollbackPlanRequest) returns (GetReleaseRollbackPlanResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -2704,6 +2725,86 @@ message GetPipelineRetryPreviewResponse {
   string next_execution_id_note = 21;
   // Explains ordinary pipeline step retry vs candidate verification retry (max 32 attempts).
   string scope_notice = 22;
+}
+
+// Release rollback plan preview and target binding (issue #241).
+message GetReleaseRollbackPlanRequest {
+  string namespace = 1;
+  // Current (source) Release name to roll back from.
+  string name = 2;
+  // Optional alternate retained candidate release name; when empty, uses controller selection rules.
+  string restore_release_name = 3;
+}
+
+message RollbackReleaseIdentity {
+  string namespace = 1;
+  string name = 2;
+  string uid = 3;
+  string phase = 4;
+  string revision = 5;
+  string pipeline = 6;
+  string target = 7;
+  int64 created_at = 8;
+  string snapshot_name = 9;
+  string snapshot_uid = 10;
+  string snapshot_hash = 11;
+  bool snapshot_retained = 12;
+}
+
+message RollbackTargetIdentity {
+  string stage_name = 1;
+  string stage_uid = 2;
+  int32 ring = 3;
+  string cluster_name = 4;
+  string cluster_mode = 5;
+  string target_config_hash = 6;
+  bool stage_available = 7;
+}
+
+message RollbackResourceDelta {
+  string api_version = 1;
+  string kind = 2;
+  string namespace = 3;
+  string name = 4;
+  string change_kind = 5;
+  string field_summary = 6;
+  string before_summary = 7;
+  string after_summary = 8;
+  string summary = 9;
+  repeated string changed_paths = 10;
+}
+
+message RollbackPlanBlocker {
+  string code = 1;
+  string message = 2;
+}
+
+message RollbackCandidateSummary {
+  string name = 1;
+  string uid = 2;
+  string phase = 3;
+  string revision = 4;
+  int64 created_at = 5;
+  string snapshot_name = 6;
+  bool snapshot_retained = 7;
+  bool controller_selected = 8;
+}
+
+message GetReleaseRollbackPlanResponse {
+  string application_name = 1;
+  string plan_version = 2;
+  int64 observed_at_unix_ms = 3;
+  bool eligible = 4;
+  string selection_mode = 5;
+  RollbackReleaseIdentity current_release = 6;
+  RollbackReleaseIdentity restore_snapshot = 7;
+  RollbackTargetIdentity target = 8;
+  repeated RollbackResourceDelta changes = 9;
+  repeated RollbackPlanBlocker blockers = 10;
+  repeated RollbackCandidateSummary candidates = 11;
+  string scope_notice = 12;
+  string sync_behavior_notice = 13;
+  string application_sync_policy = 14;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.
