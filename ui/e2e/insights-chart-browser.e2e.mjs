@@ -235,6 +235,7 @@ try {
     await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=stat`)
     await page.locator('[data-chart-detail="stat"]').waitFor()
     const source = page.locator("figure:visible figcaption").first()
+    await source.waitFor()
     assert.deepEqual(await source.getByRole("radio").allTextContents(), ["JSON", "YAML", "TS", "TF"])
     await source.getByRole("radio", { name: "Terraform" }).click()
     assert.equal(await source.getByRole("radio", { name: "Terraform" }).getAttribute("aria-checked"), "true")
@@ -248,7 +249,9 @@ try {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=stat`)
     await page.locator('[data-chart-detail="stat"]').waitFor()
-    const edges = await page.locator("figure:visible figcaption").first().evaluate(caption => {
+    const source = page.locator("figure:visible figcaption").first()
+    await source.waitFor()
+    const edges = await source.evaluate(caption => {
       const formSwitch = caption.querySelector('[role="radiogroup"]').getBoundingClientRect()
       const box = caption.getBoundingClientRect()
       return { switchRight: formSwitch.right, captionRight: box.right, switchLeft: formSwitch.left, captionLeft: box.left }
