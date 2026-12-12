@@ -83,6 +83,10 @@ const (
 	// releaseRetriesExhaustedCondition is the Application condition type set
 	// when the automatic retry budget for the active release is used up.
 	releaseRetriesExhaustedCondition = paprikav1.ConditionReleaseRetriesExhausted
+
+	// retryNeededCondition is the Application condition type set when the active
+	// release failed or is parked and needs a new source revision or manual retry.
+	retryNeededCondition = paprikav1.ConditionRetryNeeded
 )
 
 // applicationPhaseConditionTypes is every ApplicationPhase value written as a
@@ -514,7 +518,15 @@ func (r *ApplicationReconciler) reconcileStagesForApp(ctx context.Context, app *
 }
 
 func appNeedsReplacementReleaseFlow(phase paprikav1.ApplicationPhase) bool {
-	return phase == paprikav1.ApplicationHealthy || phase == paprikav1.ApplicationRolledBack
+	return phase == paprikav1.ApplicationHealthy ||
+		phase == paprikav1.ApplicationRolledBack ||
+		phase == paprikav1.ApplicationDegraded
+}
+
+func applicationPhaseSyncedEligible(phase paprikav1.ApplicationPhase) bool {
+	return phase != paprikav1.ApplicationDegraded &&
+		phase != paprikav1.ApplicationFailed &&
+		phase != paprikav1.ApplicationRolledBack
 }
 
 func (r *ApplicationReconciler) reconcileAppAfterStages(ctx context.Context, app *paprikav1.Application, projectName string) (ctrl.Result, error) {
@@ -796,6 +808,7 @@ func (r *ApplicationReconciler) finishSyncTriggerRefresh(ctx context.Context, ap
 		log.Error(refreshed.err, "Failed to refresh source after sync trigger")
 		return ctrl.Result{RequeueAfter: r.transientRequeue()}, nil
 	}
+	hadSourceHash := app.Status.SourceHash != ""
 	sourceChanged, err := r.recordResolvedSource(ctx, app, refreshed.hash, refreshed.revision)
 	if err != nil {
 		log.Error(err, "Failed to refresh source after sync trigger")
@@ -803,6 +816,14 @@ func (r *ApplicationReconciler) finishSyncTriggerRefresh(ctx context.Context, ap
 	}
 	if sourceChanged {
 		return r.startNewReleaseFlow(ctx, app, manualOverride, "SourceChanged", "source hash changed, creating a new release")
+	}
+	// If a failed/parked release had no recorded source hash yet (e.g. a failed
+	// first release) or an operator explicitly requested a manual retry after a
+	// parameter/source change, start a fresh release when the identity changed.
+	if (!hadSourceHash && app.Status.SourceHash != "") || manualOverride {
+		if changed, _ := releaseIdentityChanged(app); changed {
+			return r.startNewReleaseFlow(ctx, app, manualOverride, "ReleaseSpecChanged", "resolved source or release parameters changed, creating a new release")
+		}
 	}
 	return r.finishSyncTrigger(ctx, app, manualOverride)
 }
@@ -817,6 +838,8 @@ func (r *ApplicationReconciler) finishSyncTrigger(ctx context.Context, app *papr
 			return ctrl.Result{}, fmt.Errorf("requesting current release resync: %w", err)
 		}
 		clearReleaseRetriesExhaustedCondition(app)
+		clearRetryNeededCondition(app, "ManualSync", "manual retry requested")
+		app.Status.LastReleaseError = ""
 		r.setApplicationPhase(ctx, app, paprikav1.ApplicationPending, "ManualSync", "manual sync requested")
 		if err := r.patchAppStatus(ctx, app); err != nil {
 			log.Error(err, "Failed to update status after manual sync trigger")
@@ -827,7 +850,35 @@ func (r *ApplicationReconciler) finishSyncTrigger(ctx context.Context, app *papr
 }
 
 func (r *ApplicationReconciler) syncTriggerRefreshesSource(app *paprikav1.Application) bool {
-	return app.Status.Phase == paprikav1.ApplicationHealthy && !r.isInlineSource(app) && !promotionTriggered(app)
+	if r.isInlineSource(app) || promotionTriggered(app) {
+		return false
+	}
+	if app.Status.Phase == paprikav1.ApplicationHealthy {
+		return true
+	}
+	// For failed, degraded, rolled-back, or pending apps with a configured
+	// source, a sync trigger re-resolves the source so fixes pushed to a branch
+	// (or an updated spec.source.revision) unstick the release instead of
+	// re-rendering the stale broken commit.
+	if app.Spec.Source.Type == "" {
+		return false
+	}
+	switch app.Status.Phase {
+	case paprikav1.ApplicationDegraded,
+		paprikav1.ApplicationFailed,
+		paprikav1.ApplicationRolledBack,
+		paprikav1.ApplicationPending,
+		paprikav1.ApplicationHealthy,
+		"":
+		return true
+	case paprikav1.ApplicationBuilding,
+		paprikav1.ApplicationPromoting,
+		paprikav1.ApplicationCanarying,
+		paprikav1.ApplicationVerifying:
+		return false
+	default:
+		return false
+	}
 }
 
 func (r *ApplicationReconciler) patchAppStatus(ctx context.Context, app *paprikav1.Application) error {
@@ -1049,7 +1100,11 @@ func (r *ApplicationReconciler) reconcileTemplate(ctx context.Context, app *papr
 	}
 
 	app.Status.TemplateRef = templateName
-	app.Status.Synced = true
+	if applicationPhaseSyncedEligible(original.Status.Phase) && original.Status.OutOfSync == 0 && !applicationDiffUnavailable(original) {
+		app.Status.Synced = true
+	} else {
+		app.Status.Synced = false
+	}
 	return nil
 }
 
@@ -1552,24 +1607,53 @@ func (r *ApplicationReconciler) handleActiveRelease(ctx context.Context, app *pa
 		return ctrl.Result{RequeueAfter: r.transientRequeue()}, nil
 	}
 
-	// Surface the deployed revision (the kubectl REVISION printer column reads
-	// status.revision, which nothing populated before). The completed
-	// release's source-revision annotation is the revision actually live.
+	// Surface the deployed revision and applied parameters strictly when a
+	// release succeeds, keeping them separate from desired spec.parameters and
+	// status.sourceRevision if a subsequent release fails to render or roll out.
 	release := r.getCurrentRelease(ctx, app)
-	if phase == paprikav1.ReleaseComplete && release != nil {
-		if rev := release.Annotations[sourceRevisionAnnotation]; rev != "" {
-			app.Status.Revision = rev
-		}
-	}
+	msg := applyActiveReleaseOutcome(app, release, phase, mapping.reason+" on stage "+targetStage.Name)
 	updatePromotionReleasePhase(app, release)
 
-	msg := mapping.reason + " on stage " + targetStage.Name
 	r.updatePhase(ctx, app, mapping.appPhase, mapping.reason, msg)
 
 	if mapping.requeue {
 		return ctrl.Result{RequeueAfter: r.transientRequeue()}, nil
 	}
 	return ctrl.Result{}, nil
+}
+
+func applyActiveReleaseOutcome(app *paprikav1.Application, release *paprikav1.Release, phase paprikav1.ReleasePhase, msg string) string {
+	switch phase {
+	case paprikav1.ReleaseComplete:
+		recordAppliedReleaseSnapshot(app, release)
+		if app.Status.OutOfSync == 0 && !applicationDiffUnavailable(app) {
+			app.Status.Synced = true
+		}
+	case paprikav1.ReleaseFailed:
+		app.Status.Synced = false
+		if failureMsg := releaseFailureMessage(release); failureMsg != "" {
+			app.Status.LastReleaseError = failureMsg
+			msg = msg + ": " + failureMsg
+			setRetryNeededCondition(app, release, failureMsg)
+		} else {
+			setRetryNeededCondition(app, release, msg)
+		}
+	case paprikav1.ReleaseRolledBack:
+		app.Status.Synced = false
+		if failureMsg := releaseFailureMessage(release); failureMsg != "" {
+			app.Status.LastReleaseError = failureMsg
+			msg = msg + ": " + failureMsg
+		}
+	case paprikav1.ReleasePending,
+		paprikav1.ReleasePromoting,
+		paprikav1.ReleaseAwaitingApproval,
+		paprikav1.ReleaseCanarying,
+		paprikav1.ReleaseVerifying,
+		paprikav1.ReleaseSuperseded:
+		app.Status.LastReleaseError = ""
+		clearRetryNeededCondition(app, "Retrying", "release is in progress")
+	}
+	return msg
 }
 
 func (r *ApplicationReconciler) buildRelease(app *paprikav1.Application, targetStage *paprikav1.ApplicationPromotionStage) *paprikav1.Release {
@@ -1828,6 +1912,9 @@ func (r *ApplicationReconciler) setApplicationPhase(ctx context.Context, app *pa
 	if phase != paprikav1.ApplicationHealthy {
 		app.Status.DeploymentObservation = nil
 	}
+	if !applicationPhaseSyncedEligible(phase) {
+		app.Status.Synced = false
+	}
 
 	// Upsert by condition type (like every other controller here) instead of
 	// appending: a thrashing release once appended 3.7k conditions and grew
@@ -1849,6 +1936,8 @@ func (r *ApplicationReconciler) setApplicationPhase(ctx context.Context, app *pa
 	// cleared on every write while Healthy: a Healthy-phase app can hold an
 	// exhausted release (holdExhaustedRelease) and the latch is the signal.
 	if phase == paprikav1.ApplicationHealthy {
+		app.Status.LastReleaseError = ""
+		clearRetryNeededCondition(app, "Recovered", "recovered to Healthy")
 		if cond := meta.FindStatusCondition(app.Status.Conditions, releaseRetriesExhaustedCondition); cond != nil && cond.Status == metav1.ConditionTrue {
 			meta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
 				Type:               releaseRetriesExhaustedCondition,
@@ -1998,7 +2087,11 @@ func (r *ApplicationReconciler) recordResolvedSource(ctx context.Context, app *p
 	// Compare only the content segment so commits that don't touch the managed
 	// tree don't count as source changes — otherwise every unrelated push would
 	// supersede an in-flight canary and restart it from step 0.
-	changed := oldHash != "" && sourceContentHash(oldHash) != sourceContentHash(newHash)
+	// When the operator explicitly pins spec.source.revision to a commit SHA that
+	// differs from the last recorded revision, honour the explicit pin even if
+	// the managed tree hash matches.
+	changed := (oldHash != "" && sourceContentHash(oldHash) != sourceContentHash(newHash)) ||
+		explicitRevisionPinChanged(app, oldRevision, newRevision)
 
 	if oldHash != "" && !changed {
 		// Content unchanged: keep the stored hash/revision pinned to the commit
@@ -2028,6 +2121,14 @@ func (r *ApplicationReconciler) recordResolvedSource(ctx context.Context, app *p
 	}
 
 	return changed, nil
+}
+
+func explicitRevisionPinChanged(app *paprikav1.Application, oldRevision, newRevision string) bool {
+	return app.Spec.Source.Type == paprikav1.SourceTypeGit &&
+		app.Spec.Source.Revision != "" &&
+		newRevision != "" &&
+		app.Spec.Source.Revision == newRevision &&
+		oldRevision != newRevision
 }
 
 func promotionSourceSelectionPending(app *paprikav1.Application) bool {
@@ -2258,6 +2359,7 @@ func (r *ApplicationReconciler) evaluateDiff(ctx context.Context, app *paprikav1
 			log.V(1).Info("Deferring application diff until the accepted inline artifact is active", "releaseRef", app.Status.ReleaseRef)
 		} else {
 			log.Error(err, "Failed to compute application diff")
+			app.Status.Synced = false
 		}
 		if remote {
 			markApplicationDiffUnavailable(app)
@@ -2266,17 +2368,21 @@ func (r *ApplicationReconciler) evaluateDiff(ctx context.Context, app *paprikav1
 	}
 
 	restoreApplicationDiffAvailability(app, result)
-
-	app.Status.Resources = convertDiffToResourceSyncs(result.ResourceSyncs())
-	app.Status.OutOfSync = result.OutOfSyncCount()
-	app.Status.PrunedResources = len(result.Deleted)
-	app.Status.PrunableResources = convertDeletedToResourceSyncs(result.Deleted)
+	applyDiffSyncStatus(app, result)
 
 	metrics.OutOfSyncGauge.WithLabelValues(app.Name, app.Namespace).Set(float64(result.OutOfSyncCount()))
 	metrics.PrunableGauge.WithLabelValues(app.Name, app.Namespace).Set(float64(len(result.Deleted)))
 
 	r.propagateApplicationHookStatuses(ctx, app)
 	return result
+}
+
+func applyDiffSyncStatus(app *paprikav1.Application, result *engine.DiffResult) {
+	app.Status.Resources = convertDiffToResourceSyncs(result.ResourceSyncs())
+	app.Status.OutOfSync = result.OutOfSyncCount()
+	app.Status.PrunedResources = len(result.Deleted)
+	app.Status.PrunableResources = convertDeletedToResourceSyncs(result.Deleted)
+	app.Status.Synced = result.OutOfSyncCount() == 0 && applicationPhaseSyncedEligible(app.Status.Phase)
 }
 
 func (r *ApplicationReconciler) computeApplicationDiff(ctx context.Context, app *paprikav1.Application, diff DiffEngine) (*engine.DiffResult, error) {
@@ -2873,57 +2979,24 @@ func ringPromotable(app *paprikav1.Application) bool {
 }
 
 // SetupWithManager sets up the controller with the Manager.
-//
-//nolint:cyclop,nestif // healthy-phase reconcile branches on release phase, retry-budget exhaustion, and source polling.
 func (r *ApplicationReconciler) handleHealthyPhase(ctx context.Context, app *paprikav1.Application) (ctrl.Result, error) {
-	log := log.FromContext(ctx)
-
 	r.pruneReleasesIfInline(ctx, app)
 	r.prunePromotionPipelinesQuietly(ctx, app)
 	if promotionTriggered(app) || manualTriggered(app) {
 		return r.handleTriggeredHealthyPhase(ctx, app)
 	}
 
-	if app.Status.ReleaseRef != "" {
-		phase := r.getCurrentReleasePhase(ctx, app)
-		if phase == paprikav1.ReleaseSuperseded || phase == paprikav1.ReleaseRolledBack {
-			if release := r.getCurrentRelease(ctx, app); release != nil &&
-				!manualSyncRequested(app) && releaseAutoRetriesExhausted(app, release) {
-				// Retry cap: stop recreating the failing release. Leave it
-				// terminal (RolledBack/Failed stays visible), surface the
-				// condition, and keep watching the source: a new source hash
-				// yields a new release identity with a fresh retry budget,
-				// and paprika.io/manual-sync bypasses the cap.
-				return r.holdExhaustedRelease(ctx, app, release)
-			}
-			if phase == paprikav1.ReleaseSuperseded {
-				log.Info("Active release is superseded, creating replacement release", "release", app.Status.ReleaseRef)
-				return r.startNewReleaseFlow(ctx, app, false, "ReleaseSuperseded", "active release was superseded, creating a replacement")
-			}
-			log.Info("Active release is rolled back, creating replacement release", "release", app.Status.ReleaseRef)
-			return r.startNewReleaseFlow(ctx, app, false, "ReleaseRolledBack", "active release was rolled back, creating a replacement")
-		}
-		// Recovery edge: if an operator resurrected the release directly (e.g.
-		// kubectl-annotating paprika.io/resync on the Release) and it went on
-		// to complete, reflect that instead of staying parked in RolledBack.
-		if phase == paprikav1.ReleaseComplete && app.Status.Phase != paprikav1.ApplicationHealthy {
-			r.updatePhase(ctx, app, paprikav1.ApplicationHealthy, "ReleaseComplete", "active release completed")
-		}
+	if result, err := r.reconcileReplacementActiveRelease(ctx, app); err != nil {
+		return ctrl.Result{}, err
+	} else if result != nil {
+		return *result, nil
 	}
 
 	pollInterval := r.effectivePollInterval(ctx, app)
-	sourceChanged, err := r.checkSourceChanged(ctx, app, false)
-	if err != nil {
-		log.Error(err, "Failed to check source changes")
-		return ctrl.Result{RequeueAfter: pollInterval}, nil
-	}
-	if sourceChanged {
-		log.Info("Source change detected, triggering re-sync", "app", app.Name)
-		return r.startNewReleaseFlow(ctx, app, false, "SourceChanged", "source hash changed, creating a new release")
-	}
-	if changed, desiredRelease := releaseIdentityChanged(app); changed {
-		log.Info("Release identity changed, triggering re-sync", "app", app.Name, "currentRelease", app.Status.ReleaseRef, "desiredRelease", desiredRelease)
-		return r.startNewReleaseFlow(ctx, app, false, "ReleaseSpecChanged", "release parameters changed, creating a new release")
+	if result, err := r.pollReplacementSourceOrSpec(ctx, app, pollInterval); err != nil {
+		return ctrl.Result{}, err
+	} else if result != nil {
+		return *result, nil
 	}
 	if release := r.getCurrentRelease(ctx, app); release != nil && release.Status.Phase == paprikav1.ReleaseComplete {
 		return r.finishCompletedRing(ctx, app, release, pollInterval)
@@ -2932,13 +3005,108 @@ func (r *ApplicationReconciler) handleHealthyPhase(ctx context.Context, app *pap
 	return r.evaluateHealthyApplication(ctx, app, pollInterval)
 }
 
+func (r *ApplicationReconciler) pollReplacementSourceOrSpec(ctx context.Context, app *paprikav1.Application, pollInterval time.Duration) (*ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	sourceChanged, err := r.checkSourceChanged(ctx, app, false)
+	if err != nil {
+		logger.Error(err, "Failed to check source changes")
+		return &ctrl.Result{RequeueAfter: pollInterval}, nil
+	}
+	if sourceChanged {
+		logger.Info("Source change detected, triggering re-sync", "app", app.Name)
+		res, startErr := r.startNewReleaseFlow(ctx, app, false, "SourceChanged", "source hash changed, creating a new release")
+		return &res, startErr
+	}
+	if changed, desiredRelease := releaseIdentityChanged(app); changed {
+		logger.Info("Release identity changed, triggering re-sync", "app", app.Name, "currentRelease", app.Status.ReleaseRef, "desiredRelease", desiredRelease)
+		res, startErr := r.startNewReleaseFlow(ctx, app, false, "ReleaseSpecChanged", "release parameters changed, creating a new release")
+		return &res, startErr
+	}
+	return nil, nil
+}
+
+func (r *ApplicationReconciler) reconcileReplacementActiveRelease(ctx context.Context, app *paprikav1.Application) (*ctrl.Result, error) {
+	if app.Status.ReleaseRef == "" {
+		return nil, nil
+	}
+	release := r.getCurrentRelease(ctx, app)
+	if release == nil {
+		if app.Status.Phase != paprikav1.ApplicationDegraded {
+			return nil, nil
+		}
+		res, err := r.recoverDeletedFailedRelease(ctx, app)
+		return &res, err
+	}
+	switch release.Status.Phase {
+	case paprikav1.ReleaseFailed:
+		return r.reconcileReplacementFailedRelease(ctx, app, release)
+	case paprikav1.ReleaseSuperseded, paprikav1.ReleaseRolledBack:
+		return r.reconcileReplacementTerminalRelease(ctx, app, release)
+	case paprikav1.ReleaseComplete:
+		if app.Status.Phase != paprikav1.ApplicationHealthy {
+			r.updatePhase(ctx, app, paprikav1.ApplicationHealthy, "ReleaseComplete", "active release completed")
+		}
+		return nil, nil
+	case paprikav1.ReleasePending, paprikav1.ReleasePromoting, paprikav1.ReleaseCanarying,
+		paprikav1.ReleaseVerifying, paprikav1.ReleaseAwaitingApproval:
+		return r.reconcileResurrectedRelease(ctx, app, release.Status.Phase)
+	default:
+		return nil, nil
+	}
+}
+
+func (r *ApplicationReconciler) reconcileResurrectedRelease(ctx context.Context, app *paprikav1.Application, phase paprikav1.ReleasePhase) (*ctrl.Result, error) {
+	if app.Status.Phase != paprikav1.ApplicationDegraded && app.Status.Phase != paprikav1.ApplicationRolledBack {
+		return nil, nil
+	}
+	stage := currentStageIn(app)
+	if stage == nil {
+		return nil, nil
+	}
+	res, err := r.handleActiveRelease(ctx, app, stage, phase)
+	return &res, err
+}
+
+func (r *ApplicationReconciler) reconcileReplacementFailedRelease(ctx context.Context, app *paprikav1.Application, release *paprikav1.Release) (*ctrl.Result, error) {
+	if manualSyncRequested(app) {
+		if app.Spec.Source.Type != "" {
+			if _, err := r.checkSourceChanged(ctx, app, true); err != nil {
+				log.FromContext(ctx).Error(err, "Failed to refresh source before manual retry of failed release")
+			}
+		}
+		res, err := r.startNewReleaseFlow(ctx, app, true, "ManualSync", "manual retry requested for failed release")
+		return &res, err
+	}
+	if app.Status.Phase == paprikav1.ApplicationDegraded {
+		res, err := r.holdFailedRelease(ctx, app, release)
+		return &res, err
+	}
+	return nil, nil
+}
+
+func (r *ApplicationReconciler) reconcileReplacementTerminalRelease(ctx context.Context, app *paprikav1.Application, release *paprikav1.Release) (*ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	if !manualSyncRequested(app) && releaseAutoRetriesExhausted(app, release) {
+		res, err := r.holdExhaustedRelease(ctx, app, release)
+		return &res, err
+	}
+	if release.Status.Phase == paprikav1.ReleaseSuperseded {
+		logger.Info("Active release is superseded, creating replacement release", "release", app.Status.ReleaseRef)
+		res, err := r.startNewReleaseFlow(ctx, app, false, "ReleaseSuperseded", "active release was superseded, creating a replacement")
+		return &res, err
+	}
+	logger.Info("Active release is rolled back, creating replacement release", "release", app.Status.ReleaseRef)
+	res, err := r.startNewReleaseFlow(ctx, app, manualSyncRequested(app), "ReleaseRolledBack", "active release was rolled back, creating a replacement")
+	return &res, err
+}
+
 // finishCompletedRing evaluates a ring whose release completed and starts the
 // next ring when it is healthy and the ring allowed it.
 //
 // Health is evaluated before the promotion decision: a ring releases the next
 // one only after its own release completed and nothing in it is degraded.
 func (r *ApplicationReconciler) finishCompletedRing(ctx context.Context, app *paprikav1.Application, release *paprikav1.Release, pollInterval time.Duration) (ctrl.Result, error) {
-	app.Status.Revision = release.Annotations[sourceRevisionAnnotation]
+	recordAppliedReleaseSnapshot(app, release)
 	// A retry started by an older controller may have left the Application
 	// Healthy throughout delivery. Verified completion must clear its stale
 	// retry warning even when there is no phase transition to do so.
@@ -3064,6 +3232,68 @@ func (r *ApplicationReconciler) effectivePollInterval(ctx context.Context, app *
 	return d
 }
 
+// holdFailedRelease keeps a Degraded Application (whose active Release failed,
+// e.g. from a Helm render error) polling its source and watching spec/parameter
+// changes so a fix pushed to the tracked branch or a new spec.source.revision
+// immediately supersedes the failed Release and deploys cleanly.
+func (r *ApplicationReconciler) holdFailedRelease(ctx context.Context, app *paprikav1.Application, release *paprikav1.Release) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	app.Status.Synced = false
+	failureMsg := releaseFailureMessage(release)
+	app.Status.LastReleaseError = failureMsg
+	setRetryNeededCondition(app, release, failureMsg)
+	if failureMsg != "" {
+		r.setApplicationPhase(ctx, app, paprikav1.ApplicationDegraded, "ReleaseFailed", "release "+release.Name+" failed: "+failureMsg)
+	}
+
+	// Keep observing live cluster state read-only without letting self-heal
+	// resurrect the failed release.
+	diff := r.evaluateDiff(ctx, app)
+	r.evaluateResourceHealth(ctx, app, diff)
+	r.recordDeploymentObservation(ctx, app, diff)
+	app.Status.Synced = false
+
+	pollInterval := r.effectivePollInterval(ctx, app)
+	sourceChanged, err := r.checkSourceChanged(ctx, app, false)
+	if err != nil {
+		logger.Error(err, "Failed to check source changes while release is failed")
+	} else if sourceChanged {
+		logger.Info("Source change detected after failed release, starting a fresh release flow", "app", app.Name)
+		return r.startNewReleaseFlow(ctx, app, false, "SourceChanged", "source changed after failed release, creating a new release")
+	}
+
+	if changed, desired := releaseIdentityChanged(app); changed {
+		logger.Info("Release identity changed after failed release, starting a fresh release flow",
+			"app", app.Name, "currentRelease", app.Status.ReleaseRef, "desiredRelease", desired)
+		return r.startNewReleaseFlow(ctx, app, false, "ReleaseSpecChanged", "release parameters or source revision changed after failed release, creating a new release")
+	}
+
+	if patchErr := r.patchAppStatus(ctx, app); patchErr != nil {
+		logger.Error(patchErr, "Failed to patch application status while holding failed release")
+	}
+	return ctrl.Result{RequeueAfter: steadyStateRequeue(app, pollInterval)}, nil
+}
+
+// recoverDeletedFailedRelease re-resolves the source when a Degraded
+// Application's failed Release was deleted, so the replacement Release is
+// pinned to the current branch head rather than the stale failing commit.
+func (r *ApplicationReconciler) recoverDeletedFailedRelease(ctx context.Context, app *paprikav1.Application) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+	if app.Spec.Source.Type != "" && !r.isInlineSource(app) && !promotionTriggered(app) {
+		if _, err := r.checkSourceChanged(ctx, app, true); err != nil {
+			logger.Error(err, "Failed to refresh source after failed release deletion")
+		}
+	}
+	app.Status.ReleaseRef = ""
+	app.Status.LastReleaseError = ""
+	clearRetryNeededCondition(app, "ReleaseDeleted", "failed release was removed; creating a fresh release")
+	r.setApplicationPhase(ctx, app, paprikav1.ApplicationPending, "ReleaseDeleted", "failed release was removed; re-resolving source for a fresh release")
+	if err := r.patchAppStatusAllowingReleaseRefClear(ctx, app); err != nil {
+		return ctrl.Result{}, fmt.Errorf("patch application status after failed release deletion: %w", err)
+	}
+	return ctrl.Result{RequeueAfter: r.transientRequeue()}, nil
+}
+
 // holdExhaustedRelease is the rest state for an application whose active
 // release used up its automatic retry budget. It does not supersede or
 // resurrect the terminal release; it keeps polling the source so a new commit
@@ -3079,9 +3309,15 @@ func (r *ApplicationReconciler) holdExhaustedRelease(ctx context.Context, app *p
 	diff := r.evaluateDiff(ctx, app)
 	r.evaluateResourceHealth(ctx, app, diff)
 	r.recordDeploymentObservation(ctx, app, diff)
+	app.Status.Synced = false
+	failureMsg := releaseFailureMessage(release)
+	if failureMsg != "" {
+		app.Status.LastReleaseError = failureMsg
+	}
 
 	if promotionTriggered(app) || manualTriggered(app) {
 		setReleaseRetriesExhaustedCondition(app, release)
+		setRetryNeededCondition(app, release, failureMsg)
 		if err := r.patchAppStatus(ctx, app); err != nil {
 			return ctrl.Result{}, err
 		}
@@ -3110,6 +3346,7 @@ func (r *ApplicationReconciler) holdExhaustedRelease(ctx context.Context, app *p
 	}
 
 	setReleaseRetriesExhaustedCondition(app, release)
+	setRetryNeededCondition(app, release, failureMsg)
 	if patchErr := r.patchAppStatus(ctx, app); patchErr != nil {
 		logger.Error(patchErr, "Failed to patch application status while holding exhausted release")
 	}
@@ -3131,6 +3368,8 @@ func (r *ApplicationReconciler) startNewReleaseFlow(ctx context.Context, app *pa
 
 	r.setSyncWindowCondition(app, metav1.ConditionTrue, "Allowed", "Source change within sync window")
 	clearReleaseRetriesExhaustedCondition(app)
+	clearRetryNeededCondition(app, "NewReleaseFlow", "a new release flow was started")
+	app.Status.LastReleaseError = ""
 	if !manual {
 		// A new source revision goes through every ring again. Without this reset
 		// a commit made while the fleet sat on the last ring would deploy straight
@@ -3250,6 +3489,116 @@ func clearReleaseRetriesExhaustedCondition(app *paprikav1.Application) {
 		Status:             metav1.ConditionFalse,
 		Reason:             "NewReleaseFlow",
 		Message:            "a new release flow was started",
+		LastTransitionTime: metav1.Now(),
+	})
+}
+
+// recordAppliedReleaseSnapshot records the source revision and parameter set
+// from a Release that actually succeeded and applied to the cluster. Subsequent
+// failing Releases leave these fields untouched so operators and deploy tooling
+// can distinguish applied state from desired spec.
+func recordAppliedReleaseSnapshot(app *paprikav1.Application, release *paprikav1.Release) {
+	if release == nil {
+		return
+	}
+	if rev := release.Annotations[sourceRevisionAnnotation]; rev != "" {
+		app.Status.Revision = rev
+		app.Status.AppliedRevision = rev
+	}
+	app.Status.AppliedParameters = appliedParametersFromRelease(app, release)
+	app.Status.LastReleaseError = ""
+	clearRetryNeededCondition(app, "Recovered", "active release completed successfully")
+}
+
+// appliedParametersFromRelease copies the applied Release's parameters,
+// omitting the controller-synthesized "release-name" entry unless the user
+// explicitly declared it on the Application or stage spec.
+func appliedParametersFromRelease(app *paprikav1.Application, release *paprikav1.Release) map[string]string {
+	if len(release.Spec.Parameters) == 0 {
+		return nil
+	}
+	_, explicitAppReleaseName := app.Spec.Parameters["release-name"]
+	var explicitStageReleaseName bool
+	if stage := currentStageIn(app); stage != nil {
+		_, explicitStageReleaseName = stage.Parameters["release-name"]
+	}
+	out := make(map[string]string, len(release.Spec.Parameters))
+	for k, v := range release.Spec.Parameters {
+		if k == "release-name" && !explicitAppReleaseName && !explicitStageReleaseName {
+			continue
+		}
+		out[k] = v
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// releaseFailureMessage extracts the most recent failure message recorded on a
+// Release's status conditions so it can be surfaced directly on the Application.
+func releaseFailureMessage(release *paprikav1.Release) string {
+	if release == nil {
+		return ""
+	}
+	for i := len(release.Status.Conditions) - 1; i >= 0; i-- {
+		cond := release.Status.Conditions[i]
+		if cond.Message == "" {
+			continue
+		}
+		switch cond.Type {
+		case "Failed", "CanaryFailed", "CanaryPromotionFailed", "VerificationFailed", "RolledBack":
+			if cond.Status == metav1.ConditionTrue {
+				return cond.Message
+			}
+		case governanceCheckedCondition, "ConftestPassed":
+			if cond.Status == metav1.ConditionFalse {
+				return cond.Message
+			}
+		}
+	}
+	return ""
+}
+
+// setRetryNeededCondition records on the Application that the active Release
+// failed or is parked and needs a new source revision or an explicit retry,
+// surfacing the Release's actual failure message and exact retry command.
+func setRetryNeededCondition(app *paprikav1.Application, release *paprikav1.Release, failureMsg string) {
+	reason := "ReleaseFailed"
+	releaseName := app.Status.ReleaseRef
+	if release != nil {
+		releaseName = release.Name
+		if release.Status.Phase == paprikav1.ReleaseRolledBack {
+			reason = "ReleaseRolledBack"
+		}
+	}
+	var detail string
+	if failureMsg != "" {
+		detail = fmt.Sprintf("release %s failed: %s; ", releaseName, failureMsg)
+	} else {
+		detail = fmt.Sprintf("release %s is parked in phase %s; ", releaseName, app.Status.Phase)
+	}
+	msg := truncateConditionMessage(fmt.Sprintf(
+		"%spush a fix to the tracked source or run 'paprika apps retry %s -n %s' (or annotate %s and %s)",
+		detail, app.Name, app.Namespace, syncAnnotation, manualSyncAnnotation))
+	meta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+		Type:               retryNeededCondition,
+		Status:             metav1.ConditionTrue,
+		Reason:             reason,
+		Message:            msg,
+		LastTransitionTime: metav1.Now(),
+	})
+}
+
+func clearRetryNeededCondition(app *paprikav1.Application, reason, message string) {
+	if meta.FindStatusCondition(app.Status.Conditions, retryNeededCondition) == nil {
+		return
+	}
+	meta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+		Type:               retryNeededCondition,
+		Status:             metav1.ConditionFalse,
+		Reason:             reason,
+		Message:            message,
 		LastTransitionTime: metav1.Now(),
 	})
 }

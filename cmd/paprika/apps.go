@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"sort"
 	"text/tabwriter"
 	"time"
 
@@ -39,6 +40,7 @@ func newAppsCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceCl
 	cmd.AddCommand(listAppsCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(getAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(syncAppCmd(ctx, clientFn, nsFn, output))
+	cmd.AddCommand(retryAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(restartAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(rollbackAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(ignoreDiffAppCmd(ctx, clientFn, nsFn, output))
@@ -251,13 +253,8 @@ func (w *detailWriter) writeln(args ...any) {
 
 func writeAppDetail(tw *tabwriter.Writer, app *paprikav1.Application) error {
 	dw := &detailWriter{tw: tw}
-	dw.writef("Name:\t%s\n", app.Name)
-	dw.writef("Namespace:\t%s\n", app.Namespace)
-	dw.writef("Phase:\t%s\n", app.Phase)
-	dw.writef("Current Stage:\t%s\n", app.CurrentStage)
-	dw.writef("Revision:\t%s\n", app.Revision)
-	dw.writef("Synced:\t%v\n", app.Synced)
-	dw.writef("Health:\t%s\n", app.Health)
+	writeAppDetailHeader(dw, app)
+	writeAppliedParameters(dw, app.AppliedParameters)
 	if len(app.Stages) > 0 {
 		dw.writeln("\nStages:")
 		dw.writeln("NAME\tRING\tPHASE\tRELEASE\tREVISION")
@@ -280,4 +277,38 @@ func writeAppDetail(tw *tabwriter.Writer, app *paprikav1.Application) error {
 		}
 	}
 	return dw.err
+}
+
+func writeAppDetailHeader(dw *detailWriter, app *paprikav1.Application) {
+	dw.writef("Name:\t%s\n", app.Name)
+	dw.writef("Namespace:\t%s\n", app.Namespace)
+	dw.writef("Phase:\t%s\n", app.Phase)
+	dw.writef("Current Stage:\t%s\n", app.CurrentStage)
+	dw.writef("Revision:\t%s\n", app.Revision)
+	if app.SourceRevision != "" && app.SourceRevision != app.Revision {
+		dw.writef("Source Revision:\t%s\n", app.SourceRevision)
+	}
+	if app.AppliedRevision != "" {
+		dw.writef("Applied Revision:\t%s\n", app.AppliedRevision)
+	}
+	dw.writef("Synced:\t%v\n", app.Synced)
+	dw.writef("Health:\t%s\n", app.Health)
+	if app.LastReleaseError != "" {
+		dw.writef("Last Release Error:\t%s\n", app.LastReleaseError)
+	}
+}
+
+func writeAppliedParameters(dw *detailWriter, params map[string]string) {
+	if len(params) == 0 {
+		return
+	}
+	dw.writeln("\nApplied Parameters:")
+	keys := make([]string, 0, len(params))
+	for k := range params {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		dw.writef("  %s:\t%s\n", k, params[k])
+	}
 }

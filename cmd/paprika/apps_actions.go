@@ -43,6 +43,41 @@ var restartableKinds = map[string]string{
 	"ds":          "DaemonSet",
 }
 
+func retryAppCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
+	var watch bool
+	var timeoutSeconds int
+	cmd := &cobra.Command{
+		Use:   "retry NAME",
+		Short: "Re-resolve source and retry a failed or parked application release",
+		Long: "Force-refresh the application's source revision and start a fresh release " +
+			"(or reset the automatic retry budget and resync the current release when the " +
+			"source and parameters are unchanged).",
+		Example: `  paprika apps retry my-app
+  paprika apps retry my-app -n prod --watch`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := clientFn()
+			if err != nil {
+				return fmt.Errorf("create client: %w", err)
+			}
+			res, err := client.SyncApplication(ctx, connect.NewRequest(&paprikav1.SyncApplicationRequest{
+				Name:      args[0],
+				Namespace: nsFn(),
+			}))
+			if err != nil {
+				return fmt.Errorf("retry application %s: %w", args[0], friendlyError(err))
+			}
+			if watch {
+				return watchApplicationLoop(ctx, cmd, client, args[0], nsFn(), timeoutSeconds)
+			}
+			return writeApplication(cmd.OutOrStdout(), *output, res.Msg.Application)
+		},
+	}
+	cmd.Flags().BoolVarP(&watch, "watch", "w", false, "Watch the application until it reaches a terminal phase")
+	cmd.Flags().IntVar(&timeoutSeconds, "timeout", 300, "Timeout in seconds when watching")
+	return cmd
+}
+
 func restartAppCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
 	var yes bool
 	var resourceNamespace string
