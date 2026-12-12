@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local mirror of the ci.yml job "fleet-ui-smoke" (Fleet console & Insights behavioral smoke).
+# Local mirror of the ci.yml job "fleet-ui-smoke" (Fleet console & session browser smoke).
 # Runs inside the snapshot created by hack/ci/run.sh.
 set -Eeuo pipefail
 # shellcheck disable=SC1091
@@ -8,12 +8,9 @@ ci_job_init fleet-ui-smoke
 export GOTOOLCHAIN=auto # ci.yml job env
 
 # Upload browser diagnostics (ci.yml) -> copied into artifacts/ci/<tree>/fleet-ui-smoke/ on exit.
-ci_collect ui/playwright-report ui/test-results \
-  artifacts/insights/dashboard-query artifacts/insights/query-inspector artifacts/insights/observe-authoring \
-  artifacts/insights/render-worker artifacts/insights/variable-filter \
-  artifacts/insights/repository-examples/browser
+ci_collect ui/playwright-report ui/test-results
 
-# ci.yml: Set up Go / Set up Node.js / Cache Next.js build / Cache Playwright Chromium -> tools.sh and lib.sh.
+# ci.yml: Set up Go / Set up Node.js / Cache Next.js build / Cache Playwright Chromium / Cache Go build -> tools.sh and lib.sh.
 
 # ci.yml: Install UI dependencies
 ci_npm_ci ui
@@ -43,26 +40,3 @@ ci_log "fleet console fixture port: ${PAPRIKA_FLEET_UI_PORT}"
 
 # ci.yml: Run real console session browser smoke (timeout-minutes: 5)
 (cd ui && export SESSION_E2E_STATIC=1 && ci_with_timeout 300 npm run test:e2e:session)
-
-# ci.yml: Decide whether the Insights browser checks are affected. The rule is in ui/e2e/insights-suites.json
-# (smokeSkipPaths): the checks are skipped only when every file changed since the merge base with master is in
-# that list. A missing master, an unknown base, a git error or a failed check runs them: only an exact
-# relevant=false skips. On master itself the merge base is HEAD, so the empty diff runs them.
-insights_base=$(git -C "$CI_REPO_ROOT" merge-base HEAD master 2>/dev/null || true)
-insights_verdict=relevant=true
-if [ -n "$insights_base" ]; then
-  insights_verdict=$(cd ui && node e2e/run-insights.mjs --relevance "$insights_base") || insights_verdict=relevant=true
-fi
-insights_relevant=true
-if [ "$insights_verdict" = relevant=false ]; then insights_relevant=false; fi
-
-# ci.yml: Run Insights MCP and dashboard browser smoke (timeout-minutes: 10)
-if [ "$insights_relevant" = true ]; then
-  (
-    cd ui
-    export INSIGHTS_QUERY_INSPECTOR_OUTPUT="$CI_REPO_ROOT/artifacts/insights/query-inspector"
-    ci_with_timeout 600 node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 3
-  )
-else
-  ci_log "Insights browser smoke: skipped (see the relevance check above)"
-fi

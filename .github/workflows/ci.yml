@@ -553,7 +553,7 @@ jobs:
           grep -Eq '(^|[[:space:]])version([[:space:]]|$)' <<<"$help_output"
 
   fleet-ui-smoke:
-    name: Fleet console & Insights behavioral smoke
+    name: Fleet console & session browser smoke
     runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 15
     env:
@@ -638,6 +638,39 @@ jobs:
         env:
           SESSION_E2E_STATIC: "1"
 
+      - name: Upload browser diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fleet-ui-smoke
+          path: |
+            ui/playwright-report
+            ui/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  insights-ui-smoke:
+    name: Insights MCP & dashboard browser smoke
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reclaim self-hosted runner disk
+        uses: ./.github/actions/reclaim-runner-disk
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          cache-dependency-path: ui/package-lock.json
+
       - name: Decide whether the Insights browser checks are affected
         id: insights-relevance
         # Prints relevant=true or relevant=false (see ui/e2e/insights-relevance.mjs). Only pull requests can skip:
@@ -656,28 +689,80 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
 
+      - name: Set up Go
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Cache Next.js build
+        if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui/.next/cache
+          key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+
+      - name: Cache Playwright Chromium
+        if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+
+      - name: Cache Go build (insights smoke)
+        if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+            go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+
+      - name: Install UI dependencies
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        run: npm ci
+        working-directory: ui
+
+      - name: Build compiled UI
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        run: npm run build
+        working-directory: ui
+
+      - name: Install Chromium
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        shell: bash
+        run: |
+          # --with-deps installs system packages through apt (Linux only).
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+        working-directory: ui
+
       - name: Run Insights MCP and dashboard browser smoke
         if: steps.insights-relevance.outputs.relevant != 'false'
         timeout-minutes: 10
-        run: node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 3
+        run: node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4
         working-directory: ui
         env:
           INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
 
-      - name: Upload browser diagnostics
+      - name: Upload Insights smoke diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fleet-ui-smoke
+          name: insights-ui-smoke
           path: |
-            ui/playwright-report
-            ui/test-results
             artifacts/insights/dashboard-query
             artifacts/insights/query-inspector
             artifacts/insights/observe-authoring
             artifacts/insights/render-worker
             artifacts/insights/variable-filter
-            artifacts/insights/repository-examples/browser
           if-no-files-found: ignore
           retention-days: 14
 
@@ -872,6 +957,7 @@ jobs:
       - generated
       - contracts
       - fleet-ui-smoke
+      - insights-ui-smoke
       - application-records
       - cluster-integration
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'

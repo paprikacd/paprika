@@ -1,8 +1,8 @@
 # Local CI and local deploy
 
-The GitHub `CI` workflow (`.github/workflows/ci.yml`) runs 12 fast parallel validation lanes on PRs and
+The GitHub `CI` workflow (`.github/workflows/ci.yml`) runs 13 fast parallel validation lanes on PRs and
 `master`, while `.github/workflows/deep-qa.yml` runs the heavy fleet-scale and micro-visual regression suites
-weekly and on demand. The same 12 `ci.yml` validation checks can also run locally through Task commands, git
+weekly and on demand. The same 13 `ci.yml` validation checks can also run locally through Task commands, git
 hooks enforce the gate before a commit or push, and `task deploy` mirrors `publish` and `deploy-vke`. The
 contract tests in `internal/cicontract` enforce 1:1 parity between `ci.yml` and `hack/ci/jobs/*.sh`.
 
@@ -10,7 +10,7 @@ contract tests in `internal/cicontract` enforce 1:1 parity between `ci.yml` and 
 
 | Command | What it does |
 | --- | --- |
-| `task ci` | Runs all 12 ci.yml validation jobs for `HEAD`, each in a detached worktree of that commit (see Job worktrees below). |
+| `task ci` | Runs all 13 ci.yml validation jobs for `HEAD`, each in a detached worktree of that commit (see Job worktrees below). |
 | `task ci FRESH=1` | As `task ci`, and `go-test` / `go-test-insights` / `go-test-envtest` run without cached test results (`-count=1`). The job worktrees are also rebuilt without their kept caches (see below). |
 | `task ci -- --jobs ui,go-lint` | Runs selected jobs and merges their results into the stamp. |
 | `task ci:job JOB=contracts` | Runs one job. |
@@ -72,7 +72,7 @@ it fails instead. Go caches a skip as a pass, so a skip could otherwise be reuse
 
 Jobs run three at a time (`--parallel N` or `PAPRIKA_CI_PARALLEL` changes it). The Docker jobs
 (`application-records`, `cluster-integration`) run one after another at the end. The CPU-heavy jobs
-(`go-test`, `go-test-insights`, `go-test-envtest`, `ui`, `ui-insights`, `ui-insights-2`, `fleet-ui-smoke`) never overlap each other, since together they push timing-sensitive tests past their
+(`go-test`, `go-test-insights`, `go-test-envtest`, `ui`, `ui-insights`, `ui-insights-2`, `fleet-ui-smoke`, `insights-ui-smoke`) never overlap each other, since together they push timing-sensitive tests past their
 limits on a laptop; the lighter jobs run beside them.
 
 Logs go to `artifacts/ci/<tree12>/<job>.log`. The run ends with a table of job, result, duration and log path. A rerun of the same tree first moves each selected job's previous log and diagnostics to `artifacts/ci/<tree12>/previous/<run id>/`, so a failure is not lost when a later run passes; the newest `PAPRIKA_CI_KEEP_PREVIOUS_RUNS` (default 5) previous runs are kept for each tree.

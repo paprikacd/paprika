@@ -1,7 +1,7 @@
 {
   "description": "Every Insights browser suite under ui/e2e, listed once. Run with: node e2e/run-insights.mjs --tag smoke (see ../docs/guides/insights-dev-loop.md).",
   "tags": {
-    "smoke": "Focused behavioral browser smoke run on CI trees that touch Insights code (ci.yml fleet-ui-smoke, hack/ci fleet-ui-smoke). Runs against static ui/out in parallel; retried once.",
+    "smoke": "Focused behavioral browser smoke run on CI trees that touch Insights code (ci.yml insights-ui-smoke, hack/ci insights-ui-smoke). Runs against static ui/out in parallel; retried once.",
     "deep-qa": "Micro-layout, pixel geometry, tooltip motion, polish, and performance suites run on-demand and on the scheduled deep-qa workflow.",
     "full": "The no-argument default of run-insights.mjs.",
     "perf": "Performance suites. They run against the static export in ui/out, not next dev."

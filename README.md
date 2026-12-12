@@ -255,7 +255,7 @@ ENABLE_WEBHOOKS=false make run
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| [CI](.github/workflows/ci.yml) | PR; push to `master` | 12 parallel fast lanes (<5m target): sharded Go race tests (core, Insights/gateway, envtest), Go/shell/UI linting, split UI/widget-lab/SDK/MCP console & sharded Insights Vitest checks, Helm/Terraform/release/distribution contracts, curated behavioral browser smoke, Postgres application-records integration, Kind integration, and immutable GHCR publishing on `master`. |
+| [CI](.github/workflows/ci.yml) | PR; push to `master` | 13 parallel fast lanes (<5m target): sharded Go race tests (core, Insights/gateway, envtest), Go/shell/UI linting, split UI/widget-lab/SDK/MCP console & sharded Insights Vitest checks, Helm/Terraform/release/distribution contracts, split Fleet console & Insights behavioral browser smoke, Postgres application-records integration, Kind integration, and immutable GHCR publishing on `master`. |
 | [Deep QA](.github/workflows/deep-qa.yml) | Weekly; manual | Controlled fleet scale gate (`fleet-scale`) and micro-layout, visual matrix, motion & performance regression suites (`--tag deep-qa`). |
 | [Release](.github/workflows/release.yml) | `v*.*.*` tag push | Preflight immutability guard → GoReleaser multi-arch CLI archives, SPDX SBOMs & server image → OCI Helm chart publish → end-to-end binary/image/chart digest verification → draft publish with verified artifact digests. |
 | [Publish Helm Chart](.github/workflows/helm-publish.yml) | `charts/chart/**` on `master`; dispatch | Lints, renders, checks overwrite safety, and publishes versioned OCI charts to `oci://ghcr.io/paprikacd/charts/paprika`. |

@@ -107,7 +107,7 @@ func testCanonicalCIValidation(t *testing.T) {
 		t.Errorf("ci.yml push.branches = %v, want exactly [master]", branches)
 	}
 
-	for _, jobID := range []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "application-records", "cluster-integration", "publish"} {
+	for _, jobID := range []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "insights-ui-smoke", "application-records", "cluster-integration", "publish"} {
 		if _, ok := workflow.jobs[jobID]; !ok {
 			t.Errorf("ci.yml is missing required job ID %q", jobID)
 		}
@@ -187,7 +187,7 @@ func testCanonicalCIActionPins(t *testing.T) {
 
 func testCanonicalCIJobTimeouts(t *testing.T) {
 	workflow := loadWorkflow(t, "ci.yml")
-	for _, jobID := range []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "application-records", "cluster-integration", "publish"} {
+	for _, jobID := range []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "insights-ui-smoke", "application-records", "cluster-integration", "publish"} {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
 		timeout, ok := job["timeout-minutes"].(int)
 		if !ok || timeout < 5 || timeout > 30 {
@@ -203,7 +203,7 @@ func testCanonicalCICuttlefishRouting(t *testing.T) {
 		nodeCache        = `runner.environment == 'github-hosted' && 'npm' || ''`
 	)
 	workflow := loadWorkflow(t, "ci.yml")
-	portable := []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke"}
+	portable := []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "insights-ui-smoke"}
 	for _, jobID := range portable {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
 		if got := normalizeExpression(scalarString(job["runs-on"])); got != cuttlefishRunsOn {
@@ -535,7 +535,7 @@ func testPublication(t *testing.T) {
 	publish := requireMappingValue(t, workflow.jobs, "publish", "ci.yml jobs")
 
 	needs := stringList(publish["needs"])
-	for _, jobID := range []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "application-records", "cluster-integration"} {
+	for _, jobID := range []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "insights-ui-smoke", "application-records", "cluster-integration"} {
 		if !contains(needs, jobID) {
 			t.Errorf("ci.yml publish.needs = %v, want dependency on %q", needs, jobID)
 		}

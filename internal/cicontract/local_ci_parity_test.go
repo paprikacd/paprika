@@ -37,7 +37,7 @@ var localCIGitHubActions = map[string]string{
 // localCIGitHubOnlyRunSteps are `run:` steps with no command of their own locally, keyed "job/step name".
 var localCIGitHubOnlyRunSteps = map[string]string{
 	"cluster-integration/Install kind":                                       "kind is downloaded, checksum-verified and installed at its pinned version by hack/ci/tools.sh",
-	"fleet-ui-smoke/Decide whether the Insights browser checks are affected": "ci.yml reads the base commit from the event and fetches it with the job token; the local job takes the merge base with master itself (hack/ci/jobs/fleet-ui-smoke.sh)",
+	"insights-ui-smoke/Decide whether the Insights browser checks are affected": "ci.yml reads the base commit from the event and fetches it with the job token; the local job takes the merge base with master itself (hack/ci/jobs/insights-ui-smoke.sh)",
 }
 
 // localCIPlatformForks are run steps whose local mirror branches on the host OS, because the ci.yml command is
