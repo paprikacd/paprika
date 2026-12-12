@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Dashboards as code that humans and AI agents can safely co-author</title>
+<desc id="art-desc">YAML rows, TypeScript, Terraform, visual UI editing, and MCP authoring converge on one ETag-guarded canonical dashboard schema with revision diffs.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102233"/><stop offset=".6" stop-color="#1b3349"/><stop offset="1" stop-color="#0f2131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 121H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M70 64H124M1090 64H1130" stroke="#9bbbed" stroke-width="4"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="70" y="86" font-size="19" font-weight="700" letter-spacing="4">10 / DASHBOARDS AS CODE</text>
+ <text x="1130" y="86" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+
+ <text x="72" y="170" font-size="14" letter-spacing="3" fill="#a1c1d7">AUTHORING INPUTS</text>
+ <g font-size="17" font-weight="700">
+  <rect x="72" y="190" width="256" height="58" fill="#23415a" stroke="#7c9db5"/><text x="96" y="225">YAML 1.2 · rows</text>
+  <rect x="72" y="264" width="256" height="58" fill="#23415a" stroke="#7c9db5"/><text x="96" y="299">TypeScript SDK</text>
+  <rect x="72" y="338" width="256" height="58" fill="#23415a" stroke="#7c9db5"/><text x="96" y="373">Terraform Provider</text>
+  <rect x="72" y="412" width="256" height="58" fill="#23415a" stroke="#91d3bf"/><text x="96" y="447" fill="#91d3bf">Observe MCP Agent</text>
+  <rect x="72" y="486" width="256" height="58" fill="#23415a" stroke="#e8b86d"/><text x="96" y="521" fill="#e8b86d">Visual Canvas Editor</text>
+ </g>
+
+ <path d="M328 219H398V367H458M328 293H398M328 367H458M328 441H398V367M328 515H398V367" fill="none" stroke="#8bb4ce" stroke-width="2.5"/>
+ <path d="M445 357l13 10-13 10" fill="none" stroke="#a4c8e0" stroke-width="2.5"/>
+
+ <rect x="466" y="206" width="286" height="322" fill="#1a3248" stroke="#9ec4df" stroke-width="2"/>
+ <path d="M466 254H752" stroke="#7296b0"/>
+ <text x="488" y="236" font-size="15" font-weight="700" letter-spacing="2" fill="#eef6fc">CANONICAL GATE</text>
+ <rect x="488" y="274" width="242" height="52" fill="#264761" stroke="#6c91ab"/>
+ <text x="504" y="305" font-size="14" font-weight="700">Schema + Lint Validation</text>
+ <rect x="488" y="340" width="242" height="52" fill="#264761" stroke="#6c91ab"/>
+ <text x="504" y="371" font-size="14" font-weight="700">Live metric_metadata</text>
+ <rect x="488" y="406" width="242" height="52" fill="#264761" stroke="#91d3bf"/>
+ <text x="504" y="437" font-size="14" font-weight="700" fill="#91d3bf">Exact-ETag Patch / Apply</text>
+ <text x="488" y="498" font-size="13" fill="#b4cfe2">Managed locks · Plan before write</text>
+
+ <path d="M752 367H824" stroke="#a4c8e0" stroke-width="3"/>
+ <path d="M811 357l13 10-13 10" fill="none" stroke="#a4c8e0" stroke-width="3"/>
+
+ <rect x="832" y="206" width="298" height="322" fill="#162b3e" stroke="#8caabf" stroke-width="2"/>
+ <path d="M832 254H1130" stroke="#7296b0"/>
+ <text x="854" y="236" font-size="15" font-weight="700" letter-spacing="2" fill="#c7e2f4">REVISION HISTORY (20)</text>
+ <rect x="854" y="276" width="254" height="62" fill="#223f57" stroke="#91d3bf"/>
+ <text x="870" y="302" font-size="14" font-weight="700" fill="#91d3bf">rev 14 · ETag verified</text>
+ <text x="870" y="324" font-size="13" fill="#d8ebf8">+1 widget · 2 layout updates</text>
+ <rect x="854" y="354" width="254" height="62" fill="#1e374d" stroke="#6f93ad"/>
+ <text x="870" y="380" font-size="14" font-weight="700">rev 13 · Semantic diff</text>
+ <text x="870" y="402" font-size="13" fill="#b4cfe2">Restore as draft · Drift check</text>
+ <rect x="854" y="432" width="254" height="68" fill="#1e374d" stroke="#e8b86d"/>
+ <text x="870" y="460" font-size="14" font-weight="700" fill="#e8b86d">Native Go + UI Parity</text>
+ <text x="870" y="484" font-size="13" fill="#d8ebf8">36 chart types · 1:1 snapshots</text>
+
+ <text x="70" y="630" font-size="13" letter-spacing="3" fill="#9eb8c9">YAML / TYPESCRIPT / TERRAFORM / MCP / EXACT-ETAG CO-AUTHORING</text>
+ <path d="M1000 626H1130" stroke="#9bbbed" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>

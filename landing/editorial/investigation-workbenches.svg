@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Correlated logs, differential profiling, and interval cost allocation</title>
+<desc id="art-desc">Three synchronized investigation workbenches connect Loki correlated logs, Pyroscope differential stacks, and OpenCost interval allocations under shared time alignment.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102233"/><stop offset=".6" stop-color="#1d354a"/><stop offset="1" stop-color="#102130"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 121H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M70 64H124M1090 64H1130" stroke="#9bbbed" stroke-width="4"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="70" y="86" font-size="19" font-weight="700" letter-spacing="4">09 / WORKBENCHES</text>
+ <text x="1130" y="86" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+
+ <rect x="70" y="152" width="1060" height="46" fill="#172c3f" stroke="#7da0b9"/>
+ <circle cx="98" cy="175" r="5" fill="#91d3bf"/>
+ <text x="116" y="180" font-size="14" font-weight="700" letter-spacing="2" fill="#d8ebf8">AUTHORITATIVE SHARED TIME DOMAIN · READING PAUSE · CALLER-DELEGATED RBAC</text>
+
+ <rect x="70" y="224" width="334" height="314" fill="#1a3248" stroke="#8bb4ce" stroke-width="2"/>
+ <path d="M70 272H404" stroke="#6f93ad"/>
+ <text x="92" y="254" font-size="15" font-weight="700" letter-spacing="2" fill="#9dceec">01 · CORRELATED LOGS</text>
+ <text x="92" y="304" font-size="14" fill="#c7deee">POST /api/insights/related-logs</text>
+ <rect x="92" y="324" width="290" height="58" fill="#25445d" stroke="#91d3bf"/>
+ <text x="108" y="349" font-size="14" font-weight="700" fill="#91d3bf">exact_id</text>
+ <text x="108" y="370" font-size="13" fill="#d8ebf8">32-hex traceId · fails closed if absent</text>
+ <rect x="92" y="396" width="290" height="58" fill="#25445d" stroke="#e8b86d"/>
+ <text x="108" y="421" font-size="14" font-weight="700" fill="#e8b86d">approximate_service_time</text>
+ <text x="108" y="442" font-size="13" fill="#d8ebf8">Explicit opt-in · &lt;= 15m · &lt;= 200 rows</text>
+ <text x="92" y="492" font-size="13" fill="#9fbcd0">Loki streams -&gt; validated dataframe.Frame</text>
+ <text x="92" y="514" font-size="13" fill="#9fbcd0">No silent broadening of scope</text>
+
+ <rect x="433" y="224" width="334" height="314" fill="#1a3248" stroke="#8bb4ce" stroke-width="2"/>
+ <path d="M433 272H767" stroke="#6f93ad"/>
+ <text x="455" y="254" font-size="15" font-weight="700" letter-spacing="2" fill="#9dceec">02 · PYROSCOPE PROFILES</text>
+ <text x="455" y="304" font-size="14" fill="#c7deee">Flamebearer v1 · control vs canary</text>
+ <rect x="455" y="328" width="290" height="22" fill="#3a6382"/>
+ <rect x="455" y="356" width="218" height="22" fill="#4f82a8"/>
+ <rect x="679" y="356" width="66" height="22" fill="#d48952"/>
+ <rect x="455" y="384" width="142" height="22" fill="#639ec7"/>
+ <rect x="603" y="384" width="142" height="22" fill="#e09a5c"/>
+ <rect x="455" y="412" width="110" height="22" fill="#7cb8df"/>
+ <rect x="571" y="412" width="118" height="22" fill="#91d3bf"/>
+ <text x="455" y="466" font-size="13" fill="#d8ebf8">Exclusive leaf samples == numTicks</text>
+ <text x="455" y="490" font-size="13" fill="#9fbcd0">Modes: cpu_time · per_request · share (pp)</text>
+ <text x="455" y="514" font-size="13" fill="#9fbcd0">Bounds: &lt;= 24h · 4 MiB · 128 depth</text>
+
+ <rect x="796" y="224" width="334" height="314" fill="#1a3248" stroke="#8bb4ce" stroke-width="2"/>
+ <path d="M796 272H1130" stroke="#6f93ad"/>
+ <text x="818" y="254" font-size="15" font-weight="700" letter-spacing="2" fill="#9dceec">03 · OPENCOST INTERVALS</text>
+ <text x="818" y="304" font-size="14" fill="#c7deee">Bounded 1h-168h · no monthly rescaling</text>
+ <rect x="818" y="328" width="128" height="74" fill="#25445d" stroke="#7cb8df"/>
+ <text x="832" y="356" font-size="13" font-weight="700" fill="#9dceec">CONTROL</text>
+ <text x="832" y="382" font-size="13" fill="#d8ebf8">Compute / DB</text>
+ <rect x="954" y="328" width="154" height="74" fill="#25445d" stroke="#91d3bf"/>
+ <text x="968" y="356" font-size="13" font-weight="700" fill="#91d3bf">CANARY</text>
+ <text x="968" y="382" font-size="13" fill="#d8ebf8">Net / Observ.</text>
+ <rect x="818" y="414" width="290" height="40" fill="#2f3f4d" stroke="#e8b86d" stroke-dasharray="6 4"/>
+ <text x="834" y="439" font-size="13" font-weight="700" fill="#e8b86d">UNALLOCATED · STRICTLY SEPARATE</text>
+ <text x="818" y="490" font-size="13" fill="#9fbcd0">Attempts kept separate from completions</text>
+ <text x="818" y="514" font-size="13" fill="#9fbcd0">Control + Canary + Unallocated == Total</text>
+
+ <text x="70" y="630" font-size="13" letter-spacing="3" fill="#9eb8c9">LOKI / PYROSCOPE / OPENCOST / READ-ONLY WORKBENCHES</text>
+ <path d="M1000 626H1130" stroke="#9bbbed" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>

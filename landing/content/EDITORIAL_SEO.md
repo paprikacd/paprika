@@ -13,6 +13,10 @@ publication timestamps, canonical URLs, sitemap entries and RSS items.
 | Observability dashboard layout, KPI cards and tooltips | `observability-dashboard-layout` | Public chart showcase, example library, renderer guide |
 | Dashboard screenshot testing / responsive chart validation | `visual-testing-observability-dashboards` | Observe renderer guide, MCP authoring, dashboard query contract |
 | AI/MCP dashboard creation workflow | `building-dashboards-with-mcp` | Observe plugin, saved queries, ETag-based authoring |
+| AI-first dashboarding & Kubernetes orchestration architecture | `ai-first-dashboarding-and-infrastructure-orchestration` | Split `/mcp` & `/observe/mcp` surfaces, RBAC delegation, closed-loop delivery & observability |
+| Trace-to-log correlation, live Pyroscope profiling & OpenCost FinOps | `truthful-investigation-workbenches-logs-profiles-and-costs` | Investigation workbenches guide, Pyroscope provider, OpenCost provider |
+| Dashboards as code for humans & AI agents | `dashboards-as-code-and-ai-coauthoring` | Dashboards as code guide, Explore metadata compatibility, exact-ETag co-authoring |
+| Truthful SLO burn populations, memory request ledgers & alert dry-runs | `slo-burn-populations-memory-ledgers-and-rule-dryrun` | Data coverage guide, workbenches guide, Kubernetes widgets |
 
 All of the above are *educational intents*, not claims about search volume,
 ranking position or customers. No keyword research or Search Console access is
