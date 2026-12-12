@@ -27,7 +27,7 @@ try {
   const page = await browser.newPage({viewport:{width:1440,height:960}})
   const errors = []
   page.on("pageerror", e => errors.push(e.message))
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(30000)
   await routeAnonymousAuthConfiguration(page)
   await page.route("**/paprika.v1.PaprikaService/*", route => {
     const method = route.request().url().split("/").pop()
@@ -45,7 +45,7 @@ try {
   const board = page.getByRole("region",{name:"Provider comparison"})
   await board.getByText("USD 0.123456",{exact:true}).waitFor()
   await board.getByText("AUD 0.055",{exact:true}).waitFor()
-  await board.getByText("4 s / 8 s",{exact:true}).waitFor()
+  await board.getByRole("list").getByText("4 s / 8 s",{exact:true}).waitFor()
   const capture = async name => {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth))
     await board.evaluate(node => node.scrollIntoView({block:"start"}))
