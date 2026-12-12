@@ -11,7 +11,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 )
 
@@ -39,12 +38,18 @@ type client struct {
 
 func main() {
 	days := flag.Int("usage-days", 0, "Include the last 1 to 90 complete UTC days of workspace compute usage (0 skips billing)")
+	envFile := flag.String("env-file", "", "Read the Agent37 credential only from this file instead of the process environment")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		flag.Usage()
 		os.Exit(2)
 	}
-	c := client{key: strings.TrimSpace(os.Getenv("AGENT37_API_KEY"))}
+	key, err := credential(*envFile)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	c := client{key: key}
 	r, err := c.inspect(context.Background(), time.Now(), *days)
 	if err == nil {
 		err = json.NewEncoder(os.Stdout).Encode(r)
@@ -57,7 +62,7 @@ func main() {
 
 func (c client) inspect(ctx context.Context, now time.Time, days int) (report, error) {
 	if c.key == "" {
-		return report{}, errors.New("set AGENT37_API_KEY in the invoking environment")
+		return report{}, errors.New("set AGENT37_API_KEY or AGENT37_API_TOKEN in the selected source")
 	}
 	if days < 0 || days > 90 {
 		return report{}, errors.New("usage-days must be between 0 and 90")
