@@ -1,0 +1,1 @@
+import{c9 as r,j as o,ca as c}from"./index-G6VZSuao.js";function i({state:s,description:n}){const a=r(s);return o.jsxs("div",{className:"lab-window-controls",children:[o.jsx(c,{state:s,selection:a}),n&&o.jsx("p",{className:"lab-window-scope",children:n})]})}export{i as L};
