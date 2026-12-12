@@ -605,6 +605,29 @@ kubectl -n <ns> annotate application <app> \
   paprika.io/sync="$(date +%s)" paprika.io/manual-sync="$(date +%s)" --overwrite
 ```
 
+### Inspecting Sync Windows and Forecasts
+
+When an Application shows a `Window blocked` or `Window invalid` badge, inspect
+the combined sync-window decision, active rules, merged overlapping block spans,
+and bounded forecast of eligible automatic sync intervals via the console
+(**Policy → Sync windows**) or CLI:
+
+```sh
+# Evaluate the application's target stage over the next 24 hours:
+paprika apps sync-windows <app> -n <ns>
+
+# Inspect a specific stage, horizon (up to 168h), or display timezone:
+paprika apps sync-windows <app> -n <ns> --stage production --horizon 48h --timezone Australia/Melbourne
+```
+
+The evaluator re-evaluates the combined policy at every rule boundary so
+`Next Eligible` reflects overlapping blocks rather than the first individual
+rule transition (`Next Transition`). Invalid applicable rules fail closed with
+the source validation error and emit no fabricated forecast. Sync-window
+eligibility is separate from release readiness and does not reserve or promise
+execution time; manual overrides still require the separately authorized
+`paprika apps sync` / **Sync now** action.
+
 ### Release Investigation
 
 ```sh

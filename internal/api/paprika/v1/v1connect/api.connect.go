@@ -255,6 +255,9 @@ const (
 	// PaprikaServiceGetComputePodProcedure is the fully-qualified name of the PaprikaService's
 	// GetComputePod RPC.
 	PaprikaServiceGetComputePodProcedure = "/paprika.v1.PaprikaService/GetComputePod"
+	// PaprikaServiceGetApplicationSyncWindowsProcedure is the fully-qualified name of the
+	// PaprikaService's GetApplicationSyncWindows RPC.
+	PaprikaServiceGetApplicationSyncWindowsProcedure = "/paprika.v1.PaprikaService/GetApplicationSyncWindows"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -335,6 +338,7 @@ type PaprikaServiceClient interface {
 	TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error)
 	ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error)
 	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
+	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -792,6 +796,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetComputePod")),
 			connect.WithClientOptions(opts...),
 		),
+		getApplicationSyncWindows: connect.NewClient[v1.GetApplicationSyncWindowsRequest, v1.GetApplicationSyncWindowsResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetApplicationSyncWindowsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetApplicationSyncWindows")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -871,6 +881,7 @@ type paprikaServiceClient struct {
 	terminateWorkload              *connect.Client[v1.TerminateWorkloadRequest, v1.TerminateWorkloadResponse]
 	listCompute                    *connect.Client[v1.ListComputeRequest, v1.ListComputeResponse]
 	getComputePod                  *connect.Client[v1.GetComputePodRequest, v1.GetComputePodResponse]
+	getApplicationSyncWindows      *connect.Client[v1.GetApplicationSyncWindowsRequest, v1.GetApplicationSyncWindowsResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1243,6 +1254,11 @@ func (c *paprikaServiceClient) GetComputePod(ctx context.Context, req *connect.R
 	return c.getComputePod.CallUnary(ctx, req)
 }
 
+// GetApplicationSyncWindows calls paprika.v1.PaprikaService.GetApplicationSyncWindows.
+func (c *paprikaServiceClient) GetApplicationSyncWindows(ctx context.Context, req *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error) {
+	return c.getApplicationSyncWindows.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1319,6 +1335,7 @@ type PaprikaServiceHandler interface {
 	TerminateWorkload(context.Context, *connect.Request[v1.TerminateWorkloadRequest]) (*connect.Response[v1.TerminateWorkloadResponse], error)
 	ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error)
 	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
+	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1772,6 +1789,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetComputePod")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetApplicationSyncWindowsHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetApplicationSyncWindowsProcedure,
+		svc.GetApplicationSyncWindows,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetApplicationSyncWindows")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -1922,6 +1945,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceListComputeHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetComputePodProcedure:
 			paprikaServiceGetComputePodHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetApplicationSyncWindowsProcedure:
+			paprikaServiceGetApplicationSyncWindowsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2225,6 +2250,10 @@ func (UnimplementedPaprikaServiceHandler) ListCompute(context.Context, *connect.
 
 func (UnimplementedPaprikaServiceHandler) GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetComputePod is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetApplicationSyncWindows is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

@@ -3862,6 +3862,163 @@ export const CommitSummary = /*@__PURE__*/ proto3.makeMessageType(
 );
 
 /**
+ * Sync-window decision explanation and bounded forecast (issue #243).
+ *
+ * @generated from message paprika.v1.GetApplicationSyncWindowsRequest
+ */
+export const GetApplicationSyncWindowsRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetApplicationSyncWindowsRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "evaluated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "horizon_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "horizon_seconds", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "timezone", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "manual", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowSpan
+ */
+export const SyncWindowSpan = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowSpan",
+  () => [
+    { no: 1, name: "start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "end_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "truncated_at_horizon", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowValidationError
+ */
+export const SyncWindowValidationError = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowValidationError",
+  () => [
+    { no: 1, name: "rule_index", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "schedule", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "duration", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "timezone", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowRuleExplanation
+ */
+export const SyncWindowRuleExplanation = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowRuleExplanation",
+  () => [
+    { no: 1, name: "index", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "schedule", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "duration", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "timezone", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "effective_timezone", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "stages", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 8, name: "applies_to_stage", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "valid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "error", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "active_at_evaluated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "active_span", kind: "message", T: SyncWindowSpan },
+    { no: 13, name: "next_span", kind: "message", T: SyncWindowSpan },
+    { no: 14, name: "occurrences", kind: "message", T: SyncWindowSpan, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowDecision
+ */
+export const SyncWindowDecision = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowDecision",
+  () => [
+    { no: 1, name: "allowed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "next_transition_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "active_rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+    { no: 6, name: "blocking_rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+    { no: 7, name: "allowing_rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowTransition
+ */
+export const SyncWindowTransition = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowTransition",
+  () => [
+    { no: 1, name: "at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+    { no: 3, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowForecastInterval
+ */
+export const SyncWindowForecastInterval = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowForecastInterval",
+  () => [
+    { no: 1, name: "start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "end_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "allowed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "active_rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+    { no: 7, name: "blocking_rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+    { no: 8, name: "allowing_rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+    { no: 9, name: "contains_evaluated_at", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SyncWindowCombinedBlock
+ */
+export const SyncWindowCombinedBlock = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SyncWindowCombinedBlock",
+  () => [
+    { no: 1, name: "start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "end_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "rule_indexes", kind: "scalar", T: 5 /* ScalarType.INT32 */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetApplicationSyncWindowsResponse
+ */
+export const GetApplicationSyncWindowsResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetApplicationSyncWindowsResponse",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "effective_timezone", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "evaluated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "horizon_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "horizon_end_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "manual_override", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "valid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "validation_errors", kind: "message", T: SyncWindowValidationError, repeated: true },
+    { no: 11, name: "current", kind: "message", T: SyncWindowDecision },
+    { no: 12, name: "rules", kind: "message", T: SyncWindowRuleExplanation, repeated: true },
+    { no: 13, name: "transitions", kind: "message", T: SyncWindowTransition, repeated: true },
+    { no: 14, name: "intervals", kind: "message", T: SyncWindowForecastInterval, repeated: true },
+    { no: 15, name: "combined_blocks", kind: "message", T: SyncWindowCombinedBlock, repeated: true },
+    { no: 16, name: "current_eligible", kind: "message", T: SyncWindowSpan },
+    { no: 17, name: "next_eligible", kind: "message", T: SyncWindowSpan },
+    { no: 18, name: "truncated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 19, name: "eligibility_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 20, name: "manual_override_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 21, name: "available_stages", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 22, name: "sync_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
  * Configuration only. Per-check execution results are not retained by the controller.
  *
  * @generated from message paprika.v1.VerificationCheck

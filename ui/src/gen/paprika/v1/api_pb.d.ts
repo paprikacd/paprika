@@ -12106,6 +12106,567 @@ export declare class CommitSummary extends Message<CommitSummary> {
 }
 
 /**
+ * Sync-window decision explanation and bounded forecast (issue #243).
+ *
+ * @generated from message paprika.v1.GetApplicationSyncWindowsRequest
+ */
+export declare class GetApplicationSyncWindowsRequest extends Message<GetApplicationSyncWindowsRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Optional stage override; defaults to the Application's resolved target stage.
+   *
+   * @generated from field: string stage = 3;
+   */
+  stage: string;
+
+  /**
+   * Optional evaluation instant in Unix milliseconds; defaults to server time.
+   *
+   * @generated from field: int64 evaluated_at_unix_ms = 4;
+   */
+  evaluatedAtUnixMs: bigint;
+
+  /**
+   * Optional forecast start in Unix milliseconds; defaults to evaluated_at.
+   *
+   * @generated from field: int64 horizon_start_unix_ms = 5;
+   */
+  horizonStartUnixMs: bigint;
+
+  /**
+   * Optional forecast duration in seconds; defaults to 86400 (24h), capped at 604800 (7d).
+   *
+   * @generated from field: int64 horizon_seconds = 6;
+   */
+  horizonSeconds: bigint;
+
+  /**
+   * Optional display IANA timezone; defaults to the first applicable window's timezone or UTC.
+   *
+   * @generated from field: string timezone = 7;
+   */
+  timezone: string;
+
+  /**
+   * Optional manual override preview flag; forecast intervals still describe automatic sync eligibility.
+   *
+   * @generated from field: bool manual = 8;
+   */
+  manual: boolean;
+
+  constructor(data?: PartialMessage<GetApplicationSyncWindowsRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetApplicationSyncWindowsRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetApplicationSyncWindowsRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetApplicationSyncWindowsRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetApplicationSyncWindowsRequest;
+
+  static equals(a: GetApplicationSyncWindowsRequest | PlainMessage<GetApplicationSyncWindowsRequest> | undefined, b: GetApplicationSyncWindowsRequest | PlainMessage<GetApplicationSyncWindowsRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowSpan
+ */
+export declare class SyncWindowSpan extends Message<SyncWindowSpan> {
+  /**
+   * @generated from field: int64 start_unix_ms = 1;
+   */
+  startUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 end_unix_ms = 2;
+   */
+  endUnixMs: bigint;
+
+  /**
+   * @generated from field: bool truncated_at_horizon = 3;
+   */
+  truncatedAtHorizon: boolean;
+
+  constructor(data?: PartialMessage<SyncWindowSpan>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowSpan";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowSpan;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowSpan;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowSpan;
+
+  static equals(a: SyncWindowSpan | PlainMessage<SyncWindowSpan> | undefined, b: SyncWindowSpan | PlainMessage<SyncWindowSpan> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowValidationError
+ */
+export declare class SyncWindowValidationError extends Message<SyncWindowValidationError> {
+  /**
+   * @generated from field: int32 rule_index = 1;
+   */
+  ruleIndex: number;
+
+  /**
+   * @generated from field: string schedule = 2;
+   */
+  schedule: string;
+
+  /**
+   * @generated from field: string duration = 3;
+   */
+  duration: string;
+
+  /**
+   * @generated from field: string timezone = 4;
+   */
+  timezone: string;
+
+  /**
+   * @generated from field: string message = 5;
+   */
+  message: string;
+
+  constructor(data?: PartialMessage<SyncWindowValidationError>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowValidationError";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowValidationError;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowValidationError;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowValidationError;
+
+  static equals(a: SyncWindowValidationError | PlainMessage<SyncWindowValidationError> | undefined, b: SyncWindowValidationError | PlainMessage<SyncWindowValidationError> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowRuleExplanation
+ */
+export declare class SyncWindowRuleExplanation extends Message<SyncWindowRuleExplanation> {
+  /**
+   * @generated from field: int32 index = 1;
+   */
+  index: number;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string schedule = 3;
+   */
+  schedule: string;
+
+  /**
+   * @generated from field: string duration = 4;
+   */
+  duration: string;
+
+  /**
+   * @generated from field: string timezone = 5;
+   */
+  timezone: string;
+
+  /**
+   * @generated from field: string effective_timezone = 6;
+   */
+  effectiveTimezone: string;
+
+  /**
+   * @generated from field: repeated string stages = 7;
+   */
+  stages: string[];
+
+  /**
+   * @generated from field: bool applies_to_stage = 8;
+   */
+  appliesToStage: boolean;
+
+  /**
+   * @generated from field: bool valid = 9;
+   */
+  valid: boolean;
+
+  /**
+   * @generated from field: string error = 10;
+   */
+  error: string;
+
+  /**
+   * @generated from field: bool active_at_evaluated = 11;
+   */
+  activeAtEvaluated: boolean;
+
+  /**
+   * @generated from field: paprika.v1.SyncWindowSpan active_span = 12;
+   */
+  activeSpan?: SyncWindowSpan;
+
+  /**
+   * @generated from field: paprika.v1.SyncWindowSpan next_span = 13;
+   */
+  nextSpan?: SyncWindowSpan;
+
+  /**
+   * @generated from field: repeated paprika.v1.SyncWindowSpan occurrences = 14;
+   */
+  occurrences: SyncWindowSpan[];
+
+  constructor(data?: PartialMessage<SyncWindowRuleExplanation>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowRuleExplanation";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowRuleExplanation;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowRuleExplanation;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowRuleExplanation;
+
+  static equals(a: SyncWindowRuleExplanation | PlainMessage<SyncWindowRuleExplanation> | undefined, b: SyncWindowRuleExplanation | PlainMessage<SyncWindowRuleExplanation> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowDecision
+ */
+export declare class SyncWindowDecision extends Message<SyncWindowDecision> {
+  /**
+   * @generated from field: bool allowed = 1;
+   */
+  allowed: boolean;
+
+  /**
+   * @generated from field: string code = 2;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+
+  /**
+   * Raw NextTransition hint from IsSyncAllowed; NOT the next eligible interval.
+   *
+   * @generated from field: int64 next_transition_unix_ms = 4;
+   */
+  nextTransitionUnixMs: bigint;
+
+  /**
+   * @generated from field: repeated int32 active_rule_indexes = 5;
+   */
+  activeRuleIndexes: number[];
+
+  /**
+   * @generated from field: repeated int32 blocking_rule_indexes = 6;
+   */
+  blockingRuleIndexes: number[];
+
+  /**
+   * @generated from field: repeated int32 allowing_rule_indexes = 7;
+   */
+  allowingRuleIndexes: number[];
+
+  constructor(data?: PartialMessage<SyncWindowDecision>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowDecision";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowDecision;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowDecision;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowDecision;
+
+  static equals(a: SyncWindowDecision | PlainMessage<SyncWindowDecision> | undefined, b: SyncWindowDecision | PlainMessage<SyncWindowDecision> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowTransition
+ */
+export declare class SyncWindowTransition extends Message<SyncWindowTransition> {
+  /**
+   * @generated from field: int64 at_unix_ms = 1;
+   */
+  atUnixMs: bigint;
+
+  /**
+   * @generated from field: repeated int32 rule_indexes = 2;
+   */
+  ruleIndexes: number[];
+
+  /**
+   * @generated from field: string summary = 3;
+   */
+  summary: string;
+
+  constructor(data?: PartialMessage<SyncWindowTransition>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowTransition";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowTransition;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowTransition;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowTransition;
+
+  static equals(a: SyncWindowTransition | PlainMessage<SyncWindowTransition> | undefined, b: SyncWindowTransition | PlainMessage<SyncWindowTransition> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowForecastInterval
+ */
+export declare class SyncWindowForecastInterval extends Message<SyncWindowForecastInterval> {
+  /**
+   * @generated from field: int64 start_unix_ms = 1;
+   */
+  startUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 end_unix_ms = 2;
+   */
+  endUnixMs: bigint;
+
+  /**
+   * @generated from field: bool allowed = 3;
+   */
+  allowed: boolean;
+
+  /**
+   * @generated from field: string code = 4;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string reason = 5;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: repeated int32 active_rule_indexes = 6;
+   */
+  activeRuleIndexes: number[];
+
+  /**
+   * @generated from field: repeated int32 blocking_rule_indexes = 7;
+   */
+  blockingRuleIndexes: number[];
+
+  /**
+   * @generated from field: repeated int32 allowing_rule_indexes = 8;
+   */
+  allowingRuleIndexes: number[];
+
+  /**
+   * @generated from field: bool contains_evaluated_at = 9;
+   */
+  containsEvaluatedAt: boolean;
+
+  constructor(data?: PartialMessage<SyncWindowForecastInterval>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowForecastInterval";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowForecastInterval;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowForecastInterval;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowForecastInterval;
+
+  static equals(a: SyncWindowForecastInterval | PlainMessage<SyncWindowForecastInterval> | undefined, b: SyncWindowForecastInterval | PlainMessage<SyncWindowForecastInterval> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SyncWindowCombinedBlock
+ */
+export declare class SyncWindowCombinedBlock extends Message<SyncWindowCombinedBlock> {
+  /**
+   * @generated from field: int64 start_unix_ms = 1;
+   */
+  startUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 end_unix_ms = 2;
+   */
+  endUnixMs: bigint;
+
+  /**
+   * @generated from field: repeated int32 rule_indexes = 3;
+   */
+  ruleIndexes: number[];
+
+  constructor(data?: PartialMessage<SyncWindowCombinedBlock>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SyncWindowCombinedBlock";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncWindowCombinedBlock;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncWindowCombinedBlock;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncWindowCombinedBlock;
+
+  static equals(a: SyncWindowCombinedBlock | PlainMessage<SyncWindowCombinedBlock> | undefined, b: SyncWindowCombinedBlock | PlainMessage<SyncWindowCombinedBlock> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetApplicationSyncWindowsResponse
+ */
+export declare class GetApplicationSyncWindowsResponse extends Message<GetApplicationSyncWindowsResponse> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string stage = 3;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: string effective_timezone = 4;
+   */
+  effectiveTimezone: string;
+
+  /**
+   * @generated from field: int64 evaluated_at_unix_ms = 5;
+   */
+  evaluatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 horizon_start_unix_ms = 6;
+   */
+  horizonStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 horizon_end_unix_ms = 7;
+   */
+  horizonEndUnixMs: bigint;
+
+  /**
+   * @generated from field: bool manual_override = 8;
+   */
+  manualOverride: boolean;
+
+  /**
+   * @generated from field: bool valid = 9;
+   */
+  valid: boolean;
+
+  /**
+   * @generated from field: repeated paprika.v1.SyncWindowValidationError validation_errors = 10;
+   */
+  validationErrors: SyncWindowValidationError[];
+
+  /**
+   * @generated from field: paprika.v1.SyncWindowDecision current = 11;
+   */
+  current?: SyncWindowDecision;
+
+  /**
+   * @generated from field: repeated paprika.v1.SyncWindowRuleExplanation rules = 12;
+   */
+  rules: SyncWindowRuleExplanation[];
+
+  /**
+   * @generated from field: repeated paprika.v1.SyncWindowTransition transitions = 13;
+   */
+  transitions: SyncWindowTransition[];
+
+  /**
+   * @generated from field: repeated paprika.v1.SyncWindowForecastInterval intervals = 14;
+   */
+  intervals: SyncWindowForecastInterval[];
+
+  /**
+   * @generated from field: repeated paprika.v1.SyncWindowCombinedBlock combined_blocks = 15;
+   */
+  combinedBlocks: SyncWindowCombinedBlock[];
+
+  /**
+   * @generated from field: paprika.v1.SyncWindowSpan current_eligible = 16;
+   */
+  currentEligible?: SyncWindowSpan;
+
+  /**
+   * @generated from field: paprika.v1.SyncWindowSpan next_eligible = 17;
+   */
+  nextEligible?: SyncWindowSpan;
+
+  /**
+   * @generated from field: bool truncated = 18;
+   */
+  truncated: boolean;
+
+  /**
+   * @generated from field: string eligibility_notice = 19;
+   */
+  eligibilityNotice: string;
+
+  /**
+   * @generated from field: string manual_override_notice = 20;
+   */
+  manualOverrideNotice: string;
+
+  /**
+   * Configured stages on the Application so operators can inspect other stage scopes.
+   *
+   * @generated from field: repeated string available_stages = 21;
+   */
+  availableStages: string[];
+
+  /**
+   * Application sync policy ("Auto" or "Manual") for contextual display.
+   *
+   * @generated from field: string sync_policy = 22;
+   */
+  syncPolicy: string;
+
+  constructor(data?: PartialMessage<GetApplicationSyncWindowsResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetApplicationSyncWindowsResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetApplicationSyncWindowsResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetApplicationSyncWindowsResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetApplicationSyncWindowsResponse;
+
+  static equals(a: GetApplicationSyncWindowsResponse | PlainMessage<GetApplicationSyncWindowsResponse> | undefined, b: GetApplicationSyncWindowsResponse | PlainMessage<GetApplicationSyncWindowsResponse> | undefined): boolean;
+}
+
+/**
  * Configuration only. Per-check execution results are not retained by the controller.
  *
  * @generated from message paprika.v1.VerificationCheck

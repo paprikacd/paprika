@@ -113,6 +113,7 @@ type parsedWindow struct {
 	schedule     cron.Schedule
 	duration     time.Duration
 	scheduleExpr string
+	location     *time.Location
 }
 
 func (e *CronEvaluator) parse(w *paprikav1.SyncWindow) (parsedWindow, error) {
@@ -145,6 +146,7 @@ func (e *CronEvaluator) parse(w *paprikav1.SyncWindow) (parsedWindow, error) {
 		schedule:     schedule,
 		duration:     d,
 		scheduleExpr: w.Schedule,
+		location:     loc,
 	}, nil
 }
 

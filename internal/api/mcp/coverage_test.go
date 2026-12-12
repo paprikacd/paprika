@@ -80,10 +80,11 @@ var optedOutRPCs = map[string]string{
 	"ListPipelineRuns":   "list_pipelines and get_pipeline_run already cover pipeline discovery and single-run detail; a bare multi-run listing is too narrow to justify a separate tool.",
 
 	// --- too narrow: single peripheral fields ---
-	"GetRevisionInfo":         "commit/build metadata for a single revision; too narrow to justify a schema budget.",
-	"GetApplicationOwnership": "single-field ownership lookup (team/contact) for an application; too narrow to justify a separate tool.",
-	"GetApplicationLifecycle": "application lifecycle metadata (created/promoted timestamps); too narrow to justify a separate tool.",
-	"GetRolloutHold":          "hold detail (held_by/expiry/reason) beyond get_rollout's paused state; too narrow a marginal use case to justify a separate tool.",
+	"GetRevisionInfo":           "commit/build metadata for a single revision; too narrow to justify a schema budget.",
+	"GetApplicationOwnership":   "single-field ownership lookup (team/contact) for an application; too narrow to justify a separate tool.",
+	"GetApplicationLifecycle":   "application lifecycle metadata (created/promoted timestamps); too narrow to justify a separate tool.",
+	"GetRolloutHold":            "hold detail (held_by/expiry/reason) beyond get_rollout's paused state; too narrow a marginal use case to justify a separate tool.",
+	"GetApplicationSyncWindows": "sync-window schedule forecast and rule inspector for the console Policy tab and CLI; current sync-window status is already surfaced on get_application and has no dedicated MCP tool contract yet.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",
