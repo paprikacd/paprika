@@ -46,6 +46,7 @@ func newAppsCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceCl
 	cmd.AddCommand(ignoreDiffAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(syncWindowsAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(promotionAppCmd(ctx, clientFn, nsFn, output))
+	cmd.AddCommand(driftAppCmd(ctx, clientFn, nsFn, output))
 	return cmd
 }
 

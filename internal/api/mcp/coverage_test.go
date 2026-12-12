@@ -90,6 +90,7 @@ var optedOutRPCs = map[string]string{
 	"GetApplicationPromotion":               "promotion candidate comparison workbench read model for the console and CLI; has no dedicated MCP tool contract yet.",
 	"ApproveApplicationPromotion":           "guarded human candidate promotion approval bound to sourceReleaseUID and target config hash; deliberately owned by console and CLI human review flows.",
 	"RetryApplicationPromotionVerification": "guarded candidate verification retry (max 32 attempts) bound to sourceReleaseUID and target config hash; deliberately owned by console and CLI review flows.",
+	"GetFleetDriftReview":                   "bounded fleet-wide drift review matrix, field-diff classifier, and cross-fleet recurrence aggregator for the console Sync & Diff workbench and CLI; single-app drift investigation is already surfaced via investigate.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

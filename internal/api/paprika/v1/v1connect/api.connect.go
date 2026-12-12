@@ -273,6 +273,9 @@ const (
 	// PaprikaServiceRetryApplicationPromotionVerificationProcedure is the fully-qualified name of the
 	// PaprikaService's RetryApplicationPromotionVerification RPC.
 	PaprikaServiceRetryApplicationPromotionVerificationProcedure = "/paprika.v1.PaprikaService/RetryApplicationPromotionVerification"
+	// PaprikaServiceGetFleetDriftReviewProcedure is the fully-qualified name of the PaprikaService's
+	// GetFleetDriftReview RPC.
+	PaprikaServiceGetFleetDriftReviewProcedure = "/paprika.v1.PaprikaService/GetFleetDriftReview"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -359,6 +362,7 @@ type PaprikaServiceClient interface {
 	GetApplicationPromotion(context.Context, *connect.Request[v1.GetApplicationPromotionRequest]) (*connect.Response[v1.GetApplicationPromotionResponse], error)
 	ApproveApplicationPromotion(context.Context, *connect.Request[v1.ApproveApplicationPromotionRequest]) (*connect.Response[v1.ApproveApplicationPromotionResponse], error)
 	RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error)
+	GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -852,6 +856,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("RetryApplicationPromotionVerification")),
 			connect.WithClientOptions(opts...),
 		),
+		getFleetDriftReview: connect.NewClient[v1.GetFleetDriftReviewRequest, v1.GetFleetDriftReviewResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetFleetDriftReviewProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetFleetDriftReview")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -937,6 +947,7 @@ type paprikaServiceClient struct {
 	getApplicationPromotion               *connect.Client[v1.GetApplicationPromotionRequest, v1.GetApplicationPromotionResponse]
 	approveApplicationPromotion           *connect.Client[v1.ApproveApplicationPromotionRequest, v1.ApproveApplicationPromotionResponse]
 	retryApplicationPromotionVerification *connect.Client[v1.RetryApplicationPromotionVerificationRequest, v1.RetryApplicationPromotionVerificationResponse]
+	getFleetDriftReview                   *connect.Client[v1.GetFleetDriftReviewRequest, v1.GetFleetDriftReviewResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1340,6 +1351,11 @@ func (c *paprikaServiceClient) RetryApplicationPromotionVerification(ctx context
 	return c.retryApplicationPromotionVerification.CallUnary(ctx, req)
 }
 
+// GetFleetDriftReview calls paprika.v1.PaprikaService.GetFleetDriftReview.
+func (c *paprikaServiceClient) GetFleetDriftReview(ctx context.Context, req *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error) {
+	return c.getFleetDriftReview.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1422,6 +1438,7 @@ type PaprikaServiceHandler interface {
 	GetApplicationPromotion(context.Context, *connect.Request[v1.GetApplicationPromotionRequest]) (*connect.Response[v1.GetApplicationPromotionResponse], error)
 	ApproveApplicationPromotion(context.Context, *connect.Request[v1.ApproveApplicationPromotionRequest]) (*connect.Response[v1.ApproveApplicationPromotionResponse], error)
 	RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error)
+	GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1911,6 +1928,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("RetryApplicationPromotionVerification")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetFleetDriftReviewHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetFleetDriftReviewProcedure,
+		svc.GetFleetDriftReview,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetFleetDriftReview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2073,6 +2096,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceApproveApplicationPromotionHandler.ServeHTTP(w, r)
 		case PaprikaServiceRetryApplicationPromotionVerificationProcedure:
 			paprikaServiceRetryApplicationPromotionVerificationHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetFleetDriftReviewProcedure:
+			paprikaServiceGetFleetDriftReviewHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2400,6 +2425,10 @@ func (UnimplementedPaprikaServiceHandler) ApproveApplicationPromotion(context.Co
 
 func (UnimplementedPaprikaServiceHandler) RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.RetryApplicationPromotionVerification is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetFleetDriftReview is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

@@ -784,6 +784,30 @@ Application's **Promotion** tab (or click the **Approval required** /
 **Promotion failed** header badge) to review accepted versus candidate state
 and execute bound approvals or bounded retries.
 
+### Scoped & Fleet-Wide Drift Review
+
+Paprika collects bounded, normalized per-resource field differences using the
+same diff normalization and `spec.ignoreDifferences` rules as the diff engine,
+distinguishing actionable differences from ignored controller-managed changes
+and preserving unreachable or satellite-only targets as `Unknown` rather than
+`Aligned`.
+
+```sh
+# Inspect normalized field-level drift for one Application
+paprika apps drift checkout -n payments
+
+# Review fleet-wide drift across clusters, ignore-rule context, and current-snapshot recurrence
+paprika apps drift --all-namespaces
+paprika apps drift --all-namespaces --cluster clu-d3 -o json
+```
+
+In the console, open **Sync & Diff** (`/dashboard/diff/?view=fleet`) and switch
+to **Fleet review** to inspect the cluster alignment matrix, desired versus
+observed field changes, existing `ignoreDifferences` exceptions, and operational
+ownership. Both the CLI and Fleet review view are strictly read-only; navigate
+to **Open resource diff** or **Review scoped exception** to manage ignore rules
+or trigger selective sync through the existing guarded owners.
+
 ## Common Issues
 
 ### "connection refused" on webhook

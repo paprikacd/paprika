@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useId, useMemo, useState } from "react"
 
 import type { MergedResource } from "@/components/dashboard/resource-list-table"
+import { FleetDriftReview } from "@/components/dashboard/fleet-drift-review"
 import {
   buildJsonPatch,
   JsonPatchPane,
@@ -398,7 +399,18 @@ export function SyncDiffWorkbench({
   const raw = searchParams.toString()
   const namespace = searchParams.get("namespace") ?? ""
   const name = searchParams.get("name") ?? ""
+  const viewParam = searchParams.get("view") ?? ""
   const applicationKey = namespace && name ? `${namespace}/${name}` : ""
+  const [appliedViewParam, setAppliedViewParam] = useState(viewParam)
+  const [workbenchView, setWorkbenchView] = useState<"application" | "fleet">(
+    viewParam === "fleet" ? "fleet" : "application"
+  )
+  if (viewParam !== appliedViewParam) {
+    setAppliedViewParam(viewParam)
+    if (viewParam === "fleet" || viewParam === "application") {
+      setWorkbenchView(viewParam)
+    }
+  }
 
   const scope = useMemo<FleetQueryState>(
     () => ({ ...parseFleetQuery(raw).state, sync: ["out_of_sync"] }),
@@ -631,20 +643,56 @@ export function SyncDiffWorkbench({
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={checkedCount === 0}
-            onClick={runSync}
-            className={cn(
-              "inline-flex h-11 items-center border border-primary bg-primary px-3 font-cond text-label font-semibold text-primary-foreground sm:h-7.5",
-              "hover:bg-steel-600 active:bg-steel-700",
-              "disabled:cursor-not-allowed disabled:opacity-45",
-            )}
-          >
-            {checkedCount === 0 ? "Sync selected" : `Sync ${checkedCount} selected`}
-          </button>
+          <Seg
+            label="Drift review scope"
+            options={[
+              { value: "application" as const, label: "Application diff" },
+              { value: "fleet" as const, label: "Fleet review" },
+            ]}
+            value={workbenchView}
+            onValueChange={(next) => {
+              setWorkbenchView(next)
+              const params = new URLSearchParams(raw)
+              if (next === "fleet") params.set("view", "fleet")
+              else params.delete("view")
+              const query = params.toString()
+              router.replace(query ? `/dashboard/diff/?${query}` : "/dashboard/diff/", {
+                scroll: false,
+              })
+            }}
+          />
+          {workbenchView === "application" ? (
+            <button
+              type="button"
+              disabled={checkedCount === 0}
+              onClick={runSync}
+              className={cn(
+                "inline-flex h-11 items-center border border-primary bg-primary px-3 font-cond text-label font-semibold text-primary-foreground sm:h-7.5",
+                "hover:bg-steel-600 active:bg-steel-700",
+                "disabled:cursor-not-allowed disabled:opacity-45",
+              )}
+            >
+              {checkedCount === 0 ? "Sync selected" : `Sync ${checkedCount} selected`}
+            </button>
+          ) : null}
         </div>
       </div>
+
+      {workbenchView === "fleet" ? (
+        <div className="p-5">
+          <FleetDriftReview
+            onOpenApplication={(nextNamespace, nextName) => {
+              setWorkbenchView("application")
+              const params = new URLSearchParams(raw)
+              params.delete("view")
+              params.set("namespace", nextNamespace)
+              params.set("name", nextName)
+              router.replace(`/dashboard/diff/?${params.toString()}`, { scroll: false })
+            }}
+          />
+        </div>
+      ) : (
+        <>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-card px-5 py-2">
         <ApplicationPicker
@@ -760,6 +808,8 @@ export function SyncDiffWorkbench({
           onIgnore={runIgnore}
         />
       </div>
+        </>
+      )}
     </div>
   )
 }

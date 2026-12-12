@@ -1279,6 +1279,36 @@ export declare enum PromotionReviewState {
 }
 
 /**
+ * @generated from enum paprika.v1.FleetDriftClusterStatus
+ */
+export declare enum FleetDriftClusterStatus {
+  /**
+   * @generated from enum value: FLEET_DRIFT_CLUSTER_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: FLEET_DRIFT_CLUSTER_STATUS_ALIGNED = 1;
+   */
+  ALIGNED = 1,
+
+  /**
+   * @generated from enum value: FLEET_DRIFT_CLUSTER_STATUS_DRIFTED = 2;
+   */
+  DRIFTED = 2,
+
+  /**
+   * @generated from enum value: FLEET_DRIFT_CLUSTER_STATUS_UNREACHABLE = 3;
+   */
+  UNREACHABLE = 3,
+
+  /**
+   * @generated from enum value: FLEET_DRIFT_CLUSTER_STATUS_UNKNOWN = 4;
+   */
+  UNKNOWN = 4,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -14322,6 +14352,497 @@ export declare class RetryApplicationPromotionVerificationResponse extends Messa
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RetryApplicationPromotionVerificationResponse;
 
   static equals(a: RetryApplicationPromotionVerificationResponse | PlainMessage<RetryApplicationPromotionVerificationResponse> | undefined, b: RetryApplicationPromotionVerificationResponse | PlainMessage<RetryApplicationPromotionVerificationResponse> | undefined): boolean;
+}
+
+/**
+ * Read-only fleet-wide drift review projection (issue #236 / F21).
+ * Collects bounded, authorized per-resource field differences, cluster
+ * reachability states, existing ignore-rule context, and current-snapshot
+ * cross-fleet recurring differences without mutating state.
+ *
+ * @generated from message paprika.v1.GetFleetDriftReviewRequest
+ */
+export declare class GetFleetDriftReviewRequest extends Message<GetFleetDriftReviewRequest> {
+  /**
+   * Optional namespace filter. Empty scopes to every authorized namespace.
+   *
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * Optional cluster filter (cluster name or namespace/name).
+   *
+   * @generated from field: string cluster = 2;
+   */
+  cluster: string;
+
+  /**
+   * Optional project filter (project name or namespace/project).
+   *
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * Optional search query matching application, cluster, kind, or resource name.
+   *
+   * @generated from field: string search = 4;
+   */
+  search: string;
+
+  /**
+   * Include field-level desired/live entries (capped at 20 per resource).
+   *
+   * @generated from field: bool include_fields = 5;
+   */
+  includeFields: boolean;
+
+  /**
+   * Maximum resources returned (default 100, capped at 200).
+   *
+   * @generated from field: uint32 page_size = 6;
+   */
+  pageSize: number;
+
+  constructor(data?: PartialMessage<GetFleetDriftReviewRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetFleetDriftReviewRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetFleetDriftReviewRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetFleetDriftReviewRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFleetDriftReviewRequest;
+
+  static equals(a: GetFleetDriftReviewRequest | PlainMessage<GetFleetDriftReviewRequest> | undefined, b: GetFleetDriftReviewRequest | PlainMessage<GetFleetDriftReviewRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.FleetDriftClusterCell
+ */
+export declare class FleetDriftClusterCell extends Message<FleetDriftClusterCell> {
+  /**
+   * @generated from field: string cluster_namespace = 1;
+   */
+  clusterNamespace: string;
+
+  /**
+   * @generated from field: string cluster_name = 2;
+   */
+  clusterName: string;
+
+  /**
+   * @generated from field: string cluster_label = 3;
+   */
+  clusterLabel: string;
+
+  /**
+   * @generated from field: paprika.v1.FleetDriftClusterStatus status = 4;
+   */
+  status: FleetDriftClusterStatus;
+
+  /**
+   * @generated from field: uint32 total_applications = 5;
+   */
+  totalApplications: number;
+
+  /**
+   * @generated from field: uint32 drifted_applications = 6;
+   */
+  driftedApplications: number;
+
+  /**
+   * @generated from field: uint32 unreachable_applications = 7;
+   */
+  unreachableApplications: number;
+
+  /**
+   * @generated from field: string status_reason = 8;
+   */
+  statusReason: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 9;
+   */
+  observedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<FleetDriftClusterCell>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.FleetDriftClusterCell";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FleetDriftClusterCell;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FleetDriftClusterCell;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FleetDriftClusterCell;
+
+  static equals(a: FleetDriftClusterCell | PlainMessage<FleetDriftClusterCell> | undefined, b: FleetDriftClusterCell | PlainMessage<FleetDriftClusterCell> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.FleetDriftFieldEntry
+ */
+export declare class FleetDriftFieldEntry extends Message<FleetDriftFieldEntry> {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: string desired = 2;
+   */
+  desired: string;
+
+  /**
+   * @generated from field: string live = 3;
+   */
+  live: string;
+
+  /**
+   * @generated from field: bool ignored = 4;
+   */
+  ignored: boolean;
+
+  /**
+   * @generated from field: string field_manager = 5;
+   */
+  fieldManager: string;
+
+  constructor(data?: PartialMessage<FleetDriftFieldEntry>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.FleetDriftFieldEntry";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FleetDriftFieldEntry;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FleetDriftFieldEntry;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FleetDriftFieldEntry;
+
+  static equals(a: FleetDriftFieldEntry | PlainMessage<FleetDriftFieldEntry> | undefined, b: FleetDriftFieldEntry | PlainMessage<FleetDriftFieldEntry> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.FleetDriftResourceEntry
+ */
+export declare class FleetDriftResourceEntry extends Message<FleetDriftResourceEntry> {
+  /**
+   * Stable resource identity: cluster + namespace + GVK + resource name + RV.
+   *
+   * @generated from field: string cluster_namespace = 1;
+   */
+  clusterNamespace: string;
+
+  /**
+   * @generated from field: string cluster_name = 2;
+   */
+  clusterName: string;
+
+  /**
+   * @generated from field: string cluster_label = 3;
+   */
+  clusterLabel: string;
+
+  /**
+   * @generated from field: string application_namespace = 4;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 5;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string project = 6;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string group = 7;
+   */
+  group: string;
+
+  /**
+   * @generated from field: string version = 8;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string kind = 9;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string resource_name = 10;
+   */
+  resourceName: string;
+
+  /**
+   * @generated from field: string resource_namespace = 11;
+   */
+  resourceNamespace: string;
+
+  /**
+   * @generated from field: string resource_version = 12;
+   */
+  resourceVersion: string;
+
+  /**
+   * @generated from field: string desired_revision = 13;
+   */
+  desiredRevision: string;
+
+  /**
+   * @generated from field: paprika.v1.FleetSyncState sync_state = 14;
+   */
+  syncState: FleetSyncState;
+
+  /**
+   * @generated from field: paprika.v1.DataState detail_state = 15;
+   */
+  detailState: DataState;
+
+  /**
+   * @generated from field: paprika.v1.DriftReason reason = 16;
+   */
+  reason: DriftReason;
+
+  /**
+   * @generated from field: uint32 changed_field_count = 17;
+   */
+  changedFieldCount: number;
+
+  /**
+   * @generated from field: uint32 actionable_field_count = 18;
+   */
+  actionableFieldCount: number;
+
+  /**
+   * @generated from field: uint32 ignored_field_count = 19;
+   */
+  ignoredFieldCount: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetDriftFieldEntry fields = 20;
+   */
+  fields: FleetDriftFieldEntry[];
+
+  /**
+   * @generated from field: bool fields_truncated = 21;
+   */
+  fieldsTruncated: boolean;
+
+  /**
+   * @generated from field: string last_applied_by = 22;
+   */
+  lastAppliedBy: string;
+
+  /**
+   * @generated from field: int64 last_applied_at_unix_ms = 23;
+   */
+  lastAppliedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 24;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: repeated paprika.v1.IgnoredFieldRule existing_ignore_rules = 25;
+   */
+  existingIgnoreRules: IgnoredFieldRule[];
+
+  /**
+   * @generated from field: string owner = 26;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: string owner_label = 27;
+   */
+  ownerLabel: string;
+
+  /**
+   * @generated from field: string on_call = 28;
+   */
+  onCall: string;
+
+  /**
+   * @generated from field: string unavailable_reason = 29;
+   */
+  unavailableReason: string;
+
+  constructor(data?: PartialMessage<FleetDriftResourceEntry>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.FleetDriftResourceEntry";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FleetDriftResourceEntry;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FleetDriftResourceEntry;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FleetDriftResourceEntry;
+
+  static equals(a: FleetDriftResourceEntry | PlainMessage<FleetDriftResourceEntry> | undefined, b: FleetDriftResourceEntry | PlainMessage<FleetDriftResourceEntry> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.FleetDriftRecurrenceGroup
+ */
+export declare class FleetDriftRecurrenceGroup extends Message<FleetDriftRecurrenceGroup> {
+  /**
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string field_path = 2;
+   */
+  fieldPath: string;
+
+  /**
+   * @generated from field: string desired = 3;
+   */
+  desired: string;
+
+  /**
+   * @generated from field: string live = 4;
+   */
+  live: string;
+
+  /**
+   * @generated from field: bool ignored = 5;
+   */
+  ignored: boolean;
+
+  /**
+   * @generated from field: uint32 occurrence_count = 6;
+   */
+  occurrenceCount: number;
+
+  /**
+   * @generated from field: repeated string clusters = 7;
+   */
+  clusters: string[];
+
+  /**
+   * @generated from field: repeated string applications = 8;
+   */
+  applications: string[];
+
+  constructor(data?: PartialMessage<FleetDriftRecurrenceGroup>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.FleetDriftRecurrenceGroup";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FleetDriftRecurrenceGroup;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FleetDriftRecurrenceGroup;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FleetDriftRecurrenceGroup;
+
+  static equals(a: FleetDriftRecurrenceGroup | PlainMessage<FleetDriftRecurrenceGroup> | undefined, b: FleetDriftRecurrenceGroup | PlainMessage<FleetDriftRecurrenceGroup> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetFleetDriftReviewResponse
+ */
+export declare class GetFleetDriftReviewResponse extends Message<GetFleetDriftReviewResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: string unavailable_reason = 2;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: int64 evaluated_at_unix_ms = 3;
+   */
+  evaluatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: uint64 index_generation = 4;
+   */
+  indexGeneration: bigint;
+
+  /**
+   * @generated from field: uint32 total_clusters = 5;
+   */
+  totalClusters: number;
+
+  /**
+   * @generated from field: uint32 aligned_clusters = 6;
+   */
+  alignedClusters: number;
+
+  /**
+   * @generated from field: uint32 drifted_clusters = 7;
+   */
+  driftedClusters: number;
+
+  /**
+   * @generated from field: uint32 unreachable_clusters = 8;
+   */
+  unreachableClusters: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetDriftClusterCell clusters = 9;
+   */
+  clusters: FleetDriftClusterCell[];
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetDriftResourceEntry resources = 10;
+   */
+  resources: FleetDriftResourceEntry[];
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetDriftRecurrenceGroup recurring_differences = 11;
+   */
+  recurringDifferences: FleetDriftRecurrenceGroup[];
+
+  /**
+   * @generated from field: uint32 total_applications_scanned = 12;
+   */
+  totalApplicationsScanned: number;
+
+  /**
+   * @generated from field: bool truncated = 13;
+   */
+  truncated: boolean;
+
+  /**
+   * Explicit honesty notice: temporal recurrence history is shown only when
+   * retained observations exist; current-snapshot groups never fabricate history.
+   *
+   * @generated from field: string recurrence_notice = 14;
+   */
+  recurrenceNotice: string;
+
+  constructor(data?: PartialMessage<GetFleetDriftReviewResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetFleetDriftReviewResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetFleetDriftReviewResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetFleetDriftReviewResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFleetDriftReviewResponse;
+
+  static equals(a: GetFleetDriftReviewResponse | PlainMessage<GetFleetDriftReviewResponse> | undefined, b: GetFleetDriftReviewResponse | PlainMessage<GetFleetDriftReviewResponse> | undefined): boolean;
 }
 
 /**
