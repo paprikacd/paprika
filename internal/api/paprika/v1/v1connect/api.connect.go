@@ -264,6 +264,15 @@ const (
 	// PaprikaServiceGetReleaseRollbackPlanProcedure is the fully-qualified name of the PaprikaService's
 	// GetReleaseRollbackPlan RPC.
 	PaprikaServiceGetReleaseRollbackPlanProcedure = "/paprika.v1.PaprikaService/GetReleaseRollbackPlan"
+	// PaprikaServiceGetApplicationPromotionProcedure is the fully-qualified name of the
+	// PaprikaService's GetApplicationPromotion RPC.
+	PaprikaServiceGetApplicationPromotionProcedure = "/paprika.v1.PaprikaService/GetApplicationPromotion"
+	// PaprikaServiceApproveApplicationPromotionProcedure is the fully-qualified name of the
+	// PaprikaService's ApproveApplicationPromotion RPC.
+	PaprikaServiceApproveApplicationPromotionProcedure = "/paprika.v1.PaprikaService/ApproveApplicationPromotion"
+	// PaprikaServiceRetryApplicationPromotionVerificationProcedure is the fully-qualified name of the
+	// PaprikaService's RetryApplicationPromotionVerification RPC.
+	PaprikaServiceRetryApplicationPromotionVerificationProcedure = "/paprika.v1.PaprikaService/RetryApplicationPromotionVerification"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -347,6 +356,9 @@ type PaprikaServiceClient interface {
 	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
 	GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error)
 	GetReleaseRollbackPlan(context.Context, *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error)
+	GetApplicationPromotion(context.Context, *connect.Request[v1.GetApplicationPromotionRequest]) (*connect.Response[v1.GetApplicationPromotionResponse], error)
+	ApproveApplicationPromotion(context.Context, *connect.Request[v1.ApproveApplicationPromotionRequest]) (*connect.Response[v1.ApproveApplicationPromotionResponse], error)
+	RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -822,88 +834,109 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetReleaseRollbackPlan")),
 			connect.WithClientOptions(opts...),
 		),
+		getApplicationPromotion: connect.NewClient[v1.GetApplicationPromotionRequest, v1.GetApplicationPromotionResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetApplicationPromotionProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetApplicationPromotion")),
+			connect.WithClientOptions(opts...),
+		),
+		approveApplicationPromotion: connect.NewClient[v1.ApproveApplicationPromotionRequest, v1.ApproveApplicationPromotionResponse](
+			httpClient,
+			baseURL+PaprikaServiceApproveApplicationPromotionProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ApproveApplicationPromotion")),
+			connect.WithClientOptions(opts...),
+		),
+		retryApplicationPromotionVerification: connect.NewClient[v1.RetryApplicationPromotionVerificationRequest, v1.RetryApplicationPromotionVerificationResponse](
+			httpClient,
+			baseURL+PaprikaServiceRetryApplicationPromotionVerificationProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("RetryApplicationPromotionVerification")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // paprikaServiceClient implements PaprikaServiceClient.
 type paprikaServiceClient struct {
-	listPipelines                  *connect.Client[v1.ListPipelinesRequest, v1.ListPipelinesResponse]
-	listReleases                   *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
-	listStages                     *connect.Client[v1.ListStagesRequest, v1.ListStagesResponse]
-	listApplications               *connect.Client[v1.ListApplicationsRequest, v1.ListApplicationsResponse]
-	listPolicies                   *connect.Client[v1.ListPoliciesRequest, v1.ListPoliciesResponse]
-	listApplicationSets            *connect.Client[v1.ListApplicationSetsRequest, v1.ListApplicationSetsResponse]
-	getApplicationSet              *connect.Client[v1.GetApplicationSetRequest, v1.GetApplicationSetResponse]
-	listNotificationConfigs        *connect.Client[v1.ListNotificationConfigsRequest, v1.ListNotificationConfigsResponse]
-	getApplication                 *connect.Client[v1.GetApplicationRequest, v1.GetApplicationResponse]
-	syncApplication                *connect.Client[v1.SyncApplicationRequest, v1.SyncApplicationResponse]
-	approveGate                    *connect.Client[v1.ApproveGateRequest, v1.ApproveGateResponse]
-	listGateStatus                 *connect.Client[v1.ListGateStatusRequest, v1.ListGateStatusResponse]
-	rejectGate                     *connect.Client[v1.RejectGateRequest, v1.RejectGateResponse]
-	resolveSource                  *connect.Client[v1.ResolveSourceRequest, v1.ResolveSourceResponse]
-	render                         *connect.Client[v1.RenderRequest, v1.RenderResponse]
-	applyBundle                    *connect.Client[v1.ApplyBundleRequest, v1.ApplyBundleResponse]
-	rollbackRelease                *connect.Client[v1.RollbackReleaseRequest, v1.RollbackReleaseResponse]
-	listRollouts                   *connect.Client[v1.ListRolloutsRequest, v1.ListRolloutsResponse]
-	getRollout                     *connect.Client[v1.GetRolloutRequest, v1.GetRolloutResponse]
-	promoteRollout                 *connect.Client[v1.PromoteRolloutRequest, v1.PromoteRolloutResponse]
-	abortRollout                   *connect.Client[v1.AbortRolloutRequest, v1.AbortRolloutResponse]
-	listAnalysisRuns               *connect.Client[v1.ListAnalysisRunsRequest, v1.ListAnalysisRunsResponse]
-	getAnalysisRun                 *connect.Client[v1.GetAnalysisRunRequest, v1.GetAnalysisRunResponse]
-	getPipeline                    *connect.Client[v1.GetPipelineRequest, v1.GetPipelineResponse]
-	getArtifact                    *connect.Client[v1.GetArtifactRequest, v1.GetArtifactResponse]
-	listArtifacts                  *connect.Client[v1.ListArtifactsRequest, v1.ListArtifactsResponse]
-	retryStep                      *connect.Client[v1.RetryStepRequest, v1.RetryStepResponse]
-	skipStep                       *connect.Client[v1.SkipStepRequest, v1.SkipStepResponse]
-	cancelPipeline                 *connect.Client[v1.CancelPipelineRequest, v1.CancelPipelineResponse]
-	getStepLogs                    *connect.Client[v1.GetStepLogsRequest, v1.GetStepLogsResponse]
-	getResource                    *connect.Client[v1.GetResourceRequest, v1.GetResourceResponse]
-	getResourceTree                *connect.Client[v1.GetResourceTreeRequest, v1.GetResourceTreeResponse]
-	getResourceLogs                *connect.Client[v1.GetResourceLogsRequest, v1.GetResourceLogsResponse]
-	getResourceTreeDetailed        *connect.Client[v1.GetResourceTreeDetailedRequest, v1.GetResourceTreeDetailedResponse]
-	streamResourceLogs             *connect.Client[v1.StreamResourceLogsRequest, v1.LogChunk]
-	investigate                    *connect.Client[v1.InvestigateRequest, v1.InvestigateResponse]
-	listInvestigatorPlugins        *connect.Client[v1.ListInvestigatorPluginsRequest, v1.ListInvestigatorPluginsResponse]
-	queryApplications              *connect.Client[v1.QueryApplicationsRequest, v1.QueryApplicationsResponse]
-	queryFleetMap                  *connect.Client[v1.QueryFleetMapRequest, v1.QueryFleetMapResponse]
-	queryFleetMatrix               *connect.Client[v1.QueryFleetMatrixRequest, v1.QueryFleetMatrixResponse]
-	getSystemStatus                *connect.Client[v1.GetSystemStatusRequest, v1.GetSystemStatusResponse]
-	getDataSources                 *connect.Client[v1.GetDataSourcesRequest, v1.GetDataSourcesResponse]
-	listClusters                   *connect.Client[v1.ListClustersRequest, v1.ListClustersResponse]
-	getCluster                     *connect.Client[v1.GetClusterRequest, v1.GetClusterResponse]
-	queryApplicationSignals        *connect.Client[v1.QueryApplicationSignalsRequest, v1.QueryApplicationSignalsResponse]
-	queryCost                      *connect.Client[v1.QueryCostRequest, v1.QueryCostResponse]
-	listSourceEvents               *connect.Client[v1.ListSourceEventsRequest, v1.ListSourceEventsResponse]
-	listRolloutHistory             *connect.Client[v1.ListRolloutHistoryRequest, v1.ListRolloutHistoryResponse]
-	listPipelineRuns               *connect.Client[v1.ListPipelineRunsRequest, v1.ListPipelineRunsResponse]
-	getPipelineRun                 *connect.Client[v1.GetPipelineRunRequest, v1.GetPipelineRunResponse]
-	getRevisionInfo                *connect.Client[v1.GetRevisionInfoRequest, v1.GetRevisionInfoResponse]
-	getApplicationOwnership        *connect.Client[v1.GetApplicationOwnershipRequest, v1.GetApplicationOwnershipResponse]
-	listDriftDetails               *connect.Client[v1.ListDriftDetailsRequest, v1.ListDriftDetailsResponse]
-	getApplicationLifecycle        *connect.Client[v1.GetApplicationLifecycleRequest, v1.GetApplicationLifecycleResponse]
-	getRolloutHold                 *connect.Client[v1.GetRolloutHoldRequest, v1.GetRolloutHoldResponse]
-	holdRollout                    *connect.Client[v1.HoldRolloutRequest, v1.HoldRolloutResponse]
-	resumeRollout                  *connect.Client[v1.ResumeRolloutRequest, v1.ResumeRolloutResponse]
-	ignoreDriftedField             *connect.Client[v1.IgnoreDriftedFieldRequest, v1.IgnoreDriftedFieldResponse]
-	applyResourcePatch             *connect.Client[v1.ApplyResourcePatchRequest, v1.ApplyResourcePatchResponse]
-	syncResources                  *connect.Client[v1.SyncResourcesRequest, v1.SyncResourcesResponse]
-	listObservabilityProviders     *connect.Client[v1.ListObservabilityProvidersRequest, v1.ListObservabilityProvidersResponse]
-	getObservabilityUsage          *connect.Client[v1.GetObservabilityUsageRequest, v1.GetObservabilityUsageResponse]
-	listObservabilityProviderTypes *connect.Client[v1.ListObservabilityProviderTypesRequest, v1.ListObservabilityProviderTypesResponse]
-	getObservabilityProviderType   *connect.Client[v1.GetObservabilityProviderTypeRequest, v1.GetObservabilityProviderTypeResponse]
-	validateObservabilityProvider  *connect.Client[v1.ValidateObservabilityProviderRequest, v1.ValidateObservabilityProviderResponse]
-	createObservabilityProvider    *connect.Client[v1.CreateObservabilityProviderRequest, v1.CreateObservabilityProviderResponse]
-	getSystemHealth                *connect.Client[v1.GetSystemHealthRequest, v1.GetSystemHealthResponse]
-	listWorkloads                  *connect.Client[v1.ListWorkloadsRequest, v1.ListWorkloadsResponse]
-	getWorkload                    *connect.Client[v1.GetWorkloadRequest, v1.GetWorkloadResponse]
-	createWorkload                 *connect.Client[v1.CreateWorkloadRequest, v1.CreateWorkloadResponse]
-	createWorkloadRun              *connect.Client[v1.CreateWorkloadRunRequest, v1.CreateWorkloadRunResponse]
-	terminateWorkload              *connect.Client[v1.TerminateWorkloadRequest, v1.TerminateWorkloadResponse]
-	listCompute                    *connect.Client[v1.ListComputeRequest, v1.ListComputeResponse]
-	getComputePod                  *connect.Client[v1.GetComputePodRequest, v1.GetComputePodResponse]
-	getApplicationSyncWindows      *connect.Client[v1.GetApplicationSyncWindowsRequest, v1.GetApplicationSyncWindowsResponse]
-	getPipelineRetryPreview        *connect.Client[v1.GetPipelineRetryPreviewRequest, v1.GetPipelineRetryPreviewResponse]
-	getReleaseRollbackPlan         *connect.Client[v1.GetReleaseRollbackPlanRequest, v1.GetReleaseRollbackPlanResponse]
+	listPipelines                         *connect.Client[v1.ListPipelinesRequest, v1.ListPipelinesResponse]
+	listReleases                          *connect.Client[v1.ListReleasesRequest, v1.ListReleasesResponse]
+	listStages                            *connect.Client[v1.ListStagesRequest, v1.ListStagesResponse]
+	listApplications                      *connect.Client[v1.ListApplicationsRequest, v1.ListApplicationsResponse]
+	listPolicies                          *connect.Client[v1.ListPoliciesRequest, v1.ListPoliciesResponse]
+	listApplicationSets                   *connect.Client[v1.ListApplicationSetsRequest, v1.ListApplicationSetsResponse]
+	getApplicationSet                     *connect.Client[v1.GetApplicationSetRequest, v1.GetApplicationSetResponse]
+	listNotificationConfigs               *connect.Client[v1.ListNotificationConfigsRequest, v1.ListNotificationConfigsResponse]
+	getApplication                        *connect.Client[v1.GetApplicationRequest, v1.GetApplicationResponse]
+	syncApplication                       *connect.Client[v1.SyncApplicationRequest, v1.SyncApplicationResponse]
+	approveGate                           *connect.Client[v1.ApproveGateRequest, v1.ApproveGateResponse]
+	listGateStatus                        *connect.Client[v1.ListGateStatusRequest, v1.ListGateStatusResponse]
+	rejectGate                            *connect.Client[v1.RejectGateRequest, v1.RejectGateResponse]
+	resolveSource                         *connect.Client[v1.ResolveSourceRequest, v1.ResolveSourceResponse]
+	render                                *connect.Client[v1.RenderRequest, v1.RenderResponse]
+	applyBundle                           *connect.Client[v1.ApplyBundleRequest, v1.ApplyBundleResponse]
+	rollbackRelease                       *connect.Client[v1.RollbackReleaseRequest, v1.RollbackReleaseResponse]
+	listRollouts                          *connect.Client[v1.ListRolloutsRequest, v1.ListRolloutsResponse]
+	getRollout                            *connect.Client[v1.GetRolloutRequest, v1.GetRolloutResponse]
+	promoteRollout                        *connect.Client[v1.PromoteRolloutRequest, v1.PromoteRolloutResponse]
+	abortRollout                          *connect.Client[v1.AbortRolloutRequest, v1.AbortRolloutResponse]
+	listAnalysisRuns                      *connect.Client[v1.ListAnalysisRunsRequest, v1.ListAnalysisRunsResponse]
+	getAnalysisRun                        *connect.Client[v1.GetAnalysisRunRequest, v1.GetAnalysisRunResponse]
+	getPipeline                           *connect.Client[v1.GetPipelineRequest, v1.GetPipelineResponse]
+	getArtifact                           *connect.Client[v1.GetArtifactRequest, v1.GetArtifactResponse]
+	listArtifacts                         *connect.Client[v1.ListArtifactsRequest, v1.ListArtifactsResponse]
+	retryStep                             *connect.Client[v1.RetryStepRequest, v1.RetryStepResponse]
+	skipStep                              *connect.Client[v1.SkipStepRequest, v1.SkipStepResponse]
+	cancelPipeline                        *connect.Client[v1.CancelPipelineRequest, v1.CancelPipelineResponse]
+	getStepLogs                           *connect.Client[v1.GetStepLogsRequest, v1.GetStepLogsResponse]
+	getResource                           *connect.Client[v1.GetResourceRequest, v1.GetResourceResponse]
+	getResourceTree                       *connect.Client[v1.GetResourceTreeRequest, v1.GetResourceTreeResponse]
+	getResourceLogs                       *connect.Client[v1.GetResourceLogsRequest, v1.GetResourceLogsResponse]
+	getResourceTreeDetailed               *connect.Client[v1.GetResourceTreeDetailedRequest, v1.GetResourceTreeDetailedResponse]
+	streamResourceLogs                    *connect.Client[v1.StreamResourceLogsRequest, v1.LogChunk]
+	investigate                           *connect.Client[v1.InvestigateRequest, v1.InvestigateResponse]
+	listInvestigatorPlugins               *connect.Client[v1.ListInvestigatorPluginsRequest, v1.ListInvestigatorPluginsResponse]
+	queryApplications                     *connect.Client[v1.QueryApplicationsRequest, v1.QueryApplicationsResponse]
+	queryFleetMap                         *connect.Client[v1.QueryFleetMapRequest, v1.QueryFleetMapResponse]
+	queryFleetMatrix                      *connect.Client[v1.QueryFleetMatrixRequest, v1.QueryFleetMatrixResponse]
+	getSystemStatus                       *connect.Client[v1.GetSystemStatusRequest, v1.GetSystemStatusResponse]
+	getDataSources                        *connect.Client[v1.GetDataSourcesRequest, v1.GetDataSourcesResponse]
+	listClusters                          *connect.Client[v1.ListClustersRequest, v1.ListClustersResponse]
+	getCluster                            *connect.Client[v1.GetClusterRequest, v1.GetClusterResponse]
+	queryApplicationSignals               *connect.Client[v1.QueryApplicationSignalsRequest, v1.QueryApplicationSignalsResponse]
+	queryCost                             *connect.Client[v1.QueryCostRequest, v1.QueryCostResponse]
+	listSourceEvents                      *connect.Client[v1.ListSourceEventsRequest, v1.ListSourceEventsResponse]
+	listRolloutHistory                    *connect.Client[v1.ListRolloutHistoryRequest, v1.ListRolloutHistoryResponse]
+	listPipelineRuns                      *connect.Client[v1.ListPipelineRunsRequest, v1.ListPipelineRunsResponse]
+	getPipelineRun                        *connect.Client[v1.GetPipelineRunRequest, v1.GetPipelineRunResponse]
+	getRevisionInfo                       *connect.Client[v1.GetRevisionInfoRequest, v1.GetRevisionInfoResponse]
+	getApplicationOwnership               *connect.Client[v1.GetApplicationOwnershipRequest, v1.GetApplicationOwnershipResponse]
+	listDriftDetails                      *connect.Client[v1.ListDriftDetailsRequest, v1.ListDriftDetailsResponse]
+	getApplicationLifecycle               *connect.Client[v1.GetApplicationLifecycleRequest, v1.GetApplicationLifecycleResponse]
+	getRolloutHold                        *connect.Client[v1.GetRolloutHoldRequest, v1.GetRolloutHoldResponse]
+	holdRollout                           *connect.Client[v1.HoldRolloutRequest, v1.HoldRolloutResponse]
+	resumeRollout                         *connect.Client[v1.ResumeRolloutRequest, v1.ResumeRolloutResponse]
+	ignoreDriftedField                    *connect.Client[v1.IgnoreDriftedFieldRequest, v1.IgnoreDriftedFieldResponse]
+	applyResourcePatch                    *connect.Client[v1.ApplyResourcePatchRequest, v1.ApplyResourcePatchResponse]
+	syncResources                         *connect.Client[v1.SyncResourcesRequest, v1.SyncResourcesResponse]
+	listObservabilityProviders            *connect.Client[v1.ListObservabilityProvidersRequest, v1.ListObservabilityProvidersResponse]
+	getObservabilityUsage                 *connect.Client[v1.GetObservabilityUsageRequest, v1.GetObservabilityUsageResponse]
+	listObservabilityProviderTypes        *connect.Client[v1.ListObservabilityProviderTypesRequest, v1.ListObservabilityProviderTypesResponse]
+	getObservabilityProviderType          *connect.Client[v1.GetObservabilityProviderTypeRequest, v1.GetObservabilityProviderTypeResponse]
+	validateObservabilityProvider         *connect.Client[v1.ValidateObservabilityProviderRequest, v1.ValidateObservabilityProviderResponse]
+	createObservabilityProvider           *connect.Client[v1.CreateObservabilityProviderRequest, v1.CreateObservabilityProviderResponse]
+	getSystemHealth                       *connect.Client[v1.GetSystemHealthRequest, v1.GetSystemHealthResponse]
+	listWorkloads                         *connect.Client[v1.ListWorkloadsRequest, v1.ListWorkloadsResponse]
+	getWorkload                           *connect.Client[v1.GetWorkloadRequest, v1.GetWorkloadResponse]
+	createWorkload                        *connect.Client[v1.CreateWorkloadRequest, v1.CreateWorkloadResponse]
+	createWorkloadRun                     *connect.Client[v1.CreateWorkloadRunRequest, v1.CreateWorkloadRunResponse]
+	terminateWorkload                     *connect.Client[v1.TerminateWorkloadRequest, v1.TerminateWorkloadResponse]
+	listCompute                           *connect.Client[v1.ListComputeRequest, v1.ListComputeResponse]
+	getComputePod                         *connect.Client[v1.GetComputePodRequest, v1.GetComputePodResponse]
+	getApplicationSyncWindows             *connect.Client[v1.GetApplicationSyncWindowsRequest, v1.GetApplicationSyncWindowsResponse]
+	getPipelineRetryPreview               *connect.Client[v1.GetPipelineRetryPreviewRequest, v1.GetPipelineRetryPreviewResponse]
+	getReleaseRollbackPlan                *connect.Client[v1.GetReleaseRollbackPlanRequest, v1.GetReleaseRollbackPlanResponse]
+	getApplicationPromotion               *connect.Client[v1.GetApplicationPromotionRequest, v1.GetApplicationPromotionResponse]
+	approveApplicationPromotion           *connect.Client[v1.ApproveApplicationPromotionRequest, v1.ApproveApplicationPromotionResponse]
+	retryApplicationPromotionVerification *connect.Client[v1.RetryApplicationPromotionVerificationRequest, v1.RetryApplicationPromotionVerificationResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1291,6 +1324,22 @@ func (c *paprikaServiceClient) GetReleaseRollbackPlan(ctx context.Context, req *
 	return c.getReleaseRollbackPlan.CallUnary(ctx, req)
 }
 
+// GetApplicationPromotion calls paprika.v1.PaprikaService.GetApplicationPromotion.
+func (c *paprikaServiceClient) GetApplicationPromotion(ctx context.Context, req *connect.Request[v1.GetApplicationPromotionRequest]) (*connect.Response[v1.GetApplicationPromotionResponse], error) {
+	return c.getApplicationPromotion.CallUnary(ctx, req)
+}
+
+// ApproveApplicationPromotion calls paprika.v1.PaprikaService.ApproveApplicationPromotion.
+func (c *paprikaServiceClient) ApproveApplicationPromotion(ctx context.Context, req *connect.Request[v1.ApproveApplicationPromotionRequest]) (*connect.Response[v1.ApproveApplicationPromotionResponse], error) {
+	return c.approveApplicationPromotion.CallUnary(ctx, req)
+}
+
+// RetryApplicationPromotionVerification calls
+// paprika.v1.PaprikaService.RetryApplicationPromotionVerification.
+func (c *paprikaServiceClient) RetryApplicationPromotionVerification(ctx context.Context, req *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error) {
+	return c.retryApplicationPromotionVerification.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1370,6 +1419,9 @@ type PaprikaServiceHandler interface {
 	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
 	GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error)
 	GetReleaseRollbackPlan(context.Context, *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error)
+	GetApplicationPromotion(context.Context, *connect.Request[v1.GetApplicationPromotionRequest]) (*connect.Response[v1.GetApplicationPromotionResponse], error)
+	ApproveApplicationPromotion(context.Context, *connect.Request[v1.ApproveApplicationPromotionRequest]) (*connect.Response[v1.ApproveApplicationPromotionResponse], error)
+	RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1841,6 +1893,24 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetReleaseRollbackPlan")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetApplicationPromotionHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetApplicationPromotionProcedure,
+		svc.GetApplicationPromotion,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetApplicationPromotion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceApproveApplicationPromotionHandler := connect.NewUnaryHandler(
+		PaprikaServiceApproveApplicationPromotionProcedure,
+		svc.ApproveApplicationPromotion,
+		connect.WithSchema(paprikaServiceMethods.ByName("ApproveApplicationPromotion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceRetryApplicationPromotionVerificationHandler := connect.NewUnaryHandler(
+		PaprikaServiceRetryApplicationPromotionVerificationProcedure,
+		svc.RetryApplicationPromotionVerification,
+		connect.WithSchema(paprikaServiceMethods.ByName("RetryApplicationPromotionVerification")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -1997,6 +2067,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceGetPipelineRetryPreviewHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetReleaseRollbackPlanProcedure:
 			paprikaServiceGetReleaseRollbackPlanHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetApplicationPromotionProcedure:
+			paprikaServiceGetApplicationPromotionHandler.ServeHTTP(w, r)
+		case PaprikaServiceApproveApplicationPromotionProcedure:
+			paprikaServiceApproveApplicationPromotionHandler.ServeHTTP(w, r)
+		case PaprikaServiceRetryApplicationPromotionVerificationProcedure:
+			paprikaServiceRetryApplicationPromotionVerificationHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2312,6 +2388,18 @@ func (UnimplementedPaprikaServiceHandler) GetPipelineRetryPreview(context.Contex
 
 func (UnimplementedPaprikaServiceHandler) GetReleaseRollbackPlan(context.Context, *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetReleaseRollbackPlan is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetApplicationPromotion(context.Context, *connect.Request[v1.GetApplicationPromotionRequest]) (*connect.Response[v1.GetApplicationPromotionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetApplicationPromotion is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ApproveApplicationPromotion(context.Context, *connect.Request[v1.ApproveApplicationPromotionRequest]) (*connect.Response[v1.ApproveApplicationPromotionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ApproveApplicationPromotion is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.RetryApplicationPromotionVerification is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

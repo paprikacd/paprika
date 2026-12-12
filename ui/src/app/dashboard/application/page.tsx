@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 
+import { ApplicationPromotionWorkbench } from "@/components/dashboard/application-promotion-workbench"
 import { ApplicationReleaseHistory } from "@/components/dashboard/application-release-history"
 import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
 import { ApplicationPlacements, ObservedApplicationDetail } from "@/components/dashboard/application-placements"
@@ -240,6 +241,7 @@ const SUB_TABS = [
   { id: "resources", label: "Resources" },
   { id: "health", label: "Health" },
   { id: "releases", label: "Releases" },
+  { id: "promotion", label: "Promotion" },
   { id: "pipelines", label: "Pipelines" },
   { id: "policy", label: "Policy" },
   { id: "manifest", label: "Manifest" },
@@ -610,6 +612,36 @@ function ApplicationDetail() {
                   </button>
                 )
               })()}
+              {(() => {
+                const promoCond = (application.conditions ?? []).find(
+                  (c) => c.type === "PromotionReady" && c.status === "False"
+                )
+                if (!promoCond) return null
+                const reason = promoCond.reason || ""
+                const failed = reason.includes("Failed") || reason.includes("Unavailable")
+                const label = reason.includes("ApprovalRequired") || reason.includes("AwaitingApproval")
+                  ? "Approval required"
+                  : reason.includes("Failed")
+                    ? "Promotion failed"
+                    : reason.includes("Config")
+                      ? "Re-verification needed"
+                      : "Promotion review"
+                return (
+                  <button
+                    type="button"
+                    onClick={() => changeTab("promotion")}
+                    title={promoCond.message || "Inspect promotion candidate and verification state"}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-meta font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-ring",
+                      failed
+                        ? "border-status-failed-line bg-status-failed-fill text-status-failed-text"
+                        : "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              })()}
             </div>
 
             <ul className="mt-2 flex list-none flex-wrap gap-1.5">
@@ -831,6 +863,14 @@ function ApplicationDetail() {
               onRollback={openRollbackReview}
             />
           </div>
+        ) : null}
+
+        {tab === "promotion" ? (
+          <ApplicationPromotionWorkbench
+            namespace={namespace}
+            name={name}
+            onMutated={() => void fetchData().catch(() => {})}
+          />
         ) : null}
 
         {tab === "pipelines" ? <PipelinesBoard application={application} /> : null}
