@@ -2534,6 +2534,7 @@ service PaprikaService {
   rpc RetryApplicationPromotionVerification(RetryApplicationPromotionVerificationRequest) returns (RetryApplicationPromotionVerificationResponse);
   rpc GetFleetDriftReview(GetFleetDriftReviewRequest) returns (GetFleetDriftReviewResponse);
   rpc GetRolloutDecisionEvidence(GetRolloutDecisionEvidenceRequest) returns (GetRolloutDecisionEvidenceResponse);
+  rpc GetDeploymentPreflight(GetDeploymentPreflightRequest) returns (GetDeploymentPreflightResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -3178,6 +3179,135 @@ message GetRolloutDecisionEvidenceResponse {
   string advance_unavailable_reason = 18;
   string governance_notice = 19;
   int64 evaluated_at_unix_ms = 20;
+}
+
+// Target-aware read-only deployment preflight plan (F25 / issue #242).
+enum PreflightCapabilityState {
+  PREFLIGHT_CAPABILITY_STATE_UNSPECIFIED = 0;
+  PREFLIGHT_CAPABILITY_STATE_SUPPORTED = 1;
+  PREFLIGHT_CAPABILITY_STATE_UNSUPPORTED = 2;
+  PREFLIGHT_CAPABILITY_STATE_UNREACHABLE = 3;
+  PREFLIGHT_CAPABILITY_STATE_NOT_CHECKED = 4;
+  PREFLIGHT_CAPABILITY_STATE_FAILED = 5;
+}
+
+enum PreflightOperationAction {
+  PREFLIGHT_OPERATION_ACTION_UNSPECIFIED = 0;
+  PREFLIGHT_OPERATION_ACTION_CREATE = 1;
+  PREFLIGHT_OPERATION_ACTION_UPDATE = 2;
+  PREFLIGHT_OPERATION_ACTION_PROPOSED_PRUNE = 3;
+  PREFLIGHT_OPERATION_ACTION_PRUNE_PROTECTED = 4;
+  PREFLIGHT_OPERATION_ACTION_UNCHANGED = 5;
+  PREFLIGHT_OPERATION_ACTION_HOOK = 6;
+  PREFLIGHT_OPERATION_ACTION_UNKNOWN = 7;
+}
+
+enum PreflightResourceStatus {
+  PREFLIGHT_RESOURCE_STATUS_UNSPECIFIED = 0;
+  PREFLIGHT_RESOURCE_STATUS_ADMISSION_PASSED = 1;
+  PREFLIGHT_RESOURCE_STATUS_REVIEW = 2;
+  PREFLIGHT_RESOURCE_STATUS_BLOCKED = 3;
+  PREFLIGHT_RESOURCE_STATUS_UNCHANGED = 4;
+  PREFLIGHT_RESOURCE_STATUS_UNKNOWN = 5;
+}
+
+message PreflightCapability {
+  string operation = 1;
+  PreflightCapabilityState state = 2;
+  string detail = 3;
+}
+
+message PreflightTargetIdentity {
+  string cluster_namespace = 1;
+  string cluster_name = 2;
+  string cluster_label = 3;
+  string stage_name = 4;
+  string target_namespace = 5;
+  string cluster_mode = 6;
+  repeated string management_policies = 7;
+}
+
+message PreflightPolicyFinding {
+  string policy_name = 1;
+  string severity = 2;
+  string action = 3;
+  bool passed = 4;
+  string message = 5;
+}
+
+message PreflightHookEntry {
+  string kind = 1;
+  string name = 2;
+  string namespace = 3;
+  string phase = 4;
+  string delete_policy = 5;
+  PreflightCapabilityState capability_state = 6;
+  string capability_detail = 7;
+}
+
+message PreflightResourceEntry {
+  string group = 1;
+  string version = 2;
+  string kind = 3;
+  string name = 4;
+  string namespace = 5;
+  PreflightOperationAction action = 6;
+  PreflightResourceStatus status = 7;
+  string status_detail = 8;
+  PreflightCapabilityState admission_state = 9;
+  string admission_detail = 10;
+  bool prune_protected = 11;
+  string prune_protection_reason = 12;
+  uint32 changed_field_count = 13;
+  uint32 actionable_field_count = 14;
+  uint32 ignored_field_count = 15;
+  repeated FleetDriftFieldEntry fields = 16;
+  string live_resource_version = 17;
+  string last_applied_by = 18;
+  string owner = 19;
+  string on_call = 20;
+}
+
+message GetDeploymentPreflightRequest {
+  string namespace = 1;
+  string name = 2;
+  // Optional stage override; defaults to the Application's resolved active stage.
+  string stage = 3;
+  // Optional candidate release name; defaults to the Application's active release.
+  string release_name = 4;
+  // Run authorized server-side dryRun=All admission checks when target supports them.
+  bool include_admission = 5;
+}
+
+message GetDeploymentPreflightResponse {
+  DataState state = 1;
+  string unavailable_reason = 2;
+  FleetObjectKey application = 3;
+  string candidate_version = 4;
+  string release_name = 5;
+  string plan_id = 6;
+  string content_hash = 7;
+  string config_hash = 8;
+  int64 observed_at_unix_ms = 9;
+  int64 expires_at_unix_ms = 10;
+  PreflightTargetIdentity target = 11;
+  PreflightCapability apply_capability = 12;
+  PreflightCapability read_capability = 13;
+  PreflightCapability verification_capability = 14;
+  PreflightCapability hooks_capability = 15;
+  PreflightCapability rollout_capability = 16;
+  PreflightCapability admission_capability = 17;
+  repeated PreflightResourceEntry resources = 18;
+  repeated PreflightHookEntry hooks = 19;
+  repeated PreflightPolicyFinding local_policy_findings = 20;
+  uint32 admission_passed_count = 21;
+  uint32 admission_failed_count = 22;
+  uint32 admission_unknown_count = 23;
+  uint32 local_policy_failed_count = 24;
+  repeated string blockers = 25;
+  string point_in_time_notice = 26;
+  string revalidation_notice = 27;
+  bool no_changes_applied = 28;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 
 import { ApplicationPromotionWorkbench } from "@/components/dashboard/application-promotion-workbench"
+import { DeploymentPreflightWorkbench } from "@/components/dashboard/deployment-preflight-workbench"
 import { ApplicationReleaseHistory } from "@/components/dashboard/application-release-history"
 import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
 import { ApplicationPlacements, ObservedApplicationDetail } from "@/components/dashboard/application-placements"
@@ -242,6 +243,7 @@ const SUB_TABS = [
   { id: "health", label: "Health" },
   { id: "releases", label: "Releases" },
   { id: "promotion", label: "Promotion" },
+  { id: "preflight", label: "Preflight" },
   { id: "pipelines", label: "Pipelines" },
   { id: "policy", label: "Policy" },
   { id: "manifest", label: "Manifest" },
@@ -870,6 +872,15 @@ function ApplicationDetail() {
             namespace={namespace}
             name={name}
             onMutated={() => void fetchData().catch(() => {})}
+          />
+        ) : null}
+
+        {tab === "preflight" ? (
+          <DeploymentPreflightWorkbench
+            namespace={namespace}
+            name={name}
+            stages={application.stages.map((s) => s.name)}
+            defaultStage={application.currentStage}
           />
         ) : null}
 

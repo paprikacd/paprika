@@ -793,7 +793,7 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 41, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 42, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
@@ -861,6 +861,7 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "RetryApplicationPromotionVerification", input: "paprika.v1.RetryApplicationPromotionVerificationRequest", output: "paprika.v1.RetryApplicationPromotionVerificationResponse"},
 	{name: "GetFleetDriftReview", input: "paprika.v1.GetFleetDriftReviewRequest", output: "paprika.v1.GetFleetDriftReviewResponse"},
 	{name: "GetRolloutDecisionEvidence", input: "paprika.v1.GetRolloutDecisionEvidenceRequest", output: "paprika.v1.GetRolloutDecisionEvidenceResponse"},
+	{name: "GetDeploymentPreflight", input: "paprika.v1.GetDeploymentPreflightRequest", output: "paprika.v1.GetDeploymentPreflightResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

@@ -13,6 +13,7 @@ const mockClient = vi.hoisted(() => ({
   getApplicationLifecycle: vi.fn(),
   getApplicationSyncWindows: vi.fn(),
   getApplicationPromotion: vi.fn(),
+  getDeploymentPreflight: vi.fn(),
   approveApplicationPromotion: vi.fn(),
   retryApplicationPromotionVerification: vi.fn(),
   getReleaseRollbackPlan: vi.fn(),

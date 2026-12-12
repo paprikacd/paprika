@@ -838,6 +838,49 @@ inspector, and retained receipt history. Recorded receipts are read-only
 explanations bound to a release revision and policy hash and never authorize a
 new action; any advance or abort revalidates live rollout state.
 
+## Target-Aware Deployment Preflight
+
+`PaprikaService.GetDeploymentPreflight` (and `paprika apps preflight`) computes a
+read-only, target-aware deployment plan against the application's actual resolved
+`Stage` and `Cluster` without applying any changes:
+
+- **Target transport truthfulness**: `apply`, `read`, `verification`, `hooks`,
+  `rollout`, and `admission` capabilities are evaluated independently. Satellite
+  (`mode: agent`) clusters report `apply=Supported` while keeping `read`,
+  `hooks`, `rollout`, and `admission` explicitly `Unsupported` — management-cluster
+  live reads are never substituted for a remote or satellite target.
+- **Authorized server-side admission (`dryRun=All`)**: runs only against the
+  resolved direct target cluster when `--include-admission=true` and the caller
+  holds write authorization. Read-only callers still receive live diffs, prune
+  classification, and local policy evaluation with `admission=Not checked`.
+- **Proposed vs protected prune**: stale resources are classified as
+  `Proposed prune` or `Prune protected` (respecting `syncOptions.prune`,
+  `paprika.io/prune: "false"`, ownerReferences, `pruneClusterScopedKinds`, and
+  effective cluster/stage `managementPolicies`). Declared lifecycle hooks
+  (`PreSync`, `PostSync`, `SyncFail`) are partitioned and never executed during
+  preflight.
+- **Mixed-evidence honesty**: local CEL `Policy` findings stay separate from
+  Kubernetes server-side admission, and passing admission checks never suppress
+  an unsupported required hook or an enforced local policy failure. Every plan
+  is bound to its candidate `content_hash`, `config_hash`, target identity, and
+  expiry timestamp (`No changes applied`).
+
+```sh
+# Preview a read-only deployment plan for the application's active stage
+paprika apps preflight checkout -n production
+
+# Preview a specific stage or candidate release without running dryRun=All admission
+paprika apps preflight checkout -n production --stage staging --include-admission=false
+
+# Emit structured JSON with plan ID, hashes, capabilities, resource plan, and blockers
+paprika apps preflight checkout -n production -o json
+```
+
+In the console, open any application and select the **Preflight** tab
+(`/dashboard/application/?namespace=<ns>&name=<name>&tab=preflight`) to inspect
+capabilities, proposed prunes, local policy findings, evidence, and export the
+plan snapshot.
+
 ## Common Issues
 
 ### "connection refused" on webhook

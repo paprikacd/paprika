@@ -602,6 +602,55 @@ export const RolloutDecisionAuthority = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Target-aware read-only deployment preflight plan (F25 / issue #242).
+ *
+ * @generated from enum paprika.v1.PreflightCapabilityState
+ */
+export const PreflightCapabilityState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.PreflightCapabilityState",
+  [
+    {no: 0, name: "PREFLIGHT_CAPABILITY_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "PREFLIGHT_CAPABILITY_STATE_SUPPORTED", localName: "SUPPORTED"},
+    {no: 2, name: "PREFLIGHT_CAPABILITY_STATE_UNSUPPORTED", localName: "UNSUPPORTED"},
+    {no: 3, name: "PREFLIGHT_CAPABILITY_STATE_UNREACHABLE", localName: "UNREACHABLE"},
+    {no: 4, name: "PREFLIGHT_CAPABILITY_STATE_NOT_CHECKED", localName: "NOT_CHECKED"},
+    {no: 5, name: "PREFLIGHT_CAPABILITY_STATE_FAILED", localName: "FAILED"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.PreflightOperationAction
+ */
+export const PreflightOperationAction = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.PreflightOperationAction",
+  [
+    {no: 0, name: "PREFLIGHT_OPERATION_ACTION_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "PREFLIGHT_OPERATION_ACTION_CREATE", localName: "CREATE"},
+    {no: 2, name: "PREFLIGHT_OPERATION_ACTION_UPDATE", localName: "UPDATE"},
+    {no: 3, name: "PREFLIGHT_OPERATION_ACTION_PROPOSED_PRUNE", localName: "PROPOSED_PRUNE"},
+    {no: 4, name: "PREFLIGHT_OPERATION_ACTION_PRUNE_PROTECTED", localName: "PRUNE_PROTECTED"},
+    {no: 5, name: "PREFLIGHT_OPERATION_ACTION_UNCHANGED", localName: "UNCHANGED"},
+    {no: 6, name: "PREFLIGHT_OPERATION_ACTION_HOOK", localName: "HOOK"},
+    {no: 7, name: "PREFLIGHT_OPERATION_ACTION_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.PreflightResourceStatus
+ */
+export const PreflightResourceStatus = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.PreflightResourceStatus",
+  [
+    {no: 0, name: "PREFLIGHT_RESOURCE_STATUS_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "PREFLIGHT_RESOURCE_STATUS_ADMISSION_PASSED", localName: "ADMISSION_PASSED"},
+    {no: 2, name: "PREFLIGHT_RESOURCE_STATUS_REVIEW", localName: "REVIEW"},
+    {no: 3, name: "PREFLIGHT_RESOURCE_STATUS_BLOCKED", localName: "BLOCKED"},
+    {no: 4, name: "PREFLIGHT_RESOURCE_STATUS_UNCHANGED", localName: "UNCHANGED"},
+    {no: 5, name: "PREFLIGHT_RESOURCE_STATUS_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -4794,6 +4843,144 @@ export const GetRolloutDecisionEvidenceResponse = /*@__PURE__*/ proto3.makeMessa
     { no: 18, name: "advance_unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 19, name: "governance_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 20, name: "evaluated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PreflightCapability
+ */
+export const PreflightCapability = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PreflightCapability",
+  () => [
+    { no: 1, name: "operation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "state", kind: "enum", T: proto3.getEnumType(PreflightCapabilityState) },
+    { no: 3, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PreflightTargetIdentity
+ */
+export const PreflightTargetIdentity = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PreflightTargetIdentity",
+  () => [
+    { no: 1, name: "cluster_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "cluster_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "cluster_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "stage_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "target_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "cluster_mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "management_policies", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PreflightPolicyFinding
+ */
+export const PreflightPolicyFinding = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PreflightPolicyFinding",
+  () => [
+    { no: 1, name: "policy_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "severity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "action", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "passed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PreflightHookEntry
+ */
+export const PreflightHookEntry = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PreflightHookEntry",
+  () => [
+    { no: 1, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "delete_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "capability_state", kind: "enum", T: proto3.getEnumType(PreflightCapabilityState) },
+    { no: 7, name: "capability_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PreflightResourceEntry
+ */
+export const PreflightResourceEntry = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PreflightResourceEntry",
+  () => [
+    { no: 1, name: "group", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "action", kind: "enum", T: proto3.getEnumType(PreflightOperationAction) },
+    { no: 7, name: "status", kind: "enum", T: proto3.getEnumType(PreflightResourceStatus) },
+    { no: 8, name: "status_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "admission_state", kind: "enum", T: proto3.getEnumType(PreflightCapabilityState) },
+    { no: 10, name: "admission_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "prune_protected", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "prune_protection_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "changed_field_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "actionable_field_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 15, name: "ignored_field_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "fields", kind: "message", T: FleetDriftFieldEntry, repeated: true },
+    { no: 17, name: "live_resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "last_applied_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 20, name: "on_call", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetDeploymentPreflightRequest
+ */
+export const GetDeploymentPreflightRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetDeploymentPreflightRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "include_admission", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetDeploymentPreflightResponse
+ */
+export const GetDeploymentPreflightResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetDeploymentPreflightResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "application", kind: "message", T: FleetObjectKey },
+    { no: 4, name: "candidate_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "plan_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "content_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 10, name: "expires_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "target", kind: "message", T: PreflightTargetIdentity },
+    { no: 12, name: "apply_capability", kind: "message", T: PreflightCapability },
+    { no: 13, name: "read_capability", kind: "message", T: PreflightCapability },
+    { no: 14, name: "verification_capability", kind: "message", T: PreflightCapability },
+    { no: 15, name: "hooks_capability", kind: "message", T: PreflightCapability },
+    { no: 16, name: "rollout_capability", kind: "message", T: PreflightCapability },
+    { no: 17, name: "admission_capability", kind: "message", T: PreflightCapability },
+    { no: 18, name: "resources", kind: "message", T: PreflightResourceEntry, repeated: true },
+    { no: 19, name: "hooks", kind: "message", T: PreflightHookEntry, repeated: true },
+    { no: 20, name: "local_policy_findings", kind: "message", T: PreflightPolicyFinding, repeated: true },
+    { no: 21, name: "admission_passed_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 22, name: "admission_failed_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 23, name: "admission_unknown_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 24, name: "local_policy_failed_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 25, name: "blockers", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 26, name: "point_in_time_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 27, name: "revalidation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 28, name: "no_changes_applied", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ],
 );
 
