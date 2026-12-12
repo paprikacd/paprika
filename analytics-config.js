@@ -1,9 +1,8 @@
-// Public identifiers only. Disabled until a property and privacy configuration are verified.
+// Public identifiers only; generated during public site build.
 window.PAPRIKA_ANALYTICS = Object.freeze({
-  enabled: false,
-  origin: "",
-  gaMeasurementId: "",
-  // Must be verified in GA4 Admin before enabling: no Enhanced Measurement, Google Signals,
-  // user-provided data, advertising links or cross-domain measurement.
-  gaPrivacyReviewed: false,
+  "enabled": false,
+  "origin": "https://paprikacd.github.io",
+  "gaMeasurementId": "",
+  "gaPrivacyReviewed": false,
+  "flaggrEnabled": true
 });

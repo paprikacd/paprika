@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Release and versioning guide · Paprika docs</title>
+<meta name="description" content="Follow Paprika&#39;s Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/releasing/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Release and versioning guide · Paprika docs"/>
+<meta property="og:description" content="Follow Paprika&#39;s Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/releasing/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/promotion.png"/>
+<meta property="og:image:alt" content="A tagged Git commit advances through preflight guards, multi-arch binary and SBOM builds, OCI Helm publishing, and immutable digest verification before public release."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="720"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Release and versioning guide · Paprika docs"/>
+<meta name="twitter:description" content="Follow Paprika&#39;s Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/promotion.png"/>
+<meta name="twitter:image:alt" content="A tagged Git commit advances through preflight guards, multi-arch binary and SBOM builds, OCI Helm publishing, and immutable digest verification before public release."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/releasing/#webpage","url":"https://paprikacd.github.io/paprika/docs/releasing/","name":"Release and versioning guide · Paprika docs","description":"Follow Paprika's Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/releasing/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/releasing/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/releasing/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/releasing/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Release and versioning guide","item":"https://paprikacd.github.io/paprika/docs/releasing/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/releasing/#article","headline":"Release and versioning guide","description":"Follow Paprika's Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow.","url":"https://paprikacd.github.io/paprika/docs/releasing/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/releasing/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Deliver","image":{"@id":"https://paprikacd.github.io/paprika/docs/releasing/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/releasing/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/promotion.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/promotion.png","width":1200,"height":720,"encodingFormat":"image/png","description":"A tagged Git commit advances through preflight guards, multi-arch binary and SBOM builds, OCI Helm publishing, and immutable digest verification before public release.","caption":"Tag-driven releases verify checksums, SPDX SBOMs, container image digests, and OCI Helm chart contents before publishing.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Release and versioning guide</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/" aria-current="page">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#semantic-versioning-policy">Semantic Versioning Policy</a></li><li class="toc-level-3"><a href="#build-identity-stamping">Build Identity Stamping</a></li><li class="toc-level-3"><a href="#helm-chart--crd-immutability">Helm Chart &amp; CRD Immutability</a></li><li class="toc-level-2"><a href="#conventional-commits--release-notes">Conventional Commits &amp; Release Notes</a></li><li class="toc-level-3"><a href="#curated-highlights--immutable-digest-stamping">Curated Highlights &amp; Immutable Digest Stamping</a></li><li class="toc-level-2"><a href="#cutting-a-release">Cutting a Release</a></li><li class="toc-level-2"><a href="#automated-pipeline-stages">Automated Pipeline Stages</a></li><li class="toc-level-2"><a href="#off-branch-security-patch-releases">Off-Branch Security Patch Releases</a></li><li class="toc-level-2"><a href="#failure-recovery">Failure Recovery</a></li><li class="toc-level-2"><a href="#ai-assisted-releases">AI-Assisted Releases</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="release-and-versioning-guide">Release and versioning guide</h1><p class="article-description">Follow Paprika&#39;s Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/releasing.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika releases are strictly <strong>tag-driven, immutable, and supply-chain verified</strong>. Pushing a semantic version tag (<code>vX.Y.Z</code>) runs the automated release workflow (<code>.github/workflows/release.yml</code>), which builds cross-platform CLI binaries, generates SPDX SBOMs and SHA-256 checksums, publishes the <code>linux/amd64</code> container image and OCI Helm chart, verifies every artifact and immutable digest, and publishes the GitHub Release atomically.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/promotion-mobile.png" width="600" height="1090"/><img src="../../article-images/promotion.png" alt="A tagged Git commit advances through preflight guards, multi-arch binary and SBOM builds, OCI Helm publishing, and immutable digest verification before public release." width="1200" height="720" decoding="async"/></picture><figcaption><span>Tag-driven releases verify checksums, SPDX SBOMs, container image digests, and OCI Helm chart contents before publishing.</span> <a href="../../article-images/promotion.png">Open full-size diagram</a></figcaption></figure>
+<aside class="mdx-callout mdx-callout--important" aria-label="Never hand-push release artifacts"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Never hand-push release artifacts</strong></div><div class="mdx-callout-body"><p>Do not push container images or Helm charts manually under a release version tag (<code>vX.Y.Z</code> / <code>X.Y.Z</code>). Let <code>.github/workflows/release.yml</code> build, verify, and publish all artifacts from one tagged commit so CLI binaries, server images, Helm charts, checksums, and SBOMs stay cryptographically tied to the same revision.</p>
+</div></aside>
+<h2 id="semantic-versioning-policy">Semantic Versioning Policy</h2>
+<p>Paprika adheres to <a href="https://semver.org/">Semantic Versioning 2.0.0</a> using <code>vMAJOR.MINOR.PATCH</code> Git tags (for example, <code>v0.5.0</code>):</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Version Phase</th>
+<th>Change Type</th>
+<th>Version Bump</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pre-1.0 (<code>0.y.z</code>)</strong></td>
+<td>Breaking API, CRD, or Helm value change (<code>!:</code> / <code>BREAKING CHANGE:</code>)</td>
+<td><strong>Minor</strong> (<code>0.(y+1).0</code>)</td>
+<td>Renaming a CRD field or changing required Helm values</td>
+</tr>
+<tr>
+<td><strong>Pre-1.0 (<code>0.y.z</code>)</strong></td>
+<td>New user-facing feature (<code>feat:</code> / <code>feat(scope):</code>)</td>
+<td><strong>Minor</strong> (<code>0.(y+1).0</code>)</td>
+<td>New Insights workbench, MCP tool, or ObservabilityProvider adapter</td>
+</tr>
+<tr>
+<td><strong>Pre-1.0 (<code>0.y.z</code>)</strong></td>
+<td>Bug fix, security patch, performance or docs update (<code>fix:</code>, <code>security:</code>, <code>perf:</code>)</td>
+<td><strong>Patch</strong> (<code>0.y.(z+1)</code>)</td>
+<td>Security module update, controller race fix, chart rendering fix</td>
+</tr>
+<tr>
+<td><strong>Stable (<code>&gt;= 1.0.0</code>)</strong></td>
+<td>Breaking change (<code>!:</code> / <code>BREAKING CHANGE:</code>)</td>
+<td><strong>Major</strong> (<code>(x+1).0.0</code>)</td>
+<td>Removing deprecated CRD version or CLI command</td>
+</tr>
+<tr>
+<td><strong>Stable (<code>&gt;= 1.0.0</code>)</strong></td>
+<td>Backward-compatible feature (<code>feat:</code>)</td>
+<td><strong>Minor</strong> (<code>x.(y+1).0</code>)</td>
+<td>Adding optional CRD field or new chart plugin</td>
+</tr>
+<tr>
+<td><strong>Stable (<code>&gt;= 1.0.0</code>)</strong></td>
+<td>Backward-compatible fix or security update (<code>fix:</code>, <code>security:</code>, <code>perf:</code>)</td>
+<td><strong>Patch</strong> (<code>x.y.(z+1)</code>)</td>
+<td>Bug fix, dependency CVE patch</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="build-identity-stamping">Build Identity Stamping</h3>
+<p>Every release binary and container image stamps version metadata at link time via <code>-X github.com/benebsworth/paprika/internal/version.{Version,Commit,Date}</code>:</p>
+<ul>
+<li><strong>CLI</strong>: <code>paprika version</code> prints both client and connected server version.</li>
+<li><strong>Server / Operator</strong>: <code>/manager --version</code>, <code>GetSystemStatus.server_*</code>, <code>paprika status</code>, Prometheus metric <code>paprika_build_info{...}</code>, and MCP <code>serverInfo.version</code>.</li>
+<li><strong>CI development images</strong>: <code>master</code> builds stamp <code>0.0.0-dev+sha.&lt;commit&gt;</code> and never collide with tagged releases.</li>
+</ul>
+<h3 id="helm-chart--crd-immutability">Helm Chart &amp; CRD Immutability</h3>
+<ul>
+<li>Every <code>vX.Y.Z</code> release packages <code>charts/chart</code> with <code>--version X.Y.Z --app-version X.Y.Z</code> and publishes it to <code>oci://ghcr.io/paprikacd/charts/paprika:X.Y.Z</code>.</li>
+<li>Both <code>.github/workflows/release.yml</code> and <code>.github/workflows/helm-publish.yml</code> pull any existing chart at the target version and compare substantive contents via <code>hack/compare-helm-chart.sh</code>. Identical content is reused; differing content aborts the workflow rather than overwriting an immutable version.</li>
+<li>CRD changes require regenerating manifests (<code>make manifests &amp;&amp; task chart:crds</code>) and verifying <code>task chart:validate</code> before tagging.</li>
+</ul>
+<h2 id="conventional-commits--release-notes">Conventional Commits &amp; Release Notes</h2>
+<p>Both GoReleaser (<code>.goreleaser.yaml</code>) and GitHub's native release notes configuration (<code>.github/release.yml</code>) classify scoped and unscoped <a href="https://www.conventionalcommits.org/">Conventional Commits</a>:</p>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Commit Prefix</th>
+<th>Release Notes Section</th>
+<th>Included in Changelog</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;type&gt;!:</code> or <code>BREAKING CHANGE:</code> footer</td>
+<td><strong>Breaking Changes</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>security:</code> or <code>fix(security):</code></td>
+<td><strong>Security</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>feat:</code> or <code>feat(&lt;scope&gt;):</code></td>
+<td><strong>Features</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>fix:</code> or <code>fix(&lt;scope&gt;):</code></td>
+<td><strong>Bug Fixes</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>perf:</code> or <code>perf(&lt;scope&gt;):</code></td>
+<td><strong>Performance</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>refactor:</code> or <code>refactor(&lt;scope&gt;):</code></td>
+<td><strong>Refactoring</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>docs:</code> or <code>docs(&lt;scope&gt;):</code></td>
+<td><strong>Documentation</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>chore(deps):</code>, <code>chore(release):</code>, <code>ci:</code>, <code>test:</code>, <code>style:</code>, merge commits, <code>[skip ci]</code></td>
+<td>Filtered out</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="curated-highlights--immutable-digest-stamping">Curated Highlights &amp; Immutable Digest Stamping</h3>
+<p>Auto-generated commit logs alone rarely explain upgrade impact. Paprika combines three layers cleanly into each published GitHub Release without duplicating <code>## Changelog</code>:</p>
+<ol>
+<li><strong>Curated highlights (<code>docs/releases/vX.Y.Z.md</code>)</strong> — Optional Markdown file checked into the repository before tagging. When present, <code>verify-publish</code> injects its <strong>Highlights</strong> and <strong>Upgrade Notes</strong> directly below the release title.</li>
+<li><strong>Verified Supply-Chain Artifacts</strong> — Immediately before flipping <code>draft: false</code>, <code>verify-publish</code> runs <code>hack/compose-release-body.sh</code> to stamp the exact verified <code>ghcr.io/paprikacd/paprika@sha256:...</code> image digest, <code>oci://ghcr.io/paprikacd/charts/paprika@sha256:...</code> chart digest, <code>checksums.txt</code> audit command, and SPDX 2.3 SBOM filenames.</li>
+<li><strong>Categorized Changelog</strong> — Generated once by GoReleaser from the tagged commit range, followed by the GitHub <code>compare</code> link.</li>
+</ol>
+<h2 id="cutting-a-release">Cutting a Release</h2>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Verify a clean master branch and green CI</p><p>Ensure <code>master</code> is up to date with <code>origin/master</code>, all CI checks pass on <code>HEAD</code>, and your local tags are current (<code>git fetch --tags</code>).</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Inspect commits and compute the recommended SemVer bump</p><p>Run <code>task release:prepare</code> (safe dry-run by default) to inspect commits since the last tag, detect off-branch patch tags, and view the recommended next SemVer tag. Pass <code>-- --json</code> when automating from a script or AI agent.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Draft curated highlights and update CHANGELOG.md</p><p>Run <code>task release:prepare -- --write</code> to scaffold <code>docs/releases/vX.Y.Z.md</code> and prepend the new version section to <code>CHANGELOG.md</code>. Edit the <strong>Highlights</strong> and <strong>Upgrade Notes</strong> for clarity, then open and merge a small preparation PR to <code>master</code>.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">04</span><div class="mdx-step-body"><p class="mdx-step-title">Run preflight release contract checks</p><p>Run <code>task release:check</code> on the merged <code>master</code> commit to verify <code>.goreleaser.yaml</code>, GitHub release lookup logic, archive checks, <code>prepare-release.sh</code> tests, and <code>helm lint charts/chart/</code>.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">05</span><div class="mdx-step-body"><p class="mdx-step-title">Create and push the annotated release tag</p><p>Create an annotated tag on the verified <code>master</code> commit and push only that tag:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh">git tag -a vX.Y.Z -m &quot;Release vX.Y.Z&quot;
+git push origin vX.Y.Z
+</code></pre></div>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">06</span><div class="mdx-step-body"><p class="mdx-step-title">Monitor workflow jobs and verify published artifacts</p><p>Watch <code>.github/workflows/release.yml</code> through all four jobs (<code>preflight</code> → <code>artifacts</code> → <code>helm</code> → <code>verify-publish</code>), then verify the published release notes, assets, container digest, and OCI Helm chart.</p>
+</div></li></ol>
+<div class="mdx-tabs" data-mdx-tabs><div class="mdx-tab-list" role="tablist" aria-label="Configuration options" hidden><button type="button" class="mdx-tab-btn" role="tab" id="mdx-tabs-1-tab-1" aria-controls="mdx-tabs-1-panel-1" aria-selected="true" tabindex="0" data-mdx-tab-index="0">Option 1</button><button type="button" class="mdx-tab-btn" role="tab" id="mdx-tabs-1-tab-2" aria-controls="mdx-tabs-1-panel-2" aria-selected="false" tabindex="-1" data-mdx-tab-index="1">Option 2</button><button type="button" class="mdx-tab-btn" role="tab" id="mdx-tabs-1-tab-3" aria-controls="mdx-tabs-1-panel-3" aria-selected="false" tabindex="-1" data-mdx-tab-index="2">Option 3</button></div><section class="mdx-tab-panel" role="tabpanel" id="mdx-tabs-1-panel-1" aria-labelledby="mdx-tabs-1-tab-1" data-mdx-tab-panel="0"><p class="mdx-tab-heading">Option 1</p><div class="mdx-tab-content"><div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">git fetch --tags
+task release:prepare
+# Machine-readable JSON output (used by scripts and AI agents):
+task release:prepare -- --json
+</code></pre></div>
+</div></section><section class="mdx-tab-panel" role="tabpanel" id="mdx-tabs-1-panel-2" aria-labelledby="mdx-tabs-1-tab-2" data-mdx-tab-panel="1"><p class="mdx-tab-heading">Option 2</p><div class="mdx-tab-content"><div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 3"><code class="language-sh">task release:prepare -- --write
+# Edit docs/releases/vX.Y.Z.md and CHANGELOG.md, commit to a branch, and merge via PR
+task release:check
+</code></pre></div>
+</div></section><section class="mdx-tab-panel" role="tabpanel" id="mdx-tabs-1-panel-3" aria-labelledby="mdx-tabs-1-tab-3" data-mdx-tab-panel="2"><p class="mdx-tab-heading">Option 3</p><div class="mdx-tab-content"><div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">git tag -a vX.Y.Z -m &quot;Release vX.Y.Z&quot;
+git push origin vX.Y.Z
+gh run list --workflow release.yml --limit 3
+gh release view vX.Y.Z
+</code></pre></div>
+</div></section></div>
+<h2 id="automated-pipeline-stages">Automated Pipeline Stages</h2>
+<p><code>.github/workflows/release.yml</code> runs four sequential verification stages before any user sees a public release:</p>
+<div class="table-scroll" role="region" aria-label="Table 3, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Job</th>
+<th>Guarantees Enforced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Preflight</strong></td>
+<td><code>preflight</code></td>
+<td>Validates exact <code>vMAJOR.MINOR.PATCH</code> tag format, refuses to touch any existing public release or non-empty draft, packages <code>charts/chart</code>, and verifies any pre-existing OCI chart at that version matches byte-for-byte.</td>
+</tr>
+<tr>
+<td><strong>2. Artifacts</strong></td>
+<td><code>artifacts</code></td>
+<td>Runs GoReleaser (<code>v2.16.0</code>) with <code>syft</code> to build darwin/linux <code>amd64</code>/<code>arm64</code> CLI tarballs, SPDX 2.3 SBOMs, <code>checksums.txt</code>, and the <code>linux/amd64</code> server image (<code>Dockerfile.goreleaser</code>) into a <strong>draft</strong> GitHub Release; captures the immutable image <code>@sha256:</code> digest and verifies its <code>org.opencontainers.image.revision</code> label equals <code>GITHUB_SHA</code>.</td>
+</tr>
+<tr>
+<td><strong>3. Helm Chart</strong></td>
+<td><code>helm</code></td>
+<td>Publishes (or reuses verified identical) <code>oci://ghcr.io/paprikacd/charts/paprika:X.Y.Z</code>, captures its immutable <code>@sha256:</code> digest, and verifies the digest-addressed chart matches local <code>charts/chart</code>.</td>
+</tr>
+<tr>
+<td><strong>4. Verify &amp; Publish</strong></td>
+<td><code>verify-publish</code></td>
+<td>Downloads all 9 draft assets, runs <code>sha256sum --check checksums.txt</code>, verifies binary formats/architectures (<code>hack/verify-release-archives.sh</code>), smoke-tests <code>./paprika version</code> and <code>/manager --version</code> inside the digest-addressed container, verifies <code>/charts</code> is bundled without <code>git</code>, stamps curated highlights and verified <code>@sha256:</code> digests via <code>hack/compose-release-body.sh</code>, and flips <code>draft: false</code> atomically.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="off-branch-security-patch-releases">Off-Branch Security Patch Releases</h2>
+<p>When shipping an urgent security patch from a previous tag (for example, <code>release/v0.4.8-security</code> branched from <code>v0.4.7</code>), cherry-pick or commit the minimal fix on the release branch and tag <code>v0.4.8</code> there.</p>
+<aside class="mdx-callout mdx-callout--note" aria-label="Returning to master after an off-branch patch"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5"/><path d="M10 6.2h.01"/></svg></span><span class="mdx-callout-kind">Note</span><strong class="mdx-callout-title">Returning to master after an off-branch patch</strong></div><div class="mdx-callout-body"><p><code>hack/prepare-release.sh</code> tracks both the <strong>highest SemVer tag across all branches</strong> and the <strong>most recent tag reachable from <code>HEAD</code></strong>. It automatically recommends a strictly higher tag (for example, <code>v0.5.0</code> after off-branch <code>v0.4.8</code>) while enumerating commits from the reachable merge base (<code>v0.4.7..HEAD</code>), preventing accidental tag collisions.</p>
+</div></aside>
+<h2 id="failure-recovery">Failure Recovery</h2>
+<ul>
+<li><strong>Failed before assets were uploaded (empty draft)</strong>: Fix the root cause (or retry transient runner errors) and re-run the workflow. Both <code>preflight</code> and GoReleaser (<code>use_existing_draft: true</code>) safely resume an empty draft.</li>
+<li><strong>Failed after partial asset upload (non-empty draft)</strong>: <code>preflight</code> intentionally halts so mismatched binaries are never mixed. Delete the <strong>draft</strong> release in the GitHub UI, verify no conflicting OCI chart exists, and re-run.</li>
+<li><strong>Already published (<code>draft: false</code>)</strong>: Never delete, re-tag, or mutate a public release. Ship a follow-up patch release (<code>vX.Y.(Z+1)</code>) with the fix instead.</li>
+</ul>
+<h2 id="ai-assisted-releases">AI-Assisted Releases</h2>
+<p>AI coding agents (Codex, Claude Code, Antigravity) assisting with version analysis, release notes drafting, contract validation, or post-release verification must follow the repository's dedicated release skill at <a href="https://github.com/paprikacd/paprika/blob/master/.agents/skills/paprika-release/SKILL.md"><code>.agents/skills/paprika-release/SKILL.md</code></a>. Agents may prepare notes, run <code>task release:prepare</code>, and execute <code>task release:check</code>, but <strong>must always obtain explicit human approval before pushing a public release tag</strong>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/multi-cluster/" rel="prev"><span>Previous guide</span><strong>Manage delivery across Kubernetes clusters</strong></a><a data-analytics-event="blog_open" href="../../blog/"><span>Keep exploring</span><strong>Read the engineering blog</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>
