@@ -1,22 +1,48 @@
-# Lean manager image for the core e2e suite.
-# Skips the UI build because the core suite runs the manager in controllers-only mode.
-FROM golang:1.27.5 AS builder
+# syntax=docker/dockerfile:1
+# Lean manager image for the Kind and Helm cluster-integration lane.
+# Skips the Next.js UI and MCP console builds because cluster-integration runs
+# controller-manager in core mode (insights and repoServer disabled by default).
+# Keeps Go's module and build caches inside regular layers so GitHub Actions
+# BuildKit cache-to=type=gha,mode=max persists them across runs.
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS builder
 ARG TARGETOS
 ARG TARGETARCH
 
 WORKDIR /workspace
-COPY go.mod go.mod
-COPY go.sum go.sum
+COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . .
+# Pre-warm the heaviest third-party Go dependency trees in a go.sum-keyed layer
+# so Go edits only recompile changed Paprika packages (~20s instead of ~3m).
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
+    go build -trimpath \
+      k8s.io/client-go/kubernetes \
+      sigs.k8s.io/controller-runtime \
+      google.golang.org/grpc \
+      go.opentelemetry.io/otel/sdk/metric \
+      github.com/go-git/go-git/v5 \
+      helm.sh/helm/v3/pkg/action
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
+# Copy only the directories imported or embedded by ./cmd so UI, docs, CI, and
+# chart edits never invalidate the Go compilation layer.
+COPY api ./api
+COPY cmd ./cmd
+COPY internal ./internal
+COPY docs/design/insights ./docs/design/insights
 
-FROM gcr.io/distroless/static:nonroot
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
+    go build -trimpath -ldflags="-s -w" -o manager ./cmd
+
+FROM alpine:3.24
 WORKDIR /
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates && \
+    addgroup -S -g 65532 nonroot && \
+    adduser -S -D -H -u 65532 -G nonroot nonroot
 COPY --from=builder /workspace/manager .
-COPY --from=builder /workspace/charts /charts
+COPY charts /charts
+ENV HELM_CACHE_HOME=/tmp/helm/cache \
+    HELM_CONFIG_HOME=/tmp/helm/config \
+    HELM_DATA_HOME=/tmp/helm/data
 USER 65532:65532
 
 ENTRYPOINT ["/manager"]

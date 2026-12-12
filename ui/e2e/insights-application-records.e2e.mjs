@@ -12,6 +12,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { selectGammaOption } from "./gamma-controls.mjs"
+import { buildGoBinary } from "./insights-go-build.mjs"
 import { assertObserveMCP, assertObserveREST, readObserveProtocol } from "./observe-protocol.mjs"
 
 const repository = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -84,7 +85,7 @@ async function optionalLiveUptime() {
   return { name: "uptime-live", type: "uptime", config: { endpoint, orgId: fields.E2E_ORG_ID }, credentials: { apiKey: fields.NEXT_PUBLIC_FIREBASE_API_KEY, refreshToken: session.refreshToken } }
 }
 async function startFixture(providers) {
-  await command("go", ["build", "-o", binary, "./hack/insights-observe-e2e"])
+  await buildGoBinary(repository, "./hack/insights-observe-e2e", binary)
   child = spawn(binary, [`--ready-file=${ready}`, `--data-dir=${join(temporary, "data")}`, `--ui-dir=${join(repository, "ui/out")}`, "--application-fixtures", "--application-providers-stdin", ...(process.env.INSIGHTS_E2E_URL ? [`--ui-url=${process.env.INSIGHTS_E2E_URL}`] : [])], { cwd: repository, stdio: ["pipe", "ignore", "ignore"] })
   child.stdin.end(JSON.stringify(providers))
   await until(async () => { if (child.exitCode !== null) throw new Error("Application fixture exited"); try { fixture = JSON.parse(await readFile(ready, "utf8")); return true } catch { return false } }, "Application fixture did not start")

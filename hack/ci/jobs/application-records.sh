@@ -61,12 +61,9 @@ node --test hack/service-overview/*.test.mjs hack/shorted-queries/*.test.mjs ui/
 # ci.yml: Verify Shorted aggregate collector and queue access
 bash deploy/shorted-observe/check.sh
 
-# ci.yml: Verify independent source requirements in the example gallery
-(cd ui && node e2e/run-insights.mjs e2e/insights-source-provenance.e2e.mjs)
-
-# ci.yml: Verify authenticated application records through MCP and the browser
+# ci.yml: Verify source provenance and authenticated application records
 (
   cd ui
   export PAPRIKA_POSTGRES_CONTAINER="$pg_id" PAPRIKA_POSTGRES_PORT="$pg_port"
-  node e2e/run-insights.mjs e2e/insights-application-records.e2e.mjs
+  node e2e/run-insights.mjs --concurrency 2 e2e/insights-source-provenance.e2e.mjs e2e/insights-application-records.e2e.mjs
 )

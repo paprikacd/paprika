@@ -56,7 +56,7 @@ func TestObserveDashboardAppResourceAndToolMeta(t *testing.T) {
 		return tok
 	}
 	post := func(body, token string) []byte {
-		req := httptest.NewRequest(http.MethodPost, "/observe/mcp", bytes.NewBufferString(body))
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/observe/mcp", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json, text/event-stream")
 		req.Header.Set("Authorization", "Bearer "+token)

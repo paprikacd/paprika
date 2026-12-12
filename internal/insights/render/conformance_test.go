@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
-	"fmt"
 	"image/color"
 	"image/png"
 	"math"
@@ -410,7 +409,7 @@ func TestAll36RegisteredChartsRenderValidNonBlankPNGAndSVG(t *testing.T) {
 				for y := b.Y + 40; y < b.Y+b.Height-12; y += 3 {
 					for x := b.X + 16; x < b.X+b.Width-16; x += 3 {
 						r, g, bl, a := img.At(x, y).RGBA()
-						distinct[color.RGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(bl >> 8), A: uint8(a >> 8)}] = struct{}{}
+						distinct[color.RGBA{R: uint8((r >> 8) & 0xff), G: uint8((g >> 8) & 0xff), B: uint8((bl >> 8) & 0xff), A: uint8((a >> 8) & 0xff)}] = struct{}{}
 						if len(distinct) >= 3 {
 							break
 						}
@@ -467,7 +466,7 @@ func TestAll36RegisteredChartsRenderValidNonBlankPNGAndSVG(t *testing.T) {
 // dashboard cleanly in both PNG and SVG with strict bounding-box containment checks.
 func TestRepositoryExampleCatalogRendersWithoutPanicsOrOutOfBoundsGeometry(t *testing.T) {
 	catalogPath := filepath.Join("..", "..", "..", "ui", "packages", "insights", "src", "repository-examples", "catalog.json")
-	raw, err := os.ReadFile(catalogPath)
+	raw, err := os.ReadFile(catalogPath) //nolint:gosec // fixed repository test fixture path
 	require.NoError(t, err, "expected repository example catalog at %s", catalogPath)
 
 	var entries []struct {
@@ -549,7 +548,7 @@ func TestRepositoryExampleCatalogRendersWithoutPanicsOrOutOfBoundsGeometry(t *te
 			require.NoError(t, err, "catalog PNG render failed for %s", sd.ID)
 			cfg, err := png.DecodeConfig(bytes.NewReader(pngRes.Data))
 			require.NoError(t, err, "catalog PNG decode failed for %s", sd.ID)
-			require.Equal(t, 768, cfg.Width, fmt.Sprintf("dashboard %s", sd.ID))
+			require.Equal(t, 768, cfg.Width, "dashboard "+sd.ID)
 		}
 	}
 	require.Greater(t, totalWidgets, 50, "expected repository catalog to cover dozens of real widgets")
@@ -560,7 +559,7 @@ func TestRepositoryExampleCatalogRendersWithoutPanicsOrOutOfBoundsGeometry(t *te
 // hex-for-hex so visual themes never silently diverge between React and Go renders.
 func TestSeriesPalettesMatchTypeScriptSourceOfTruth(t *testing.T) {
 	tsPath := filepath.Join("..", "..", "..", "ui", "packages", "insights", "src", "series-palette.ts")
-	raw, err := os.ReadFile(tsPath)
+	raw, err := os.ReadFile(tsPath) //nolint:gosec // fixed repository source-of-truth path
 	require.NoError(t, err)
 	src := string(raw)
 

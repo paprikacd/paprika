@@ -32,17 +32,21 @@ func attachDashboardQueryUIURL(raw json.RawMessage, publicURL, presetRange strin
 	if json.Unmarshal(root["dashboard"], &dash) != nil {
 		return raw
 	}
-	id, _ := dash["id"].(string)
-	if !insightsDocumentID.MatchString(id) {
+	id, ok := dash["id"].(string)
+	if !ok || !insightsDocumentID.MatchString(id) {
 		return raw
 	}
 	var vars map[string]variablevalue.Value
-	_ = json.Unmarshal(root["variables"], &vars)
+	if len(root["variables"]) > 0 && json.Unmarshal(root["variables"], &vars) != nil {
+		vars = nil
+	}
 	var window struct {
 		Start string `json:"start"`
 		End   string `json:"end"`
 	}
-	_ = json.Unmarshal(root["range"], &window)
+	if len(root["range"]) > 0 && json.Unmarshal(root["range"], &window) != nil {
+		window.Start, window.End = "", ""
+	}
 
 	link := buildDashboardDeepLink(publicURL, id, vars, presetRange, explicitBounds, window.Start, window.End)
 	if link == "" {
@@ -76,8 +80,11 @@ func buildDashboardDeepLink(publicURL, id string, vars map[string]variablevalue.
 			if i > 0 {
 				buf.WriteByte(',')
 			}
-			kb, _ := json.Marshal(k)
-			vb, _ := json.Marshal(vars[k])
+			kb, kErr := json.Marshal(k)
+			vb, vErr := json.Marshal(vars[k])
+			if kErr != nil || vErr != nil {
+				continue
+			}
 			buf.Write(kb)
 			buf.WriteByte(':')
 			buf.Write(vb)

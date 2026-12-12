@@ -179,7 +179,7 @@ func runQuery(ctx context.Context, cfg config, creds credentials, query queryDoc
 	statement := "SELECT * FROM (\n" + query.SQL + "\n) AS paprika_query LIMIT " + strconv.Itoa(limit+1) //nolint:gosec // Native SQL is the input; values are bound separately and statement shape is validated.
 	// Always use the extended protocol, including queries with no parameters.
 	// PostgreSQL itself rejects multiple commands in a prepared statement.
-	prepared, err := tx.PrepareContext(ctx, statement)
+	prepared, err := tx.PrepareContext(ctx, statement) //nolint:sqlclosecheck // closed by deferred finishClose below
 	if err != nil {
 		return nil, fmt.Errorf("prepare bounded SQL query: %w", err)
 	}

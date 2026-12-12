@@ -304,7 +304,7 @@ describe("record frame transport", () => {
     const grid: QueryResult = { records: { columns: [{ key: "x", type: "number" }, { key: "y", type: "string" }, { key: "v", type: "number" }], rows: [[1, "a", 1], [2, "a", 2], [1, "b", 3], [2, "b", 4]], truncated: false } }
     const matrix = { ...widget, pluginId: "record-matrix", config: { x: "x", y: "y", value: "v" }, options: { decimals: 2 } } as Widget
     const select = vi.fn()
-    const { container } = render(<RecordMatrix widget={matrix} result={grid} onContextChange={select} />)
+    render(<RecordMatrix widget={matrix} result={grid} onContextChange={select} />)
     const triggers = screen.getAllByRole("button", { name: /^[ab], [12]: / })
     act(() => triggers[0].focus())
     // Arrow keys move the stop and focus only: moving the focus never reports a selection.

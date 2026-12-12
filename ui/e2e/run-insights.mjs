@@ -1,31 +1,36 @@
 // Runs Insights browser suites listed in e2e/insights-suites.json.
 // Run from ui/:
-//   node e2e/run-insights.mjs                      every suite tagged "full" (the default)
-//   node e2e/run-insights.mjs --tag smoke          the CI smoke set; --retries 1 retries a failing suite once
-//   node e2e/run-insights.mjs --list [--tag perf]  print the resolved selection and exit
-//   node e2e/run-insights.mjs e2e/insights-x.e2e.mjs   run named suites (need not be in the manifest)
-//   node e2e/run-insights.mjs --relevance <base>   print relevant=true|false for the smoke set (CI path filter)
+//   node e2e/run-insights.mjs                                  every suite tagged "full" (the default)
+//   node e2e/run-insights.mjs --tag smoke --concurrency 3      parallel CI behavioral smoke set; --retries 1 retries once
+//   node e2e/run-insights.mjs --tag deep-qa                    micro-layout, motion & visual regression suites
+//   node e2e/run-insights.mjs --list [--tag perf]              print the resolved selection and exit
+//   node e2e/run-insights.mjs e2e/insights-x.e2e.mjs           run named suites (need not be in the manifest)
+//   node e2e/run-insights.mjs --relevance <base>               print relevant=true|false for the smoke set (CI path filter)
 // Servers: INSIGHTS_E2E_URL, when set, is used for every suite. Otherwise "dev" suites get a next dev server
 // and "export" suites get a static server over ui/out (run `npm run build` first).
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { createReadStream, existsSync, readFileSync } from "node:fs"
-import { stat } from "node:fs/promises"
+import { mkdtemp, rm, stat } from "node:fs/promises"
 import { createServer } from "node:net"
 import { createServer as createHttpServer } from "node:http"
-import { extname, join, normalize, sep } from "node:path"
+import { tmpdir } from "node:os"
+import { extname, join, normalize, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { relevance } from "./insights-relevance.mjs"
+import { buildGoBinary } from "./insights-go-build.mjs"
 
 const uiDirectory = fileURLToPath(new URL("../", import.meta.url))
+const repositoryRoot = resolve(uiDirectory, "..")
 const manifest = JSON.parse(readFileSync(new URL("./insights-suites.json", import.meta.url), "utf8"))
 const suiteFile = /^e2e\/insights(?:-[a-z0-9-]+)?\.e2e\.mjs$/
 const knownTags = Object.keys(manifest.tags)
 // Servers started for this run, by kind ("dev" or "export"), stopped when the run ends.
 const servers = {}
+let prebuiltDir = ""
 
 function parseArguments(argv) {
-  const options = { list: false, tags: [], retries: 0, relevance: undefined, files: [] }
+  const options = { list: false, tags: [], retries: 0, concurrency: 1, serverOverride: undefined, relevance: undefined, files: [] }
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index]
     const value = () => {
@@ -39,6 +44,14 @@ function parseArguments(argv) {
       const retries = Number(value())
       if (!Number.isInteger(retries) || retries < 0 || retries > 3) throw new Error("--retries takes 0 to 3")
       options.retries = retries
+    } else if (argument === "--concurrency" || argument.startsWith("--concurrency=")) {
+      const concurrency = Number(value())
+      if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) throw new Error("--concurrency takes 1 to 8")
+      options.concurrency = concurrency
+    } else if (argument === "--server" || argument.startsWith("--server=")) {
+      const server = value()
+      if (server !== "dev" && server !== "export") throw new Error("--server takes dev or export")
+      options.serverOverride = server
     } else if (argument === "--relevance" || argument.startsWith("--relevance=")) options.relevance = value()
     else if (argument.startsWith("--")) throw new Error(`Unknown option ${argument}`)
     else options.files.push(argument)
@@ -79,7 +92,7 @@ async function freePort() {
   socket.listen(0, "127.0.0.1")
   await once(socket, "listening")
   const port = socket.address().port
-  await new Promise((resolve, reject) => socket.close((error) => error ? reject(error) : resolve()))
+  await new Promise((resolvePromise, reject) => socket.close((error) => error ? reject(error) : resolvePromise()))
   return port
 }
 
@@ -115,7 +128,7 @@ async function startDevServer() {
         return { url, stop: () => stopProcess(next) }
       }
     } catch { /* Compilation and socket startup may still be in progress. */ }
-    await new Promise((resolve) => setTimeout(resolve, 250))
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 250))
   }
   await stopProcess(next)
   throw new Error(`Next was not ready after 90 seconds:\n${output}`)
@@ -162,23 +175,51 @@ async function startExportServer() {
   await once(server, "listening")
   const url = `http://127.0.0.1:${port}`
   console.log(`Insights E2E static export ready at ${url} (ui/out)`)
-  return { url, stop: () => new Promise((resolve) => server.close(resolve)) }
+  return { url, stop: () => new Promise((resolvePromise) => server.close(resolvePromise)) }
+}
+
+// Pre-build shared Go fixtures once per run so concurrent suites do not race or re-link the same binaries.
+async function prebuildGoFixtures(suites) {
+  const needsGo = suites.some((suite) => suite.needs.includes("go"))
+  if (!needsGo) return {}
+  const started = performance.now()
+  prebuiltDir = await mkdtemp(join(tmpdir(), "paprika-e2e-bins-"))
+  const observeOut = join(prebuiltDir, "insights-observe-e2e")
+  const insightsOut = join(prebuiltDir, "paprika-insights")
+  const env = {}
+  const builds = []
+  if (!process.env.PAPRIKA_E2E_PREBUILT_OBSERVE_BIN) {
+    builds.push(buildGoBinary(repositoryRoot, "./hack/insights-observe-e2e", observeOut).then(() => { env.PAPRIKA_E2E_PREBUILT_OBSERVE_BIN = observeOut }))
+  }
+  if (!process.env.PAPRIKA_E2E_PREBUILT_INSIGHTS_BIN) {
+    builds.push(buildGoBinary(repositoryRoot, "./cmd/paprika-insights", insightsOut).then(() => { env.PAPRIKA_E2E_PREBUILT_INSIGHTS_BIN = insightsOut }))
+  }
+  if (builds.length) {
+    await Promise.all(builds)
+    console.log(`Pre-built ${builds.length} shared Go E2E binary(ies) in ${((performance.now() - started) / 1000).toFixed(1)} s`)
+  }
+  return env
 }
 
 // Runs one suite once. Returns "passed", or "failed" / "timed out" with the exit detail.
-async function runOnce(suite, baseURL, timeoutSeconds) {
+async function runOnce(suite, baseURL, timeoutSeconds, extraEnv, bufferOutput) {
   const child = spawn(process.execPath, [suite.file], {
     cwd: uiDirectory,
-    env: { ...process.env, INSIGHTS_E2E_URL: baseURL },
-    stdio: "inherit",
+    env: { ...process.env, ...extraEnv, INSIGHTS_E2E_URL: baseURL },
+    stdio: bufferOutput ? ["ignore", "pipe", "pipe"] : "inherit",
   })
+  let output = ""
+  if (bufferOutput) {
+    child.stdout.on("data", (data) => { output += data })
+    child.stderr.on("data", (data) => { output += data })
+  }
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; void stopProcess(child) }, timeoutSeconds * 1000)
   const [code] = await once(child, "exit")
   clearTimeout(timer)
-  if (timedOut) return { outcome: "timed out", detail: `after ${timeoutSeconds} s` }
-  if (code !== 0) return { outcome: "failed", detail: `exit code ${code}` }
-  return { outcome: "passed", detail: "" }
+  if (timedOut) return { outcome: "timed out", detail: `after ${timeoutSeconds} s`, output }
+  if (code !== 0) return { outcome: "failed", detail: `exit code ${code}`, output }
+  return { outcome: "passed", detail: "", output }
 }
 
 function format(seconds) { return `${seconds.toFixed(1)} s` }
@@ -193,50 +234,83 @@ async function main() {
   const suites = select(options)
   if (options.list) {
     for (const suite of suites) {
-      console.log([suite.file, `tags=${suite.tags.join(",") || "-"}`, `needs=${suite.needs.join(",") || "-"}`, `server=${suite.server ?? "dev"}`, `timeout=${suite.timeoutSeconds ?? 600}s`].join("  "))
+      const serverKind = options.serverOverride ?? suite.server ?? "dev"
+      console.log([suite.file, `tags=${suite.tags.join(",") || "-"}`, `needs=${suite.needs.join(",") || "-"}`, `server=${serverKind}`, `timeout=${suite.timeoutSeconds ?? 600}s`].join("  "))
     }
     console.log(`${suites.length} suites`)
     return 0
   }
   if (!suites.length) throw new Error("No suites selected")
-  // Fail before the first suite, not after an hour of them, when an export suite has no ui/out to run against.
-  if (!process.env.INSIGHTS_E2E_URL && suites.some((suite) => suite.server === "export")) {
+  const serverKindFor = (suite) => (options.serverOverride ?? (suite.server === "export" ? "export" : "dev"))
+  // Fail before the first suite when an export suite has no ui/out to run against.
+  if (!process.env.INSIGHTS_E2E_URL && suites.some((suite) => serverKindFor(suite) === "export")) {
     exportDirectory()
   }
 
-  const serverFor = async (kind) => {
-    if (process.env.INSIGHTS_E2E_URL) return process.env.INSIGHTS_E2E_URL
-    if (!servers[kind]) servers[kind] = kind === "export" ? await startExportServer() : await startDevServer()
-    return servers[kind].url
+  const serverPromises = {}
+  const serverFor = (kind) => {
+    if (process.env.INSIGHTS_E2E_URL) return Promise.resolve(process.env.INSIGHTS_E2E_URL)
+    if (!serverPromises[kind]) {
+      serverPromises[kind] = (kind === "export" ? startExportServer() : startDevServer()).then((server) => {
+        servers[kind] = server
+        return server.url
+      })
+    }
+    return serverPromises[kind]
   }
 
-  const results = []
+  const results = new Array(suites.length)
+  const wallStart = performance.now()
   try {
-    for (const suite of suites) {
-      const kind = suite.server === "export" ? "export" : "dev"
-      const baseURL = await serverFor(kind)
-      const timeoutSeconds = suite.timeoutSeconds ?? 600
-      let attempts = 0
-      let last
-      const started = performance.now()
-      while (attempts <= options.retries) {
-        attempts++
-        console.log(`\n== ${suite.file} (attempt ${attempts}, server ${kind}, timeout ${timeoutSeconds} s)`)
-        last = await runOnce(suite, baseURL, timeoutSeconds)
-        if (last.outcome === "passed") break
-        console.error(`${suite.file} ${last.outcome} ${last.detail}`)
-      }
-      const outcome = last.outcome === "passed" ? (attempts > 1 ? "flaky" : "passed") : last.outcome
-      results.push({ file: suite.file, outcome, attempts, seconds: (performance.now() - started) / 1000 })
-      if (outcome === "flaky" && process.env.GITHUB_ACTIONS) {
-        console.log(`::warning title=Flaky Insights suite::${suite.file} passed only on retry`)
+    // Pre-start needed servers and pre-build shared Go binaries in parallel before fanning out.
+    const kinds = [...new Set(suites.map(serverKindFor))]
+    const [prebuiltEnv] = await Promise.all([
+      prebuildGoFixtures(suites),
+      ...kinds.map((kind) => serverFor(kind)),
+    ])
+
+    const workers = Math.min(options.concurrency, suites.length)
+    const bufferOutput = workers > 1
+    let cursor = 0
+
+    const worker = async () => {
+      while (true) {
+        const idx = cursor++
+        if (idx >= suites.length) return
+        const suite = suites[idx]
+        const kind = serverKindFor(suite)
+        const baseURL = await serverFor(kind)
+        const timeoutSeconds = suite.timeoutSeconds ?? 600
+        let attempts = 0
+        let last
+        const started = performance.now()
+        while (attempts <= options.retries) {
+          attempts++
+          if (!bufferOutput) console.log(`\n== ${suite.file} (attempt ${attempts}, server ${kind}, timeout ${timeoutSeconds} s)`)
+          last = await runOnce(suite, baseURL, timeoutSeconds, prebuiltEnv, bufferOutput)
+          if (last.outcome === "passed") break
+          if (bufferOutput && last.output) process.stderr.write(`\n== ${suite.file} (attempt ${attempts} ${last.outcome} ${last.detail})\n${last.output}\n`)
+          else console.error(`${suite.file} ${last.outcome} ${last.detail}`)
+        }
+        const outcome = last.outcome === "passed" ? (attempts > 1 ? "flaky" : "passed") : last.outcome
+        const seconds = (performance.now() - started) / 1000
+        results[idx] = { file: suite.file, outcome, attempts, seconds }
+        if (bufferOutput) {
+          console.log(`  [${outcome}] ${suite.file} (${format(seconds)}${attempts > 1 ? `, ${attempts} attempts` : ""})`)
+        }
+        if (outcome === "flaky" && process.env.GITHUB_ACTIONS) {
+          console.log(`::warning title=Flaky Insights suite::${suite.file} passed only on retry`)
+        }
       }
     }
+
+    await Promise.all(Array.from({ length: workers }, () => worker()))
   } finally {
-    for (const server of Object.values(servers)) await server.stop()
+    await Promise.all(Object.values(servers).map((server) => server.stop()))
+    if (prebuiltDir) await rm(prebuiltDir, { recursive: true, force: true }).catch(() => {})
   }
 
-  console.log("\nInsights suite summary")
+  console.log(`\nInsights suite summary (wall ${format((performance.now() - wallStart) / 1000)}, concurrency ${Math.min(options.concurrency, suites.length)})`)
   for (const result of results) {
     console.log(`  ${result.outcome.padEnd(9)} ${format(result.seconds).padStart(10)}  ${result.file}${result.attempts > 1 ? ` (${result.attempts} attempts)` : ""}`)
   }

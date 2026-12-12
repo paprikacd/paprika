@@ -448,25 +448,25 @@ say "runner refuses an unknown job"
 
 # R2: a dirty tree is refused unless --allow-dirty.
 echo scratch >"$runner/untracked-scratch.txt"
-run_cmd fail "dirty tree" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs terraform"
+run_cmd fail "dirty tree" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs contracts"
 expect_output "working tree is dirty"
 rm -f "$runner/untracked-scratch.txt"
 say "runner refuses a dirty tree"
 
 # R3: a failing job fails the run and is recorded in the stamp; the passing job is recorded too.
-run_cmd fail "failing job" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_FAIL_JOBS=ui bash hack/ci/run.sh --jobs terraform,ui"
+run_cmd fail "failing job" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_FAIL_JOBS=ui bash hack/ci/run.sh --jobs contracts,ui"
 expect_output "1 job(s) did not pass"
 tree=$(git -C "$runner" rev-parse 'HEAD^{tree}')
 stamp=$(stamp_path "$runner" "$tree")
 [ "$(jq -r '.jobs.ui.result' "$stamp")" = fail ] || die "ui was not recorded as fail"
-[ "$(jq -r '.jobs.terraform.result' "$stamp")" = pass ] || die "terraform was not recorded as pass"
+[ "$(jq -r '.jobs.contracts.result' "$stamp")" = pass ] || die "contracts was not recorded as pass"
 say "runner records a failing job and a passing job in the stamp"
 
 # R4: --rerun-failed reruns only the job that did not pass and merges the results.
-run_cmd ok "rerun failed" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs terraform,ui --rerun-failed"
-expect_output "skipping terraform: already passing"
+run_cmd ok "rerun failed" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs contracts,ui --rerun-failed"
+expect_output "skipping contracts: already passing"
 [ "$(jq -r '.jobs.ui.result' "$stamp")" = pass ] || die "rerun did not record ui as pass"
-[ "$(jq -r '.jobs.terraform.result' "$stamp")" = pass ] || die "rerun dropped terraform"
+[ "$(jq -r '.jobs.contracts.result' "$stamp")" = pass ] || die "rerun dropped contracts"
 say "runner --rerun-failed skips passing jobs and merges results"
 
 # R5: a full run, with one job failing, leaves a stamp that status.sh rejects and names.
@@ -484,7 +484,7 @@ say "status.sh passes once every ci.yml job has a passing result"
 
 # R7: a stamp with only some jobs lists every missing job.
 partial=$(mktemp "$work/partial.XXXXXX")
-jq '.jobs = {terraform: .jobs.terraform}' "$stamp" >"$partial"
+jq '.jobs = {contracts: .jobs.contracts}' "$stamp" >"$partial"
 cp "$partial" "$stamp"
 run_cmd fail "partial stamp" bash -c "cd '$runner' && bash hack/ci/status.sh HEAD"
 grep -Eq 'ci:status: FAIL tree .* 1 of 13 jobs passing; not passing: ' <<<"$last_out" ||
@@ -520,7 +520,7 @@ say "a stamp for a different ci.yml does not count"
 # R11: a run with --allow-dirty reports only and writes no stamp.
 before=$(find "$(dirname "$stamp")" -type f | wc -l | tr -d ' ')
 echo "# local edit" >>"$runner/Taskfile.yml"
-run_cmd ok "allow-dirty report" bash -c "cd '$runner' && bash hack/ci/run.sh --allow-dirty --jobs terraform"
+run_cmd ok "allow-dirty report" bash -c "cd '$runner' && bash hack/ci/run.sh --allow-dirty --jobs contracts"
 expect_output "no stamp was written"
 git -C "$runner" checkout --quiet -- Taskfile.yml
 after=$(find "$(dirname "$stamp")" -type f | wc -l | tr -d ' ')
@@ -587,12 +587,12 @@ rm -f "$runner/.github/workflows/ci.yml.bak"
 git -C "$runner" -c core.hooksPath=/dev/null commit --quiet -am "restore pin for the isolation tests"
 roots=$work/roots
 mkdir -p "$roots"
-run_cmd ok "isolated jobs" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$roots' bash hack/ci/run.sh --jobs terraform,ui --parallel 2"
-root_terraform=$(cat "$roots/terraform")
+run_cmd ok "isolated jobs" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$roots' bash hack/ci/run.sh --jobs contracts,ui --parallel 2"
+root_contracts=$(cat "$roots/contracts")
 root_ui=$(cat "$roots/ui")
-[ -n "$root_terraform" ] && [ -n "$root_ui" ] || die "a job did not record its root"
-[ "$root_terraform" != "$root_ui" ] || die "two concurrent jobs share $root_ui"
-[ "$root_terraform" != "$runner" ] && [ "$root_ui" != "$runner" ] || die "a job ran in the developer checkout"
+[ -n "$root_contracts" ] && [ -n "$root_ui" ] || die "a job did not record its root"
+[ "$root_contracts" != "$root_ui" ] || die "two concurrent jobs share $root_ui"
+[ "$root_contracts" != "$runner" ] && [ "$root_ui" != "$runner" ] || die "a job ran in the developer checkout"
 say "concurrent jobs run in separate worktrees, never in the developer checkout"
 
 # R15b: the allowlist holds through run.sh itself. The runner's environment carries a planted exported function,
@@ -610,7 +610,7 @@ envdump=$work/job-envdump.txt
 run_cmd ok "run.sh job environment" env 'BASH_FUNC_plantedgo%%=() { echo PLANTED; }' BASH_ENV="$benv" \
   GOFLAGS=-run=PLANTED DOCKER_CONTEXT=PLANTED KUBECONFIG=PLANTED NODE_OPTIONS=--require=PLANTED GOARCH=PLANTED \
   CGO_ENABLED=PLANTED AWS_ACCESS_KEY_ID=PLANTED GOENV=PLANTED PATH="$fakebin:$PATH" FAKE_DOCKER_CONTEXT=fake-ctx \
-  PAPRIKA_CI_SELFTEST_ENVDUMP="$envdump" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs terraform"
+  PAPRIKA_CI_SELFTEST_ENVDUMP="$envdump" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs contracts"
 [ -s "$envdump" ] && [ -s "$envdump.start" ] || die "the job did not write its environment"
 [ ! -e "$benv_ran" ] || die "a BASH_ENV file ran inside a job's shell"
 if grep -q PLANTED "$envdump.start" || grep -q BASH_ENV_MARK "$envdump.start"; then
@@ -622,13 +622,13 @@ fi
 for expected in GOFLAGS= TZ=UTC CI=true GOTOOLCHAIN=go1.27.5 DOCKER_CONTEXT=fake-ctx; do
   grep -qxF -- "$expected" "$envdump" || die "the job environment lacks $expected"
 done
-grep -Eq '^npm_config_userconfig=.*/job-terraform[.][A-Za-z0-9]+/npmrc$' "$envdump" ||
+grep -Eq '^npm_config_userconfig=.*/job-contracts[.][A-Za-z0-9]+/npmrc$' "$envdump" ||
   die "the job's npm user config is not private to the job: $(grep npm_config_userconfig "$envdump")"
 say "run.sh starts each job from the allowlist: a planted function, BASH_ENV and cloud, Go and Docker settings never reach it"
 
 # R17: the run directory is removed when the run ends. The job worktrees stay under the cache root for the next run (R22).
 [ -z "$(find "$work/tmp" -maxdepth 1 -name 'paprika-ci-run.*' -print -quit)" ] || die "the run directory was left behind"
-[ -d "$jobs_root/terraform" ] || die "the stable job worktree was removed when the run ended"
+[ -d "$jobs_root/contracts" ] || die "the stable job worktree was removed when the run ended"
 say "the run directory is removed after the run; the stable job worktrees stay for the next run"
 
 lock_free() { perl -MFcntl=:flock -e 'open(my $f, ">>", $ARGV[0]) or exit 2; flock($f, LOCK_EX | LOCK_NB) or exit 1' "$jobs_root/.run.lock"; }
@@ -638,13 +638,13 @@ lock_free() { perl -MFcntl=:flock -e 'open(my $f, ">>", $ARGV[0]) or exit 2; flo
 # A foreground Ctrl-C reaches the INT trap the same way.
 pids=$work/pids
 mkdir -p "$pids"
-( cd "$runner" && PAPRIKA_CI_SELFTEST_PIDS="$pids" exec bash hack/ci/run.sh --jobs terraform,ui --parallel 2 ) >"$work/int.log" 2>&1 &
+( cd "$runner" && PAPRIKA_CI_SELFTEST_PIDS="$pids" exec bash hack/ci/run.sh --jobs contracts,ui --parallel 2 ) >"$work/int.log" 2>&1 &
 runner_pid=$!
 for _ in $(seq 1 60); do
-  [ -f "$pids/terraform.pid" ] && [ -f "$pids/ui.pid" ] && break
+  [ -f "$pids/contracts.pid" ] && [ -f "$pids/ui.pid" ] && break
   sleep 1
 done
-[ -f "$pids/terraform.pid" ] && [ -f "$pids/ui.pid" ] || die "the stub jobs did not start"
+[ -f "$pids/contracts.pid" ] && [ -f "$pids/ui.pid" ] || die "the stub jobs did not start"
 kill -TERM "$runner_pid"
 # run.sh must exit on its own within a bound: the stubs sleep for 120 s, so a runner that waits for
 # them without stopping them is caught here rather than by a test that simply takes longer.
@@ -657,7 +657,7 @@ while kill -0 "$runner_pid" 2>/dev/null; do
   sleep 1
 done
 wait "$runner_pid" 2>/dev/null || true
-for job in terraform ui; do
+for job in contracts ui; do
   stub_pid=$(cat "$pids/$job.pid")
   if kill -0 "$stub_pid" 2>/dev/null; then die "$job is still running after an interrupt"; fi
   if [ ! -f "$pids/$job.cleaned" ]; then
@@ -675,7 +675,7 @@ say "an interrupt stops every job and its children, removes the run's directory 
 # R18b: an interrupt also stops a time-limited step that runs in a subshell of the job (the browser smoke shape).
 # The subshell dies on the signal, so only the job's list of registered steps can reach the step's process.
 nested_int=$work/nested-int.pid
-( cd "$runner" && PAPRIKA_CI_SELFTEST_NESTED="$nested_int" exec bash hack/ci/run.sh --jobs terraform ) >"$work/int-nested.log" 2>&1 &
+( cd "$runner" && PAPRIKA_CI_SELFTEST_NESTED="$nested_int" exec bash hack/ci/run.sh --jobs contracts ) >"$work/int-nested.log" 2>&1 &
 runner_pid=$!
 for _ in $(seq 1 60); do
   [ -s "$nested_int" ] && break
@@ -709,11 +709,11 @@ git -C "$runner" add tracked-changed.txt tracked-assumed.txt tracked-deleted.txt
 git -C "$runner" -c core.hooksPath=/dev/null commit --quiet -m "stable test: first commit"
 stable_roots=$work/stable-roots
 mkdir -p "$stable_roots/1" "$stable_roots/2"
-run_cmd ok "stable job worktree, run 1" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/1' bash hack/ci/run.sh --jobs terraform"
+run_cmd ok "stable job worktree, run 1" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/1' bash hack/ci/run.sh --jobs contracts"
 expect_output "go build cache"
 expect_output "entry files"
-jobdir1=$(cat "$stable_roots/1/terraform")
-[ "$jobdir1" = "$jobs_root/terraform" ] || die "the job ran in $jobdir1, not in its stable worktree $jobs_root/terraform"
+jobdir1=$(cat "$stable_roots/1/contracts")
+[ "$jobdir1" = "$jobs_root/contracts" ] || die "the job ran in $jobdir1, not in its stable worktree $jobs_root/contracts"
 echo planted >"$jobdir1/planted-untracked.txt"
 mkdir -p "$jobdir1/ui/.next/cache" "$jobdir1/bin/k8s/1.36.2-linux-amd64"
 echo kept >"$jobdir1/ui/.next/cache/kept.bin"
@@ -723,8 +723,8 @@ printf 'v2\n' >"$runner/tracked-changed.txt"
 git -C "$runner" rm --quiet tracked-deleted.txt
 git -C "$runner" add tracked-changed.txt
 git -C "$runner" -c core.hooksPath=/dev/null commit --quiet -m "stable test: second commit"
-run_cmd ok "stable job worktree, run 2" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/2' bash hack/ci/run.sh --jobs terraform"
-[ "$(cat "$stable_roots/2/terraform")" = "$jobdir1" ] || die "the second run did not use the same job directory"
+run_cmd ok "stable job worktree, run 2" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/2' bash hack/ci/run.sh --jobs contracts"
+[ "$(cat "$stable_roots/2/contracts")" = "$jobdir1" ] || die "the second run did not use the same job directory"
 [ ! -e "$jobdir1/planted-untracked.txt" ] || die "an untracked file from the first run survived the reset"
 [ ! -e "$jobdir1/bin/controller-gen" ] || die "a bin/ file outside the kept envtest path survived the reset"
 [ -f "$jobdir1/ui/.next/cache/kept.bin" ] || die "the Next.js cache was removed by the reset"
@@ -741,44 +741,44 @@ say "a second run for a later commit reuses the job worktree at the same path, a
 # and only the newest PAPRIKA_CI_KEEP_PREVIOUS_RUNS previous runs are kept.
 logs_tree12=$(git -C "$runner" rev-parse 'HEAD^{tree}' | cut -c1-12)
 logs_dir="$runner/artifacts/ci/$logs_tree12"
-echo "marker from the earlier run" >>"$logs_dir/terraform.log"
-mkdir -p "$logs_dir/terraform"
-printf 'earlier diagnostic\n' >"$logs_dir/terraform/sentinel"
+echo "marker from the earlier run" >>"$logs_dir/contracts.log"
+mkdir -p "$logs_dir/contracts"
+printf 'earlier diagnostic\n' >"$logs_dir/contracts/sentinel"
 before_archives=$(find "$logs_dir" -type f | sort)
-run_cmd fail "invalid retention preserves earlier evidence" bash -c "cd '$runner' && PAPRIKA_CI_KEEP_PREVIOUS_RUNS=invalid bash hack/ci/run.sh --jobs terraform"
+run_cmd fail "invalid retention preserves earlier evidence" bash -c "cd '$runner' && PAPRIKA_CI_KEEP_PREVIOUS_RUNS=invalid bash hack/ci/run.sh --jobs contracts"
 expect_output "PAPRIKA_CI_KEEP_PREVIOUS_RUNS must be a whole number"
 expect_no_output "previous logs for the rerun jobs moved to"
 [ "$(find "$logs_dir" -type f | sort)" = "$before_archives" ] || die "invalid retention changed the prior evidence paths"
-grep -Fq "marker from the earlier run" "$logs_dir/terraform.log" || die "invalid retention changed the earlier job log"
-grep -Fq "earlier diagnostic" "$logs_dir/terraform/sentinel" || die "invalid retention changed the earlier diagnostic"
-run_cmd ok "rerun keeps the previous log" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs terraform"
+grep -Fq "marker from the earlier run" "$logs_dir/contracts.log" || die "invalid retention changed the earlier job log"
+grep -Fq "earlier diagnostic" "$logs_dir/contracts/sentinel" || die "invalid retention changed the earlier diagnostic"
+run_cmd ok "rerun keeps the previous log" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs contracts"
 expect_output "previous logs for the rerun jobs moved to"
-grep -Fq "marker from the earlier run" "$logs_dir/terraform.log" && die "the rerun log still holds the earlier run's content"
-grep -lF "marker from the earlier run" "$logs_dir"/previous/*/terraform.log >/dev/null 2>&1 ||
+grep -Fq "marker from the earlier run" "$logs_dir/contracts.log" && die "the rerun log still holds the earlier run's content"
+grep -lF "marker from the earlier run" "$logs_dir"/previous/*/contracts.log >/dev/null 2>&1 ||
   die "the earlier run's log was not kept under previous/"
 for n in 1 2; do
-  run_cmd ok "rerun $n with two previous runs kept" bash -c "cd '$runner' && PAPRIKA_CI_KEEP_PREVIOUS_RUNS=2 bash hack/ci/run.sh --jobs terraform"
+  run_cmd ok "rerun $n with two previous runs kept" bash -c "cd '$runner' && PAPRIKA_CI_KEEP_PREVIOUS_RUNS=2 bash hack/ci/run.sh --jobs contracts"
 done
 [ "$(find "$logs_dir/previous" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')" = 2 ] ||
   die "previous/ does not hold exactly the two newest runs: $(ls "$logs_dir/previous")"
 say "a rerun of the same tree keeps the previous job log under previous/ and prunes to the newest kept runs"
 
 # R22b: a stable job directory that is not a registered worktree (a plain directory) is replaced, and the run passes.
-mkdir -p "$jobs_root/chart" && printf 'stale\n' >"$jobs_root/chart/stale.txt"
+mkdir -p "$jobs_root/go-lint" && printf 'stale\n' >"$jobs_root/go-lint/stale.txt"
 mkdir -p "$stable_roots/5"
-run_cmd ok "run over a plain directory at a job's path" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/5' bash hack/ci/run.sh --jobs chart"
-[ ! -e "$jobs_root/chart/stale.txt" ] || die "the plain directory at the job path was kept"
-git -C "$runner" worktree list --porcelain | grep -qxF "worktree $jobs_root/chart" || die "the replaced job directory is not a registered worktree"
+run_cmd ok "run over a plain directory at a job's path" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/5' bash hack/ci/run.sh --jobs go-lint"
+[ ! -e "$jobs_root/go-lint/stale.txt" ] || die "the plain directory at the job path was kept"
+git -C "$runner" worktree list --porcelain | grep -qxF "worktree $jobs_root/go-lint" || die "the replaced job directory is not a registered worktree"
 say "a plain directory at a job's stable path is replaced by a worktree, and the run passes"
 
 # R22c: index flags left by an earlier run do not survive the reset. A skip-worktree file keeps its stale content through
 # checkout --force, and status shows nothing for it, so the run rebuilds the worktree instead.
-jobdir=$jobs_root/terraform
+jobdir=$jobs_root/contracts
 printf 'tampered\n' >"$jobdir/tracked-changed.txt"
 git -C "$jobdir" update-index --skip-worktree tracked-changed.txt
 printf 'tampered\n' >"$jobdir/tracked-assumed.txt"
 git -C "$jobdir" update-index --assume-unchanged tracked-assumed.txt
-run_cmd ok "run over index flags left in the job worktree" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs terraform"
+run_cmd ok "run over index flags left in the job worktree" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs contracts"
 expect_output "index flags"
 [ "$(cat "$jobdir/tracked-changed.txt")" = v2 ] || die "a skip-worktree file kept its tampered content through the reset"
 [ "$(cat "$jobdir/tracked-assumed.txt")" = v1 ] || die "an assume-unchanged file kept its tampered content through the reset"
@@ -786,13 +786,13 @@ expect_output "index flags"
 say "a skip-worktree or assume-unchanged bit in a job worktree does not survive the run: the worktree is rebuilt"
 
 # R22d: a cache root reached through a symlink still reuses the job worktree: the job directory is resolved physically.
-jobdir=$jobs_root/terraform
+jobdir=$jobs_root/contracts
 mkdir -p "$jobdir/ui/.next/cache" && echo kept >"$jobdir/ui/.next/cache/symlink-kept.bin"
 ln -s "$work/cache" "$work/cache-link"
 mkdir -p "$stable_roots/6"
 run_cmd ok "stable job worktree through a symlinked cache root" env PAPRIKA_CI_CACHE_ROOT="$work/cache-link" \
-  bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/6' bash hack/ci/run.sh --jobs terraform"
-[ "$(cat "$stable_roots/6/terraform")" = "$jobs_root/terraform" ] || die "a symlinked cache root gave the job $(cat "$stable_roots/6/terraform"), not $jobs_root/terraform"
+  bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/6' bash hack/ci/run.sh --jobs contracts"
+[ "$(cat "$stable_roots/6/contracts")" = "$jobs_root/contracts" ] || die "a symlinked cache root gave the job $(cat "$stable_roots/6/contracts"), not $jobs_root/contracts"
 [ -f "$jobdir/ui/.next/cache/symlink-kept.bin" ] || die "a symlinked cache root defeated the reuse: the job worktree was rebuilt"
 say "a cache root reached through a symlink still reuses the stable job worktree"
 
@@ -812,12 +812,12 @@ if [ ! -f "$holder_ready" ]; then
 fi
 if lock_free; then die "the run lock is free while the test process holds it"; fi
 mkdir -p "$stable_roots/3"
-run_cmd ok "run while the run lock is held" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/3' bash hack/ci/run.sh --jobs terraform"
+run_cmd ok "run while the run lock is held" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/3' bash hack/ci/run.sh --jobs contracts"
 expect_output "per-run job worktrees"
 expect_output "caches are not reused for this run"
 expect_output "trim skipped"
-jobdir3=$(cat "$stable_roots/3/terraform")
-[ "$jobdir3" != "$jobs_root/terraform" ] || die "a run with the lock held used the stable job worktree"
+jobdir3=$(cat "$stable_roots/3/contracts")
+[ "$jobdir3" != "$jobs_root/contracts" ] || die "a run with the lock held used the stable job worktree"
 [ ! -e "$jobdir3" ] || die "the per-run job worktree was left behind"
 if lock_free; then die "the run released a lock that another process holds"; fi
 kill "$lock_holder" 2>/dev/null || true
@@ -828,9 +828,9 @@ say "a run that finds the lock held by another process uses per-run worktrees, l
 # R22f: a leftover run lock file with no holder does not block the run: the file itself is not a lock.
 printf '99999\n' >"$jobs_root/.run.lock"
 mkdir -p "$stable_roots/4"
-run_cmd ok "run over a leftover lock file" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/4' bash hack/ci/run.sh --jobs terraform"
+run_cmd ok "run over a leftover lock file" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$stable_roots/4' bash hack/ci/run.sh --jobs contracts"
 expect_no_output "per-run job worktrees"
-[ "$(cat "$stable_roots/4/terraform")" = "$jobs_root/terraform" ] || die "a run over a leftover lock file did not use the stable job worktree"
+[ "$(cat "$stable_roots/4/contracts")" = "$jobs_root/contracts" ] || die "a run over a leftover lock file did not use the stable job worktree"
 say "a leftover run lock file with no holder does not block the run"
 
 # R22g: the run holds the lock only while it runs: once it has ended, a new probe takes the lock.
@@ -884,7 +884,7 @@ say "PAPRIKA_CI_FRESH reaches go-test as -count=1 and clears the kept caches; wi
 # R22: a time limit stops a nested ci_with_timeout and its process, not only the job's own shell.
 nest=$work/nest.pid
 run_cmd fail "job over its limit with a nested step" bash -c \
-  "cd '$runner' && PAPRIKA_CI_SELFTEST_NESTED='$nest' PAPRIKA_CI_SELFTEST_TIMEOUT_SECS=3 bash hack/ci/run.sh --jobs terraform"
+  "cd '$runner' && PAPRIKA_CI_SELFTEST_NESTED='$nest' PAPRIKA_CI_SELFTEST_TIMEOUT_SECS=3 bash hack/ci/run.sh --jobs contracts"
 expect_output "1 job(s) did not pass"
 [ -f "$nest" ] || die "the nested step did not start"
 nested_pid=$(cat "$nest")
@@ -898,13 +898,13 @@ say "a job stopped at its time limit takes its nested steps with it"
 times=$work/times
 mkdir -p "$times"
 run_cmd ok "Docker-heavy jobs with a parallel limit" bash -c \
-  "cd '$runner' && PAPRIKA_CI_SELFTEST_TIMES='$times' bash hack/ci/run.sh --jobs application-records,fleet-scale --parallel 2"
+  "cd '$runner' && PAPRIKA_CI_SELFTEST_TIMES='$times' bash hack/ci/run.sh --jobs application-records,cluster-integration --parallel 2"
 a_start=$(cat "$times/application-records.start")
 a_end=$(cat "$times/application-records.end")
-f_start=$(cat "$times/fleet-scale.start")
-f_end=$(cat "$times/fleet-scale.end")
-if [ "$a_start" -lt "$f_end" ] && [ "$f_start" -lt "$a_end" ]; then
-  die "two Docker-heavy jobs ran at the same time ($a_start-$a_end and $f_start-$f_end)"
+c_start=$(cat "$times/cluster-integration.start")
+c_end=$(cat "$times/cluster-integration.end")
+if [ "$a_start" -lt "$c_end" ] && [ "$c_start" -lt "$a_end" ]; then
+  die "two Docker-heavy jobs ran at the same time ($a_start-$a_end and $c_start-$c_end)"
 fi
 say "Docker-heavy jobs run one after another, even with --parallel 2"
 
@@ -912,12 +912,12 @@ say "Docker-heavy jobs run one after another, even with --parallel 2"
 heavy_times=$work/heavy-times
 mkdir -p "$heavy_times"
 run_cmd ok "CPU-heavy jobs with a parallel limit" bash -c \
-  "cd '$runner' && PAPRIKA_CI_SELFTEST_TIMES='$heavy_times' bash hack/ci/run.sh --jobs go-test,ui,terraform --parallel 3"
+  "cd '$runner' && PAPRIKA_CI_SELFTEST_TIMES='$heavy_times' bash hack/ci/run.sh --jobs go-test,ui,contracts --parallel 3"
 g_start=$(cat "$heavy_times/go-test.start")
 g_end=$(cat "$heavy_times/go-test.end")
 u_start=$(cat "$heavy_times/ui.start")
 u_end=$(cat "$heavy_times/ui.end")
-t_start=$(cat "$heavy_times/terraform.start")
+t_start=$(cat "$heavy_times/contracts.start")
 if [ "$g_start" -lt "$u_end" ] && [ "$u_start" -lt "$g_end" ]; then
   die "two CPU-heavy jobs ran at the same time (go-test $g_start-$g_end, ui $u_start-$u_end)"
 fi
@@ -1482,13 +1482,12 @@ run_cmd fail "status outside the self-test gate" bash -c "cd '$fleetstamp' && en
 expect_no_output "PAPRIKA_CI_SELFTEST=1 is set"
 say "status.sh outside the self-test gate does not print the self-test note"
 
-# F3: a stamp written while the UI half was waived on arm64 hosts records fleet-scale as pass-waived. That result no
-# longer counts, so such a tree needs a fresh fleet-scale run before it can be pushed to master or deployed.
+# F3: a stamp recording a job as pass-waived does not count as passing.
 old_stamp=$(stamp_path "$fleetstamp" "$(git -C "$fleetstamp" rev-parse 'HEAD^{tree}')")
-jq '.jobs["fleet-scale"] += {result: "pass-waived", waiver: {part: "ui", reason: "recorded by an older runner"}}' \
+jq '.jobs["cluster-integration"] += {result: "pass-waived", waiver: {part: "ui", reason: "recorded by an older runner"}}' \
   "$old_stamp" >"$old_stamp.tmp" && mv -- "$old_stamp.tmp" "$old_stamp"
-run_cmd fail "status, fleet-scale recorded as pass-waived" bash -c "cd '$fleetstamp' && bash hack/ci/status.sh HEAD"
-expect_output "not passing: fleet-scale"
+run_cmd fail "status, cluster-integration recorded as pass-waived" bash -c "cd '$fleetstamp' && bash hack/ci/status.sh HEAD"
+expect_output "not passing: cluster-integration"
 say "status.sh does not count a pass-waived result from an older stamp"
 
 # G2: a time-limit knob is read only under the self-test gate. Outside it the job gets its ci.yml limit and the stamp goes

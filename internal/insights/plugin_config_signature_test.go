@@ -86,13 +86,3 @@ func pluginBundleDefs(t *testing.T) map[string]map[string]any {
 	require.NoError(t, json.Unmarshal(insightsschema.PluginConfigSchemas(), &bundle))
 	return bundle.Defs
 }
-
-func countNotesWith(notes []string, fragment string) int {
-	count := 0
-	for _, note := range notes {
-		if strings.Contains(note, fragment) {
-			count++
-		}
-	}
-	return count
-}

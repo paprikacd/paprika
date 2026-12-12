@@ -241,13 +241,13 @@ func ParseHexColor(s string) (color.NRGBA, bool) {
 		if err != nil {
 			return color.NRGBA{}, false
 		}
-		return color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: 255}, true
+		return color.NRGBA{R: uint8((v >> 16) & 0xff), G: uint8((v >> 8) & 0xff), B: uint8(v & 0xff), A: 255}, true
 	case 8:
 		v, err := strconv.ParseUint(h, 16, 32)
 		if err != nil {
 			return color.NRGBA{}, false
 		}
-		return color.NRGBA{R: uint8(v >> 24), G: uint8(v >> 16), B: uint8(v >> 8), A: uint8(v)}, true
+		return color.NRGBA{R: uint8((v >> 24) & 0xff), G: uint8((v >> 16) & 0xff), B: uint8((v >> 8) & 0xff), A: uint8(v & 0xff)}, true
 	default:
 		return color.NRGBA{}, false
 	}

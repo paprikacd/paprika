@@ -3,6 +3,7 @@ package render
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -138,7 +139,7 @@ func NewCanvas(cssW, cssH, scale int, svgMode bool) (*Canvas, error) {
 // Close releases font faces owned by the canvas.
 func (c *Canvas) Close() {
 	for _, f := range c.faces {
-		_ = f.Close()
+		_ = f.Close() //nolint:errcheck // best-effort font face cleanup on canvas teardown
 	}
 	c.faces = nil
 }
@@ -598,6 +599,8 @@ func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
 	if c.svg {
 		anchor := "start"
 		switch style.Align {
+		case AlignLeft:
+			anchor = "start"
 		case AlignCenter:
 			anchor = "middle"
 		case AlignRight:
@@ -606,6 +609,8 @@ func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
 		fam := `system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`
 		weight := "400"
 		switch style.Family {
+		case FontRegular:
+			weight = "400"
 		case FontMedium:
 			weight = "500"
 		case FontBold:
@@ -632,6 +637,8 @@ func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
 	adv := font.MeasureString(f, s)
 	px := fixed.I(int(math.Round(x * c.scale)))
 	switch style.Align {
+	case AlignLeft:
+		// Left-aligned text starts at px.
 	case AlignCenter:
 		px -= adv / 2
 	case AlignRight:
@@ -650,12 +657,12 @@ func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
 // EncodePNG encodes the rasterized canvas to PNG bytes.
 func (c *Canvas) EncodePNG() ([]byte, error) {
 	if c.img == nil {
-		return nil, fmt.Errorf("canvas was initialized in SVG mode")
+		return nil, errors.New("canvas was initialized in SVG mode")
 	}
 	var buf bytes.Buffer
 	enc := png.Encoder{CompressionLevel: png.BestSpeed}
 	if err := enc.Encode(&buf, c.img); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode png: %w", err)
 	}
 	return buf.Bytes(), nil
 }
@@ -899,6 +906,6 @@ func dashPolyline(pts []Pt, onLen, offLen float64) [][]Pt {
 
 func escapeXML(s string) string {
 	var b bytes.Buffer
-	_ = xml.EscapeText(&b, []byte(s))
+	_ = xml.EscapeText(&b, []byte(s)) //nolint:errcheck // bytes.Buffer writes never fail
 	return b.String()
 }

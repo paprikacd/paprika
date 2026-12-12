@@ -1,0 +1,122 @@
+name: Deep QA (Scale & Visual Regression)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly Sunday 04:00 UTC full scale & visual polish verification.
+    - cron: '0 4 * * 0'
+
+concurrency:
+  group: deep-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fleet-scale:
+    name: Controlled fleet scale gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run controlled scale gate
+        run: bash hack/test-fleet-scale.sh
+
+      - name: Upload fleet scale evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fleet-scale
+          path: artifacts/fleet-scale
+          if-no-files-found: warn
+          retention-days: 30
+
+  insights-deep-qa:
+    name: Insights visual, layout & performance regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+
+      - name: Install UI dependencies
+        run: npm ci
+        working-directory: ui
+
+      - name: Build compiled UI
+        run: npm run build
+        working-directory: ui
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: ui
+
+      - name: Run Insights visual, motion and perf suites
+        timeout-minutes: 25
+        run: node e2e/run-insights.mjs --tag deep-qa --retries 1 --concurrency 2
+        working-directory: ui
+        env:
+          INSIGHTS_POLISH_OUTPUT: ${{ github.workspace }}/artifacts/insights/dashboard-polish
+          INSIGHTS_PRESENTATION_OUTPUT: ${{ github.workspace }}/artifacts/insights/presentation
+
+      - name: Generate reference dashboards and check keyboard shortcuts
+        timeout-minutes: 10
+        run: node e2e/run-insights.mjs e2e/insights-reference-dashboards.e2e.mjs e2e/insights-builder.e2e.mjs
+        working-directory: ui
+        env:
+          INSIGHTS_BUILDER_KEYBOARD_ONLY: "1"
+
+      - name: Check Insights visual structure baseline
+        timeout-minutes: 10
+        run: node --experimental-strip-types e2e/insights-visual-matrix.e2e.mjs
+        working-directory: ui
+
+      - name: Upload deep QA diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: insights-deep-qa
+          path: |
+            artifacts/insights/tooltip-peers
+            artifacts/insights/record-charts
+            artifacts/insights/rich-charts
+            artifacts/insights/editor-focus
+            artifacts/insights/chart-system
+            artifacts/insights/edit-performance
+            artifacts/insights/tooltip-structure
+            artifacts/insights/tooltip-motion
+            artifacts/insights/hex-contour
+            artifacts/insights/dashboard-polish
+            artifacts/insights/presentation
+            artifacts/insights/reference-dashboards
+            artifacts/insights/visual-matrix
+          if-no-files-found: ignore
+          retention-days: 14

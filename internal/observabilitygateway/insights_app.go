@@ -3,6 +3,7 @@ package observabilitygateway
 import (
 	"context"
 	_ "embed"
+	"fmt"
 
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -50,7 +51,7 @@ func RegisterInsightsAppResources(server *sdkmcp.Server) {
 		Meta:        dashboardAppResourceMeta(),
 	}, func(ctx context.Context, _ *sdkmcp.ReadResourceRequest) (*sdkmcp.ReadResourceResult, error) {
 		if err := mcp.RequireResourceScope(ctx, mcp.ScopeObserve, "Paprika dashboard viewer requires scope paprika:observe"); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("authorize dashboard viewer resource: %w", err)
 		}
 		return &sdkmcp.ReadResourceResult{
 			Contents: []*sdkmcp.ResourceContents{{

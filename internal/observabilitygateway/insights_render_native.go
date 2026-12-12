@@ -154,7 +154,7 @@ type nativeQuerySignal struct {
 // RBAC and renders a crisp Gamma-styled PNG or SVG entirely in-process in Go,
 // without Playwright, Node, or Chromium.
 //
-//nolint:cyclop // Explicitly wires authorization, query data mapping, and bounds checks.
+//nolint:gocritic // Value struct is constructed directly from parsed render arguments.
 func (c *InsightsAuthoringClient) renderDashboardNative(ctx context.Context, args dashboardRenderArgs, doc *insightsDocumentResult, details dashboardRenderDocDetails, targetWidget *dashboardRenderDocWidget) (*sdkmcp.CallToolResult, error) {
 	var saved nativeSavedDashboard
 	if err := json.Unmarshal(doc.Document, &saved); err != nil {
@@ -191,7 +191,7 @@ func (c *InsightsAuthoringClient) renderDashboardNative(ctx context.Context, arg
 	qBody = settleDashboardComparisons(qBody)
 
 	var qResp nativeQueryResponse
-	if err := json.Unmarshal(qBody, &qResp); err != nil {
+	if unmarshalErr := json.Unmarshal(qBody, &qResp); unmarshalErr != nil {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("insights returned an invalid dashboard query payload"))
 	}
 	if qResp.Dashboard.ETag != "" && doc.ETag != "" && strings.Trim(qResp.Dashboard.ETag, `"`) != strings.Trim(doc.ETag, `"`) {
@@ -251,12 +251,13 @@ func buildNativeRenderDocument(saved nativeSavedDashboard, qResp nativeQueryResp
 		sigByID[s.ID] = s
 	}
 	qWidgetByID := make(map[string]nativeQueryWidget, len(qResp.Widgets))
-	for _, qw := range qResp.Widgets {
-		qWidgetByID[qw.ID] = qw
+	for i := range qResp.Widgets {
+		qWidgetByID[qResp.Widgets[i].ID] = qResp.Widgets[i]
 	}
 
 	widgets := make([]insightsrender.Widget, 0, len(saved.Widgets))
-	for _, sw := range saved.Widgets {
+	for i := range saved.Widgets {
+		sw := &saved.Widgets[i]
 		w := insightsrender.Widget{
 			ID:          sw.ID,
 			Title:       sw.Title,
@@ -378,7 +379,8 @@ func attachSignalToWidget(w *insightsrender.Widget, sig nativeQuerySignal) {
 
 	if len(sig.Series) > 0 {
 		out := make([]insightsrender.Series, 0, len(sig.Series))
-		for _, s := range sig.Series {
+		for i := range sig.Series {
+			s := &sig.Series[i]
 			rs := insightsrender.Series{
 				Name:   s.Name,
 				Labels: s.Labels,
@@ -611,8 +613,8 @@ func nativeRenderResult(args dashboardRenderArgs, etag string, details dashboard
 	}
 	renderedWidgets := buildRenderedWidgetSummaries(details.Widgets, workerWidgets, nil, args.WidgetID)
 	for _, entry := range renderedWidgets {
-		if id, _ := entry["id"].(string); id != "" {
-			if fid, ok := fidelityByID[id]; ok && fid != "" {
+		if id, ok := entry["id"].(string); ok && id != "" {
+			if fid, hasFid := fidelityByID[id]; hasFid && fid != "" {
 				entry["fidelity"] = string(fid)
 			}
 		}

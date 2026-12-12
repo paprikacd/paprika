@@ -100,7 +100,10 @@ func arraySignature(node map[string]any) string {
 		parts := make([]string, 0, len(prefix))
 		homogeneous := true
 		for i, raw := range prefix {
-			item, _ := raw.(map[string]any)
+			item, ok := raw.(map[string]any)
+			if !ok {
+				item = nil
+			}
 			sig := pluginConfigSignature(item)
 			parts = append(parts, sig)
 			if i > 0 && sig != parts[0] {

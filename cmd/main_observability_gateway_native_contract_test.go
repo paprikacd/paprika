@@ -25,6 +25,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/mcp"
 	"github.com/benebsworth/paprika/internal/cache"
 	"github.com/benebsworth/paprika/internal/observabilitygateway"
+	"github.com/benebsworth/paprika/internal/observabilitygateway/catalog"
 )
 
 const (
@@ -487,10 +488,11 @@ func nativeGatewayContractStaticResult(response nativeGatewayContractResponse, i
 	if err := nativeGatewayContractRPCResult(response, id, &callResult); err != nil {
 		return err
 	}
-	if callResult.IsError || len(callResult.StructuredContent.Types) != 16 {
+	wantCatalogLen := len(catalog.All())
+	if callResult.IsError || len(callResult.StructuredContent.Types) != wantCatalogLen {
 		return errors.New("contract static tool result was erroneous or had an incomplete catalog")
 	}
-	seen := make(map[string]struct{}, 13)
+	seen := make(map[string]struct{}, wantCatalogLen)
 	for _, item := range callResult.StructuredContent.Types {
 		if item.Type == "" {
 			return errors.New("contract static catalog contained an empty provider type")

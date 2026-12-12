@@ -19,6 +19,7 @@ var localCIExcludedJobs = map[string]bool{"publish": true, "deploy-vke": true}
 // by the local step named in its value. An action missing from this map fails the test, so a new step cannot
 // be skipped without a decision.
 var localCIGitHubActions = map[string]string{
+	"actions/cache":                         "local CI keeps caches in the stable job worktrees and local Go/npm caches (hack/ci/lib.sh)",
 	"actions/checkout":                      "the job runs in a fresh detached worktree of the commit (hack/ci/run.sh)",
 	"./.github/actions/reclaim-runner-disk": "a GitHub-hosted runner disk step; the local runner has no shared disk to reclaim",
 	"actions/setup-go":                      "Go is pinned and verified by hack/ci/tools.sh",
@@ -35,8 +36,8 @@ var localCIGitHubActions = map[string]string{
 
 // localCIGitHubOnlyRunSteps are `run:` steps with no command of their own locally, keyed "job/step name".
 var localCIGitHubOnlyRunSteps = map[string]string{
-	"cluster-integration/Install kind":                                       "kind is downloaded, checksum-verified and installed at its pinned version by hack/ci/tools.sh",
-	"fleet-ui-smoke/Decide whether the Insights browser checks are affected": "ci.yml reads the base commit from the event and fetches it with the job token; the local job takes the merge base with master itself (hack/ci/jobs/fleet-ui-smoke.sh)",
+	"cluster-integration/Install kind":                                          "kind is downloaded, checksum-verified and installed at its pinned version by hack/ci/tools.sh",
+	"insights-ui-smoke/Decide whether the Insights browser checks are affected": "ci.yml reads the base commit from the event and fetches it with the job token; the local job takes the merge base with master itself (hack/ci/jobs/insights-ui-smoke.sh)",
 }
 
 // localCIPlatformForks are run steps whose local mirror branches on the host OS, because the ci.yml command is
@@ -164,26 +165,26 @@ func TestLocalCIParityRejectsDrift(t *testing.T) {
 	cases := []struct {
 		job, from, to string
 	}{
-		{"go-test", "make test-race", "GOFLAGS=-run=NONE make test-race"},
-		{"chart", "helm lint charts/chart/", "test -n x ||\nhelm lint charts/chart/"},
-		{"go-test", "make test-race", "export GOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "export GOFLAGS=-run=NONE;\nmake test-race"},
-		{"go-test", "make test-race", "declare -x GOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "typeset -gx GOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "export GOFLAGS=-run=NONE || true\nmake test-race"},
-		{"go-test", "make test-race", "true; export GOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "[ -n x ] && export GOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "if true; then export GOFLAGS=-run=NONE; fi\nmake test-race"},
-		{"go-test", "make test-race", "{ export GOFLAGS=-run=NONE; }\nmake test-race"},
-		{"go-test", "make test-race", "case x in x) export GOFLAGS=-run=NONE ;; esac\nmake test-race"},
-		{"go-test", "make test-race", "for i in 1; do export GOFLAGS=-run=NONE; done\nmake test-race"},
-		{"go-test", "make test-race", "command export GOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "eval 'export GOFLAGS=-run=NONE'\nmake test-race"},
-		{"go-test", "make test-race", "source /dev/null\nmake test-race"},
-		{"go-test", "make test-race", "set -a\nGOFLAGS=-run=NONE\nmake test-race"},
-		{"go-test", "make test-race", "set -o allexport\nGOFLAGS=-run=NONE\nmake test-race"},
-		{"chart", "helm lint charts/chart/", "lint_chart() {\nhelm lint charts/chart/\n}"},
-		{"ui", "ci_npm_ci ui", "ci_npm_ci internal/api/mcp/ui"},
+		{"go-test", "make test-race-core", "GOFLAGS=-run=NONE make test-race-core"},
+		{"contracts", "helm lint charts/chart/", "test -n x ||\nhelm lint charts/chart/"},
+		{"go-test", "make test-race-core", "export GOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "export GOFLAGS=-run=NONE;\nmake test-race-core"},
+		{"go-test", "make test-race-core", "declare -x GOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "typeset -gx GOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "export GOFLAGS=-run=NONE || true\nmake test-race-core"},
+		{"go-test", "make test-race-core", "true; export GOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "[ -n x ] && export GOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "if true; then export GOFLAGS=-run=NONE; fi\nmake test-race-core"},
+		{"go-test", "make test-race-core", "{ export GOFLAGS=-run=NONE; }\nmake test-race-core"},
+		{"go-test", "make test-race-core", "case x in x) export GOFLAGS=-run=NONE ;; esac\nmake test-race-core"},
+		{"go-test", "make test-race-core", "for i in 1; do export GOFLAGS=-run=NONE; done\nmake test-race-core"},
+		{"go-test", "make test-race-core", "command export GOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "eval 'export GOFLAGS=-run=NONE'\nmake test-race-core"},
+		{"go-test", "make test-race-core", "source /dev/null\nmake test-race-core"},
+		{"go-test", "make test-race-core", "set -a\nGOFLAGS=-run=NONE\nmake test-race-core"},
+		{"go-test", "make test-race-core", "set -o allexport\nGOFLAGS=-run=NONE\nmake test-race-core"},
+		{"contracts", "helm lint charts/chart/", "lint_chart() {\nhelm lint charts/chart/\n}"},
+		{"ui", "ci_npm_ci ui", "ci_npm_ci ui/packages/insights"},
 	}
 	for _, tc := range cases {
 		job, ok := workflow.jobs[tc.job].(map[string]any)

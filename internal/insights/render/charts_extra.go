@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -761,7 +762,7 @@ func drawBoxPlotWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 				vMed, ok3 := asFloat(row[medI])
 				vQ3, ok4 := asFloat(row[q3I])
 				vMax, ok5 := asFloat(row[maxI])
-				if !(ok1 && ok2 && ok3 && ok4 && ok5) {
+				if !ok1 || !ok2 || !ok3 || !ok4 || !ok5 {
 					continue
 				}
 				vMean := vMed
@@ -1212,7 +1213,7 @@ func drawTableWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		row := rows[ri]
 		cx = body.X
 		if showRowNums {
-			c.DrawText(fmt.Sprintf("%d", ri+1), cx+8, textY, TextStyle{Family: FontMono, Size: 9.8, Color: t.Muted, Align: AlignLeft})
+			c.DrawText(strconv.Itoa(ri+1), cx+8, textY, TextStyle{Family: FontMono, Size: 9.8, Color: t.Muted, Align: AlignLeft})
 			cx += rowNumW
 		}
 		for ci, col := range cols {

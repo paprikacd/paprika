@@ -121,7 +121,7 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 	}
 
 	step := s.cfg.Steps[status.CurrentStepIndex]
-	stableWeight := int32(100 - step.SetWeight)
+	stableWeight := 100 - step.SetWeight
 	if stableWeight < 0 {
 		stableWeight = 0
 	}

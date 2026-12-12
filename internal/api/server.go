@@ -1647,7 +1647,7 @@ func convertApplicationSet(set *pipelinesv1alpha1.ApplicationSet) *paprikav1.App
 	out := &paprikav1.ApplicationSet{
 		Name:         set.Name,
 		Namespace:    set.Namespace,
-		Applications: safeInt32(int(set.Status.Applications)),
+		Applications: safeInt32(set.Status.Applications),
 		Phase:        phase,
 	}
 	if p := set.Status.RollingSync; p != nil {

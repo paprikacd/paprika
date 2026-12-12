@@ -177,6 +177,7 @@ export function ApplicationTable(props: ApplicationTableProps) {
     return index
   }, [items])
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual's hook API is intentionally used unmemoized.
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,

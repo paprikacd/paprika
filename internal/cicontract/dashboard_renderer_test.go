@@ -29,8 +29,8 @@ func TestDashboardRendererDeploymentContract(t *testing.T) {
 	if scalarString(with["render_worker_image_ref"]) != "ghcr.io/paprikacd/paprika-render-worker@${{ needs.publish.outputs.render_worker_digest }}" {
 		t.Fatal("VKE must consume the renderer digest from this same validated publication")
 	}
-	fleet := requireMappingValue(t, workflow.jobs, "fleet-ui-smoke", "ci.yml jobs")
-	smoke := requireNamedStep(t, fleet, "Run Insights MCP and dashboard browser smoke", "fleet-ui-smoke")
+	insightsSmoke := requireMappingValue(t, workflow.jobs, "insights-ui-smoke", "ci.yml jobs")
+	smoke := requireNamedStep(t, insightsSmoke, "Run Insights MCP and dashboard browser smoke", "insights-ui-smoke")
 	// The smoke step runs the manifest's smoke tag; the render worker must be a member of that tag.
 	if !strings.Contains(scalarString(smoke["run"]), "--tag smoke") {
 		t.Fatal("smoke step must run the smoke tag from ui/e2e/insights-suites.json")

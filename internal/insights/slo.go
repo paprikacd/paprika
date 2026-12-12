@@ -765,8 +765,8 @@ func sloGroupsIn(groups []sloGroup, state string) []sloGroup {
 }
 
 func sloAnyFiring(burn []sloBurn, severity string) bool {
-	for _, entry := range burn {
-		if entry.Severity == severity && entry.Firing {
+	for i := range burn {
+		if burn[i].Severity == severity && burn[i].Firing {
 			return true
 		}
 	}

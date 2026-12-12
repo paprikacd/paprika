@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local mirror of the ci.yml job "go-test" (Go race tests).
+# Local mirror of the ci.yml job "go-test" (Go race tests (core)).
 # Runs inside the snapshot created by hack/ci/run.sh.
 set -Eeuo pipefail
 # shellcheck disable=SC1091
@@ -8,10 +8,10 @@ ci_job_init go-test
 export GOTOOLCHAIN=auto # ci.yml job env
 
 # ci.yml: Checkout / Reclaim self-hosted runner disk -> snapshot checkout; disk reclaim not mirrored.
-# ci.yml: Set up Go (1.27.4) -> the host go is verified by hack/ci/tools.sh.
+# ci.yml: Set up Go -> the host go is verified by hack/ci/tools.sh.
 
-# ci.yml: Run race tests
-make test-race
+# ci.yml: Run core race tests
+make test-race-core
 # go test prints "ok  <package>  (cached)" for a package whose result was reused. Its output is in this job's log, which
 # run.sh writes to the artifact directory, so the packages are counted there.
 cached=0

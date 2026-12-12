@@ -28,7 +28,7 @@ export default defineConfig([
     rules: {
       "react/no-unknown-property": "off",
       "react/prop-types": "off",
-      "@typescript-eslint/no-unused-vars": "warn",
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "@typescript-eslint/no-unused-expressions": "warn",
     },
   },

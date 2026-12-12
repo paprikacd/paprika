@@ -52,7 +52,7 @@ func TestObservabilityInsightsRegistrationRequiresExplicitConfiguration(t *testi
 				return
 			}
 			require.Equal(t, []mcp.Scope{mcp.ScopeObserve, mcp.ScopeInsightsWrite}, scopes)
-			require.Len(t, registry.All(), 21)
+			require.Len(t, registry.All(), 26)
 			for _, name := range []string{"create_saved_query", "update_saved_query", "patch_saved_query", "create_dashboard", "update_dashboard", "patch_dashboard"} {
 				tool, found := registry.Lookup(name)
 				require.True(t, found, name)
@@ -165,7 +165,7 @@ func TestObservabilityGatewayInitializeCarriesDashboardRulesWhenInsightsConfigur
 	require.Empty(t, envelope.Error)
 	instructions := envelope.Result.Instructions
 	require.Contains(t, instructions, "Composition:")
-	require.Contains(t, instructions, "Dashboard workflow:")
+	require.Contains(t, instructions, "Workflow:")
 	for _, rule := range append(guidance.MCPDashboardComposition(), guidance.MCPDashboardWorkflow()...) {
 		require.Contains(t, instructions, rule, "production initialize must carry every compact dashboard rule")
 	}

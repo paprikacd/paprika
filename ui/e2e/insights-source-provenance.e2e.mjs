@@ -31,9 +31,15 @@ try {
     // Keep Next's development assets on their own origin; API and console auth
     // discovery go to the durable fixture host, with responses kept verbatim.
     const bridge = async route => {
-      const url = new URL(route.request().url())
-      const response = await route.fetch({ url: `${destination.gatewayURL}${url.pathname}${url.search}` })
-      await route.fulfill({ response })
+      if (page.isClosed()) return
+      try {
+        const url = new URL(route.request().url())
+        const response = await route.fetch({ url: `${destination.gatewayURL}${url.pathname}${url.search}` })
+        await route.fulfill({ response })
+      } catch (error) {
+        if (page.isClosed()) return
+        throw error
+      }
     }
     await page.route("**/api/insights/**", bridge)
     await page.route("**/auth/config", bridge)
@@ -59,6 +65,7 @@ try {
       reports.push({ name: `${theme}: ${entry.id} requires an explicit ${source.id} mapping`, passed: true })
       await gallery.getByRole("button", { name: "All examples", exact: true }).click()
     }
+    await page.unrouteAll({ behavior: "ignoreErrors" })
     await context.close(); context = undefined
   }
   assert.deepEqual(errors, [])

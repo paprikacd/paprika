@@ -540,9 +540,11 @@ export interface KubernetesPlacementConfig {
 }
 
 export interface KubernetesResourceBarsConfig {
+  displayMode?: "bars" | "memory-request-ledger"
   groupLabel?: string
   labelTheme?: "editorial" | "mono-terminal" | "badge-pills" | "high-contrast" | "accent-ink" | "compact-muted"
   maxGroups?: number
+  scaleMaxPercent?: number
   showLimits?: boolean
   showValues?: boolean
 }

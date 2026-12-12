@@ -92,7 +92,7 @@ try {
     await page.screenshot({ path: join(output, "overview.png") })
   })
 
-  await check("the chart list and the chart pane stand side by side at one height, and each scrolls inside itself", async () => {
+  await check("the chart list and the chart pane stand side by side, fit within the viewport, and scroll inside themselves", async () => {
     const rail = page.getByRole("tablist", { name: "Chart types" })
     assert.equal(await rail.getAttribute("aria-orientation"), "vertical")
     const place = await page.evaluate(() => {
@@ -101,8 +101,10 @@ try {
     })
     assert.ok(place.list.right <= place.chart.left, "The chart list is not beside the chart pane")
     assert.ok(place.list.width < 320, `The chart list is ${place.list.width}px wide: it should be a narrow column`)
-    assert.ok(Math.abs(place.list.top - place.chart.top) <= 1 && Math.abs(place.list.bottom - place.chart.bottom) <= 1,
-      `The chart list (${place.list.top} to ${place.list.bottom}) and the chart pane (${place.chart.top} to ${place.chart.bottom}) are not one height`)
+    assert.ok(Math.abs(place.list.top - place.chart.top) <= 1,
+      `The chart list (${place.list.top}) and the chart pane (${place.chart.top}) do not share a top edge`)
+    assert.ok(place.chart.bottom <= place.list.bottom + 1 && place.chart.bottom > place.chart.top + 200,
+      `The chart pane (${place.chart.top} to ${place.chart.bottom}) does not size cleanly within the chart list height (${place.list.top} to ${place.list.bottom})`)
     assert.ok(place.list.top >= place.header.bottom && place.list.bottom <= place.page.height, "The panes do not fit between the header and the bottom of the window")
     assert.ok(place.page.height - place.list.bottom < 40, "The panes leave the bottom of the window empty")
     assert.ok(place.page.scroll <= place.page.height + 1, "The page scrolls: the panes should fill the window and scroll inside themselves")
@@ -157,13 +159,13 @@ try {
 
   await check("a group, a data kind and a search narrow the selector", async () => {
     await pick("Chart group", "Maps and flows")
-    assert.deepEqual((await listed()).sort(), ["connection-map", "geo-heatmap", "pipeline-topology"])
+    assert.deepEqual((await listed()).sort(), ["connection-map", "geo-heatmap", "lock-tree", "pipeline-topology"])
     await pick("Chart group", "All groups")
     await pick("Data kind", "Traces")
     assert.deepEqual(await listed(), ["traces"])
     await pick("Data kind", "All data")
     await page.getByRole("searchbox", { name: "Search chart types" }).fill("histogram")
-    assert.deepEqual(await listed(), ["distribution-heatmap"])
+    assert.deepEqual(await listed(), ["distribution-heatmap", "histogram"])
     await page.getByRole("searchbox", { name: "Search chart types" }).fill("no such chart")
     await page.getByText(/^No chart matches/).waitFor()
     await page.getByRole("button", { name: "Clear filters" }).click()
@@ -177,7 +179,7 @@ try {
     await page.getByRole("tabpanel", { name: "Stacked time series", exact: true }).waitFor()
     assert.equal(new URL(page.url()).searchParams.get("chart"), "stacked-timeseries")
     // Its tabs: one for each example, then its settings. When to use it is at the foot of the pane under every tab.
-    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Generation mix", "Request outcomes", "Settings"])
+    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Transactions & Tuple Operations", "Generation mix", "Settings"])
     assert.equal(await eachExample("stacked-timeseries"), 3)
     await views().first().click()
     const example = page.locator("figure:visible")
@@ -233,6 +235,7 @@ try {
     await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=stat`)
     await page.locator('[data-chart-detail="stat"]').waitFor()
     const source = page.locator("figure:visible figcaption").first()
+    await source.waitFor()
     assert.deepEqual(await source.getByRole("radio").allTextContents(), ["JSON", "YAML", "TS", "TF"])
     await source.getByRole("radio", { name: "Terraform" }).click()
     assert.equal(await source.getByRole("radio", { name: "Terraform" }).getAttribute("aria-checked"), "true")
@@ -246,7 +249,9 @@ try {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`${base}/dashboard/insights/?view=charts&example=1&chart=stat`)
     await page.locator('[data-chart-detail="stat"]').waitFor()
-    const edges = await page.locator("figure:visible figcaption").first().evaluate(caption => {
+    const source = page.locator("figure:visible figcaption").first()
+    await source.waitFor()
+    const edges = await source.evaluate(caption => {
       const formSwitch = caption.querySelector('[role="radiogroup"]').getBoundingClientRect()
       const box = caption.getBoundingClientRect()
       return { switchRight: formSwitch.right, captionRight: box.right, switchLeft: formSwitch.left, captionLeft: box.left }

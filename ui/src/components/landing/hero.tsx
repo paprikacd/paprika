@@ -3,7 +3,7 @@
 import { useRef } from "react"
 import Link from "next/link"
 import { motion, useScroll, useTransform } from "framer-motion"
-import { ArrowRight, BookOpen, GitBranch } from "lucide-react"
+import { ArrowRight, GitBranch } from "lucide-react"
 import { PipelineVisualization } from "./pipeline-visualization"
 
 const fadeUp = (delay = 0) => ({

@@ -1060,14 +1060,14 @@ func renderedWidgetSummaryLines(widgets []map[string]any) []string {
 			lines = append(lines, fmt.Sprintf("… %d more widget(s) in structuredContent.widgets.", len(widgets)-maxRows))
 			break
 		}
-		id, _ := w["id"].(string)
-		title, _ := w["title"].(string)
-		kind, _ := w["pluginId"].(string)
+		id, _ := w["id"].(string)         //nolint:errcheck // non-string degrades to empty label
+		title, _ := w["title"].(string)   //nolint:errcheck // non-string degrades to empty title
+		kind, _ := w["pluginId"].(string) //nolint:errcheck // non-string falls back to type below
 		if kind == "" {
-			kind, _ = w["type"].(string)
+			kind, _ = w["type"].(string) //nolint:errcheck // non-string degrades to empty kind
 		}
-		state, _ := w["state"].(string)
-		findings, _ := w["findingCount"].(int)
+		state, _ := w["state"].(string)        //nolint:errcheck // non-string degrades to empty state
+		findings, _ := w["findingCount"].(int) //nolint:errcheck // non-int degrades to zero findings
 		label := checkwire.Printable(id)
 		if title != "" && title != id {
 			cleanTitle := checkwire.Printable(title)
@@ -1092,7 +1092,7 @@ func renderedWidgetSummaryLines(widgets []map[string]any) []string {
 		if len(meta) > 0 {
 			lines = append(lines, fmt.Sprintf("- %s [%s]", label, strings.Join(meta, ", ")))
 		} else {
-			lines = append(lines, fmt.Sprintf("- %s", label))
+			lines = append(lines, "- "+label)
 		}
 	}
 	return lines

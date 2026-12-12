@@ -28,7 +28,7 @@ func TestCoverageConformanceFixtures(t *testing.T) {
 	schema := compileEmbeddedDashboardSchema(t)
 	for _, entry := range fixtures.Cases {
 		t.Run(entry.Name, func(t *testing.T) {
-			err := validateDashboard("demo", Dashboard(entry.Document))
+			err := validateDashboard("demo", entry.Document)
 			require.Equal(t, entry.Valid, err == nil, "validateDashboard: %v", err)
 
 			var decoded any

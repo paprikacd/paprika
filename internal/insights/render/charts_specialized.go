@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -251,7 +252,7 @@ func drawCalendarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		}
 	} else if len(w.Data.Series) > 0 {
 		for i, p := range seriesPoints(w.Data.Series[0]) {
-			cells = append(cells, dayCell{label: fmt.Sprintf("%d", i+1), value: p.Value, hasVal: !p.Missing})
+			cells = append(cells, dayCell{label: strconv.Itoa(i + 1), value: p.Value, hasVal: !p.Missing})
 		}
 	}
 	if len(cells) == 0 {
@@ -578,7 +579,7 @@ func drawLockTreeWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		}
 		idI, parI, lblI, valI, stI := find("id"), find("parent"), find("label", "table"), find("value"), find("status")
 		for ri, row := range rec.Rows {
-			nd := lockNode{id: fmt.Sprintf("%d", ri)}
+			nd := lockNode{id: strconv.Itoa(ri)}
 			if idI >= 0 && idI < len(row) {
 				nd.id = asString(row[idI])
 			}

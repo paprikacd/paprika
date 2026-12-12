@@ -301,7 +301,10 @@ func canonicalLabelsJSON(labels map[string]string) string {
 	for i, k := range keys {
 		pairs[i] = [2]string{k, labels[k]}
 	}
-	raw, _ := json.Marshal(pairs)
+	raw, err := json.Marshal(pairs)
+	if err != nil {
+		return ""
+	}
 	return string(raw)
 }
 

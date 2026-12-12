@@ -96,7 +96,7 @@ func TestCursorQueryHashChangesForEverySemanticInput(t *testing.T) {
 		"page size": {Filter: base.Filter, Search: "alpha", Sort: SortFieldName, Direction: SortDirectionAsc, PageSize: 26},
 	}
 	for name, changed := range tests {
-		changed := changed
+
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			got, hashErr := QueryHash(changed)
@@ -178,7 +178,7 @@ func TestCursorBindsEverySemanticQueryDimension(t *testing.T) {
 		}},
 	}
 	for _, test := range tests {
-		test := test
+
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			changed := base
@@ -242,7 +242,7 @@ func TestCursorQueryValidation(t *testing.T) {
 		"oversized search":   {Search: strings.Repeat("界", MaxSearchRunes+1)},
 	}
 	for name, query := range tests {
-		query := query
+
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			_, err := query.Normalized()
@@ -321,7 +321,7 @@ func TestCursorRejectsMalformedNonCanonicalAndMismatchedData(t *testing.T) {
 		"missing name":      {cursor: mutateCursorFixture(t, payload, func(value *cursorEnvelope) { value.Name = "" }), query: query, reason: InvalidCursorIdentity},
 	}
 	for name, test := range tests {
-		test := test
+
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			_, decodeErr := DecodePageCursor(test.query, test.cursor)
@@ -360,7 +360,7 @@ func TestCursorRejectsInvalidTupleRanges(t *testing.T) {
 		"impact severity": func(value *PageBoundary) { value.Key.Impact.UnhealthySeverity = 7 },
 	}
 	for name, mutate := range tests {
-		mutate := mutate
+
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			boundary := valid

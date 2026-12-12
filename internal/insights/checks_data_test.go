@@ -597,7 +597,7 @@ func TestDryRunConstantSparklineAdvisory(t *testing.T) {
 // A widget whose id is not a string blanks only its own id; every widget is still
 // reported as not run, so the report never claims there were no widgets.
 func TestNotRunStatesKeepEveryWidgetWhenAnIDIsNotAString(t *testing.T) {
-	document := strings.Replace(string(documentOf("demo", dataWidgetJSON("first", "timeseries", "up", "req/s", 0, ""), dataWidgetJSON("second", "timeseries", "up", "req/s", 4, ""))), `"id":"first"`, `"id":5`, 1)
+	document := strings.Replace(documentOf("demo", dataWidgetJSON("first", "timeseries", "up", "req/s", 0, ""), dataWidgetJSON("second", "timeseries", "up", "req/s", 4, "")), `"id":"first"`, `"id":5`, 1)
 	states := notRunStates(Dashboard(document))
 	require.Len(t, states, 2)
 	require.Empty(t, states[0].GetWidgetId())

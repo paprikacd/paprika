@@ -2,7 +2,6 @@ import {
   ComputeBasis,
   DataClass,
   DataState,
-  type DataSourceStatus,
   type Pipeline,
   type PipelineRunSummary,
   type PipelineRunStep,

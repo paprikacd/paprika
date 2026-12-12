@@ -535,8 +535,8 @@ func decodeDashboardQuery(w http.ResponseWriter, r *http.Request) (dashboardQuer
 	if validationErr := validateDashboardQuerySelections(fields, input.WidgetIDs); validationErr != nil {
 		return input, options, validationErr
 	}
-	if err := validateDashboardRequestedTimeRange(&input, fields); err != nil {
-		return input, options, err
+	if rangeErr := validateDashboardRequestedTimeRange(&input, fields); rangeErr != nil {
+		return input, options, rangeErr
 	}
 	options, err = dashboardQueryOptions(&input)
 	return input, options, err

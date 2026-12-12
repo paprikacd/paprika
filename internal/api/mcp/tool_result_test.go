@@ -22,7 +22,7 @@ func TestToolResultCarriesPayloadTwice(t *testing.T) {
 	structured, ok := result.StructuredContent.(json.RawMessage)
 	require.True(t, ok, "structuredContent should be a json.RawMessage, got %T", result.StructuredContent)
 	assert.JSONEq(t, `{"state":"OK","data":{"a":1}}`, text.Text)
-	assert.JSONEq(t, string(text.Text), string(structured))
+	assert.JSONEq(t, text.Text, string(structured))
 }
 
 func TestPreviewToolResultTruncatesOnlyTheText(t *testing.T) {
@@ -58,5 +58,5 @@ func TestPreviewToolResultSmallPayloadPassesThrough(t *testing.T) {
 	structured, ok := result.StructuredContent.(json.RawMessage)
 	require.True(t, ok)
 	assert.JSONEq(t, `{"state":"OK"}`, text.Text)
-	assert.JSONEq(t, string(text.Text), string(structured))
+	assert.JSONEq(t, text.Text, string(structured))
 }

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
-	"github.com/go-logr/logr"
 	"github.com/go-logr/logr/funcr"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
@@ -18,7 +17,7 @@ func fallbackLogLevel(t *testing.T, err error) string {
 	logger := funcr.New(func(prefix, args string) {
 		got = args
 	}, funcr.Options{Verbosity: 1})
-	ctx := log.IntoContext(context.Background(), logr.Logger(logger))
+	ctx := log.IntoContext(context.Background(), logger)
 	logRepoServerFallback(ctx, err, "fallback", "name", "t")
 	return got
 }

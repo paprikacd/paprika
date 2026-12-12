@@ -12,7 +12,8 @@
 .surface :global(.cm-editor.cm-focused) { outline: none; }
 .surface :global(.cm-scroller) { font-family: var(--gamma-font-code); min-height: var(--query-editor-min-height, 132px); max-height: var(--query-editor-max-height, 220px); overflow: auto; line-height: 1.7; }
 .surface :global(.cm-content) { min-width: 0; padding: 10px 0; caret-color: var(--gamma-ink); }
-.surface :global(.cm-line) { color: var(--gamma-ink); padding: 0 12px 0 10px; }
+/* !important overrides inline color styles Chromium contenteditable can copy from deleted syntax tokens across theme switches. */
+.surface :global(.cm-line) { color: var(--gamma-ink) !important; padding: 0 12px 0 10px; }
 .surface :global(.cm-gutters) { background: var(--gamma-surface); border-right: 1px solid var(--gamma-border); color: var(--gamma-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .surface :global(.cm-gutterElement) { padding-inline: 8px; }
 .surface :global(.cm-activeLine), .surface :global(.cm-activeLineGutter) { background: color-mix(in srgb, var(--gamma-accent) 6%, var(--gamma-surface)); }
