@@ -194,7 +194,7 @@
     {
       "file": "e2e/insights-repository-examples.e2e.mjs",
       "tags": [
-        "smoke",
+        "deep-qa",
         "full"
       ],
       "needs": [

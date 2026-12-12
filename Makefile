@@ -99,8 +99,12 @@ test-race: manifests generate fmt vet setup-envtest ## Run tests with the race d
 	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(go list ./... | grep -v /e2e) -coverprofile cover.out
 
 .PHONY: test-race-core
-test-race-core: ## Run non-envtest Go race tests (no codegen or envtest setup).
+test-race-core: ## Run core non-envtest Go race tests (no codegen or envtest setup).
 	go test -race $$(bash hack/list-go-test-packages.sh core)
+
+.PHONY: test-race-insights
+test-race-insights: ## Run Insights and observability-gateway Go race tests.
+	go test -race $$(bash hack/list-go-test-packages.sh insights)
 
 .PHONY: test-race-envtest
 test-race-envtest: setup-envtest ## Run envtest-backed Go race tests.

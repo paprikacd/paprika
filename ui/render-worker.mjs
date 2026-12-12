@@ -396,14 +396,16 @@ async function render(params, bearer, origin, signal, etag) {
       await target.press("End")
       await target.press("Enter")
       await page.waitForFunction(element=>{
-        const ids=(element.getAttribute("aria-describedby")??"").split(/\s+/)
-        return ids.some(id=>{
-          const inspector=document.getElementById(id)
+        const isVisibleInspector=inspector=>{
           if(!inspector || !["tooltip","region"].includes(inspector.getAttribute("role")))return false
           const bounds=inspector.getBoundingClientRect()
           return bounds.width>0 && bounds.height>0 && getComputedStyle(inspector).visibility==="visible" &&
-            !!inspector.querySelector("[data-observation-value],[data-metric-value],[data-observation-state]")
-        })
+            (inspector.matches("[data-observation-value],[data-metric-value],[data-observation-state]") ||
+              !!inspector.querySelector("[data-observation-value],[data-metric-value],[data-observation-state]"))
+        }
+        const ids=(element.getAttribute("aria-describedby")??"").split(/\s+/)
+        if(ids.some(id=>isVisibleInspector(document.getElementById(id))))return true
+        return isVisibleInspector(document.querySelector("[data-docked-inspector]"))
       },await target.elementHandle(),{timeout:3000})
       inspected=true
     } else if (params.widgetId && params.inspect) {

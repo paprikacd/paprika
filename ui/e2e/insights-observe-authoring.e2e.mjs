@@ -237,6 +237,11 @@ try {
       schemas[kind] = result
       assert.deepEqual((await api(`schemas/${kind}`)).document, result)
     }
+    const pluginResult = await tool("get_insights_schema", { kind: "plugin" }, fixture.mcpViewerToken)
+    assert.equal(pluginResult.schemaVersion, 1); assert.equal(pluginResult.kind, "plugin")
+    assert.ok(pluginResult.schema.$defs?.["record-table"] && pluginResult.examples.length && pluginResult.notes.length)
+    schemas.plugin = pluginResult
+    assert.deepEqual((await api("schemas/plugin")).document, pluginResult)
     const widget = schemas.widget.schema, query = schemas.saved_query.schema, board = schemas.dashboard.schema
     assert.equal(schemaProperty(widget, "options", "decimals").maximum, 8)
     assert.equal(schemaProperty(widget, "options", "showSparkline").type, "boolean")
@@ -246,8 +251,10 @@ try {
     assert.equal(schemaProperty(query, "tags").maxItems, 12)
     assert.equal(schemaProperty(board, "widgets").maxItems, 48)
     assert.ok(schemaProperty(board, "variables")); assert.ok(schemaProperty(board, "customTimeRange"))
-    const notes = schemas.widget.notes.join("\n")
-    for (const term of ["display=status-badge", "barColorMode=gradient|value", "colorField?:string,colorMin?:number,colorMax?:number", "options.staleAfterSeconds"]) assert.ok(notes.includes(term), `Missing chart authoring contract: ${term}`)
+    const widgetNotes = schemas.widget.notes.join("\n")
+    assert.ok(widgetNotes.includes("options.staleAfterSeconds"), "Missing widget authoring contract: options.staleAfterSeconds")
+    const pluginNotes = schemas.plugin.notes.join("\n")
+    for (const term of ["display=status-badge", "barColorMode=gradient|value", "colorField?:string,colorMin?:number,colorMax?:number"]) assert.ok(pluginNotes.includes(term), `Missing chart authoring contract: ${term}`)
     assert.ok(schemas.widget.examples.find(example => example.id === "service-capacity"))
     assert.ok(schemas.widget.examples.find(example => example.id === "market-composition"))
     await rejectedTool("get_insights_schema", { kind: "unknown" }, fixture.mcpToken)

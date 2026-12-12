@@ -533,6 +533,11 @@
    "valid": true,
    "plugins": [
     {
+     "widget": "insights-latency-distribution",
+     "pluginId": "distribution-heatmap",
+     "valid": true
+    },
+    {
      "widget": "container-resources",
      "pluginId": "kubernetes-resource-bars",
      "valid": true
@@ -734,7 +739,25 @@
       "layout": {
        "x": 0,
        "y": 7,
-       "w": 6,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "reconcile-p95-latency",
+      "title": "Application reconcile p95",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "histogram_quantile(0.95, sum by (le) (rate(paprika_application_reconcile_duration_seconds_bucket[5m])))",
+      "unit": "s",
+      "description": "95th percentile duration of completed application reconciles across namespaces over five-minute windows.",
+      "options": {
+       "min": 0
+      },
+      "layout": {
+       "x": 4,
+       "y": 7,
+       "w": 4,
        "h": 4
       }
      },
@@ -751,9 +774,9 @@
        "decimals": 0
       },
       "layout": {
-       "x": 6,
+       "x": 8,
        "y": 7,
-       "w": 6,
+       "w": 4,
        "h": 4
       }
      },
@@ -819,7 +842,7 @@
       "layout": {
        "x": 0,
        "y": 15,
-       "w": 3,
+       "w": 4,
        "h": 4
       }
      },
@@ -845,27 +868,9 @@
        ]
       },
       "layout": {
-       "x": 3,
+       "x": 4,
        "y": 15,
-       "w": 3,
-       "h": 4
-      }
-     },
-     {
-      "id": "insights-p95-latency",
-      "title": "Insights query p95 latency",
-      "type": "timeseries",
-      "providerId": "metrics-provider-id",
-      "query": "histogram_quantile(0.95, sum by (le) (rate(paprika_insights_query_duration_seconds_bucket[5m])))",
-      "unit": "s",
-      "description": "95th percentile duration of Insights provider queries over the last five minutes.",
-      "options": {
-       "min": 0
-      },
-      "layout": {
-       "x": 6,
-       "y": 15,
-       "w": 3,
+       "w": 4,
        "h": 4
       }
      },
@@ -881,10 +886,55 @@
        "min": 0
       },
       "layout": {
-       "x": 9,
+       "x": 8,
        "y": 15,
-       "w": 3,
+       "w": 4,
        "h": 4
+      }
+     },
+     {
+      "id": "insights-p95-latency",
+      "title": "Insights query p95 latency",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "histogram_quantile(0.95, sum by (le) (rate(paprika_insights_query_duration_seconds_bucket[5m])))",
+      "unit": "s",
+      "description": "95th percentile duration of Insights provider queries over the last five minutes.",
+      "options": {
+       "min": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 19,
+       "w": 6,
+       "h": 5
+      }
+     },
+     {
+      "id": "insights-latency-distribution",
+      "title": "Insights query latency distribution",
+      "type": "plugin",
+      "pluginId": "distribution-heatmap",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (le) (rate(paprika_insights_query_duration_seconds_bucket[5m]))",
+      "unit": "s",
+      "description": "Queries per second in each elapsed-time bucket, over five-minute windows.",
+      "options": {
+       "showTooltip": true,
+       "showLegend": true
+      },
+      "config": {
+       "bucketLabel": "le",
+       "bucketUnit": "s",
+       "densityUnit": "queries/s",
+       "colorScale": "linear"
+      },
+      "layout": {
+       "x": 6,
+       "y": 19,
+       "w": 6,
+       "h": 5
       }
      },
      {
@@ -902,7 +952,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 19,
+       "y": 24,
        "w": 12,
        "h": 6
       }
@@ -24833,6 +24883,11 @@
    "valid": true,
    "plugins": [
     {
+     "widget": "insights-latency-distribution",
+     "pluginId": "distribution-heatmap",
+     "valid": true
+    },
+    {
      "widget": "container-resources",
      "pluginId": "kubernetes-resource-bars",
      "valid": true
@@ -25034,7 +25089,25 @@
       "layout": {
        "x": 0,
        "y": 7,
-       "w": 6,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "reconcile-p95-latency",
+      "title": "Application reconcile p95",
+      "type": "timeseries",
+      "providerId": "metrics",
+      "query": "histogram_quantile(0.95, sum by (le) (rate(paprika_application_reconcile_duration_seconds_bucket[5m])))",
+      "unit": "s",
+      "description": "95th percentile duration of completed application reconciles across namespaces over five-minute windows.",
+      "options": {
+       "min": 0
+      },
+      "layout": {
+       "x": 4,
+       "y": 7,
+       "w": 4,
        "h": 4
       }
      },
@@ -25051,9 +25124,9 @@
        "decimals": 0
       },
       "layout": {
-       "x": 6,
+       "x": 8,
        "y": 7,
-       "w": 6,
+       "w": 4,
        "h": 4
       }
      },
@@ -25119,7 +25192,7 @@
       "layout": {
        "x": 0,
        "y": 15,
-       "w": 3,
+       "w": 4,
        "h": 4
       }
      },
@@ -25145,27 +25218,9 @@
        ]
       },
       "layout": {
-       "x": 3,
+       "x": 4,
        "y": 15,
-       "w": 3,
-       "h": 4
-      }
-     },
-     {
-      "id": "insights-p95-latency",
-      "title": "Insights query p95 latency",
-      "type": "timeseries",
-      "providerId": "metrics",
-      "query": "histogram_quantile(0.95, sum by (le) (rate(paprika_insights_query_duration_seconds_bucket[5m])))",
-      "unit": "s",
-      "description": "95th percentile duration of Insights provider queries over the last five minutes.",
-      "options": {
-       "min": 0
-      },
-      "layout": {
-       "x": 6,
-       "y": 15,
-       "w": 3,
+       "w": 4,
        "h": 4
       }
      },
@@ -25181,10 +25236,55 @@
        "min": 0
       },
       "layout": {
-       "x": 9,
+       "x": 8,
        "y": 15,
-       "w": 3,
+       "w": 4,
        "h": 4
+      }
+     },
+     {
+      "id": "insights-p95-latency",
+      "title": "Insights query p95 latency",
+      "type": "timeseries",
+      "providerId": "metrics",
+      "query": "histogram_quantile(0.95, sum by (le) (rate(paprika_insights_query_duration_seconds_bucket[5m])))",
+      "unit": "s",
+      "description": "95th percentile duration of Insights provider queries over the last five minutes.",
+      "options": {
+       "min": 0
+      },
+      "layout": {
+       "x": 0,
+       "y": 19,
+       "w": 6,
+       "h": 5
+      }
+     },
+     {
+      "id": "insights-latency-distribution",
+      "title": "Insights query latency distribution",
+      "type": "plugin",
+      "pluginId": "distribution-heatmap",
+      "dataKind": "metrics",
+      "providerId": "metrics",
+      "query": "sum by (le) (rate(paprika_insights_query_duration_seconds_bucket[5m]))",
+      "unit": "s",
+      "description": "Queries per second in each elapsed-time bucket, over five-minute windows.",
+      "options": {
+       "showTooltip": true,
+       "showLegend": true
+      },
+      "config": {
+       "bucketLabel": "le",
+       "bucketUnit": "s",
+       "densityUnit": "queries/s",
+       "colorScale": "linear"
+      },
+      "layout": {
+       "x": 6,
+       "y": 19,
+       "w": 6,
+       "h": 5
       }
      },
      {
@@ -25202,7 +25302,7 @@
       },
       "layout": {
        "x": 0,
-       "y": 19,
+       "y": 24,
        "w": 12,
        "h": 6
       }

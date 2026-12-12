@@ -24,7 +24,6 @@ const SMOKE = [
   "e2e/insights-observe-authoring.e2e.mjs",
   "e2e/insights-render-worker.e2e.mjs",
   "e2e/insights-variable-filter.e2e.mjs",
-  "e2e/insights-repository-examples.e2e.mjs",
   "e2e/insights-chart-browser.e2e.mjs",
   "e2e/insights-builtin-selection.e2e.mjs",
   "e2e/insights-phone-shell.e2e.mjs",

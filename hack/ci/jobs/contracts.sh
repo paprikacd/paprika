@@ -56,7 +56,8 @@ bash hack/test-prepare-release.sh
 
 # ci.yml: Build and exercise host-platform CLI
 # Exercises the artifact for the host platform (darwin/arm64 here, linux/amd64 on ubuntu-latest).
-goreleaser build --snapshot --clean --id cli
+goreleaser check
+goreleaser build --snapshot --clean --id cli --single-target
 goos="$(go env GOOS)"
 goarch="$(go env GOARCH)"
 cli_paths="$(

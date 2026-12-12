@@ -98,8 +98,6 @@ func insightsRequestPermission(r *http.Request) (auth.Action, auth.Resource) {
 
 // insightsReadPost lists the POST routes that read or probe without writing.
 // The dry run validates a document and stores nothing, and convert only prints one, so both take the read permission.
-//
-//nolint:cyclop // explicit allowlist of read-only POST routes keeps the auth boundary auditable
 func insightsReadPost(path string) bool {
 	switch path {
 	case InsightsPrefix + "/query", InsightsPrefix + "/query-dashboard", InsightsPrefix + "/related-logs",

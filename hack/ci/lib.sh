@@ -38,9 +38,9 @@ ci_pins_json() {
     '{go: $go, node: $node, helm: $helm, kind: $kind, terraform: $terraform, task: $task, goreleaser: $goreleaser}'
 }
 
-# The 9 ci.yml validation jobs that run locally. publish and deploy-vke are not CI jobs
+# The 11 ci.yml validation jobs that run locally. publish and deploy-vke are not CI jobs
 # here: the deploy path is hack/deploy/vke.sh.
-CI_JOBS="go-test go-test-envtest go-lint ui generated contracts fleet-ui-smoke application-records cluster-integration"
+CI_JOBS="go-test go-test-insights go-test-envtest go-lint ui ui-insights generated contracts fleet-ui-smoke application-records cluster-integration"
 # Docker-heavy jobs never run at the same time as each other (read by run.sh).
 # shellcheck disable=SC2034
 CI_DOCKER_JOBS="application-records cluster-integration"
@@ -48,7 +48,7 @@ CI_DOCKER_JOBS="application-records cluster-integration"
 # and the browser smoke each fill a laptop's cores, and two of them together push timing-sensitive tests past their
 # limits. On GitHub each job has a runner of its own. Lighter jobs still run beside them.
 # shellcheck disable=SC2034
-CI_HEAVY_JOBS="go-test go-test-envtest ui fleet-ui-smoke"
+CI_HEAVY_JOBS="go-test go-test-insights go-test-envtest ui ui-insights fleet-ui-smoke"
 
 ci_log() {
   printf '[ci %s] %s\n' "$(date -u +%H:%M:%S)" "$*" >&2
@@ -299,7 +299,7 @@ ci_export_job_env() {
   # Go: no flags from the environment, the ci.yml toolchain pin unless a job sets GOTOOLCHAIN itself, and
   # an empty go env file so no developer GOENV settings apply.
   # A fresh run (ci_fresh) gives go-test shards -count=1, so no test result is reused from the cache.
-  if ci_fresh && { [ "$CI_JOB" = go-test ] || [ "$CI_JOB" = go-test-envtest ]; }; then
+  if ci_fresh && { [ "$CI_JOB" = go-test ] || [ "$CI_JOB" = go-test-insights ] || [ "$CI_JOB" = go-test-envtest ]; }; then
     export GOFLAGS=-count=1
   else
     export GOFLAGS=

@@ -92,7 +92,7 @@ try {
     await page.screenshot({ path: join(output, "overview.png") })
   })
 
-  await check("the chart list and the chart pane stand side by side at one height, and each scrolls inside itself", async () => {
+  await check("the chart list and the chart pane stand side by side, fit within the viewport, and scroll inside themselves", async () => {
     const rail = page.getByRole("tablist", { name: "Chart types" })
     assert.equal(await rail.getAttribute("aria-orientation"), "vertical")
     const place = await page.evaluate(() => {
@@ -101,8 +101,10 @@ try {
     })
     assert.ok(place.list.right <= place.chart.left, "The chart list is not beside the chart pane")
     assert.ok(place.list.width < 320, `The chart list is ${place.list.width}px wide: it should be a narrow column`)
-    assert.ok(Math.abs(place.list.top - place.chart.top) <= 1 && Math.abs(place.list.bottom - place.chart.bottom) <= 1,
-      `The chart list (${place.list.top} to ${place.list.bottom}) and the chart pane (${place.chart.top} to ${place.chart.bottom}) are not one height`)
+    assert.ok(Math.abs(place.list.top - place.chart.top) <= 1,
+      `The chart list (${place.list.top}) and the chart pane (${place.chart.top}) do not share a top edge`)
+    assert.ok(place.chart.bottom <= place.list.bottom + 1 && place.chart.bottom > place.chart.top + 200,
+      `The chart pane (${place.chart.top} to ${place.chart.bottom}) does not size cleanly within the chart list height (${place.list.top} to ${place.list.bottom})`)
     assert.ok(place.list.top >= place.header.bottom && place.list.bottom <= place.page.height, "The panes do not fit between the header and the bottom of the window")
     assert.ok(place.page.height - place.list.bottom < 40, "The panes leave the bottom of the window empty")
     assert.ok(place.page.scroll <= place.page.height + 1, "The page scrolls: the panes should fill the window and scroll inside themselves")

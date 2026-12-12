@@ -12508,7 +12508,18 @@
           "i": "reconcile-throughput",
           "x": 0,
           "y": 7,
-          "w": 6,
+          "w": 4,
+          "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "reconcile-p95-latency",
+          "x": 4,
+          "y": 7,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12517,9 +12528,9 @@
         },
         {
           "i": "applications-by-phase",
-          "x": 6,
+          "x": 8,
           "y": 7,
-          "w": 6,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12552,7 +12563,7 @@
           "i": "insights-query-rate",
           "x": 0,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12561,20 +12572,9 @@
         },
         {
           "i": "insights-error-ratio",
-          "x": 3,
+          "x": 4,
           "y": 15,
-          "w": 3,
-          "h": 4,
-          "minW": 1,
-          "maxW": 12,
-          "minH": 2,
-          "maxH": 12
-        },
-        {
-          "i": "insights-p95-latency",
-          "x": 6,
-          "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12583,10 +12583,32 @@
         },
         {
           "i": "insights-capacity-refusals",
-          "x": 9,
+          "x": 8,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-p95-latency",
+          "x": 0,
+          "y": 19,
+          "w": 6,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 6,
+          "y": 19,
+          "w": 6,
+          "h": 5,
           "minW": 1,
           "maxW": 12,
           "minH": 2,
@@ -12595,7 +12617,7 @@
         {
           "i": "container-resources",
           "x": 0,
-          "y": 19,
+          "y": 24,
           "w": 12,
           "h": 6,
           "minW": 1,
@@ -12675,7 +12697,18 @@
           "i": "reconcile-throughput",
           "x": 0,
           "y": 7,
-          "w": 6,
+          "w": 4,
+          "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "reconcile-p95-latency",
+          "x": 4,
+          "y": 7,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12684,9 +12717,9 @@
         },
         {
           "i": "applications-by-phase",
-          "x": 6,
+          "x": 8,
           "y": 7,
-          "w": 6,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12719,7 +12752,7 @@
           "i": "insights-query-rate",
           "x": 0,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12728,20 +12761,9 @@
         },
         {
           "i": "insights-error-ratio",
-          "x": 3,
+          "x": 4,
           "y": 15,
-          "w": 3,
-          "h": 4,
-          "minW": 1,
-          "maxW": 12,
-          "minH": 2,
-          "maxH": 12
-        },
-        {
-          "i": "insights-p95-latency",
-          "x": 6,
-          "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12750,10 +12772,32 @@
         },
         {
           "i": "insights-capacity-refusals",
-          "x": 9,
+          "x": 8,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-p95-latency",
+          "x": 0,
+          "y": 19,
+          "w": 6,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 6,
+          "y": 19,
+          "w": 6,
+          "h": 5,
           "minW": 1,
           "maxW": 12,
           "minH": 2,
@@ -12762,7 +12806,7 @@
         {
           "i": "container-resources",
           "x": 0,
-          "y": 19,
+          "y": 24,
           "w": 12,
           "h": 6,
           "minW": 1,
@@ -12842,7 +12886,18 @@
           "i": "reconcile-throughput",
           "x": 0,
           "y": 7,
-          "w": 6,
+          "w": 4,
+          "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "reconcile-p95-latency",
+          "x": 4,
+          "y": 7,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12851,9 +12906,9 @@
         },
         {
           "i": "applications-by-phase",
-          "x": 6,
+          "x": 8,
           "y": 7,
-          "w": 6,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12886,7 +12941,7 @@
           "i": "insights-query-rate",
           "x": 0,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12895,20 +12950,9 @@
         },
         {
           "i": "insights-error-ratio",
-          "x": 3,
+          "x": 4,
           "y": 15,
-          "w": 3,
-          "h": 4,
-          "minW": 1,
-          "maxW": 12,
-          "minH": 2,
-          "maxH": 12
-        },
-        {
-          "i": "insights-p95-latency",
-          "x": 6,
-          "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -12917,10 +12961,32 @@
         },
         {
           "i": "insights-capacity-refusals",
-          "x": 9,
+          "x": 8,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-p95-latency",
+          "x": 0,
+          "y": 19,
+          "w": 6,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 6,
+          "y": 19,
+          "w": 6,
+          "h": 5,
           "minW": 1,
           "maxW": 12,
           "minH": 2,
@@ -12929,7 +12995,7 @@
         {
           "i": "container-resources",
           "x": 0,
-          "y": 19,
+          "y": 24,
           "w": 12,
           "h": 6,
           "minW": 1,
@@ -13009,7 +13075,18 @@
           "i": "reconcile-throughput",
           "x": 0,
           "y": 7,
-          "w": 6,
+          "w": 4,
+          "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "reconcile-p95-latency",
+          "x": 4,
+          "y": 7,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -13018,9 +13095,9 @@
         },
         {
           "i": "applications-by-phase",
-          "x": 6,
+          "x": 8,
           "y": 7,
-          "w": 6,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -13053,7 +13130,7 @@
           "i": "insights-query-rate",
           "x": 0,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -13062,20 +13139,9 @@
         },
         {
           "i": "insights-error-ratio",
-          "x": 3,
+          "x": 4,
           "y": 15,
-          "w": 3,
-          "h": 4,
-          "minW": 1,
-          "maxW": 12,
-          "minH": 2,
-          "maxH": 12
-        },
-        {
-          "i": "insights-p95-latency",
-          "x": 6,
-          "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
           "minW": 1,
           "maxW": 12,
@@ -13084,10 +13150,32 @@
         },
         {
           "i": "insights-capacity-refusals",
-          "x": 9,
+          "x": 8,
           "y": 15,
-          "w": 3,
+          "w": 4,
           "h": 4,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-p95-latency",
+          "x": 0,
+          "y": 19,
+          "w": 6,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 6,
+          "y": 19,
+          "w": 6,
+          "h": 5,
           "minW": 1,
           "maxW": 12,
           "minH": 2,
@@ -13096,7 +13184,7 @@
         {
           "i": "container-resources",
           "x": 0,
-          "y": 19,
+          "y": 24,
           "w": 12,
           "h": 6,
           "minW": 1,
@@ -13184,7 +13272,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 18,
           "w": 12,
@@ -13195,7 +13283,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -13206,7 +13294,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -13217,7 +13305,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -13228,7 +13316,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -13239,7 +13327,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -13261,9 +13349,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 46,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 51,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 56,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -13351,7 +13461,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 18,
           "w": 12,
@@ -13362,7 +13472,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -13373,7 +13483,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -13384,7 +13494,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -13395,7 +13505,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -13406,7 +13516,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -13428,9 +13538,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 46,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 51,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 56,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -13518,7 +13650,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 18,
           "w": 12,
@@ -13529,7 +13661,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -13540,7 +13672,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -13551,7 +13683,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -13562,7 +13694,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -13573,7 +13705,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -13595,9 +13727,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 46,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 51,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 56,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -13685,7 +13839,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 18,
           "w": 12,
@@ -13696,7 +13850,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -13707,7 +13861,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -13718,7 +13872,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -13729,7 +13883,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -13740,7 +13894,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -13762,9 +13916,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 46,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 51,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 56,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -13852,7 +14028,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -13863,7 +14039,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -13874,7 +14050,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -13885,7 +14061,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -13896,7 +14072,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -13907,7 +14083,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 42,
           "w": 12,
@@ -13929,9 +14105,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 50,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 55,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 60,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -14019,7 +14217,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -14030,7 +14228,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -14041,7 +14239,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -14052,7 +14250,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -14063,7 +14261,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -14074,7 +14272,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 42,
           "w": 12,
@@ -14096,9 +14294,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 50,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 55,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 60,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -14186,7 +14406,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -14197,7 +14417,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -14208,7 +14428,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -14219,7 +14439,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -14230,7 +14450,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -14241,7 +14461,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 42,
           "w": 12,
@@ -14263,9 +14483,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 50,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 55,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 60,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -14353,7 +14595,7 @@
           "maxH": 12
         },
         {
-          "i": "applications-by-phase",
+          "i": "reconcile-p95-latency",
           "x": 0,
           "y": 22,
           "w": 12,
@@ -14364,7 +14606,7 @@
           "maxH": 12
         },
         {
-          "i": "releases-by-phase",
+          "i": "applications-by-phase",
           "x": 0,
           "y": 26,
           "w": 12,
@@ -14375,7 +14617,7 @@
           "maxH": 12
         },
         {
-          "i": "stale-history",
+          "i": "releases-by-phase",
           "x": 0,
           "y": 30,
           "w": 12,
@@ -14386,7 +14628,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-query-rate",
+          "i": "stale-history",
           "x": 0,
           "y": 34,
           "w": 12,
@@ -14397,7 +14639,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-error-ratio",
+          "i": "insights-query-rate",
           "x": 0,
           "y": 38,
           "w": 12,
@@ -14408,7 +14650,7 @@
           "maxH": 12
         },
         {
-          "i": "insights-p95-latency",
+          "i": "insights-error-ratio",
           "x": 0,
           "y": 42,
           "w": 12,
@@ -14430,9 +14672,31 @@
           "maxH": 12
         },
         {
-          "i": "container-resources",
+          "i": "insights-p95-latency",
           "x": 0,
           "y": 50,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 0,
+          "y": 55,
+          "w": 12,
+          "h": 5,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "container-resources",
+          "x": 0,
+          "y": 60,
           "w": 12,
           "h": 7,
           "minW": 1,
@@ -14512,7 +14776,18 @@
           "i": "reconcile-throughput",
           "x": 0,
           "y": 12,
-          "w": 6,
+          "w": 4,
+          "h": 8,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "reconcile-p95-latency",
+          "x": 4,
+          "y": 12,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14521,9 +14796,9 @@
         },
         {
           "i": "applications-by-phase",
-          "x": 6,
+          "x": 8,
           "y": 12,
-          "w": 6,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14556,7 +14831,7 @@
           "i": "insights-query-rate",
           "x": 0,
           "y": 28,
-          "w": 3,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14565,20 +14840,9 @@
         },
         {
           "i": "insights-error-ratio",
-          "x": 3,
+          "x": 4,
           "y": 28,
-          "w": 3,
-          "h": 8,
-          "minW": 1,
-          "maxW": 12,
-          "minH": 2,
-          "maxH": 12
-        },
-        {
-          "i": "insights-p95-latency",
-          "x": 6,
-          "y": 28,
-          "w": 3,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14587,9 +14851,31 @@
         },
         {
           "i": "insights-capacity-refusals",
-          "x": 9,
+          "x": 8,
           "y": 28,
-          "w": 3,
+          "w": 4,
+          "h": 8,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-p95-latency",
+          "x": 0,
+          "y": 36,
+          "w": 6,
+          "h": 8,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 6,
+          "y": 36,
+          "w": 6,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14599,7 +14885,7 @@
         {
           "i": "container-resources",
           "x": 0,
-          "y": 36,
+          "y": 44,
           "w": 12,
           "h": 13,
           "minW": 1,
@@ -14679,7 +14965,18 @@
           "i": "reconcile-throughput",
           "x": 0,
           "y": 12,
-          "w": 6,
+          "w": 4,
+          "h": 8,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "reconcile-p95-latency",
+          "x": 4,
+          "y": 12,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14688,9 +14985,9 @@
         },
         {
           "i": "applications-by-phase",
-          "x": 6,
+          "x": 8,
           "y": 12,
-          "w": 6,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14723,7 +15020,7 @@
           "i": "insights-query-rate",
           "x": 0,
           "y": 28,
-          "w": 3,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14732,20 +15029,9 @@
         },
         {
           "i": "insights-error-ratio",
-          "x": 3,
+          "x": 4,
           "y": 28,
-          "w": 3,
-          "h": 8,
-          "minW": 1,
-          "maxW": 12,
-          "minH": 2,
-          "maxH": 12
-        },
-        {
-          "i": "insights-p95-latency",
-          "x": 6,
-          "y": 28,
-          "w": 3,
+          "w": 4,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14754,9 +15040,31 @@
         },
         {
           "i": "insights-capacity-refusals",
-          "x": 9,
+          "x": 8,
           "y": 28,
-          "w": 3,
+          "w": 4,
+          "h": 8,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-p95-latency",
+          "x": 0,
+          "y": 36,
+          "w": 6,
+          "h": 8,
+          "minW": 1,
+          "maxW": 12,
+          "minH": 2,
+          "maxH": 12
+        },
+        {
+          "i": "insights-latency-distribution",
+          "x": 6,
+          "y": 36,
+          "w": 6,
           "h": 8,
           "minW": 1,
           "maxW": 12,
@@ -14766,7 +15074,7 @@
         {
           "i": "container-resources",
           "x": 0,
-          "y": 36,
+          "y": 44,
           "w": 12,
           "h": 13,
           "minW": 1,
