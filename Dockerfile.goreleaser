@@ -5,7 +5,7 @@
 # (go-git object reads, Helm SDK) — no binaries are exec'd at runtime.
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 WORKDIR /
-RUN apk add --no-cache ca-certificates && \
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates && \
     addgroup -S -g 65532 nonroot && \
     adduser -S -D -H -u 65532 -G nonroot nonroot
 # /manager matches the full Dockerfile's entrypoint — the Helm chart's
