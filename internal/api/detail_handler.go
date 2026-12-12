@@ -117,7 +117,7 @@ func (s *PaprikaServer) GetDataSources(
 			continue
 		}
 		if source.class == paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY {
-			response.Sources = append(response.Sources, s.rolloutHistoryDataSourceStatus(source.reason))
+			response.Sources = append(response.Sources, s.rolloutHistoryDataSourceStatus(ctx, req.Msg.Namespace, source.reason))
 			continue
 		}
 		response.Sources = append(response.Sources, &paprikav1.DataSourceStatus{

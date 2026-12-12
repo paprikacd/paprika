@@ -31,21 +31,62 @@ func (s *PaprikaServer) rolloutHistoryConfigured() bool {
 	return s.client != nil
 }
 
-func (s *PaprikaServer) rolloutHistoryDataSourceStatus(unavailableReason string) *paprikav1.DataSourceStatus {
+func (s *PaprikaServer) rolloutHistoryDataSourceStatus(
+	ctx context.Context,
+	namespace *string,
+	unavailableReason string,
+) *paprikav1.DataSourceStatus {
+	absent := &paprikav1.DataSourceStatus{
+		DataClass:         paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY,
+		State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
+		UnavailableReason: unavailableReason,
+	}
 	if !s.rolloutHistoryConfigured() {
+		return absent
+	}
+	var listOpts []client.ListOption
+	if namespace != nil && strings.TrimSpace(*namespace) != "" {
+		listOpts = append(listOpts, client.InNamespace(strings.TrimSpace(*namespace)))
+	}
+	var roList rolloutsv1alpha1.RolloutList
+	if err := s.client.List(ctx, &roList, listOpts...); err != nil {
 		return &paprikav1.DataSourceStatus{
 			DataClass:         paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY,
-			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
-			UnavailableReason: unavailableReason,
+			State:             paprikav1.DataState_DATA_STATE_ERROR,
+			UnavailableReason: "rollout decision receipts could not be read",
 		}
+	}
+	hasReceipts, latestObserved := s.latestAuthorizedRolloutReceiptTimestamp(ctx, roList.Items)
+	if !hasReceipts {
+		return absent
+	}
+	if latestObserved == 0 {
+		latestObserved = s.now().UnixMilli()
 	}
 	return &paprikav1.DataSourceStatus{
 		DataClass:        paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY,
 		State:            paprikav1.DataState_DATA_STATE_OK,
 		Provider:         rolloutHistoryProviderName,
-		ObservedAtUnixMs: s.now().UnixMilli(),
+		ObservedAtUnixMs: latestObserved,
 		RetentionLimit:   uint32(rolloutsv1alpha1.DefaultRolloutDecisionReceiptLimit),
 	}
+}
+
+func (s *PaprikaServer) latestAuthorizedRolloutReceiptTimestamp(
+	ctx context.Context,
+	items []rolloutsv1alpha1.Rollout,
+) (hasReceipts bool, latestObserved int64) {
+	for i := range items {
+		ro := &items[i]
+		if len(ro.Status.DecisionReceipts) == 0 || !s.authorizeProjectFromLabels(ctx, ro, auth.ResourceRollouts) {
+			continue
+		}
+		hasReceipts = true
+		if ts := ro.Status.DecisionReceipts[0].DecidedAt.UnixMilli(); ts > latestObserved {
+			latestObserved = ts
+		}
+	}
+	return hasReceipts, latestObserved
 }
 
 // GetRolloutDecisionEvidence returns typed rollout gate evidence, durable

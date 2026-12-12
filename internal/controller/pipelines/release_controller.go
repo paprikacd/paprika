@@ -3946,12 +3946,12 @@ func (r *ReleaseReconciler) runCanaryAnalysis(ctx context.Context, release *papr
 	}
 
 	if len(failedChecks) > 0 && canaryCfg.Analysis.RollbackOnFail {
-		return true, r.handleAnalysisRollback(ctx, release, result, analysis.Result{Message: failedChecks[0]})
+		return true, r.handleAnalysisRollback(ctx, release, result, &analysis.Result{Message: failedChecks[0]})
 	}
 	return false, nil
 }
 
-func (r *ReleaseReconciler) handleAnalysisRollback(ctx context.Context, release *paprikav1.Release, result *string, chkResult analysis.Result) error {
+func (r *ReleaseReconciler) handleAnalysisRollback(ctx context.Context, release *paprikav1.Release, result *string, chkResult *analysis.Result) error {
 	log := logf.FromContext(ctx)
 	log.Info("Rolling back canary due to analysis failure")
 	oldPhase := release.Status.Phase
