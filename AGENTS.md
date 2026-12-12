@@ -347,9 +347,26 @@ helm upgrade paprika-e2e charts/chart/ \
 
 ## Releases & Versioning
 
-- Releases are tag-driven: `git tag vX.Y.Z && git push --tags` runs
-  `.github/workflows/release.yml` (preflight guard → GoReleaser artifacts →
-  OCI chart publish). Never hand-push a chart/image under a release version.
+- For any release preparation, SemVer bump analysis, changelog drafting, or
+  release troubleshooting, read and follow the repository's
+  [Paprika Release skill](.agents/skills/paprika-release/SKILL.md) and
+  [Release & Versioning Guide](docs/guides/releasing.md).
+- Releases are strictly tag-driven (`vMAJOR.MINOR.PATCH`):
+  `git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z` runs
+  `.github/workflows/release.yml` (`preflight` → `artifacts` → `helm` →
+  `verify-publish`). Never hand-push a container image or OCI Helm chart under
+  a release version, and never push a public release tag without explicit human
+  approval in the current turn.
+- Use `task release:prepare` (wraps `hack/prepare-release.sh`; dry-run by
+  default, `-- --json` for agents, `-- --write` to scaffold
+  `docs/releases/vX.Y.Z.md` and prepend `CHANGELOG.md`) and `task release:check`
+  before tagging. `verify-publish` runs `hack/compose-release-body.sh` to stamp
+  curated `docs/releases/vX.Y.Z.md` highlights and verified immutable
+  `@sha256:` server image and OCI Helm chart digests atomically on publish.
+- GoReleaser (`.goreleaser.yaml`) and `.github/release.yml` categorize scoped
+  and unscoped Conventional Commits (`feat`, `fix`, `perf`, `security`,
+  `refactor`, `docs`, breaking `!:`). Never interpolate `{{ .ReleaseNotes }}`
+  inside `release.header` (enforced by `hack/test-cli-release-contract.sh`).
 - Build identity stamps via `-X .../internal/version.{Version,Commit,Date}`.
   Visible via `paprika version` (client+server), `manager --version`,
   `paprika status` SERVER line, `GetSystemStatus.server_*`,

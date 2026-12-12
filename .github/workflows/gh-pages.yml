@@ -72,14 +72,20 @@ jobs:
       - name: Install console dependencies for the demo build
         run: npm ci --prefix ui --no-audit --no-fund
       - name: Verify Markdown rendering and links
-        run: npm test --prefix landing
+        run: |
+          npm test --prefix landing
+          bash hack/test-landing-install.sh
       - name: Assemble and verify public landing
+        env:
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
         run: bash hack/build-landing-with-charts.sh "$RUNNER_TEMP/paprika-pages"
       - name: Install browser for public-site checks
         working-directory: landing
         run: npx playwright install --with-deps chromium
-      - name: Verify reading, search and mobile navigation
-        run: node landing/verify-browser.mjs "$RUNNER_TEMP/paprika-pages" "$RUNNER_TEMP/paprika-browser"
+      - name: Verify reading, search, consent banner and mobile navigation
+        run: |
+          node landing/verify-browser.mjs "$RUNNER_TEMP/paprika-pages" "$RUNNER_TEMP/paprika-browser"
+          node hack/test-landing-analytics-browser.cjs
       - name: Verify the workloads console on desktop and mobile
         if: github.event_name == 'pull_request'
         run: node ui/e2e/workloads-review.mjs "$RUNNER_TEMP/workload-browser"

@@ -28,13 +28,14 @@ class Events {
   }
 }
 
-function harness({ url = production, siteId = fixtureSiteId, dnt, iframe = false, existingSDK, appendFails = false } = {}) {
+function harness({ url = production, siteId = fixtureSiteId, dnt, gpc, consent = 'granted', iframe = false, existingSDK, appendFails = false } = {}) {
   const location = new URL(url);
   const window = new Events();
   const document = new Events();
   const inserted = [];
   const conversions = [];
   const timers = new Map();
+  const storage = new Map(consent ? [['paprika-cookie-consent-v1', consent]] : []);
   let nextTimer = 0;
   let now = 0;
   class CustomEvent {
@@ -42,6 +43,7 @@ function harness({ url = production, siteId = fixtureSiteId, dnt, iframe = false
   }
   window.self = window;
   window.top = iframe ? {} : window;
+  window.localStorage = { getItem: (key) => storage.get(key) ?? null };
   window.setTimeout = (callback, delay) => {
     const id = ++nextTimer;
     timers.set(id, { callback, due: now + delay });
@@ -67,10 +69,11 @@ function harness({ url = production, siteId = fixtureSiteId, dnt, iframe = false
       document.scripts.push(script);
     },
   };
-  const context = { window, document, location, navigator: { doNotTrack: dnt }, URL, CustomEvent };
+  const context = { window, document, location, navigator: { doNotTrack: dnt, globalPrivacyControl: gpc }, URL, CustomEvent };
   return {
     window, document, inserted, conversions, timers,
     execute: () => runInNewContext(source, context, { timeout: 1000 }),
+    consent: (analytics) => window.dispatchEvent(new CustomEvent('paprika:consent-change', { detail: { analytics } })),
     load: () => inserted.at(-1).dispatchEvent({ type: 'load' }),
     fail: () => inserted.at(-1).dispatchEvent({ type: 'error' }),
     advance(ms) {
@@ -105,6 +108,9 @@ test('no collection on previews, other properties, HTTP or embedded windows', ()
     { url: 'https://paprikacd.github.io:8443/paprika/' },
     { iframe: true },
     { dnt: '1' },
+    { gpc: true },
+    { consent: null },
+    { consent: 'denied' },
   ]) {
     const h = harness(options);
     h.execute(); h.click('get_started'); h.signal('docs_search');
@@ -196,4 +202,20 @@ test('insertion and conversion-listener failures do not escape into product acti
   h.window.addEventListener('flaggr:conversion', () => { throw new Error('Collector failed'); });
   assert.doesNotThrow(() => h.signal('code_copy'));
   assert.doesNotThrow(() => h.click('get_started'));
+});
+
+test('waits for unified cookie consent event before loading Flaggr, and stops on revocation', () => {
+  const h = harness({ consent: null });
+  h.execute();
+  h.click('get_started');
+  assert.equal(h.inserted.length, 0);
+  assert.deepEqual(h.conversions, []);
+  h.consent('granted');
+  assert.equal(h.inserted.length, 1);
+  h.load();
+  h.click('docs_open');
+  assert.deepEqual(h.conversions, [{ name: 'docs_open' }]);
+  h.consent('denied');
+  h.click('blog_open');
+  assert.deepEqual(h.conversions, [{ name: 'docs_open' }]);
 });

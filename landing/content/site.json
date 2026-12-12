@@ -153,6 +153,25 @@
       }
     },
     {
+      "slug": "releasing",
+      "title": "Release and versioning guide",
+      "description": "Follow Paprika's Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow.",
+      "section": "Deliver",
+      "source": "docs/guides/releasing.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "A tagged Git commit advances through preflight guards, multi-arch binary and SBOM builds, OCI Helm publishing, and immutable digest verification before public release.",
+        "caption": "Tag-driven releases verify checksums, SPDX SBOMs, container image digests, and OCI Helm chart contents before publishing."
+      }
+    },
+    {
       "slug": "observability-gateway",
       "title": "Connect the observability gateway",
       "description": "Configure Paprika Observe providers (Prometheus, Loki, Tempo, Pyroscope, OpenCost, cloud and application connectors) and authenticated MCP access.",

@@ -85,13 +85,49 @@ export function annotateAnalyticsLinks(html, route) {
   });
 }
 
-export function instrumentPage(html, route, config) {
-  const clean = annotateAnalyticsLinks(html.replace(/<!-- paprika-analytics:start -->[\s\S]*?<!-- paprika-analytics:end -->\n?/g, ''), route);
-  if (!config.siteId) return clean;
-  const prefix = route === '404.html' ? '/paprika/' : route.endsWith('.html') ? './' : assetPrefix(route);
-  const script = `<!-- paprika-analytics:start -->\n<script id="paprika-analytics" defer src="${prefix}analytics.js?v=flaggr-1" data-site-id="${config.siteId}"></script>\n<!-- paprika-analytics:end -->\n`;
+export function readGAConfig(measurementId = process.env.GA_MEASUREMENT_ID || '') {
+  const id = String(measurementId).trim();
+  if (!id) {
+    return { enabled: false, origin: new URL(siteURL).origin, gaMeasurementId: '', gaPrivacyReviewed: false };
+  }
+  assert.match(id, /^G-[A-Z0-9]{4,32}$/, 'GA_MEASUREMENT_ID must be a public GA4 measurement ID (G-...)');
+  return { enabled: true, origin: new URL(siteURL).origin, gaMeasurementId: id, gaPrivacyReviewed: true };
+}
+
+export function renderAnalyticsConfigScript(gaConfig, flaggrEnabled) {
+  const payload = {
+    enabled: Boolean(gaConfig?.enabled),
+    origin: gaConfig?.origin || new URL(siteURL).origin,
+    gaMeasurementId: gaConfig?.enabled ? gaConfig.gaMeasurementId : '',
+    gaPrivacyReviewed: Boolean(gaConfig?.enabled && gaConfig?.gaPrivacyReviewed),
+    flaggrEnabled: Boolean(flaggrEnabled),
+  };
+  return `// Public identifiers only; generated during public site build.\nwindow.PAPRIKA_ANALYTICS = Object.freeze(${JSON.stringify(payload, null, 2)});\n`;
+}
+
+export function instrumentPage(html, route, config, gaConfig = { enabled: false }) {
+  const stripped = html
+    .replace(/<!-- paprika-analytics:start -->[\s\S]*?<!-- paprika-analytics:end -->\n?/g, '')
+    .replace(/^[ \t]*<link[^>]+href="[^"]*cookie-banner\.css[^"]*"[^>]*>\r?\n?/gm, '')
+    .replace(/^[ \t]*<script[^>]+src="[^"]*analytics-config\.js[^"]*"[^>]*><\/script>\r?\n?/gm, '')
+    .replace(/^[ \t]*<script[^>]+src="[^"]*google-analytics\.js[^"]*"[^>]*><\/script>\r?\n?/gm, '');
+  const clean = annotateAnalyticsLinks(stripped, route);
+  const hasFlaggr = Boolean(config && config.siteId);
+  const hasGA = Boolean(gaConfig && gaConfig.enabled);
+  if ((!hasFlaggr && !hasGA) || route === '404.html' || route === 'charts/') return clean;
+  const prefix = route.endsWith('.html') ? './' : assetPrefix(route);
+  const lines = [
+    '<!-- paprika-analytics:start -->',
+    `<link rel="stylesheet" href="${prefix}cookie-banner.css?v=consent-1"/>`,
+    `<script src="${prefix}analytics-config.js?v=consent-1" defer></script>`,
+    `<script src="${prefix}google-analytics.js?v=consent-1" defer></script>`,
+  ];
+  if (hasFlaggr) {
+    lines.push(`<script id="paprika-analytics" defer src="${prefix}analytics.js?v=flaggr-2" data-site-id="${config.siteId}"></script>`);
+  }
+  lines.push('<!-- paprika-analytics:end -->\n');
   assert.ok(clean.includes('</head>'), `Missing head in ${route || '/'}`);
-  return clean.replace('</head>', `${script}</head>`);
+  return clean.replace('</head>', `${lines.join('\n')}</head>`);
 }
 
 export function validateManifest(manifest) {
@@ -607,12 +643,19 @@ export function buildContent(output) {
       .replace(/<!-- featured-posts:start -->[\s\S]*?<!-- featured-posts:end -->/, `<!-- featured-posts:start -->\n${featuredPosts(manifest)}\n<!-- featured-posts:end -->`)
       .replace(/<!-- dashboard-articles:start -->[\s\S]*?<!-- dashboard-articles:end -->/, `<!-- dashboard-articles:start -->\n${dashboardArticles(manifest)}\n<!-- dashboard-articles:end -->`));
   }
+  const gaConfig = readGAConfig();
   for (const route of [...routes, '404.html']) {
     const path = join(destination, route.endsWith('.html') ? route : `${route}index.html`);
-    if (existsSync(path)) writeFileSync(path, instrumentPage(readFileSync(path, 'utf8'), route, analytics));
+    if (existsSync(path)) writeFileSync(path, instrumentPage(readFileSync(path, 'utf8'), route, analytics, gaConfig));
+  }
+  if (analytics.siteId || gaConfig.enabled) {
+    copyFileSync(join(landingRoot, 'cookie-banner.css'), join(destination, 'cookie-banner.css'));
+    copyFileSync(join(landingRoot, 'google-analytics.js'), join(destination, 'google-analytics.js'));
+    writeFileSync(join(destination, 'analytics-config.js'), renderAnalyticsConfigScript(gaConfig, Boolean(analytics.siteId)));
   }
   if (analytics.siteId) copyFileSync(join(landingRoot, 'analytics.js'), join(destination, 'analytics.js'));
-  console.log(analytics.siteId ? 'Flaggr analytics configured with a public site identifier.' : 'Flaggr analytics disabled: register the site through Flaggr MCP and set content/analytics.json.');
+  console.log(analytics.siteId ? 'Flaggr analytics configured with a public site identifier (gated behind unified cookie consent).' : 'Flaggr analytics disabled: register the site through Flaggr MCP and set content/analytics.json.');
+  console.log(gaConfig.enabled ? `Google Analytics 4 configured (${gaConfig.gaMeasurementId}, gated behind unified cookie consent).` : 'Google Analytics 4 disabled: set GA_MEASUREMENT_ID repository variable to activate.');
   console.log(`Built ${manifest.docs.length} documentation pages, ${manifest.posts.length} articles, two indexes, RSS, search and ${routes.length} sitemap URLs.`);
 }
 
@@ -651,14 +694,17 @@ export function selfTest() {
   assert.throws(() => validateAnalyticsConfig({ ...inactive, siteId: 'mcp_do_not_publish_a_credential' }), /public site_/);
   assert.throws(() => validateAnalyticsConfig({ ...inactive, siteId: 'site_bad"><script>' }), /public site_/);
   const html = '<html><head></head><body><a href="../docs/getting-started/">Start</a><a href="#heading">Contents</a></body></html>';
-  const tagged = instrumentPage(html, 'blog/', configured);
+  const tagged = instrumentPage(html, 'blog/', configured, readGAConfig('G-TEST1234'));
   assert.equal((tagged.match(/id="paprika-analytics"/g) || []).length, 1);
-  assert.ok(tagged.includes('src="../analytics.js?v=flaggr-1"'));
+  assert.ok(tagged.includes('src="../analytics.js?v=flaggr-2"'));
+  assert.ok(tagged.includes('href="../cookie-banner.css?v=consent-1"'));
+  assert.ok(tagged.includes('src="../google-analytics.js?v=consent-1"'));
   assert.ok(tagged.includes('data-analytics-event="get_started"'));
   assert.ok(tagged.includes('<a href="#heading">'));
   assert.ok(!annotateAnalyticsLinks('<a href="https://github.com/paprikacd/paprika/releases/download/v0.4.7/checksums.txt">Checksums</a>', '').includes('cli_download'));
-  assert.equal(instrumentPage(tagged, 'blog/', configured), tagged, 'Rebuilding must not duplicate analytics');
+  assert.equal(instrumentPage(tagged, 'blog/', configured, readGAConfig('G-TEST1234')), tagged, 'Rebuilding must not duplicate analytics');
   assert.ok(!instrumentPage(tagged, 'blog/', inactive).includes('id="paprika-analytics"'), 'Disabling must remove an older configured loader');
+  assert.throws(() => readGAConfig('not-a-ga-id'), /GA4 measurement ID/);
   console.log('Passed content builder checks: Markdown safety, GitHub anchors, source links, traversal, fenced code and tables.');
 }
 

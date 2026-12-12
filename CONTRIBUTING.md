@@ -78,18 +78,30 @@ make test-e2e
 
 ### Commit Messages
 
-```
-<area>: <short description>
+Paprika follows [Conventional Commits](https://www.conventionalcommits.org/) so
+GoReleaser (`.goreleaser.yaml`), GitHub release notes (`.github/release.yml`),
+and `task release:prepare` can accurately classify changes and recommend SemVer
+bumps:
 
-<optional longer explanation>
 ```
+<type>(<optional-scope>)[!]: <short imperative description>
+
+<optional body explaining why>
+
+<optional BREAKING CHANGE: footer>
+```
+
+Common types: `feat`, `fix`, `perf`, `security`, `refactor`, `docs`, `test`, `ci`, `chore`.
 
 Examples:
 ```
-engine: add release-name param to HelmSDKRenderer
-traffic/istio: handle missing VirtualService gracefully
-controller/application: skip pipeline creation when no build steps
+feat(insights): add differential Pyroscope profiling workbench
+fix(engine): skip cluster-wide informers denied by RBAC
+perf(fleet): coalesce satellite observations into bounded batches
+docs(observe): document OpenCost interval allocation provider
 ```
+
+See the [Release & Versioning Guide](docs/guides/releasing.md) and [CHANGELOG.md](CHANGELOG.md) for how commits map to release notes and SemVer tags.
 
 ### Pull Request Process
 

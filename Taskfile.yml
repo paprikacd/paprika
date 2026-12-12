@@ -1606,3 +1606,24 @@ tasks:
       - chmod +x .githooks/pre-commit .githooks/pre-push
       - test -x .githooks/pre-commit -a -x .githooks/pre-push
       - 'echo "hooks installed: core.hooksPath=.githooks (pre-commit, pre-push)"'
+
+  # --- Release preparation & contract checks (see docs/guides/releasing.md) ---
+
+  release:check:
+    desc: Validate GoReleaser config, release helper tests, and Helm chart linting.
+    cmds:
+      - bash hack/test-cli-release-contract.sh
+      - bash hack/test-find-github-release.sh
+      - bash hack/test-verify-release-archives.sh
+      - bash hack/test-prepare-release.sh
+      - helm lint charts/chart/
+
+  release:prepare:
+    desc: Analyze commits since the previous release tag, recommend the next SemVer version, and optionally scaffold release notes (-- --write).
+    cmds:
+      - bash hack/prepare-release.sh {{.CLI_ARGS}}
+
+  release:dry-run:
+    desc: Run a local GoReleaser snapshot build without publishing artifacts.
+    cmds:
+      - make release-dry-run

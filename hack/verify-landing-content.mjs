@@ -247,14 +247,23 @@ for (const entry of search) {
   assert.ok(entry.text.length > 80, `Search index has no body content: ${entry.href}`);
   assert.ok(manifest.docs.some((doc) => doc.route === entry.href && doc.title === entry.title), `Search entry has unknown route: ${entry.href}`);
 }
+const analyticsExcludedRoutes = new Set(['404.html', 'charts/']);
 for (const route of [...routes, '404.html']) {
   const { html } = readHTML(route);
   const loaders = [...html.matchAll(/<script\b[^>]*\bid="paprika-analytics"[^>]*>/g)];
+  const consentLoaders = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]*google-analytics\.js[^"]*"[^>]*>/g)];
+  if (analyticsExcludedRoutes.has(route)) {
+    assert.equal(loaders.length, 0, `Analytics loader must stay off excluded route ${route}`);
+    assert.equal(consentLoaders.length, 0, `Consent loader must stay off excluded route ${route}`);
+    continue;
+  }
   assert.equal(loaders.length, analytics.siteId ? 1 : 0, `Unexpected Flaggr loader count on ${route || '/'}`);
   if (analytics.siteId) {
+    assert.equal(consentLoaders.length, 1, `Unified consent controller missing on ${route || '/'}`);
     const attrs = attributes(loaders[0][0]);
     assert.equal(attrs['data-site-id'], analytics.siteId, `Wrong public Flaggr site ID on ${route || '/'}`);
     verifyURL(attrs.src, route, { asset: true });
+    verifyURL(attributes(consentLoaders[0][0]).src, route, { asset: true });
   }
 }
 for (const privatePath of ['node_modules', 'content', 'package.json', 'package-lock.json', 'build-content.mjs', 'analytics.test.mjs', 'verify-browser.mjs', 'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs']) {

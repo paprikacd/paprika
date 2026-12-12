@@ -547,7 +547,7 @@ cloud-run-deploy: docker-push-cloudrun ## Deploy to Cloud Run.
 ##@ Release
 
 GORELEASER ?= $(LOCALBIN)/goreleaser
-GORELEASER_VERSION ?= v2.8.2
+GORELEASER_VERSION ?= v2.16.0
 
 .PHONY: goreleaser
 goreleaser: $(GORELEASER) ## Download goreleaser locally if necessary.

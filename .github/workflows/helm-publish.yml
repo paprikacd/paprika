@@ -61,14 +61,32 @@ jobs:
             --version "${CHART_VERSION}" \
             --app-version "${CHART_VERSION}"
 
-      - name: Push to OCI registry
+      - name: Push to OCI registry (refuse silent overwrite)
         env:
           CHART_VERSION: ${{ steps.version.outputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USERNAME: ${{ github.actor }}
         run: |
+          set -euo pipefail
           printf '%s' "${GHCR_TOKEN}" | helm registry login ghcr.io \
             --username "${GHCR_USERNAME}" \
             --password-stdin
+          mkdir -p .dist/remote
+          pull_error="$(mktemp)"
+          trap 'rm -f -- "${pull_error}"' EXIT
+          if helm pull "oci://ghcr.io/paprikacd/charts/paprika" --version "${CHART_VERSION}" --destination .dist/remote 2>"${pull_error}"; then
+            if bash hack/compare-helm-chart.sh \
+              ".dist/paprika-${CHART_VERSION}.tgz" \
+              ".dist/remote/paprika-${CHART_VERSION}.tgz"; then
+              printf 'Chart %s is already published with identical contents; skipping push.\n' "${CHART_VERSION}"
+              exit 0
+            fi
+            printf '::error::Chart version %s already exists in GHCR with different contents; refusing to overwrite an immutable version. Bump charts/chart/Chart.yaml or cut a vX.Y.Z release.\n' "${CHART_VERSION}" >&2
+            exit 1
+          elif ! grep -Eiq '(not found|manifest unknown)' "${pull_error}"; then
+            cat "${pull_error}" >&2
+            exit 1
+          fi
           helm push ".dist/paprika-${CHART_VERSION}.tgz" \
             oci://ghcr.io/paprikacd/charts
