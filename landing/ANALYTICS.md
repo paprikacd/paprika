@@ -1,79 +1,53 @@
-# Optional public landing analytics
+# Public website analytics and cookie consent
 
-GA status: **disabled**, with no measurement ID or production origin configured.
-The existing upstream Flaggr adapter is separate and already configured by the
-site builder. This GA draft neither disables nor changes that tracking.
+The Paprika public website (`https://paprikacd.github.io/paprika/`) uses a
+**unified opt-in cookie consent banner** (`landing/google-analytics.js` +
+`landing/cookie-banner.css`) governing **both** optional **Google Analytics 4**
+and **Flaggr** analytics across the landing page, documentation (`/docs/`),
+engineering blog (`/blog/`), and console tour (`/tour.html`).
 
-This draft does not create a Google Analytics property, connect OpenSEO, deploy a
-script, or enable tracking. It adds no telemetry to the Paprika console/operator,
-cluster, workloads, CLI, demo tour, or other GitHub Pages projects.
+No analytics script, request, or analytics cookie loads until the visitor clicks
+**Accept analytics**. No telemetry is ever added to the Paprika console,
+operator, cluster workloads, CLI, or interactive `/demo/` and `/charts/` views.
 
-## Activation gates
+## Enabling Google Analytics 4
 
-1. Verify `https://paprikacd.github.io/paprika/` is the actual production landing
-   deployment and that this project owns it. Do not broaden this to the entire
-   GitHub Pages host or copy another product's ID.
-2. Reuse or provision a dedicated GA4 web stream through an authorized account
-   workflow. Record its public `G-...` measurement ID and connect the correct
-   property to OpenSEO separately. Do not put service-account credentials here.
-3. In GA4 Admin verify Enhanced Measurement, Google Signals, user-provided data,
-   advertising links and cross-domain measurement are all disabled. Only manual
-   public page views are intended; do not auto-collect form/search/download data.
-4. Review the site's privacy disclosure and retention settings. The consent UI
-   identifies Google, cookies and browser/network information. Google still
-   processes network information (including IP) when a visitor opts in.
-5. Set `origin`, `gaMeasurementId`, `gaPrivacyReviewed: true` and `enabled: true`
-   in `analytics-config.js` only after these checks and release review. These are
-   public configuration, not secrets. No fictional IDs are included.
-6. Verify in a real browser/GA DebugView that only the intended landing page view
-   arrives, denial emits no Google requests, and withdrawal/reload stops Google requests.
-   Unit tests use a simulated vendor queue and do not validate Google's behavior.
+Google Analytics 4 is **disabled by default** in source (no fictional
+measurement IDs are committed). To enable GA4 on GitHub Pages without editing
+source files:
 
-## Privacy boundary
+1. Provision a dedicated GA4 web stream for `https://paprikacd.github.io/paprika/`.
+2. In GA4 Admin, disable Enhanced Measurement, Google Signals, user-provided
+   data collection, advertising links, and cross-domain measurement.
+3. Set the GitHub Actions repository variable `GA_MEASUREMENT_ID` to your public
+   `G-XXXXXXXXXX` measurement ID (Settings → Secrets and variables → Actions →
+   Variables).
+4. Trigger **Deploy Paprika Website to GitHub Pages** (or push to `master`).
+   `build-content.mjs` validates `^G-[A-Z0-9]{4,32}$` and emits
+   `analytics-config.js` automatically.
 
-The loader is restricted to `/paprika/` and `/paprika/index.html`, exact configured
-HTTPS origin, no query/hash at initialization, no DNT/GPC signal, and explicit
-per-tab opt-in stored in sessionStorage. There is no pre-consent Google script or
-request, nor a cookieless consent-mode ping. Storage failures fail closed.
-Manual page location/title are fixed; referrer is blank. Cookies use a Paprika
-prefix and `/paprika/` path, host-only, to avoid cross-project cookie identity.
+## Privacy & consent guarantees
 
-Withdrawal sets Google's documented disable flag and drops the pending queue
-before reloading into denied state. It cannot recall already-sent requests or
-erase server-side records. If browser storage fails during withdrawal, it blocks
-future transmission on the page without reloading a stale grant and asks the
-visitor to close the tab. Existing browser cookies may remain until expiry or
-browser deletion; the UI does not promise deletion.
+- **Strict opt-in for all vendors:** Both Google Analytics 4 (`google-analytics.js`)
+  and Flaggr (`analytics.js`) wait for `paprika-cookie-consent-v1 === "granted"`
+  (or a live `paprika:consent-change` event). Declining sends zero requests.
+- **Browser privacy signals respected:** `navigator.doNotTrack === "1"` and
+  `navigator.globalPrivacyControl === true` always fail closed (no banner, no
+  vendor scripts).
+- **Sanitized GA4 payloads:** `page_location` strips query strings (`?q=...`)
+  and hashes (`#...`); `page_referrer` is blank; `ad_storage`, `ad_user_data`,
+  and `ad_personalization` remain `denied`; cookies are host-only under
+  `cookie_path: "/paprika/"` with `cookie_prefix: "paprika"`.
+- **Reversible choice:** Every page footer includes a **Cookie preferences**
+  button to inspect status, opt in, or turn analytics off. Withdrawal sets
+  `window["ga-disable-<id>"] = true`, drops `dataLayer`, revokes Flaggr, persists
+  `"denied"`, and reloads if a vendor script had already loaded.
 
-This is for static pages, **not an SPA adapter**. Do not reuse in a private app
-runtime, infer sensitive routes, send command text, cluster names, deployment
-IDs, query strings, form contents, user IDs or user-provided event properties.
+## Verification
 
-## Flaggr lifecycle gate
-
-This draft adds no new Flaggr loader, and preserves the already configured
-upstream Flaggr integration unchanged (see reconciliation below). Before any
-combined consent/activation claim, review the deployed version's lifecycle and
-privacy behavior, including the stop work in `skunkworq/flaggr#200`. A transmission
-stop is not full observer teardown. Do not load an unverified `latest` script.
-
-## Checks
-
-```
+```sh
 node --test hack/test-landing-analytics.cjs
+node --test landing/analytics.test.mjs
 bash hack/test-landing-install.sh
-# After installing the existing UI dev dependencies and Playwright browser:
 node hack/test-landing-analytics-browser.cjs
 ```
-
-## Upstream reconciliation
-
-Current master already includes `analytics.js`, a separate Flaggr adapter, and
-`content/analytics.json` with a real public site ID. Both are preserved unchanged.
-Our adapter is now `google-analytics.js`. The source-only browser harness tests
-GA consent, not the fully built site's existing Flaggr behavior. The existing
-Flaggr adapter collects URLs including documentation search queries and is NOT
-controlled by this GA consent panel. Thus the site's overall analytics are not
-claimed to be off. Before GA activation, align the policy and consent/lifecycle
-behavior across both vendors; do not imply the Google-only switch stops Flaggr.
-Merging landing changes into master automatically publishes GitHub Pages.

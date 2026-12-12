@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -27,6 +28,18 @@ type config struct {
 	Builds []build `yaml:"builds"`
 	Archives []archive `yaml:"archives"`
 	Dockers []docker `yaml:"dockers"`
+	Changelog struct {
+		Use     string `yaml:"use"`
+		Filters struct {
+			Include []string `yaml:"include"`
+			Exclude []string `yaml:"exclude"`
+		} `yaml:"filters"`
+		Groups []struct {
+			Title  string `yaml:"title"`
+			Regexp string `yaml:"regexp"`
+			Order  int    `yaml:"order"`
+		} `yaml:"groups"`
+	} `yaml:"changelog"`
 	Release struct {
 		Draft            bool `yaml:"draft"`
 		UseExistingDraft bool `yaml:"use_existing_draft"`
@@ -140,8 +153,49 @@ func main() {
 	if !strings.Contains(cfg.Release.Header, "helm install paprika oci://ghcr.io/paprikacd/charts/paprika") { fail("release header must document the canonical OCI Helm install") }
 	if !strings.Contains(cfg.Release.Header, "--version {{ .Version }}") { fail("release header must pin the Helm chart version") }
 	if strings.Contains(cfg.Release.Header, "helm repo add") { fail("release header must not advertise a classic Helm repository") }
-	if !strings.Contains(cfg.Release.Header, "{{ .ReleaseNotes }}") { fail("release header must render GoReleaser's supported .ReleaseNotes field") }
+	if strings.Contains(cfg.Release.Header, "{{ .ReleaseNotes }}") { fail("release header must not interpolate {{ .ReleaseNotes }} (GoReleaser appends the changelog automatically, which duplicates it)") }
 	if strings.Contains(cfg.Release.Header, "{{ .Changelog }}") { fail("release header must not use the unsupported .Changelog field") }
+
+	// Verify changelog filters/groups accept scoped Conventional Commits (e.g. feat(insights):, fix(security):)
+	// and compile as valid Go regular expressions.
+	for _, pat := range append(append([]string{}, cfg.Changelog.Filters.Include...), cfg.Changelog.Filters.Exclude...) {
+		if _, err := regexp.Compile(pat); err != nil {
+			fail("invalid changelog filter regex %q: %v", pat, err)
+		}
+	}
+	for _, sample := range []string{
+		"feat(insights): add differential profiling workbench",
+		"fix(security): patch module CVE",
+		"feat: install Paprika Observe via npx",
+	} {
+		for _, exc := range cfg.Changelog.Filters.Exclude {
+			if regexp.MustCompile(exc).MatchString(sample) {
+				fail("changelog exclude %q unexpectedly dropped commit %q", exc, sample)
+			}
+		}
+		if len(cfg.Changelog.Filters.Include) > 0 {
+			matched := false
+			for _, inc := range cfg.Changelog.Filters.Include {
+				if regexp.MustCompile(inc).MatchString(sample) {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				fail("changelog include filters dropped scoped/unscoped commit %q", sample)
+			}
+		}
+	}
+	if len(cfg.Changelog.Groups) == 0 {
+		fail("changelog.groups must categorize release commits")
+	}
+	for _, g := range cfg.Changelog.Groups {
+		if g.Regexp != "" {
+			if _, err := regexp.Compile(g.Regexp); err != nil {
+				fail("invalid changelog group %q regex %q: %v", g.Title, g.Regexp, err)
+			}
+		}
+	}
 
 	dockerfile, err := os.ReadFile("Dockerfile.goreleaser")
 	if err != nil { fail("read Dockerfile.goreleaser: %v", err) }

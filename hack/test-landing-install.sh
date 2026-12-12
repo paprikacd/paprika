@@ -196,7 +196,7 @@ print("landing DOM contract: PASS")
 PY
 
 install_command='curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | sh'
-login_command='paprika login --server https://paprika.benebsworth.com'
+login_command='paprika login --server https://paprika.example.com'
 status_command='paprika status'
 latest_checksum='https://github.com/paprikacd/paprika/releases/latest/download/checksums.txt'
 pinned_checksum='https://github.com/paprikacd/paprika/releases/download/vX.Y.Z/checksums.txt'

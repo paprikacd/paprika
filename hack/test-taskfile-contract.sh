@@ -294,7 +294,7 @@ done
 
 readme=$repo_root/README.md
 installer_command='curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | sh'
-login_command='paprika login --server https://paprika.benebsworth.com'
+login_command='paprika login --server https://paprika.example.com'
 status_command='paprika status'
 checksum_url='https://github.com/paprikacd/paprika/releases/download/vX.Y.Z/checksums.txt'
 markdown_tick=$(printf '\140')

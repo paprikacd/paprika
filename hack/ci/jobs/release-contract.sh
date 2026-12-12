@@ -14,6 +14,7 @@ export GOTOOLCHAIN=auto # ci.yml job env
 bash hack/test-cli-release-contract.sh
 bash hack/test-find-github-release.sh
 bash hack/test-verify-release-archives.sh
+bash hack/test-prepare-release.sh
 
 # ci.yml: Build and exercise host-platform CLI
 # Exercises the artifact for the host platform (darwin/arm64 here, linux/amd64 on ubuntu-latest).

@@ -454,4 +454,19 @@ jobs:
           jq -e --arg tag "${TAG}" --argjson id "${RELEASE_ID}" \
             '.id == $id and .tag_name == $tag and .draft == true' \
             <<<"${release_json}" >/dev/null
-          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -f make_latest=true
+
+          # Stamp verified immutable digests (server image + OCI Helm chart) and
+          # optional curated highlights (docs/releases/<tag>.md) atomically when publishing.
+          jq -r '.body // ""' <<<"${release_json}" > current-body.md
+          highlights_args=()
+          if [[ -f "${GITHUB_WORKSPACE}/docs/releases/${TAG}.md" ]]; then
+            highlights_args=(--highlights-file "${GITHUB_WORKSPACE}/docs/releases/${TAG}.md")
+          fi
+          bash "${GITHUB_WORKSPACE}/hack/compose-release-body.sh" \
+            --current-body-file current-body.md \
+            --tag "${TAG}" \
+            --image-digest "${IMAGE_DIGEST_REF}" \
+            --chart-digest "${CHART_DIGEST_REF}" \
+            "${highlights_args[@]}" > final-body.md
+          jq -Rs '{body: ., draft: false, make_latest: "true"}' final-body.md \
+            | gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input -

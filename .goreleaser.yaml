@@ -51,7 +51,7 @@ dockers:
     build_flag_templates:
       - "--platform=linux/amd64"
       - "--label=org.opencontainers.image.title=paprika"
-      - "--label=org.opencontainers.image.description=Kubernetes-native application delivery platform"
+      - "--label=org.opencontainers.image.description=AI-first Kubernetes delivery and observability platform"
       - "--label=org.opencontainers.image.url=https://github.com/paprikacd/paprika"
       - "--label=org.opencontainers.image.source=https://github.com/paprikacd/paprika"
       - "--label=org.opencontainers.image.version={{ .Version }}"
@@ -69,8 +69,7 @@ archives:
 checksum:
   name_template: "checksums.txt"
 
-# SBOM artifacts for supply-chain verification — one SPDX document per CLI
-# archive plus the server image context.
+# SBOM artifacts for supply-chain verification — one SPDX document per CLI archive.
 sboms:
   - artifacts: archive
     documents:
@@ -79,32 +78,44 @@ sboms:
 snapshot:
   version_template: "{{ .Version }}-next"
 
+# Match both scoped and unscoped Conventional Commits (and non-prefixed PR merges
+# under Other Changes) while filtering merge noise, dependency bumps, and CI/test churn.
 changelog:
   use: github
+  sort: asc
   filters:
-    include:
-      - "^feat:"
-      - "^fix:"
-      - "^perf:"
-      - "^refactor:"
-      - "^docs:"
+    exclude:
+      - "(?i)^merge pull request"
+      - "(?i)^merge branch"
+      - "(?i)^merge remote-tracking branch"
+      - "^chore(\\((deps|deps-dev|release|lint|sdk)\\))?:"
+      - "^ci(\\([^)]+\\))?:"
+      - "^test(\\([^)]+\\))?:"
+      - "^style(\\([^)]+\\))?:"
+      - "(?i)\\[skip ci\\]"
   groups:
-    - title: Features
-      regexp: "^.*feat[^:]*:.*$"
+    - title: "Breaking Changes"
+      regexp: "^.*?[a-z]+(\\([^)]+\\))?!:.*$"
       order: 0
-    - title: Bug fixes
-      regexp: "^.*fix[^:]*:.*$"
+    - title: "Security"
+      regexp: "^.*?(security(\\([^)]+\\))?!?:|fix\\(security\\):).*$"
       order: 1
-    - title: Performance
-      regexp: "^.*perf[^:]*:.*$"
+    - title: "Features"
+      regexp: "^.*?feat(\\([^)]+\\))?:.*$"
       order: 2
-    - title: Refactoring
-      regexp: "^.*refactor[^:]*:.*$"
+    - title: "Bug Fixes"
+      regexp: "^.*?fix(\\([^)]+\\))?:.*$"
       order: 3
-    - title: Documentation
-      regexp: "^.*docs[^:]*:.*$"
+    - title: "Performance"
+      regexp: "^.*?perf(\\([^)]+\\))?:.*$"
       order: 4
-    - title: Other changes
+    - title: "Refactoring"
+      regexp: "^.*?refactor(\\([^)]+\\))?:.*$"
+      order: 5
+    - title: "Documentation"
+      regexp: "^.*?docs(\\([^)]+\\))?:.*$"
+      order: 6
+    - title: "Other Changes"
       order: 999
 
 release:
@@ -113,30 +124,27 @@ release:
   github:
     owner: paprikacd
     name: paprika
+  # GoReleaser automatically inserts the rendered changelog between header and footer.
+  # Never interpolate {{ .ReleaseNotes }} or {{ .Changelog }} inside header (that duplicates it).
+  # verify-publish stamps curated docs/releases/<tag>.md highlights and verified @sha256: digests.
   header: |
     ## Paprika {{ .Version }}
-
-    {{ .ReleaseNotes }}
 
     ### Installation
 
     ```bash
-    # CLI
-    curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | sh
+    # CLI (macOS & Linux, amd64/arm64)
+    curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | PAPRIKA_VERSION={{ .Tag }} sh
 
-    # Helm OCI
+    # Helm OCI chart
     helm install paprika oci://ghcr.io/paprikacd/charts/paprika \
       --version {{ .Version }} \
       --namespace paprika-system \
       --create-namespace
     ```
 
-    Verify downloaded CLI archives with the canonical
+    Verify downloaded CLI archives against the canonical
     [checksums.txt](https://github.com/paprikacd/paprika/releases/download/{{ .Tag }}/checksums.txt)
-    asset before installation.
+    asset and accompanying `*.sbom.spdx.json` SBOM documents before installation.
   footer: |
     **Full Changelog**: https://github.com/paprikacd/paprika/compare/{{ .PreviousTag }}...{{ .Tag }}
-
-    ---
-
-    _Built with 💜 by the Paprika team_

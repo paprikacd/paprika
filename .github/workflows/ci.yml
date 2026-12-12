@@ -387,6 +387,7 @@ jobs:
           bash hack/test-cli-release-contract.sh
           bash hack/test-find-github-release.sh
           bash hack/test-verify-release-archives.sh
+          bash hack/test-prepare-release.sh
 
       # Exercises the artifact for the runner's own platform (linux/amd64 on
       # ubuntu-latest). Avoids mapfile: macOS ships bash 3.2.
