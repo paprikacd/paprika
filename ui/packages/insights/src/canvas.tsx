@@ -1331,7 +1331,7 @@ export function DashboardCanvas({
       {/* Above the measured canvas, so tile geometry stays relative to the anchor and the strip reserves its own height. */}
       {/* Not in focus mode: the workbench owns the top of the page, and the tiles it hides keep their last known state in the store. */}
       {!!dashboard.widgets.length && !focus && <AttentionStrip widgets={attentionOrder} scopeRef={containerRef} autoRefresh={autoRefresh} />}
-      <DockedInspectionProvider scopeKey={dashboard.id}>
+      <DockedInspectionProvider scopeKey={dashboard.id} disabled={!!focus}>
       <DockedCanvasLayout narrow={mode === "stacked"} disabled={!!focus}>
       <div
         ref={containerRef}

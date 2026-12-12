@@ -73,21 +73,46 @@ if [ -n "$go_files" ]; then
   fi
 fi
 
-# UI: eslint and the vitest tests related to the changed files, both on the version in `.nvmrc`.
-ui_files=$(printf '%s\n' "$changed" | grep -E '^ui/.*\.(ts|tsx|js|mjs|cjs)$' | sed 's|^ui/||' || true)
-if [ -n "$ui_files" ]; then
+# UI: eslint and the vitest tests related to the changed files (both the root console app and the
+# Insights workspace package, which owns its own eslint.config.mjs and vitest.config.mts), on the
+# version in `.nvmrc`.
+ui_eslint_files=$(printf '%s\n' "$changed" | grep -E '^ui/.*\.(ts|tsx|js|mjs|cjs)$' | grep -v '^ui/packages/' | sed 's|^ui/||' || true)
+insights_eslint_files=$(printf '%s\n' "$changed" | grep -E '^ui/packages/insights/.*\.(ts|tsx|js|mjs|cjs)$' | sed 's|^ui/packages/insights/||' || true)
+ui_test_files=$(printf '%s\n' "$changed" | grep -E '^ui/.*\.(ts|tsx|js|mjs|cjs|css)$' | sed 's|^ui/||' || true)
+insights_files=$(printf '%s\n' "$changed" | grep -E '^ui/packages/insights/.*\.(ts|tsx|js|mjs|cjs|css)$' | sed 's|^ui/packages/insights/||' || true)
+if [ -n "$ui_eslint_files" ] || [ -n "$insights_eslint_files" ] || [ -n "$ui_test_files" ] || [ -n "$insights_files" ]; then
   [ -d "$CI_REPO_ROOT/ui/node_modules" ] || ci_die "ui/node_modules is missing; run: (cd ui && npm ci)"
+fi
+if [ -n "$ui_eslint_files" ]; then
   # shellcheck disable=SC2086
-  if (cd "$CI_REPO_ROOT/ui" && PATH="$node_bin:$PATH" npx --no-install eslint --max-warnings 0 $ui_files); then
+  if (cd "$CI_REPO_ROOT/ui" && PATH="$node_bin:$PATH" npx --no-install eslint --max-warnings 0 $ui_eslint_files); then
     ci_log "ok    eslint (ui)"
   else
     note_fail "eslint (ui)"
   fi
+fi
+if [ -n "$insights_eslint_files" ]; then
   # shellcheck disable=SC2086
-  if (cd "$CI_REPO_ROOT/ui" && PATH="$node_bin:$PATH" npx --no-install vitest related --run $ui_files); then
+  if (cd "$CI_REPO_ROOT/ui/packages/insights" && PATH="$node_bin:$PATH" npx --no-install eslint --max-warnings 0 $insights_eslint_files); then
+    ci_log "ok    eslint (insights)"
+  else
+    note_fail "eslint (insights)"
+  fi
+fi
+if [ -n "$ui_test_files" ]; then
+  # shellcheck disable=SC2086
+  if (cd "$CI_REPO_ROOT/ui" && PATH="$node_bin:$PATH" npx --no-install vitest related --run --passWithNoTests $ui_test_files); then
     ci_log "ok    vitest related (ui)"
   else
     note_fail "vitest related (ui)"
+  fi
+fi
+if [ -n "$insights_files" ]; then
+  # shellcheck disable=SC2086
+  if (cd "$CI_REPO_ROOT/ui/packages/insights" && PATH="$node_bin:$PATH" npx --no-install vitest related --run --passWithNoTests $insights_files); then
+    ci_log "ok    vitest related (insights)"
+  else
+    note_fail "vitest related (insights)"
   fi
 fi
 

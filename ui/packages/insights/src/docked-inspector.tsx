@@ -115,9 +115,11 @@ function formatInspectorTimestamp(ms: number, timeZone: string): string {
 
 export function DockedInspectionProvider({
   scopeKey,
+  disabled = false,
   children,
 }: {
   scopeKey?: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const [pinnedEntry, setPinnedEntry] = useState<{
@@ -204,9 +206,15 @@ export function DockedInspectionProvider({
     [pinned, clearedNotice],
   );
 
+  useEffect(() => {
+    if (disabled) {
+      clear("superseded");
+    }
+  }, [disabled, clear]);
+
   return (
-    <DockedInspectionActionsContext.Provider value={actions}>
-      <DockedInspectionStateContext.Provider value={state}>
+    <DockedInspectionActionsContext.Provider value={disabled ? null : actions}>
+      <DockedInspectionStateContext.Provider value={disabled ? null : state}>
         {children}
       </DockedInspectionStateContext.Provider>
     </DockedInspectionActionsContext.Provider>
@@ -235,6 +243,7 @@ export function DockedCanvasLayout({
     <div
       className={styles.shell}
       data-dock-shell=""
+      data-dock-disabled={disabled ? "true" : undefined}
       data-dock-open={hasPanel ? "true" : "false"}
       data-dock-layout={layout}
     >

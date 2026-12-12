@@ -293,4 +293,55 @@ describe("DockedInspectionProvider and DockedInspectorPanel (#258 / Study 08)", 
     const missingCell = dialog.querySelector('td[data-observation-availability="missing"]');
     expect(missingCell).toHaveTextContent("Missing");
   });
+
+  it("disables docking context and marks the shell display:contents without remounting the canvas across focus transitions", () => {
+    function ContextProbe() {
+      const dock = useDockedInspectionActions();
+      return <div data-testid="dock-context">{dock ? "active" : "disabled"}</div>;
+    }
+
+    const { container, rerender } = render(
+      <DockedInspectionProvider scopeKey="dash-1" disabled={false}>
+        <DockedCanvasLayout narrow={false} disabled={false}>
+          <div data-testid="dashboard-canvas">
+            <ContextProbe />
+          </div>
+        </DockedCanvasLayout>
+      </DockedInspectionProvider>,
+    );
+
+    const canvasNode = screen.getByTestId("dashboard-canvas");
+    const shell = container.querySelector("[data-dock-shell]");
+    expect(shell).not.toBeNull();
+    expect(shell).not.toHaveAttribute("data-dock-disabled");
+    expect(screen.getByTestId("dock-context")).toHaveTextContent("active");
+
+    rerender(
+      <DockedInspectionProvider scopeKey="dash-1" disabled={true}>
+        <DockedCanvasLayout narrow={false} disabled={true}>
+          <div data-testid="dashboard-canvas">
+            <ContextProbe />
+          </div>
+        </DockedCanvasLayout>
+      </DockedInspectionProvider>,
+    );
+
+    expect(screen.getByTestId("dashboard-canvas")).toBe(canvasNode);
+    expect(shell).toHaveAttribute("data-dock-disabled", "true");
+    expect(screen.getByTestId("dock-context")).toHaveTextContent("disabled");
+
+    rerender(
+      <DockedInspectionProvider scopeKey="dash-1" disabled={false}>
+        <DockedCanvasLayout narrow={false} disabled={false}>
+          <div data-testid="dashboard-canvas">
+            <ContextProbe />
+          </div>
+        </DockedCanvasLayout>
+      </DockedInspectionProvider>,
+    );
+
+    expect(screen.getByTestId("dashboard-canvas")).toBe(canvasNode);
+    expect(shell).not.toHaveAttribute("data-dock-disabled");
+    expect(screen.getByTestId("dock-context")).toHaveTextContent("active");
+  });
 });

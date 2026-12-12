@@ -81,6 +81,12 @@ try {
         // content a moment to arrive before judging it.
         await tile.evaluate((element, length) => new Promise(done => { const until = Date.now() + 20000; const wait = () => element.innerText.trim().length > length || Date.now() > until ? done() : setTimeout(wait, 100); wait() }), title.length)
         assert.ok((await tile.innerText()).trim().length > title.length, `${id}: the example ${name} has no visible content`)
+        const geometry = await tile.evaluate(element => {
+          const tileBox = element.getBoundingClientRect()
+          const frameBox = element.closest("figure")?.querySelector(":scope > div")?.getBoundingClientRect()
+          return { tileH: tileBox.height, frameH: frameBox?.height ?? 0 }
+        })
+        assert.ok(geometry.tileH >= Math.min(geometry.frameH - 24, 90), `${id}: the example ${name} collapsed to ${Math.round(geometry.tileH)}px inside a ${Math.round(geometry.frameH)}px preview frame`)
         const over = await spill()
         assert.ok(over <= 1, `${id}: the example ${name} runs ${over}px out of the space kept for it`)
       })

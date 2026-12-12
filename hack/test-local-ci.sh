@@ -979,6 +979,56 @@ run_cmd ok "quick checks once the test passes" bash -c "cd '$quick' && bash hack
 expect_output "ok    go test"
 say "quick checks run go test on the changed packages and fail on a failing test"
 
+# R27: task ci:quick runs eslint and vitest related inside ui/packages/insights (including CSS edits)
+# rather than letting ui/eslint.config.mjs ignore packages/** or skipping Insights package tests.
+quick_node=$work/quick-node
+mkdir -p "$quick_node" "$quick/ui/node_modules" "$quick/ui/packages/insights/src"
+node_ver=$(tr -d ' \t\r\n' <"$repo_root/.nvmrc")
+cat >"$quick_node/node" <<SH
+#!/usr/bin/env bash
+printf 'v%s\n' '$node_ver'
+SH
+cat >"$quick_node/npx" <<'SH'
+#!/usr/bin/env bash
+printf '%s|%s\n' "$(pwd -P)" "$*" >>"${FAKE_NPX_LOG:?}"
+if [ "${FAKE_INSIGHTS_VITEST_FAIL:-}" = 1 ] && [ "$(basename "$(pwd -P)")" = insights ] && [ "${2:-}" = vitest ]; then
+  echo "FAIL simulated insights vitest failure" >&2
+  exit 1
+fi
+exit 0
+SH
+chmod +x "$quick_node/node" "$quick_node/npx"
+printf '.shell[data-dock-disabled="true"] { display: contents; }\n' >"$quick/ui/packages/insights/src/docked-inspector.module.css"
+printf 'export const dock = true;\n' >"$quick/ui/packages/insights/src/docked-probe.ts"
+git -C "$quick" add ui/packages/insights/src/docked-inspector.module.css ui/packages/insights/src/docked-probe.ts
+npx_log=$work/quick-npx.log
+: >"$npx_log"
+run_cmd ok "pre-commit lints staged ui/packages/insights files with the Insights ESLint config" bash -c \
+  "cd '$quick' && PAPRIKA_NODE_BIN='$quick_node' FAKE_NPX_LOG='$npx_log' bash .githooks/pre-commit"
+grep -Fq "$quick/ui/packages/insights|--no-install eslint src/docked-probe.ts" "$npx_log" ||
+  die "pre-commit did not run eslint inside ui/packages/insights for a staged Insights TS file"
+if grep -Fq "$quick/ui|--no-install eslint" "$npx_log"; then
+  die "pre-commit passed ui/packages/insights files to ui/'s eslint (which ignores packages/**)"
+fi
+git -C "$quick" -c core.hooksPath=/dev/null commit --quiet -m "touch insights css and ts"
+: >"$npx_log"
+run_cmd fail "quick checks fail when an Insights package test fails" bash -c \
+  "cd '$quick' && PAPRIKA_NODE_BIN='$quick_node' FAKE_NPX_LOG='$npx_log' FAKE_INSIGHTS_VITEST_FAIL=1 bash hack/ci/quick.sh"
+expect_output "FAIL  vitest related (insights)"
+grep -Fq "$quick/ui/packages/insights|--no-install eslint --max-warnings 0 src/docked-probe.ts" "$npx_log" ||
+  die "quick.sh did not run eslint inside ui/packages/insights for a changed Insights TS file"
+if grep -Fq "$quick/ui|--no-install eslint" "$npx_log"; then
+  die "quick.sh passed ui/packages/insights files to ui/'s eslint (which ignores packages/**)"
+fi
+grep -Fq "$quick/ui/packages/insights|--no-install vitest related --run --passWithNoTests src/docked-inspector.module.css src/docked-probe.ts" "$npx_log" ||
+  die "quick.sh did not run vitest related inside ui/packages/insights for changed Insights CSS and TS files"
+: >"$npx_log"
+run_cmd ok "quick checks pass once the Insights package test passes" bash -c \
+  "cd '$quick' && PAPRIKA_NODE_BIN='$quick_node' FAKE_NPX_LOG='$npx_log' bash hack/ci/quick.sh"
+expect_output "ok    eslint (insights)"
+expect_output "ok    vitest related (insights)"
+say "quick checks run eslint and vitest related inside ui/packages/insights (including CSS edits) and fail on a failing test"
+
 # ---------------------------------------------------------------------------------------------
 # Deploy: the clone is on master, pushed, with a passing stamp. Every cluster and registry call
 # is a fake, and the kubeconfig is a fake file.
