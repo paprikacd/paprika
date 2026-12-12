@@ -1166,7 +1166,8 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 		`needs.helm.outputs.chart_digest_ref`, `^ghcr.io/paprikacd/charts/paprika@sha256:[0-9a-f]{64}$`,
 		`hack/compare-helm-chart.sh" --oci`, `current chart tag digest changed`,
 		`hack/verify-release-archives.sh" . "${VERSION}"`,
-		`gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -f make_latest=true`,
+		`hack/compose-release-body.sh"`, `--image-digest "${IMAGE_DIGEST_REF}"`,
+		`--chart-digest "${CHART_DIGEST_REF}"`, `> final-body.md`,
 	} {
 		if !containsActiveShellFragment(verifyScript, fragment) {
 			t.Errorf("release.yml final verification must contain %q", fragment)
@@ -1176,8 +1177,10 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 		t.Error("release.yml final verification must query the exact tag, never latest or implicit release state")
 	}
 	activeLines := strings.Split(activeShellText(verifyScript), "\n")
-	if got := activeLines[len(activeLines)-1]; got != `gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -f make_latest=true` {
-		t.Errorf("release.yml final active command = %q, want exact publish mutation last", got)
+	const publish = `| gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input -`
+	const payload = `jq -Rs '{body: ., draft: false, make_latest: "true"}' final-body.md \`
+	if len(activeLines) < 2 || activeLines[len(activeLines)-2] != payload || activeLines[len(activeLines)-1] != publish || strings.Count(activeShellText(verifyScript), "gh api --method PATCH") != 1 {
+		t.Error("release.yml must publish the composed body and draft status in one exact final mutation by release ID")
 	}
 	if strings.Count(activeShellText(verifyScript), `gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}"`) < 2 {
 		t.Error("release.yml must re-fetch and validate the draft by ID immediately before the final PATCH")
@@ -1409,7 +1412,13 @@ func assertHelmPublishPreflightOrder(t *testing.T, publish map[string]any) {
 	lint, lintIndex := requireNamedStepAt(t, publish, "Lint chart", "helm-publish.yml publish job")
 	render, renderIndex := requireNamedStepAt(t, publish, "Render chart", "helm-publish.yml publish job")
 	_, packageIndex := requireNamedStepAt(t, publish, "Package chart", "helm-publish.yml publish job")
-	_, pushIndex := requireNamedStepAt(t, publish, "Push to OCI registry", "helm-publish.yml publish job")
+	push, pushIndex := requireNamedStepAt(t, publish, "Push to OCI registry (refuse silent overwrite)", "helm-publish.yml publish job")
+	script := activeShellText(scalarString(push["run"]))
+	compareAt := strings.Index(script, "bash hack/compare-helm-chart.sh")
+	pushAt := strings.Index(script, "helm push ")
+	if !stepFailureEnforcing(push) || compareAt < 0 || compareAt >= pushAt || !strings.Contains(script[compareAt:pushAt], "exit 1") || !strings.Contains(script[compareAt:pushAt], "exit 0") {
+		t.Error("helm-publish.yml must compare existing packages, skip identical content and refuse a conflicting version before pushing")
+	}
 	if !containsActiveShellLine(scalarString(lint["run"]), "helm lint charts/chart/") || !stepFailureEnforcing(lint) {
 		t.Error("helm-publish.yml must actively enforce exact helm lint charts/chart/ before publication")
 	}

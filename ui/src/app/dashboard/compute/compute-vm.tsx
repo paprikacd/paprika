@@ -5,7 +5,7 @@ import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { ComputePod, ComputeWorker } from "@/gen/paprika/v1/workloads_pb"
 
-import { cpu, memory, timestamp, tone } from "../workloads/workload-model"
+import { charge, cpu, memory, timestamp, tone } from "../workloads/workload-model"
 import { agentName, providerName } from "./compute-model"
 
 const pendingStates = ["pending", "creating", "starting", "provisioning", "hydrating", "stopping", "resuming", "recovering", "deleting"]
@@ -77,7 +77,7 @@ export function ComputeVMRow({ worker, selected, onSelect }: {worker: ComputeWor
       <button type="button" id={`compute-vm-${worker.name}`} aria-label={`Inspect VM ${worker.name}`}
         aria-pressed={selected} aria-controls={selected ? "compute-vm-detail" : undefined} onClick={onSelect}
         className="group inline-flex min-w-0 items-center gap-2 text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
-        <span className="min-w-0"><strong className="block break-all text-sm">{worker.name}</strong>
+        <span className="min-w-0"><strong className="block break-all text-sm">{worker.name}</strong>{worker.hourlyRate && <span className="block text-xs">{charge(worker.hourlyRate)} / hour</span>}
           {worker.workerAgent && <span className="text-xs text-muted-foreground">{agentName(worker.workerAgent)}</span>}
         </span>
         <ArrowRight size={14} className="shrink-0 text-muted-foreground" aria-hidden="true"/>

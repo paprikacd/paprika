@@ -1032,8 +1032,10 @@ type ComputeWorker struct {
 	// Measured Micropod and private containerd process usage, when available.
 	AgentUsage *WorkloadUsage `protobuf:"bytes,12,opt,name=agent_usage,json=agentUsage,proto3" json:"agent_usage,omitempty"`
 	// Non-terminal Pods bound to this dedicated worker, including pending Pods.
-	AssignedPods  *int32     `protobuf:"varint,13,opt,name=assigned_pods,json=assignedPods,proto3,oneof" json:"assigned_pods,omitempty"`
-	Vm            *ComputeVM `protobuf:"bytes,14,opt,name=vm,proto3" json:"vm,omitempty"`
+	AssignedPods *int32     `protobuf:"varint,13,opt,name=assigned_pods,json=assignedPods,proto3,oneof" json:"assigned_pods,omitempty"`
+	Vm           *ComputeVM `protobuf:"bytes,14,opt,name=vm,proto3" json:"vm,omitempty"`
+	// Operator-configured price for the entire worker per hour, never a bill.
+	HourlyRate    *WorkloadCharge `protobuf:"bytes,15,opt,name=hourly_rate,json=hourlyRate,proto3" json:"hourly_rate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1162,6 +1164,13 @@ func (x *ComputeWorker) GetAssignedPods() int32 {
 func (x *ComputeWorker) GetVm() *ComputeVM {
 	if x != nil {
 		return x.Vm
+	}
+	return nil
+}
+
+func (x *ComputeWorker) GetHourlyRate() *WorkloadCharge {
+	if x != nil {
+		return x.HourlyRate
 	}
 	return nil
 }
@@ -1300,22 +1309,28 @@ func (x *ComputeVM) GetProviderObservedAt() string {
 }
 
 type ComputePod struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Uid           string                 `protobuf:"bytes,3,opt,name=uid,proto3" json:"uid,omitempty"`
-	Worker        string                 `protobuf:"bytes,4,opt,name=worker,proto3" json:"worker,omitempty"`
-	Provider      string                 `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"`
-	Phase         string                 `protobuf:"bytes,6,opt,name=phase,proto3" json:"phase,omitempty"`
-	Ready         bool                   `protobuf:"varint,7,opt,name=ready,proto3" json:"ready,omitempty"`
-	Reason        string                 `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	TraceId       string                 `protobuf:"bytes,10,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
-	Containers    []*ComputeContainer    `protobuf:"bytes,11,rep,name=containers,proto3" json:"containers,omitempty"`
-	Runtime       string                 `protobuf:"bytes,12,opt,name=runtime,proto3" json:"runtime,omitempty"`
-	WorkerAgent   string                 `protobuf:"bytes,13,opt,name=worker_agent,json=workerAgent,proto3" json:"worker_agent,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Namespace   string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Uid         string                 `protobuf:"bytes,3,opt,name=uid,proto3" json:"uid,omitempty"`
+	Worker      string                 `protobuf:"bytes,4,opt,name=worker,proto3" json:"worker,omitempty"`
+	Provider    string                 `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"`
+	Phase       string                 `protobuf:"bytes,6,opt,name=phase,proto3" json:"phase,omitempty"`
+	Ready       bool                   `protobuf:"varint,7,opt,name=ready,proto3" json:"ready,omitempty"`
+	Reason      string                 `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
+	CreatedAt   string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	TraceId     string                 `protobuf:"bytes,10,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	Containers  []*ComputeContainer    `protobuf:"bytes,11,rep,name=containers,proto3" json:"containers,omitempty"`
+	Runtime     string                 `protobuf:"bytes,12,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	WorkerAgent string                 `protobuf:"bytes,13,opt,name=worker_agent,json=workerAgent,proto3" json:"worker_agent,omitempty"`
+	// Creation to the latest first start across declared containers. No restarts.
+	StartupMillis *int64 `protobuf:"varint,14,opt,name=startup_millis,json=startupMillis,proto3,oneof" json:"startup_millis,omitempty"`
+	// Kubernetes controlling owner kind. Empty when the Pod has no controller.
+	ControllerKind string `protobuf:"bytes,15,opt,name=controller_kind,json=controllerKind,proto3" json:"controller_kind,omitempty"`
+	// Creation to the true PodScheduled transition, bounded by startup when known.
+	ScheduledMillis *int64 `protobuf:"varint,16,opt,name=scheduled_millis,json=scheduledMillis,proto3,oneof" json:"scheduled_millis,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ComputePod) Reset() {
@@ -1437,6 +1452,27 @@ func (x *ComputePod) GetWorkerAgent() string {
 		return x.WorkerAgent
 	}
 	return ""
+}
+
+func (x *ComputePod) GetStartupMillis() int64 {
+	if x != nil && x.StartupMillis != nil {
+		return *x.StartupMillis
+	}
+	return 0
+}
+
+func (x *ComputePod) GetControllerKind() string {
+	if x != nil {
+		return x.ControllerKind
+	}
+	return ""
+}
+
+func (x *ComputePod) GetScheduledMillis() int64 {
+	if x != nil && x.ScheduledMillis != nil {
+		return *x.ScheduledMillis
+	}
+	return 0
 }
 
 type ComputeContainer struct {
@@ -1800,7 +1836,7 @@ const file_paprika_v1_workloads_proto_rawDesc = "" +
 	"\x03uid\x18\x03 \x01(\tR\x03uid\"\x1b\n" +
 	"\x19TerminateWorkloadResponse\"2\n" +
 	"\x12ListComputeRequest\x12\x1c\n" +
-	"\tnamespace\x18\x01 \x01(\tR\tnamespace\"\xc2\x04\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\"\xff\x04\n" +
 	"\rComputeWorker\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x16\n" +
@@ -1817,7 +1853,9 @@ const file_paprika_v1_workloads_proto_rawDesc = "" +
 	"\vagent_usage\x18\f \x01(\v2\x19.paprika.v1.WorkloadUsageR\n" +
 	"agentUsage\x12(\n" +
 	"\rassigned_pods\x18\r \x01(\x05H\x00R\fassignedPods\x88\x01\x01\x12%\n" +
-	"\x02vm\x18\x0e \x01(\v2\x15.paprika.v1.ComputeVMR\x02vmB\x10\n" +
+	"\x02vm\x18\x0e \x01(\v2\x15.paprika.v1.ComputeVMR\x02vm\x12;\n" +
+	"\vhourly_rate\x18\x0f \x01(\v2\x1a.paprika.v1.WorkloadChargeR\n" +
+	"hourlyRateB\x10\n" +
 	"\x0e_assigned_pods\"\xb8\x05\n" +
 	"\tComputeVM\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
@@ -1838,7 +1876,7 @@ const file_paprika_v1_workloads_proto_rawDesc = "" +
 	"\x16_memory_capacity_bytesB\x19\n" +
 	"\x17_memory_available_bytesB\x16\n" +
 	"\x14_disk_capacity_bytesB\x17\n" +
-	"\x15_disk_available_bytes\"\xfd\x02\n" +
+	"\x15_disk_available_bytes\"\xaa\x04\n" +
 	"\n" +
 	"ComputePod\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x12\n" +
@@ -1857,7 +1895,12 @@ const file_paprika_v1_workloads_proto_rawDesc = "" +
 	"containers\x18\v \x03(\v2\x1c.paprika.v1.ComputeContainerR\n" +
 	"containers\x12\x18\n" +
 	"\aruntime\x18\f \x01(\tR\aruntime\x12!\n" +
-	"\fworker_agent\x18\r \x01(\tR\vworkerAgent\"\xcb\x01\n" +
+	"\fworker_agent\x18\r \x01(\tR\vworkerAgent\x12*\n" +
+	"\x0estartup_millis\x18\x0e \x01(\x03H\x00R\rstartupMillis\x88\x01\x01\x12'\n" +
+	"\x0fcontroller_kind\x18\x0f \x01(\tR\x0econtrollerKind\x12.\n" +
+	"\x10scheduled_millis\x18\x10 \x01(\x03H\x01R\x0fscheduledMillis\x88\x01\x01B\x11\n" +
+	"\x0f_startup_millisB\x13\n" +
+	"\x11_scheduled_millis\"\xcb\x01\n" +
 	"\x10ComputeContainer\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12!\n" +
@@ -1926,16 +1969,17 @@ var file_paprika_v1_workloads_proto_depIdxs = []int32{
 	2,  // 6: paprika.v1.ComputeWorker.usage:type_name -> paprika.v1.WorkloadUsage
 	2,  // 7: paprika.v1.ComputeWorker.agent_usage:type_name -> paprika.v1.WorkloadUsage
 	15, // 8: paprika.v1.ComputeWorker.vm:type_name -> paprika.v1.ComputeVM
-	17, // 9: paprika.v1.ComputePod.containers:type_name -> paprika.v1.ComputeContainer
-	2,  // 10: paprika.v1.ComputeContainer.usage:type_name -> paprika.v1.WorkloadUsage
-	14, // 11: paprika.v1.ListComputeResponse.workers:type_name -> paprika.v1.ComputeWorker
-	16, // 12: paprika.v1.ListComputeResponse.pods:type_name -> paprika.v1.ComputePod
-	16, // 13: paprika.v1.GetComputePodResponse.pod:type_name -> paprika.v1.ComputePod
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	1,  // 9: paprika.v1.ComputeWorker.hourly_rate:type_name -> paprika.v1.WorkloadCharge
+	17, // 10: paprika.v1.ComputePod.containers:type_name -> paprika.v1.ComputeContainer
+	2,  // 11: paprika.v1.ComputeContainer.usage:type_name -> paprika.v1.WorkloadUsage
+	14, // 12: paprika.v1.ListComputeResponse.workers:type_name -> paprika.v1.ComputeWorker
+	16, // 13: paprika.v1.ListComputeResponse.pods:type_name -> paprika.v1.ComputePod
+	16, // 14: paprika.v1.GetComputePodResponse.pod:type_name -> paprika.v1.ComputePod
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_paprika_v1_workloads_proto_init() }
@@ -1947,6 +1991,7 @@ func file_paprika_v1_workloads_proto_init() {
 	file_paprika_v1_workloads_proto_msgTypes[3].OneofWrappers = []any{}
 	file_paprika_v1_workloads_proto_msgTypes[14].OneofWrappers = []any{}
 	file_paprika_v1_workloads_proto_msgTypes[15].OneofWrappers = []any{}
+	file_paprika_v1_workloads_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

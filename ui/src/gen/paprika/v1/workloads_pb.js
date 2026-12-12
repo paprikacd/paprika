@@ -213,6 +213,7 @@ export const ComputeWorker = /*@__PURE__*/ proto3.makeMessageType(
     { no: 12, name: "agent_usage", kind: "message", T: WorkloadUsage },
     { no: 13, name: "assigned_pods", kind: "scalar", T: 5 /* ScalarType.INT32 */, opt: true },
     { no: 14, name: "vm", kind: "message", T: ComputeVM },
+    { no: 15, name: "hourly_rate", kind: "message", T: WorkloadCharge },
   ],
 );
 
@@ -258,6 +259,9 @@ export const ComputePod = /*@__PURE__*/ proto3.makeMessageType(
     { no: 11, name: "containers", kind: "message", T: ComputeContainer, repeated: true },
     { no: 12, name: "runtime", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 13, name: "worker_agent", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "startup_millis", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 15, name: "controller_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 16, name: "scheduled_millis", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
   ],
 );
 

@@ -45,4 +45,23 @@ Loki streams and structured JSON log lines are decoded and returned as a validat
 
 ## View a sandbox provisioning run
 
-The **Sandbox provisioning trace** acceptance workflow starts a disposable Kind cluster and creates a workload through the console. Download its `sandbox-provisioning-trace` artifact and import `sandbox-provisioning.json` as a dashboard in Insights. The waterfall includes the CreateWorkload HTTP response, Sandbox and Pod creation, PodScheduled, the container start, Pod readiness, and a checked echo from that container. Kubernetes milestones have one-second timestamp precision; client spans measure elapsed time.
+The **Sandbox provisioning trace** acceptance workflow starts a disposable
+Kind cluster and creates a workload through the console. Download its
+`sandbox-provisioning-trace` artifact and import `sandbox-provisioning.json`
+as a dashboard in Insights. The waterfall includes the CreateWorkload HTTP
+response, Sandbox and Pod creation, PodScheduled, the container start, Pod
+readiness and a checked echo from that container. Kubernetes milestones have
+one-second timestamp precision. The client spans measure elapsed time.
+
+## Configure span logos
+
+Open **Span logos** in trace detail to preview built-in marks, a favicon or
+uploaded image, emoji, or no icons. The preview stays with the open trace.
+Use **Reset preview** to return to the dashboard's settings. For saved
+settings, edit a trace widget and configure **Span visuals**. Rules apply in
+order and can match a service, operation, host, or recorded attribute.
+
+The built-in Paprika, Agent37, Boat, Sail, Micropod and Kubernetes marks load
+with the console. Automatic mode uses recorded service and provider
+identities. For example, a provider operation with the Agent37 provider
+attribute shows Agent37, while a Micropod guest span shows Micropod.

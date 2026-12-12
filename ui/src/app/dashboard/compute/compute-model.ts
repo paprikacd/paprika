@@ -9,7 +9,7 @@ export const hostedSandboxProviders = ["agent37", "sail", "boat"] as const
 
 const providers = new Map([
   ["agent37", "Agent37"], ["sail", "Sail"], ["boat", "Boat"], ["kind", "Kind"],
-  ["local", "Local"], ["aws", "AWS"], ["azure", "Azure"], ["gce", "Google Cloud"],
+  ["local", "Local"], ["vultr", "Vultr"], ["aws", "AWS"], ["azure", "Azure"], ["gce", "Google Cloud"],
 ])
 const agents = new Map([
   ["micropod", "Micropod"], ["kubelet", "kubelet"], ["paprika-bridge", "Paprika bridge"],

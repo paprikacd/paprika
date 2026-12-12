@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -36,7 +36,7 @@ import {
 import { QueryBuilder } from "./query-builder";
 import { summarizeExplorerResult } from "./explorer-result-summary";
 import { buildSourceCompatibilityReport, detectMetricName, type PrometheusMetricInfo } from "./source-compatibility";
-import { SourceCompatibilityWorkbench } from "./source-compatibility-workbench";
+import { LazyPanelBoundary } from "./lazy-panel"
 import { limitFact } from "./truncation";
 import { assertProviderQueryTemplate } from "./provider-query-template";
 import { WidgetVisualization } from "./charts";
@@ -54,6 +54,8 @@ import { SavedQueryDetailsEditor } from "./saved-query-details-editor";
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step";
 import "./lazy-style-boundary.css?explorer";
 import styles from "./explorer.module.css";
+
+const SourceCompatibilityWorkbench = lazy(() => import("./source-compatibility-workbench").then(module => ({ default: module.SourceCompatibilityWorkbench })));
 
 interface ParameterDraft {
   name: string;
@@ -846,11 +848,15 @@ export function Explorer({
                 {compatibilityReport && (
                   <details className={styles.executedQuery}>
                     <summary>Source &amp; visualization compatibility</summary>
-                    <SourceCompatibilityWorkbench
-                      report={compatibilityReport}
-                      query={executed.query}
-                      onUseInPanel={(handoff) => onUse(handoff.query)}
-                    />
+                    <LazyPanelBoundary label="Source compatibility">
+                      <Suspense fallback={<p role="status">Loading source compatibility…</p>}>
+                        <SourceCompatibilityWorkbench
+                          report={compatibilityReport}
+                          query={executed.query}
+                          onUseInPanel={(handoff) => onUse(handoff.query)}
+                        />
+                      </Suspense>
+                    </LazyPanelBoundary>
                   </details>
                 )}
               </>

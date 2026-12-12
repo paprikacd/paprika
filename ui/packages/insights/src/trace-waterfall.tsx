@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react"
 import type { QueryResult, Threshold } from "./schema"
 import { stepPlaces } from "./units"
 import { seriesSlot, type SeriesPaletteName } from "./series-palette"
@@ -12,11 +12,13 @@ import styles from "./trace-waterfall.module.css"
 
 import { useTraceFetcher, type FetchTrace, type Span, type TraceColorMode } from "./trace-fetcher"
 import type { EvidenceCoverageMatrix, EvidenceScope } from "./evidence-coverage"
-import { TraceLogWorkbench } from "./trace-log-workbench"
+import { LazyPanelBoundary } from "./lazy-panel"
 import type { RelatedLogFetcher } from "./trace-log-correlation"
 import { resolveTraceIcon, type TraceIconConfig } from "./trace-icons"
 import { TraceSpanIcon } from "./trace-span-icon"
 import { useReportAutoTileHeight } from "./auto-tile-height"
+
+const TraceLogWorkbench = lazy(() => import("./trace-log-workbench").then(module => ({ default: module.TraceLogWorkbench })))
 
 export { TraceFetcherProvider, useTraceFetcher, type Span, type TraceColorMode } from "./trace-fetcher"
 
@@ -524,14 +526,18 @@ export function TraceWaterfall({
     {!!invalidCount && <p role="status">{invalidCount} {invalidCount === 1 ? "span omitted because its timing is invalid" : "spans omitted because their timing is invalid"}.</p>}
     {current?.result?.truncated && <p>Partial trace: showing the first returned spans.</p>}
     {(relatedLogFetcher || coverageMatrix) && (
-      <TraceLogWorkbench
-        traceId={traceId}
-        spans={spans}
-        scope={scope}
-        coverageMatrix={coverageMatrix}
-        relatedLogFetcher={relatedLogFetcher}
-        initialSpanId={selection?.traceId === traceId ? selection.spanId : undefined}
-      />
+      <LazyPanelBoundary label="Related logs">
+        <Suspense fallback={<p role="status">Loading related logs…</p>}>
+          <TraceLogWorkbench
+            traceId={traceId}
+            spans={spans}
+            scope={scope}
+            coverageMatrix={coverageMatrix}
+            relatedLogFetcher={relatedLogFetcher}
+            initialSpanId={selection?.traceId === traceId ? selection.spanId : undefined}
+          />
+        </Suspense>
+      </LazyPanelBoundary>
     )}
   </section>
 }

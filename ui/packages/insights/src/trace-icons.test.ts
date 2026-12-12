@@ -176,3 +176,13 @@ test("span attributes paprika.favicon / paprika.icon / paprika.emoji are honored
   assert.equal(preview?.kind, "favicon")
   assert.equal(preview?.fallbackIcon, "github")
 })
+
+test("compute logos distinguish the worker, provider transport, Kubernetes and guest runtime", () => {
+  const agent37 = [{ key: "provider", value: "agent37" }]
+  assert.equal(resolveTraceIcon({ service: "paprika-node", operation: "node.dispatch", attributes: agent37 })?.value, "paprika")
+  assert.equal(resolveTraceIcon({ service: "paprika-node", operation: "provider.exec.http", attributes: agent37 })?.value, "agent37")
+  assert.equal(resolveTraceIcon({ service: "paprika-node", operation: "provider.exec.http" })?.value, "paprika")
+  assert.equal(resolveTraceIcon({ service: "paprika-node", operation: "kubernetes.pod.create" })?.value, "kubernetes")
+  assert.equal(resolveTraceIcon({ service: "micropod-guest", operation: "cri.CreateContainer" })?.value, "micropod")
+  assert.equal(resolveTraceIcon({ service: "sailfish-api" })?.value, undefined)
+})

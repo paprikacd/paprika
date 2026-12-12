@@ -37,6 +37,8 @@
 # Re-include UI source for static export build
 !ui/**
 ui/**/node_modules/
+ui/.next/
+ui/out/
 # The Insights package's own tooling and build output: the widget lab (its own npm project), the embed bundle,
 # the dev host and the embed sandbox. The console image needs only the package's src/ and manifest.
 ui/packages/insights/lab/

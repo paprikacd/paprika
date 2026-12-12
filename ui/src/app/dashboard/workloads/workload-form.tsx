@@ -28,7 +28,7 @@ function providerLabels(raw: string) {
 }
 
 export function WorkloadForm({ action, client, onClose, onSuccess }: {
-  action: WorkloadAction; client: WorkloadClient; onClose: () => void; onSuccess: (message: string, uid?: string) => void
+  action: WorkloadAction; client: WorkloadClient; onClose: () => void; onSuccess: (message: string, uid?: string, runName?: string) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -60,10 +60,11 @@ export function WorkloadForm({ action, client, onClose, onSuccess }: {
       }
       const rawArgs = String(data.get("arguments") ?? "").replace(/\r\n/g, "\n")
       const command = [get("executable"), ...(rawArgs === "" ? [] : rawArgs.split("\n"))]
-      await client.createWorkloadRun({ namespace, name, uid, runName: get("runName"), command, timeoutSeconds: Number(get("timeout")) })
-      return { message: `Run ${get("runName")} submitted.`, uid }
+      const runName = get("runName")
+      await client.createWorkloadRun({ namespace, name, uid, runName, command, timeoutSeconds: Number(get("timeout")) })
+      return { message: `Run ${runName} submitted.`, uid, runName }
     },
-    onSuccess: result => onSuccess(result.message, result.uid),
+    onSuccess: result => onSuccess(result.message, result.uid, result.runName),
   })
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
