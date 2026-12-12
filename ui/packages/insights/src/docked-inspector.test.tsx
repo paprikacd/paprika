@@ -294,18 +294,54 @@ describe("DockedInspectionProvider and DockedInspectorPanel (#258 / Study 08)", 
     expect(missingCell).toHaveTextContent("Missing");
   });
 
-  it("renders children directly without a dock shell wrapper when disabled (preserving height: 100% in Chart Explorer and embeds)", () => {
-    const { container } = render(
-      <div data-testid="preview-frame" style={{ height: "320px", display: "flex", flexDirection: "column" }}>
-        <DockedCanvasLayout narrow={false} disabled={true}>
-          <div data-testid="dashboard-canvas" style={{ height: "100%" }}>Canvas</div>
+  it("disables docking context and marks the shell display:contents without remounting the canvas across focus transitions", () => {
+    function ContextProbe() {
+      const dock = useDockedInspectionActions();
+      return <div data-testid="dock-context">{dock ? "active" : "disabled"}</div>;
+    }
+
+    const { container, rerender } = render(
+      <DockedInspectionProvider scopeKey="dash-1" disabled={false}>
+        <DockedCanvasLayout narrow={false} disabled={false}>
+          <div data-testid="dashboard-canvas">
+            <ContextProbe />
+          </div>
         </DockedCanvasLayout>
-      </div>,
+      </DockedInspectionProvider>,
     );
 
-    const frame = screen.getByTestId("preview-frame");
-    const canvas = screen.getByTestId("dashboard-canvas");
-    expect(container.querySelector("[data-dock-shell]")).toBeNull();
-    expect(canvas.parentElement).toBe(frame);
+    const canvasNode = screen.getByTestId("dashboard-canvas");
+    const shell = container.querySelector("[data-dock-shell]");
+    expect(shell).not.toBeNull();
+    expect(shell).not.toHaveAttribute("data-dock-disabled");
+    expect(screen.getByTestId("dock-context")).toHaveTextContent("active");
+
+    rerender(
+      <DockedInspectionProvider scopeKey="dash-1" disabled={true}>
+        <DockedCanvasLayout narrow={false} disabled={true}>
+          <div data-testid="dashboard-canvas">
+            <ContextProbe />
+          </div>
+        </DockedCanvasLayout>
+      </DockedInspectionProvider>,
+    );
+
+    expect(screen.getByTestId("dashboard-canvas")).toBe(canvasNode);
+    expect(shell).toHaveAttribute("data-dock-disabled", "true");
+    expect(screen.getByTestId("dock-context")).toHaveTextContent("disabled");
+
+    rerender(
+      <DockedInspectionProvider scopeKey="dash-1" disabled={false}>
+        <DockedCanvasLayout narrow={false} disabled={false}>
+          <div data-testid="dashboard-canvas">
+            <ContextProbe />
+          </div>
+        </DockedCanvasLayout>
+      </DockedInspectionProvider>,
+    );
+
+    expect(screen.getByTestId("dashboard-canvas")).toBe(canvasNode);
+    expect(shell).not.toHaveAttribute("data-dock-disabled");
+    expect(screen.getByTestId("dock-context")).toHaveTextContent("active");
   });
 });

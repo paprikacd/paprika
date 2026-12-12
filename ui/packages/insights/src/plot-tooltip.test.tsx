@@ -14,6 +14,8 @@ import { TooltipQueryProvider } from "./tooltip-query";
 import type { Provider, QueryResult, TooltipView, Widget } from "./schema";
 import type { Series } from "./chart-data";
 import { ChartCursorProvider } from "./chart-cursor";
+import { DashboardTimeZoneProvider } from "./dashboard-time-zone";
+import { DockedCanvasLayout, DockedInspectionProvider } from "./docked-inspector";
 import { GammaActionMenu } from "./gamma/action-menu";
 import { WidgetDrilldownProvider } from "./widget-drilldown";
 
@@ -1130,5 +1132,43 @@ describe("plot tooltip placement", () => {
       { width: 320, height: 720 },
     );
     expect(position).toEqual({ left: 12, top: 180, placement: "top" });
+  });
+
+  it("renders a floating pinned tooltip when docked inspection is disabled, and routes pinning to the docked inspector when enabled", () => {
+    const { container, rerender } = render(
+      <DashboardTimeZoneProvider timeZone="UTC">
+        <DockedInspectionProvider scopeKey="chart-explorer" disabled={true}>
+          <DockedCanvasLayout narrow={false} disabled={true}>
+            <Host value={{ ...widget, options: { decimals: 2 } }} />
+          </DockedCanvasLayout>
+        </DockedInspectionProvider>
+      </DashboardTimeZoneProvider>,
+    );
+    const chart = screen.getByRole("img", { name: widget.title });
+    act(() => chart.focus());
+    fireEvent.keyDown(chart, { key: "Enter" });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Pinned");
+    expect(container.querySelector("[data-docked-inspector]")).toBeNull();
+
+    // Unpin and blur before switching to docked mode so re-focusing arms the transient tooltip cleanly.
+    fireEvent.keyDown(chart, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => chart.blur());
+
+    rerender(
+      <DashboardTimeZoneProvider timeZone="UTC">
+        <DockedInspectionProvider scopeKey="chart-explorer" disabled={false}>
+          <DockedCanvasLayout narrow={false} disabled={false}>
+            <Host value={{ ...widget, options: { decimals: 2 } }} />
+          </DockedCanvasLayout>
+        </DockedInspectionProvider>
+      </DashboardTimeZoneProvider>,
+    );
+    act(() => chart.focus());
+    expect(screen.getByRole("tooltip")).toHaveTextContent("-7.25 ms");
+    fireEvent.keyDown(chart, { key: "Enter" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(container.querySelector("[data-docked-inspector]")).not.toBeNull();
+    expect(screen.getByRole("region", { name: /Pinned observation inspector/i })).toHaveTextContent("-7.25 ms");
   });
 });

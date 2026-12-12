@@ -115,9 +115,11 @@ function formatInspectorTimestamp(ms: number, timeZone: string): string {
 
 export function DockedInspectionProvider({
   scopeKey,
+  disabled = false,
   children,
 }: {
   scopeKey?: string;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const [pinnedEntry, setPinnedEntry] = useState<{
@@ -204,9 +206,15 @@ export function DockedInspectionProvider({
     [pinned, clearedNotice],
   );
 
+  useEffect(() => {
+    if (disabled) {
+      clear("superseded");
+    }
+  }, [disabled, clear]);
+
   return (
-    <DockedInspectionActionsContext.Provider value={actions}>
-      <DockedInspectionStateContext.Provider value={state}>
+    <DockedInspectionActionsContext.Provider value={disabled ? null : actions}>
+      <DockedInspectionStateContext.Provider value={disabled ? null : state}>
         {children}
       </DockedInspectionStateContext.Provider>
     </DockedInspectionActionsContext.Provider>
@@ -227,17 +235,15 @@ export function DockedCanvasLayout({
   children: ReactNode;
 }) {
   const dock = useDockedInspection();
-  // When docking is disabled (Chart Explorer, single-widget embed, focus preview),
-  // avoid inserting intermediate grid wrappers so height: 100% flows straight to the canvas.
-  if (disabled) return <>{children}</>;
-  const hasPanel = !!dock?.pinned;
-  const hasNotice = !dock?.pinned && !!dock?.clearedNotice;
+  const hasPanel = !disabled && !!dock?.pinned;
+  const hasNotice = !disabled && !dock?.pinned && !!dock?.clearedNotice;
   const layout = narrow ? "narrow" : "desktop";
 
   return (
     <div
       className={styles.shell}
       data-dock-shell=""
+      data-dock-disabled={disabled ? "true" : undefined}
       data-dock-open={hasPanel ? "true" : "false"}
       data-dock-layout={layout}
     >

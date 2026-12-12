@@ -3,19 +3,27 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { Layout } from "react-grid-layout";
 import { DashboardCanvas, type PreviewFootprints } from "./canvas";
+import { useDockedInspectionActions } from "./docked-inspector";
 import { tileFootprint } from "./responsive-layout";
 import { exampleDashboard, exampleProviders } from "./example";
 import type { QueryResult, Widget } from "./schema";
 
 const probe = vi.hoisted(() => ({
   render: vi.fn(), layout: [] as Layout, width: 1100,
+  containerRef: undefined as undefined | { current: HTMLDivElement | null },
   resizeConfig: undefined as { enabled: boolean; handles: string[] } | undefined,
   onResizeStart: undefined as undefined | ((...args: unknown[]) => void),
 }));
 vi.mock("./charts", () => ({
   WidgetVisualization: (props: { widget: Widget; result?: QueryResult }) => {
+    const dock = useDockedInspectionActions();
     probe.render(props);
-    return <output data-testid="reading">{props.result?.series?.[0].points[0].value}</output>;
+    return (
+      <>
+        <output data-testid="reading">{props.result?.series?.[0].points[0].value}</output>
+        <span data-testid="dock-state">{dock ? "active" : "disabled"}</span>
+      </>
+    );
   },
 }));
 vi.mock("react-grid-layout", async () => {
@@ -28,11 +36,15 @@ vi.mock("react-grid-layout", async () => {
       probe.onResizeStart = onResizeStart;
       return <div>{children}<span className="react-resizable-handle" data-testid="resize" /></div>;
     },
-    useContainerWidth: () => ({ width: probe.width, containerRef: useRef(null), mounted: true }),
+    useContainerWidth: () => {
+      const containerRef = useRef<HTMLDivElement | null>(null);
+      probe.containerRef = containerRef;
+      return { width: probe.width, containerRef, mounted: true };
+    },
     verticalCompactor: core.verticalCompactor,
   };
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); probe.render.mockClear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); probe.render.mockClear(); probe.containerRef = undefined; });
 
 it("keeps the focused query engaged when its chart is offscreen, without querying other tiles", async () => {
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
@@ -197,4 +209,40 @@ it("gives a focused preview the tile footprint from the last measurement taken w
   view.rerender(<DashboardCanvas {...props} focus={focus} />);
   expect(seen.at(-1)?.dashboard).toEqual(tileFootprint([widget], widget.id, { mode: "wide", width: 1100 }));
   expect(seen.at(-1)?.compact).toEqual(tileFootprint([widget], widget.id, { mode: "wide", width: 1100, dense: true }));
+});
+
+it("preserves the canvas containerRef DOM node and toggles docked inspection cleanly across focus enter/exit transitions", async () => {
+  vi.stubGlobal("IntersectionObserver", undefined);
+  const widget = { ...exampleDashboard.widgets[0], layout: { x: 0, y: 0, w: 6, h: 4 } };
+  const dashboard = { ...exampleDashboard, widgets: [widget] };
+  const fetcher = vi.fn(async () => ({ series: [{ name: "primary", labels: {}, points: [{ timestamp: 3500000, value: 42 }] }] }));
+  const focus = { widget, render: (preview: ReactNode) => <section>{preview}</section> };
+  const props = { dashboard, providers: exampleProviders, fetcher, end: 3600, editing: true, onSelect: vi.fn(), onLayout: vi.fn() };
+
+  const view = render(<DashboardCanvas {...props} />);
+  await waitFor(() => expect(screen.getByTestId("reading")).toHaveTextContent("42"));
+  const initialCanvas = screen.getByTestId("dashboard-canvas");
+  const dockShell = initialCanvas.closest("[data-dock-shell]");
+  expect(probe.containerRef?.current).toBe(initialCanvas);
+  expect(dockShell).not.toBeNull();
+  expect(dockShell).not.toHaveAttribute("data-dock-disabled");
+  expect(screen.getByTestId("dock-state")).toHaveTextContent("active");
+
+  // Entering focus mode (Widget Editor / Chart Explorer / Embed View) must keep the same
+  // containerRef DOM element (so useContainerWidth's ResizeObserver never detaches), mark the
+  // dock shell display:contents via data-dock-disabled, and disable the docked context so
+  // floating pinned tooltips stay enabled.
+  view.rerender(<DashboardCanvas {...props} focus={focus} />);
+  expect(screen.getByTestId("dashboard-canvas")).toBe(initialCanvas);
+  expect(probe.containerRef?.current).toBe(initialCanvas);
+  expect(dockShell).toHaveAttribute("data-dock-disabled", "true");
+  expect(screen.getByTestId("dock-state")).toHaveTextContent("disabled");
+
+  // Leaving focus mode back to the dashboard grid must keep the exact same canvas DOM node
+  // and re-enable docked inspection without collapsing grid width to zero.
+  view.rerender(<DashboardCanvas {...props} />);
+  expect(screen.getByTestId("dashboard-canvas")).toBe(initialCanvas);
+  expect(probe.containerRef?.current).toBe(initialCanvas);
+  expect(dockShell).not.toHaveAttribute("data-dock-disabled");
+  expect(screen.getByTestId("dock-state")).toHaveTextContent("active");
 });

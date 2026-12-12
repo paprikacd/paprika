@@ -11,6 +11,14 @@
   grid-template-columns: minmax(0, 1fr) minmax(276px, 316px);
 }
 
+/* When docking is disabled (Chart Explorer, single-widget embed, focus preview),
+   keep the wrapper DOM mounted so canvas ResizeObserver refs stay attached across
+   focus transitions, while making both wrapper boxes transparent to flex/height layout. */
+.shell[data-dock-disabled="true"],
+.shell[data-dock-disabled="true"] > .canvasColumn {
+  display: contents;
+}
+
 .canvasColumn {
   min-width: 0;
   width: 100%;
