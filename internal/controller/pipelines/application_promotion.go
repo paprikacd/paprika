@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	promotionApprovalAnnotation   = "paprika.io/promote"
+	promotionApprovalAnnotation   = engine.PromotionApprovalAnnotation
 	promotionSourceUIDAnnotation  = "paprika.io/promotion-source-uid"
 	promotionReleaseUIDAnnotation = "paprika.io/promotion-release-uid"
 	promotionReadyCondition       = "PromotionReady"
@@ -638,12 +638,11 @@ func updateWaitingPromotionCandidate(candidate *paprikav1.ApplicationPromotionSt
 }
 
 func promotionVerificationConfigHash(app *paprikav1.Application) (string, error) {
-	configuration, err := json.Marshal(app.Spec)
+	hash, err := engine.PromotionVerificationConfigHash(&app.Spec)
 	if err != nil {
-		return "", fmt.Errorf("encoding promotion target specification: %w", err)
+		return "", fmt.Errorf("compute promotion verification config hash: %w", err)
 	}
-	sum := sha256.Sum256(configuration)
-	return hex.EncodeToString(sum[:]), nil
+	return hash, nil
 }
 
 func promotionPipelineName(app *paprikav1.Application) (string, error) {

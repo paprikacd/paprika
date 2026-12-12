@@ -66,6 +66,39 @@ function SyncWindowBadge({
   )
 }
 
+function PromotionBadge({
+  conditions,
+  href,
+}: {
+  conditions?: Application["conditions"]
+  href: string
+}) {
+  if (!conditions) return null
+  const cond = conditions.find((c) => c.type === "PromotionReady")
+  if (!cond || cond.status !== "False") return null
+  const reason = cond.reason || ""
+  const failed = reason.includes("Failed") || reason.includes("Unavailable")
+  const label = reason.includes("ApprovalRequired") || reason.includes("AwaitingApproval")
+    ? "Approval required"
+    : reason.includes("Failed")
+      ? "Promotion failed"
+      : "Promotion review"
+  return (
+    <Link
+      href={href}
+      title={cond.message || "Inspect promotion candidate and verification state"}
+      className={
+        failed
+          ? "inline-flex items-center gap-1 rounded-[2px] bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20 hover:bg-destructive/20"
+          : "inline-flex items-center gap-1 rounded-[2px] bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20 hover:bg-amber-500/20"
+      }
+    >
+      <AlertTriangle className="size-3" />
+      {label}
+    </Link>
+  )
+}
+
 function SourceIcon({ type }: { type: string }) {
   switch (type) {
     case "git":
@@ -488,6 +521,10 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
             <SyncWindowBadge
               conditions={application.conditions}
               href={`${detailHref}&tab=policy#sync-windows`}
+            />
+            <PromotionBadge
+              conditions={application.conditions}
+              href={`${detailHref}&tab=promotion`}
             />
             {onSynced && <SyncButton application={application} onSynced={onSynced} />}
             <Link

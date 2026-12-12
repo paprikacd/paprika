@@ -12,6 +12,9 @@ const mockClient = vi.hoisted(() => ({
   getApplicationOwnership: vi.fn(),
   getApplicationLifecycle: vi.fn(),
   getApplicationSyncWindows: vi.fn(),
+  getApplicationPromotion: vi.fn(),
+  approveApplicationPromotion: vi.fn(),
+  retryApplicationPromotionVerification: vi.fn(),
   getReleaseRollbackPlan: vi.fn(),
   getRevisionInfo: vi.fn(),
   getResource: vi.fn(),
@@ -682,6 +685,92 @@ describe("ApplicationDetailPage", () => {
       })
     )
     expect(await screen.findByText(/Bound rollback requested/i)).toBeInTheDocument()
+  })
+
+  it("opens the candidate promotion workbench from the PromotionReady header badge", async () => {
+    const user = userEvent.setup()
+    mockClient.getApplication.mockResolvedValue({
+      application: {
+        ...APPLICATION,
+        conditions: [
+          {
+            type: "PromotionReady",
+            status: "False",
+            reason: "PromotionAwaitingApproval",
+            message: "Candidate rel-281 requires explicit approval.",
+          },
+        ],
+      },
+    })
+    mockClient.getApplicationPromotion.mockResolvedValue({
+      namespace: "payments",
+      name: "checkout-api",
+      applicationUid: "uid-app-checkout",
+      generation: BigInt(5),
+      observedGeneration: BigInt(5),
+      resourceVersion: "4201",
+      syncPolicy: "Manual",
+      configured: true,
+      state: 5, // APPROVAL_REQUIRED
+      stateLabel: "Approval required",
+      blockedReason: "PromotionAwaitingApproval",
+      blockedMessage: "Candidate rel-281 requires explicit approval.",
+      evidenceObservedAtUnixMs: BigInt(1794367500000),
+      routeLabel: "checkout-staging → prod-eu-1",
+      targetStage: "prod-eu-1",
+      targetCluster: "mel-prod",
+      desiredTargetConfigHash: "a".repeat(64),
+      acceptedMatchesDesiredConfig: true,
+      acceptedDeployment: {
+        releaseName: "r241",
+        releaseUid: "uid-r241",
+        revision: "9f3a1c2",
+        configHash: "a".repeat(64),
+        targetStage: "prod-eu-1",
+        targetCluster: "mel-prod",
+        deployed: true,
+      },
+      candidate: {
+        sourceApplicationNamespace: "payments",
+        sourceApplicationName: "checkout-staging",
+        sourceApplicationUid: "uid-staging",
+        sourceReleaseName: "rel-281",
+        sourceReleaseUid: "uid-rel-281",
+        revision: "v2.8.1",
+        phase: "AwaitingApproval",
+        verificationConfigHash: "a".repeat(64),
+        desiredConfigHash: "a".repeat(64),
+        configMatchesDesired: true,
+        attemptsUsed: 0,
+        attemptsLimit: 32,
+      },
+      checks: [
+        {
+          code: "PROMOTION_VERIFICATION",
+          label: "Promotion verification",
+          scope: "checkout-staging → prod-eu-1",
+          status: "passed",
+          detail: "Verification passed.",
+        },
+      ],
+      canApprove: true,
+      approveDisabledReason: "",
+      canRetryVerification: false,
+      retryDisabledReason: "",
+      productionStatusNotice: "prod-eu-1 remains on 9f3a1c2 (r241).",
+      governanceNotice: "Generic stage ApproveGate is separate.",
+    })
+
+    render(<ApplicationDetailPage />)
+    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+
+    await user.click(screen.getByRole("button", { name: "Approval required" }))
+    expect(mockClient.getApplicationPromotion).toHaveBeenCalledWith({
+      namespace: "payments",
+      name: "checkout-api",
+    })
+    expect(await screen.findByText("Review promotion · checkout-api")).toBeInTheDocument()
+    expect(screen.getByText(/prod-eu-1 remains on 9f3a1c2 \(r241\)/i)).toBeInTheDocument()
   })
 })
 

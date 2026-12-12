@@ -1207,6 +1207,78 @@ export declare enum PipelineRetryDisposition {
 }
 
 /**
+ * Promotion candidate workbench and guarded candidate actions (issue #239).
+ *
+ * @generated from enum paprika.v1.PromotionReviewState
+ */
+export declare enum PromotionReviewState {
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_NOT_CONFIGURED = 1;
+   */
+  NOT_CONFIGURED = 1,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_NO_CANDIDATE = 2;
+   */
+  NO_CANDIDATE = 2,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_VERIFICATION_RUNNING = 3;
+   */
+  VERIFICATION_RUNNING = 3,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_HEALTH_HOLD = 4;
+   */
+  HEALTH_HOLD = 4,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_APPROVAL_REQUIRED = 5;
+   */
+  APPROVAL_REQUIRED = 5,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_APPROVAL_EXPIRED = 6;
+   */
+  APPROVAL_EXPIRED = 6,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_CONFIG_REVERIFICATION = 7;
+   */
+  CONFIG_REVERIFICATION = 7,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_UNSUPPORTED_OR_MISSING_EVIDENCE = 8;
+   */
+  UNSUPPORTED_OR_MISSING_EVIDENCE = 8,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_READY = 9;
+   */
+  READY = 9,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_PROMOTING = 10;
+   */
+  PROMOTING = 10,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_COMPLETE = 11;
+   */
+  COMPLETE = 11,
+
+  /**
+   * @generated from enum value: PROMOTION_REVIEW_STATE_FAILED = 12;
+   */
+  FAILED = 12,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -13629,6 +13701,627 @@ export declare class GetReleaseRollbackPlanResponse extends Message<GetReleaseRo
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReleaseRollbackPlanResponse;
 
   static equals(a: GetReleaseRollbackPlanResponse | PlainMessage<GetReleaseRollbackPlanResponse> | undefined, b: GetReleaseRollbackPlanResponse | PlainMessage<GetReleaseRollbackPlanResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetApplicationPromotionRequest
+ */
+export declare class GetApplicationPromotionRequest extends Message<GetApplicationPromotionRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  constructor(data?: PartialMessage<GetApplicationPromotionRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetApplicationPromotionRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetApplicationPromotionRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetApplicationPromotionRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetApplicationPromotionRequest;
+
+  static equals(a: GetApplicationPromotionRequest | PlainMessage<GetApplicationPromotionRequest> | undefined, b: GetApplicationPromotionRequest | PlainMessage<GetApplicationPromotionRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PromotionDeploymentSnapshot
+ */
+export declare class PromotionDeploymentSnapshot extends Message<PromotionDeploymentSnapshot> {
+  /**
+   * @generated from field: string release_name = 1;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string release_uid = 2;
+   */
+  releaseUid: string;
+
+  /**
+   * @generated from field: string revision = 3;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: string config_hash = 4;
+   */
+  configHash: string;
+
+  /**
+   * @generated from field: string target_stage = 5;
+   */
+  targetStage: string;
+
+  /**
+   * @generated from field: string target_cluster = 6;
+   */
+  targetCluster: string;
+
+  /**
+   * @generated from field: string component_digest = 7;
+   */
+  componentDigest: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 8;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 observed_generation = 9;
+   */
+  observedGeneration: bigint;
+
+  /**
+   * @generated from field: bool deployed = 10;
+   */
+  deployed: boolean;
+
+  constructor(data?: PartialMessage<PromotionDeploymentSnapshot>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PromotionDeploymentSnapshot";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PromotionDeploymentSnapshot;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PromotionDeploymentSnapshot;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PromotionDeploymentSnapshot;
+
+  static equals(a: PromotionDeploymentSnapshot | PlainMessage<PromotionDeploymentSnapshot> | undefined, b: PromotionDeploymentSnapshot | PlainMessage<PromotionDeploymentSnapshot> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PromotionCandidateDetail
+ */
+export declare class PromotionCandidateDetail extends Message<PromotionCandidateDetail> {
+  /**
+   * @generated from field: string source_application_namespace = 1;
+   */
+  sourceApplicationNamespace: string;
+
+  /**
+   * @generated from field: string source_application_name = 2;
+   */
+  sourceApplicationName: string;
+
+  /**
+   * @generated from field: string source_application_uid = 3;
+   */
+  sourceApplicationUid: string;
+
+  /**
+   * @generated from field: string source_release_name = 4;
+   */
+  sourceReleaseName: string;
+
+  /**
+   * @generated from field: string source_release_uid = 5;
+   */
+  sourceReleaseUid: string;
+
+  /**
+   * @generated from field: string revision = 6;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: string phase = 7;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string verification_pipeline_ref = 8;
+   */
+  verificationPipelineRef: string;
+
+  /**
+   * @generated from field: string verification_config_hash = 9;
+   */
+  verificationConfigHash: string;
+
+  /**
+   * @generated from field: string desired_config_hash = 10;
+   */
+  desiredConfigHash: string;
+
+  /**
+   * @generated from field: bool config_matches_desired = 11;
+   */
+  configMatchesDesired: boolean;
+
+  /**
+   * @generated from field: string verification_attempt = 12;
+   */
+  verificationAttempt: string;
+
+  /**
+   * @generated from field: uint32 attempts_used = 13;
+   */
+  attemptsUsed: number;
+
+  /**
+   * @generated from field: uint32 attempts_limit = 14;
+   */
+  attemptsLimit: number;
+
+  /**
+   * @generated from field: int64 verification_started_at_unix_ms = 15;
+   */
+  verificationStartedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string component_digest = 16;
+   */
+  componentDigest: string;
+
+  /**
+   * @generated from field: string message = 17;
+   */
+  message: string;
+
+  /**
+   * @generated from field: bool approval_recorded = 18;
+   */
+  approvalRecorded: boolean;
+
+  /**
+   * @generated from field: bool approval_stale = 19;
+   */
+  approvalStale: boolean;
+
+  constructor(data?: PartialMessage<PromotionCandidateDetail>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PromotionCandidateDetail";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PromotionCandidateDetail;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PromotionCandidateDetail;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PromotionCandidateDetail;
+
+  static equals(a: PromotionCandidateDetail | PlainMessage<PromotionCandidateDetail> | undefined, b: PromotionCandidateDetail | PlainMessage<PromotionCandidateDetail> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PromotionCheckItem
+ */
+export declare class PromotionCheckItem extends Message<PromotionCheckItem> {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string scope = 3;
+   */
+  scope: string;
+
+  /**
+   * @generated from field: string status = 4;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string detail = 5;
+   */
+  detail: string;
+
+  constructor(data?: PartialMessage<PromotionCheckItem>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PromotionCheckItem";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PromotionCheckItem;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PromotionCheckItem;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PromotionCheckItem;
+
+  static equals(a: PromotionCheckItem | PlainMessage<PromotionCheckItem> | undefined, b: PromotionCheckItem | PlainMessage<PromotionCheckItem> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetApplicationPromotionResponse
+ */
+export declare class GetApplicationPromotionResponse extends Message<GetApplicationPromotionResponse> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string application_uid = 3;
+   */
+  applicationUid: string;
+
+  /**
+   * @generated from field: int64 generation = 4;
+   */
+  generation: bigint;
+
+  /**
+   * @generated from field: int64 observed_generation = 5;
+   */
+  observedGeneration: bigint;
+
+  /**
+   * @generated from field: string resource_version = 6;
+   */
+  resourceVersion: string;
+
+  /**
+   * @generated from field: string sync_policy = 7;
+   */
+  syncPolicy: string;
+
+  /**
+   * @generated from field: bool configured = 8;
+   */
+  configured: boolean;
+
+  /**
+   * @generated from field: paprika.v1.PromotionReviewState state = 9;
+   */
+  state: PromotionReviewState;
+
+  /**
+   * @generated from field: string state_label = 10;
+   */
+  stateLabel: string;
+
+  /**
+   * @generated from field: string blocked_reason = 11;
+   */
+  blockedReason: string;
+
+  /**
+   * @generated from field: string blocked_message = 12;
+   */
+  blockedMessage: string;
+
+  /**
+   * @generated from field: int64 evidence_observed_at_unix_ms = 13;
+   */
+  evidenceObservedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string route_label = 14;
+   */
+  routeLabel: string;
+
+  /**
+   * @generated from field: string target_stage = 15;
+   */
+  targetStage: string;
+
+  /**
+   * @generated from field: string target_cluster = 16;
+   */
+  targetCluster: string;
+
+  /**
+   * @generated from field: string desired_target_config_hash = 17;
+   */
+  desiredTargetConfigHash: string;
+
+  /**
+   * @generated from field: bool accepted_matches_desired_config = 18;
+   */
+  acceptedMatchesDesiredConfig: boolean;
+
+  /**
+   * @generated from field: paprika.v1.PromotionDeploymentSnapshot accepted_deployment = 19;
+   */
+  acceptedDeployment?: PromotionDeploymentSnapshot;
+
+  /**
+   * @generated from field: paprika.v1.PromotionCandidateDetail candidate = 20;
+   */
+  candidate?: PromotionCandidateDetail;
+
+  /**
+   * @generated from field: repeated paprika.v1.PromotionCheckItem checks = 21;
+   */
+  checks: PromotionCheckItem[];
+
+  /**
+   * @generated from field: bool can_approve = 22;
+   */
+  canApprove: boolean;
+
+  /**
+   * @generated from field: string approve_disabled_reason = 23;
+   */
+  approveDisabledReason: string;
+
+  /**
+   * @generated from field: bool can_retry_verification = 24;
+   */
+  canRetryVerification: boolean;
+
+  /**
+   * @generated from field: string retry_disabled_reason = 25;
+   */
+  retryDisabledReason: string;
+
+  /**
+   * @generated from field: string production_status_notice = 26;
+   */
+  productionStatusNotice: string;
+
+  /**
+   * @generated from field: string governance_notice = 27;
+   */
+  governanceNotice: string;
+
+  constructor(data?: PartialMessage<GetApplicationPromotionResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetApplicationPromotionResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetApplicationPromotionResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetApplicationPromotionResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetApplicationPromotionResponse;
+
+  static equals(a: GetApplicationPromotionResponse | PlainMessage<GetApplicationPromotionResponse> | undefined, b: GetApplicationPromotionResponse | PlainMessage<GetApplicationPromotionResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ApproveApplicationPromotionRequest
+ */
+export declare class ApproveApplicationPromotionRequest extends Message<ApproveApplicationPromotionRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string expected_application_uid = 3;
+   */
+  expectedApplicationUid: string;
+
+  /**
+   * @generated from field: int64 expected_generation = 4;
+   */
+  expectedGeneration: bigint;
+
+  /**
+   * @generated from field: string expected_source_release_uid = 5;
+   */
+  expectedSourceReleaseUid: string;
+
+  /**
+   * @generated from field: string expected_target_config_hash = 6;
+   */
+  expectedTargetConfigHash: string;
+
+  constructor(data?: PartialMessage<ApproveApplicationPromotionRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ApproveApplicationPromotionRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApproveApplicationPromotionRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ApproveApplicationPromotionRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ApproveApplicationPromotionRequest;
+
+  static equals(a: ApproveApplicationPromotionRequest | PlainMessage<ApproveApplicationPromotionRequest> | undefined, b: ApproveApplicationPromotionRequest | PlainMessage<ApproveApplicationPromotionRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ApproveApplicationPromotionResponse
+ */
+export declare class ApproveApplicationPromotionResponse extends Message<ApproveApplicationPromotionResponse> {
+  /**
+   * @generated from field: string application_namespace = 1;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 2;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string source_release_name = 3;
+   */
+  sourceReleaseName: string;
+
+  /**
+   * @generated from field: string source_release_uid = 4;
+   */
+  sourceReleaseUid: string;
+
+  /**
+   * @generated from field: string target_config_hash = 5;
+   */
+  targetConfigHash: string;
+
+  /**
+   * @generated from field: string resource_version = 6;
+   */
+  resourceVersion: string;
+
+  constructor(data?: PartialMessage<ApproveApplicationPromotionResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ApproveApplicationPromotionResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApproveApplicationPromotionResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ApproveApplicationPromotionResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ApproveApplicationPromotionResponse;
+
+  static equals(a: ApproveApplicationPromotionResponse | PlainMessage<ApproveApplicationPromotionResponse> | undefined, b: ApproveApplicationPromotionResponse | PlainMessage<ApproveApplicationPromotionResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RetryApplicationPromotionVerificationRequest
+ */
+export declare class RetryApplicationPromotionVerificationRequest extends Message<RetryApplicationPromotionVerificationRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string expected_application_uid = 3;
+   */
+  expectedApplicationUid: string;
+
+  /**
+   * @generated from field: int64 expected_generation = 4;
+   */
+  expectedGeneration: bigint;
+
+  /**
+   * @generated from field: string expected_source_release_uid = 5;
+   */
+  expectedSourceReleaseUid: string;
+
+  /**
+   * @generated from field: string expected_target_config_hash = 6;
+   */
+  expectedTargetConfigHash: string;
+
+  constructor(data?: PartialMessage<RetryApplicationPromotionVerificationRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RetryApplicationPromotionVerificationRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RetryApplicationPromotionVerificationRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RetryApplicationPromotionVerificationRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RetryApplicationPromotionVerificationRequest;
+
+  static equals(a: RetryApplicationPromotionVerificationRequest | PlainMessage<RetryApplicationPromotionVerificationRequest> | undefined, b: RetryApplicationPromotionVerificationRequest | PlainMessage<RetryApplicationPromotionVerificationRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RetryApplicationPromotionVerificationResponse
+ */
+export declare class RetryApplicationPromotionVerificationResponse extends Message<RetryApplicationPromotionVerificationResponse> {
+  /**
+   * @generated from field: string application_namespace = 1;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 2;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string source_release_name = 3;
+   */
+  sourceReleaseName: string;
+
+  /**
+   * @generated from field: string source_release_uid = 4;
+   */
+  sourceReleaseUid: string;
+
+  /**
+   * @generated from field: string verification_attempt_token = 5;
+   */
+  verificationAttemptToken: string;
+
+  /**
+   * @generated from field: uint32 attempts_used = 6;
+   */
+  attemptsUsed: number;
+
+  /**
+   * @generated from field: uint32 attempts_limit = 7;
+   */
+  attemptsLimit: number;
+
+  /**
+   * @generated from field: string target_config_hash = 8;
+   */
+  targetConfigHash: string;
+
+  /**
+   * @generated from field: string resource_version = 9;
+   */
+  resourceVersion: string;
+
+  constructor(data?: PartialMessage<RetryApplicationPromotionVerificationResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RetryApplicationPromotionVerificationResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RetryApplicationPromotionVerificationResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RetryApplicationPromotionVerificationResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RetryApplicationPromotionVerificationResponse;
+
+  static equals(a: RetryApplicationPromotionVerificationResponse | PlainMessage<RetryApplicationPromotionVerificationResponse> | undefined, b: RetryApplicationPromotionVerificationResponse | PlainMessage<RetryApplicationPromotionVerificationResponse> | undefined): boolean;
 }
 
 /**

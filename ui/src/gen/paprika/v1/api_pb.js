@@ -518,6 +518,30 @@ export const PipelineRetryDisposition = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Promotion candidate workbench and guarded candidate actions (issue #239).
+ *
+ * @generated from enum paprika.v1.PromotionReviewState
+ */
+export const PromotionReviewState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.PromotionReviewState",
+  [
+    {no: 0, name: "PROMOTION_REVIEW_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "PROMOTION_REVIEW_STATE_NOT_CONFIGURED", localName: "NOT_CONFIGURED"},
+    {no: 2, name: "PROMOTION_REVIEW_STATE_NO_CANDIDATE", localName: "NO_CANDIDATE"},
+    {no: 3, name: "PROMOTION_REVIEW_STATE_VERIFICATION_RUNNING", localName: "VERIFICATION_RUNNING"},
+    {no: 4, name: "PROMOTION_REVIEW_STATE_HEALTH_HOLD", localName: "HEALTH_HOLD"},
+    {no: 5, name: "PROMOTION_REVIEW_STATE_APPROVAL_REQUIRED", localName: "APPROVAL_REQUIRED"},
+    {no: 6, name: "PROMOTION_REVIEW_STATE_APPROVAL_EXPIRED", localName: "APPROVAL_EXPIRED"},
+    {no: 7, name: "PROMOTION_REVIEW_STATE_CONFIG_REVERIFICATION", localName: "CONFIG_REVERIFICATION"},
+    {no: 8, name: "PROMOTION_REVIEW_STATE_UNSUPPORTED_OR_MISSING_EVIDENCE", localName: "UNSUPPORTED_OR_MISSING_EVIDENCE"},
+    {no: 9, name: "PROMOTION_REVIEW_STATE_READY", localName: "READY"},
+    {no: 10, name: "PROMOTION_REVIEW_STATE_PROMOTING", localName: "PROMOTING"},
+    {no: 11, name: "PROMOTION_REVIEW_STATE_COMPLETE", localName: "COMPLETE"},
+    {no: 12, name: "PROMOTION_REVIEW_STATE_FAILED", localName: "FAILED"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -4283,6 +4307,177 @@ export const GetReleaseRollbackPlanResponse = /*@__PURE__*/ proto3.makeMessageTy
     { no: 12, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 13, name: "sync_behavior_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 14, name: "application_sync_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetApplicationPromotionRequest
+ */
+export const GetApplicationPromotionRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetApplicationPromotionRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PromotionDeploymentSnapshot
+ */
+export const PromotionDeploymentSnapshot = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PromotionDeploymentSnapshot",
+  () => [
+    { no: 1, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "target_stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "target_cluster", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "component_digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "observed_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 10, name: "deployed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PromotionCandidateDetail
+ */
+export const PromotionCandidateDetail = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PromotionCandidateDetail",
+  () => [
+    { no: 1, name: "source_application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "source_application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "source_application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "source_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "source_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "verification_pipeline_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "verification_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "desired_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "config_matches_desired", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "verification_attempt", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "attempts_used", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "attempts_limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 15, name: "verification_started_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 16, name: "component_digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "approval_recorded", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 19, name: "approval_stale", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PromotionCheckItem
+ */
+export const PromotionCheckItem = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PromotionCheckItem",
+  () => [
+    { no: 1, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "status", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetApplicationPromotionResponse
+ */
+export const GetApplicationPromotionResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetApplicationPromotionResponse",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "observed_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "sync_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "configured", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "state", kind: "enum", T: proto3.getEnumType(PromotionReviewState) },
+    { no: 10, name: "state_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "blocked_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "blocked_message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "evidence_observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 14, name: "route_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "target_stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 16, name: "target_cluster", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "desired_target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "accepted_matches_desired_config", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 19, name: "accepted_deployment", kind: "message", T: PromotionDeploymentSnapshot },
+    { no: 20, name: "candidate", kind: "message", T: PromotionCandidateDetail },
+    { no: 21, name: "checks", kind: "message", T: PromotionCheckItem, repeated: true },
+    { no: 22, name: "can_approve", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 23, name: "approve_disabled_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 24, name: "can_retry_verification", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 25, name: "retry_disabled_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 26, name: "production_status_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 27, name: "governance_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ApproveApplicationPromotionRequest
+ */
+export const ApproveApplicationPromotionRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ApproveApplicationPromotionRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "expected_application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "expected_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "expected_source_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "expected_target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ApproveApplicationPromotionResponse
+ */
+export const ApproveApplicationPromotionResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ApproveApplicationPromotionResponse",
+  () => [
+    { no: 1, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "source_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "source_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RetryApplicationPromotionVerificationRequest
+ */
+export const RetryApplicationPromotionVerificationRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RetryApplicationPromotionVerificationRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "expected_application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "expected_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "expected_source_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "expected_target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RetryApplicationPromotionVerificationResponse
+ */
+export const RetryApplicationPromotionVerificationResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RetryApplicationPromotionVerificationResponse",
+  () => [
+    { no: 1, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "source_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "source_release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "verification_attempt_token", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "attempts_used", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "attempts_limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

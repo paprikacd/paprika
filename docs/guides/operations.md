@@ -756,6 +756,34 @@ kubectl -n <ns> annotate application <app> \
   paprika.io/sync="$(date +%s)" paprika.io/manual-sync="$(date +%s)" --overwrite
 ```
 
+### Promotion Candidate Review & Guarded Approval
+
+Applications using `spec.trigger.type: Promotion` keep their accepted deployment
+visible while verifying or awaiting approval for a new upstream Release. Always
+inspect the candidate identity, target configuration fingerprint, and
+verification checks before authorizing admission:
+
+```sh
+# Read-only candidate review (shows accepted vs candidate, full UIDs, config hashes, checks)
+paprika apps promotion inspect checkout -n payments
+
+# Candidate-bound approval (preview first; pass --yes to bind exact release UID & target config)
+paprika apps promotion approve checkout -n payments --yes
+
+# Bounded verification retry after a Failed verification (max 32 retries per source release)
+paprika apps promotion retry-verification checkout -n payments --yes
+```
+
+Candidate promotion approval records `paprika.io/promote` bound strictly to the
+reviewed Application UID, spec generation, source Release UID, and desired
+target configuration hash. If the candidate or desired target specification
+changes before approval or retry, the API rejects the stale review and requires
+refreshing the plan. Generic stage `ApproveGate` is a separate operation and
+does not stand in for candidate promotion approval. In the console, open the
+Application's **Promotion** tab (or click the **Approval required** /
+**Promotion failed** header badge) to review accepted versus candidate state
+and execute bound approvals or bounded retries.
+
 ## Common Issues
 
 ### "connection refused" on webhook

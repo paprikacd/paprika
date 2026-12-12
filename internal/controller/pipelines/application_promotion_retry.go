@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	promotionRetryAnnotation = "paprika.io/promotion-retry"
-	promotionRetryLimit      = 32
+	promotionRetryAnnotation = engine.PromotionRetryAnnotation
+	promotionRetryLimit      = engine.PromotionRetryLimit
 )
 
 // A retry is a new verification attempt, never a shortcut around verification

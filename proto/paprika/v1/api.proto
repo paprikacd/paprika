@@ -2529,6 +2529,9 @@ service PaprikaService {
   rpc GetApplicationSyncWindows(GetApplicationSyncWindowsRequest) returns (GetApplicationSyncWindowsResponse);
   rpc GetPipelineRetryPreview(GetPipelineRetryPreviewRequest) returns (GetPipelineRetryPreviewResponse);
   rpc GetReleaseRollbackPlan(GetReleaseRollbackPlanRequest) returns (GetReleaseRollbackPlanResponse);
+  rpc GetApplicationPromotion(GetApplicationPromotionRequest) returns (GetApplicationPromotionResponse);
+  rpc ApproveApplicationPromotion(ApproveApplicationPromotionRequest) returns (ApproveApplicationPromotionResponse);
+  rpc RetryApplicationPromotionVerification(RetryApplicationPromotionVerificationRequest) returns (RetryApplicationPromotionVerificationResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -2805,6 +2808,140 @@ message GetReleaseRollbackPlanResponse {
   string scope_notice = 12;
   string sync_behavior_notice = 13;
   string application_sync_policy = 14;
+}
+
+// Promotion candidate workbench and guarded candidate actions (issue #239).
+enum PromotionReviewState {
+  PROMOTION_REVIEW_STATE_UNSPECIFIED = 0;
+  PROMOTION_REVIEW_STATE_NOT_CONFIGURED = 1;
+  PROMOTION_REVIEW_STATE_NO_CANDIDATE = 2;
+  PROMOTION_REVIEW_STATE_VERIFICATION_RUNNING = 3;
+  PROMOTION_REVIEW_STATE_HEALTH_HOLD = 4;
+  PROMOTION_REVIEW_STATE_APPROVAL_REQUIRED = 5;
+  PROMOTION_REVIEW_STATE_APPROVAL_EXPIRED = 6;
+  PROMOTION_REVIEW_STATE_CONFIG_REVERIFICATION = 7;
+  PROMOTION_REVIEW_STATE_UNSUPPORTED_OR_MISSING_EVIDENCE = 8;
+  PROMOTION_REVIEW_STATE_READY = 9;
+  PROMOTION_REVIEW_STATE_PROMOTING = 10;
+  PROMOTION_REVIEW_STATE_COMPLETE = 11;
+  PROMOTION_REVIEW_STATE_FAILED = 12;
+}
+
+message GetApplicationPromotionRequest {
+  string namespace = 1;
+  string name = 2;
+}
+
+message PromotionDeploymentSnapshot {
+  string release_name = 1;
+  string release_uid = 2;
+  string revision = 3;
+  string config_hash = 4;
+  string target_stage = 5;
+  string target_cluster = 6;
+  string component_digest = 7;
+  int64 observed_at_unix_ms = 8;
+  int64 observed_generation = 9;
+  bool deployed = 10;
+}
+
+message PromotionCandidateDetail {
+  string source_application_namespace = 1;
+  string source_application_name = 2;
+  string source_application_uid = 3;
+  string source_release_name = 4;
+  string source_release_uid = 5;
+  string revision = 6;
+  string phase = 7;
+  string verification_pipeline_ref = 8;
+  string verification_config_hash = 9;
+  string desired_config_hash = 10;
+  bool config_matches_desired = 11;
+  string verification_attempt = 12;
+  uint32 attempts_used = 13;
+  uint32 attempts_limit = 14;
+  int64 verification_started_at_unix_ms = 15;
+  string component_digest = 16;
+  string message = 17;
+  bool approval_recorded = 18;
+  bool approval_stale = 19;
+}
+
+message PromotionCheckItem {
+  string code = 1;
+  string label = 2;
+  string scope = 3;
+  string status = 4;
+  string detail = 5;
+}
+
+message GetApplicationPromotionResponse {
+  string namespace = 1;
+  string name = 2;
+  string application_uid = 3;
+  int64 generation = 4;
+  int64 observed_generation = 5;
+  string resource_version = 6;
+  string sync_policy = 7;
+  bool configured = 8;
+  PromotionReviewState state = 9;
+  string state_label = 10;
+  string blocked_reason = 11;
+  string blocked_message = 12;
+  int64 evidence_observed_at_unix_ms = 13;
+  string route_label = 14;
+  string target_stage = 15;
+  string target_cluster = 16;
+  string desired_target_config_hash = 17;
+  bool accepted_matches_desired_config = 18;
+  PromotionDeploymentSnapshot accepted_deployment = 19;
+  PromotionCandidateDetail candidate = 20;
+  repeated PromotionCheckItem checks = 21;
+  bool can_approve = 22;
+  string approve_disabled_reason = 23;
+  bool can_retry_verification = 24;
+  string retry_disabled_reason = 25;
+  string production_status_notice = 26;
+  string governance_notice = 27;
+}
+
+message ApproveApplicationPromotionRequest {
+  string namespace = 1;
+  string name = 2;
+  string expected_application_uid = 3;
+  int64 expected_generation = 4;
+  string expected_source_release_uid = 5;
+  string expected_target_config_hash = 6;
+}
+
+message ApproveApplicationPromotionResponse {
+  string application_namespace = 1;
+  string application_name = 2;
+  string source_release_name = 3;
+  string source_release_uid = 4;
+  string target_config_hash = 5;
+  string resource_version = 6;
+}
+
+message RetryApplicationPromotionVerificationRequest {
+  string namespace = 1;
+  string name = 2;
+  string expected_application_uid = 3;
+  int64 expected_generation = 4;
+  string expected_source_release_uid = 5;
+  string expected_target_config_hash = 6;
+}
+
+message RetryApplicationPromotionVerificationResponse {
+  string application_namespace = 1;
+  string application_name = 2;
+  string source_release_name = 3;
+  string source_release_uid = 4;
+  string verification_attempt_token = 5;
+  uint32 attempts_used = 6;
+  uint32 attempts_limit = 7;
+  string target_config_hash = 8;
+  string resource_version = 9;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.
