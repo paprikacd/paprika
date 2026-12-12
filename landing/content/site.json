@@ -269,7 +269,7 @@
     {
       "slug": "dashboard-examples",
       "title": "Explore and adapt Insights dashboard examples",
-      "description": "Browse 38 repository example dashboards across Prometheus, Tempo, PostgreSQL, Shorted, and Uptime, then map their queries to live providers.",
+      "description": "Browse 39 live demo dashboards and 36 chart types across Kubernetes, Prometheus, Tempo, PostgreSQL, SLOs, and FinOps, then map queries to live providers.",
       "section": "Observe",
       "source": "docs/guides/dashboard-repository-examples.md",
       "image": {

@@ -22,7 +22,8 @@ import { basename } from 'node:path';
 
 const excluded = new Set([
   'node_modules', 'content', 'package.json', 'package-lock.json',
-  'build-content.mjs', 'build-content.test.mjs', 'analytics.test.mjs', 'verify-browser.mjs',
+  'build-content.mjs', 'build-content.test.mjs', 'docs-components.mjs', 'docs-components.test.mjs',
+  'analytics.test.mjs', 'verify-browser.mjs',
   'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs',
   'DESIGN.md', 'README.md',
 ]);

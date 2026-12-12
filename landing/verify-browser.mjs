@@ -565,6 +565,38 @@ async function run() {
     await page.locator('#smoke-clipboard-target').evaluate((element) => element.remove());
     await context.clearPermissions();
     console.log('PASS contents anchors and exact code clipboard paste');
+
+    // Verify custom MDX documentation components: Focus, Figure screenshots, CardGrid, Steps, Tabs, lightbox.
+    await visit(page, 'docs/dashboard-examples/');
+    assert(await page.locator('.mdx-focus--demo').count() >= 1, 'dashboard-examples renders Demo Explorer Focus banner');
+    assert(await page.locator('.mdx-card-grid .mdx-card').count() >= 6, 'dashboard-examples renders Demo Explorer CardGrids');
+    assert(await page.locator('.mdx-steps .mdx-step').count() >= 3, 'dashboard-examples renders numbered Steps');
+    const firstFigureImg = page.locator('.mdx-figure img').first();
+    await firstFigureImg.evaluate((img) => { img.loading = 'eager'; });
+    await firstFigureImg.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const img = document.querySelector('.mdx-figure img');
+      return img && img.complete && img.naturalWidth > 0;
+    }, null, { timeout: 10000 });
+    await firstFigureImg.evaluate((img) => img.decode());
+    await page.locator('.mdx-figure [data-mdx-zoom]').first().click();
+    await page.locator('dialog.mdx-lightbox[open]').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('dialog.mdx-lightbox[open]').count(), 0, 'Escape closes MDX screenshot lightbox');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(artifacts, 'desktop-mdx-examples.png'), fullPage: false, animations: 'disabled' });
+
+    await visit(page, 'docs/pyroscope-provider/');
+    const tabGroup = page.locator('[data-mdx-tabs]').first();
+    await tabGroup.scrollIntoViewIfNeeded();
+    const tabButtons = tabGroup.locator('[role="tab"]');
+    assert.equal(await tabButtons.count(), 2, 'pyroscope-provider renders two auth tabs');
+    assert.equal(await tabButtons.nth(0).getAttribute('aria-selected'), 'true');
+    await tabButtons.nth(1).click();
+    assert.equal(await tabButtons.nth(1).getAttribute('aria-selected'), 'true');
+    assert(await tabGroup.locator('[data-mdx-tab-panel="1"]').isVisible());
+    assert.equal(await tabGroup.locator('[data-mdx-tab-panel="0"]').isVisible(), false);
+    console.log('PASS MDX documentation components: Focus, decoded Figure screenshots, lightbox, Steps, CardGrid, and Tabs');
   } finally { await context.close(); }
 
   const failedSearch = await newPage({}, [`${BASE}search-index.json`]);
@@ -612,6 +644,12 @@ async function run() {
     assert((await noJS.page.locator('.prose').innerText()).length > 500);
     assert(await noJS.page.locator('pre code').count());
     assert.equal(await noJS.page.locator('.copy-code').count(), 0);
+    await visit(noJS.page, 'docs/pyroscope-provider/');
+    assert.equal(await noJS.page.locator('.mdx-tab-list:visible').count(), 0, 'MDX tablist stays hidden without JavaScript');
+    assert(await noJS.page.locator('[data-mdx-tab-panel="0"]').isVisible() && await noJS.page.locator('[data-mdx-tab-panel="1"]').isVisible(),
+      'All MDX tab panels remain readable when JavaScript is disabled');
+    await visit(noJS.page, 'docs/dashboard-examples/');
+    await noJS.page.screenshot({ path: resolve(artifacts, 'mobile-mdx-examples-no-js.png'), fullPage: false, animations: 'disabled' });
     await visit(noJS.page, 'blog/kubernetes-health-vs-drift/');
     assert((await noJS.page.locator('.prose').innerText()).length > 500);
     assert.equal(await noJS.page.locator('.copy-code').count(), 0);

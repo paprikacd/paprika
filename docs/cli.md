@@ -41,7 +41,7 @@ go build -o ./bin/paprika ./cmd/paprika
 Authenticate with the hosted service, then request the current fleet snapshot:
 
 ```sh
-paprika login --server https://paprika.benebsworth.com
+paprika login --server https://paprika.example.com
 paprika status
 ```
 
