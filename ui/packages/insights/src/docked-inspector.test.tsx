@@ -293,4 +293,19 @@ describe("DockedInspectionProvider and DockedInspectorPanel (#258 / Study 08)", 
     const missingCell = dialog.querySelector('td[data-observation-availability="missing"]');
     expect(missingCell).toHaveTextContent("Missing");
   });
+
+  it("renders children directly without a dock shell wrapper when disabled (preserving height: 100% in Chart Explorer and embeds)", () => {
+    const { container } = render(
+      <div data-testid="preview-frame" style={{ height: "320px", display: "flex", flexDirection: "column" }}>
+        <DockedCanvasLayout narrow={false} disabled={true}>
+          <div data-testid="dashboard-canvas" style={{ height: "100%" }}>Canvas</div>
+        </DockedCanvasLayout>
+      </div>,
+    );
+
+    const frame = screen.getByTestId("preview-frame");
+    const canvas = screen.getByTestId("dashboard-canvas");
+    expect(container.querySelector("[data-dock-shell]")).toBeNull();
+    expect(canvas.parentElement).toBe(frame);
+  });
 });

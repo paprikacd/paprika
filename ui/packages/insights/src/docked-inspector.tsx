@@ -227,8 +227,11 @@ export function DockedCanvasLayout({
   children: ReactNode;
 }) {
   const dock = useDockedInspection();
-  const hasPanel = !disabled && !!dock?.pinned;
-  const hasNotice = !disabled && !dock?.pinned && !!dock?.clearedNotice;
+  // When docking is disabled (Chart Explorer, single-widget embed, focus preview),
+  // avoid inserting intermediate grid wrappers so height: 100% flows straight to the canvas.
+  if (disabled) return <>{children}</>;
+  const hasPanel = !!dock?.pinned;
+  const hasNotice = !dock?.pinned && !!dock?.clearedNotice;
   const layout = narrow ? "narrow" : "desktop";
 
   return (

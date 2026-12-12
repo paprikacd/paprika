@@ -815,14 +815,24 @@ async function run() {
     await demo.page.getByRole('tabpanel', { name: 'Distribution heatmap' }).waitFor();
     assert.equal(new URL(demo.page.url()).searchParams.get('chart'), 'distribution-heatmap', 'A chart type has its own address');
     await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
-    // An example keeps to the frame kept for it: it never runs out of it into the text beside or under it.
-    const spill = await demo.page.locator('figure').evaluateAll(figures => Math.max(0, ...figures.map(figure => {
+    // An example keeps to the frame kept for it: it never runs out of it AND fills its preview height (never collapsed to header-only).
+    const frameCheck = await demo.page.locator('figure').evaluateAll(figures => figures.map(figure => {
       const tile = figure.querySelector('[data-widget-id]'), frame = figure.querySelector(':scope > div');
-      if (!tile || !frame) return 0;
+      if (!tile || !frame) return { spill: 0, tileH: 0, frameH: 0 };
       const inner = tile.getBoundingClientRect(), outer = frame.getBoundingClientRect();
-      return inner.width ? Math.max(inner.bottom - outer.bottom, inner.right - outer.right) : 0;
-    })));
+      return {
+        spill: inner.width ? Math.max(0, inner.bottom - outer.bottom, inner.right - outer.right) : 0,
+        tileH: inner.height,
+        frameH: outer.height,
+      };
+    }));
+    const spill = Math.max(0, ...frameCheck.map(item => item.spill));
     assert(spill <= 1, `A chart example runs ${spill}px out of its frame`);
+    const visibleExamples = frameCheck.filter(item => item.frameH > 0);
+    assert(visibleExamples.length > 0, 'Expected at least one visible chart example');
+    for (const item of visibleExamples) {
+      assert(item.tileH >= Math.min(item.frameH - 24, 90), `Chart example collapsed to ${Math.round(item.tileH)}px inside a ${Math.round(item.frameH)}px frame`);
+    }
     assert.match(await demo.page.getByRole('link', { name: 'Dashboards' }).getAttribute('href'), /\?example=1$/, 'The chart browser returns to the sample workspace');
     await demo.page.getByRole('button', { name: 'Switch to light appearance' }).waitFor({ state: 'visible' });
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-chart-browser.png'), fullPage: false, animations: 'disabled' });
