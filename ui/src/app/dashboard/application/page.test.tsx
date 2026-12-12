@@ -12,6 +12,7 @@ const mockClient = vi.hoisted(() => ({
   getApplicationOwnership: vi.fn(),
   getApplicationLifecycle: vi.fn(),
   getApplicationSyncWindows: vi.fn(),
+  getReleaseRollbackPlan: vi.fn(),
   getRevisionInfo: vi.fn(),
   getResource: vi.fn(),
   syncApplication: vi.fn(),
@@ -569,6 +570,118 @@ describe("ApplicationDetailPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Sync windows" })).toBeInTheDocument()
     expect(await screen.findByText("Blocked by window rules")).toBeInTheDocument()
+  })
+
+  it("opens non-mutating rollback review from Releases and binds execution to the reviewed snapshot", async () => {
+    const user = userEvent.setup()
+    mockClient.listReleases.mockResolvedValue({
+      releases: [
+        {
+          name: "rel-281",
+          namespace: "payments",
+          application: "checkout-api",
+          phase: "Complete",
+          pipeline: "checkout-cd",
+          target: "production",
+          createdAt: BigInt(1700000100),
+          policyResults: [],
+        },
+      ],
+    })
+    mockClient.getReleaseRollbackPlan.mockResolvedValue({
+      applicationName: "checkout-api",
+      planVersion: "rbp-042a1b2c3d4e",
+      observedAtUnixMs: BigInt(1700000200000),
+      eligible: true,
+      selectionMode: "controller-selected",
+      currentRelease: {
+        namespace: "payments",
+        name: "rel-281",
+        uid: "uid-rel-281",
+        phase: "Complete",
+        revision: "v2.8.1",
+        snapshotName: "snap-281",
+        snapshotRetained: true,
+      },
+      restoreSnapshot: {
+        namespace: "payments",
+        name: "rel-280",
+        uid: "uid-rel-280",
+        phase: "Complete",
+        revision: "v2.8.0",
+        snapshotName: "snap-280",
+        snapshotUid: "uid-snap-280",
+        snapshotHash: "sha256:45b2d1209999",
+        snapshotRetained: true,
+      },
+      target: {
+        stageName: "production",
+        stageUid: "uid-stage-prod",
+        ring: 2,
+        clusterName: "mel-prod",
+        clusterMode: "direct",
+        targetConfigHash: "sha256:targethash1234",
+        stageAvailable: true,
+      },
+      changes: [
+        {
+          apiVersion: "apps/v1",
+          kind: "Deployment",
+          namespace: "payments",
+          name: "checkout-api",
+          changeKind: "modify",
+          fieldSummary: "Image",
+          beforeSummary: "8ac4..91bf",
+          afterSummary: "45b2..d120",
+          summary: "Image changes",
+          changedPaths: ["spec.template.spec.containers"],
+        },
+      ],
+      blockers: [],
+      candidates: [],
+      scopeNotice: "Resource rollback only.",
+      syncBehaviorNotice: "Auto sync may re-apply Git state.",
+    })
+    mockClient.rollbackRelease.mockResolvedValue({
+      currentReleaseName: "rel-281",
+      currentReleaseUid: "uid-rel-281",
+      restoreReleaseName: "rel-280",
+      restoreReleaseUid: "uid-rel-280",
+      snapshotName: "snap-280",
+      snapshotHash: "sha256:45b2d1209999",
+      planVersion: "rbp-042a1b2c3d4e",
+    })
+
+    render(<ApplicationDetailPage />)
+    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+
+    await user.click(screen.getByRole("tab", { name: "Releases" }))
+    await user.click(await screen.findByRole("button", { name: /Review rollback for rel-281/i }))
+
+    expect(mockClient.getReleaseRollbackPlan).toHaveBeenCalledWith({
+      namespace: "payments",
+      name: "rel-281",
+      restoreReleaseName: "",
+    })
+    expect(mockClient.rollbackRelease).not.toHaveBeenCalled()
+    expect(await screen.findByText(/v2\.8\.0 · rel-280 · snap-280/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Execute rollback" }))
+    await waitFor(() =>
+      expect(mockClient.rollbackRelease).toHaveBeenCalledWith({
+        namespace: "payments",
+        name: "rel-281",
+        expectedCurrentReleaseUid: "uid-rel-281",
+        restoreReleaseName: "rel-280",
+        expectedRestoreReleaseUid: "uid-rel-280",
+        expectedSnapshotName: "snap-280",
+        expectedSnapshotUid: "uid-snap-280",
+        expectedSnapshotHash: "sha256:45b2d1209999",
+        expectedTargetConfigHash: "sha256:targethash1234",
+        expectedPlanVersion: "rbp-042a1b2c3d4e",
+      })
+    )
+    expect(await screen.findByText(/Bound rollback requested/i)).toBeInTheDocument()
   })
 })
 

@@ -501,9 +501,21 @@ func (r *ReleaseReconciler) shouldRollback(release *paprikav1.Release) bool {
 			return true
 		}
 	}
+	if hasReleaseConditionTrue(release.Status.Conditions, "RollbackBlocked") {
+		return false
+	}
 	return release.Status.Phase == paprikav1.ReleaseFailed &&
 		release.Spec.OnFailure != nil &&
 		release.Spec.OnFailure.Action == "rollback"
+}
+
+func hasReleaseConditionTrue(conditions []metav1.Condition, condType string) bool {
+	for i := len(conditions) - 1; i >= 0; i-- {
+		if conditions[i].Type == condType {
+			return conditions[i].Status == metav1.ConditionTrue
+		}
+	}
+	return false
 }
 
 // concurrentReleaseRequeue is how often a release parked behind another release
@@ -879,7 +891,9 @@ func (r *ReleaseReconciler) handleFailedRollback(ctx context.Context, release *p
 		*result = resultError
 		return ctrl.Result{}, fmt.Errorf("rollback failed: %w", err)
 	}
-	metrics.ReleasePhaseTotal.WithLabelValues(release.Name, release.Namespace, "RolledBack").Inc()
+	if release.Status.Phase == paprikav1.ReleaseRolledBack {
+		metrics.ReleasePhaseTotal.WithLabelValues(release.Name, release.Namespace, "RolledBack").Inc()
+	}
 	return ctrl.Result{}, nil
 }
 
@@ -3077,6 +3091,10 @@ func (r *ReleaseReconciler) rollback(ctx context.Context, release *paprikav1.Rel
 		return errors.New("release missing app.paprika.io/name label")
 	}
 
+	if rawBinding := release.Annotations[engine.RollbackBindingAnnotation]; rawBinding != "" {
+		return r.executeBoundRollback(ctx, release, rawBinding)
+	}
+
 	prevRelease, err := r.findRollbackTarget(ctx, release, appName)
 	if err != nil {
 		return fmt.Errorf("find rollback target: %w", err)
@@ -3120,14 +3138,122 @@ func (r *ReleaseReconciler) rollback(ctx context.Context, release *paprikav1.Rel
 	return nil
 }
 
+func (r *ReleaseReconciler) executeBoundRollback(ctx context.Context, release *paprikav1.Release, rawBinding string) error {
+	log := logf.FromContext(ctx)
+	binding, err := engine.UnmarshalRollbackBinding(rawBinding)
+	if err != nil {
+		return r.recordRollbackBlocked(ctx, release, "InvalidBinding", err.Error())
+	}
+
+	target, err := r.fetchOptionalRelease(ctx, release.Namespace, binding.RestoreRelease)
+	if err != nil {
+		return fmt.Errorf("fetch bound restore release %q: %w", binding.RestoreRelease, err)
+	}
+	snapshotCM, err := r.fetchOptionalConfigMap(ctx, release.Namespace, binding.SnapshotName)
+	if err != nil {
+		return fmt.Errorf("fetch bound restore snapshot %q: %w", binding.SnapshotName, err)
+	}
+	stage, err := r.fetchOptionalStage(ctx, release.Namespace, release.Spec.Target)
+	if err != nil {
+		return fmt.Errorf("fetch bound target stage %q: %w", release.Spec.Target, err)
+	}
+
+	if valErr := engine.ValidateRollbackBinding(binding, release, target, snapshotCM, stage); valErr != nil {
+		log.Info("Bound rollback rejected before apply",
+			"currentRelease", release.Name,
+			"currentReleaseUID", string(release.UID),
+			"restoreRelease", binding.RestoreRelease,
+			"snapshot", binding.SnapshotName,
+			"planVersion", binding.PlanVersion,
+			"reason", valErr.Error(),
+		)
+		return r.recordRollbackBlocked(ctx, release, "BindingValidationFailed", valErr.Error())
+	}
+
+	manifests := []byte(snapshotCM.Data["manifests.yaml"])
+	log.Info("Executing bound rollback to reviewed snapshot",
+		"currentRelease", release.Name,
+		"currentReleaseUID", string(release.UID),
+		"restoreRelease", target.Name,
+		"restoreReleaseUID", string(target.UID),
+		"snapshot", snapshotCM.Name,
+		"snapshotHash", binding.SnapshotHash,
+		"planVersion", binding.PlanVersion,
+		"bytes", len(manifests),
+	)
+
+	if err := r.applyPromotedManifests(ctx, release, stage, manifests); err != nil {
+		return fmt.Errorf("apply bound rollback manifests: %w", err)
+	}
+
+	msg := fmt.Sprintf("Rolled back to %s (snapshot %s, plan %s)", target.Name, snapshotCM.Name, binding.PlanVersion)
+	if err := r.markRolledBack(ctx, release, target.Name, msg); err != nil {
+		return fmt.Errorf("mark rolled back: %w", err)
+	}
+
+	if err := r.patchApplicationReleaseRef(ctx, release, target.Name); err != nil {
+		return fmt.Errorf("patch application releaseRef after bound rollback: %w", err)
+	}
+	return nil
+}
+
+func (r *ReleaseReconciler) fetchOptionalRelease(ctx context.Context, namespace, name string) (*paprikav1.Release, error) {
+	var rel paprikav1.Release
+	if err := r.client.Get(ctx, types.NamespacedName{Namespace: namespace, Name: name}, &rel); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("get release %s/%s: %w", namespace, name, err)
+	}
+	return &rel, nil
+}
+
+func (r *ReleaseReconciler) fetchOptionalConfigMap(ctx context.Context, namespace, name string) (*corev1.ConfigMap, error) {
+	var cm corev1.ConfigMap
+	if err := r.client.Get(ctx, types.NamespacedName{Namespace: namespace, Name: name}, &cm); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("get configmap %s/%s: %w", namespace, name, err)
+	}
+	return &cm, nil
+}
+
+func (r *ReleaseReconciler) fetchOptionalStage(ctx context.Context, namespace, name string) (*paprikav1.Stage, error) {
+	var stage paprikav1.Stage
+	if err := r.client.Get(ctx, types.NamespacedName{Namespace: namespace, Name: name}, &stage); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("get stage %s/%s: %w", namespace, name, err)
+	}
+	return &stage, nil
+}
+
+func (r *ReleaseReconciler) recordRollbackBlocked(ctx context.Context, release *paprikav1.Release, reason, message string) error {
+	patch := client.MergeFrom(release.DeepCopy())
+	delete(release.Annotations, rollbackAnnotation)
+	delete(release.Annotations, engine.RollbackBindingAnnotation)
+	if err := r.client.Patch(ctx, release, patch); err != nil {
+		return fmt.Errorf("clearing stale rollback request annotations: %w", err)
+	}
+
+	oldPhase := release.Status.Phase
+	release.Status.Conditions = append(release.Status.Conditions, metav1.Condition{
+		Type:               "RollbackBlocked",
+		Status:             metav1.ConditionTrue,
+		LastTransitionTime: metav1.Now(),
+		Reason:             reason,
+		Message:            truncateConditionMessage(message),
+	})
+	if err := r.patchReleaseStatus(ctx, release, oldPhase); err != nil {
+		return fmt.Errorf("recording blocked rollback condition: %w", err)
+	}
+	return nil
+}
+
 func (r *ReleaseReconciler) releaseSnapshotName(release *paprikav1.Release) string {
-	if release.Status.RenderedManifestSnapshot != "" {
-		return release.Status.RenderedManifestSnapshot
-	}
-	if release.Spec.ManifestSource != nil {
-		return release.Spec.ManifestSource.ConfigMapRef
-	}
-	return ""
+	return engine.ReleaseSnapshotName(release)
 }
 
 func (r *ReleaseReconciler) findRollbackTarget(ctx context.Context, release *paprikav1.Release, appName string) (*paprikav1.Release, error) {
@@ -3140,53 +3266,11 @@ func (r *ReleaseReconciler) findRollbackTarget(ctx context.Context, release *pap
 	}
 
 	candidates := r.collectRollbackCandidates(release, &list)
-	if len(candidates) == 0 {
-		return nil, nil
-	}
-
-	// Prefer the newest Complete release, otherwise the newest eligible
-	// release. Superseded releases remain eligible: their stored manifest
-	// snapshot is the steady-state render recorded at creation, which is
-	// exactly the "previous good" state a rollback should restore. The newest
-	// superseded release is typically the release this one replaced.
-	sortReleasesByCreation(candidates)
-	for _, c := range candidates {
-		if c.Status.Phase == paprikav1.ReleaseComplete {
-			return c, nil
-		}
-	}
-	return candidates[0], nil
+	return engine.SelectControllerRollbackTarget(candidates), nil
 }
 
 func (r *ReleaseReconciler) collectRollbackCandidates(release *paprikav1.Release, list *paprikav1.ReleaseList) []*paprikav1.Release {
-	var candidates []*paprikav1.Release
-	for i := range list.Items {
-		other := &list.Items[i]
-		if other.Name == release.Name {
-			continue
-		}
-		if other.Spec.Target != release.Spec.Target {
-			continue
-		}
-		if other.Status.Phase == paprikav1.ReleaseFailed {
-			continue
-		}
-		if r.releaseSnapshotName(other) == "" {
-			continue
-		}
-		candidates = append(candidates, other)
-	}
-	return candidates
-}
-
-func sortReleasesByCreation(releases []*paprikav1.Release) {
-	for i := range releases {
-		for j := i + 1; j < len(releases); j++ {
-			if releases[j].CreationTimestamp.After(releases[i].CreationTimestamp.Time) {
-				releases[i], releases[j] = releases[j], releases[i]
-			}
-		}
-	}
+	return engine.CollectRollbackCandidates(release, list)
 }
 
 // recordFailure writes WHY a release failed onto the release itself.

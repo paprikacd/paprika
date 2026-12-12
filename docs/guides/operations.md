@@ -650,6 +650,32 @@ be retried in place and require a new Pipeline. Ordinary pipeline step retry is
 separate from application candidate verification retry (which creates a new
 verification Pipeline under the 32-attempt promotion limit).
 
+### Previewing and executing snapshot-bound rollbacks
+
+Before rolling back a Release, inspect the distinct **Current release** and
+**Restore snapshot** identities, retained SHA-256 snapshot digest, resolved
+Stage/Cluster target, and per-resource manifest delta via the console
+(**Application Detail → Releases → Review rollback**) or CLI:
+
+```sh
+# Non-mutating rollback plan preview (controller-selected default target):
+paprika apps rollback <release-name> -n <ns>
+
+# Preview restoring an alternate eligible retained snapshot:
+paprika apps rollback <release-name> -n <ns> --to-release <prior-release>
+
+# Execute the rollback bound to the reviewed UIDs, snapshot hash, target config, and plan version:
+paprika apps rollback <release-name> -n <ns> --yes
+```
+
+`GetReleaseRollbackPlan`, `RollbackRelease`, and the release controller share
+the exact same selection and binding rules (`internal/engine/rollback_plan.go`).
+If the snapshot is deleted/mutated or target Stage/Cluster routing changes
+before execution, both the API and controller reject the stale plan before
+applying manifests and require a fresh plan review. Rollback is resource-only:
+it re-applies retained Kubernetes manifests without creating a new Release CR
+and does not implicitly reverse database migrations or external side effects.
+
 ### Release Investigation
 
 ```sh

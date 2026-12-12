@@ -874,27 +874,27 @@ func (s *PaprikaServer) RollbackRelease(
 		return nil, fmt.Errorf("getting release: %w", err)
 	}
 
-	// Authorize via the owning Application when possible.
-	appName := release.Labels[engine.ApplicationNameLabelKey]
-	if appName != "" {
-		var app pipelinesv1alpha1.Application
-		if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Msg.Namespace, Name: appName}, &app); err == nil {
-			if err := s.authorizeApplication(ctx, auth.ActionWrite, &app); err != nil {
-				return nil, connect.NewError(connect.CodePermissionDenied, err)
-			}
+	app, err := s.authorizeReleaseRollbackWrite(ctx, &release)
+	if err != nil {
+		return nil, err
+	}
+
+	var bound *engine.RollbackBinding
+	if hasRollbackBindingFields(req.Msg) {
+		bound, err = s.prepareBoundRollback(ctx, &release, app, req.Msg)
+		if err != nil {
+			return nil, err
 		}
 	}
 
-	if release.Annotations == nil {
-		release.Annotations = make(map[string]string)
+	if err := s.stampRollbackRequest(&release, bound); err != nil {
+		return nil, err
 	}
-	release.Annotations[rollbackAnnotation] = strconv.FormatInt(s.now().UnixNano(), 10)
-	if release.Spec.OnFailure == nil {
-		release.Spec.OnFailure = &pipelinesv1alpha1.FailureAction{}
-	}
-	release.Spec.OnFailure.Action = "rollback"
-
 	if err := s.client.Update(ctx, &release); err != nil {
+		if apierrors.IsConflict(err) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition,
+				errors.New("release changed concurrently while requesting rollback; refresh rollback plan and retry"))
+		}
 		return nil, fmt.Errorf("requesting rollback: %w", err)
 	}
 
@@ -902,10 +902,60 @@ func (s *PaprikaServer) RollbackRelease(
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Msg.Namespace, Name: req.Msg.Name}, &refreshed); err != nil {
 		return nil, fmt.Errorf("getting refreshed release: %w", err)
 	}
+	return connect.NewResponse(buildRollbackReleaseResponse(&refreshed, bound)), nil
+}
 
-	return connect.NewResponse(&paprikav1.RollbackReleaseResponse{
-		Release: convertRelease(&refreshed),
-	}), nil
+func (s *PaprikaServer) authorizeReleaseRollbackWrite(
+	ctx context.Context,
+	release *pipelinesv1alpha1.Release,
+) (*pipelinesv1alpha1.Application, error) {
+	appName := release.Labels[engine.ApplicationNameLabelKey]
+	if appName == "" {
+		return nil, nil
+	}
+	var found pipelinesv1alpha1.Application
+	if err := s.client.Get(ctx, client.ObjectKey{Namespace: release.Namespace, Name: appName}, &found); err != nil {
+		return nil, nil
+	}
+	if err := s.authorizeApplication(ctx, auth.ActionWrite, &found); err != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, err)
+	}
+	return &found, nil
+}
+
+func (s *PaprikaServer) stampRollbackRequest(release *pipelinesv1alpha1.Release, bound *engine.RollbackBinding) error {
+	if release.Annotations == nil {
+		release.Annotations = make(map[string]string)
+	}
+	release.Annotations[rollbackAnnotation] = strconv.FormatInt(s.now().UnixNano(), 10)
+	if bound != nil {
+		rawBinding, err := engine.MarshalRollbackBinding(bound)
+		if err != nil {
+			return fmt.Errorf("encoding rollback binding: %w", err)
+		}
+		release.Annotations[engine.RollbackBindingAnnotation] = rawBinding
+	}
+	if release.Spec.OnFailure == nil {
+		release.Spec.OnFailure = &pipelinesv1alpha1.FailureAction{}
+	}
+	release.Spec.OnFailure.Action = "rollback"
+	return nil
+}
+
+func buildRollbackReleaseResponse(refreshed *pipelinesv1alpha1.Release, bound *engine.RollbackBinding) *paprikav1.RollbackReleaseResponse {
+	resp := &paprikav1.RollbackReleaseResponse{
+		Release:            convertRelease(refreshed),
+		CurrentReleaseName: refreshed.Name,
+		CurrentReleaseUid:  string(refreshed.UID),
+	}
+	if bound != nil {
+		resp.RestoreReleaseName = bound.RestoreRelease
+		resp.RestoreReleaseUid = bound.RestoreReleaseUID
+		resp.SnapshotName = bound.SnapshotName
+		resp.SnapshotHash = bound.SnapshotHash
+		resp.PlanVersion = bound.PlanVersion
+	}
+	return resp
 }
 
 // ListRollouts returns a list of rollouts.

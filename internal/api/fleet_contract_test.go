@@ -720,8 +720,8 @@ var legacyFleetMessageDescriptorHashes = map[string]string{
 	"RenderResponse":                  "f0cc0a73b785d7e71f9381985370bddd62f2cfa54494210afd23e25c33341885",
 	"ApplyBundleRequest":              "4dcd92a51bd86f237829297611dc71a7d8f0bee3b78279149aad371ca4e17ec4",
 	"ApplyBundleResponse":             "d05dae6326bce57c73bffca6358f78653c5516232b939257ba0977710aec58b9",
-	"RollbackReleaseRequest":          "7fd7220518220279806e5c89aa160610194471c9222df96ba10cfb338432789b",
-	"RollbackReleaseResponse":         "ac7a0ac1d6ca85761c68120ebd531efbf8da060dbb545a26da944639c1ba6564",
+	"RollbackReleaseRequest":          "b0ff759e13b412a625f1a3886c7cba1157f710492534d2ac77d0a4f90d233f99",
+	"RollbackReleaseResponse":         "6866343dba4cef4f9252580de4ed78292cb6cb1f511cd6ff76dc4768b5d43f5e",
 	"Rollout":                         "7b8811339a21e5e5597fdac3543f7aed9a1c909ba0d03b32c00b23a140d418c8",
 	"ListRolloutsRequest":             "527fb50637aabc20a28d67c3f0cd078cfca7b9e8e62e05364539f61292e676a3",
 	"ListRolloutsResponse":            "75b1c1fea1ecae6d4f6c62b127bf516a62d9a9d6e4b27a886af0f9deb1dc2234",
@@ -793,7 +793,7 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 35, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 36, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
@@ -855,6 +855,7 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "GetComputePod", input: "paprika.v1.GetComputePodRequest", output: "paprika.v1.GetComputePodResponse"},
 	{name: "GetApplicationSyncWindows", input: "paprika.v1.GetApplicationSyncWindowsRequest", output: "paprika.v1.GetApplicationSyncWindowsResponse"},
 	{name: "GetPipelineRetryPreview", input: "paprika.v1.GetPipelineRetryPreviewRequest", output: "paprika.v1.GetPipelineRetryPreviewResponse"},
+	{name: "GetReleaseRollbackPlan", input: "paprika.v1.GetReleaseRollbackPlanRequest", output: "paprika.v1.GetReleaseRollbackPlanResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

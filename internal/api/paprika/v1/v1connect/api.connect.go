@@ -261,6 +261,9 @@ const (
 	// PaprikaServiceGetPipelineRetryPreviewProcedure is the fully-qualified name of the
 	// PaprikaService's GetPipelineRetryPreview RPC.
 	PaprikaServiceGetPipelineRetryPreviewProcedure = "/paprika.v1.PaprikaService/GetPipelineRetryPreview"
+	// PaprikaServiceGetReleaseRollbackPlanProcedure is the fully-qualified name of the PaprikaService's
+	// GetReleaseRollbackPlan RPC.
+	PaprikaServiceGetReleaseRollbackPlanProcedure = "/paprika.v1.PaprikaService/GetReleaseRollbackPlan"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -343,6 +346,7 @@ type PaprikaServiceClient interface {
 	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
 	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
 	GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error)
+	GetReleaseRollbackPlan(context.Context, *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -812,6 +816,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetPipelineRetryPreview")),
 			connect.WithClientOptions(opts...),
 		),
+		getReleaseRollbackPlan: connect.NewClient[v1.GetReleaseRollbackPlanRequest, v1.GetReleaseRollbackPlanResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetReleaseRollbackPlanProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetReleaseRollbackPlan")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -893,6 +903,7 @@ type paprikaServiceClient struct {
 	getComputePod                  *connect.Client[v1.GetComputePodRequest, v1.GetComputePodResponse]
 	getApplicationSyncWindows      *connect.Client[v1.GetApplicationSyncWindowsRequest, v1.GetApplicationSyncWindowsResponse]
 	getPipelineRetryPreview        *connect.Client[v1.GetPipelineRetryPreviewRequest, v1.GetPipelineRetryPreviewResponse]
+	getReleaseRollbackPlan         *connect.Client[v1.GetReleaseRollbackPlanRequest, v1.GetReleaseRollbackPlanResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1275,6 +1286,11 @@ func (c *paprikaServiceClient) GetPipelineRetryPreview(ctx context.Context, req 
 	return c.getPipelineRetryPreview.CallUnary(ctx, req)
 }
 
+// GetReleaseRollbackPlan calls paprika.v1.PaprikaService.GetReleaseRollbackPlan.
+func (c *paprikaServiceClient) GetReleaseRollbackPlan(ctx context.Context, req *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error) {
+	return c.getReleaseRollbackPlan.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1353,6 +1369,7 @@ type PaprikaServiceHandler interface {
 	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
 	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
 	GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error)
+	GetReleaseRollbackPlan(context.Context, *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1818,6 +1835,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetPipelineRetryPreview")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetReleaseRollbackPlanHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetReleaseRollbackPlanProcedure,
+		svc.GetReleaseRollbackPlan,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetReleaseRollbackPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -1972,6 +1995,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceGetApplicationSyncWindowsHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetPipelineRetryPreviewProcedure:
 			paprikaServiceGetPipelineRetryPreviewHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetReleaseRollbackPlanProcedure:
+			paprikaServiceGetReleaseRollbackPlanHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2283,6 +2308,10 @@ func (UnimplementedPaprikaServiceHandler) GetApplicationSyncWindows(context.Cont
 
 func (UnimplementedPaprikaServiceHandler) GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetPipelineRetryPreview is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetReleaseRollbackPlan(context.Context, *connect.Request[v1.GetReleaseRollbackPlanRequest]) (*connect.Response[v1.GetReleaseRollbackPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetReleaseRollbackPlan is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

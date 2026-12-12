@@ -13,6 +13,7 @@ const DEFAULT_RELEASE_PAGE_SIZE = 8
 interface ApplicationReleaseHistoryProps {
   releases: Release[]
   rollingBack?: string | null
+  selectedReleaseName?: string | null
   pageSize?: number
   onRollback: (release: Release) => void
 }
@@ -55,6 +56,7 @@ function formatDate(ts?: bigint): string {
 export function ApplicationReleaseHistory({
   releases,
   rollingBack,
+  selectedReleaseName,
   pageSize = DEFAULT_RELEASE_PAGE_SIZE,
   onRollback,
 }: ApplicationReleaseHistoryProps) {
@@ -108,7 +110,14 @@ export function ApplicationReleaseHistory({
                 const total = release.policyResults.length
                 const failing = total > 0 && passed < total
                 return (
-                  <tr key={release.name} className="border-b border-rule-soft even:bg-zebra">
+                  <tr
+                    key={release.name}
+                    className={cn(
+                      "border-b border-rule-soft even:bg-zebra",
+                      selectedReleaseName === release.name &&
+                        "bg-status-progressing-fill/45 shadow-[inset_3px_0_0_0_var(--color-primary)]"
+                    )}
+                  >
                     <Td>
                       <span className="block font-semibold">{release.name}</span>
                       {release.rolledBackTo ? (
@@ -149,12 +158,14 @@ export function ApplicationReleaseHistory({
                         type="button"
                         onClick={() => onRollback(release)}
                         disabled={
-                          rollingBack === release.name || release.phase === "RolledBack"
+                          rollingBack === release.name ||
+                          release.phase === "RolledBack" ||
+                          release.phase === "Superseded"
                         }
-                        aria-label={`Rollback ${release.name}`}
+                        aria-label={`Review rollback for ${release.name}`}
                         className="inline-flex h-11 items-center border border-rule bg-card px-2.5 text-note hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Rollback
+                        Review rollback
                       </button>
                     </Td>
                   </tr>
