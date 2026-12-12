@@ -116,6 +116,10 @@ func (s *PaprikaServer) GetDataSources(
 			response.Sources = append(response.Sources, s.driftDetailDataSourceStatus(source.reason))
 			continue
 		}
+		if source.class == paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY {
+			response.Sources = append(response.Sources, s.rolloutHistoryDataSourceStatus(ctx, req.Msg.Namespace, source.reason))
+			continue
+		}
 		response.Sources = append(response.Sources, &paprikav1.DataSourceStatus{
 			DataClass:         source.class,
 			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,

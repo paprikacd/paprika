@@ -97,7 +97,7 @@ export function ActionStatus({
         report?.kind === "unsupported" && "text-status-degraded-text",
         report?.kind === "ok" && "text-status-healthy-text",
         !report && "sr-only",
-        className,
+        report && className,
       )}
     >
       {report?.text ?? ""}

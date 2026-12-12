@@ -1012,10 +1012,17 @@ func (s *PaprikaServer) PromoteRollout(
 	if err := s.authorizeRolloutWrite(ctx, &ro); err != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
+	if err := validatePromoteReauthorization(&ro); err != nil {
+		return nil, err
+	}
+	actor := principalSubject(ctx)
 	if ro.Annotations == nil {
 		ro.Annotations = make(map[string]string)
 	}
 	ro.Annotations["paprika.io/promote"] = strconv.FormatInt(s.now().UnixNano(), 10)
+	if actor != "" {
+		ro.Annotations[engine.RolloutPromoteActorAnnotationKey] = actor
+	}
 	if err := s.client.Update(ctx, &ro); err != nil {
 		return nil, fmt.Errorf("promoting rollout: %w", err)
 	}
@@ -1023,6 +1030,14 @@ func (s *PaprikaServer) PromoteRollout(
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Msg.Namespace, Name: req.Msg.Name}, &refreshed); err != nil {
 		return nil, fmt.Errorf("getting refreshed rollout: %w", err)
 	}
+	s.recordHumanRolloutDecision(
+		ctx,
+		&refreshed,
+		rolloutsv1alpha1.RolloutDecisionAllowed,
+		actor,
+		"ManualPromote",
+		"Operator promoted rollout after revalidating live release and policy identity.",
+	)
 	return connect.NewResponse(&paprikav1.PromoteRolloutResponse{Rollout: convertRollout(&refreshed)}), nil
 }
 
@@ -1038,10 +1053,14 @@ func (s *PaprikaServer) AbortRollout(
 	if err := s.authorizeRolloutWrite(ctx, &ro); err != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
+	actor := principalSubject(ctx)
 	if ro.Annotations == nil {
 		ro.Annotations = make(map[string]string)
 	}
 	ro.Annotations["paprika.io/abort"] = strconv.FormatInt(s.now().UnixNano(), 10)
+	if actor != "" {
+		ro.Annotations[engine.RolloutAbortActorAnnotationKey] = actor
+	}
 	if err := s.client.Update(ctx, &ro); err != nil {
 		return nil, fmt.Errorf("aborting rollout: %w", err)
 	}
@@ -1049,6 +1068,14 @@ func (s *PaprikaServer) AbortRollout(
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Msg.Namespace, Name: req.Msg.Name}, &refreshed); err != nil {
 		return nil, fmt.Errorf("getting refreshed rollout: %w", err)
 	}
+	s.recordHumanRolloutDecision(
+		ctx,
+		&refreshed,
+		rolloutsv1alpha1.RolloutDecisionAborted,
+		actor,
+		"ManualAbort",
+		"Operator aborted rollout and retained stable revision.",
+	)
 	return connect.NewResponse(&paprikav1.AbortRolloutResponse{Rollout: convertRollout(&refreshed)}), nil
 }
 

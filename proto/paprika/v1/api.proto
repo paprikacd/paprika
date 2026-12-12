@@ -2533,6 +2533,7 @@ service PaprikaService {
   rpc ApproveApplicationPromotion(ApproveApplicationPromotionRequest) returns (ApproveApplicationPromotionResponse);
   rpc RetryApplicationPromotionVerification(RetryApplicationPromotionVerificationRequest) returns (RetryApplicationPromotionVerificationResponse);
   rpc GetFleetDriftReview(GetFleetDriftReviewRequest) returns (GetFleetDriftReviewResponse);
+  rpc GetRolloutDecisionEvidence(GetRolloutDecisionEvidenceRequest) returns (GetRolloutDecisionEvidenceResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -3053,6 +3054,130 @@ message GetFleetDriftReviewResponse {
   // Explicit honesty notice: temporal recurrence history is shown only when
   // retained observations exist; current-snapshot groups never fabricate history.
   string recurrence_notice = 14;
+}
+
+// Rollout typed gate evidence and durable decision receipts (F20 / issue #235).
+enum RolloutDecisionOutcome {
+  ROLLOUT_DECISION_OUTCOME_UNSPECIFIED = 0;
+  ROLLOUT_DECISION_OUTCOME_ALLOWED = 1;
+  ROLLOUT_DECISION_OUTCOME_BLOCKED = 2;
+  ROLLOUT_DECISION_OUTCOME_ABORTED = 3;
+  ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE = 4;
+}
+
+enum RolloutCheckOutcome {
+  ROLLOUT_CHECK_OUTCOME_UNSPECIFIED = 0;
+  ROLLOUT_CHECK_OUTCOME_PASS = 1;
+  ROLLOUT_CHECK_OUTCOME_FAIL = 2;
+  ROLLOUT_CHECK_OUTCOME_MISSING = 3;
+  ROLLOUT_CHECK_OUTCOME_STALE = 4;
+  ROLLOUT_CHECK_OUTCOME_PARTIAL = 5;
+  ROLLOUT_CHECK_OUTCOME_ERROR = 6;
+  ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE = 7;
+}
+
+enum RolloutDecisionAuthority {
+  ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED = 0;
+  ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK = 1;
+  ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL = 2;
+  ROLLOUT_DECISION_AUTHORITY_DRY_RUN = 3;
+}
+
+message RolloutCheckEvidenceView {
+  string name = 1;
+  string check_type = 2;
+  string metric = 3;
+  string unit = 4;
+  string threshold_operator = 5;
+  optional double threshold_value = 6;
+  string threshold_display = 7;
+  optional double observed_value = 8;
+  optional double baseline_value = 9;
+  int64 samples = 10;
+  int64 failures = 11;
+  int64 min_samples = 12;
+  optional double coverage_percent = 13;
+  optional double min_coverage_percent = 14;
+  int32 window_seconds = 15;
+  int32 max_staleness_seconds = 16;
+  optional int64 freshness_seconds = 17;
+  string source = 18;
+  RolloutCheckOutcome outcome = 19;
+  RolloutDecisionAuthority authority = 20;
+  bool dry_run = 21;
+  bool eligible = 22;
+  string ineligible_reason = 23;
+  int64 observed_at_unix_ms = 24;
+  string summary = 25;
+}
+
+message RolloutDecisionReceiptView {
+  string id = 1;
+  string release_name = 2;
+  string release_revision = 3;
+  string stage = 4;
+  int32 step_index = 5;
+  int32 traffic_weight = 6;
+  string policy_id = 7;
+  string policy_hash = 8;
+  RolloutDecisionOutcome outcome = 9;
+  RolloutDecisionAuthority authority = 10;
+  string actor = 11;
+  string reason = 12;
+  string message = 13;
+  uint32 passed_checks = 14;
+  uint32 failed_checks = 15;
+  uint32 ineligible_checks = 16;
+  uint32 dry_run_checks = 17;
+  int64 decided_at_unix_ms = 18;
+  bool persisted = 19;
+  repeated RolloutCheckEvidenceView checks = 20;
+}
+
+message RolloutDecisionReceiptSummary {
+  string id = 1;
+  string release_name = 2;
+  string release_revision = 3;
+  string stage = 4;
+  string policy_id = 5;
+  RolloutDecisionOutcome outcome = 6;
+  RolloutDecisionAuthority authority = 7;
+  string actor = 8;
+  uint32 passed_checks = 9;
+  uint32 failed_checks = 10;
+  uint32 ineligible_checks = 11;
+  int64 decided_at_unix_ms = 12;
+  bool matches_live = 13;
+}
+
+message GetRolloutDecisionEvidenceRequest {
+  string namespace = 1;
+  string name = 2;
+  // Optional durable receipt ID to inspect. Empty selects the latest receipt.
+  string receipt_id = 3;
+}
+
+message GetRolloutDecisionEvidenceResponse {
+  DataState state = 1;
+  FleetObjectKey rollout = 2;
+  string strategy_type = 3;
+  string rollout_phase = 4;
+  int32 canary_traffic_percent = 5;
+  string live_release_name = 6;
+  string live_release_revision = 7;
+  string live_policy_id = 8;
+  string live_policy_hash = 9;
+  RolloutDecisionReceiptView current_receipt = 10;
+  repeated RolloutDecisionReceiptSummary receipts = 11;
+  uint32 retention_limit = 12;
+  uint64 evicted_count = 13;
+  int64 oldest_retained_at_unix_ms = 14;
+  bool selected_matches_live = 15;
+  string revalidation_reason = 16;
+  bool advance_available = 17;
+  string advance_unavailable_reason = 18;
+  string governance_notice = 19;
+  int64 evaluated_at_unix_ms = 20;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

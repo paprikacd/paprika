@@ -85,6 +85,30 @@ type AnalysisCheck struct {
 	// SuccessCondition.
 	// +optional
 	FailureCondition string `json:"failureCondition,omitempty"`
+	// DryRun marks an optional advisory check whose outcome is recorded under
+	// dry_run authority without blocking authoritative progression.
+	// +optional
+	DryRun bool `json:"dryRun,omitempty"`
+	// Unit overrides the display and contract unit for observed/threshold
+	// values (for example "%", "ms", "replicas", "restarts/pod").
+	// +optional
+	Unit string `json:"unit,omitempty"`
+	// MinSamples requires at least this many observations before the check is
+	// eligible to pass. Below this bound the check records Partial.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	MinSamples *int32 `json:"minSamples,omitempty"`
+	// MinCoveragePercent requires at least this sample coverage percentage
+	// (0-100) before the check is eligible to pass.
+	// +optional
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=100
+	MinCoveragePercent *int32 `json:"minCoveragePercent,omitempty"`
+	// MaxStalenessSeconds caps the allowed age of the latest observation. Older
+	// evidence records Stale and never silently becomes Pass.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	MaxStalenessSeconds *int32 `json:"maxStalenessSeconds,omitempty"`
 }
 
 // AnalysisConfig defines the configuration for canary analysis.

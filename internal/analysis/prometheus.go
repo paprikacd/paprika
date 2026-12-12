@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/cel-go/cel"
@@ -31,8 +33,9 @@ type promQueryResponse struct {
 // promSample is one instant-vector sample with the string value pre-parsed to
 // float64 for ergonomic CEL conditions (result[i].value < 0.05).
 type promSample struct {
-	Metric map[string]string
-	Value  float64
+	Metric    map[string]string
+	Value     float64
+	Timestamp time.Time
 }
 
 // runPrometheusCheck evaluates a PromQL instant query and applies CEL
@@ -43,11 +46,32 @@ type promSample struct {
 // (non-empty result passes). Any transport, parse, or condition error fails
 // the check — analysis must fail closed.
 func (a *CELAnalyzer) runPrometheusCheck(ctx context.Context, check *pipelinesv1alpha1.AnalysisCheck) Result {
+	now := a.now()
 	if check.Address == "" {
-		return Result{Passed: false, Message: "prometheus check requires address"}
+		return Result{
+			Passed:  false,
+			Message: "prometheus check requires address",
+			Evidence: &TypedEvidence{
+				Metric:           check.Query,
+				Outcome:          OutcomeError,
+				Eligible:         false,
+				IneligibleReason: "prometheus check requires address",
+				ObservedAt:       now,
+			},
+		}
 	}
 	if check.Query == "" {
-		return Result{Passed: false, Message: "prometheus check requires query"}
+		return Result{
+			Passed:  false,
+			Message: "prometheus check requires query",
+			Evidence: &TypedEvidence{
+				Source:           check.Address,
+				Outcome:          OutcomeError,
+				Eligible:         false,
+				IneligibleReason: "prometheus check requires query",
+				ObservedAt:       now,
+			},
+		}
 	}
 	timeout := check.TimeoutSeconds
 	if timeout <= 0 {
@@ -60,45 +84,156 @@ func (a *CELAnalyzer) runPrometheusCheck(ctx context.Context, check *pipelinesv1
 			Passed:  false,
 			Message: fmt.Sprintf("prometheus query failed: %v", err),
 			Detail:  fmt.Sprintf("address=%s query=%q", check.Address, check.Query),
+			Evidence: &TypedEvidence{
+				Metric:           check.Query,
+				Source:           check.Address,
+				ThresholdDisplay: promThresholdDisplay(check),
+				Outcome:          OutcomeError,
+				Eligible:         false,
+				IneligibleReason: fmt.Sprintf("prometheus query failed: %v", err),
+				ObservedAt:       now,
+			},
 		}
 	}
-	return evaluateConditions(check, samples)
+	res := evaluateConditions(check, samples, now)
+	return applyEligibilityBounds(&res, check, now)
 }
 
 // evaluateConditions applies failureCondition, then successCondition, then
 // the default non-empty-result rule.
-func evaluateConditions(check *pipelinesv1alpha1.AnalysisCheck, samples []promSample) Result {
+func evaluateConditions(check *pipelinesv1alpha1.AnalysisCheck, samples []promSample, now time.Time) Result {
 	result := make([]any, 0, len(samples))
 	for _, s := range samples {
 		result = append(result, map[string]any{"metric": s.Metric, "value": s.Value})
 	}
 	detail := fmt.Sprintf("samples=%d query=%q", len(samples), check.Query)
+	ev := buildPromBaseEvidence(check, samples, now)
 
 	if check.FailureCondition != "" {
 		fired, err := evalCondition(check.FailureCondition, result)
 		if err != nil {
-			return Result{Passed: false, Message: fmt.Sprintf("failureCondition error: %v", err)}
+			ev.Outcome = OutcomeError
+			ev.Eligible = false
+			ev.IneligibleReason = fmt.Sprintf("failureCondition error: %v", err)
+			return Result{Passed: false, Message: fmt.Sprintf("failureCondition error: %v", err), Detail: detail, Evidence: ev}
 		}
 		if fired {
-			return Result{Passed: false, Message: "failureCondition matched: " + check.FailureCondition, Detail: detail}
+			ev.Outcome = OutcomeFail
+			ev.Eligible = true
+			return Result{Passed: false, Message: "failureCondition matched: " + check.FailureCondition, Detail: detail, Evidence: ev}
 		}
 	}
 	if check.SuccessCondition != "" {
 		passed, err := evalCondition(check.SuccessCondition, result)
 		if err != nil {
-			return Result{Passed: false, Message: fmt.Sprintf("successCondition error: %v", err)}
+			ev.Outcome = OutcomeError
+			ev.Eligible = false
+			ev.IneligibleReason = fmt.Sprintf("successCondition error: %v", err)
+			return Result{Passed: false, Message: fmt.Sprintf("successCondition error: %v", err), Detail: detail, Evidence: ev}
 		}
+		if len(samples) == 0 {
+			ev.Outcome = OutcomeMissing
+			ev.Eligible = false
+			ev.IneligibleReason = "prometheus query returned zero samples"
+			return Result{
+				Passed:   false,
+				Message:  "successCondition not met (no samples): " + check.SuccessCondition,
+				Detail:   detail,
+				Evidence: ev,
+			}
+		}
+		if passed {
+			ev.Outcome = OutcomePass
+		} else {
+			ev.Outcome = OutcomeFail
+		}
+		ev.Eligible = true
 		return Result{
-			Passed:  passed,
-			Message: fmt.Sprintf("successCondition %s: %s", map[bool]string{true: "met", false: "not met"}[passed], check.SuccessCondition),
-			Detail:  detail,
+			Passed:   passed,
+			Message:  fmt.Sprintf("successCondition %s: %s", map[bool]string{true: "met", false: "not met"}[passed], check.SuccessCondition),
+			Detail:   detail,
+			Evidence: ev,
 		}
 	}
-	passed := len(samples) > 0
+	if len(samples) == 0 {
+		ev.Outcome = OutcomeMissing
+		ev.Eligible = false
+		ev.IneligibleReason = "prometheus query returned zero samples"
+		return Result{
+			Passed:   false,
+			Message:  "prometheus query returned 0 samples",
+			Detail:   detail,
+			Evidence: ev,
+		}
+	}
+	ev.Outcome = OutcomePass
+	ev.Eligible = true
 	return Result{
-		Passed:  passed,
-		Message: fmt.Sprintf("prometheus query returned %d samples", len(samples)),
-		Detail:  detail,
+		Passed:   true,
+		Message:  fmt.Sprintf("prometheus query returned %d samples", len(samples)),
+		Detail:   detail,
+		Evidence: ev,
+	}
+}
+
+func buildPromBaseEvidence(check *pipelinesv1alpha1.AnalysisCheck, samples []promSample, now time.Time) *TypedEvidence {
+	metricName := check.Metric
+	if metricName == "" {
+		metricName = check.Query
+	}
+	ev := &TypedEvidence{
+		Metric:           metricName,
+		Unit:             check.Unit,
+		ThresholdDisplay: promThresholdDisplay(check),
+		Samples:          int64(len(samples)),
+		Source:           check.Address,
+		ObservedAt:       now,
+	}
+	if check.Threshold != "" {
+		if parsed, err := strconv.ParseFloat(strings.TrimSpace(check.Threshold), 64); err == nil {
+			ev.ThresholdValue = float64Ptr(parsed)
+			ev.ThresholdOperator = "<="
+		}
+	}
+	if len(samples) == 0 {
+		ev.CoveragePercent = float64Ptr(0)
+		return ev
+	}
+	ev.ObservedValue = float64Ptr(samples[0].Value)
+	ev.CoveragePercent = float64Ptr(100)
+	if latest := latestPromTimestamp(samples); !latest.IsZero() {
+		ev.ObservedAt = latest
+		age := int64(math.Round(now.Sub(latest).Seconds()))
+		if age < 0 {
+			age = 0
+		}
+		ev.FreshnessSeconds = int64Ptr(age)
+	}
+	return ev
+}
+
+func latestPromTimestamp(samples []promSample) time.Time {
+	latest := samples[0].Timestamp
+	for _, s := range samples[1:] {
+		if s.Timestamp.After(latest) {
+			latest = s.Timestamp
+		}
+	}
+	return latest
+}
+
+func promThresholdDisplay(check *pipelinesv1alpha1.AnalysisCheck) string {
+	switch {
+	case check.SuccessCondition != "" && check.FailureCondition != "":
+		return check.SuccessCondition + " (fail: " + check.FailureCondition + ")"
+	case check.SuccessCondition != "":
+		return check.SuccessCondition
+	case check.FailureCondition != "":
+		return "not (" + check.FailureCondition + ")"
+	case check.Threshold != "":
+		return "<= " + check.Threshold
+	default:
+		return "samples > 0"
 	}
 }
 
@@ -165,7 +300,12 @@ func parsePromSamples(pr promQueryResponse) ([]promSample, error) {
 		if err != nil {
 			return nil, fmt.Errorf("parse sample value %q: %w", raw, err)
 		}
-		samples = append(samples, promSample{Metric: r.Metric, Value: f})
+		var ts time.Time
+		if rawTS, ok := r.Value[0].(float64); ok && rawTS > 0 {
+			sec, frac := math.Modf(rawTS)
+			ts = time.Unix(int64(sec), int64(frac*1e9)).UTC()
+		}
+		samples = append(samples, promSample{Metric: r.Metric, Value: f, Timestamp: ts})
 	}
 	return samples, nil
 }

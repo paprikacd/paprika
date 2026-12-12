@@ -245,6 +245,11 @@ spec:
                                 "http://prometheus-operated.monitoring:9090". Required for
                                 type=prometheus.
                               type: string
+                            dryRun:
+                              description: |-
+                                DryRun marks an optional advisory check whose outcome is recorded under
+                                dry_run authority without blocking authoritative progression.
+                              type: boolean
                             failureCondition:
                               description: |-
                                 FailureCondition is a CEL expression evaluated over `result` that fails
@@ -256,6 +261,13 @@ spec:
                                 type: string
                               description: HTTP headers to send with the request
                               type: object
+                            maxStalenessSeconds:
+                              description: |-
+                                MaxStalenessSeconds caps the allowed age of the latest observation. Older
+                                evidence records Stale and never silently becomes Pass.
+                              format: int32
+                              minimum: 1
+                              type: integer
                             metric:
                               description: 'Pod metric to check (for type=podMetrics):
                                 errorRate, latencyP99, restartRate'
@@ -264,6 +276,21 @@ spec:
                               - latencyP99
                               - restartRate
                               type: string
+                            minCoveragePercent:
+                              description: |-
+                                MinCoveragePercent requires at least this sample coverage percentage
+                                (0-100) before the check is eligible to pass.
+                              format: int32
+                              maximum: 100
+                              minimum: 0
+                              type: integer
+                            minSamples:
+                              description: |-
+                                MinSamples requires at least this many observations before the check is
+                                eligible to pass. Below this bound the check records Partial.
+                              format: int32
+                              minimum: 1
+                              type: integer
                             name:
                               description: Name of the check.
                               type: string
@@ -306,6 +333,11 @@ spec:
                               - http
                               - podMetrics
                               - prometheus
+                              type: string
+                            unit:
+                              description: |-
+                                Unit overrides the display and contract unit for observed/threshold
+                                values (for example "%", "ms", "replicas", "restarts/pod").
                               type: string
                             url:
                               description: URL to probe (for type=http)
@@ -866,6 +898,11 @@ spec:
                                       "http://prometheus-operated.monitoring:9090". Required for
                                       type=prometheus.
                                     type: string
+                                  dryRun:
+                                    description: |-
+                                      DryRun marks an optional advisory check whose outcome is recorded under
+                                      dry_run authority without blocking authoritative progression.
+                                    type: boolean
                                   failureCondition:
                                     description: |-
                                       FailureCondition is a CEL expression evaluated over `result` that fails
@@ -877,6 +914,13 @@ spec:
                                       type: string
                                     description: HTTP headers to send with the request
                                     type: object
+                                  maxStalenessSeconds:
+                                    description: |-
+                                      MaxStalenessSeconds caps the allowed age of the latest observation. Older
+                                      evidence records Stale and never silently becomes Pass.
+                                    format: int32
+                                    minimum: 1
+                                    type: integer
                                   metric:
                                     description: 'Pod metric to check (for type=podMetrics):
                                       errorRate, latencyP99, restartRate'
@@ -885,6 +929,21 @@ spec:
                                     - latencyP99
                                     - restartRate
                                     type: string
+                                  minCoveragePercent:
+                                    description: |-
+                                      MinCoveragePercent requires at least this sample coverage percentage
+                                      (0-100) before the check is eligible to pass.
+                                    format: int32
+                                    maximum: 100
+                                    minimum: 0
+                                    type: integer
+                                  minSamples:
+                                    description: |-
+                                      MinSamples requires at least this many observations before the check is
+                                      eligible to pass. Below this bound the check records Partial.
+                                    format: int32
+                                    minimum: 1
+                                    type: integer
                                   name:
                                     description: Name of the check.
                                     type: string
@@ -927,6 +986,11 @@ spec:
                                     - http
                                     - podMetrics
                                     - prometheus
+                                    type: string
+                                  unit:
+                                    description: |-
+                                      Unit overrides the display and contract unit for observed/threshold
+                                      values (for example "%", "ms", "replicas", "restarts/pod").
                                     type: string
                                   url:
                                     description: URL to probe (for type=http)
@@ -1068,6 +1132,11 @@ spec:
                                         description: Address is the Prometheus server
                                           base URL (for type=prometheus).
                                         type: string
+                                      dryRun:
+                                        description: |-
+                                          DryRun marks an optional advisory check recorded under dry_run authority
+                                          without blocking authoritative progression.
+                                        type: boolean
                                       failureCondition:
                                         description: |-
                                           FailureCondition is a CEL expression over `result` that fails the check
@@ -1079,12 +1148,38 @@ spec:
                                         description: HTTP headers to send with the
                                           request
                                         type: object
+                                      maxStalenessSeconds:
+                                        description: |-
+                                          MaxStalenessSeconds caps the allowed observation age before evidence is
+                                          marked Stale.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
                                       metric:
                                         description: Pod metric to check (for type=podMetrics)
                                         enum:
                                         - errorRate
                                         - latencyP99
                                         - restartRate
+                                        type: string
+                                      minCoveragePercent:
+                                        description: |-
+                                          MinCoveragePercent requires at least this coverage percentage (0-100)
+                                          before the check is eligible to pass.
+                                        format: int32
+                                        maximum: 100
+                                        minimum: 0
+                                        type: integer
+                                      minSamples:
+                                        description: |-
+                                          MinSamples requires at least this many observations before the check is
+                                          eligible to pass.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
+                                      name:
+                                        description: Name uniquely identifies the
+                                          check in typed decision receipts.
                                         type: string
                                       podSelector:
                                         description: |-
@@ -1121,6 +1216,10 @@ spec:
                                         - http
                                         - podMetrics
                                         - prometheus
+                                        type: string
+                                      unit:
+                                        description: Unit overrides the typed unit
+                                          for observed and threshold values.
                                         type: string
                                       url:
                                         description: URL to probe (for type=http)
@@ -1188,6 +1287,11 @@ spec:
                                         description: Address is the Prometheus server
                                           base URL (for type=prometheus).
                                         type: string
+                                      dryRun:
+                                        description: |-
+                                          DryRun marks an optional advisory check recorded under dry_run authority
+                                          without blocking authoritative progression.
+                                        type: boolean
                                       failureCondition:
                                         description: |-
                                           FailureCondition is a CEL expression over `result` that fails the check
@@ -1199,12 +1303,38 @@ spec:
                                         description: HTTP headers to send with the
                                           request
                                         type: object
+                                      maxStalenessSeconds:
+                                        description: |-
+                                          MaxStalenessSeconds caps the allowed observation age before evidence is
+                                          marked Stale.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
                                       metric:
                                         description: Pod metric to check (for type=podMetrics)
                                         enum:
                                         - errorRate
                                         - latencyP99
                                         - restartRate
+                                        type: string
+                                      minCoveragePercent:
+                                        description: |-
+                                          MinCoveragePercent requires at least this coverage percentage (0-100)
+                                          before the check is eligible to pass.
+                                        format: int32
+                                        maximum: 100
+                                        minimum: 0
+                                        type: integer
+                                      minSamples:
+                                        description: |-
+                                          MinSamples requires at least this many observations before the check is
+                                          eligible to pass.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
+                                      name:
+                                        description: Name uniquely identifies the
+                                          check in typed decision receipts.
                                         type: string
                                       podSelector:
                                         description: |-
@@ -1241,6 +1371,10 @@ spec:
                                         - http
                                         - podMetrics
                                         - prometheus
+                                        type: string
+                                      unit:
+                                        description: Unit overrides the typed unit
+                                          for observed and threshold values.
                                         type: string
                                       url:
                                         description: URL to probe (for type=http)
@@ -1293,6 +1427,11 @@ spec:
                                         description: Address is the Prometheus server
                                           base URL (for type=prometheus).
                                         type: string
+                                      dryRun:
+                                        description: |-
+                                          DryRun marks an optional advisory check recorded under dry_run authority
+                                          without blocking authoritative progression.
+                                        type: boolean
                                       failureCondition:
                                         description: |-
                                           FailureCondition is a CEL expression over `result` that fails the check
@@ -1304,12 +1443,38 @@ spec:
                                         description: HTTP headers to send with the
                                           request
                                         type: object
+                                      maxStalenessSeconds:
+                                        description: |-
+                                          MaxStalenessSeconds caps the allowed observation age before evidence is
+                                          marked Stale.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
                                       metric:
                                         description: Pod metric to check (for type=podMetrics)
                                         enum:
                                         - errorRate
                                         - latencyP99
                                         - restartRate
+                                        type: string
+                                      minCoveragePercent:
+                                        description: |-
+                                          MinCoveragePercent requires at least this coverage percentage (0-100)
+                                          before the check is eligible to pass.
+                                        format: int32
+                                        maximum: 100
+                                        minimum: 0
+                                        type: integer
+                                      minSamples:
+                                        description: |-
+                                          MinSamples requires at least this many observations before the check is
+                                          eligible to pass.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
+                                      name:
+                                        description: Name uniquely identifies the
+                                          check in typed decision receipts.
                                         type: string
                                       podSelector:
                                         description: |-
@@ -1346,6 +1511,10 @@ spec:
                                         - http
                                         - podMetrics
                                         - prometheus
+                                        type: string
+                                      unit:
+                                        description: Unit overrides the typed unit
+                                          for observed and threshold values.
                                         type: string
                                       url:
                                         description: URL to probe (for type=http)
@@ -1389,6 +1558,11 @@ spec:
                                               description: Address is the Prometheus
                                                 server base URL (for type=prometheus).
                                               type: string
+                                            dryRun:
+                                              description: |-
+                                                DryRun marks an optional advisory check recorded under dry_run authority
+                                                without blocking authoritative progression.
+                                              type: boolean
                                             failureCondition:
                                               description: |-
                                                 FailureCondition is a CEL expression over `result` that fails the check
@@ -1400,6 +1574,13 @@ spec:
                                               description: HTTP headers to send with
                                                 the request
                                               type: object
+                                            maxStalenessSeconds:
+                                              description: |-
+                                                MaxStalenessSeconds caps the allowed observation age before evidence is
+                                                marked Stale.
+                                              format: int32
+                                              minimum: 1
+                                              type: integer
                                             metric:
                                               description: Pod metric to check (for
                                                 type=podMetrics)
@@ -1407,6 +1588,25 @@ spec:
                                               - errorRate
                                               - latencyP99
                                               - restartRate
+                                              type: string
+                                            minCoveragePercent:
+                                              description: |-
+                                                MinCoveragePercent requires at least this coverage percentage (0-100)
+                                                before the check is eligible to pass.
+                                              format: int32
+                                              maximum: 100
+                                              minimum: 0
+                                              type: integer
+                                            minSamples:
+                                              description: |-
+                                                MinSamples requires at least this many observations before the check is
+                                                eligible to pass.
+                                              format: int32
+                                              minimum: 1
+                                              type: integer
+                                            name:
+                                              description: Name uniquely identifies
+                                                the check in typed decision receipts.
                                               type: string
                                             podSelector:
                                               description: |-
@@ -1444,6 +1644,10 @@ spec:
                                               - http
                                               - podMetrics
                                               - prometheus
+                                              type: string
+                                            unit:
+                                              description: Unit overrides the typed
+                                                unit for observed and threshold values.
                                               type: string
                                             url:
                                               description: URL to probe (for type=http)
@@ -1494,6 +1698,11 @@ spec:
                                         description: Address is the Prometheus server
                                           base URL (for type=prometheus).
                                         type: string
+                                      dryRun:
+                                        description: |-
+                                          DryRun marks an optional advisory check recorded under dry_run authority
+                                          without blocking authoritative progression.
+                                        type: boolean
                                       failureCondition:
                                         description: |-
                                           FailureCondition is a CEL expression over `result` that fails the check
@@ -1505,12 +1714,38 @@ spec:
                                         description: HTTP headers to send with the
                                           request
                                         type: object
+                                      maxStalenessSeconds:
+                                        description: |-
+                                          MaxStalenessSeconds caps the allowed observation age before evidence is
+                                          marked Stale.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
                                       metric:
                                         description: Pod metric to check (for type=podMetrics)
                                         enum:
                                         - errorRate
                                         - latencyP99
                                         - restartRate
+                                        type: string
+                                      minCoveragePercent:
+                                        description: |-
+                                          MinCoveragePercent requires at least this coverage percentage (0-100)
+                                          before the check is eligible to pass.
+                                        format: int32
+                                        maximum: 100
+                                        minimum: 0
+                                        type: integer
+                                      minSamples:
+                                        description: |-
+                                          MinSamples requires at least this many observations before the check is
+                                          eligible to pass.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
+                                      name:
+                                        description: Name uniquely identifies the
+                                          check in typed decision receipts.
                                         type: string
                                       podSelector:
                                         description: |-
@@ -1547,6 +1782,10 @@ spec:
                                         - http
                                         - podMetrics
                                         - prometheus
+                                        type: string
+                                      unit:
+                                        description: Unit overrides the typed unit
+                                          for observed and threshold values.
                                         type: string
                                       url:
                                         description: URL to probe (for type=http)
@@ -2064,6 +2303,11 @@ spec:
                                     "http://prometheus-operated.monitoring:9090". Required for
                                     type=prometheus.
                                   type: string
+                                dryRun:
+                                  description: |-
+                                    DryRun marks an optional advisory check whose outcome is recorded under
+                                    dry_run authority without blocking authoritative progression.
+                                  type: boolean
                                 failureCondition:
                                   description: |-
                                     FailureCondition is a CEL expression evaluated over `result` that fails
@@ -2075,6 +2319,13 @@ spec:
                                     type: string
                                   description: HTTP headers to send with the request
                                   type: object
+                                maxStalenessSeconds:
+                                  description: |-
+                                    MaxStalenessSeconds caps the allowed age of the latest observation. Older
+                                    evidence records Stale and never silently becomes Pass.
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
                                 metric:
                                   description: 'Pod metric to check (for type=podMetrics):
                                     errorRate, latencyP99, restartRate'
@@ -2083,6 +2334,21 @@ spec:
                                   - latencyP99
                                   - restartRate
                                   type: string
+                                minCoveragePercent:
+                                  description: |-
+                                    MinCoveragePercent requires at least this sample coverage percentage
+                                    (0-100) before the check is eligible to pass.
+                                  format: int32
+                                  maximum: 100
+                                  minimum: 0
+                                  type: integer
+                                minSamples:
+                                  description: |-
+                                    MinSamples requires at least this many observations before the check is
+                                    eligible to pass. Below this bound the check records Partial.
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
                                 name:
                                   description: Name of the check.
                                   type: string
@@ -2125,6 +2391,11 @@ spec:
                                   - http
                                   - podMetrics
                                   - prometheus
+                                  type: string
+                                unit:
+                                  description: |-
+                                    Unit overrides the display and contract unit for observed/threshold
+                                    values (for example "%", "ms", "replicas", "restarts/pod").
                                   type: string
                                 url:
                                   description: URL to probe (for type=http)
@@ -2692,6 +2963,11 @@ spec:
                                           "http://prometheus-operated.monitoring:9090". Required for
                                           type=prometheus.
                                         type: string
+                                      dryRun:
+                                        description: |-
+                                          DryRun marks an optional advisory check whose outcome is recorded under
+                                          dry_run authority without blocking authoritative progression.
+                                        type: boolean
                                       failureCondition:
                                         description: |-
                                           FailureCondition is a CEL expression evaluated over `result` that fails
@@ -2704,6 +2980,13 @@ spec:
                                         description: HTTP headers to send with the
                                           request
                                         type: object
+                                      maxStalenessSeconds:
+                                        description: |-
+                                          MaxStalenessSeconds caps the allowed age of the latest observation. Older
+                                          evidence records Stale and never silently becomes Pass.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
                                       metric:
                                         description: 'Pod metric to check (for type=podMetrics):
                                           errorRate, latencyP99, restartRate'
@@ -2712,6 +2995,21 @@ spec:
                                         - latencyP99
                                         - restartRate
                                         type: string
+                                      minCoveragePercent:
+                                        description: |-
+                                          MinCoveragePercent requires at least this sample coverage percentage
+                                          (0-100) before the check is eligible to pass.
+                                        format: int32
+                                        maximum: 100
+                                        minimum: 0
+                                        type: integer
+                                      minSamples:
+                                        description: |-
+                                          MinSamples requires at least this many observations before the check is
+                                          eligible to pass. Below this bound the check records Partial.
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
                                       name:
                                         description: Name of the check.
                                         type: string
@@ -2755,6 +3053,11 @@ spec:
                                         - http
                                         - podMetrics
                                         - prometheus
+                                        type: string
+                                      unit:
+                                        description: |-
+                                          Unit overrides the display and contract unit for observed/threshold
+                                          values (for example "%", "ms", "replicas", "restarts/pod").
                                         type: string
                                       url:
                                         description: URL to probe (for type=http)
@@ -2897,6 +3200,11 @@ spec:
                                             description: Address is the Prometheus
                                               server base URL (for type=prometheus).
                                             type: string
+                                          dryRun:
+                                            description: |-
+                                              DryRun marks an optional advisory check recorded under dry_run authority
+                                              without blocking authoritative progression.
+                                            type: boolean
                                           failureCondition:
                                             description: |-
                                               FailureCondition is a CEL expression over `result` that fails the check
@@ -2908,6 +3216,13 @@ spec:
                                             description: HTTP headers to send with
                                               the request
                                             type: object
+                                          maxStalenessSeconds:
+                                            description: |-
+                                              MaxStalenessSeconds caps the allowed observation age before evidence is
+                                              marked Stale.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
                                           metric:
                                             description: Pod metric to check (for
                                               type=podMetrics)
@@ -2915,6 +3230,25 @@ spec:
                                             - errorRate
                                             - latencyP99
                                             - restartRate
+                                            type: string
+                                          minCoveragePercent:
+                                            description: |-
+                                              MinCoveragePercent requires at least this coverage percentage (0-100)
+                                              before the check is eligible to pass.
+                                            format: int32
+                                            maximum: 100
+                                            minimum: 0
+                                            type: integer
+                                          minSamples:
+                                            description: |-
+                                              MinSamples requires at least this many observations before the check is
+                                              eligible to pass.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
+                                          name:
+                                            description: Name uniquely identifies
+                                              the check in typed decision receipts.
                                             type: string
                                           podSelector:
                                             description: |-
@@ -2951,6 +3285,10 @@ spec:
                                             - http
                                             - podMetrics
                                             - prometheus
+                                            type: string
+                                          unit:
+                                            description: Unit overrides the typed
+                                              unit for observed and threshold values.
                                             type: string
                                           url:
                                             description: URL to probe (for type=http)
@@ -3018,6 +3356,11 @@ spec:
                                             description: Address is the Prometheus
                                               server base URL (for type=prometheus).
                                             type: string
+                                          dryRun:
+                                            description: |-
+                                              DryRun marks an optional advisory check recorded under dry_run authority
+                                              without blocking authoritative progression.
+                                            type: boolean
                                           failureCondition:
                                             description: |-
                                               FailureCondition is a CEL expression over `result` that fails the check
@@ -3029,6 +3372,13 @@ spec:
                                             description: HTTP headers to send with
                                               the request
                                             type: object
+                                          maxStalenessSeconds:
+                                            description: |-
+                                              MaxStalenessSeconds caps the allowed observation age before evidence is
+                                              marked Stale.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
                                           metric:
                                             description: Pod metric to check (for
                                               type=podMetrics)
@@ -3036,6 +3386,25 @@ spec:
                                             - errorRate
                                             - latencyP99
                                             - restartRate
+                                            type: string
+                                          minCoveragePercent:
+                                            description: |-
+                                              MinCoveragePercent requires at least this coverage percentage (0-100)
+                                              before the check is eligible to pass.
+                                            format: int32
+                                            maximum: 100
+                                            minimum: 0
+                                            type: integer
+                                          minSamples:
+                                            description: |-
+                                              MinSamples requires at least this many observations before the check is
+                                              eligible to pass.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
+                                          name:
+                                            description: Name uniquely identifies
+                                              the check in typed decision receipts.
                                             type: string
                                           podSelector:
                                             description: |-
@@ -3072,6 +3441,10 @@ spec:
                                             - http
                                             - podMetrics
                                             - prometheus
+                                            type: string
+                                          unit:
+                                            description: Unit overrides the typed
+                                              unit for observed and threshold values.
                                             type: string
                                           url:
                                             description: URL to probe (for type=http)
@@ -3124,6 +3497,11 @@ spec:
                                             description: Address is the Prometheus
                                               server base URL (for type=prometheus).
                                             type: string
+                                          dryRun:
+                                            description: |-
+                                              DryRun marks an optional advisory check recorded under dry_run authority
+                                              without blocking authoritative progression.
+                                            type: boolean
                                           failureCondition:
                                             description: |-
                                               FailureCondition is a CEL expression over `result` that fails the check
@@ -3135,6 +3513,13 @@ spec:
                                             description: HTTP headers to send with
                                               the request
                                             type: object
+                                          maxStalenessSeconds:
+                                            description: |-
+                                              MaxStalenessSeconds caps the allowed observation age before evidence is
+                                              marked Stale.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
                                           metric:
                                             description: Pod metric to check (for
                                               type=podMetrics)
@@ -3142,6 +3527,25 @@ spec:
                                             - errorRate
                                             - latencyP99
                                             - restartRate
+                                            type: string
+                                          minCoveragePercent:
+                                            description: |-
+                                              MinCoveragePercent requires at least this coverage percentage (0-100)
+                                              before the check is eligible to pass.
+                                            format: int32
+                                            maximum: 100
+                                            minimum: 0
+                                            type: integer
+                                          minSamples:
+                                            description: |-
+                                              MinSamples requires at least this many observations before the check is
+                                              eligible to pass.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
+                                          name:
+                                            description: Name uniquely identifies
+                                              the check in typed decision receipts.
                                             type: string
                                           podSelector:
                                             description: |-
@@ -3178,6 +3582,10 @@ spec:
                                             - http
                                             - podMetrics
                                             - prometheus
+                                            type: string
+                                          unit:
+                                            description: Unit overrides the typed
+                                              unit for observed and threshold values.
                                             type: string
                                           url:
                                             description: URL to probe (for type=http)
@@ -3221,6 +3629,11 @@ spec:
                                                   description: Address is the Prometheus
                                                     server base URL (for type=prometheus).
                                                   type: string
+                                                dryRun:
+                                                  description: |-
+                                                    DryRun marks an optional advisory check recorded under dry_run authority
+                                                    without blocking authoritative progression.
+                                                  type: boolean
                                                 failureCondition:
                                                   description: |-
                                                     FailureCondition is a CEL expression over `result` that fails the check
@@ -3232,6 +3645,13 @@ spec:
                                                   description: HTTP headers to send
                                                     with the request
                                                   type: object
+                                                maxStalenessSeconds:
+                                                  description: |-
+                                                    MaxStalenessSeconds caps the allowed observation age before evidence is
+                                                    marked Stale.
+                                                  format: int32
+                                                  minimum: 1
+                                                  type: integer
                                                 metric:
                                                   description: Pod metric to check
                                                     (for type=podMetrics)
@@ -3239,6 +3659,25 @@ spec:
                                                   - errorRate
                                                   - latencyP99
                                                   - restartRate
+                                                  type: string
+                                                minCoveragePercent:
+                                                  description: |-
+                                                    MinCoveragePercent requires at least this coverage percentage (0-100)
+                                                    before the check is eligible to pass.
+                                                  format: int32
+                                                  maximum: 100
+                                                  minimum: 0
+                                                  type: integer
+                                                minSamples:
+                                                  description: |-
+                                                    MinSamples requires at least this many observations before the check is
+                                                    eligible to pass.
+                                                  format: int32
+                                                  minimum: 1
+                                                  type: integer
+                                                name:
+                                                  description: Name uniquely identifies
+                                                    the check in typed decision receipts.
                                                   type: string
                                                 podSelector:
                                                   description: |-
@@ -3277,6 +3716,11 @@ spec:
                                                   - http
                                                   - podMetrics
                                                   - prometheus
+                                                  type: string
+                                                unit:
+                                                  description: Unit overrides the
+                                                    typed unit for observed and threshold
+                                                    values.
                                                   type: string
                                                 url:
                                                   description: URL to probe (for type=http)
@@ -3327,6 +3771,11 @@ spec:
                                             description: Address is the Prometheus
                                               server base URL (for type=prometheus).
                                             type: string
+                                          dryRun:
+                                            description: |-
+                                              DryRun marks an optional advisory check recorded under dry_run authority
+                                              without blocking authoritative progression.
+                                            type: boolean
                                           failureCondition:
                                             description: |-
                                               FailureCondition is a CEL expression over `result` that fails the check
@@ -3338,6 +3787,13 @@ spec:
                                             description: HTTP headers to send with
                                               the request
                                             type: object
+                                          maxStalenessSeconds:
+                                            description: |-
+                                              MaxStalenessSeconds caps the allowed observation age before evidence is
+                                              marked Stale.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
                                           metric:
                                             description: Pod metric to check (for
                                               type=podMetrics)
@@ -3345,6 +3801,25 @@ spec:
                                             - errorRate
                                             - latencyP99
                                             - restartRate
+                                            type: string
+                                          minCoveragePercent:
+                                            description: |-
+                                              MinCoveragePercent requires at least this coverage percentage (0-100)
+                                              before the check is eligible to pass.
+                                            format: int32
+                                            maximum: 100
+                                            minimum: 0
+                                            type: integer
+                                          minSamples:
+                                            description: |-
+                                              MinSamples requires at least this many observations before the check is
+                                              eligible to pass.
+                                            format: int32
+                                            minimum: 1
+                                            type: integer
+                                          name:
+                                            description: Name uniquely identifies
+                                              the check in typed decision receipts.
                                             type: string
                                           podSelector:
                                             description: |-
@@ -3381,6 +3856,10 @@ spec:
                                             - http
                                             - podMetrics
                                             - prometheus
+                                            type: string
+                                          unit:
+                                            description: Unit overrides the typed
+                                              unit for observed and threshold values.
                                             type: string
                                           url:
                                             description: URL to probe (for type=http)
