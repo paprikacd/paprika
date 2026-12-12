@@ -613,6 +613,106 @@
         "alt": "Desktop and phone dashboard screens show validation of KPI cards, tooltips, missing data and responsive layout.",
         "caption": "Data verification and actual browser inspection are separate acceptance checks for every dashboard."
       }
+    },
+    {
+      "slug": "ai-first-dashboarding-and-infrastructure-orchestration",
+      "title": "Why we are building an AI-first dashboarding and Kubernetes orchestration platform",
+      "description": "How Paprika unifies GitOps delivery and verified observability behind split-audience MCP surfaces, canonical schemas, exact ETags, and caller-delegated RBAC.",
+      "category": "Architecture",
+      "date": "2026-12-12T00:30:00Z",
+      "source": "landing/content/blog/ai-first-dashboarding-and-infrastructure-orchestration.md",
+      "image": {
+        "src": "article-images/observe-gateway.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/observe-gateway-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Split-audience MCP surfaces connect authenticated clients to governed Kubernetes delivery and bounded observability providers.",
+        "caption": "AI-first operations depend on separate OAuth audiences, declarative contracts, and verified telemetry rather than blanket admin tokens."
+      },
+      "cover": {
+        "src": "editorial/ai-first-orchestration.svg",
+        "alt": "Human and AI operators act through OAuth RBAC and separate /mcp and /observe/mcp surfaces to drive closed-loop Kubernetes releases and verified dashboards.",
+        "caption": "One governed platform connects pinned GitOps releases to live telemetry and rendered dashboard verification."
+      }
+    },
+    {
+      "slug": "truthful-investigation-workbenches-logs-profiles-and-costs",
+      "title": "Beyond static panels: correlated logs, differential profiling, and interval cost allocation in Paprika Insights",
+      "description": "Move from metric spikes to root cause using read-only Insights workbenches for Loki correlated logs, Grafana Pyroscope stacks, and OpenCost interval allocations.",
+      "category": "Dashboarding",
+      "date": "2026-12-12T00:20:00Z",
+      "source": "landing/content/blog/truthful-investigation-workbenches-logs-profiles-and-costs.md",
+      "image": {
+        "src": "article-images/observe-gateway.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/observe-gateway-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Read-only Insights workbenches delegate caller RBAC through the Observability Gateway to query Loki logs, Pyroscope profiles, and OpenCost intervals.",
+        "caption": "Every investigation workbench enforces bounded windows, explicit correlation or attribution modes, and caller-delegated RBAC."
+      },
+      "cover": {
+        "src": "editorial/investigation-workbenches.svg",
+        "alt": "Three investigation lanes connect exact-ID Loki logs, Flamebearer v1 Pyroscope differential stacks, and bounded OpenCost cohort allocations under one shared time domain.",
+        "caption": "Synchronized time domains and strict accounting rules keep root-cause evidence truthful across logs, profiles, and spend."
+      }
+    },
+    {
+      "slug": "dashboards-as-code-and-ai-coauthoring",
+      "title": "Dashboards as code that humans and AI agents can safely co-author",
+      "description": "Combine YAML rows, TypeScript, Terraform, visual canvas editing, live Explore metric metadata, exact ETags, and 20-revision diffs on one canonical dashboard schema.",
+      "category": "Dashboarding",
+      "date": "2026-12-12T00:12:00Z",
+      "source": "landing/content/blog/dashboards-as-code-and-ai-coauthoring.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "YAML rows, TypeScript, Terraform, visual authoring, and Observe MCP converge on one validated dashboard contract guarded by exact ETags.",
+        "caption": "Every authoring workflow compiles to the same canonical schema, verifies live Prometheus metadata, and saves with exact-ETag checks."
+      },
+      "cover": {
+        "src": "editorial/dashboards-as-code-coauthoring.svg",
+        "alt": "YAML 1.2 rows, TypeScript SDK, Terraform, Observe MCP, and the visual editor converge through schema validation and exact-ETag writes into 20-revision history.",
+        "caption": "Humans and AI agents co-author safely when every edit passes live schema checks, exact-ETag concurrency, and semantic revision diffs."
+      }
+    },
+    {
+      "slug": "slo-burn-populations-memory-ledgers-and-rule-dryrun",
+      "title": "Designing truthful reliability views: SLO burn populations, memory request ledgers, and historical alert dry-runs",
+      "description": "Build honest reliability dashboards using nine evidence coverage states, SLO burn-window event populations, pod memory request ledgers, and simulated alert rule dry-runs.",
+      "category": "Dashboarding",
+      "date": "2026-12-12T00:05:00Z",
+      "source": "landing/content/blog/slo-burn-populations-memory-ledgers-and-rule-dryrun.md",
+      "image": {
+        "src": "article-images/metrics.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/metrics-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Reliability panels separate missing telemetry, exact SLO burn populations, pod memory request usage, and simulated alert rule evaluations.",
+        "caption": "Truthful reliability views preserve missing-data distinctions, show request populations behind burn rates, and simulate rule edits read-only before deployment."
+      },
+      "cover": {
+        "src": "editorial/truthful-reliability-views.svg",
+        "alt": "Technical diagram showing SLO burn-window populations, a pod memory request ledger with a 100% request marker, and a historical alert dry-run state machine.",
+        "caption": "Explicit coverage states, request-versus-limit disclosures, and simulated dry-run receipts prevent false calm and noisy alert edits."
+      }
     }
   ]
 }

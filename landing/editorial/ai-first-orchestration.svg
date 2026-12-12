@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">AI-first dashboarding and Kubernetes orchestration</title>
+<desc id="art-desc">Two separate OAuth MCP surfaces connect human operators and AI agents to declarative GitOps releases and verified observability dashboards.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".58" stop-color="#1c3348"/><stop offset="1" stop-color="#102233"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 121H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M70 64H124M1090 64H1130" stroke="#9bbbed" stroke-width="4"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="70" y="86" font-size="19" font-weight="700" letter-spacing="4">08 / ARCHITECTURE</text>
+ <text x="1130" y="86" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+
+ <text x="72" y="176" font-size="14" letter-spacing="3" fill="#a1c1d7">HUMAN &amp; AGENT OPERATORS</text>
+ <rect x="72" y="198" width="236" height="134" fill="#1b344a" stroke="#8bb4ce" stroke-width="2"/>
+ <text x="94" y="232" font-size="13" letter-spacing="2" fill="#9cc4e0">GOVERNED IDENTITY</text>
+ <text x="94" y="264" font-size="22" font-weight="700" fill="#eef6fc">OAuth + RBAC</text>
+ <text x="94" y="290" font-size="14" fill="#b7d2e5">Delegated caller scope</text>
+ <text x="94" y="312" font-size="14" fill="#b7d2e5">No shared admin token</text>
+
+ <rect x="72" y="362" width="236" height="148" fill="#182e42" stroke="#6e93ad" stroke-width="1.5"/>
+ <text x="94" y="395" font-size="13" letter-spacing="2" fill="#9cc4e0">CANONICAL CONTRACTS</text>
+ <text x="94" y="427" font-size="19" font-weight="700">Exact ETags</text>
+ <text x="94" y="454" font-size="14" fill="#b7d2e5">Declarative CRDs &amp; schemas</text>
+ <text x="94" y="478" font-size="14" fill="#b7d2e5">20-revision rollback</text>
+ <text x="94" y="500" font-size="14" fill="#91d3bf">Closed-loop verification</text>
+
+ <path d="M308 242H412M308 424H412M360 242V424" fill="none" stroke="#8bb4ce" stroke-width="2.5"/>
+ <path d="M399 232l13 10-13 10M399 414l13 10-13 10" fill="none" stroke="#a4c8e0" stroke-width="2.5"/>
+
+ <rect x="420" y="176" width="318" height="156" fill="#234059" stroke="#9ec4df" stroke-width="2"/>
+ <circle cx="448" cy="208" r="6" fill="#91d3bf"/>
+ <text x="466" y="213" font-size="14" font-weight="700" letter-spacing="2" fill="#c7e2f4">FLEET SURFACE · /MCP</text>
+ <path d="M420 228H738" stroke="#6d92ad"/>
+ <text x="442" y="261" font-size="21" font-weight="700" fill="#eef6fc">Kubernetes Delivery</text>
+ <text x="442" y="288" font-size="14" fill="#c2dae9">Application · Pipeline · Stage · Release</text>
+ <text x="442" y="312" font-size="14" fill="#91d3bf">Drift diff · Health · Canary gates</text>
+
+ <rect x="420" y="356" width="318" height="156" fill="#234059" stroke="#9ec4df" stroke-width="2"/>
+ <circle cx="448" cy="388" r="6" fill="#e8b86d"/>
+ <text x="466" y="393" font-size="14" font-weight="700" letter-spacing="2" fill="#c7e2f4">OBSERVE · /OBSERVE/MCP</text>
+ <path d="M420 408H738" stroke="#6d92ad"/>
+ <text x="442" y="441" font-size="21" font-weight="700" fill="#eef6fc">Verified Dashboards</text>
+ <text x="442" y="468" font-size="14" fill="#c2dae9">Metrics · Logs · Traces · Profiles · Cost</text>
+ <text x="442" y="492" font-size="14" fill="#e8b86d">query_dashboard · render_dashboard</text>
+
+ <path d="M738 254H812M738 434H812M775 254V434" fill="none" stroke="#8bb4ce" stroke-width="2.5"/>
+ <path d="M799 244l13 10-13 10M799 424l13 10-13 10" fill="none" stroke="#a4c8e0" stroke-width="2.5"/>
+
+ <rect x="820" y="176" width="310" height="336" fill="#172c40" stroke="#8caabf" stroke-width="2"/>
+ <path d="M820 222H1130" stroke="#7094ae"/>
+ <text x="842" y="205" font-size="14" font-weight="700" letter-spacing="2" fill="#d8ebf8">CLOSED-LOOP CONTROL</text>
+ <rect x="844" y="244" width="262" height="72" fill="#24425a" stroke="#678ca6"/>
+ <text x="862" y="274" font-size="15" font-weight="700" fill="#eef6fc">1. Pin Git Revision</text>
+ <text x="862" y="298" font-size="13" fill="#b7d2e5">Apply release &amp; check live drift</text>
+
+ <rect x="844" y="332" width="262" height="72" fill="#24425a" stroke="#678ca6"/>
+ <text x="862" y="362" font-size="15" font-weight="700" fill="#eef6fc">2. Read All Signals</text>
+ <text x="862" y="386" font-size="13" fill="#b7d2e5">Deduplicated queries + MCP App</text>
+
+ <rect x="844" y="420" width="262" height="72" fill="#24425a" stroke="#91d3bf"/>
+ <text x="862" y="450" font-size="15" font-weight="700" fill="#91d3bf">3. Verify &amp; Decide</text>
+ <text x="862" y="474" font-size="13" fill="#d8ebf8">Promote, hold, or roll back safely</text>
+
+ <g font-size="15" fill="#d8e8f2">
+  <text x="72" y="558">SEPARATE AUDIENCES</text>
+  <text x="348" y="558">DECLARED SCHEMAS</text>
+  <text x="612" y="558">LIVE TELEMETRY</text>
+  <text x="848" y="558">RENDERED EVIDENCE</text>
+ </g>
+ <text x="70" y="630" font-size="13" letter-spacing="3" fill="#9eb8c9">DELIVERY / OBSERVABILITY / AI-FIRST ORCHESTRATION</text>
+ <path d="M1000 626H1130" stroke="#9bbbed" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>
