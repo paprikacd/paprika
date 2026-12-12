@@ -19,5 +19,6 @@ make lint
 shellcheck .githooks/pre-commit .githooks/pre-push \
   hack/list-go-test-packages.sh hack/ci/*.sh hack/ci/jobs/*.sh \
   hack/deploy/*.sh hack/prepare-release.sh hack/compose-release-body.sh \
+  hack/verify-postgres-integration.sh hack/test-verify-postgres-integration.sh \
   hack/test-local-ci.sh hack/test-cli-release-contract.sh \
   hack/test-prepare-release.sh hack/test-taskfile-contract.sh

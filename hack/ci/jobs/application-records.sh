@@ -53,7 +53,7 @@ fi
 
 # ci.yml: Verify PostgreSQL reader boundaries against a real database
 export PAPRIKA_POSTGRES_TEST_DSN="postgres://postgres:paprika-local-test@127.0.0.1:${pg_port}/postgres?sslmode=disable"
-go test -race ./internal/observabilitygateway/connector/postgresql -count=1 -timeout=90s
+bash hack/verify-postgres-integration.sh
 
 # ci.yml: Verify service queries with Prometheus and enforce live coverage
 node --test hack/service-overview/*.test.mjs hack/shorted-queries/*.test.mjs ui/e2e/service-overview-coverage.test.mjs hack/insights-patch/*.test.mjs hack/dashboard-presentation/*.test.mjs

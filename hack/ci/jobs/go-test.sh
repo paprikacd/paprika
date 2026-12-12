@@ -25,3 +25,4 @@ bash hack/test-dashboard-renderer.sh
 bash hack/test-check-vke-pod-conditions.sh
 bash hack/test-github-actions-oidc-token.sh
 bash hack/test-github-actions-vke-token.sh
+bash hack/test-verify-postgres-integration.sh
