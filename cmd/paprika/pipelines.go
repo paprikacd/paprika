@@ -29,7 +29,6 @@ import (
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
-//nolint:dupl // boilerplate list subcommand
 func newPipelinesCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pipelines",
@@ -53,6 +52,8 @@ func newPipelinesCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServ
 			return writePipelines(cmd.OutOrStdout(), *output, res.Msg.Pipelines)
 		},
 	})
+
+	cmd.AddCommand(retryPipelineCmd(ctx, clientFn, nsFn, output))
 
 	return cmd
 }

@@ -1180,6 +1180,33 @@ export declare enum PatchType {
 }
 
 /**
+ * Pipeline retry-impact preview and stop-check inspection (issue #244).
+ *
+ * @generated from enum paprika.v1.PipelineRetryDisposition
+ */
+export declare enum PipelineRetryDisposition {
+  /**
+   * @generated from enum value: PIPELINE_RETRY_DISPOSITION_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PIPELINE_RETRY_DISPOSITION_PRESERVED = 1;
+   */
+  PRESERVED = 1,
+
+  /**
+   * @generated from enum value: PIPELINE_RETRY_DISPOSITION_RERUN = 2;
+   */
+  RERUN = 2,
+
+  /**
+   * @generated from enum value: PIPELINE_RETRY_DISPOSITION_RESET = 3;
+   */
+  RESET = 3,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -5134,6 +5161,29 @@ export declare class RetryStepRequest extends Message<RetryStepRequest> {
    */
   stepName: string;
 
+  /**
+   * Optional review-binding snapshot fields from GetPipelineRetryPreview.
+   * When present, RetryStep rejects stale reviews before mutating status.
+   *
+   * @generated from field: optional string expected_pipeline_uid = 4;
+   */
+  expectedPipelineUid?: string;
+
+  /**
+   * @generated from field: optional int64 expected_observed_generation = 5;
+   */
+  expectedObservedGeneration?: bigint;
+
+  /**
+   * @generated from field: optional string expected_resource_version = 6;
+   */
+  expectedResourceVersion?: string;
+
+  /**
+   * @generated from field: optional string expected_execution_id = 7;
+   */
+  expectedExecutionId?: string;
+
   constructor(data?: PartialMessage<RetryStepRequest>);
 
   static readonly runtime: typeof proto3;
@@ -5153,6 +5203,20 @@ export declare class RetryStepRequest extends Message<RetryStepRequest> {
  * @generated from message paprika.v1.RetryStepResponse
  */
 export declare class RetryStepResponse extends Message<RetryStepResponse> {
+  /**
+   * Fresh execution identity assigned after acceptance (never invented pre-acceptance).
+   *
+   * @generated from field: string execution_id = 1;
+   */
+  executionId: string;
+
+  /**
+   * Opaque Kubernetes resourceVersion after the retry status update succeeded.
+   *
+   * @generated from field: string resource_version = 2;
+   */
+  resourceVersion: string;
+
   constructor(data?: PartialMessage<RetryStepResponse>);
 
   static readonly runtime: typeof proto3;
@@ -12664,6 +12728,406 @@ export declare class GetApplicationSyncWindowsResponse extends Message<GetApplic
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetApplicationSyncWindowsResponse;
 
   static equals(a: GetApplicationSyncWindowsResponse | PlainMessage<GetApplicationSyncWindowsResponse> | undefined, b: GetApplicationSyncWindowsResponse | PlainMessage<GetApplicationSyncWindowsResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetPipelineRetryPreviewRequest
+ */
+export declare class GetPipelineRetryPreviewRequest extends Message<GetPipelineRetryPreviewRequest> {
+  /**
+   * @generated from field: string pipeline_namespace = 1;
+   */
+  pipelineNamespace: string;
+
+  /**
+   * @generated from field: string pipeline_name = 2;
+   */
+  pipelineName: string;
+
+  /**
+   * @generated from field: string step_name = 3;
+   */
+  stepName: string;
+
+  constructor(data?: PartialMessage<GetPipelineRetryPreviewRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetPipelineRetryPreviewRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetPipelineRetryPreviewRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetPipelineRetryPreviewRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetPipelineRetryPreviewRequest;
+
+  static equals(a: GetPipelineRetryPreviewRequest | PlainMessage<GetPipelineRetryPreviewRequest> | undefined, b: GetPipelineRetryPreviewRequest | PlainMessage<GetPipelineRetryPreviewRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineRetryBlocker
+ */
+export declare class PipelineRetryBlocker extends Message<PipelineRetryBlocker> {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+
+  /**
+   * @generated from field: string step_name = 3;
+   */
+  stepName: string;
+
+  constructor(data?: PartialMessage<PipelineRetryBlocker>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineRetryBlocker";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineRetryBlocker;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineRetryBlocker;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineRetryBlocker;
+
+  static equals(a: PipelineRetryBlocker | PlainMessage<PipelineRetryBlocker> | undefined, b: PipelineRetryBlocker | PlainMessage<PipelineRetryBlocker> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineRetryStepImpact
+ */
+export declare class PipelineRetryStepImpact extends Message<PipelineRetryStepImpact> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string current_phase = 2;
+   */
+  currentPhase: string;
+
+  /**
+   * @generated from field: paprika.v1.PipelineRetryDisposition disposition = 3;
+   */
+  disposition: PipelineRetryDisposition;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: bool selected = 5;
+   */
+  selected: boolean;
+
+  /**
+   * @generated from field: bool is_prerequisite = 6;
+   */
+  isPrerequisite: boolean;
+
+  /**
+   * @generated from field: bool prerequisite_unsatisfied = 7;
+   */
+  prerequisiteUnsatisfied: boolean;
+
+  /**
+   * @generated from field: int32 configured_retries = 8;
+   */
+  configuredRetries: number;
+
+  /**
+   * @generated from field: bool resets_retry_budget = 9;
+   */
+  resetsRetryBudget: boolean;
+
+  /**
+   * @generated from field: string retry_budget_note = 10;
+   */
+  retryBudgetNote: string;
+
+  /**
+   * @generated from field: bool has_prior_job = 11;
+   */
+  hasPriorJob: boolean;
+
+  constructor(data?: PartialMessage<PipelineRetryStepImpact>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineRetryStepImpact";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineRetryStepImpact;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineRetryStepImpact;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineRetryStepImpact;
+
+  static equals(a: PipelineRetryStepImpact | PlainMessage<PipelineRetryStepImpact> | undefined, b: PipelineRetryStepImpact | PlainMessage<PipelineRetryStepImpact> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineRetryJobEvidence
+ */
+export declare class PipelineRetryJobEvidence extends Message<PipelineRetryJobEvidence> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string step_name = 3;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: bool terminal = 4;
+   */
+  terminal: boolean;
+
+  /**
+   * @generated from field: string condition = 5;
+   */
+  condition: string;
+
+  /**
+   * @generated from field: int32 active_pods = 6;
+   */
+  activePods: number;
+
+  /**
+   * @generated from field: bool deleting = 7;
+   */
+  deleting: boolean;
+
+  constructor(data?: PartialMessage<PipelineRetryJobEvidence>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineRetryJobEvidence";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineRetryJobEvidence;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineRetryJobEvidence;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineRetryJobEvidence;
+
+  static equals(a: PipelineRetryJobEvidence | PlainMessage<PipelineRetryJobEvidence> | undefined, b: PipelineRetryJobEvidence | PlainMessage<PipelineRetryJobEvidence> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineRetryStopCheck
+ */
+export declare class PipelineRetryStopCheck extends Message<PipelineRetryStopCheck> {
+  /**
+   * @generated from field: string execution_namespace = 1;
+   */
+  executionNamespace: string;
+
+  /**
+   * @generated from field: bool passed = 2;
+   */
+  passed: boolean;
+
+  /**
+   * @generated from field: bool all_jobs_terminal = 3;
+   */
+  allJobsTerminal: boolean;
+
+  /**
+   * @generated from field: int32 active_pod_count = 4;
+   */
+  activePodCount: number;
+
+  /**
+   * @generated from field: bool any_deleting = 5;
+   */
+  anyDeleting: boolean;
+
+  /**
+   * @generated from field: bool evidence_uncertain = 6;
+   */
+  evidenceUncertain: boolean;
+
+  /**
+   * @generated from field: string old_job_summary = 7;
+   */
+  oldJobSummary: string;
+
+  /**
+   * @generated from field: string deletion_summary = 8;
+   */
+  deletionSummary: string;
+
+  /**
+   * @generated from field: string blocking_reason = 9;
+   */
+  blockingReason: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.PipelineRetryJobEvidence jobs = 10;
+   */
+  jobs: PipelineRetryJobEvidence[];
+
+  constructor(data?: PartialMessage<PipelineRetryStopCheck>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineRetryStopCheck";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineRetryStopCheck;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineRetryStopCheck;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineRetryStopCheck;
+
+  static equals(a: PipelineRetryStopCheck | PlainMessage<PipelineRetryStopCheck> | undefined, b: PipelineRetryStopCheck | PlainMessage<PipelineRetryStopCheck> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetPipelineRetryPreviewResponse
+ */
+export declare class GetPipelineRetryPreviewResponse extends Message<GetPipelineRetryPreviewResponse> {
+  /**
+   * @generated from field: string pipeline_namespace = 1;
+   */
+  pipelineNamespace: string;
+
+  /**
+   * @generated from field: string pipeline_name = 2;
+   */
+  pipelineName: string;
+
+  /**
+   * @generated from field: string pipeline_uid = 3;
+   */
+  pipelineUid: string;
+
+  /**
+   * @generated from field: int64 generation = 4;
+   */
+  generation: bigint;
+
+  /**
+   * @generated from field: int64 observed_generation = 5;
+   */
+  observedGeneration: bigint;
+
+  /**
+   * Opaque Kubernetes resourceVersion for optimistic review binding.
+   *
+   * @generated from field: string resource_version = 6;
+   */
+  resourceVersion: string;
+
+  /**
+   * @generated from field: string current_execution_id = 7;
+   */
+  currentExecutionId: string;
+
+  /**
+   * @generated from field: string pipeline_phase = 8;
+   */
+  pipelinePhase: string;
+
+  /**
+   * @generated from field: string selected_step = 9;
+   */
+  selectedStep: string;
+
+  /**
+   * @generated from field: string selected_step_phase = 10;
+   */
+  selectedStepPhase: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 11;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool eligible = 12;
+   */
+  eligible: boolean;
+
+  /**
+   * @generated from field: bool is_cancelled_pipeline = 13;
+   */
+  isCancelledPipeline: boolean;
+
+  /**
+   * @generated from field: repeated paprika.v1.PipelineRetryBlocker blockers = 14;
+   */
+  blockers: PipelineRetryBlocker[];
+
+  /**
+   * @generated from field: repeated paprika.v1.PipelineRetryStepImpact steps = 15;
+   */
+  steps: PipelineRetryStepImpact[];
+
+  /**
+   * @generated from field: uint32 preserved_count = 16;
+   */
+  preservedCount: number;
+
+  /**
+   * @generated from field: uint32 affected_count = 17;
+   */
+  affectedCount: number;
+
+  /**
+   * @generated from field: uint32 rerun_count = 18;
+   */
+  rerunCount: number;
+
+  /**
+   * @generated from field: uint32 reset_count = 19;
+   */
+  resetCount: number;
+
+  /**
+   * @generated from field: paprika.v1.PipelineRetryStopCheck stop_check = 20;
+   */
+  stopCheck?: PipelineRetryStopCheck;
+
+  /**
+   * Explains fresh attempt identity without inventing a future execution UID.
+   *
+   * @generated from field: string next_execution_id_note = 21;
+   */
+  nextExecutionIdNote: string;
+
+  /**
+   * Explains ordinary pipeline step retry vs candidate verification retry (max 32 attempts).
+   *
+   * @generated from field: string scope_notice = 22;
+   */
+  scopeNotice: string;
+
+  constructor(data?: PartialMessage<GetPipelineRetryPreviewResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetPipelineRetryPreviewResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetPipelineRetryPreviewResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetPipelineRetryPreviewResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetPipelineRetryPreviewResponse;
+
+  static equals(a: GetPipelineRetryPreviewResponse | PlainMessage<GetPipelineRetryPreviewResponse> | undefined, b: GetPipelineRetryPreviewResponse | PlainMessage<GetPipelineRetryPreviewResponse> | undefined): boolean;
 }
 
 /**

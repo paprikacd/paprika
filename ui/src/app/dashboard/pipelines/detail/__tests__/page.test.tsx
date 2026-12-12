@@ -8,16 +8,22 @@ import {
   DataClass,
   DataSourceStatus,
   DataState,
+  GetPipelineRetryPreviewResponse,
   Pipeline,
   PipelineCacheSummary,
+  PipelineRetryDisposition,
+  PipelineRetryStepImpact,
+  PipelineRetryStopCheck,
   PipelineRunSummary,
   PipelineTestSummary,
+  RetryStepResponse,
   Step,
   StepStatus,
 } from "@/gen/paprika/v1/api_pb"
 
 const mockClient = vi.hoisted(() => ({
   getPipeline: vi.fn(),
+  getPipelineRetryPreview: vi.fn(),
   getStepLogs: vi.fn().mockResolvedValue({ logs: "" }),
   listPipelineRuns: vi.fn(),
   getDataSources: vi.fn(),
@@ -327,5 +333,130 @@ describe("PipelineDetailPage", () => {
       "pipeline refresh unavailable"
     )
     expect(screen.getByTestId("pipeline-dag")).toBeInTheDocument()
+  })
+
+  it("opens non-mutating retry review, binds execution to reviewed snapshot, and preserves scope on failure", async () => {
+    const user = (await import("@testing-library/user-event")).default
+    const failedPipeline = new Pipeline({
+      name: "checkout-api-build",
+      namespace: "payments",
+      phase: "Failed",
+      maxParallel: 2,
+      steps: [
+        new Step({ name: "build", image: "golang:1.24", depends: [] }),
+        new Step({ name: "deploy", image: "deploy:1", depends: ["build"] }),
+        new Step({ name: "smoke", image: "smoke:1", depends: ["deploy"] }),
+      ],
+      stepStatuses: [
+        new StepStatus({ name: "build", phase: "Succeeded" }),
+        new StepStatus({ name: "deploy", phase: "Failed" }),
+        new StepStatus({ name: "smoke", phase: "Skipped" }),
+      ],
+    })
+    mockClient.getPipeline.mockResolvedValue({ pipeline: failedPipeline })
+    mockClient.getPipelineRetryPreview.mockResolvedValue(
+      new GetPipelineRetryPreviewResponse({
+        pipelineNamespace: "payments",
+        pipelineName: "checkout-api-build",
+        pipelineUid: "uid-checkout-1",
+        generation: BigInt(4),
+        observedGeneration: BigInt(4),
+        resourceVersion: "rv-opaque-88",
+        currentExecutionId: "attempt-02",
+        pipelinePhase: "Failed",
+        selectedStep: "deploy",
+        selectedStepPhase: "Failed",
+        eligible: true,
+        preservedCount: 1,
+        affectedCount: 2,
+        rerunCount: 1,
+        resetCount: 1,
+        nextExecutionIdNote: "Assigned after acceptance",
+        steps: [
+          new PipelineRetryStepImpact({
+            name: "build",
+            currentPhase: "Succeeded",
+            disposition: PipelineRetryDisposition.PRESERVED,
+            reason: "Completed prerequisite preserved.",
+          }),
+          new PipelineRetryStepImpact({
+            name: "deploy",
+            currentPhase: "Failed",
+            disposition: PipelineRetryDisposition.RERUN,
+            selected: true,
+            resetsRetryBudget: true,
+            reason: "Selected step reruns.",
+          }),
+          new PipelineRetryStepImpact({
+            name: "smoke",
+            currentPhase: "Skipped",
+            disposition: PipelineRetryDisposition.RESET,
+            resetsRetryBudget: true,
+            reason: "Descendant resets.",
+          }),
+        ],
+        stopCheck: new PipelineRetryStopCheck({
+          passed: true,
+          allJobsTerminal: true,
+          activePodCount: 0,
+          oldJobSummary: "Terminal confirmed",
+          deletionSummary: "Complete",
+        }),
+      })
+    )
+    mockClient.retryStep
+      .mockRejectedValueOnce(new Error("resource version mismatch; refresh preview"))
+      .mockResolvedValueOnce(
+        new RetryStepResponse({ executionId: "retry-5555", resourceVersion: "rv-opaque-89" })
+      )
+
+    render(<PipelineDetailPage />)
+    await user.click(await screen.findByRole("button", { name: "Review retry" }))
+
+    expect(mockClient.getPipelineRetryPreview).toHaveBeenCalledWith({
+      pipelineNamespace: "payments",
+      pipelineName: "checkout-api-build",
+      stepName: "deploy",
+    })
+    expect(mockClient.retryStep).not.toHaveBeenCalled()
+    expect(await screen.findByText("Review retry · deploy")).toBeInTheDocument()
+
+    // First submit fails: error is surfaced, selected step stays preserved, no false acceptance.
+    await user.click(screen.getByRole("button", { name: "Retry 2 steps" }))
+    expect(mockClient.retryStep).toHaveBeenCalledWith({
+      pipelineName: "checkout-api-build",
+      pipelineNamespace: "payments",
+      stepName: "deploy",
+      expectedPipelineUid: "uid-checkout-1",
+      expectedObservedGeneration: BigInt(4),
+      expectedResourceVersion: "rv-opaque-88",
+      expectedExecutionId: "attempt-02",
+    })
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "resource version mismatch; refresh preview"
+    )
+    expect(screen.getByText("Review retry · deploy")).toBeInTheDocument()
+    expect(screen.queryByText(/New execution ID: retry-/)).not.toBeInTheDocument()
+
+    // Second submit succeeds: confirmed execution ID is rendered.
+    await user.click(screen.getByRole("button", { name: "Retry 2 steps" }))
+    expect(await screen.findByText(/New execution ID: retry-5555/)).toBeInTheDocument()
+  })
+
+  it("explains cancelled-pipeline semantics and disables retry review on cancelled runs", async () => {
+    const cancelledPipeline = new Pipeline({
+      name: "checkout-api-build",
+      namespace: "payments",
+      phase: "Cancelled",
+      steps: [new Step({ name: "deploy", image: "deploy:1", depends: [] })],
+      stepStatuses: [new StepStatus({ name: "deploy", phase: "Cancelled" })],
+    })
+    mockClient.getPipeline.mockResolvedValue({ pipeline: cancelledPipeline })
+
+    render(<PipelineDetailPage />)
+    expect(
+      await screen.findByText(/Cancelled executions cannot be retried in place/i)
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Review retry" })).toBeDisabled()
   })
 })

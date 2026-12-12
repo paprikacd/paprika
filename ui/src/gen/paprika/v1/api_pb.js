@@ -503,6 +503,21 @@ export const PatchType = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Pipeline retry-impact preview and stop-check inspection (issue #244).
+ *
+ * @generated from enum paprika.v1.PipelineRetryDisposition
+ */
+export const PipelineRetryDisposition = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.PipelineRetryDisposition",
+  [
+    {no: 0, name: "PIPELINE_RETRY_DISPOSITION_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "PIPELINE_RETRY_DISPOSITION_PRESERVED", localName: "PRESERVED"},
+    {no: 2, name: "PIPELINE_RETRY_DISPOSITION_RERUN", localName: "RERUN"},
+    {no: 3, name: "PIPELINE_RETRY_DISPOSITION_RESET", localName: "RESET"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -1793,6 +1808,10 @@ export const RetryStepRequest = /*@__PURE__*/ proto3.makeMessageType(
     { no: 1, name: "pipeline_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "pipeline_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "expected_pipeline_uid", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 5, name: "expected_observed_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 6, name: "expected_resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
+    { no: 7, name: "expected_execution_id", kind: "scalar", T: 9 /* ScalarType.STRING */, opt: true },
   ],
 );
 
@@ -1801,7 +1820,10 @@ export const RetryStepRequest = /*@__PURE__*/ proto3.makeMessageType(
  */
 export const RetryStepResponse = /*@__PURE__*/ proto3.makeMessageType(
   "paprika.v1.RetryStepResponse",
-  [],
+  () => [
+    { no: 1, name: "execution_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
 );
 
 /**
@@ -4015,6 +4037,116 @@ export const GetApplicationSyncWindowsResponse = /*@__PURE__*/ proto3.makeMessag
     { no: 20, name: "manual_override_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 21, name: "available_stages", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 22, name: "sync_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetPipelineRetryPreviewRequest
+ */
+export const GetPipelineRetryPreviewRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetPipelineRetryPreviewRequest",
+  () => [
+    { no: 1, name: "pipeline_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "pipeline_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineRetryBlocker
+ */
+export const PipelineRetryBlocker = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineRetryBlocker",
+  () => [
+    { no: 1, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineRetryStepImpact
+ */
+export const PipelineRetryStepImpact = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineRetryStepImpact",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "current_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "disposition", kind: "enum", T: proto3.getEnumType(PipelineRetryDisposition) },
+    { no: 4, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "selected", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "is_prerequisite", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "prerequisite_unsatisfied", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "configured_retries", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 9, name: "resets_retry_budget", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "retry_budget_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "has_prior_job", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineRetryJobEvidence
+ */
+export const PipelineRetryJobEvidence = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineRetryJobEvidence",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "terminal", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "condition", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "active_pods", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 7, name: "deleting", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineRetryStopCheck
+ */
+export const PipelineRetryStopCheck = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineRetryStopCheck",
+  () => [
+    { no: 1, name: "execution_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "passed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "all_jobs_terminal", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "active_pod_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "any_deleting", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "evidence_uncertain", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "old_job_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "deletion_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "blocking_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "jobs", kind: "message", T: PipelineRetryJobEvidence, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetPipelineRetryPreviewResponse
+ */
+export const GetPipelineRetryPreviewResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetPipelineRetryPreviewResponse",
+  () => [
+    { no: 1, name: "pipeline_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "pipeline_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "pipeline_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "observed_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "current_execution_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "pipeline_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "selected_step", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "selected_step_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "eligible", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "is_cancelled_pipeline", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 14, name: "blockers", kind: "message", T: PipelineRetryBlocker, repeated: true },
+    { no: 15, name: "steps", kind: "message", T: PipelineRetryStepImpact, repeated: true },
+    { no: 16, name: "preserved_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "affected_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 18, name: "rerun_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 19, name: "reset_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 20, name: "stop_check", kind: "message", T: PipelineRetryStopCheck },
+    { no: 21, name: "next_execution_id_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 22, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

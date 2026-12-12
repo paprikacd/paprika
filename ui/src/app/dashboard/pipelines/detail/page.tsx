@@ -8,11 +8,13 @@ import {
   DataClass,
   DataState,
   type ArtifactRef,
+  type GetPipelineRetryPreviewResponse,
   type Pipeline,
   type PipelineRunSummary,
 } from "@/gen/paprika/v1/api_pb"
 import { ArtifactCard } from "@/components/dashboard/artifact-card"
 import { PipelineDAG } from "@/components/dashboard/pipeline-dag"
+import { PipelineRetryPreviewPanel } from "@/components/dashboard/pipeline-retry-preview"
 import { StepDetailPanel } from "@/components/dashboard/step-detail-panel"
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
@@ -74,9 +76,29 @@ function PipelineDetail() {
   )
   const [fullLogs, setFullLogs] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [refreshedAt, setRefreshedAt] = useState<number | undefined>(undefined)
+  const [retryReviewOpen, setRetryReviewOpen] = useState(false)
+  const [appliedReviewParam, setAppliedReviewParam] = useState(false)
+  const [previewNonce, setPreviewNonce] = useState(0)
+  const [retryPreviewState, setRetryPreviewState] = useState<{
+    key: string
+    preview: GetPipelineRetryPreviewResponse | null
+    error: string | null
+  } | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  const [retryActionError, setRetryActionError] = useState<string | null>(null)
+  const [confirmedExecutionId, setConfirmedExecutionId] = useState<string | null>(null)
   const { reportRequestOutcome } = useConnection()
+
+  const reviewParam = searchParams.get("review")
+  const stepParam = searchParams.get("step")
+  if (!appliedReviewParam && (reviewParam === "retry" || stepParam)) {
+    setAppliedReviewParam(true)
+    if (stepParam) setSelectedStep(stepParam)
+    if (reviewParam === "retry") setRetryReviewOpen(true)
+  }
 
   const dataSources = useDataSources()
   const runsClass = classAvailability(dataSources, DataClass.PIPELINE_RUNS)
@@ -170,46 +192,120 @@ function PipelineDetail() {
   const handleSelectStep = useCallback((stepName: string) => {
     setSelectedStep(stepName)
     setFullLogs(false)
+    setActionError(null)
+    setRetryActionError(null)
+    setConfirmedExecutionId(null)
   }, [])
 
+  const retryPreviewKey = `${namespace}/${name}/${activeStep ?? ""}/${previewNonce}`
+
+  useEffect(() => {
+    if (!retryReviewOpen || !activeStep || !namespace || !name) return
+    let active = true
+    pipelineApi()
+      .getPipelineRetryPreview({
+        pipelineNamespace: namespace,
+        pipelineName: name,
+        stepName: activeStep,
+      })
+      .then((res) => {
+        if (active) {
+          setRetryPreviewState({ key: retryPreviewKey, preview: res, error: null })
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setRetryPreviewState({
+            key: retryPreviewKey,
+            preview: null,
+            error: err instanceof Error ? err.message : "Failed to load retry preview",
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [retryReviewOpen, activeStep, namespace, name, retryPreviewKey])
+
+  const retryPreviewSettled = retryPreviewState?.key === retryPreviewKey
+  const retryPreview = retryPreviewSettled ? retryPreviewState.preview : null
+  const retryPreviewError = retryPreviewSettled ? retryPreviewState.error : null
+  const retryPreviewLoading = retryReviewOpen && Boolean(activeStep) && !retryPreviewSettled
+
   const runMutation = useCallback(
-    async (mutate: () => Promise<unknown>) => {
+    async (mutate: () => Promise<unknown>, fallbackMessage: string) => {
+      setActionError(null)
       try {
         await mutate()
         await fetchPipeline()
-      } catch {
-        // The next bounded refresh reconciles a transient failure.
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : fallbackMessage)
       }
     },
     [fetchPipeline]
   )
 
-  const handleRetry = useCallback(() => {
+  const handleOpenRetryReview = useCallback(() => {
     if (!activeStep) return
-    void runMutation(() =>
-      pipelineApi().retryStep({
-        pipelineName: name,
-        pipelineNamespace: namespace,
-        stepName: activeStep,
+    setActionError(null)
+    setRetryActionError(null)
+    setConfirmedExecutionId(null)
+    setRetryReviewOpen(true)
+    setPreviewNonce((n) => n + 1)
+  }, [activeStep])
+
+  const handleRefreshRetryPreview = useCallback(() => {
+    setRetryActionError(null)
+    setConfirmedExecutionId(null)
+    setPreviewNonce((n) => n + 1)
+  }, [])
+
+  const handleConfirmRetry = useCallback(async () => {
+    if (!retryPreview || !retryPreview.eligible || !activeStep) return
+    setRetrying(true)
+    setRetryActionError(null)
+    setConfirmedExecutionId(null)
+    try {
+      const response = await pipelineApi().retryStep({
+        pipelineName: retryPreview.pipelineName || name,
+        pipelineNamespace: retryPreview.pipelineNamespace || namespace,
+        stepName: retryPreview.selectedStep || activeStep,
+        expectedPipelineUid: retryPreview.pipelineUid,
+        expectedObservedGeneration: retryPreview.observedGeneration,
+        expectedResourceVersion: retryPreview.resourceVersion,
+        expectedExecutionId: retryPreview.currentExecutionId,
       })
-    )
-  }, [activeStep, name, namespace, runMutation])
+      setConfirmedExecutionId(response.executionId || "accepted")
+      await fetchPipeline()
+    } catch (err) {
+      setRetryActionError(
+        err instanceof Error ? err.message : "Failed to start scoped retry"
+      )
+    } finally {
+      setRetrying(false)
+    }
+  }, [retryPreview, activeStep, name, namespace, fetchPipeline])
 
   const handleSkip = useCallback(() => {
     if (!activeStep) return
-    void runMutation(() =>
-      pipelineApi().skipStep({
-        pipelineName: name,
-        pipelineNamespace: namespace,
-        stepName: activeStep,
-      })
+    void runMutation(
+      () =>
+        pipelineApi().skipStep({
+          pipelineName: name,
+          pipelineNamespace: namespace,
+          stepName: activeStep,
+        }),
+      `Failed to skip step ${activeStep}`
     )
   }, [activeStep, name, namespace, runMutation])
 
   const handleCancel = useCallback(async () => {
     setCancelling(true)
     try {
-      await runMutation(() => pipelineApi().cancelPipeline({ name, namespace }))
+      await runMutation(
+        () => pipelineApi().cancelPipeline({ name, namespace }),
+        "Failed to cancel pipeline"
+      )
     } finally {
       setCancelling(false)
     }
@@ -310,6 +406,16 @@ function PipelineDetail() {
     pipeline.steps.find((step) => step.name === activeStep) ?? null
   const activeStatus =
     pipeline.stepStatuses.find((status) => status.name === activeStep) ?? null
+  const activeStepPhase = activeStatus?.phase ?? ""
+  const canOpenRetryReview =
+    pipeline.phase === "Failed" &&
+    (activeStepPhase === "Failed" || activeStepPhase === "Skipped")
+  const retryHint =
+    pipeline.phase === "Cancelled"
+      ? "Cancelled executions cannot be retried in place; start a new Pipeline instead."
+      : pipeline.phase === "Failed" && activeStep && !canOpenRetryReview
+        ? "Only Failed or Skipped steps are eligible for scoped retry."
+        : null
   const resourceLabel = stepResourceLabel(
     runStepByName(run, activeStep ?? ""),
     runsAvailability
@@ -382,23 +488,42 @@ function PipelineDetail() {
       ) : null}
 
       <div className="grid items-start gap-4 px-[22px] pt-[18px] pb-8 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Blueprint>
-          <BoardHeader
-            title="Step graph"
-            meta={`${pipeline.steps.length} steps · max parallel ${pipeline.maxParallel || 1}`}
-          />
-          <div className="overflow-x-auto">
-            <PipelineDAG
-              steps={pipeline.steps}
-              stepStatuses={pipeline.stepStatuses}
-              selectedStep={activeStep}
-              onStepSelect={handleSelectStep}
-              nowMs={nowMs}
-              className="min-w-[640px]"
+        <div className="flex min-w-0 flex-col gap-4">
+          <Blueprint>
+            <BoardHeader
+              title="Step graph"
+              meta={`${pipeline.steps.length} steps · max parallel ${pipeline.maxParallel || 1}`}
             />
-          </div>
-          <PipelineStatStrip cells={statCells} nowMs={nowMs} />
-        </Blueprint>
+            <div className="overflow-x-auto">
+              <PipelineDAG
+                steps={pipeline.steps}
+                stepStatuses={pipeline.stepStatuses}
+                selectedStep={activeStep}
+                onStepSelect={handleSelectStep}
+                nowMs={nowMs}
+                className="min-w-[640px]"
+              />
+            </div>
+            <PipelineStatStrip cells={statCells} nowMs={nowMs} />
+          </Blueprint>
+
+          {retryReviewOpen && activeStep ? (
+            <PipelineRetryPreviewPanel
+              pipelineName={pipeline.name}
+              selectedStep={activeStep}
+              preview={retryPreview}
+              loading={retryPreviewLoading}
+              loadError={retryPreviewError}
+              submitting={retrying}
+              actionError={retryActionError}
+              confirmedExecutionId={confirmedExecutionId}
+              onRefresh={handleRefreshRetryPreview}
+              onConfirmRetry={() => void handleConfirmRetry()}
+              onClose={() => setRetryReviewOpen(false)}
+              onSelectStep={handleSelectStep}
+            />
+          ) : null}
+        </div>
 
         <div className="flex flex-col gap-3.5">
           <Blueprint>
@@ -407,8 +532,12 @@ function PipelineDetail() {
               status={activeStatus}
               logs={logs}
               logsLoading={logsLoading}
-              onRetry={handleRetry}
+              onRetry={handleOpenRetryReview}
               onSkip={handleSkip}
+              retryDisabled={!canOpenRetryReview}
+              retryLabel="Review retry"
+              retryHint={retryHint}
+              actionError={actionError}
               resourceLabel={resourceLabel}
               onLoadFullLogs={() => setFullLogs(true)}
               showingFullLogs={fullLogs}

@@ -726,8 +726,19 @@ message RetryStepRequest {
   string pipeline_name = 1;
   string pipeline_namespace = 2;
   string step_name = 3;
+  // Optional review-binding snapshot fields from GetPipelineRetryPreview.
+  // When present, RetryStep rejects stale reviews before mutating status.
+  optional string expected_pipeline_uid = 4;
+  optional int64 expected_observed_generation = 5;
+  optional string expected_resource_version = 6;
+  optional string expected_execution_id = 7;
 }
-message RetryStepResponse {}
+message RetryStepResponse {
+  // Fresh execution identity assigned after acceptance (never invented pre-acceptance).
+  string execution_id = 1;
+  // Opaque Kubernetes resourceVersion after the retry status update succeeded.
+  string resource_version = 2;
+}
 
 message SkipStepRequest {
   string pipeline_name = 1;
@@ -2496,6 +2507,7 @@ service PaprikaService {
   rpc ListCompute(ListComputeRequest) returns (ListComputeResponse);
   rpc GetComputePod(GetComputePodRequest) returns (GetComputePodResponse);
   rpc GetApplicationSyncWindows(GetApplicationSyncWindowsRequest) returns (GetApplicationSyncWindowsResponse);
+  rpc GetPipelineRetryPreview(GetPipelineRetryPreviewRequest) returns (GetPipelineRetryPreviewResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -2607,6 +2619,91 @@ message GetApplicationSyncWindowsResponse {
   repeated string available_stages = 21;
   // Application sync policy ("Auto" or "Manual") for contextual display.
   string sync_policy = 22;
+}
+
+// Pipeline retry-impact preview and stop-check inspection (issue #244).
+enum PipelineRetryDisposition {
+  PIPELINE_RETRY_DISPOSITION_UNSPECIFIED = 0;
+  PIPELINE_RETRY_DISPOSITION_PRESERVED = 1;
+  PIPELINE_RETRY_DISPOSITION_RERUN = 2;
+  PIPELINE_RETRY_DISPOSITION_RESET = 3;
+}
+
+message GetPipelineRetryPreviewRequest {
+  string pipeline_namespace = 1;
+  string pipeline_name = 2;
+  string step_name = 3;
+}
+
+message PipelineRetryBlocker {
+  string code = 1;
+  string message = 2;
+  string step_name = 3;
+}
+
+message PipelineRetryStepImpact {
+  string name = 1;
+  string current_phase = 2;
+  PipelineRetryDisposition disposition = 3;
+  string reason = 4;
+  bool selected = 5;
+  bool is_prerequisite = 6;
+  bool prerequisite_unsatisfied = 7;
+  int32 configured_retries = 8;
+  bool resets_retry_budget = 9;
+  string retry_budget_note = 10;
+  bool has_prior_job = 11;
+}
+
+message PipelineRetryJobEvidence {
+  string namespace = 1;
+  string name = 2;
+  string step_name = 3;
+  bool terminal = 4;
+  string condition = 5;
+  int32 active_pods = 6;
+  bool deleting = 7;
+}
+
+message PipelineRetryStopCheck {
+  string execution_namespace = 1;
+  bool passed = 2;
+  bool all_jobs_terminal = 3;
+  int32 active_pod_count = 4;
+  bool any_deleting = 5;
+  bool evidence_uncertain = 6;
+  string old_job_summary = 7;
+  string deletion_summary = 8;
+  string blocking_reason = 9;
+  repeated PipelineRetryJobEvidence jobs = 10;
+}
+
+message GetPipelineRetryPreviewResponse {
+  string pipeline_namespace = 1;
+  string pipeline_name = 2;
+  string pipeline_uid = 3;
+  int64 generation = 4;
+  int64 observed_generation = 5;
+  // Opaque Kubernetes resourceVersion for optimistic review binding.
+  string resource_version = 6;
+  string current_execution_id = 7;
+  string pipeline_phase = 8;
+  string selected_step = 9;
+  string selected_step_phase = 10;
+  int64 observed_at_unix_ms = 11;
+  bool eligible = 12;
+  bool is_cancelled_pipeline = 13;
+  repeated PipelineRetryBlocker blockers = 14;
+  repeated PipelineRetryStepImpact steps = 15;
+  uint32 preserved_count = 16;
+  uint32 affected_count = 17;
+  uint32 rerun_count = 18;
+  uint32 reset_count = 19;
+  PipelineRetryStopCheck stop_check = 20;
+  // Explains fresh attempt identity without inventing a future execution UID.
+  string next_execution_id_note = 21;
+  // Explains ordinary pipeline step retry vs candidate verification retry (max 32 attempts).
+  string scope_notice = 22;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.
