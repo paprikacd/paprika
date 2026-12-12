@@ -20,6 +20,14 @@ interface StepDetailPanelProps {
   logsLoading: boolean
   onRetry: () => void
   onSkip: () => void
+  /** Overrides default step-phase retry button disabled state. */
+  retryDisabled?: boolean
+  /** Overrides default "Retry step" button text (e.g. "Review retry"). */
+  retryLabel?: string
+  /** Optional contextual explanation shown below actions (e.g. cancelled pipeline semantics). */
+  retryHint?: string | null
+  /** Action-level error surfaced for Skip / Retry / Cancel mutations. */
+  actionError?: string | null
   /**
    * `4 CPU / 8 GiB`, from the PIPELINE_RUNS record. Null when that class
    * cannot supply it — the segment is then absent rather than zeroed.
@@ -40,6 +48,10 @@ export function StepDetailPanel({
   logsLoading,
   onRetry,
   onSkip,
+  retryDisabled,
+  retryLabel = "Retry step",
+  retryHint,
+  actionError,
   resourceLabel,
   onLoadFullLogs,
   showingFullLogs = false,
@@ -66,6 +78,11 @@ export function StepDetailPanel({
     resourceLabel ?? "",
     elapsed === null ? "" : formatDuration(elapsed),
   ].filter(Boolean)
+
+  const isRetryDisabled =
+    retryDisabled !== undefined
+      ? retryDisabled
+      : phase !== "Failed" && phase !== "Skipped"
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
@@ -114,10 +131,10 @@ export function StepDetailPanel({
           variant="outline"
           size="sm"
           className="text-note"
-          disabled={phase !== "Failed"}
+          disabled={isRetryDisabled}
           onClick={onRetry}
         >
-          Retry step
+          {retryLabel}
         </Button>
         <Button
           variant="outline"
@@ -140,6 +157,21 @@ export function StepDetailPanel({
           </Button>
         ) : null}
       </div>
+
+      {actionError ? (
+        <div
+          role="alert"
+          className="border-t border-status-failed-line bg-status-failed-fill px-3 py-2 text-meta text-status-failed-text"
+        >
+          {actionError}
+        </div>
+      ) : null}
+
+      {retryHint ? (
+        <p className="border-t border-rule/70 bg-inset/40 px-3 py-1.5 text-meta text-neutral-600">
+          {retryHint}
+        </p>
+      ) : null}
     </div>
   )
 }

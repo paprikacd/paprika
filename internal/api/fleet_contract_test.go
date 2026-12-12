@@ -741,8 +741,8 @@ var legacyFleetMessageDescriptorHashes = map[string]string{
 	"GetArtifactResponse":             "c38cc153e950dc559a1e959d8db1a1f49dbdceca20993ade7ddb4b2177603a07",
 	"ListArtifactsRequest":            "4b6a4626ca2b2e7b92f74a52ed1835de35f51424b97c3b0f871138aeadd74b48",
 	"ListArtifactsResponse":           "90188a070b6e7b84f0b507c4296ea1a3e0f8eef782521ae63db592fcf1d2feea",
-	"RetryStepRequest":                "912c0efbede0896838fe535caffa5f0862870d28e0db1b6d64a5152f64b01f95",
-	"RetryStepResponse":               "a347075a93db39b672bd3b5747bd525c7350bb302c587a0d41f8208af957a071",
+	"RetryStepRequest":                "9af71b29255df2d4f3d3a52bf8e8525e6085b28429c56d545252018cefae1f87",
+	"RetryStepResponse":               "1283ea0e3959e1a0f6f4dfd4eb0956c719d15b555944b2a28148c83dc5746f65",
 	"SkipStepRequest":                 "1bac64ce0458c73aa04eb2011b98de5f1d2929bfbb16771f3f3603416ead1afe",
 	"SkipStepResponse":                "82d38e8d5bc38e324768febb1b616643d909c5261c8e34cadb5a91cffde05e1d",
 	"CancelPipelineRequest":           "d542f7a5aac0aa5d0c3b7b344206841bdba8e4f4055cf8d3d16705d4bb53bed7",
@@ -793,7 +793,7 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 34, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 35, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
@@ -854,6 +854,7 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "ListCompute", input: "paprika.v1.ListComputeRequest", output: "paprika.v1.ListComputeResponse"},
 	{name: "GetComputePod", input: "paprika.v1.GetComputePodRequest", output: "paprika.v1.GetComputePodResponse"},
 	{name: "GetApplicationSyncWindows", input: "paprika.v1.GetApplicationSyncWindowsRequest", output: "paprika.v1.GetApplicationSyncWindowsResponse"},
+	{name: "GetPipelineRetryPreview", input: "paprika.v1.GetPipelineRetryPreviewRequest", output: "paprika.v1.GetPipelineRetryPreviewResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

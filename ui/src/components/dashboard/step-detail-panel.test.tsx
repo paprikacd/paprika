@@ -83,6 +83,33 @@ describe("StepDetailPanel", () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it("enables Retry for skipped steps by default and honors explicit retryDisabled/retryHint", () => {
+    const { rerender } = renderPanel({
+      status: new StepStatus({ name: "unit-test", phase: "Skipped" }),
+    })
+    expect(screen.getByRole("button", { name: "Retry step" })).toBeEnabled()
+
+    rerender(
+      <StepDetailPanel
+        step={buildStep}
+        status={new StepStatus({ name: "unit-test", phase: "Cancelled" })}
+        logs={null}
+        logsLoading={false}
+        onRetry={vi.fn()}
+        onSkip={vi.fn()}
+        retryDisabled
+        retryLabel="Review retry"
+        retryHint="Cancelled executions cannot be retried in place; start a new Pipeline instead."
+        actionError="skip rejected by server"
+      />
+    )
+    expect(screen.getByRole("button", { name: "Review retry" })).toBeDisabled()
+    expect(
+      screen.getByText(/Cancelled executions cannot be retried in place/i)
+    ).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent("skip rejected by server")
+  })
+
   it("only offers Skip on a pending step, and calls back when used", async () => {
     const onSkip = vi.fn()
     renderPanel({

@@ -628,6 +628,28 @@ eligibility is separate from release readiness and does not reserve or promise
 execution time; manual overrides still require the separately authorized
 `paprika apps sync` / **Sync now** action.
 
+### Previewing and executing scoped pipeline retries
+
+Before retrying a `Failed` or `Skipped` step on a `Failed` Pipeline, inspect
+the preserved/rerun/reset impact ledger, step retry budgets, and live Kubernetes
+Job/Pod stop-check evidence via the console (**Pipeline Detail → Review retry**)
+or CLI:
+
+```sh
+# Non-mutating preview of selected step impact and Job/Pod stop checks:
+paprika pipelines retry <pipeline> -n <ns> --step <step>
+
+# Execute the scoped retry bound to the previewed UID, generation, RV, and attempt:
+paprika pipelines retry <pipeline> -n <ns> --step <step> --yes
+```
+
+`GetPipelineRetryPreview` and `RetryStep` share the same validation and
+stop-check logic (`internal/engine/workflow_retry.go`). Active, nonterminal,
+deleting, or uncertain prior Jobs/Pods block retry. Cancelled Pipelines cannot
+be retried in place and require a new Pipeline. Ordinary pipeline step retry is
+separate from application candidate verification retry (which creates a new
+verification Pipeline under the 32-attempt promotion limit).
+
 ### Release Investigation
 
 ```sh

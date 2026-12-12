@@ -258,6 +258,9 @@ const (
 	// PaprikaServiceGetApplicationSyncWindowsProcedure is the fully-qualified name of the
 	// PaprikaService's GetApplicationSyncWindows RPC.
 	PaprikaServiceGetApplicationSyncWindowsProcedure = "/paprika.v1.PaprikaService/GetApplicationSyncWindows"
+	// PaprikaServiceGetPipelineRetryPreviewProcedure is the fully-qualified name of the
+	// PaprikaService's GetPipelineRetryPreview RPC.
+	PaprikaServiceGetPipelineRetryPreviewProcedure = "/paprika.v1.PaprikaService/GetPipelineRetryPreview"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -339,6 +342,7 @@ type PaprikaServiceClient interface {
 	ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error)
 	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
 	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
+	GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -802,6 +806,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetApplicationSyncWindows")),
 			connect.WithClientOptions(opts...),
 		),
+		getPipelineRetryPreview: connect.NewClient[v1.GetPipelineRetryPreviewRequest, v1.GetPipelineRetryPreviewResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetPipelineRetryPreviewProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetPipelineRetryPreview")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -882,6 +892,7 @@ type paprikaServiceClient struct {
 	listCompute                    *connect.Client[v1.ListComputeRequest, v1.ListComputeResponse]
 	getComputePod                  *connect.Client[v1.GetComputePodRequest, v1.GetComputePodResponse]
 	getApplicationSyncWindows      *connect.Client[v1.GetApplicationSyncWindowsRequest, v1.GetApplicationSyncWindowsResponse]
+	getPipelineRetryPreview        *connect.Client[v1.GetPipelineRetryPreviewRequest, v1.GetPipelineRetryPreviewResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1259,6 +1270,11 @@ func (c *paprikaServiceClient) GetApplicationSyncWindows(ctx context.Context, re
 	return c.getApplicationSyncWindows.CallUnary(ctx, req)
 }
 
+// GetPipelineRetryPreview calls paprika.v1.PaprikaService.GetPipelineRetryPreview.
+func (c *paprikaServiceClient) GetPipelineRetryPreview(ctx context.Context, req *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error) {
+	return c.getPipelineRetryPreview.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1336,6 +1352,7 @@ type PaprikaServiceHandler interface {
 	ListCompute(context.Context, *connect.Request[v1.ListComputeRequest]) (*connect.Response[v1.ListComputeResponse], error)
 	GetComputePod(context.Context, *connect.Request[v1.GetComputePodRequest]) (*connect.Response[v1.GetComputePodResponse], error)
 	GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error)
+	GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1795,6 +1812,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetApplicationSyncWindows")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetPipelineRetryPreviewHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetPipelineRetryPreviewProcedure,
+		svc.GetPipelineRetryPreview,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetPipelineRetryPreview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -1947,6 +1970,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceGetComputePodHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetApplicationSyncWindowsProcedure:
 			paprikaServiceGetApplicationSyncWindowsHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetPipelineRetryPreviewProcedure:
+			paprikaServiceGetPipelineRetryPreviewHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2254,6 +2279,10 @@ func (UnimplementedPaprikaServiceHandler) GetComputePod(context.Context, *connec
 
 func (UnimplementedPaprikaServiceHandler) GetApplicationSyncWindows(context.Context, *connect.Request[v1.GetApplicationSyncWindowsRequest]) (*connect.Response[v1.GetApplicationSyncWindowsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetApplicationSyncWindows is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetPipelineRetryPreview(context.Context, *connect.Request[v1.GetPipelineRetryPreviewRequest]) (*connect.Response[v1.GetPipelineRetryPreviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetPipelineRetryPreview is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.
