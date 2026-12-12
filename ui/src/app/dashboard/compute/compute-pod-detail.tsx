@@ -13,13 +13,14 @@ import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 import { consoleInsightsClient } from "@/lib/insights-console-client"
 import { cpu, memory, timestamp, tone } from "../workloads/workload-model"
 
+import { startupDuration } from "./provider-evidence"
 import { agentName, providerName, runtimeName } from "./compute-model"
 
 const tabs = ["Containers", "Logs", "Trace"] as const
 type Tab = typeof tabs[number]
 
-export function ComputePodDetail({ target, onClose }: { target: ComputePod; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("Containers")
+export function ComputePodDetail({ target, onClose, initialTab = "Containers" }: { target: ComputePod; onClose: () => void; initialTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab)
   const [container, setContainer] = useState(target.containers[0]?.name ?? "")
   const { namespace, name, uid } = target
   const detail = useQuery({
@@ -42,6 +43,13 @@ export function ComputePodDetail({ target, onClose }: { target: ComputePod; onCl
       <span className="break-all text-sm">{runtimeName(pod.runtime)}{pod.runtime && ` · ${providerName(pod.provider)}`}{pod.worker && ` · ${pod.worker}`}</span>
       <ConsoleButton onClick={onClose}>Close</ConsoleButton>
     </div>
+    {pod.startupMillis !== undefined && <p className="px-3 pb-2 text-xs text-muted-foreground">
+      {pod.controllerKind && pod.controllerKind + " · "}Startup {startupDuration(Number(pod.startupMillis))}
+      {pod.scheduledMillis !== undefined && pod.scheduledMillis <= pod.startupMillis && <>
+        {" · To scheduled "}{startupDuration(Number(pod.scheduledMillis))}
+        {" · After placement "}{startupDuration(Number(pod.startupMillis - pod.scheduledMillis))}
+      </>}
+    </p>}
     {pod.workerAgent && <p className="px-3 pb-2 text-sm text-muted-foreground">Worker agent {agentName(pod.workerAgent)}</p>}
     {pod.reason && <p className="px-3 pb-2 text-sm text-muted-foreground">{pod.reason}</p>}
     {detail.isError && <p role="alert" className="px-3 text-sm text-status-failed-text">{detail.error.message}</p>}

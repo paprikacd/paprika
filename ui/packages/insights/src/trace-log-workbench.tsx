@@ -19,6 +19,7 @@ import {
   type RelatedLogFetcher,
   type RelatedLogStatus,
 } from "./trace-log-correlation";
+import "./lazy-style-boundary.css?trace-log-workbench"
 import styles from "./trace-log-workbench.module.css";
 
 interface QueryOutcome {

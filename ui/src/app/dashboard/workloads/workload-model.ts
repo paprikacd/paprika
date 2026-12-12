@@ -31,7 +31,7 @@ export function memory(value?: bigint) {
   return `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${units[unit]}`
 }
 
-export function charge(value?: WorkloadCharge) {
+export function charge(value?: Pick<WorkloadCharge, "amountMicros" | "currency">) {
   if (!value) return unreported
   // Preserve tiny charges and integer precision through int64's full range.
   const micros = value.amountMicros

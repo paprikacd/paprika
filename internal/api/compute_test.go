@@ -19,6 +19,7 @@ import (
 
 	"github.com/benebsworth/paprika/internal/api/auth"
 	pb "github.com/benebsworth/paprika/internal/api/paprika/v1"
+	"github.com/benebsworth/paprika/internal/compute"
 )
 
 func TestComputeInventoryAndTelemetryAreNamespaceAndUIDBound(t *testing.T) {
@@ -27,8 +28,8 @@ func TestComputeInventoryAndTelemetryAreNamespaceAndUIDBound(t *testing.T) {
 	require.NoError(t, corev1.AddToScheme(scheme))
 	node := corev1.Node{
 		ObjectMeta: metav1.ObjectMeta{
-			Name: "worker", Labels: map[string]string{computeProviderLabel: "agent37", computeAgentLabel: "micropod"},
-			Annotations: map[string]string{computeNamespaceUID: "namespace-uid", "compute.paprika.io/instance": "vm-demo", "compute.paprika.io/scratch": "true"},
+			Name: "worker", Labels: map[string]string{compute.ProviderLabel: "agent37", compute.AgentLabel: "micropod"},
+			Annotations: map[string]string{compute.NamespaceUID: "namespace-uid", "compute.paprika.io/instance": "vm-demo", "compute.paprika.io/scratch": "true"},
 		},
 		Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue, LastHeartbeatTime: metav1.Now()}}},
 	}
@@ -134,7 +135,7 @@ func TestComputeExpiredBridgeHeartbeat(t *testing.T) {
 		Type: corev1.NodeReady, Status: corev1.ConditionTrue,
 		LastHeartbeatTime: metav1.NewTime(time.Now().Add(-time.Minute)),
 	}}}}
-	worker := projectComputeWorker(node, computePlacement{bridged: true})
+	worker := projectComputeWorker(node, compute.Placement{Bridged: true})
 	require.Equal(t, "Unknown", worker.Health)
 	require.Equal(t, "HeartbeatExpired", worker.Reason)
 	require.Nil(t, worker.Vm.DiskAvailableBytes)
@@ -144,16 +145,16 @@ func TestComputeRuntimeProviderAndAgentAreIndependent(t *testing.T) {
 	for _, tc := range []struct {
 		name, providerID string
 		labels           map[string]string
-		want             computePlacement
+		want             compute.Placement
 	}{
-		{"kind", "kind://docker/node", nil, computePlacement{runtime: "kubernetes", provider: "kind", agent: "kubelet"}},
-		{"local demo", "", map[string]string{computeProviderLabel: "micropod-local"}, computePlacement{runtime: "sandbox", provider: "local", agent: "micropod", bridged: true}},
-		{"boat", "", map[string]string{computeProviderLabel: "boat", computeRuntimeLabel: "sandbox", computeAgentLabel: "micropod"}, computePlacement{runtime: "sandbox", provider: "boat", agent: "micropod", bridged: true}},
-		{"instance", "", map[string]string{computeProviderLabel: "agent37", computeRuntimeLabel: "instance"}, computePlacement{runtime: "instance", provider: "agent37", agent: "kubelet"}},
+		{"kind", "kind://docker/node", nil, compute.Placement{Runtime: "kubernetes", Provider: "kind", Agent: "kubelet"}},
+		{"local demo", "", map[string]string{compute.ProviderLabel: "micropod-local"}, compute.Placement{Runtime: "sandbox", Provider: "local", Agent: "micropod", Bridged: true}},
+		{"boat", "", map[string]string{compute.ProviderLabel: "boat", compute.RuntimeLabel: "sandbox", compute.AgentLabel: "micropod"}, compute.Placement{Runtime: "sandbox", Provider: "boat", Agent: "micropod", Bridged: true}},
+		{"instance", "", map[string]string{compute.ProviderLabel: "agent37", compute.RuntimeLabel: "instance"}, compute.Placement{Runtime: "instance", Provider: "agent37", Agent: "kubelet"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Labels: tc.labels}, Spec: corev1.NodeSpec{ProviderID: tc.providerID}}
-			require.Equal(t, tc.want, nodeComputePlacement(node))
+			require.Equal(t, tc.want, compute.Identify(node))
 		})
 	}
 }
@@ -165,4 +166,45 @@ func TestComputeDoesNotExtendProjectOnlyReadGrants(t *testing.T) {
 	p := &auth.Principal{Subject: "reader"}
 	require.NoError(t, authz.Authorize(context.Background(), p, auth.ActionRead, auth.ResourceWorkloads, "demo", "one"))
 	require.ErrorIs(t, authz.Authorize(context.Background(), p, auth.ActionRead, auth.ResourceCompute, "demo", ""), auth.ErrUnauthorized)
+}
+
+func TestComputeProviderEvidence(t *testing.T) {
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{
+		Name: "worker", Labels: map[string]string{compute.ProviderLabel: "vendor-x", compute.AgentLabel: "micropod"},
+		Annotations: map[string]string{compute.NamespaceUID: "tenant", compute.RateCurrency: "AUD", compute.RateMicros: "123456"},
+	}}
+	placement := compute.Identify(node)
+	worker := projectComputeWorker(node, placement)
+	require.Equal(t, "vendor-x", worker.Provider)
+	require.Equal(t, "sandbox", worker.Runtime)
+	require.Equal(t, int64(123456), worker.HourlyRate.GetAmountMicros())
+	require.Equal(t, "AUD", worker.HourlyRate.GetCurrency())
+	start := time.Unix(1_700_000_000, 0)
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{CreationTimestamp: metav1.NewTime(start)},
+		Spec:       corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}},
+		Status: corev1.PodStatus{
+			ContainerStatuses: []corev1.ContainerStatus{{Name: "app", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.NewTime(start)}}}},
+			Conditions:        []corev1.PodCondition{{Type: computeTrace, Status: corev1.ConditionFalse, Message: "0123456789abcdef0123456789abcdef"}},
+		},
+	}
+	observed := projectComputePod(pod, placement)
+	require.Empty(t, observed.TraceId)
+	require.NotNil(t, observed.StartupMillis)
+	require.Zero(t, observed.GetStartupMillis())
+	require.Nil(t, observed.ScheduledMillis)
+	controlled := true
+	pod.OwnerReferences = []metav1.OwnerReference{{Kind: "Job", Controller: &controlled}}
+	pod.Spec.NodeName = node.Name
+	pod.Status.Conditions = []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionTrue, LastTransitionTime: metav1.NewTime(start)}}
+	observed = projectComputePod(pod, placement)
+	require.Equal(t, "Job", observed.ControllerKind)
+	require.NotNil(t, observed.ScheduledMillis)
+	require.Zero(t, observed.GetScheduledMillis())
+	pod.Status.Conditions[0].LastTransitionTime = metav1.NewTime(start.Add(time.Second))
+	require.Nil(t, projectComputePod(pod, placement).ScheduledMillis)
+	pod.Status.Conditions[0].LastTransitionTime = metav1.NewTime(start.Add(-time.Second))
+	require.Nil(t, projectComputePod(pod, placement).ScheduledMillis)
+	pod.Status.ContainerStatuses[0].RestartCount++
+	require.Nil(t, projectComputePod(pod, placement).StartupMillis)
 }

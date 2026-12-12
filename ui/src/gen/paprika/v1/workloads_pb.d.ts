@@ -661,6 +661,13 @@ export declare class ComputeWorker extends Message<ComputeWorker> {
    */
   vm?: ComputeVM;
 
+  /**
+   * Operator-configured price for the entire worker per hour, never a bill.
+   *
+   * @generated from field: paprika.v1.WorkloadCharge hourly_rate = 15;
+   */
+  hourlyRate?: WorkloadCharge;
+
   constructor(data?: PartialMessage<ComputeWorker>);
 
   static readonly runtime: typeof proto3;
@@ -825,6 +832,27 @@ export declare class ComputePod extends Message<ComputePod> {
    * @generated from field: string worker_agent = 13;
    */
   workerAgent: string;
+
+  /**
+   * Creation to the latest first start across declared containers. No restarts.
+   *
+   * @generated from field: optional int64 startup_millis = 14;
+   */
+  startupMillis?: bigint;
+
+  /**
+   * Kubernetes controlling owner kind. Empty when the Pod has no controller.
+   *
+   * @generated from field: string controller_kind = 15;
+   */
+  controllerKind: string;
+
+  /**
+   * Creation to the true PodScheduled transition, bounded by startup when known.
+   *
+   * @generated from field: optional int64 scheduled_millis = 16;
+   */
+  scheduledMillis?: bigint;
 
   constructor(data?: PartialMessage<ComputePod>);
 

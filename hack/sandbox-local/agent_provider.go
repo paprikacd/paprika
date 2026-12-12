@@ -21,7 +21,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
@@ -108,21 +107,6 @@ func (p *agentProvider) pod(ctx context.Context, box *api.Sandbox) (*corev1.Pod,
 	return &pod, nil
 }
 
-func agentRequestSupported(s *api.SandboxSpec) bool {
-	if s.ProviderSelector != nil {
-		selector, err := metav1.LabelSelectorAsSelector(s.ProviderSelector)
-		if err != nil || !selector.Matches(labels.Set{"provider": agentAdapter}) {
-			return false
-		}
-	}
-	return s.Runtime.Image == "busybox:1.37" && checkCapacity(&s.Runtime) == "" && agentPoliciesSupported(s)
-}
-
-func agentPoliciesSupported(s *api.SandboxSpec) bool {
-	return s.Network != nil && s.Network.EgressPolicy == "deny" && s.Lifecycle != nil && s.Lifecycle.IdleTTLSeconds == nil &&
-		(s.Execution == nil || s.Execution.AgentMode != "required")
-}
-
 func (p *agentProvider) cleanup(ctx context.Context, box *api.Sandbox, pod *corev1.Pod) error {
 	if !controllerutil.ContainsFinalizer(box, agentFinalizer) {
 		return nil
@@ -198,8 +182,9 @@ func (p *agentProvider) reconcileSandbox(ctx context.Context, box *api.Sandbox, 
 		}
 		return fmt.Errorf("read lab AppProject: %w", err)
 	}
-	if !agentRequestSupported(&box.Spec) {
-		return status(api.SandboxFailed, "UnsupportedRequest", "The agent lab accepts BusyBox 1.37, deny egress, a maximum lifetime, and up to 2 CPU and 1 GiB")
+	offer := localOffer(agentAdapter)
+	if why := offer.Rejection(&box.Spec); why != "" {
+		return status(api.SandboxFailed, "UnsupportedRequest", why)
 	}
 	if controllerutil.AddFinalizer(box, agentFinalizer) {
 		return operationError("add agent finalizer", p.controller.Update(ctx, box))

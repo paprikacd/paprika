@@ -5,6 +5,11 @@ export type TraceIconKind = "favicon" | "emoji" | "icon"
 export type TraceIconTarget = "any" | "service" | "operation" | "host" | "attribute"
 
 export type BuiltinTraceIconId =
+  | "agent37"
+  | "boat"
+  | "micropod"
+  | "paprika"
+  | "sail"
   | "kubernetes"
   | "github"
   | "gitlab"
@@ -70,6 +75,11 @@ export interface BuiltinTraceIconMeta {
 export const DEFAULT_FAVICON_TEMPLATE = "https://www.google.com/s2/favicons?domain={domain}&sz=32"
 
 export const BUILTIN_TRACE_ICONS: readonly BuiltinTraceIconMeta[] = [
+  { id: "agent37", label: "Agent37", emoji: "☁️", category: "external" },
+  { id: "boat", label: "Boat", emoji: "⛵", category: "external" },
+  { id: "micropod", label: "Micropod", emoji: "📦", category: "infra" },
+  { id: "paprika", label: "Paprika", emoji: "🌶️", category: "service" },
+  { id: "sail", label: "Sail", emoji: "⛵", category: "external" },
   { id: "kubernetes", label: "Kubernetes", emoji: "☸️", category: "infra", defaultDomain: "kubernetes.io" },
   { id: "github", label: "GitHub", emoji: "🐙", category: "external", defaultDomain: "github.com" },
   { id: "gitlab", label: "GitLab", emoji: "🦊", category: "external", defaultDomain: "gitlab.com" },
@@ -106,6 +116,10 @@ export const TRACE_ICON_PRESETS: readonly {
     label: "Kubernetes",
     rule: { match: "kube", target: "any", kind: "icon", value: "kubernetes", label: "Kubernetes API" },
   },
+  ...(["agent37", "micropod", "paprika", "boat", "sail"] as const).map(id => {
+    const { label } = ICON_META_BY_ID.get(id)!
+    return { id, label, rule: { match: id, target: "service", kind: "icon", value: id, label } } as const
+  }),
   {
     id: "github",
     label: "GitHub favicon",
@@ -364,6 +378,17 @@ const DETECTORS: readonly ProviderDetector[] = [
   },
 ]
 
+const COMPUTE_BRANDS = [
+  ["agent37", "agent37.com"],
+  ["micropod", undefined],
+  ["boat", "boat.dev"],
+  ["sail", "sailresearch.com"],
+] as const
+
+function hasServiceToken(service: string, token: string): boolean {
+  return service.split(/[\s./_-]+/).includes(token)
+}
+
 function detectBuiltinProvider(subject: TraceIconSubject, host?: string): BuiltinTraceIconId | undefined {
   const attrs = new Map<string, string>()
   const attrKeys: string[] = []
@@ -379,6 +404,17 @@ function detectBuiltinProvider(subject: TraceIconSubject, host?: string): Builti
     attrs,
     attrKeys,
   }
+  // Prefer recorded technology identities over heuristics on generic Kubernetes or HTTP verbs.
+  for (const [id, endpoint] of COMPUTE_BRANDS) {
+    if (hasServiceToken(ctx.service, id) || (endpoint && (ctx.host === endpoint || ctx.host.endsWith(`.${endpoint}`)))) return id
+  }
+  const provider = ctx.attrs.get("provider")
+  if (ctx.operation.startsWith("provider.")) {
+    if (provider === "micropod-local") return "micropod"
+    if (provider === "agent37" || provider === "boat" || provider === "sail") return provider
+  }
+  if (ctx.operation.startsWith("kubernetes.") || /^(?:kubernetes|kube-apiserver|kube-scheduler|kubelet|etcd)\b/.test(ctx.service)) return "kubernetes"
+  if (hasServiceToken(ctx.service, "paprika")) return "paprika"
   for (const detector of DETECTORS) {
     if (detector.test(ctx)) return detector.id
   }

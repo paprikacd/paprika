@@ -22,3 +22,15 @@
   .dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
   .header, .content { padding: 12px; }
 }
+
+.visuals {
+  margin-block-end: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--gamma-border);
+  border-radius: 6px;
+  background: var(--gamma-surface);
+  font-size: 12px;
+}
+.visuals summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.visuals summary:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: 3px; }
+.visualsNote { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--gamma-muted); }

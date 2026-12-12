@@ -19,6 +19,7 @@ import { FLEET_REFRESH_INTERVAL_MS, FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fl
 import { useMediaQuery } from "@/lib/use-media-query"
 import { cn } from "@/lib/utils"
 import { PageBand } from "../rollouts/rollout-chrome"
+import { workloadInventoryInterval, type WorkloadObservation } from "./workload-observation"
 import { WorkloadDetail } from "./workload-detail"
 import { WorkloadForm, type WorkloadAction } from "./workload-form"
 import { placement, projectFacets, tone, type WorkloadClient } from "./workload-model"
@@ -45,14 +46,18 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
   const namespace = params.get("namespace") ?? ""
   const scope = parseFleetQuery(params.toString()).state
   const qc = useQueryClient()
+  const [observation, setObservation] = useState<WorkloadObservation>()
+  const listInterval = (workloads: Workload[] | undefined, failed: boolean) => workloadInventoryInterval(
+    observation, workloads?.find(item => item.uid === observation?.uid)?.phase, inventoryInterval(workloads), failed,
+  )
   const list = useQuery({
     queryKey: ["workloads", "inventory", namespace],
     queryFn: ({ signal }) => client.listWorkloads({ namespace }, { signal }),
-    refetchInterval: query => inventoryInterval(query.state.data?.workloads), retry: false,
+    refetchInterval: query => listInterval(query.state.data?.workloads, query.state.status === "error"), retry: false,
   })
   const items = list.isSuccess ? list.data.workloads : empty
   const facets = useMemo(() => projectFacets(items), [items])
-  usePublishConsoleScope({ facets, refreshedAt: list.dataUpdatedAt || undefined, isRefreshing: list.isFetching, intervalMs: inventoryInterval(items) })
+  usePublishConsoleScope({ facets, refreshedAt: list.dataUpdatedAt || undefined, isRefreshing: list.isFetching, intervalMs: listInterval(items, list.isError) })
   const [phase, setPhase] = useState("")
   const [provider, setProvider] = useState("")
   const [selectedUid, setSelectedUid] = useState("")
@@ -177,12 +182,16 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
           </Blueprint>
         </div>}
         {selected && (!narrow || detailOnly) && <div ref={inspector} tabIndex={-1} role="region" aria-label={`Inspect ${selected.name}`} className="min-w-0 outline-none">
-          <Blueprint><WorkloadDetail key={selected.uid} target={selected} client={client} onAction={setAction} onBack={backToInventory}/></Blueprint>
+          <Blueprint><WorkloadDetail key={selected.uid} target={selected} client={client} observation={selected.uid === observation?.uid ? observation : undefined} onAction={setAction} onBack={backToInventory}/></Blueprint>
         </div>}
       </div>
     </div>
-    {action && <WorkloadForm action={action} client={client} onClose={() => setAction(null)} onSuccess={(message, uid) => {
-      if (uid) setSelectedUid(uid)
+    {action && <WorkloadForm action={action} client={client} onClose={() => setAction(null)} onSuccess={(message, uid, runName) => {
+      if (uid) {
+        setSelectedUid(uid)
+        const until = Date.now() + FOCUSED_REFRESH_INTERVAL_MS
+        setObservation(runName ? { kind: "run", uid, name: runName, until } : { kind: "create", uid, until })
+      }
       setNotice(message)
       setAction(null)
       refresh()

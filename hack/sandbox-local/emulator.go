@@ -14,12 +14,12 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/labels"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	projectapi "github.com/benebsworth/paprika/api/core/v1alpha1"
 	api "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
+	"github.com/benebsworth/paprika/internal/compute"
 )
 
 const (
@@ -122,33 +122,12 @@ func expiry(box *api.Sandbox, cm *corev1.ConfigMap) (time.Time, error) {
 	return end, nil
 }
 
-func unsupported(spec *api.SandboxSpec) string {
-	selector, err := metav1.LabelSelectorAsSelector(spec.ProviderSelector)
-	if err != nil || !selector.Matches(labels.Set{"provider": adapter}) {
-		return "no matching local provider"
+func localOffer(name string) compute.SandboxOffer {
+	return compute.SandboxOffer{
+		Adapter: name, Images: []string{"busybox:1.37"}, EgressPolicies: []string{"deny"},
+		MaxCPU: resource.MustParse("2"), MaxMemory: resource.MustParse("1Gi"),
+		IdleExpiry: name == adapter,
 	}
-	if spec.Runtime.Image != "busybox:1.37" {
-		return "the local fixture models busybox:1.37"
-	}
-	if spec.Network == nil || spec.Network.EgressPolicy != "deny" {
-		return "the local fixture supports deny egress"
-	}
-	if spec.Execution != nil && spec.Execution.AgentMode == "required" {
-		return "the local fixture has no guest agent"
-	}
-	return checkCapacity(&spec.Runtime)
-}
-
-func checkCapacity(runtime *api.SandboxRuntime) string {
-	cpu, err := resource.ParseQuantity(runtime.CPU.String())
-	if err != nil || cpu.Cmp(resource.MustParse("2")) > 0 {
-		return "local CPU capacity is 2"
-	}
-	mem, err := resource.ParseQuantity(runtime.Memory.String())
-	if err != nil || mem.Cmp(resource.MustParse("1Gi")) > 0 {
-		return "local memory capacity is 1Gi"
-	}
-	return ""
 }
 
 func (e emulator) sandbox(ctx context.Context, box *api.Sandbox) error {
@@ -179,7 +158,8 @@ func (e emulator) sandbox(ctx context.Context, box *api.Sandbox) error {
 	if err != nil {
 		return fmt.Errorf("get project: %w", err)
 	}
-	if why := unsupported(&box.Spec); why != "" {
+	offer := localOffer(adapter)
+	if why := offer.Rejection(&box.Spec); why != "" {
 		return writeSandboxStatus(ctx, e.api, box, original, api.SandboxFailed, "UnsupportedRequest", why)
 	}
 	return e.provision(ctx, box, original, cm)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef } from "react"
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
@@ -11,6 +11,9 @@ import type { SeriesPaletteName } from "./series-palette"
 import type { Threshold } from "./schema"
 import styles from "./trace-dialog.module.css"
 import { activeElementFrom, focusLeftWith } from "./platform/dom-root"
+
+const TraceIconConfigEditor = lazy(() => import("./trace-icon-config-editor")
+  .then(module => ({ default: module.TraceIconConfigEditor })))
 
 /** A trace needs a common time axis and enough room to compare its spans. */
 export function TraceDialog({
@@ -33,6 +36,9 @@ export function TraceDialog({
   iconConfig?: TraceIconConfig
 }) {
   const dialog = useRef<HTMLDialogElement>(null), close = useRef<HTMLButtonElement>(null), id = useId()
+  const [showIconEditor, setShowIconEditor] = useState(false)
+  const [previewIcons, setPreviewIcons] = useState<TraceIconConfig>()
+  const activeIcons = previewIcons ?? iconConfig
   const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
@@ -54,6 +60,23 @@ export function TraceDialog({
       <GammaButton ref={close} variant="quiet" size="sm" iconOnly aria-label="Close trace detail" onClick={onClose}><X size={17} aria-hidden="true" /></GammaButton>
     </header>
     <div className={styles.content}>
+      <details className={styles.visuals} onToggle={event => setShowIconEditor(event.currentTarget.open)}>
+        <summary>Span logos</summary>
+        {showIconEditor && <Suspense fallback={<p role="status">Loading logo options…</p>}>
+          <div className={styles.visualsNote}>
+            <p>Changes apply to this open trace.</p>
+            {previewIcons && <GammaButton size="sm" variant="quiet" onClick={() => setPreviewIcons(undefined)}>Reset preview</GammaButton>}
+          </div>
+          <TraceIconConfigEditor
+            mode={activeIcons?.mode ?? "auto"}
+            rules={activeIcons?.rules ?? []}
+            faviconTemplate={activeIcons?.faviconTemplate}
+            onChangeMode={mode => setPreviewIcons(previous => ({ ...(previous ?? iconConfig), mode }))}
+            onChangeRules={rules => setPreviewIcons(previous => ({ ...(previous ?? iconConfig), rules }))}
+            onChangeFaviconTemplate={faviconTemplate => setPreviewIcons(previous => ({ ...(previous ?? iconConfig), faviconTemplate }))}
+          />
+        </Suspense>}
+      </details>
       <TraceWaterfall
         traceId={traceId}
         decimals={decimals}
@@ -61,7 +84,7 @@ export function TraceDialog({
         palette={palette}
         colorMode={colorMode}
         thresholds={thresholds}
-        iconConfig={iconConfig}
+        iconConfig={activeIcons}
       />
     </div>
   </dialog>
