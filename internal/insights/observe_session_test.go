@@ -659,8 +659,9 @@ func TestObserveCatalogPhaseWaitsForAFreeSlot(t *testing.T) {
 	go func() {
 		fifth <- request(t, s.Handler(), http.MethodPost, "/api/query", observeQueryBody(t, "prod/prom", "metrics"), observeHeaders("alice"))
 	}()
-	time.Sleep(100 * time.Millisecond)
-	assert.Equal(t, 1, len(s.catalogWaiting), "the fifth shared query should be waiting, not failed")
+	require.Eventually(t, func() bool {
+		return len(s.catalogWaiting) == 1
+	}, 2*time.Second, 5*time.Millisecond, "the fifth shared query should be waiting, not failed")
 	open()
 	wg.Wait()
 	w := <-fifth

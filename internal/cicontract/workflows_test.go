@@ -540,6 +540,14 @@ func testPublication(t *testing.T) {
 			t.Errorf("ci.yml publish.needs = %v, want dependency on %q", needs, jobID)
 		}
 	}
+	for jobID := range workflow.jobs {
+		if jobID == "publish" || jobID == "deploy-vke" {
+			continue
+		}
+		if !contains(needs, jobID) {
+			t.Errorf("ci.yml publish.needs = %v omits validation job %q", needs, jobID)
+		}
+	}
 
 	wantCondition := "github.event_name == 'push' && github.ref == 'refs/heads/master'"
 	if condition := normalizeExpression(scalarString(publish["if"])); condition != wantCondition {
@@ -748,6 +756,12 @@ func testVKEProvenance(t *testing.T) {
 	if condition := normalizeExpression(scalarString(deploy["if"])); condition != wantGate {
 		t.Errorf("deploy-vke.yml deploy.if = %q after normalization, want exact opt-in and trusted event/ref gate %q", condition, wantGate)
 	}
+	for _, value := range anyList(deploy["steps"]) {
+		step, ok := value.(map[string]any)
+		if ok && strings.HasPrefix(scalarString(step["uses"]), "actions/setup-go@") {
+			t.Error("deploy-vke.yml must not install Go because the deployment path uses shell, Helm, kubectl, jq, curl, and openssl only")
+		}
+	}
 }
 
 func testVKEImageValidation(t *testing.T) {
@@ -937,13 +951,11 @@ func testDownstreamActionPins(t *testing.T) {
 
 	const (
 		checkoutRevision    = "3d3c42e5aac5ba805825da76410c181273ba90b1"
-		setupGoRevision     = "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"
 		setupHelmRevision   = "2f5e7bc67f1f9972ab16657bb795f36d8f04de0e"
 		setupBuildxRevision = "f87e5991a6d7451dcb8d9637bfbc97413f497069"
 		buildPushRevision   = "53b7df96c91f9c12dcc8a07bcb9ccacbed38856a"
 	)
 	assertActionRevision(t, loadWorkflow(t, "deploy-vke.yml"), "actions/checkout", checkoutRevision)
-	assertActionRevision(t, loadWorkflow(t, "deploy-vke.yml"), "actions/setup-go", setupGoRevision)
 	assertActionRevision(t, loadWorkflow(t, "deploy-vke.yml"), "azure/setup-helm", setupHelmRevision)
 	assertActionRevision(t, loadWorkflow(t, "helm-publish.yml"), "actions/checkout", checkoutRevision)
 	assertActionRevision(t, loadWorkflow(t, "helm-publish.yml"), "azure/setup-helm", setupHelmRevision)

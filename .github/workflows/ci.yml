@@ -58,6 +58,7 @@ jobs:
           bash hack/test-check-vke-pod-conditions.sh
           bash hack/test-github-actions-oidc-token.sh
           bash hack/test-github-actions-vke-token.sh
+          bash hack/test-verify-postgres-integration.sh
 
   go-test-insights:
     name: Go race tests (Insights & gateway)
@@ -182,6 +183,7 @@ jobs:
           shellcheck .githooks/pre-commit .githooks/pre-push \
             hack/list-go-test-packages.sh hack/ci/*.sh hack/ci/jobs/*.sh \
             hack/deploy/*.sh hack/prepare-release.sh hack/compose-release-body.sh \
+            hack/verify-postgres-integration.sh hack/test-verify-postgres-integration.sh \
             hack/test-local-ci.sh hack/test-cli-release-contract.sh \
             hack/test-prepare-release.sh hack/test-taskfile-contract.sh
 
@@ -831,7 +833,7 @@ jobs:
       - name: Verify PostgreSQL reader boundaries against a real database
         env:
           PAPRIKA_POSTGRES_TEST_DSN: postgres://postgres:paprika-local-test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
-        run: go test -race ./internal/observabilitygateway/connector/postgresql -count=1 -timeout=90s
+        run: bash hack/verify-postgres-integration.sh
 
       - name: Verify service queries with Prometheus and enforce live coverage
         run: node --test hack/service-overview/*.test.mjs hack/shorted-queries/*.test.mjs ui/e2e/service-overview-coverage.test.mjs hack/insights-patch/*.test.mjs hack/dashboard-presentation/*.test.mjs

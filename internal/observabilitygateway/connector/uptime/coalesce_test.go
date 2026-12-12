@@ -275,8 +275,8 @@ func TestCancelledWaiterDoesNotCancelOthers(t *testing.T) {
 		result, _ := New().Query(impatientCtx, testRequest(t, server.URL, sloQueries[0]))
 		impatient <- result
 	}()
-	// Give the second caller time to join the in-flight read before it leaves.
-	time.Sleep(100 * time.Millisecond)
+	// Wait until the second caller joins the in-flight read before it leaves.
+	eventually(t, "second waiter to join in-flight read", func() bool { return inflightWaiters(reads) >= 2 })
 	cancel()
 	select {
 	case result := <-impatient:
@@ -404,9 +404,16 @@ func TestFirebaseTokenIsReusedUntilNearExpiry(t *testing.T) {
 func TestConcurrentFirebaseRefreshesShareOneRequest(t *testing.T) {
 	isolateCaches(t)
 	var refreshes atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	release := make(chan struct{})
+	releaseOnce := sync.OnceFunc(func() { close(release) })
+	defer releaseOnce()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		refreshes.Add(1)
-		time.Sleep(100 * time.Millisecond)
+		select {
+		case <-release:
+		case <-r.Context().Done():
+			return
+		}
 		writeJSON(t, w, `{"id_token":"shared-token","expires_in":"3600"}`)
 	}))
 	defer server.Close()
@@ -422,6 +429,8 @@ func TestConcurrentFirebaseRefreshesShareOneRequest(t *testing.T) {
 			}
 		}()
 	}
+	eventually(t, "all six callers to join the in-flight refresh", func() bool { return inflightWaiters(tokens) == 6 })
+	releaseOnce()
 	wg.Wait()
 	if got := refreshes.Load(); got != 1 {
 		t.Fatalf("refreshes = %d, want 1", got)
@@ -485,7 +494,7 @@ func TestFirstCallerCancelDoesNotFailLaterWaiter(t *testing.T) {
 		result, _ := New().Query(context.Background(), testRequest(t, server.URL, sloQueries[0]))
 		later <- result
 	}()
-	time.Sleep(100 * time.Millisecond)
+	eventually(t, "later waiter to join in-flight read", func() bool { return inflightWaiters(reads) >= 2 })
 	cancelOrigin()
 	if result := <-origin; result == nil || result.State != connector.StateError {
 		t.Fatalf("cancelled origin result = %#v", result)
@@ -717,6 +726,18 @@ func TestReliabilityMembershipIsNotServedFromCache(t *testing.T) {
 	}
 }
 
+// inflightWaiters returns the total number of callers currently waiting on
+// in-flight fetches in c.
+func inflightWaiters[V any](c *coalescer[V]) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	total := 0
+	for _, f := range c.inflight {
+		total += f.refs
+	}
+	return total
+}
+
 // eventually polls cond until it holds or two seconds pass.
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()
@@ -798,7 +819,7 @@ func TestLastWaiterLeavingCancelsUpstreamRequest(t *testing.T) {
 		}()
 	}
 	<-reached
-	time.Sleep(100 * time.Millisecond) // let the second waiter join the same read
+	eventually(t, "second waiter to join in-flight read", func() bool { return inflightWaiters(reads) >= 2 })
 	cancelA()
 	select {
 	case <-cancelled:
