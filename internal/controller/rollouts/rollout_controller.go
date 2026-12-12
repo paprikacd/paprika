@@ -48,6 +48,7 @@ import (
 	"github.com/benebsworth/paprika/internal/analysis"
 	"github.com/benebsworth/paprika/internal/api/events"
 	"github.com/benebsworth/paprika/internal/clock"
+	"github.com/benebsworth/paprika/internal/engine"
 	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/observability"
 	"github.com/benebsworth/paprika/internal/rollout"
@@ -942,18 +943,45 @@ func (r *RolloutReconciler) runAnalysis(ctx context.Context, ro *rolloutsv1alpha
 	if r.Analyzer == nil {
 		return nil
 	}
-	analysis := r.analysisForResult(ro, result)
-	if analysis == nil || len(analysis.Checks) == 0 {
+	analysisCfg := r.analysisForResult(ro, result)
+	if analysisCfg == nil || len(analysisCfg.Checks) == 0 {
 		return nil
 	}
-	results := r.Analyzer.RunChecks(ctx, ro.Namespace, convertAnalysisChecks(analysis.Checks))
-	for _, res := range results {
-		if !res.Passed {
-			setCondition(ro, progressingCondition, metav1.ConditionFalse, "AnalysisFailed", res.Message)
-			return errors.New(res.Message)
+	now := r.nowUTC()
+	results := r.Analyzer.RunChecks(ctx, ro.Namespace, convertAnalysisChecks(analysisCfg.Checks))
+	checks := make([]rolloutsv1alpha1.RolloutCheckEvidence, 0, len(results)+1)
+	var firstFailure string
+	for i := range results {
+		checkSpec := &analysisCfg.Checks[i]
+		ev := engine.CheckEvidenceFromAnalysisResult(checkSpec, &results[i], now)
+		checks = append(checks, ev)
+		if !checkSpec.DryRun && ev.Outcome != rolloutsv1alpha1.RolloutCheckPass && firstFailure == "" {
+			firstFailure = results[i].Message
+			if firstFailure == "" {
+				firstFailure = ev.IneligibleReason
+			}
 		}
 	}
+	checks = append(checks, engine.BuildReadyReplicasCheck(ro, now))
+	receipt := engine.EvaluateRolloutDecision(ro, checks, "rollout-controller", now)
+	engine.AppendRolloutDecisionReceipt(&ro.Status, &receipt, 0)
+
+	if firstFailure != "" {
+		setCondition(ro, progressingCondition, metav1.ConditionFalse, "AnalysisFailed", firstFailure)
+		return errors.New(firstFailure)
+	}
+	if receipt.Outcome == rolloutsv1alpha1.RolloutDecisionBlocked || receipt.Outcome == rolloutsv1alpha1.RolloutDecisionInconclusive {
+		setCondition(ro, progressingCondition, metav1.ConditionFalse, "AnalysisFailed", receipt.Message)
+		return errors.New(receipt.Message)
+	}
 	return nil
+}
+
+func (r *RolloutReconciler) nowUTC() time.Time {
+	if r.Clock != nil {
+		return r.Clock.Now().UTC()
+	}
+	return time.Now().UTC()
 }
 
 func (r *RolloutReconciler) analysisForResult(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) *rolloutsv1alpha1.RolloutAnalysis {
@@ -1011,6 +1039,10 @@ func (r *RolloutReconciler) updateStatusFromResult(ro *rolloutsv1alpha1.Rollout,
 		}
 	}
 
+	if prevPhase != result.Phase {
+		r.recordTransitionDecisionReceipt(ro, result)
+	}
+
 	if r.EventRecorder != nil {
 		if ro.Spec.Strategy.Type == "Canary" && ro.Spec.Strategy.Canary != nil {
 			metrics.RolloutCanaryWeightGauge.WithLabelValues(ro.Name, ro.Namespace).Set(float64(ro.Status.CurrentStepWeight))
@@ -1024,6 +1056,55 @@ func (r *RolloutReconciler) updateStatusFromResult(ro *rolloutsv1alpha1.Rollout,
 			metrics.RolloutPhaseTotal.WithLabelValues(ro.Name, ro.Namespace, string(result.Phase)).Inc()
 		}
 	}
+}
+
+func (r *RolloutReconciler) recordTransitionDecisionReceipt(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) {
+	now := r.nowUTC()
+	readyCheck := engine.BuildReadyReplicasCheck(ro, now)
+	switch result.Action {
+	case core.ActionAbort:
+		r.recordAbortDecisionReceipt(ro, result.Message, readyCheck, now)
+	case core.ActionComplete:
+		rec := engine.EvaluateRolloutDecision(ro, []rolloutsv1alpha1.RolloutCheckEvidence{readyCheck}, "rollout-controller", now)
+		rec.Reason = "RolloutCompleted"
+		if result.Message != "" {
+			rec.Message = result.Message
+		}
+		engine.AppendRolloutDecisionReceipt(&ro.Status, &rec, 0)
+	case core.ActionNone, core.ActionCreateStable, core.ActionPromote, core.ActionStep, core.ActionPause, core.ActionRollback:
+	}
+}
+
+func (r *RolloutReconciler) recordAbortDecisionReceipt(
+	ro *rolloutsv1alpha1.Rollout,
+	message string,
+	readyCheck rolloutsv1alpha1.RolloutCheckEvidence,
+	now time.Time,
+) {
+	actor := ro.Annotations[engine.RolloutAbortActorAnnotationKey]
+	if actor == "" {
+		rec := engine.EvaluateRolloutDecision(ro, []rolloutsv1alpha1.RolloutCheckEvidence{readyCheck}, "rollout-controller", now)
+		rec.Outcome = rolloutsv1alpha1.RolloutDecisionAborted
+		rec.Reason = "RolloutAborted"
+		rec.Message = message
+		engine.AppendRolloutDecisionReceipt(&ro.Status, &rec, 0)
+		return
+	}
+	if len(ro.Status.DecisionReceipts) > 0 &&
+		ro.Status.DecisionReceipts[0].Outcome == rolloutsv1alpha1.RolloutDecisionAborted &&
+		ro.Status.DecisionReceipts[0].Authority == rolloutsv1alpha1.RolloutAuthorityHumanApproval {
+		return
+	}
+	rec := engine.BuildHumanRolloutDecisionReceipt(
+		ro,
+		rolloutsv1alpha1.RolloutDecisionAborted,
+		actor,
+		"RolloutAborted",
+		message,
+		[]rolloutsv1alpha1.RolloutCheckEvidence{readyCheck},
+		now,
+	)
+	engine.AppendRolloutDecisionReceipt(&ro.Status, &rec, 0)
 }
 
 func (r *RolloutReconciler) patchStatus(ctx context.Context, ro *rolloutsv1alpha1.Rollout) error {
@@ -1066,20 +1147,26 @@ func convertAnalysisChecks(checks []rolloutsv1alpha1.AnalysisCheck) []pipelinesv
 	out := make([]pipelinesv1alpha1.AnalysisCheck, len(checks))
 	for i, c := range checks {
 		out[i] = pipelinesv1alpha1.AnalysisCheck{
-			Type:             c.Type,
-			URL:              c.URL,
-			HTTPHeaders:      c.HTTPHeaders,
-			SuccessThreshold: c.SuccessThreshold,
-			TimeoutSeconds:   c.TimeoutSeconds,
-			RequestCount:     c.RequestCount,
-			Metric:           c.Metric,
-			PodSelector:      c.PodSelector,
-			Threshold:        c.Threshold,
-			WindowSeconds:    c.WindowSeconds,
-			Address:          c.Address,
-			Query:            c.Query,
-			SuccessCondition: c.SuccessCondition,
-			FailureCondition: c.FailureCondition,
+			Name:                c.Name,
+			Type:                c.Type,
+			URL:                 c.URL,
+			HTTPHeaders:         c.HTTPHeaders,
+			SuccessThreshold:    c.SuccessThreshold,
+			TimeoutSeconds:      c.TimeoutSeconds,
+			RequestCount:        c.RequestCount,
+			Metric:              c.Metric,
+			PodSelector:         c.PodSelector,
+			Threshold:           c.Threshold,
+			WindowSeconds:       c.WindowSeconds,
+			Address:             c.Address,
+			Query:               c.Query,
+			SuccessCondition:    c.SuccessCondition,
+			FailureCondition:    c.FailureCondition,
+			DryRun:              c.DryRun,
+			Unit:                c.Unit,
+			MinSamples:          c.MinSamples,
+			MinCoveragePercent:  c.MinCoveragePercent,
+			MaxStalenessSeconds: c.MaxStalenessSeconds,
 		}
 	}
 	return out

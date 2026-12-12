@@ -67,11 +67,9 @@ func (s *PaprikaServer) ListSourceEvents(
 	}), nil
 }
 
-// ListRolloutHistory serves completed rollout records and their aggregate.
-//
-// Stub: reports the feed as unconfigured, with a zeroed aggregate whose
-// sample_size and window_start_unix_ms are also zero so the numbers cannot be
-// read as fleet-lifetime statistics.
+// ListRolloutHistory serves completed rollout records and durable decision
+// receipts alongside their aggregate statistics. When no Kubernetes client is
+// wired, it reports DATA_STATE_NOT_CONFIGURED honestly.
 func (s *PaprikaServer) ListRolloutHistory(
 	ctx context.Context,
 	req *connect.Request[paprikav1.ListRolloutHistoryRequest],
@@ -85,22 +83,24 @@ func (s *PaprikaServer) ListRolloutHistory(
 	if err := validateRolloutHistoryFilters(req.Msg); err != nil {
 		return nil, err
 	}
-	// None of the three list responses carries an index_generation, so the
-	// authorized scope is discarded; the call is made regardless because a stub
-	// must never be more permissive than the feed it stands in for.
-	if _, err := s.authorizeOptionalNamespaceScope(ctx, req.Msg.Namespace); err != nil {
-		return nil, err
+	if s.fleetIndex != nil || s.client == nil {
+		if _, err := s.authorizeOptionalNamespaceScope(ctx, req.Msg.Namespace); err != nil {
+			return nil, err
+		}
 	}
-	return connect.NewResponse(&paprikav1.ListRolloutHistoryResponse{
-		State:   paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
-		Entries: []*paprikav1.RolloutHistoryEntry{},
-		Stats: &paprikav1.RolloutHistoryStats{
-			State: paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
-		},
-		NextCursor:             "",
-		RetentionHorizonUnixMs: 0,
-		RetentionLimit:         0,
-	}), nil
+	if !s.rolloutHistoryConfigured() {
+		return connect.NewResponse(&paprikav1.ListRolloutHistoryResponse{
+			State:   paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
+			Entries: []*paprikav1.RolloutHistoryEntry{},
+			Stats: &paprikav1.RolloutHistoryStats{
+				State: paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
+			},
+			NextCursor:             "",
+			RetentionHorizonUnixMs: 0,
+			RetentionLimit:         0,
+		}), nil
+	}
+	return s.listRolloutHistoryLive(ctx, req)
 }
 
 // ListPipelineRuns serves completed pipeline run summaries.

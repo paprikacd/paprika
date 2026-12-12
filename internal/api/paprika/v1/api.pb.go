@@ -2132,6 +2132,178 @@ func (FleetDriftClusterStatus) EnumDescriptor() ([]byte, []int) {
 	return file_paprika_v1_api_proto_rawDescGZIP(), []int{35}
 }
 
+// Rollout typed gate evidence and durable decision receipts (F20 / issue #235).
+type RolloutDecisionOutcome int32
+
+const (
+	RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_UNSPECIFIED  RolloutDecisionOutcome = 0
+	RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_ALLOWED      RolloutDecisionOutcome = 1
+	RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_BLOCKED      RolloutDecisionOutcome = 2
+	RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_ABORTED      RolloutDecisionOutcome = 3
+	RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE RolloutDecisionOutcome = 4
+)
+
+// Enum value maps for RolloutDecisionOutcome.
+var (
+	RolloutDecisionOutcome_name = map[int32]string{
+		0: "ROLLOUT_DECISION_OUTCOME_UNSPECIFIED",
+		1: "ROLLOUT_DECISION_OUTCOME_ALLOWED",
+		2: "ROLLOUT_DECISION_OUTCOME_BLOCKED",
+		3: "ROLLOUT_DECISION_OUTCOME_ABORTED",
+		4: "ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE",
+	}
+	RolloutDecisionOutcome_value = map[string]int32{
+		"ROLLOUT_DECISION_OUTCOME_UNSPECIFIED":  0,
+		"ROLLOUT_DECISION_OUTCOME_ALLOWED":      1,
+		"ROLLOUT_DECISION_OUTCOME_BLOCKED":      2,
+		"ROLLOUT_DECISION_OUTCOME_ABORTED":      3,
+		"ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE": 4,
+	}
+)
+
+func (x RolloutDecisionOutcome) Enum() *RolloutDecisionOutcome {
+	p := new(RolloutDecisionOutcome)
+	*p = x
+	return p
+}
+
+func (x RolloutDecisionOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RolloutDecisionOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_paprika_v1_api_proto_enumTypes[36].Descriptor()
+}
+
+func (RolloutDecisionOutcome) Type() protoreflect.EnumType {
+	return &file_paprika_v1_api_proto_enumTypes[36]
+}
+
+func (x RolloutDecisionOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RolloutDecisionOutcome.Descriptor instead.
+func (RolloutDecisionOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{36}
+}
+
+type RolloutCheckOutcome int32
+
+const (
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_UNSPECIFIED  RolloutCheckOutcome = 0
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_PASS         RolloutCheckOutcome = 1
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_FAIL         RolloutCheckOutcome = 2
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_MISSING      RolloutCheckOutcome = 3
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_STALE        RolloutCheckOutcome = 4
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_PARTIAL      RolloutCheckOutcome = 5
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_ERROR        RolloutCheckOutcome = 6
+	RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE RolloutCheckOutcome = 7
+)
+
+// Enum value maps for RolloutCheckOutcome.
+var (
+	RolloutCheckOutcome_name = map[int32]string{
+		0: "ROLLOUT_CHECK_OUTCOME_UNSPECIFIED",
+		1: "ROLLOUT_CHECK_OUTCOME_PASS",
+		2: "ROLLOUT_CHECK_OUTCOME_FAIL",
+		3: "ROLLOUT_CHECK_OUTCOME_MISSING",
+		4: "ROLLOUT_CHECK_OUTCOME_STALE",
+		5: "ROLLOUT_CHECK_OUTCOME_PARTIAL",
+		6: "ROLLOUT_CHECK_OUTCOME_ERROR",
+		7: "ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE",
+	}
+	RolloutCheckOutcome_value = map[string]int32{
+		"ROLLOUT_CHECK_OUTCOME_UNSPECIFIED":  0,
+		"ROLLOUT_CHECK_OUTCOME_PASS":         1,
+		"ROLLOUT_CHECK_OUTCOME_FAIL":         2,
+		"ROLLOUT_CHECK_OUTCOME_MISSING":      3,
+		"ROLLOUT_CHECK_OUTCOME_STALE":        4,
+		"ROLLOUT_CHECK_OUTCOME_PARTIAL":      5,
+		"ROLLOUT_CHECK_OUTCOME_ERROR":        6,
+		"ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE": 7,
+	}
+)
+
+func (x RolloutCheckOutcome) Enum() *RolloutCheckOutcome {
+	p := new(RolloutCheckOutcome)
+	*p = x
+	return p
+}
+
+func (x RolloutCheckOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RolloutCheckOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_paprika_v1_api_proto_enumTypes[37].Descriptor()
+}
+
+func (RolloutCheckOutcome) Type() protoreflect.EnumType {
+	return &file_paprika_v1_api_proto_enumTypes[37]
+}
+
+func (x RolloutCheckOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RolloutCheckOutcome.Descriptor instead.
+func (RolloutCheckOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{37}
+}
+
+type RolloutDecisionAuthority int32
+
+const (
+	RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED     RolloutDecisionAuthority = 0
+	RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK RolloutDecisionAuthority = 1
+	RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL  RolloutDecisionAuthority = 2
+	RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_DRY_RUN         RolloutDecisionAuthority = 3
+)
+
+// Enum value maps for RolloutDecisionAuthority.
+var (
+	RolloutDecisionAuthority_name = map[int32]string{
+		0: "ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED",
+		1: "ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK",
+		2: "ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL",
+		3: "ROLLOUT_DECISION_AUTHORITY_DRY_RUN",
+	}
+	RolloutDecisionAuthority_value = map[string]int32{
+		"ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED":     0,
+		"ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK": 1,
+		"ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL":  2,
+		"ROLLOUT_DECISION_AUTHORITY_DRY_RUN":         3,
+	}
+)
+
+func (x RolloutDecisionAuthority) Enum() *RolloutDecisionAuthority {
+	p := new(RolloutDecisionAuthority)
+	*p = x
+	return p
+}
+
+func (x RolloutDecisionAuthority) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RolloutDecisionAuthority) Descriptor() protoreflect.EnumDescriptor {
+	return file_paprika_v1_api_proto_enumTypes[38].Descriptor()
+}
+
+func (RolloutDecisionAuthority) Type() protoreflect.EnumType {
+	return &file_paprika_v1_api_proto_enumTypes[38]
+}
+
+func (x RolloutDecisionAuthority) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RolloutDecisionAuthority.Descriptor instead.
+func (RolloutDecisionAuthority) EnumDescriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{38}
+}
+
 type Step struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -24936,6 +25108,835 @@ func (x *GetFleetDriftReviewResponse) GetRecurrenceNotice() string {
 	return ""
 }
 
+type RolloutCheckEvidenceView struct {
+	state               protoimpl.MessageState   `protogen:"open.v1"`
+	Name                string                   `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	CheckType           string                   `protobuf:"bytes,2,opt,name=check_type,json=checkType,proto3" json:"check_type,omitempty"`
+	Metric              string                   `protobuf:"bytes,3,opt,name=metric,proto3" json:"metric,omitempty"`
+	Unit                string                   `protobuf:"bytes,4,opt,name=unit,proto3" json:"unit,omitempty"`
+	ThresholdOperator   string                   `protobuf:"bytes,5,opt,name=threshold_operator,json=thresholdOperator,proto3" json:"threshold_operator,omitempty"`
+	ThresholdValue      *float64                 `protobuf:"fixed64,6,opt,name=threshold_value,json=thresholdValue,proto3,oneof" json:"threshold_value,omitempty"`
+	ThresholdDisplay    string                   `protobuf:"bytes,7,opt,name=threshold_display,json=thresholdDisplay,proto3" json:"threshold_display,omitempty"`
+	ObservedValue       *float64                 `protobuf:"fixed64,8,opt,name=observed_value,json=observedValue,proto3,oneof" json:"observed_value,omitempty"`
+	BaselineValue       *float64                 `protobuf:"fixed64,9,opt,name=baseline_value,json=baselineValue,proto3,oneof" json:"baseline_value,omitempty"`
+	Samples             int64                    `protobuf:"varint,10,opt,name=samples,proto3" json:"samples,omitempty"`
+	Failures            int64                    `protobuf:"varint,11,opt,name=failures,proto3" json:"failures,omitempty"`
+	MinSamples          int64                    `protobuf:"varint,12,opt,name=min_samples,json=minSamples,proto3" json:"min_samples,omitempty"`
+	CoveragePercent     *float64                 `protobuf:"fixed64,13,opt,name=coverage_percent,json=coveragePercent,proto3,oneof" json:"coverage_percent,omitempty"`
+	MinCoveragePercent  *float64                 `protobuf:"fixed64,14,opt,name=min_coverage_percent,json=minCoveragePercent,proto3,oneof" json:"min_coverage_percent,omitempty"`
+	WindowSeconds       int32                    `protobuf:"varint,15,opt,name=window_seconds,json=windowSeconds,proto3" json:"window_seconds,omitempty"`
+	MaxStalenessSeconds int32                    `protobuf:"varint,16,opt,name=max_staleness_seconds,json=maxStalenessSeconds,proto3" json:"max_staleness_seconds,omitempty"`
+	FreshnessSeconds    *int64                   `protobuf:"varint,17,opt,name=freshness_seconds,json=freshnessSeconds,proto3,oneof" json:"freshness_seconds,omitempty"`
+	Source              string                   `protobuf:"bytes,18,opt,name=source,proto3" json:"source,omitempty"`
+	Outcome             RolloutCheckOutcome      `protobuf:"varint,19,opt,name=outcome,proto3,enum=paprika.v1.RolloutCheckOutcome" json:"outcome,omitempty"`
+	Authority           RolloutDecisionAuthority `protobuf:"varint,20,opt,name=authority,proto3,enum=paprika.v1.RolloutDecisionAuthority" json:"authority,omitempty"`
+	DryRun              bool                     `protobuf:"varint,21,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	Eligible            bool                     `protobuf:"varint,22,opt,name=eligible,proto3" json:"eligible,omitempty"`
+	IneligibleReason    string                   `protobuf:"bytes,23,opt,name=ineligible_reason,json=ineligibleReason,proto3" json:"ineligible_reason,omitempty"`
+	ObservedAtUnixMs    int64                    `protobuf:"varint,24,opt,name=observed_at_unix_ms,json=observedAtUnixMs,proto3" json:"observed_at_unix_ms,omitempty"`
+	Summary             string                   `protobuf:"bytes,25,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *RolloutCheckEvidenceView) Reset() {
+	*x = RolloutCheckEvidenceView{}
+	mi := &file_paprika_v1_api_proto_msgTypes[278]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RolloutCheckEvidenceView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RolloutCheckEvidenceView) ProtoMessage() {}
+
+func (x *RolloutCheckEvidenceView) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_api_proto_msgTypes[278]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RolloutCheckEvidenceView.ProtoReflect.Descriptor instead.
+func (*RolloutCheckEvidenceView) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{278}
+}
+
+func (x *RolloutCheckEvidenceView) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetCheckType() string {
+	if x != nil {
+		return x.CheckType
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetMetric() string {
+	if x != nil {
+		return x.Metric
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetThresholdOperator() string {
+	if x != nil {
+		return x.ThresholdOperator
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetThresholdValue() float64 {
+	if x != nil && x.ThresholdValue != nil {
+		return *x.ThresholdValue
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetThresholdDisplay() string {
+	if x != nil {
+		return x.ThresholdDisplay
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetObservedValue() float64 {
+	if x != nil && x.ObservedValue != nil {
+		return *x.ObservedValue
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetBaselineValue() float64 {
+	if x != nil && x.BaselineValue != nil {
+		return *x.BaselineValue
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetSamples() int64 {
+	if x != nil {
+		return x.Samples
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetFailures() int64 {
+	if x != nil {
+		return x.Failures
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetMinSamples() int64 {
+	if x != nil {
+		return x.MinSamples
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetCoveragePercent() float64 {
+	if x != nil && x.CoveragePercent != nil {
+		return *x.CoveragePercent
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetMinCoveragePercent() float64 {
+	if x != nil && x.MinCoveragePercent != nil {
+		return *x.MinCoveragePercent
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetWindowSeconds() int32 {
+	if x != nil {
+		return x.WindowSeconds
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetMaxStalenessSeconds() int32 {
+	if x != nil {
+		return x.MaxStalenessSeconds
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetFreshnessSeconds() int64 {
+	if x != nil && x.FreshnessSeconds != nil {
+		return *x.FreshnessSeconds
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetOutcome() RolloutCheckOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return RolloutCheckOutcome_ROLLOUT_CHECK_OUTCOME_UNSPECIFIED
+}
+
+func (x *RolloutCheckEvidenceView) GetAuthority() RolloutDecisionAuthority {
+	if x != nil {
+		return x.Authority
+	}
+	return RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED
+}
+
+func (x *RolloutCheckEvidenceView) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+func (x *RolloutCheckEvidenceView) GetEligible() bool {
+	if x != nil {
+		return x.Eligible
+	}
+	return false
+}
+
+func (x *RolloutCheckEvidenceView) GetIneligibleReason() string {
+	if x != nil {
+		return x.IneligibleReason
+	}
+	return ""
+}
+
+func (x *RolloutCheckEvidenceView) GetObservedAtUnixMs() int64 {
+	if x != nil {
+		return x.ObservedAtUnixMs
+	}
+	return 0
+}
+
+func (x *RolloutCheckEvidenceView) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+type RolloutDecisionReceiptView struct {
+	state            protoimpl.MessageState      `protogen:"open.v1"`
+	Id               string                      `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ReleaseName      string                      `protobuf:"bytes,2,opt,name=release_name,json=releaseName,proto3" json:"release_name,omitempty"`
+	ReleaseRevision  string                      `protobuf:"bytes,3,opt,name=release_revision,json=releaseRevision,proto3" json:"release_revision,omitempty"`
+	Stage            string                      `protobuf:"bytes,4,opt,name=stage,proto3" json:"stage,omitempty"`
+	StepIndex        int32                       `protobuf:"varint,5,opt,name=step_index,json=stepIndex,proto3" json:"step_index,omitempty"`
+	TrafficWeight    int32                       `protobuf:"varint,6,opt,name=traffic_weight,json=trafficWeight,proto3" json:"traffic_weight,omitempty"`
+	PolicyId         string                      `protobuf:"bytes,7,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty"`
+	PolicyHash       string                      `protobuf:"bytes,8,opt,name=policy_hash,json=policyHash,proto3" json:"policy_hash,omitempty"`
+	Outcome          RolloutDecisionOutcome      `protobuf:"varint,9,opt,name=outcome,proto3,enum=paprika.v1.RolloutDecisionOutcome" json:"outcome,omitempty"`
+	Authority        RolloutDecisionAuthority    `protobuf:"varint,10,opt,name=authority,proto3,enum=paprika.v1.RolloutDecisionAuthority" json:"authority,omitempty"`
+	Actor            string                      `protobuf:"bytes,11,opt,name=actor,proto3" json:"actor,omitempty"`
+	Reason           string                      `protobuf:"bytes,12,opt,name=reason,proto3" json:"reason,omitempty"`
+	Message          string                      `protobuf:"bytes,13,opt,name=message,proto3" json:"message,omitempty"`
+	PassedChecks     uint32                      `protobuf:"varint,14,opt,name=passed_checks,json=passedChecks,proto3" json:"passed_checks,omitempty"`
+	FailedChecks     uint32                      `protobuf:"varint,15,opt,name=failed_checks,json=failedChecks,proto3" json:"failed_checks,omitempty"`
+	IneligibleChecks uint32                      `protobuf:"varint,16,opt,name=ineligible_checks,json=ineligibleChecks,proto3" json:"ineligible_checks,omitempty"`
+	DryRunChecks     uint32                      `protobuf:"varint,17,opt,name=dry_run_checks,json=dryRunChecks,proto3" json:"dry_run_checks,omitempty"`
+	DecidedAtUnixMs  int64                       `protobuf:"varint,18,opt,name=decided_at_unix_ms,json=decidedAtUnixMs,proto3" json:"decided_at_unix_ms,omitempty"`
+	Persisted        bool                        `protobuf:"varint,19,opt,name=persisted,proto3" json:"persisted,omitempty"`
+	Checks           []*RolloutCheckEvidenceView `protobuf:"bytes,20,rep,name=checks,proto3" json:"checks,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *RolloutDecisionReceiptView) Reset() {
+	*x = RolloutDecisionReceiptView{}
+	mi := &file_paprika_v1_api_proto_msgTypes[279]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RolloutDecisionReceiptView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RolloutDecisionReceiptView) ProtoMessage() {}
+
+func (x *RolloutDecisionReceiptView) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_api_proto_msgTypes[279]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RolloutDecisionReceiptView.ProtoReflect.Descriptor instead.
+func (*RolloutDecisionReceiptView) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{279}
+}
+
+func (x *RolloutDecisionReceiptView) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetReleaseName() string {
+	if x != nil {
+		return x.ReleaseName
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetReleaseRevision() string {
+	if x != nil {
+		return x.ReleaseRevision
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetStepIndex() int32 {
+	if x != nil {
+		return x.StepIndex
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetTrafficWeight() int32 {
+	if x != nil {
+		return x.TrafficWeight
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetPolicyId() string {
+	if x != nil {
+		return x.PolicyId
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetPolicyHash() string {
+	if x != nil {
+		return x.PolicyHash
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetOutcome() RolloutDecisionOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_UNSPECIFIED
+}
+
+func (x *RolloutDecisionReceiptView) GetAuthority() RolloutDecisionAuthority {
+	if x != nil {
+		return x.Authority
+	}
+	return RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED
+}
+
+func (x *RolloutDecisionReceiptView) GetActor() string {
+	if x != nil {
+		return x.Actor
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptView) GetPassedChecks() uint32 {
+	if x != nil {
+		return x.PassedChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetFailedChecks() uint32 {
+	if x != nil {
+		return x.FailedChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetIneligibleChecks() uint32 {
+	if x != nil {
+		return x.IneligibleChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetDryRunChecks() uint32 {
+	if x != nil {
+		return x.DryRunChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetDecidedAtUnixMs() int64 {
+	if x != nil {
+		return x.DecidedAtUnixMs
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptView) GetPersisted() bool {
+	if x != nil {
+		return x.Persisted
+	}
+	return false
+}
+
+func (x *RolloutDecisionReceiptView) GetChecks() []*RolloutCheckEvidenceView {
+	if x != nil {
+		return x.Checks
+	}
+	return nil
+}
+
+type RolloutDecisionReceiptSummary struct {
+	state            protoimpl.MessageState   `protogen:"open.v1"`
+	Id               string                   `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ReleaseName      string                   `protobuf:"bytes,2,opt,name=release_name,json=releaseName,proto3" json:"release_name,omitempty"`
+	ReleaseRevision  string                   `protobuf:"bytes,3,opt,name=release_revision,json=releaseRevision,proto3" json:"release_revision,omitempty"`
+	Stage            string                   `protobuf:"bytes,4,opt,name=stage,proto3" json:"stage,omitempty"`
+	PolicyId         string                   `protobuf:"bytes,5,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty"`
+	Outcome          RolloutDecisionOutcome   `protobuf:"varint,6,opt,name=outcome,proto3,enum=paprika.v1.RolloutDecisionOutcome" json:"outcome,omitempty"`
+	Authority        RolloutDecisionAuthority `protobuf:"varint,7,opt,name=authority,proto3,enum=paprika.v1.RolloutDecisionAuthority" json:"authority,omitempty"`
+	Actor            string                   `protobuf:"bytes,8,opt,name=actor,proto3" json:"actor,omitempty"`
+	PassedChecks     uint32                   `protobuf:"varint,9,opt,name=passed_checks,json=passedChecks,proto3" json:"passed_checks,omitempty"`
+	FailedChecks     uint32                   `protobuf:"varint,10,opt,name=failed_checks,json=failedChecks,proto3" json:"failed_checks,omitempty"`
+	IneligibleChecks uint32                   `protobuf:"varint,11,opt,name=ineligible_checks,json=ineligibleChecks,proto3" json:"ineligible_checks,omitempty"`
+	DecidedAtUnixMs  int64                    `protobuf:"varint,12,opt,name=decided_at_unix_ms,json=decidedAtUnixMs,proto3" json:"decided_at_unix_ms,omitempty"`
+	MatchesLive      bool                     `protobuf:"varint,13,opt,name=matches_live,json=matchesLive,proto3" json:"matches_live,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *RolloutDecisionReceiptSummary) Reset() {
+	*x = RolloutDecisionReceiptSummary{}
+	mi := &file_paprika_v1_api_proto_msgTypes[280]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RolloutDecisionReceiptSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RolloutDecisionReceiptSummary) ProtoMessage() {}
+
+func (x *RolloutDecisionReceiptSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_api_proto_msgTypes[280]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RolloutDecisionReceiptSummary.ProtoReflect.Descriptor instead.
+func (*RolloutDecisionReceiptSummary) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{280}
+}
+
+func (x *RolloutDecisionReceiptSummary) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptSummary) GetReleaseName() string {
+	if x != nil {
+		return x.ReleaseName
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptSummary) GetReleaseRevision() string {
+	if x != nil {
+		return x.ReleaseRevision
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptSummary) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptSummary) GetPolicyId() string {
+	if x != nil {
+		return x.PolicyId
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptSummary) GetOutcome() RolloutDecisionOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return RolloutDecisionOutcome_ROLLOUT_DECISION_OUTCOME_UNSPECIFIED
+}
+
+func (x *RolloutDecisionReceiptSummary) GetAuthority() RolloutDecisionAuthority {
+	if x != nil {
+		return x.Authority
+	}
+	return RolloutDecisionAuthority_ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED
+}
+
+func (x *RolloutDecisionReceiptSummary) GetActor() string {
+	if x != nil {
+		return x.Actor
+	}
+	return ""
+}
+
+func (x *RolloutDecisionReceiptSummary) GetPassedChecks() uint32 {
+	if x != nil {
+		return x.PassedChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptSummary) GetFailedChecks() uint32 {
+	if x != nil {
+		return x.FailedChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptSummary) GetIneligibleChecks() uint32 {
+	if x != nil {
+		return x.IneligibleChecks
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptSummary) GetDecidedAtUnixMs() int64 {
+	if x != nil {
+		return x.DecidedAtUnixMs
+	}
+	return 0
+}
+
+func (x *RolloutDecisionReceiptSummary) GetMatchesLive() bool {
+	if x != nil {
+		return x.MatchesLive
+	}
+	return false
+}
+
+type GetRolloutDecisionEvidenceRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Namespace string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Optional durable receipt ID to inspect. Empty selects the latest receipt.
+	ReceiptId     string `protobuf:"bytes,3,opt,name=receipt_id,json=receiptId,proto3" json:"receipt_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRolloutDecisionEvidenceRequest) Reset() {
+	*x = GetRolloutDecisionEvidenceRequest{}
+	mi := &file_paprika_v1_api_proto_msgTypes[281]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRolloutDecisionEvidenceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRolloutDecisionEvidenceRequest) ProtoMessage() {}
+
+func (x *GetRolloutDecisionEvidenceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_api_proto_msgTypes[281]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRolloutDecisionEvidenceRequest.ProtoReflect.Descriptor instead.
+func (*GetRolloutDecisionEvidenceRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{281}
+}
+
+func (x *GetRolloutDecisionEvidenceRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceRequest) GetReceiptId() string {
+	if x != nil {
+		return x.ReceiptId
+	}
+	return ""
+}
+
+type GetRolloutDecisionEvidenceResponse struct {
+	state                    protoimpl.MessageState           `protogen:"open.v1"`
+	State                    DataState                        `protobuf:"varint,1,opt,name=state,proto3,enum=paprika.v1.DataState" json:"state,omitempty"`
+	Rollout                  *FleetObjectKey                  `protobuf:"bytes,2,opt,name=rollout,proto3" json:"rollout,omitempty"`
+	StrategyType             string                           `protobuf:"bytes,3,opt,name=strategy_type,json=strategyType,proto3" json:"strategy_type,omitempty"`
+	RolloutPhase             string                           `protobuf:"bytes,4,opt,name=rollout_phase,json=rolloutPhase,proto3" json:"rollout_phase,omitempty"`
+	CanaryTrafficPercent     int32                            `protobuf:"varint,5,opt,name=canary_traffic_percent,json=canaryTrafficPercent,proto3" json:"canary_traffic_percent,omitempty"`
+	LiveReleaseName          string                           `protobuf:"bytes,6,opt,name=live_release_name,json=liveReleaseName,proto3" json:"live_release_name,omitempty"`
+	LiveReleaseRevision      string                           `protobuf:"bytes,7,opt,name=live_release_revision,json=liveReleaseRevision,proto3" json:"live_release_revision,omitempty"`
+	LivePolicyId             string                           `protobuf:"bytes,8,opt,name=live_policy_id,json=livePolicyId,proto3" json:"live_policy_id,omitempty"`
+	LivePolicyHash           string                           `protobuf:"bytes,9,opt,name=live_policy_hash,json=livePolicyHash,proto3" json:"live_policy_hash,omitempty"`
+	CurrentReceipt           *RolloutDecisionReceiptView      `protobuf:"bytes,10,opt,name=current_receipt,json=currentReceipt,proto3" json:"current_receipt,omitempty"`
+	Receipts                 []*RolloutDecisionReceiptSummary `protobuf:"bytes,11,rep,name=receipts,proto3" json:"receipts,omitempty"`
+	RetentionLimit           uint32                           `protobuf:"varint,12,opt,name=retention_limit,json=retentionLimit,proto3" json:"retention_limit,omitempty"`
+	EvictedCount             uint64                           `protobuf:"varint,13,opt,name=evicted_count,json=evictedCount,proto3" json:"evicted_count,omitempty"`
+	OldestRetainedAtUnixMs   int64                            `protobuf:"varint,14,opt,name=oldest_retained_at_unix_ms,json=oldestRetainedAtUnixMs,proto3" json:"oldest_retained_at_unix_ms,omitempty"`
+	SelectedMatchesLive      bool                             `protobuf:"varint,15,opt,name=selected_matches_live,json=selectedMatchesLive,proto3" json:"selected_matches_live,omitempty"`
+	RevalidationReason       string                           `protobuf:"bytes,16,opt,name=revalidation_reason,json=revalidationReason,proto3" json:"revalidation_reason,omitempty"`
+	AdvanceAvailable         bool                             `protobuf:"varint,17,opt,name=advance_available,json=advanceAvailable,proto3" json:"advance_available,omitempty"`
+	AdvanceUnavailableReason string                           `protobuf:"bytes,18,opt,name=advance_unavailable_reason,json=advanceUnavailableReason,proto3" json:"advance_unavailable_reason,omitempty"`
+	GovernanceNotice         string                           `protobuf:"bytes,19,opt,name=governance_notice,json=governanceNotice,proto3" json:"governance_notice,omitempty"`
+	EvaluatedAtUnixMs        int64                            `protobuf:"varint,20,opt,name=evaluated_at_unix_ms,json=evaluatedAtUnixMs,proto3" json:"evaluated_at_unix_ms,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) Reset() {
+	*x = GetRolloutDecisionEvidenceResponse{}
+	mi := &file_paprika_v1_api_proto_msgTypes[282]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRolloutDecisionEvidenceResponse) ProtoMessage() {}
+
+func (x *GetRolloutDecisionEvidenceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_api_proto_msgTypes[282]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRolloutDecisionEvidenceResponse.ProtoReflect.Descriptor instead.
+func (*GetRolloutDecisionEvidenceResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{282}
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetState() DataState {
+	if x != nil {
+		return x.State
+	}
+	return DataState_DATA_STATE_UNSPECIFIED
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetRollout() *FleetObjectKey {
+	if x != nil {
+		return x.Rollout
+	}
+	return nil
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetStrategyType() string {
+	if x != nil {
+		return x.StrategyType
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetRolloutPhase() string {
+	if x != nil {
+		return x.RolloutPhase
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetCanaryTrafficPercent() int32 {
+	if x != nil {
+		return x.CanaryTrafficPercent
+	}
+	return 0
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetLiveReleaseName() string {
+	if x != nil {
+		return x.LiveReleaseName
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetLiveReleaseRevision() string {
+	if x != nil {
+		return x.LiveReleaseRevision
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetLivePolicyId() string {
+	if x != nil {
+		return x.LivePolicyId
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetLivePolicyHash() string {
+	if x != nil {
+		return x.LivePolicyHash
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetCurrentReceipt() *RolloutDecisionReceiptView {
+	if x != nil {
+		return x.CurrentReceipt
+	}
+	return nil
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetReceipts() []*RolloutDecisionReceiptSummary {
+	if x != nil {
+		return x.Receipts
+	}
+	return nil
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetRetentionLimit() uint32 {
+	if x != nil {
+		return x.RetentionLimit
+	}
+	return 0
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetEvictedCount() uint64 {
+	if x != nil {
+		return x.EvictedCount
+	}
+	return 0
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetOldestRetainedAtUnixMs() int64 {
+	if x != nil {
+		return x.OldestRetainedAtUnixMs
+	}
+	return 0
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetSelectedMatchesLive() bool {
+	if x != nil {
+		return x.SelectedMatchesLive
+	}
+	return false
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetRevalidationReason() string {
+	if x != nil {
+		return x.RevalidationReason
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetAdvanceAvailable() bool {
+	if x != nil {
+		return x.AdvanceAvailable
+	}
+	return false
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetAdvanceUnavailableReason() string {
+	if x != nil {
+		return x.AdvanceUnavailableReason
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetGovernanceNotice() string {
+	if x != nil {
+		return x.GovernanceNotice
+	}
+	return ""
+}
+
+func (x *GetRolloutDecisionEvidenceResponse) GetEvaluatedAtUnixMs() int64 {
+	if x != nil {
+		return x.EvaluatedAtUnixMs
+	}
+	return 0
+}
+
 // Configuration only. Per-check execution results are not retained by the controller.
 type VerificationCheck struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -24948,7 +25949,7 @@ type VerificationCheck struct {
 
 func (x *VerificationCheck) Reset() {
 	*x = VerificationCheck{}
-	mi := &file_paprika_v1_api_proto_msgTypes[278]
+	mi := &file_paprika_v1_api_proto_msgTypes[283]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24960,7 +25961,7 @@ func (x *VerificationCheck) String() string {
 func (*VerificationCheck) ProtoMessage() {}
 
 func (x *VerificationCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[278]
+	mi := &file_paprika_v1_api_proto_msgTypes[283]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24973,7 +25974,7 @@ func (x *VerificationCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerificationCheck.ProtoReflect.Descriptor instead.
 func (*VerificationCheck) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{278}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{283}
 }
 
 func (x *VerificationCheck) GetType() string {
@@ -25013,7 +26014,7 @@ type HealthCheckFailure struct {
 
 func (x *HealthCheckFailure) Reset() {
 	*x = HealthCheckFailure{}
-	mi := &file_paprika_v1_api_proto_msgTypes[279]
+	mi := &file_paprika_v1_api_proto_msgTypes[284]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25025,7 +26026,7 @@ func (x *HealthCheckFailure) String() string {
 func (*HealthCheckFailure) ProtoMessage() {}
 
 func (x *HealthCheckFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[279]
+	mi := &file_paprika_v1_api_proto_msgTypes[284]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25038,7 +26039,7 @@ func (x *HealthCheckFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthCheckFailure.ProtoReflect.Descriptor instead.
 func (*HealthCheckFailure) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{279}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{284}
 }
 
 func (x *HealthCheckFailure) GetCheckedAt() int64 {
@@ -25115,7 +26116,7 @@ type SatelliteFrame struct {
 
 func (x *SatelliteFrame) Reset() {
 	*x = SatelliteFrame{}
-	mi := &file_paprika_v1_api_proto_msgTypes[280]
+	mi := &file_paprika_v1_api_proto_msgTypes[285]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25127,7 +26128,7 @@ func (x *SatelliteFrame) String() string {
 func (*SatelliteFrame) ProtoMessage() {}
 
 func (x *SatelliteFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[280]
+	mi := &file_paprika_v1_api_proto_msgTypes[285]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25140,7 +26141,7 @@ func (x *SatelliteFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteFrame.ProtoReflect.Descriptor instead.
 func (*SatelliteFrame) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{280}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{285}
 }
 
 func (x *SatelliteFrame) GetFrame() isSatelliteFrame_Frame {
@@ -25247,7 +26248,7 @@ type SatelliteHello struct {
 
 func (x *SatelliteHello) Reset() {
 	*x = SatelliteHello{}
-	mi := &file_paprika_v1_api_proto_msgTypes[281]
+	mi := &file_paprika_v1_api_proto_msgTypes[286]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25259,7 +26260,7 @@ func (x *SatelliteHello) String() string {
 func (*SatelliteHello) ProtoMessage() {}
 
 func (x *SatelliteHello) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[281]
+	mi := &file_paprika_v1_api_proto_msgTypes[286]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25272,7 +26273,7 @@ func (x *SatelliteHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteHello.ProtoReflect.Descriptor instead.
 func (*SatelliteHello) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{281}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{286}
 }
 
 func (x *SatelliteHello) GetClusterNamespace() string {
@@ -25340,7 +26341,7 @@ type SatelliteUpdate struct {
 
 func (x *SatelliteUpdate) Reset() {
 	*x = SatelliteUpdate{}
-	mi := &file_paprika_v1_api_proto_msgTypes[282]
+	mi := &file_paprika_v1_api_proto_msgTypes[287]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25352,7 +26353,7 @@ func (x *SatelliteUpdate) String() string {
 func (*SatelliteUpdate) ProtoMessage() {}
 
 func (x *SatelliteUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[282]
+	mi := &file_paprika_v1_api_proto_msgTypes[287]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25365,7 +26366,7 @@ func (x *SatelliteUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteUpdate.ProtoReflect.Descriptor instead.
 func (*SatelliteUpdate) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{282}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{287}
 }
 
 func (x *SatelliteUpdate) GetReport() []byte {
@@ -25388,7 +26389,7 @@ type SatelliteAck struct {
 
 func (x *SatelliteAck) Reset() {
 	*x = SatelliteAck{}
-	mi := &file_paprika_v1_api_proto_msgTypes[283]
+	mi := &file_paprika_v1_api_proto_msgTypes[288]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25400,7 +26401,7 @@ func (x *SatelliteAck) String() string {
 func (*SatelliteAck) ProtoMessage() {}
 
 func (x *SatelliteAck) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[283]
+	mi := &file_paprika_v1_api_proto_msgTypes[288]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25413,7 +26414,7 @@ func (x *SatelliteAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteAck.ProtoReflect.Descriptor instead.
 func (*SatelliteAck) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{283}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{288}
 }
 
 func (x *SatelliteAck) GetSequence() uint64 {
@@ -25444,7 +26445,7 @@ type SatelliteTask struct {
 
 func (x *SatelliteTask) Reset() {
 	*x = SatelliteTask{}
-	mi := &file_paprika_v1_api_proto_msgTypes[284]
+	mi := &file_paprika_v1_api_proto_msgTypes[289]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25456,7 +26457,7 @@ func (x *SatelliteTask) String() string {
 func (*SatelliteTask) ProtoMessage() {}
 
 func (x *SatelliteTask) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[284]
+	mi := &file_paprika_v1_api_proto_msgTypes[289]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25469,7 +26470,7 @@ func (x *SatelliteTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteTask.ProtoReflect.Descriptor instead.
 func (*SatelliteTask) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{284}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{289}
 }
 
 func (x *SatelliteTask) GetId() string {
@@ -25520,7 +26521,7 @@ type SatelliteApplyTask struct {
 
 func (x *SatelliteApplyTask) Reset() {
 	*x = SatelliteApplyTask{}
-	mi := &file_paprika_v1_api_proto_msgTypes[285]
+	mi := &file_paprika_v1_api_proto_msgTypes[290]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25532,7 +26533,7 @@ func (x *SatelliteApplyTask) String() string {
 func (*SatelliteApplyTask) ProtoMessage() {}
 
 func (x *SatelliteApplyTask) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[285]
+	mi := &file_paprika_v1_api_proto_msgTypes[290]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25545,7 +26546,7 @@ func (x *SatelliteApplyTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteApplyTask.ProtoReflect.Descriptor instead.
 func (*SatelliteApplyTask) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{285}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{290}
 }
 
 func (x *SatelliteApplyTask) GetNamespace() string {
@@ -25585,7 +26586,7 @@ type SatelliteTaskResult struct {
 
 func (x *SatelliteTaskResult) Reset() {
 	*x = SatelliteTaskResult{}
-	mi := &file_paprika_v1_api_proto_msgTypes[286]
+	mi := &file_paprika_v1_api_proto_msgTypes[291]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25597,7 +26598,7 @@ func (x *SatelliteTaskResult) String() string {
 func (*SatelliteTaskResult) ProtoMessage() {}
 
 func (x *SatelliteTaskResult) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[286]
+	mi := &file_paprika_v1_api_proto_msgTypes[291]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25610,7 +26611,7 @@ func (x *SatelliteTaskResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteTaskResult.ProtoReflect.Descriptor instead.
 func (*SatelliteTaskResult) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{286}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{291}
 }
 
 func (x *SatelliteTaskResult) GetId() string {
@@ -25662,7 +26663,7 @@ type GetWorkloadResponse struct {
 
 func (x *GetWorkloadResponse) Reset() {
 	*x = GetWorkloadResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[287]
+	mi := &file_paprika_v1_api_proto_msgTypes[292]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25674,7 +26675,7 @@ func (x *GetWorkloadResponse) String() string {
 func (*GetWorkloadResponse) ProtoMessage() {}
 
 func (x *GetWorkloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[287]
+	mi := &file_paprika_v1_api_proto_msgTypes[292]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25687,7 +26688,7 @@ func (x *GetWorkloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkloadResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkloadResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{287}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{292}
 }
 
 func (x *GetWorkloadResponse) GetWorkload() *Workload {
@@ -27856,7 +28857,108 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\x15recurring_differences\x18\v \x03(\v2%.paprika.v1.FleetDriftRecurrenceGroupR\x14recurringDifferences\x12<\n" +
 	"\x1atotal_applications_scanned\x18\f \x01(\rR\x18totalApplicationsScanned\x12\x1c\n" +
 	"\ttruncated\x18\r \x01(\bR\ttruncated\x12+\n" +
-	"\x11recurrence_notice\x18\x0e \x01(\tR\x10recurrenceNotice\"l\n" +
+	"\x11recurrence_notice\x18\x0e \x01(\tR\x10recurrenceNotice\"\xe6\b\n" +
+	"\x18RolloutCheckEvidenceView\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"check_type\x18\x02 \x01(\tR\tcheckType\x12\x16\n" +
+	"\x06metric\x18\x03 \x01(\tR\x06metric\x12\x12\n" +
+	"\x04unit\x18\x04 \x01(\tR\x04unit\x12-\n" +
+	"\x12threshold_operator\x18\x05 \x01(\tR\x11thresholdOperator\x12,\n" +
+	"\x0fthreshold_value\x18\x06 \x01(\x01H\x00R\x0ethresholdValue\x88\x01\x01\x12+\n" +
+	"\x11threshold_display\x18\a \x01(\tR\x10thresholdDisplay\x12*\n" +
+	"\x0eobserved_value\x18\b \x01(\x01H\x01R\robservedValue\x88\x01\x01\x12*\n" +
+	"\x0ebaseline_value\x18\t \x01(\x01H\x02R\rbaselineValue\x88\x01\x01\x12\x18\n" +
+	"\asamples\x18\n" +
+	" \x01(\x03R\asamples\x12\x1a\n" +
+	"\bfailures\x18\v \x01(\x03R\bfailures\x12\x1f\n" +
+	"\vmin_samples\x18\f \x01(\x03R\n" +
+	"minSamples\x12.\n" +
+	"\x10coverage_percent\x18\r \x01(\x01H\x03R\x0fcoveragePercent\x88\x01\x01\x125\n" +
+	"\x14min_coverage_percent\x18\x0e \x01(\x01H\x04R\x12minCoveragePercent\x88\x01\x01\x12%\n" +
+	"\x0ewindow_seconds\x18\x0f \x01(\x05R\rwindowSeconds\x122\n" +
+	"\x15max_staleness_seconds\x18\x10 \x01(\x05R\x13maxStalenessSeconds\x120\n" +
+	"\x11freshness_seconds\x18\x11 \x01(\x03H\x05R\x10freshnessSeconds\x88\x01\x01\x12\x16\n" +
+	"\x06source\x18\x12 \x01(\tR\x06source\x129\n" +
+	"\aoutcome\x18\x13 \x01(\x0e2\x1f.paprika.v1.RolloutCheckOutcomeR\aoutcome\x12B\n" +
+	"\tauthority\x18\x14 \x01(\x0e2$.paprika.v1.RolloutDecisionAuthorityR\tauthority\x12\x17\n" +
+	"\adry_run\x18\x15 \x01(\bR\x06dryRun\x12\x1a\n" +
+	"\beligible\x18\x16 \x01(\bR\beligible\x12+\n" +
+	"\x11ineligible_reason\x18\x17 \x01(\tR\x10ineligibleReason\x12-\n" +
+	"\x13observed_at_unix_ms\x18\x18 \x01(\x03R\x10observedAtUnixMs\x12\x18\n" +
+	"\asummary\x18\x19 \x01(\tR\asummaryB\x12\n" +
+	"\x10_threshold_valueB\x11\n" +
+	"\x0f_observed_valueB\x11\n" +
+	"\x0f_baseline_valueB\x13\n" +
+	"\x11_coverage_percentB\x17\n" +
+	"\x15_min_coverage_percentB\x14\n" +
+	"\x12_freshness_seconds\"\x84\x06\n" +
+	"\x1aRolloutDecisionReceiptView\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\frelease_name\x18\x02 \x01(\tR\vreleaseName\x12)\n" +
+	"\x10release_revision\x18\x03 \x01(\tR\x0freleaseRevision\x12\x14\n" +
+	"\x05stage\x18\x04 \x01(\tR\x05stage\x12\x1d\n" +
+	"\n" +
+	"step_index\x18\x05 \x01(\x05R\tstepIndex\x12%\n" +
+	"\x0etraffic_weight\x18\x06 \x01(\x05R\rtrafficWeight\x12\x1b\n" +
+	"\tpolicy_id\x18\a \x01(\tR\bpolicyId\x12\x1f\n" +
+	"\vpolicy_hash\x18\b \x01(\tR\n" +
+	"policyHash\x12<\n" +
+	"\aoutcome\x18\t \x01(\x0e2\".paprika.v1.RolloutDecisionOutcomeR\aoutcome\x12B\n" +
+	"\tauthority\x18\n" +
+	" \x01(\x0e2$.paprika.v1.RolloutDecisionAuthorityR\tauthority\x12\x14\n" +
+	"\x05actor\x18\v \x01(\tR\x05actor\x12\x16\n" +
+	"\x06reason\x18\f \x01(\tR\x06reason\x12\x18\n" +
+	"\amessage\x18\r \x01(\tR\amessage\x12#\n" +
+	"\rpassed_checks\x18\x0e \x01(\rR\fpassedChecks\x12#\n" +
+	"\rfailed_checks\x18\x0f \x01(\rR\ffailedChecks\x12+\n" +
+	"\x11ineligible_checks\x18\x10 \x01(\rR\x10ineligibleChecks\x12$\n" +
+	"\x0edry_run_checks\x18\x11 \x01(\rR\fdryRunChecks\x12+\n" +
+	"\x12decided_at_unix_ms\x18\x12 \x01(\x03R\x0fdecidedAtUnixMs\x12\x1c\n" +
+	"\tpersisted\x18\x13 \x01(\bR\tpersisted\x12<\n" +
+	"\x06checks\x18\x14 \x03(\v2$.paprika.v1.RolloutCheckEvidenceViewR\x06checks\"\x8f\x04\n" +
+	"\x1dRolloutDecisionReceiptSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\frelease_name\x18\x02 \x01(\tR\vreleaseName\x12)\n" +
+	"\x10release_revision\x18\x03 \x01(\tR\x0freleaseRevision\x12\x14\n" +
+	"\x05stage\x18\x04 \x01(\tR\x05stage\x12\x1b\n" +
+	"\tpolicy_id\x18\x05 \x01(\tR\bpolicyId\x12<\n" +
+	"\aoutcome\x18\x06 \x01(\x0e2\".paprika.v1.RolloutDecisionOutcomeR\aoutcome\x12B\n" +
+	"\tauthority\x18\a \x01(\x0e2$.paprika.v1.RolloutDecisionAuthorityR\tauthority\x12\x14\n" +
+	"\x05actor\x18\b \x01(\tR\x05actor\x12#\n" +
+	"\rpassed_checks\x18\t \x01(\rR\fpassedChecks\x12#\n" +
+	"\rfailed_checks\x18\n" +
+	" \x01(\rR\ffailedChecks\x12+\n" +
+	"\x11ineligible_checks\x18\v \x01(\rR\x10ineligibleChecks\x12+\n" +
+	"\x12decided_at_unix_ms\x18\f \x01(\x03R\x0fdecidedAtUnixMs\x12!\n" +
+	"\fmatches_live\x18\r \x01(\bR\vmatchesLive\"t\n" +
+	"!GetRolloutDecisionEvidenceRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"receipt_id\x18\x03 \x01(\tR\treceiptId\"\x87\b\n" +
+	"\"GetRolloutDecisionEvidenceResponse\x12+\n" +
+	"\x05state\x18\x01 \x01(\x0e2\x15.paprika.v1.DataStateR\x05state\x124\n" +
+	"\arollout\x18\x02 \x01(\v2\x1a.paprika.v1.FleetObjectKeyR\arollout\x12#\n" +
+	"\rstrategy_type\x18\x03 \x01(\tR\fstrategyType\x12#\n" +
+	"\rrollout_phase\x18\x04 \x01(\tR\frolloutPhase\x124\n" +
+	"\x16canary_traffic_percent\x18\x05 \x01(\x05R\x14canaryTrafficPercent\x12*\n" +
+	"\x11live_release_name\x18\x06 \x01(\tR\x0fliveReleaseName\x122\n" +
+	"\x15live_release_revision\x18\a \x01(\tR\x13liveReleaseRevision\x12$\n" +
+	"\x0elive_policy_id\x18\b \x01(\tR\flivePolicyId\x12(\n" +
+	"\x10live_policy_hash\x18\t \x01(\tR\x0elivePolicyHash\x12O\n" +
+	"\x0fcurrent_receipt\x18\n" +
+	" \x01(\v2&.paprika.v1.RolloutDecisionReceiptViewR\x0ecurrentReceipt\x12E\n" +
+	"\breceipts\x18\v \x03(\v2).paprika.v1.RolloutDecisionReceiptSummaryR\breceipts\x12'\n" +
+	"\x0fretention_limit\x18\f \x01(\rR\x0eretentionLimit\x12#\n" +
+	"\revicted_count\x18\r \x01(\x04R\fevictedCount\x12:\n" +
+	"\x1aoldest_retained_at_unix_ms\x18\x0e \x01(\x03R\x16oldestRetainedAtUnixMs\x122\n" +
+	"\x15selected_matches_live\x18\x0f \x01(\bR\x13selectedMatchesLive\x12/\n" +
+	"\x13revalidation_reason\x18\x10 \x01(\tR\x12revalidationReason\x12+\n" +
+	"\x11advance_available\x18\x11 \x01(\bR\x10advanceAvailable\x12<\n" +
+	"\x1aadvance_unavailable_reason\x18\x12 \x01(\tR\x18advanceUnavailableReason\x12+\n" +
+	"\x11governance_notice\x18\x13 \x01(\tR\x10governanceNotice\x12/\n" +
+	"\x14evaluated_at_unix_ms\x18\x14 \x01(\x03R\x11evaluatedAtUnixMs\"l\n" +
 	"\x11VerificationCheck\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x1a\n" +
 	"\bendpoint\x18\x02 \x01(\tR\bendpoint\x12'\n" +
@@ -28179,7 +29281,27 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\"FLEET_DRIFT_CLUSTER_STATUS_ALIGNED\x10\x01\x12&\n" +
 	"\"FLEET_DRIFT_CLUSTER_STATUS_DRIFTED\x10\x02\x12*\n" +
 	"&FLEET_DRIFT_CLUSTER_STATUS_UNREACHABLE\x10\x03\x12&\n" +
-	"\"FLEET_DRIFT_CLUSTER_STATUS_UNKNOWN\x10\x042\xb4<\n" +
+	"\"FLEET_DRIFT_CLUSTER_STATUS_UNKNOWN\x10\x04*\xdf\x01\n" +
+	"\x16RolloutDecisionOutcome\x12(\n" +
+	"$ROLLOUT_DECISION_OUTCOME_UNSPECIFIED\x10\x00\x12$\n" +
+	" ROLLOUT_DECISION_OUTCOME_ALLOWED\x10\x01\x12$\n" +
+	" ROLLOUT_DECISION_OUTCOME_BLOCKED\x10\x02\x12$\n" +
+	" ROLLOUT_DECISION_OUTCOME_ABORTED\x10\x03\x12)\n" +
+	"%ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE\x10\x04*\xac\x02\n" +
+	"\x13RolloutCheckOutcome\x12%\n" +
+	"!ROLLOUT_CHECK_OUTCOME_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aROLLOUT_CHECK_OUTCOME_PASS\x10\x01\x12\x1e\n" +
+	"\x1aROLLOUT_CHECK_OUTCOME_FAIL\x10\x02\x12!\n" +
+	"\x1dROLLOUT_CHECK_OUTCOME_MISSING\x10\x03\x12\x1f\n" +
+	"\x1bROLLOUT_CHECK_OUTCOME_STALE\x10\x04\x12!\n" +
+	"\x1dROLLOUT_CHECK_OUTCOME_PARTIAL\x10\x05\x12\x1f\n" +
+	"\x1bROLLOUT_CHECK_OUTCOME_ERROR\x10\x06\x12&\n" +
+	"\"ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE\x10\a*\xcd\x01\n" +
+	"\x18RolloutDecisionAuthority\x12*\n" +
+	"&ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED\x10\x00\x12.\n" +
+	"*ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK\x10\x01\x12-\n" +
+	")ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL\x10\x02\x12&\n" +
+	"\"ROLLOUT_DECISION_AUTHORITY_DRY_RUN\x10\x032\xb1=\n" +
 	"\x0ePaprikaService\x12T\n" +
 	"\rListPipelines\x12 .paprika.v1.ListPipelinesRequest\x1a!.paprika.v1.ListPipelinesResponse\x12Q\n" +
 	"\fListReleases\x12\x1f.paprika.v1.ListReleasesRequest\x1a .paprika.v1.ListReleasesResponse\x12K\n" +
@@ -28265,7 +29387,8 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\x17GetApplicationPromotion\x12*.paprika.v1.GetApplicationPromotionRequest\x1a+.paprika.v1.GetApplicationPromotionResponse\x12~\n" +
 	"\x1bApproveApplicationPromotion\x12..paprika.v1.ApproveApplicationPromotionRequest\x1a/.paprika.v1.ApproveApplicationPromotionResponse\x12\x9c\x01\n" +
 	"%RetryApplicationPromotionVerification\x128.paprika.v1.RetryApplicationPromotionVerificationRequest\x1a9.paprika.v1.RetryApplicationPromotionVerificationResponse\x12f\n" +
-	"\x13GetFleetDriftReview\x12&.paprika.v1.GetFleetDriftReviewRequest\x1a'.paprika.v1.GetFleetDriftReviewResponse2V\n" +
+	"\x13GetFleetDriftReview\x12&.paprika.v1.GetFleetDriftReviewRequest\x1a'.paprika.v1.GetFleetDriftReviewResponse\x12{\n" +
+	"\x1aGetRolloutDecisionEvidence\x12-.paprika.v1.GetRolloutDecisionEvidenceRequest\x1a..paprika.v1.GetRolloutDecisionEvidenceResponse2V\n" +
 	"\rSatelliteLink\x12E\n" +
 	"\aConnect\x12\x1a.paprika.v1.SatelliteFrame\x1a\x1a.paprika.v1.SatelliteFrame(\x010\x01B8Z6github.com/benebsworth/paprika/internal/api/paprika/v1b\x06proto3"
 
@@ -28281,8 +29404,8 @@ func file_paprika_v1_api_proto_rawDescGZIP() []byte {
 	return file_paprika_v1_api_proto_rawDescData
 }
 
-var file_paprika_v1_api_proto_enumTypes = make([]protoimpl.EnumInfo, 36)
-var file_paprika_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 299)
+var file_paprika_v1_api_proto_enumTypes = make([]protoimpl.EnumInfo, 39)
+var file_paprika_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 304)
 var file_paprika_v1_api_proto_goTypes = []any{
 	(Severity)(0),                                         // 0: paprika.v1.Severity
 	(FleetHealth)(0),                                      // 1: paprika.v1.FleetHealth
@@ -28320,824 +29443,845 @@ var file_paprika_v1_api_proto_goTypes = []any{
 	(PipelineRetryDisposition)(0),                         // 33: paprika.v1.PipelineRetryDisposition
 	(PromotionReviewState)(0),                             // 34: paprika.v1.PromotionReviewState
 	(FleetDriftClusterStatus)(0),                          // 35: paprika.v1.FleetDriftClusterStatus
-	(*Step)(nil),                                          // 36: paprika.v1.Step
-	(*StepStatus)(nil),                                    // 37: paprika.v1.StepStatus
-	(*ArtifactRef)(nil),                                   // 38: paprika.v1.ArtifactRef
-	(*ChartRef)(nil),                                      // 39: paprika.v1.ChartRef
-	(*InlineSource)(nil),                                  // 40: paprika.v1.InlineSource
-	(*OCISource)(nil),                                     // 41: paprika.v1.OCISource
-	(*ApplicationSource)(nil),                             // 42: paprika.v1.ApplicationSource
-	(*ApplicationStage)(nil),                              // 43: paprika.v1.ApplicationStage
-	(*HTTPProbe)(nil),                                     // 44: paprika.v1.HTTPProbe
-	(*HealthCheck)(nil),                                   // 45: paprika.v1.HealthCheck
-	(*AvailabilitySLO)(nil),                               // 46: paprika.v1.AvailabilitySLO
-	(*SLOBucket)(nil),                                     // 47: paprika.v1.SLOBucket
-	(*SLOSummary)(nil),                                    // 48: paprika.v1.SLOSummary
-	(*HealthCheckResult)(nil),                             // 49: paprika.v1.HealthCheckResult
-	(*ResourceSync)(nil),                                  // 50: paprika.v1.ResourceSync
-	(*ResourceHealth)(nil),                                // 51: paprika.v1.ResourceHealth
-	(*GateStatus)(nil),                                    // 52: paprika.v1.GateStatus
-	(*Condition)(nil),                                     // 53: paprika.v1.Condition
-	(*AnalysisResult)(nil),                                // 54: paprika.v1.AnalysisResult
-	(*AnalysisRunResult)(nil),                             // 55: paprika.v1.AnalysisRunResult
-	(*AnalysisRun)(nil),                                   // 56: paprika.v1.AnalysisRun
-	(*Application)(nil),                                   // 57: paprika.v1.Application
-	(*Pipeline)(nil),                                      // 58: paprika.v1.Pipeline
-	(*ManifestSource)(nil),                                // 59: paprika.v1.ManifestSource
-	(*PolicyResult)(nil),                                  // 60: paprika.v1.PolicyResult
-	(*Release)(nil),                                       // 61: paprika.v1.Release
-	(*Promotion)(nil),                                     // 62: paprika.v1.Promotion
-	(*HookStatus)(nil),                                    // 63: paprika.v1.HookStatus
-	(*Stage)(nil),                                         // 64: paprika.v1.Stage
-	(*TrafficRouter)(nil),                                 // 65: paprika.v1.TrafficRouter
-	(*IstioRouterConfig)(nil),                             // 66: paprika.v1.IstioRouterConfig
-	(*GatewayAPIRouterConfig)(nil),                        // 67: paprika.v1.GatewayAPIRouterConfig
-	(*RolloutStep)(nil),                                   // 68: paprika.v1.RolloutStep
-	(*RolloutAnalysisCheck)(nil),                          // 69: paprika.v1.RolloutAnalysisCheck
-	(*RolloutABRoute)(nil),                                // 70: paprika.v1.RolloutABRoute
-	(*ListPipelinesRequest)(nil),                          // 71: paprika.v1.ListPipelinesRequest
-	(*ListPipelinesResponse)(nil),                         // 72: paprika.v1.ListPipelinesResponse
-	(*ListReleasesRequest)(nil),                           // 73: paprika.v1.ListReleasesRequest
-	(*ListReleasesResponse)(nil),                          // 74: paprika.v1.ListReleasesResponse
-	(*ListStagesRequest)(nil),                             // 75: paprika.v1.ListStagesRequest
-	(*ListStagesResponse)(nil),                            // 76: paprika.v1.ListStagesResponse
-	(*ListApplicationsRequest)(nil),                       // 77: paprika.v1.ListApplicationsRequest
-	(*ListApplicationsResponse)(nil),                      // 78: paprika.v1.ListApplicationsResponse
-	(*ListPoliciesRequest)(nil),                           // 79: paprika.v1.ListPoliciesRequest
-	(*ListPoliciesResponse)(nil),                          // 80: paprika.v1.ListPoliciesResponse
-	(*Policy)(nil),                                        // 81: paprika.v1.Policy
-	(*GetApplicationRequest)(nil),                         // 82: paprika.v1.GetApplicationRequest
-	(*GetApplicationResponse)(nil),                        // 83: paprika.v1.GetApplicationResponse
-	(*ApplicationSet)(nil),                                // 84: paprika.v1.ApplicationSet
-	(*RollingSyncProgress)(nil),                           // 85: paprika.v1.RollingSyncProgress
-	(*ListApplicationSetsRequest)(nil),                    // 86: paprika.v1.ListApplicationSetsRequest
-	(*ListApplicationSetsResponse)(nil),                   // 87: paprika.v1.ListApplicationSetsResponse
-	(*GetApplicationSetRequest)(nil),                      // 88: paprika.v1.GetApplicationSetRequest
-	(*GetApplicationSetResponse)(nil),                     // 89: paprika.v1.GetApplicationSetResponse
-	(*SyncApplicationRequest)(nil),                        // 90: paprika.v1.SyncApplicationRequest
-	(*SyncApplicationResponse)(nil),                       // 91: paprika.v1.SyncApplicationResponse
-	(*NotificationTrigger)(nil),                           // 92: paprika.v1.NotificationTrigger
-	(*NotificationDestination)(nil),                       // 93: paprika.v1.NotificationDestination
-	(*SMTPConfig)(nil),                                    // 94: paprika.v1.SMTPConfig
-	(*NotificationRateLimit)(nil),                         // 95: paprika.v1.NotificationRateLimit
-	(*NotificationConfig)(nil),                            // 96: paprika.v1.NotificationConfig
-	(*ListNotificationConfigsRequest)(nil),                // 97: paprika.v1.ListNotificationConfigsRequest
-	(*ListNotificationConfigsResponse)(nil),               // 98: paprika.v1.ListNotificationConfigsResponse
-	(*ApproveGateRequest)(nil),                            // 99: paprika.v1.ApproveGateRequest
-	(*ApproveGateResponse)(nil),                           // 100: paprika.v1.ApproveGateResponse
-	(*ListGateStatusRequest)(nil),                         // 101: paprika.v1.ListGateStatusRequest
-	(*ListGateStatusResponse)(nil),                        // 102: paprika.v1.ListGateStatusResponse
-	(*RejectGateRequest)(nil),                             // 103: paprika.v1.RejectGateRequest
-	(*RejectGateResponse)(nil),                            // 104: paprika.v1.RejectGateResponse
-	(*ResolveSourceRequest)(nil),                          // 105: paprika.v1.ResolveSourceRequest
-	(*ResolveSourceResponse)(nil),                         // 106: paprika.v1.ResolveSourceResponse
-	(*RenderRequest)(nil),                                 // 107: paprika.v1.RenderRequest
-	(*RenderResponse)(nil),                                // 108: paprika.v1.RenderResponse
-	(*ApplyBundleRequest)(nil),                            // 109: paprika.v1.ApplyBundleRequest
-	(*ApplyBundleResponse)(nil),                           // 110: paprika.v1.ApplyBundleResponse
-	(*RollbackReleaseRequest)(nil),                        // 111: paprika.v1.RollbackReleaseRequest
-	(*RollbackReleaseResponse)(nil),                       // 112: paprika.v1.RollbackReleaseResponse
-	(*Rollout)(nil),                                       // 113: paprika.v1.Rollout
-	(*ListRolloutsRequest)(nil),                           // 114: paprika.v1.ListRolloutsRequest
-	(*ListRolloutsResponse)(nil),                          // 115: paprika.v1.ListRolloutsResponse
-	(*GetRolloutRequest)(nil),                             // 116: paprika.v1.GetRolloutRequest
-	(*GetRolloutResponse)(nil),                            // 117: paprika.v1.GetRolloutResponse
-	(*PromoteRolloutRequest)(nil),                         // 118: paprika.v1.PromoteRolloutRequest
-	(*PromoteRolloutResponse)(nil),                        // 119: paprika.v1.PromoteRolloutResponse
-	(*AbortRolloutRequest)(nil),                           // 120: paprika.v1.AbortRolloutRequest
-	(*AbortRolloutResponse)(nil),                          // 121: paprika.v1.AbortRolloutResponse
-	(*ListAnalysisRunsRequest)(nil),                       // 122: paprika.v1.ListAnalysisRunsRequest
-	(*ListAnalysisRunsResponse)(nil),                      // 123: paprika.v1.ListAnalysisRunsResponse
-	(*GetAnalysisRunRequest)(nil),                         // 124: paprika.v1.GetAnalysisRunRequest
-	(*GetAnalysisRunResponse)(nil),                        // 125: paprika.v1.GetAnalysisRunResponse
-	(*GetPipelineRequest)(nil),                            // 126: paprika.v1.GetPipelineRequest
-	(*GetPipelineResponse)(nil),                           // 127: paprika.v1.GetPipelineResponse
-	(*GetArtifactRequest)(nil),                            // 128: paprika.v1.GetArtifactRequest
-	(*GetArtifactResponse)(nil),                           // 129: paprika.v1.GetArtifactResponse
-	(*ListArtifactsRequest)(nil),                          // 130: paprika.v1.ListArtifactsRequest
-	(*ListArtifactsResponse)(nil),                         // 131: paprika.v1.ListArtifactsResponse
-	(*RetryStepRequest)(nil),                              // 132: paprika.v1.RetryStepRequest
-	(*RetryStepResponse)(nil),                             // 133: paprika.v1.RetryStepResponse
-	(*SkipStepRequest)(nil),                               // 134: paprika.v1.SkipStepRequest
-	(*SkipStepResponse)(nil),                              // 135: paprika.v1.SkipStepResponse
-	(*CancelPipelineRequest)(nil),                         // 136: paprika.v1.CancelPipelineRequest
-	(*CancelPipelineResponse)(nil),                        // 137: paprika.v1.CancelPipelineResponse
-	(*GetStepLogsRequest)(nil),                            // 138: paprika.v1.GetStepLogsRequest
-	(*GetStepLogsResponse)(nil),                           // 139: paprika.v1.GetStepLogsResponse
-	(*GetResourceRequest)(nil),                            // 140: paprika.v1.GetResourceRequest
-	(*KubernetesEvent)(nil),                               // 141: paprika.v1.KubernetesEvent
-	(*GetResourceResponse)(nil),                           // 142: paprika.v1.GetResourceResponse
-	(*GetResourceTreeRequest)(nil),                        // 143: paprika.v1.GetResourceTreeRequest
-	(*ResourceNode)(nil),                                  // 144: paprika.v1.ResourceNode
-	(*GetResourceTreeResponse)(nil),                       // 145: paprika.v1.GetResourceTreeResponse
-	(*GetResourceLogsRequest)(nil),                        // 146: paprika.v1.GetResourceLogsRequest
-	(*GetResourceLogsResponse)(nil),                       // 147: paprika.v1.GetResourceLogsResponse
-	(*GetResourceTreeDetailedRequest)(nil),                // 148: paprika.v1.GetResourceTreeDetailedRequest
-	(*ResourceTreeNode)(nil),                              // 149: paprika.v1.ResourceTreeNode
-	(*GetResourceTreeDetailedResponse)(nil),               // 150: paprika.v1.GetResourceTreeDetailedResponse
-	(*InvestigateRequest)(nil),                            // 151: paprika.v1.InvestigateRequest
-	(*FindingEvidence)(nil),                               // 152: paprika.v1.FindingEvidence
-	(*InvestigationFinding)(nil),                          // 153: paprika.v1.InvestigationFinding
-	(*InvestigateResponse)(nil),                           // 154: paprika.v1.InvestigateResponse
-	(*ListInvestigatorPluginsRequest)(nil),                // 155: paprika.v1.ListInvestigatorPluginsRequest
-	(*PluginInfo)(nil),                                    // 156: paprika.v1.PluginInfo
-	(*ListInvestigatorPluginsResponse)(nil),               // 157: paprika.v1.ListInvestigatorPluginsResponse
-	(*StreamResourceLogsRequest)(nil),                     // 158: paprika.v1.StreamResourceLogsRequest
-	(*LogChunk)(nil),                                      // 159: paprika.v1.LogChunk
-	(*FleetObjectKey)(nil),                                // 160: paprika.v1.FleetObjectKey
-	(*FleetFilter)(nil),                                   // 161: paprika.v1.FleetFilter
-	(*StageTargetSummary)(nil),                            // 162: paprika.v1.StageTargetSummary
-	(*ApplicationSummary)(nil),                            // 163: paprika.v1.ApplicationSummary
-	(*FleetFacetBucket)(nil),                              // 164: paprika.v1.FleetFacetBucket
-	(*FleetHealthBucket)(nil),                             // 165: paprika.v1.FleetHealthBucket
-	(*FleetSyncBucket)(nil),                               // 166: paprika.v1.FleetSyncBucket
-	(*GetSystemStatusRequest)(nil),                        // 167: paprika.v1.GetSystemStatusRequest
-	(*GetSystemStatusResponse)(nil),                       // 168: paprika.v1.GetSystemStatusResponse
-	(*GetSystemHealthRequest)(nil),                        // 169: paprika.v1.GetSystemHealthRequest
-	(*SystemHealthCheck)(nil),                             // 170: paprika.v1.SystemHealthCheck
-	(*StaleApplication)(nil),                              // 171: paprika.v1.StaleApplication
-	(*StuckRelease)(nil),                                  // 172: paprika.v1.StuckRelease
-	(*ControllerHealth)(nil),                              // 173: paprika.v1.ControllerHealth
-	(*GetSystemHealthResponse)(nil),                       // 174: paprika.v1.GetSystemHealthResponse
-	(*QueryApplicationsRequest)(nil),                      // 175: paprika.v1.QueryApplicationsRequest
-	(*QueryApplicationsResponse)(nil),                     // 176: paprika.v1.QueryApplicationsResponse
-	(*FleetMapNode)(nil),                                  // 177: paprika.v1.FleetMapNode
-	(*QueryFleetMapRequest)(nil),                          // 178: paprika.v1.QueryFleetMapRequest
-	(*QueryFleetMapResponse)(nil),                         // 179: paprika.v1.QueryFleetMapResponse
-	(*FleetMatrixHeader)(nil),                             // 180: paprika.v1.FleetMatrixHeader
-	(*FleetMatrixCell)(nil),                               // 181: paprika.v1.FleetMatrixCell
-	(*QueryFleetMatrixRequest)(nil),                       // 182: paprika.v1.QueryFleetMatrixRequest
-	(*QueryFleetMatrixResponse)(nil),                      // 183: paprika.v1.QueryFleetMatrixResponse
-	(*DataSourceStatus)(nil),                              // 184: paprika.v1.DataSourceStatus
-	(*GetDataSourcesRequest)(nil),                         // 185: paprika.v1.GetDataSourcesRequest
-	(*GetDataSourcesResponse)(nil),                        // 186: paprika.v1.GetDataSourcesResponse
-	(*ResourceMeter)(nil),                                 // 187: paprika.v1.ResourceMeter
-	(*ClusterInventory)(nil),                              // 188: paprika.v1.ClusterInventory
-	(*ClusterCapacity)(nil),                               // 189: paprika.v1.ClusterCapacity
-	(*ClusterAgentInfo)(nil),                              // 190: paprika.v1.ClusterAgentInfo
-	(*ClusterNodePool)(nil),                               // 191: paprika.v1.ClusterNodePool
-	(*ClusterProvider)(nil),                               // 192: paprika.v1.ClusterProvider
-	(*Cluster)(nil),                                       // 193: paprika.v1.Cluster
-	(*ClusterSatellite)(nil),                              // 194: paprika.v1.ClusterSatellite
-	(*ListClustersRequest)(nil),                           // 195: paprika.v1.ListClustersRequest
-	(*ListClustersResponse)(nil),                          // 196: paprika.v1.ListClustersResponse
-	(*GetClusterRequest)(nil),                             // 197: paprika.v1.GetClusterRequest
-	(*GetClusterResponse)(nil),                            // 198: paprika.v1.GetClusterResponse
-	(*SignalValue)(nil),                                   // 199: paprika.v1.SignalValue
-	(*ApplicationSignals)(nil),                            // 200: paprika.v1.ApplicationSignals
-	(*QueryApplicationSignalsRequest)(nil),                // 201: paprika.v1.QueryApplicationSignalsRequest
-	(*QueryApplicationSignalsResponse)(nil),               // 202: paprika.v1.QueryApplicationSignalsResponse
-	(*CostSummary)(nil),                                   // 203: paprika.v1.CostSummary
-	(*ApplicationCost)(nil),                               // 204: paprika.v1.ApplicationCost
-	(*ClusterCost)(nil),                                   // 205: paprika.v1.ClusterCost
-	(*QueryCostRequest)(nil),                              // 206: paprika.v1.QueryCostRequest
-	(*QueryCostResponse)(nil),                             // 207: paprika.v1.QueryCostResponse
-	(*ListObservabilityProvidersRequest)(nil),             // 208: paprika.v1.ListObservabilityProvidersRequest
-	(*ObservabilityProviderItem)(nil),                     // 209: paprika.v1.ObservabilityProviderItem
-	(*ListObservabilityProvidersResponse)(nil),            // 210: paprika.v1.ListObservabilityProvidersResponse
-	(*GetObservabilityUsageRequest)(nil),                  // 211: paprika.v1.GetObservabilityUsageRequest
-	(*ObservabilityToolUsage)(nil),                        // 212: paprika.v1.ObservabilityToolUsage
-	(*GetObservabilityUsageResponse)(nil),                 // 213: paprika.v1.GetObservabilityUsageResponse
-	(*ListObservabilityProviderTypesRequest)(nil),         // 214: paprika.v1.ListObservabilityProviderTypesRequest
-	(*ProviderTypeSummary)(nil),                           // 215: paprika.v1.ProviderTypeSummary
-	(*ListObservabilityProviderTypesResponse)(nil),        // 216: paprika.v1.ListObservabilityProviderTypesResponse
-	(*GetObservabilityProviderTypeRequest)(nil),           // 217: paprika.v1.GetObservabilityProviderTypeRequest
-	(*ProviderTypeField)(nil),                             // 218: paprika.v1.ProviderTypeField
-	(*ProviderTypeCredential)(nil),                        // 219: paprika.v1.ProviderTypeCredential
-	(*ProviderTypeStep)(nil),                              // 220: paprika.v1.ProviderTypeStep
-	(*ProviderTypeProbe)(nil),                             // 221: paprika.v1.ProviderTypeProbe
-	(*ProviderTypeDetail)(nil),                            // 222: paprika.v1.ProviderTypeDetail
-	(*GetObservabilityProviderTypeResponse)(nil),          // 223: paprika.v1.GetObservabilityProviderTypeResponse
-	(*ValidateObservabilityProviderRequest)(nil),          // 224: paprika.v1.ValidateObservabilityProviderRequest
-	(*ValidateObservabilityProviderResponse)(nil),         // 225: paprika.v1.ValidateObservabilityProviderResponse
-	(*CreateObservabilityProviderRequest)(nil),            // 226: paprika.v1.CreateObservabilityProviderRequest
-	(*CreateObservabilityProviderResponse)(nil),           // 227: paprika.v1.CreateObservabilityProviderResponse
-	(*CommitInfo)(nil),                                    // 228: paprika.v1.CommitInfo
-	(*GetRevisionInfoRequest)(nil),                        // 229: paprika.v1.GetRevisionInfoRequest
-	(*GetRevisionInfoResponse)(nil),                       // 230: paprika.v1.GetRevisionInfoResponse
-	(*SourceEvent)(nil),                                   // 231: paprika.v1.SourceEvent
-	(*ListSourceEventsRequest)(nil),                       // 232: paprika.v1.ListSourceEventsRequest
-	(*ListSourceEventsResponse)(nil),                      // 233: paprika.v1.ListSourceEventsResponse
-	(*RolloutHistoryEntry)(nil),                           // 234: paprika.v1.RolloutHistoryEntry
-	(*RolloutHistoryStats)(nil),                           // 235: paprika.v1.RolloutHistoryStats
-	(*ListRolloutHistoryRequest)(nil),                     // 236: paprika.v1.ListRolloutHistoryRequest
-	(*ListRolloutHistoryResponse)(nil),                    // 237: paprika.v1.ListRolloutHistoryResponse
-	(*StepResources)(nil),                                 // 238: paprika.v1.StepResources
-	(*PipelineRunStep)(nil),                               // 239: paprika.v1.PipelineRunStep
-	(*PipelineTestSummary)(nil),                           // 240: paprika.v1.PipelineTestSummary
-	(*PipelineCacheSummary)(nil),                          // 241: paprika.v1.PipelineCacheSummary
-	(*PipelineRunSummary)(nil),                            // 242: paprika.v1.PipelineRunSummary
-	(*ListPipelineRunsRequest)(nil),                       // 243: paprika.v1.ListPipelineRunsRequest
-	(*ListPipelineRunsResponse)(nil),                      // 244: paprika.v1.ListPipelineRunsResponse
-	(*GetPipelineRunRequest)(nil),                         // 245: paprika.v1.GetPipelineRunRequest
-	(*GetPipelineRunResponse)(nil),                        // 246: paprika.v1.GetPipelineRunResponse
-	(*DrilldownLink)(nil),                                 // 247: paprika.v1.DrilldownLink
-	(*Ownership)(nil),                                     // 248: paprika.v1.Ownership
-	(*GetApplicationOwnershipRequest)(nil),                // 249: paprika.v1.GetApplicationOwnershipRequest
-	(*GetApplicationOwnershipResponse)(nil),               // 250: paprika.v1.GetApplicationOwnershipResponse
-	(*DriftedField)(nil),                                  // 251: paprika.v1.DriftedField
-	(*ResourceDriftDetail)(nil),                           // 252: paprika.v1.ResourceDriftDetail
-	(*ListDriftDetailsRequest)(nil),                       // 253: paprika.v1.ListDriftDetailsRequest
-	(*ListDriftDetailsResponse)(nil),                      // 254: paprika.v1.ListDriftDetailsResponse
-	(*LifecycleVector)(nil),                               // 255: paprika.v1.LifecycleVector
-	(*LifecyclePhaseStatus)(nil),                          // 256: paprika.v1.LifecyclePhaseStatus
-	(*ApplicationLifecycle)(nil),                          // 257: paprika.v1.ApplicationLifecycle
-	(*GetApplicationLifecycleRequest)(nil),                // 258: paprika.v1.GetApplicationLifecycleRequest
-	(*GetApplicationLifecycleResponse)(nil),               // 259: paprika.v1.GetApplicationLifecycleResponse
-	(*RolloutHold)(nil),                                   // 260: paprika.v1.RolloutHold
-	(*GetRolloutHoldRequest)(nil),                         // 261: paprika.v1.GetRolloutHoldRequest
-	(*GetRolloutHoldResponse)(nil),                        // 262: paprika.v1.GetRolloutHoldResponse
-	(*HoldRolloutRequest)(nil),                            // 263: paprika.v1.HoldRolloutRequest
-	(*HoldRolloutResponse)(nil),                           // 264: paprika.v1.HoldRolloutResponse
-	(*ResumeRolloutRequest)(nil),                          // 265: paprika.v1.ResumeRolloutRequest
-	(*ResumeRolloutResponse)(nil),                         // 266: paprika.v1.ResumeRolloutResponse
-	(*IgnoredFieldRule)(nil),                              // 267: paprika.v1.IgnoredFieldRule
-	(*IgnoreDriftedFieldRequest)(nil),                     // 268: paprika.v1.IgnoreDriftedFieldRequest
-	(*IgnoreDriftedFieldResponse)(nil),                    // 269: paprika.v1.IgnoreDriftedFieldResponse
-	(*ApplyResourcePatchRequest)(nil),                     // 270: paprika.v1.ApplyResourcePatchRequest
-	(*ApplyResourcePatchResponse)(nil),                    // 271: paprika.v1.ApplyResourcePatchResponse
-	(*ResourceSelector)(nil),                              // 272: paprika.v1.ResourceSelector
-	(*SyncResourcesRequest)(nil),                          // 273: paprika.v1.SyncResourcesRequest
-	(*SyncResourcesResponse)(nil),                         // 274: paprika.v1.SyncResourcesResponse
-	(*OwnershipSummary)(nil),                              // 275: paprika.v1.OwnershipSummary
-	(*CommitSummary)(nil),                                 // 276: paprika.v1.CommitSummary
-	(*GetApplicationSyncWindowsRequest)(nil),              // 277: paprika.v1.GetApplicationSyncWindowsRequest
-	(*SyncWindowSpan)(nil),                                // 278: paprika.v1.SyncWindowSpan
-	(*SyncWindowValidationError)(nil),                     // 279: paprika.v1.SyncWindowValidationError
-	(*SyncWindowRuleExplanation)(nil),                     // 280: paprika.v1.SyncWindowRuleExplanation
-	(*SyncWindowDecision)(nil),                            // 281: paprika.v1.SyncWindowDecision
-	(*SyncWindowTransition)(nil),                          // 282: paprika.v1.SyncWindowTransition
-	(*SyncWindowForecastInterval)(nil),                    // 283: paprika.v1.SyncWindowForecastInterval
-	(*SyncWindowCombinedBlock)(nil),                       // 284: paprika.v1.SyncWindowCombinedBlock
-	(*GetApplicationSyncWindowsResponse)(nil),             // 285: paprika.v1.GetApplicationSyncWindowsResponse
-	(*GetPipelineRetryPreviewRequest)(nil),                // 286: paprika.v1.GetPipelineRetryPreviewRequest
-	(*PipelineRetryBlocker)(nil),                          // 287: paprika.v1.PipelineRetryBlocker
-	(*PipelineRetryStepImpact)(nil),                       // 288: paprika.v1.PipelineRetryStepImpact
-	(*PipelineRetryJobEvidence)(nil),                      // 289: paprika.v1.PipelineRetryJobEvidence
-	(*PipelineRetryStopCheck)(nil),                        // 290: paprika.v1.PipelineRetryStopCheck
-	(*GetPipelineRetryPreviewResponse)(nil),               // 291: paprika.v1.GetPipelineRetryPreviewResponse
-	(*GetReleaseRollbackPlanRequest)(nil),                 // 292: paprika.v1.GetReleaseRollbackPlanRequest
-	(*RollbackReleaseIdentity)(nil),                       // 293: paprika.v1.RollbackReleaseIdentity
-	(*RollbackTargetIdentity)(nil),                        // 294: paprika.v1.RollbackTargetIdentity
-	(*RollbackResourceDelta)(nil),                         // 295: paprika.v1.RollbackResourceDelta
-	(*RollbackPlanBlocker)(nil),                           // 296: paprika.v1.RollbackPlanBlocker
-	(*RollbackCandidateSummary)(nil),                      // 297: paprika.v1.RollbackCandidateSummary
-	(*GetReleaseRollbackPlanResponse)(nil),                // 298: paprika.v1.GetReleaseRollbackPlanResponse
-	(*GetApplicationPromotionRequest)(nil),                // 299: paprika.v1.GetApplicationPromotionRequest
-	(*PromotionDeploymentSnapshot)(nil),                   // 300: paprika.v1.PromotionDeploymentSnapshot
-	(*PromotionCandidateDetail)(nil),                      // 301: paprika.v1.PromotionCandidateDetail
-	(*PromotionCheckItem)(nil),                            // 302: paprika.v1.PromotionCheckItem
-	(*GetApplicationPromotionResponse)(nil),               // 303: paprika.v1.GetApplicationPromotionResponse
-	(*ApproveApplicationPromotionRequest)(nil),            // 304: paprika.v1.ApproveApplicationPromotionRequest
-	(*ApproveApplicationPromotionResponse)(nil),           // 305: paprika.v1.ApproveApplicationPromotionResponse
-	(*RetryApplicationPromotionVerificationRequest)(nil),  // 306: paprika.v1.RetryApplicationPromotionVerificationRequest
-	(*RetryApplicationPromotionVerificationResponse)(nil), // 307: paprika.v1.RetryApplicationPromotionVerificationResponse
-	(*GetFleetDriftReviewRequest)(nil),                    // 308: paprika.v1.GetFleetDriftReviewRequest
-	(*FleetDriftClusterCell)(nil),                         // 309: paprika.v1.FleetDriftClusterCell
-	(*FleetDriftFieldEntry)(nil),                          // 310: paprika.v1.FleetDriftFieldEntry
-	(*FleetDriftResourceEntry)(nil),                       // 311: paprika.v1.FleetDriftResourceEntry
-	(*FleetDriftRecurrenceGroup)(nil),                     // 312: paprika.v1.FleetDriftRecurrenceGroup
-	(*GetFleetDriftReviewResponse)(nil),                   // 313: paprika.v1.GetFleetDriftReviewResponse
-	(*VerificationCheck)(nil),                             // 314: paprika.v1.VerificationCheck
-	(*HealthCheckFailure)(nil),                            // 315: paprika.v1.HealthCheckFailure
-	(*SatelliteFrame)(nil),                                // 316: paprika.v1.SatelliteFrame
-	(*SatelliteHello)(nil),                                // 317: paprika.v1.SatelliteHello
-	(*SatelliteUpdate)(nil),                               // 318: paprika.v1.SatelliteUpdate
-	(*SatelliteAck)(nil),                                  // 319: paprika.v1.SatelliteAck
-	(*SatelliteTask)(nil),                                 // 320: paprika.v1.SatelliteTask
-	(*SatelliteApplyTask)(nil),                            // 321: paprika.v1.SatelliteApplyTask
-	(*SatelliteTaskResult)(nil),                           // 322: paprika.v1.SatelliteTaskResult
-	(*GetWorkloadResponse)(nil),                           // 323: paprika.v1.GetWorkloadResponse
-	nil,                                                   // 324: paprika.v1.HTTPProbe.HeadersEntry
-	nil,                                                   // 325: paprika.v1.AnalysisRun.ArgsEntry
-	nil,                                                   // 326: paprika.v1.Application.ParametersEntry
-	nil,                                                   // 327: paprika.v1.Application.OperationalMetadataEntry
-	nil,                                                   // 328: paprika.v1.Application.AppliedParametersEntry
-	nil,                                                   // 329: paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
-	nil,                                                   // 330: paprika.v1.NotificationDestination.HeadersEntry
-	nil,                                                   // 331: paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
-	nil,                                                   // 332: paprika.v1.GetResourceResponse.LabelsEntry
-	nil,                                                   // 333: paprika.v1.GetResourceResponse.AnnotationsEntry
-	nil,                                                   // 334: paprika.v1.Cluster.LabelsEntry
-	(*Workload)(nil),                                      // 335: paprika.v1.Workload
-	(*WorkloadRun)(nil),                                   // 336: paprika.v1.WorkloadRun
-	(*ListWorkloadsRequest)(nil),                          // 337: paprika.v1.ListWorkloadsRequest
-	(*GetWorkloadRequest)(nil),                            // 338: paprika.v1.GetWorkloadRequest
-	(*CreateWorkloadRequest)(nil),                         // 339: paprika.v1.CreateWorkloadRequest
-	(*CreateWorkloadRunRequest)(nil),                      // 340: paprika.v1.CreateWorkloadRunRequest
-	(*TerminateWorkloadRequest)(nil),                      // 341: paprika.v1.TerminateWorkloadRequest
-	(*ListComputeRequest)(nil),                            // 342: paprika.v1.ListComputeRequest
-	(*GetComputePodRequest)(nil),                          // 343: paprika.v1.GetComputePodRequest
-	(*ListWorkloadsResponse)(nil),                         // 344: paprika.v1.ListWorkloadsResponse
-	(*CreateWorkloadResponse)(nil),                        // 345: paprika.v1.CreateWorkloadResponse
-	(*CreateWorkloadRunResponse)(nil),                     // 346: paprika.v1.CreateWorkloadRunResponse
-	(*TerminateWorkloadResponse)(nil),                     // 347: paprika.v1.TerminateWorkloadResponse
-	(*ListComputeResponse)(nil),                           // 348: paprika.v1.ListComputeResponse
-	(*GetComputePodResponse)(nil),                         // 349: paprika.v1.GetComputePodResponse
+	(RolloutDecisionOutcome)(0),                           // 36: paprika.v1.RolloutDecisionOutcome
+	(RolloutCheckOutcome)(0),                              // 37: paprika.v1.RolloutCheckOutcome
+	(RolloutDecisionAuthority)(0),                         // 38: paprika.v1.RolloutDecisionAuthority
+	(*Step)(nil),                                          // 39: paprika.v1.Step
+	(*StepStatus)(nil),                                    // 40: paprika.v1.StepStatus
+	(*ArtifactRef)(nil),                                   // 41: paprika.v1.ArtifactRef
+	(*ChartRef)(nil),                                      // 42: paprika.v1.ChartRef
+	(*InlineSource)(nil),                                  // 43: paprika.v1.InlineSource
+	(*OCISource)(nil),                                     // 44: paprika.v1.OCISource
+	(*ApplicationSource)(nil),                             // 45: paprika.v1.ApplicationSource
+	(*ApplicationStage)(nil),                              // 46: paprika.v1.ApplicationStage
+	(*HTTPProbe)(nil),                                     // 47: paprika.v1.HTTPProbe
+	(*HealthCheck)(nil),                                   // 48: paprika.v1.HealthCheck
+	(*AvailabilitySLO)(nil),                               // 49: paprika.v1.AvailabilitySLO
+	(*SLOBucket)(nil),                                     // 50: paprika.v1.SLOBucket
+	(*SLOSummary)(nil),                                    // 51: paprika.v1.SLOSummary
+	(*HealthCheckResult)(nil),                             // 52: paprika.v1.HealthCheckResult
+	(*ResourceSync)(nil),                                  // 53: paprika.v1.ResourceSync
+	(*ResourceHealth)(nil),                                // 54: paprika.v1.ResourceHealth
+	(*GateStatus)(nil),                                    // 55: paprika.v1.GateStatus
+	(*Condition)(nil),                                     // 56: paprika.v1.Condition
+	(*AnalysisResult)(nil),                                // 57: paprika.v1.AnalysisResult
+	(*AnalysisRunResult)(nil),                             // 58: paprika.v1.AnalysisRunResult
+	(*AnalysisRun)(nil),                                   // 59: paprika.v1.AnalysisRun
+	(*Application)(nil),                                   // 60: paprika.v1.Application
+	(*Pipeline)(nil),                                      // 61: paprika.v1.Pipeline
+	(*ManifestSource)(nil),                                // 62: paprika.v1.ManifestSource
+	(*PolicyResult)(nil),                                  // 63: paprika.v1.PolicyResult
+	(*Release)(nil),                                       // 64: paprika.v1.Release
+	(*Promotion)(nil),                                     // 65: paprika.v1.Promotion
+	(*HookStatus)(nil),                                    // 66: paprika.v1.HookStatus
+	(*Stage)(nil),                                         // 67: paprika.v1.Stage
+	(*TrafficRouter)(nil),                                 // 68: paprika.v1.TrafficRouter
+	(*IstioRouterConfig)(nil),                             // 69: paprika.v1.IstioRouterConfig
+	(*GatewayAPIRouterConfig)(nil),                        // 70: paprika.v1.GatewayAPIRouterConfig
+	(*RolloutStep)(nil),                                   // 71: paprika.v1.RolloutStep
+	(*RolloutAnalysisCheck)(nil),                          // 72: paprika.v1.RolloutAnalysisCheck
+	(*RolloutABRoute)(nil),                                // 73: paprika.v1.RolloutABRoute
+	(*ListPipelinesRequest)(nil),                          // 74: paprika.v1.ListPipelinesRequest
+	(*ListPipelinesResponse)(nil),                         // 75: paprika.v1.ListPipelinesResponse
+	(*ListReleasesRequest)(nil),                           // 76: paprika.v1.ListReleasesRequest
+	(*ListReleasesResponse)(nil),                          // 77: paprika.v1.ListReleasesResponse
+	(*ListStagesRequest)(nil),                             // 78: paprika.v1.ListStagesRequest
+	(*ListStagesResponse)(nil),                            // 79: paprika.v1.ListStagesResponse
+	(*ListApplicationsRequest)(nil),                       // 80: paprika.v1.ListApplicationsRequest
+	(*ListApplicationsResponse)(nil),                      // 81: paprika.v1.ListApplicationsResponse
+	(*ListPoliciesRequest)(nil),                           // 82: paprika.v1.ListPoliciesRequest
+	(*ListPoliciesResponse)(nil),                          // 83: paprika.v1.ListPoliciesResponse
+	(*Policy)(nil),                                        // 84: paprika.v1.Policy
+	(*GetApplicationRequest)(nil),                         // 85: paprika.v1.GetApplicationRequest
+	(*GetApplicationResponse)(nil),                        // 86: paprika.v1.GetApplicationResponse
+	(*ApplicationSet)(nil),                                // 87: paprika.v1.ApplicationSet
+	(*RollingSyncProgress)(nil),                           // 88: paprika.v1.RollingSyncProgress
+	(*ListApplicationSetsRequest)(nil),                    // 89: paprika.v1.ListApplicationSetsRequest
+	(*ListApplicationSetsResponse)(nil),                   // 90: paprika.v1.ListApplicationSetsResponse
+	(*GetApplicationSetRequest)(nil),                      // 91: paprika.v1.GetApplicationSetRequest
+	(*GetApplicationSetResponse)(nil),                     // 92: paprika.v1.GetApplicationSetResponse
+	(*SyncApplicationRequest)(nil),                        // 93: paprika.v1.SyncApplicationRequest
+	(*SyncApplicationResponse)(nil),                       // 94: paprika.v1.SyncApplicationResponse
+	(*NotificationTrigger)(nil),                           // 95: paprika.v1.NotificationTrigger
+	(*NotificationDestination)(nil),                       // 96: paprika.v1.NotificationDestination
+	(*SMTPConfig)(nil),                                    // 97: paprika.v1.SMTPConfig
+	(*NotificationRateLimit)(nil),                         // 98: paprika.v1.NotificationRateLimit
+	(*NotificationConfig)(nil),                            // 99: paprika.v1.NotificationConfig
+	(*ListNotificationConfigsRequest)(nil),                // 100: paprika.v1.ListNotificationConfigsRequest
+	(*ListNotificationConfigsResponse)(nil),               // 101: paprika.v1.ListNotificationConfigsResponse
+	(*ApproveGateRequest)(nil),                            // 102: paprika.v1.ApproveGateRequest
+	(*ApproveGateResponse)(nil),                           // 103: paprika.v1.ApproveGateResponse
+	(*ListGateStatusRequest)(nil),                         // 104: paprika.v1.ListGateStatusRequest
+	(*ListGateStatusResponse)(nil),                        // 105: paprika.v1.ListGateStatusResponse
+	(*RejectGateRequest)(nil),                             // 106: paprika.v1.RejectGateRequest
+	(*RejectGateResponse)(nil),                            // 107: paprika.v1.RejectGateResponse
+	(*ResolveSourceRequest)(nil),                          // 108: paprika.v1.ResolveSourceRequest
+	(*ResolveSourceResponse)(nil),                         // 109: paprika.v1.ResolveSourceResponse
+	(*RenderRequest)(nil),                                 // 110: paprika.v1.RenderRequest
+	(*RenderResponse)(nil),                                // 111: paprika.v1.RenderResponse
+	(*ApplyBundleRequest)(nil),                            // 112: paprika.v1.ApplyBundleRequest
+	(*ApplyBundleResponse)(nil),                           // 113: paprika.v1.ApplyBundleResponse
+	(*RollbackReleaseRequest)(nil),                        // 114: paprika.v1.RollbackReleaseRequest
+	(*RollbackReleaseResponse)(nil),                       // 115: paprika.v1.RollbackReleaseResponse
+	(*Rollout)(nil),                                       // 116: paprika.v1.Rollout
+	(*ListRolloutsRequest)(nil),                           // 117: paprika.v1.ListRolloutsRequest
+	(*ListRolloutsResponse)(nil),                          // 118: paprika.v1.ListRolloutsResponse
+	(*GetRolloutRequest)(nil),                             // 119: paprika.v1.GetRolloutRequest
+	(*GetRolloutResponse)(nil),                            // 120: paprika.v1.GetRolloutResponse
+	(*PromoteRolloutRequest)(nil),                         // 121: paprika.v1.PromoteRolloutRequest
+	(*PromoteRolloutResponse)(nil),                        // 122: paprika.v1.PromoteRolloutResponse
+	(*AbortRolloutRequest)(nil),                           // 123: paprika.v1.AbortRolloutRequest
+	(*AbortRolloutResponse)(nil),                          // 124: paprika.v1.AbortRolloutResponse
+	(*ListAnalysisRunsRequest)(nil),                       // 125: paprika.v1.ListAnalysisRunsRequest
+	(*ListAnalysisRunsResponse)(nil),                      // 126: paprika.v1.ListAnalysisRunsResponse
+	(*GetAnalysisRunRequest)(nil),                         // 127: paprika.v1.GetAnalysisRunRequest
+	(*GetAnalysisRunResponse)(nil),                        // 128: paprika.v1.GetAnalysisRunResponse
+	(*GetPipelineRequest)(nil),                            // 129: paprika.v1.GetPipelineRequest
+	(*GetPipelineResponse)(nil),                           // 130: paprika.v1.GetPipelineResponse
+	(*GetArtifactRequest)(nil),                            // 131: paprika.v1.GetArtifactRequest
+	(*GetArtifactResponse)(nil),                           // 132: paprika.v1.GetArtifactResponse
+	(*ListArtifactsRequest)(nil),                          // 133: paprika.v1.ListArtifactsRequest
+	(*ListArtifactsResponse)(nil),                         // 134: paprika.v1.ListArtifactsResponse
+	(*RetryStepRequest)(nil),                              // 135: paprika.v1.RetryStepRequest
+	(*RetryStepResponse)(nil),                             // 136: paprika.v1.RetryStepResponse
+	(*SkipStepRequest)(nil),                               // 137: paprika.v1.SkipStepRequest
+	(*SkipStepResponse)(nil),                              // 138: paprika.v1.SkipStepResponse
+	(*CancelPipelineRequest)(nil),                         // 139: paprika.v1.CancelPipelineRequest
+	(*CancelPipelineResponse)(nil),                        // 140: paprika.v1.CancelPipelineResponse
+	(*GetStepLogsRequest)(nil),                            // 141: paprika.v1.GetStepLogsRequest
+	(*GetStepLogsResponse)(nil),                           // 142: paprika.v1.GetStepLogsResponse
+	(*GetResourceRequest)(nil),                            // 143: paprika.v1.GetResourceRequest
+	(*KubernetesEvent)(nil),                               // 144: paprika.v1.KubernetesEvent
+	(*GetResourceResponse)(nil),                           // 145: paprika.v1.GetResourceResponse
+	(*GetResourceTreeRequest)(nil),                        // 146: paprika.v1.GetResourceTreeRequest
+	(*ResourceNode)(nil),                                  // 147: paprika.v1.ResourceNode
+	(*GetResourceTreeResponse)(nil),                       // 148: paprika.v1.GetResourceTreeResponse
+	(*GetResourceLogsRequest)(nil),                        // 149: paprika.v1.GetResourceLogsRequest
+	(*GetResourceLogsResponse)(nil),                       // 150: paprika.v1.GetResourceLogsResponse
+	(*GetResourceTreeDetailedRequest)(nil),                // 151: paprika.v1.GetResourceTreeDetailedRequest
+	(*ResourceTreeNode)(nil),                              // 152: paprika.v1.ResourceTreeNode
+	(*GetResourceTreeDetailedResponse)(nil),               // 153: paprika.v1.GetResourceTreeDetailedResponse
+	(*InvestigateRequest)(nil),                            // 154: paprika.v1.InvestigateRequest
+	(*FindingEvidence)(nil),                               // 155: paprika.v1.FindingEvidence
+	(*InvestigationFinding)(nil),                          // 156: paprika.v1.InvestigationFinding
+	(*InvestigateResponse)(nil),                           // 157: paprika.v1.InvestigateResponse
+	(*ListInvestigatorPluginsRequest)(nil),                // 158: paprika.v1.ListInvestigatorPluginsRequest
+	(*PluginInfo)(nil),                                    // 159: paprika.v1.PluginInfo
+	(*ListInvestigatorPluginsResponse)(nil),               // 160: paprika.v1.ListInvestigatorPluginsResponse
+	(*StreamResourceLogsRequest)(nil),                     // 161: paprika.v1.StreamResourceLogsRequest
+	(*LogChunk)(nil),                                      // 162: paprika.v1.LogChunk
+	(*FleetObjectKey)(nil),                                // 163: paprika.v1.FleetObjectKey
+	(*FleetFilter)(nil),                                   // 164: paprika.v1.FleetFilter
+	(*StageTargetSummary)(nil),                            // 165: paprika.v1.StageTargetSummary
+	(*ApplicationSummary)(nil),                            // 166: paprika.v1.ApplicationSummary
+	(*FleetFacetBucket)(nil),                              // 167: paprika.v1.FleetFacetBucket
+	(*FleetHealthBucket)(nil),                             // 168: paprika.v1.FleetHealthBucket
+	(*FleetSyncBucket)(nil),                               // 169: paprika.v1.FleetSyncBucket
+	(*GetSystemStatusRequest)(nil),                        // 170: paprika.v1.GetSystemStatusRequest
+	(*GetSystemStatusResponse)(nil),                       // 171: paprika.v1.GetSystemStatusResponse
+	(*GetSystemHealthRequest)(nil),                        // 172: paprika.v1.GetSystemHealthRequest
+	(*SystemHealthCheck)(nil),                             // 173: paprika.v1.SystemHealthCheck
+	(*StaleApplication)(nil),                              // 174: paprika.v1.StaleApplication
+	(*StuckRelease)(nil),                                  // 175: paprika.v1.StuckRelease
+	(*ControllerHealth)(nil),                              // 176: paprika.v1.ControllerHealth
+	(*GetSystemHealthResponse)(nil),                       // 177: paprika.v1.GetSystemHealthResponse
+	(*QueryApplicationsRequest)(nil),                      // 178: paprika.v1.QueryApplicationsRequest
+	(*QueryApplicationsResponse)(nil),                     // 179: paprika.v1.QueryApplicationsResponse
+	(*FleetMapNode)(nil),                                  // 180: paprika.v1.FleetMapNode
+	(*QueryFleetMapRequest)(nil),                          // 181: paprika.v1.QueryFleetMapRequest
+	(*QueryFleetMapResponse)(nil),                         // 182: paprika.v1.QueryFleetMapResponse
+	(*FleetMatrixHeader)(nil),                             // 183: paprika.v1.FleetMatrixHeader
+	(*FleetMatrixCell)(nil),                               // 184: paprika.v1.FleetMatrixCell
+	(*QueryFleetMatrixRequest)(nil),                       // 185: paprika.v1.QueryFleetMatrixRequest
+	(*QueryFleetMatrixResponse)(nil),                      // 186: paprika.v1.QueryFleetMatrixResponse
+	(*DataSourceStatus)(nil),                              // 187: paprika.v1.DataSourceStatus
+	(*GetDataSourcesRequest)(nil),                         // 188: paprika.v1.GetDataSourcesRequest
+	(*GetDataSourcesResponse)(nil),                        // 189: paprika.v1.GetDataSourcesResponse
+	(*ResourceMeter)(nil),                                 // 190: paprika.v1.ResourceMeter
+	(*ClusterInventory)(nil),                              // 191: paprika.v1.ClusterInventory
+	(*ClusterCapacity)(nil),                               // 192: paprika.v1.ClusterCapacity
+	(*ClusterAgentInfo)(nil),                              // 193: paprika.v1.ClusterAgentInfo
+	(*ClusterNodePool)(nil),                               // 194: paprika.v1.ClusterNodePool
+	(*ClusterProvider)(nil),                               // 195: paprika.v1.ClusterProvider
+	(*Cluster)(nil),                                       // 196: paprika.v1.Cluster
+	(*ClusterSatellite)(nil),                              // 197: paprika.v1.ClusterSatellite
+	(*ListClustersRequest)(nil),                           // 198: paprika.v1.ListClustersRequest
+	(*ListClustersResponse)(nil),                          // 199: paprika.v1.ListClustersResponse
+	(*GetClusterRequest)(nil),                             // 200: paprika.v1.GetClusterRequest
+	(*GetClusterResponse)(nil),                            // 201: paprika.v1.GetClusterResponse
+	(*SignalValue)(nil),                                   // 202: paprika.v1.SignalValue
+	(*ApplicationSignals)(nil),                            // 203: paprika.v1.ApplicationSignals
+	(*QueryApplicationSignalsRequest)(nil),                // 204: paprika.v1.QueryApplicationSignalsRequest
+	(*QueryApplicationSignalsResponse)(nil),               // 205: paprika.v1.QueryApplicationSignalsResponse
+	(*CostSummary)(nil),                                   // 206: paprika.v1.CostSummary
+	(*ApplicationCost)(nil),                               // 207: paprika.v1.ApplicationCost
+	(*ClusterCost)(nil),                                   // 208: paprika.v1.ClusterCost
+	(*QueryCostRequest)(nil),                              // 209: paprika.v1.QueryCostRequest
+	(*QueryCostResponse)(nil),                             // 210: paprika.v1.QueryCostResponse
+	(*ListObservabilityProvidersRequest)(nil),             // 211: paprika.v1.ListObservabilityProvidersRequest
+	(*ObservabilityProviderItem)(nil),                     // 212: paprika.v1.ObservabilityProviderItem
+	(*ListObservabilityProvidersResponse)(nil),            // 213: paprika.v1.ListObservabilityProvidersResponse
+	(*GetObservabilityUsageRequest)(nil),                  // 214: paprika.v1.GetObservabilityUsageRequest
+	(*ObservabilityToolUsage)(nil),                        // 215: paprika.v1.ObservabilityToolUsage
+	(*GetObservabilityUsageResponse)(nil),                 // 216: paprika.v1.GetObservabilityUsageResponse
+	(*ListObservabilityProviderTypesRequest)(nil),         // 217: paprika.v1.ListObservabilityProviderTypesRequest
+	(*ProviderTypeSummary)(nil),                           // 218: paprika.v1.ProviderTypeSummary
+	(*ListObservabilityProviderTypesResponse)(nil),        // 219: paprika.v1.ListObservabilityProviderTypesResponse
+	(*GetObservabilityProviderTypeRequest)(nil),           // 220: paprika.v1.GetObservabilityProviderTypeRequest
+	(*ProviderTypeField)(nil),                             // 221: paprika.v1.ProviderTypeField
+	(*ProviderTypeCredential)(nil),                        // 222: paprika.v1.ProviderTypeCredential
+	(*ProviderTypeStep)(nil),                              // 223: paprika.v1.ProviderTypeStep
+	(*ProviderTypeProbe)(nil),                             // 224: paprika.v1.ProviderTypeProbe
+	(*ProviderTypeDetail)(nil),                            // 225: paprika.v1.ProviderTypeDetail
+	(*GetObservabilityProviderTypeResponse)(nil),          // 226: paprika.v1.GetObservabilityProviderTypeResponse
+	(*ValidateObservabilityProviderRequest)(nil),          // 227: paprika.v1.ValidateObservabilityProviderRequest
+	(*ValidateObservabilityProviderResponse)(nil),         // 228: paprika.v1.ValidateObservabilityProviderResponse
+	(*CreateObservabilityProviderRequest)(nil),            // 229: paprika.v1.CreateObservabilityProviderRequest
+	(*CreateObservabilityProviderResponse)(nil),           // 230: paprika.v1.CreateObservabilityProviderResponse
+	(*CommitInfo)(nil),                                    // 231: paprika.v1.CommitInfo
+	(*GetRevisionInfoRequest)(nil),                        // 232: paprika.v1.GetRevisionInfoRequest
+	(*GetRevisionInfoResponse)(nil),                       // 233: paprika.v1.GetRevisionInfoResponse
+	(*SourceEvent)(nil),                                   // 234: paprika.v1.SourceEvent
+	(*ListSourceEventsRequest)(nil),                       // 235: paprika.v1.ListSourceEventsRequest
+	(*ListSourceEventsResponse)(nil),                      // 236: paprika.v1.ListSourceEventsResponse
+	(*RolloutHistoryEntry)(nil),                           // 237: paprika.v1.RolloutHistoryEntry
+	(*RolloutHistoryStats)(nil),                           // 238: paprika.v1.RolloutHistoryStats
+	(*ListRolloutHistoryRequest)(nil),                     // 239: paprika.v1.ListRolloutHistoryRequest
+	(*ListRolloutHistoryResponse)(nil),                    // 240: paprika.v1.ListRolloutHistoryResponse
+	(*StepResources)(nil),                                 // 241: paprika.v1.StepResources
+	(*PipelineRunStep)(nil),                               // 242: paprika.v1.PipelineRunStep
+	(*PipelineTestSummary)(nil),                           // 243: paprika.v1.PipelineTestSummary
+	(*PipelineCacheSummary)(nil),                          // 244: paprika.v1.PipelineCacheSummary
+	(*PipelineRunSummary)(nil),                            // 245: paprika.v1.PipelineRunSummary
+	(*ListPipelineRunsRequest)(nil),                       // 246: paprika.v1.ListPipelineRunsRequest
+	(*ListPipelineRunsResponse)(nil),                      // 247: paprika.v1.ListPipelineRunsResponse
+	(*GetPipelineRunRequest)(nil),                         // 248: paprika.v1.GetPipelineRunRequest
+	(*GetPipelineRunResponse)(nil),                        // 249: paprika.v1.GetPipelineRunResponse
+	(*DrilldownLink)(nil),                                 // 250: paprika.v1.DrilldownLink
+	(*Ownership)(nil),                                     // 251: paprika.v1.Ownership
+	(*GetApplicationOwnershipRequest)(nil),                // 252: paprika.v1.GetApplicationOwnershipRequest
+	(*GetApplicationOwnershipResponse)(nil),               // 253: paprika.v1.GetApplicationOwnershipResponse
+	(*DriftedField)(nil),                                  // 254: paprika.v1.DriftedField
+	(*ResourceDriftDetail)(nil),                           // 255: paprika.v1.ResourceDriftDetail
+	(*ListDriftDetailsRequest)(nil),                       // 256: paprika.v1.ListDriftDetailsRequest
+	(*ListDriftDetailsResponse)(nil),                      // 257: paprika.v1.ListDriftDetailsResponse
+	(*LifecycleVector)(nil),                               // 258: paprika.v1.LifecycleVector
+	(*LifecyclePhaseStatus)(nil),                          // 259: paprika.v1.LifecyclePhaseStatus
+	(*ApplicationLifecycle)(nil),                          // 260: paprika.v1.ApplicationLifecycle
+	(*GetApplicationLifecycleRequest)(nil),                // 261: paprika.v1.GetApplicationLifecycleRequest
+	(*GetApplicationLifecycleResponse)(nil),               // 262: paprika.v1.GetApplicationLifecycleResponse
+	(*RolloutHold)(nil),                                   // 263: paprika.v1.RolloutHold
+	(*GetRolloutHoldRequest)(nil),                         // 264: paprika.v1.GetRolloutHoldRequest
+	(*GetRolloutHoldResponse)(nil),                        // 265: paprika.v1.GetRolloutHoldResponse
+	(*HoldRolloutRequest)(nil),                            // 266: paprika.v1.HoldRolloutRequest
+	(*HoldRolloutResponse)(nil),                           // 267: paprika.v1.HoldRolloutResponse
+	(*ResumeRolloutRequest)(nil),                          // 268: paprika.v1.ResumeRolloutRequest
+	(*ResumeRolloutResponse)(nil),                         // 269: paprika.v1.ResumeRolloutResponse
+	(*IgnoredFieldRule)(nil),                              // 270: paprika.v1.IgnoredFieldRule
+	(*IgnoreDriftedFieldRequest)(nil),                     // 271: paprika.v1.IgnoreDriftedFieldRequest
+	(*IgnoreDriftedFieldResponse)(nil),                    // 272: paprika.v1.IgnoreDriftedFieldResponse
+	(*ApplyResourcePatchRequest)(nil),                     // 273: paprika.v1.ApplyResourcePatchRequest
+	(*ApplyResourcePatchResponse)(nil),                    // 274: paprika.v1.ApplyResourcePatchResponse
+	(*ResourceSelector)(nil),                              // 275: paprika.v1.ResourceSelector
+	(*SyncResourcesRequest)(nil),                          // 276: paprika.v1.SyncResourcesRequest
+	(*SyncResourcesResponse)(nil),                         // 277: paprika.v1.SyncResourcesResponse
+	(*OwnershipSummary)(nil),                              // 278: paprika.v1.OwnershipSummary
+	(*CommitSummary)(nil),                                 // 279: paprika.v1.CommitSummary
+	(*GetApplicationSyncWindowsRequest)(nil),              // 280: paprika.v1.GetApplicationSyncWindowsRequest
+	(*SyncWindowSpan)(nil),                                // 281: paprika.v1.SyncWindowSpan
+	(*SyncWindowValidationError)(nil),                     // 282: paprika.v1.SyncWindowValidationError
+	(*SyncWindowRuleExplanation)(nil),                     // 283: paprika.v1.SyncWindowRuleExplanation
+	(*SyncWindowDecision)(nil),                            // 284: paprika.v1.SyncWindowDecision
+	(*SyncWindowTransition)(nil),                          // 285: paprika.v1.SyncWindowTransition
+	(*SyncWindowForecastInterval)(nil),                    // 286: paprika.v1.SyncWindowForecastInterval
+	(*SyncWindowCombinedBlock)(nil),                       // 287: paprika.v1.SyncWindowCombinedBlock
+	(*GetApplicationSyncWindowsResponse)(nil),             // 288: paprika.v1.GetApplicationSyncWindowsResponse
+	(*GetPipelineRetryPreviewRequest)(nil),                // 289: paprika.v1.GetPipelineRetryPreviewRequest
+	(*PipelineRetryBlocker)(nil),                          // 290: paprika.v1.PipelineRetryBlocker
+	(*PipelineRetryStepImpact)(nil),                       // 291: paprika.v1.PipelineRetryStepImpact
+	(*PipelineRetryJobEvidence)(nil),                      // 292: paprika.v1.PipelineRetryJobEvidence
+	(*PipelineRetryStopCheck)(nil),                        // 293: paprika.v1.PipelineRetryStopCheck
+	(*GetPipelineRetryPreviewResponse)(nil),               // 294: paprika.v1.GetPipelineRetryPreviewResponse
+	(*GetReleaseRollbackPlanRequest)(nil),                 // 295: paprika.v1.GetReleaseRollbackPlanRequest
+	(*RollbackReleaseIdentity)(nil),                       // 296: paprika.v1.RollbackReleaseIdentity
+	(*RollbackTargetIdentity)(nil),                        // 297: paprika.v1.RollbackTargetIdentity
+	(*RollbackResourceDelta)(nil),                         // 298: paprika.v1.RollbackResourceDelta
+	(*RollbackPlanBlocker)(nil),                           // 299: paprika.v1.RollbackPlanBlocker
+	(*RollbackCandidateSummary)(nil),                      // 300: paprika.v1.RollbackCandidateSummary
+	(*GetReleaseRollbackPlanResponse)(nil),                // 301: paprika.v1.GetReleaseRollbackPlanResponse
+	(*GetApplicationPromotionRequest)(nil),                // 302: paprika.v1.GetApplicationPromotionRequest
+	(*PromotionDeploymentSnapshot)(nil),                   // 303: paprika.v1.PromotionDeploymentSnapshot
+	(*PromotionCandidateDetail)(nil),                      // 304: paprika.v1.PromotionCandidateDetail
+	(*PromotionCheckItem)(nil),                            // 305: paprika.v1.PromotionCheckItem
+	(*GetApplicationPromotionResponse)(nil),               // 306: paprika.v1.GetApplicationPromotionResponse
+	(*ApproveApplicationPromotionRequest)(nil),            // 307: paprika.v1.ApproveApplicationPromotionRequest
+	(*ApproveApplicationPromotionResponse)(nil),           // 308: paprika.v1.ApproveApplicationPromotionResponse
+	(*RetryApplicationPromotionVerificationRequest)(nil),  // 309: paprika.v1.RetryApplicationPromotionVerificationRequest
+	(*RetryApplicationPromotionVerificationResponse)(nil), // 310: paprika.v1.RetryApplicationPromotionVerificationResponse
+	(*GetFleetDriftReviewRequest)(nil),                    // 311: paprika.v1.GetFleetDriftReviewRequest
+	(*FleetDriftClusterCell)(nil),                         // 312: paprika.v1.FleetDriftClusterCell
+	(*FleetDriftFieldEntry)(nil),                          // 313: paprika.v1.FleetDriftFieldEntry
+	(*FleetDriftResourceEntry)(nil),                       // 314: paprika.v1.FleetDriftResourceEntry
+	(*FleetDriftRecurrenceGroup)(nil),                     // 315: paprika.v1.FleetDriftRecurrenceGroup
+	(*GetFleetDriftReviewResponse)(nil),                   // 316: paprika.v1.GetFleetDriftReviewResponse
+	(*RolloutCheckEvidenceView)(nil),                      // 317: paprika.v1.RolloutCheckEvidenceView
+	(*RolloutDecisionReceiptView)(nil),                    // 318: paprika.v1.RolloutDecisionReceiptView
+	(*RolloutDecisionReceiptSummary)(nil),                 // 319: paprika.v1.RolloutDecisionReceiptSummary
+	(*GetRolloutDecisionEvidenceRequest)(nil),             // 320: paprika.v1.GetRolloutDecisionEvidenceRequest
+	(*GetRolloutDecisionEvidenceResponse)(nil),            // 321: paprika.v1.GetRolloutDecisionEvidenceResponse
+	(*VerificationCheck)(nil),                             // 322: paprika.v1.VerificationCheck
+	(*HealthCheckFailure)(nil),                            // 323: paprika.v1.HealthCheckFailure
+	(*SatelliteFrame)(nil),                                // 324: paprika.v1.SatelliteFrame
+	(*SatelliteHello)(nil),                                // 325: paprika.v1.SatelliteHello
+	(*SatelliteUpdate)(nil),                               // 326: paprika.v1.SatelliteUpdate
+	(*SatelliteAck)(nil),                                  // 327: paprika.v1.SatelliteAck
+	(*SatelliteTask)(nil),                                 // 328: paprika.v1.SatelliteTask
+	(*SatelliteApplyTask)(nil),                            // 329: paprika.v1.SatelliteApplyTask
+	(*SatelliteTaskResult)(nil),                           // 330: paprika.v1.SatelliteTaskResult
+	(*GetWorkloadResponse)(nil),                           // 331: paprika.v1.GetWorkloadResponse
+	nil,                                                   // 332: paprika.v1.HTTPProbe.HeadersEntry
+	nil,                                                   // 333: paprika.v1.AnalysisRun.ArgsEntry
+	nil,                                                   // 334: paprika.v1.Application.ParametersEntry
+	nil,                                                   // 335: paprika.v1.Application.OperationalMetadataEntry
+	nil,                                                   // 336: paprika.v1.Application.AppliedParametersEntry
+	nil,                                                   // 337: paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
+	nil,                                                   // 338: paprika.v1.NotificationDestination.HeadersEntry
+	nil,                                                   // 339: paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
+	nil,                                                   // 340: paprika.v1.GetResourceResponse.LabelsEntry
+	nil,                                                   // 341: paprika.v1.GetResourceResponse.AnnotationsEntry
+	nil,                                                   // 342: paprika.v1.Cluster.LabelsEntry
+	(*Workload)(nil),                                      // 343: paprika.v1.Workload
+	(*WorkloadRun)(nil),                                   // 344: paprika.v1.WorkloadRun
+	(*ListWorkloadsRequest)(nil),                          // 345: paprika.v1.ListWorkloadsRequest
+	(*GetWorkloadRequest)(nil),                            // 346: paprika.v1.GetWorkloadRequest
+	(*CreateWorkloadRequest)(nil),                         // 347: paprika.v1.CreateWorkloadRequest
+	(*CreateWorkloadRunRequest)(nil),                      // 348: paprika.v1.CreateWorkloadRunRequest
+	(*TerminateWorkloadRequest)(nil),                      // 349: paprika.v1.TerminateWorkloadRequest
+	(*ListComputeRequest)(nil),                            // 350: paprika.v1.ListComputeRequest
+	(*GetComputePodRequest)(nil),                          // 351: paprika.v1.GetComputePodRequest
+	(*ListWorkloadsResponse)(nil),                         // 352: paprika.v1.ListWorkloadsResponse
+	(*CreateWorkloadResponse)(nil),                        // 353: paprika.v1.CreateWorkloadResponse
+	(*CreateWorkloadRunResponse)(nil),                     // 354: paprika.v1.CreateWorkloadRunResponse
+	(*TerminateWorkloadResponse)(nil),                     // 355: paprika.v1.TerminateWorkloadResponse
+	(*ListComputeResponse)(nil),                           // 356: paprika.v1.ListComputeResponse
+	(*GetComputePodResponse)(nil),                         // 357: paprika.v1.GetComputePodResponse
 }
 var file_paprika_v1_api_proto_depIdxs = []int32{
-	39,  // 0: paprika.v1.ApplicationSource.chart:type_name -> paprika.v1.ChartRef
-	40,  // 1: paprika.v1.ApplicationSource.inline:type_name -> paprika.v1.InlineSource
-	41,  // 2: paprika.v1.ApplicationSource.oci:type_name -> paprika.v1.OCISource
-	324, // 3: paprika.v1.HTTPProbe.headers:type_name -> paprika.v1.HTTPProbe.HeadersEntry
-	44,  // 4: paprika.v1.HealthCheck.http_probe:type_name -> paprika.v1.HTTPProbe
-	46,  // 5: paprika.v1.HealthCheck.slo:type_name -> paprika.v1.AvailabilitySLO
-	47,  // 6: paprika.v1.SLOSummary.timeline:type_name -> paprika.v1.SLOBucket
-	48,  // 7: paprika.v1.HealthCheckResult.slo:type_name -> paprika.v1.SLOSummary
-	315, // 8: paprika.v1.HealthCheckResult.recent_failures:type_name -> paprika.v1.HealthCheckFailure
-	325, // 9: paprika.v1.AnalysisRun.args:type_name -> paprika.v1.AnalysisRun.ArgsEntry
-	55,  // 10: paprika.v1.AnalysisRun.results:type_name -> paprika.v1.AnalysisRunResult
-	53,  // 11: paprika.v1.AnalysisRun.conditions:type_name -> paprika.v1.Condition
-	43,  // 12: paprika.v1.Application.stages:type_name -> paprika.v1.ApplicationStage
-	42,  // 13: paprika.v1.Application.source:type_name -> paprika.v1.ApplicationSource
-	326, // 14: paprika.v1.Application.parameters:type_name -> paprika.v1.Application.ParametersEntry
-	49,  // 15: paprika.v1.Application.health_checks:type_name -> paprika.v1.HealthCheckResult
-	50,  // 16: paprika.v1.Application.resources:type_name -> paprika.v1.ResourceSync
-	51,  // 17: paprika.v1.Application.resource_health:type_name -> paprika.v1.ResourceHealth
-	52,  // 18: paprika.v1.Application.gates:type_name -> paprika.v1.GateStatus
-	53,  // 19: paprika.v1.Application.conditions:type_name -> paprika.v1.Condition
-	54,  // 20: paprika.v1.Application.analysis_results:type_name -> paprika.v1.AnalysisResult
-	45,  // 21: paprika.v1.Application.health_check_definitions:type_name -> paprika.v1.HealthCheck
-	248, // 22: paprika.v1.Application.operations:type_name -> paprika.v1.Ownership
-	327, // 23: paprika.v1.Application.operational_metadata:type_name -> paprika.v1.Application.OperationalMetadataEntry
-	328, // 24: paprika.v1.Application.applied_parameters:type_name -> paprika.v1.Application.AppliedParametersEntry
-	36,  // 25: paprika.v1.Pipeline.steps:type_name -> paprika.v1.Step
-	37,  // 26: paprika.v1.Pipeline.step_statuses:type_name -> paprika.v1.StepStatus
-	38,  // 27: paprika.v1.Pipeline.artifacts:type_name -> paprika.v1.ArtifactRef
-	62,  // 28: paprika.v1.Release.promotion_history:type_name -> paprika.v1.Promotion
-	59,  // 29: paprika.v1.Release.manifest_source:type_name -> paprika.v1.ManifestSource
-	60,  // 30: paprika.v1.Release.policy_results:type_name -> paprika.v1.PolicyResult
-	53,  // 31: paprika.v1.Release.conditions:type_name -> paprika.v1.Condition
-	63,  // 32: paprika.v1.Release.hook_statuses:type_name -> paprika.v1.HookStatus
-	314, // 33: paprika.v1.Release.verification_checks:type_name -> paprika.v1.VerificationCheck
-	66,  // 34: paprika.v1.TrafficRouter.istio:type_name -> paprika.v1.IstioRouterConfig
-	67,  // 35: paprika.v1.TrafficRouter.gateway_api:type_name -> paprika.v1.GatewayAPIRouterConfig
-	329, // 36: paprika.v1.RolloutAnalysisCheck.http_headers:type_name -> paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
-	58,  // 37: paprika.v1.ListPipelinesResponse.pipelines:type_name -> paprika.v1.Pipeline
-	61,  // 38: paprika.v1.ListReleasesResponse.releases:type_name -> paprika.v1.Release
-	64,  // 39: paprika.v1.ListStagesResponse.stages:type_name -> paprika.v1.Stage
-	57,  // 40: paprika.v1.ListApplicationsResponse.applications:type_name -> paprika.v1.Application
-	81,  // 41: paprika.v1.ListPoliciesResponse.policies:type_name -> paprika.v1.Policy
-	57,  // 42: paprika.v1.GetApplicationResponse.application:type_name -> paprika.v1.Application
-	85,  // 43: paprika.v1.ApplicationSet.rolling_sync:type_name -> paprika.v1.RollingSyncProgress
-	84,  // 44: paprika.v1.ListApplicationSetsResponse.applicationsets:type_name -> paprika.v1.ApplicationSet
-	84,  // 45: paprika.v1.GetApplicationSetResponse.applicationset:type_name -> paprika.v1.ApplicationSet
-	57,  // 46: paprika.v1.SyncApplicationResponse.application:type_name -> paprika.v1.Application
-	330, // 47: paprika.v1.NotificationDestination.headers:type_name -> paprika.v1.NotificationDestination.HeadersEntry
-	92,  // 48: paprika.v1.NotificationConfig.triggers:type_name -> paprika.v1.NotificationTrigger
-	93,  // 49: paprika.v1.NotificationConfig.destinations:type_name -> paprika.v1.NotificationDestination
-	94,  // 50: paprika.v1.NotificationConfig.smtp:type_name -> paprika.v1.SMTPConfig
-	95,  // 51: paprika.v1.NotificationConfig.rate_limit:type_name -> paprika.v1.NotificationRateLimit
-	96,  // 52: paprika.v1.ListNotificationConfigsResponse.notification_configs:type_name -> paprika.v1.NotificationConfig
-	57,  // 53: paprika.v1.ApproveGateResponse.application:type_name -> paprika.v1.Application
-	52,  // 54: paprika.v1.ListGateStatusResponse.gates:type_name -> paprika.v1.GateStatus
-	57,  // 55: paprika.v1.RejectGateResponse.application:type_name -> paprika.v1.Application
-	331, // 56: paprika.v1.ApplyBundleRequest.policy_overrides:type_name -> paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
-	57,  // 57: paprika.v1.ApplyBundleResponse.application:type_name -> paprika.v1.Application
-	61,  // 58: paprika.v1.ApplyBundleResponse.release:type_name -> paprika.v1.Release
-	60,  // 59: paprika.v1.ApplyBundleResponse.policy_results:type_name -> paprika.v1.PolicyResult
-	61,  // 60: paprika.v1.RollbackReleaseResponse.release:type_name -> paprika.v1.Release
-	53,  // 61: paprika.v1.Rollout.conditions:type_name -> paprika.v1.Condition
-	65,  // 62: paprika.v1.Rollout.traffic_router:type_name -> paprika.v1.TrafficRouter
-	68,  // 63: paprika.v1.Rollout.canary_steps:type_name -> paprika.v1.RolloutStep
-	69,  // 64: paprika.v1.Rollout.analysis_checks:type_name -> paprika.v1.RolloutAnalysisCheck
-	70,  // 65: paprika.v1.Rollout.ab_routes:type_name -> paprika.v1.RolloutABRoute
-	113, // 66: paprika.v1.ListRolloutsResponse.rollouts:type_name -> paprika.v1.Rollout
-	113, // 67: paprika.v1.GetRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	113, // 68: paprika.v1.PromoteRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	113, // 69: paprika.v1.AbortRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	56,  // 70: paprika.v1.ListAnalysisRunsResponse.analysis_runs:type_name -> paprika.v1.AnalysisRun
-	56,  // 71: paprika.v1.GetAnalysisRunResponse.analysis_run:type_name -> paprika.v1.AnalysisRun
-	58,  // 72: paprika.v1.GetPipelineResponse.pipeline:type_name -> paprika.v1.Pipeline
-	38,  // 73: paprika.v1.GetArtifactResponse.artifact:type_name -> paprika.v1.ArtifactRef
-	38,  // 74: paprika.v1.ListArtifactsResponse.artifacts:type_name -> paprika.v1.ArtifactRef
-	141, // 75: paprika.v1.GetResourceResponse.events:type_name -> paprika.v1.KubernetesEvent
-	332, // 76: paprika.v1.GetResourceResponse.labels:type_name -> paprika.v1.GetResourceResponse.LabelsEntry
-	333, // 77: paprika.v1.GetResourceResponse.annotations:type_name -> paprika.v1.GetResourceResponse.AnnotationsEntry
-	144, // 78: paprika.v1.GetResourceTreeResponse.nodes:type_name -> paprika.v1.ResourceNode
-	149, // 79: paprika.v1.GetResourceTreeDetailedResponse.nodes:type_name -> paprika.v1.ResourceTreeNode
+	42,  // 0: paprika.v1.ApplicationSource.chart:type_name -> paprika.v1.ChartRef
+	43,  // 1: paprika.v1.ApplicationSource.inline:type_name -> paprika.v1.InlineSource
+	44,  // 2: paprika.v1.ApplicationSource.oci:type_name -> paprika.v1.OCISource
+	332, // 3: paprika.v1.HTTPProbe.headers:type_name -> paprika.v1.HTTPProbe.HeadersEntry
+	47,  // 4: paprika.v1.HealthCheck.http_probe:type_name -> paprika.v1.HTTPProbe
+	49,  // 5: paprika.v1.HealthCheck.slo:type_name -> paprika.v1.AvailabilitySLO
+	50,  // 6: paprika.v1.SLOSummary.timeline:type_name -> paprika.v1.SLOBucket
+	51,  // 7: paprika.v1.HealthCheckResult.slo:type_name -> paprika.v1.SLOSummary
+	323, // 8: paprika.v1.HealthCheckResult.recent_failures:type_name -> paprika.v1.HealthCheckFailure
+	333, // 9: paprika.v1.AnalysisRun.args:type_name -> paprika.v1.AnalysisRun.ArgsEntry
+	58,  // 10: paprika.v1.AnalysisRun.results:type_name -> paprika.v1.AnalysisRunResult
+	56,  // 11: paprika.v1.AnalysisRun.conditions:type_name -> paprika.v1.Condition
+	46,  // 12: paprika.v1.Application.stages:type_name -> paprika.v1.ApplicationStage
+	45,  // 13: paprika.v1.Application.source:type_name -> paprika.v1.ApplicationSource
+	334, // 14: paprika.v1.Application.parameters:type_name -> paprika.v1.Application.ParametersEntry
+	52,  // 15: paprika.v1.Application.health_checks:type_name -> paprika.v1.HealthCheckResult
+	53,  // 16: paprika.v1.Application.resources:type_name -> paprika.v1.ResourceSync
+	54,  // 17: paprika.v1.Application.resource_health:type_name -> paprika.v1.ResourceHealth
+	55,  // 18: paprika.v1.Application.gates:type_name -> paprika.v1.GateStatus
+	56,  // 19: paprika.v1.Application.conditions:type_name -> paprika.v1.Condition
+	57,  // 20: paprika.v1.Application.analysis_results:type_name -> paprika.v1.AnalysisResult
+	48,  // 21: paprika.v1.Application.health_check_definitions:type_name -> paprika.v1.HealthCheck
+	251, // 22: paprika.v1.Application.operations:type_name -> paprika.v1.Ownership
+	335, // 23: paprika.v1.Application.operational_metadata:type_name -> paprika.v1.Application.OperationalMetadataEntry
+	336, // 24: paprika.v1.Application.applied_parameters:type_name -> paprika.v1.Application.AppliedParametersEntry
+	39,  // 25: paprika.v1.Pipeline.steps:type_name -> paprika.v1.Step
+	40,  // 26: paprika.v1.Pipeline.step_statuses:type_name -> paprika.v1.StepStatus
+	41,  // 27: paprika.v1.Pipeline.artifacts:type_name -> paprika.v1.ArtifactRef
+	65,  // 28: paprika.v1.Release.promotion_history:type_name -> paprika.v1.Promotion
+	62,  // 29: paprika.v1.Release.manifest_source:type_name -> paprika.v1.ManifestSource
+	63,  // 30: paprika.v1.Release.policy_results:type_name -> paprika.v1.PolicyResult
+	56,  // 31: paprika.v1.Release.conditions:type_name -> paprika.v1.Condition
+	66,  // 32: paprika.v1.Release.hook_statuses:type_name -> paprika.v1.HookStatus
+	322, // 33: paprika.v1.Release.verification_checks:type_name -> paprika.v1.VerificationCheck
+	69,  // 34: paprika.v1.TrafficRouter.istio:type_name -> paprika.v1.IstioRouterConfig
+	70,  // 35: paprika.v1.TrafficRouter.gateway_api:type_name -> paprika.v1.GatewayAPIRouterConfig
+	337, // 36: paprika.v1.RolloutAnalysisCheck.http_headers:type_name -> paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
+	61,  // 37: paprika.v1.ListPipelinesResponse.pipelines:type_name -> paprika.v1.Pipeline
+	64,  // 38: paprika.v1.ListReleasesResponse.releases:type_name -> paprika.v1.Release
+	67,  // 39: paprika.v1.ListStagesResponse.stages:type_name -> paprika.v1.Stage
+	60,  // 40: paprika.v1.ListApplicationsResponse.applications:type_name -> paprika.v1.Application
+	84,  // 41: paprika.v1.ListPoliciesResponse.policies:type_name -> paprika.v1.Policy
+	60,  // 42: paprika.v1.GetApplicationResponse.application:type_name -> paprika.v1.Application
+	88,  // 43: paprika.v1.ApplicationSet.rolling_sync:type_name -> paprika.v1.RollingSyncProgress
+	87,  // 44: paprika.v1.ListApplicationSetsResponse.applicationsets:type_name -> paprika.v1.ApplicationSet
+	87,  // 45: paprika.v1.GetApplicationSetResponse.applicationset:type_name -> paprika.v1.ApplicationSet
+	60,  // 46: paprika.v1.SyncApplicationResponse.application:type_name -> paprika.v1.Application
+	338, // 47: paprika.v1.NotificationDestination.headers:type_name -> paprika.v1.NotificationDestination.HeadersEntry
+	95,  // 48: paprika.v1.NotificationConfig.triggers:type_name -> paprika.v1.NotificationTrigger
+	96,  // 49: paprika.v1.NotificationConfig.destinations:type_name -> paprika.v1.NotificationDestination
+	97,  // 50: paprika.v1.NotificationConfig.smtp:type_name -> paprika.v1.SMTPConfig
+	98,  // 51: paprika.v1.NotificationConfig.rate_limit:type_name -> paprika.v1.NotificationRateLimit
+	99,  // 52: paprika.v1.ListNotificationConfigsResponse.notification_configs:type_name -> paprika.v1.NotificationConfig
+	60,  // 53: paprika.v1.ApproveGateResponse.application:type_name -> paprika.v1.Application
+	55,  // 54: paprika.v1.ListGateStatusResponse.gates:type_name -> paprika.v1.GateStatus
+	60,  // 55: paprika.v1.RejectGateResponse.application:type_name -> paprika.v1.Application
+	339, // 56: paprika.v1.ApplyBundleRequest.policy_overrides:type_name -> paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
+	60,  // 57: paprika.v1.ApplyBundleResponse.application:type_name -> paprika.v1.Application
+	64,  // 58: paprika.v1.ApplyBundleResponse.release:type_name -> paprika.v1.Release
+	63,  // 59: paprika.v1.ApplyBundleResponse.policy_results:type_name -> paprika.v1.PolicyResult
+	64,  // 60: paprika.v1.RollbackReleaseResponse.release:type_name -> paprika.v1.Release
+	56,  // 61: paprika.v1.Rollout.conditions:type_name -> paprika.v1.Condition
+	68,  // 62: paprika.v1.Rollout.traffic_router:type_name -> paprika.v1.TrafficRouter
+	71,  // 63: paprika.v1.Rollout.canary_steps:type_name -> paprika.v1.RolloutStep
+	72,  // 64: paprika.v1.Rollout.analysis_checks:type_name -> paprika.v1.RolloutAnalysisCheck
+	73,  // 65: paprika.v1.Rollout.ab_routes:type_name -> paprika.v1.RolloutABRoute
+	116, // 66: paprika.v1.ListRolloutsResponse.rollouts:type_name -> paprika.v1.Rollout
+	116, // 67: paprika.v1.GetRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	116, // 68: paprika.v1.PromoteRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	116, // 69: paprika.v1.AbortRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	59,  // 70: paprika.v1.ListAnalysisRunsResponse.analysis_runs:type_name -> paprika.v1.AnalysisRun
+	59,  // 71: paprika.v1.GetAnalysisRunResponse.analysis_run:type_name -> paprika.v1.AnalysisRun
+	61,  // 72: paprika.v1.GetPipelineResponse.pipeline:type_name -> paprika.v1.Pipeline
+	41,  // 73: paprika.v1.GetArtifactResponse.artifact:type_name -> paprika.v1.ArtifactRef
+	41,  // 74: paprika.v1.ListArtifactsResponse.artifacts:type_name -> paprika.v1.ArtifactRef
+	144, // 75: paprika.v1.GetResourceResponse.events:type_name -> paprika.v1.KubernetesEvent
+	340, // 76: paprika.v1.GetResourceResponse.labels:type_name -> paprika.v1.GetResourceResponse.LabelsEntry
+	341, // 77: paprika.v1.GetResourceResponse.annotations:type_name -> paprika.v1.GetResourceResponse.AnnotationsEntry
+	147, // 78: paprika.v1.GetResourceTreeResponse.nodes:type_name -> paprika.v1.ResourceNode
+	152, // 79: paprika.v1.GetResourceTreeDetailedResponse.nodes:type_name -> paprika.v1.ResourceTreeNode
 	0,   // 80: paprika.v1.InvestigationFinding.severity:type_name -> paprika.v1.Severity
-	152, // 81: paprika.v1.InvestigationFinding.evidence:type_name -> paprika.v1.FindingEvidence
-	153, // 82: paprika.v1.InvestigateResponse.findings:type_name -> paprika.v1.InvestigationFinding
-	156, // 83: paprika.v1.ListInvestigatorPluginsResponse.plugins:type_name -> paprika.v1.PluginInfo
-	160, // 84: paprika.v1.FleetFilter.projects:type_name -> paprika.v1.FleetObjectKey
-	160, // 85: paprika.v1.FleetFilter.clusters:type_name -> paprika.v1.FleetObjectKey
+	155, // 81: paprika.v1.InvestigationFinding.evidence:type_name -> paprika.v1.FindingEvidence
+	156, // 82: paprika.v1.InvestigateResponse.findings:type_name -> paprika.v1.InvestigationFinding
+	159, // 83: paprika.v1.ListInvestigatorPluginsResponse.plugins:type_name -> paprika.v1.PluginInfo
+	163, // 84: paprika.v1.FleetFilter.projects:type_name -> paprika.v1.FleetObjectKey
+	163, // 85: paprika.v1.FleetFilter.clusters:type_name -> paprika.v1.FleetObjectKey
 	1,   // 86: paprika.v1.FleetFilter.health:type_name -> paprika.v1.FleetHealth
 	2,   // 87: paprika.v1.FleetFilter.sync:type_name -> paprika.v1.FleetSyncState
 	4,   // 88: paprika.v1.FleetFilter.release_states:type_name -> paprika.v1.FleetReleaseState
 	5,   // 89: paprika.v1.FleetFilter.rollout_states:type_name -> paprika.v1.FleetRolloutState
 	3,   // 90: paprika.v1.FleetFilter.source_types:type_name -> paprika.v1.FleetSourceType
-	160, // 91: paprika.v1.StageTargetSummary.cluster:type_name -> paprika.v1.FleetObjectKey
+	163, // 91: paprika.v1.StageTargetSummary.cluster:type_name -> paprika.v1.FleetObjectKey
 	1,   // 92: paprika.v1.StageTargetSummary.health:type_name -> paprika.v1.FleetHealth
 	12,  // 93: paprika.v1.StageTargetSummary.cluster_connection:type_name -> paprika.v1.FleetConnectionState
-	160, // 94: paprika.v1.ApplicationSummary.identity:type_name -> paprika.v1.FleetObjectKey
-	160, // 95: paprika.v1.ApplicationSummary.project:type_name -> paprika.v1.FleetObjectKey
-	162, // 96: paprika.v1.ApplicationSummary.targets:type_name -> paprika.v1.StageTargetSummary
-	160, // 97: paprika.v1.ApplicationSummary.current_cluster:type_name -> paprika.v1.FleetObjectKey
+	163, // 94: paprika.v1.ApplicationSummary.identity:type_name -> paprika.v1.FleetObjectKey
+	163, // 95: paprika.v1.ApplicationSummary.project:type_name -> paprika.v1.FleetObjectKey
+	165, // 96: paprika.v1.ApplicationSummary.targets:type_name -> paprika.v1.StageTargetSummary
+	163, // 97: paprika.v1.ApplicationSummary.current_cluster:type_name -> paprika.v1.FleetObjectKey
 	3,   // 98: paprika.v1.ApplicationSummary.source_type:type_name -> paprika.v1.FleetSourceType
 	1,   // 99: paprika.v1.ApplicationSummary.health:type_name -> paprika.v1.FleetHealth
 	2,   // 100: paprika.v1.ApplicationSummary.sync:type_name -> paprika.v1.FleetSyncState
 	4,   // 101: paprika.v1.ApplicationSummary.release_state:type_name -> paprika.v1.FleetReleaseState
 	5,   // 102: paprika.v1.ApplicationSummary.rollout_state:type_name -> paprika.v1.FleetRolloutState
-	160, // 103: paprika.v1.ApplicationSummary.repository:type_name -> paprika.v1.FleetObjectKey
+	163, // 103: paprika.v1.ApplicationSummary.repository:type_name -> paprika.v1.FleetObjectKey
 	12,  // 104: paprika.v1.ApplicationSummary.repository_connection:type_name -> paprika.v1.FleetConnectionState
-	160, // 105: paprika.v1.ApplicationSummary.effective_observability_source:type_name -> paprika.v1.FleetObjectKey
+	163, // 105: paprika.v1.ApplicationSummary.effective_observability_source:type_name -> paprika.v1.FleetObjectKey
 	12,  // 106: paprika.v1.ApplicationSummary.observability_connection:type_name -> paprika.v1.FleetConnectionState
 	11,  // 107: paprika.v1.ApplicationSummary.capabilities:type_name -> paprika.v1.FleetCapability
-	255, // 108: paprika.v1.ApplicationSummary.lifecycle:type_name -> paprika.v1.LifecycleVector
-	275, // 109: paprika.v1.ApplicationSummary.ownership:type_name -> paprika.v1.OwnershipSummary
-	276, // 110: paprika.v1.ApplicationSummary.commit:type_name -> paprika.v1.CommitSummary
+	258, // 108: paprika.v1.ApplicationSummary.lifecycle:type_name -> paprika.v1.LifecycleVector
+	278, // 109: paprika.v1.ApplicationSummary.ownership:type_name -> paprika.v1.OwnershipSummary
+	279, // 110: paprika.v1.ApplicationSummary.commit:type_name -> paprika.v1.CommitSummary
 	10,  // 111: paprika.v1.FleetFacetBucket.dimension:type_name -> paprika.v1.FleetFacetDimension
-	160, // 112: paprika.v1.FleetFacetBucket.object:type_name -> paprika.v1.FleetObjectKey
+	163, // 112: paprika.v1.FleetFacetBucket.object:type_name -> paprika.v1.FleetObjectKey
 	1,   // 113: paprika.v1.FleetHealthBucket.health:type_name -> paprika.v1.FleetHealth
 	2,   // 114: paprika.v1.FleetSyncBucket.sync:type_name -> paprika.v1.FleetSyncState
-	165, // 115: paprika.v1.GetSystemStatusResponse.health:type_name -> paprika.v1.FleetHealthBucket
-	166, // 116: paprika.v1.GetSystemStatusResponse.sync:type_name -> paprika.v1.FleetSyncBucket
-	163, // 117: paprika.v1.GetSystemStatusResponse.attention:type_name -> paprika.v1.ApplicationSummary
-	160, // 118: paprika.v1.StaleApplication.application:type_name -> paprika.v1.FleetObjectKey
-	160, // 119: paprika.v1.StuckRelease.release:type_name -> paprika.v1.FleetObjectKey
-	171, // 120: paprika.v1.GetSystemHealthResponse.stale_applications:type_name -> paprika.v1.StaleApplication
-	172, // 121: paprika.v1.GetSystemHealthResponse.stuck_releases:type_name -> paprika.v1.StuckRelease
-	173, // 122: paprika.v1.GetSystemHealthResponse.controller:type_name -> paprika.v1.ControllerHealth
-	170, // 123: paprika.v1.GetSystemHealthResponse.checks:type_name -> paprika.v1.SystemHealthCheck
-	161, // 124: paprika.v1.QueryApplicationsRequest.filter:type_name -> paprika.v1.FleetFilter
+	168, // 115: paprika.v1.GetSystemStatusResponse.health:type_name -> paprika.v1.FleetHealthBucket
+	169, // 116: paprika.v1.GetSystemStatusResponse.sync:type_name -> paprika.v1.FleetSyncBucket
+	166, // 117: paprika.v1.GetSystemStatusResponse.attention:type_name -> paprika.v1.ApplicationSummary
+	163, // 118: paprika.v1.StaleApplication.application:type_name -> paprika.v1.FleetObjectKey
+	163, // 119: paprika.v1.StuckRelease.release:type_name -> paprika.v1.FleetObjectKey
+	174, // 120: paprika.v1.GetSystemHealthResponse.stale_applications:type_name -> paprika.v1.StaleApplication
+	175, // 121: paprika.v1.GetSystemHealthResponse.stuck_releases:type_name -> paprika.v1.StuckRelease
+	176, // 122: paprika.v1.GetSystemHealthResponse.controller:type_name -> paprika.v1.ControllerHealth
+	173, // 123: paprika.v1.GetSystemHealthResponse.checks:type_name -> paprika.v1.SystemHealthCheck
+	164, // 124: paprika.v1.QueryApplicationsRequest.filter:type_name -> paprika.v1.FleetFilter
 	6,   // 125: paprika.v1.QueryApplicationsRequest.sort:type_name -> paprika.v1.FleetSortField
 	7,   // 126: paprika.v1.QueryApplicationsRequest.direction:type_name -> paprika.v1.FleetSortDirection
-	163, // 127: paprika.v1.QueryApplicationsResponse.applications:type_name -> paprika.v1.ApplicationSummary
-	164, // 128: paprika.v1.QueryApplicationsResponse.facets:type_name -> paprika.v1.FleetFacetBucket
+	166, // 127: paprika.v1.QueryApplicationsResponse.applications:type_name -> paprika.v1.ApplicationSummary
+	167, // 128: paprika.v1.QueryApplicationsResponse.facets:type_name -> paprika.v1.FleetFacetBucket
 	13,  // 129: paprika.v1.FleetMapNode.kind:type_name -> paprika.v1.FleetMapNodeKind
-	160, // 130: paprika.v1.FleetMapNode.application:type_name -> paprika.v1.FleetObjectKey
-	160, // 131: paprika.v1.FleetMapNode.group_object:type_name -> paprika.v1.FleetObjectKey
-	165, // 132: paprika.v1.FleetMapNode.health:type_name -> paprika.v1.FleetHealthBucket
-	177, // 133: paprika.v1.FleetMapNode.children:type_name -> paprika.v1.FleetMapNode
-	161, // 134: paprika.v1.QueryFleetMapRequest.filter:type_name -> paprika.v1.FleetFilter
+	163, // 130: paprika.v1.FleetMapNode.application:type_name -> paprika.v1.FleetObjectKey
+	163, // 131: paprika.v1.FleetMapNode.group_object:type_name -> paprika.v1.FleetObjectKey
+	168, // 132: paprika.v1.FleetMapNode.health:type_name -> paprika.v1.FleetHealthBucket
+	180, // 133: paprika.v1.FleetMapNode.children:type_name -> paprika.v1.FleetMapNode
+	164, // 134: paprika.v1.QueryFleetMapRequest.filter:type_name -> paprika.v1.FleetFilter
 	8,   // 135: paprika.v1.QueryFleetMapRequest.group:type_name -> paprika.v1.FleetGroupDimension
 	9,   // 136: paprika.v1.QueryFleetMapRequest.size_metric:type_name -> paprika.v1.FleetSizeMetric
-	177, // 137: paprika.v1.QueryFleetMapResponse.roots:type_name -> paprika.v1.FleetMapNode
-	164, // 138: paprika.v1.QueryFleetMapResponse.facets:type_name -> paprika.v1.FleetFacetBucket
-	160, // 139: paprika.v1.FleetMatrixHeader.object:type_name -> paprika.v1.FleetObjectKey
-	165, // 140: paprika.v1.FleetMatrixCell.health:type_name -> paprika.v1.FleetHealthBucket
-	161, // 141: paprika.v1.QueryFleetMatrixRequest.filter:type_name -> paprika.v1.FleetFilter
+	180, // 137: paprika.v1.QueryFleetMapResponse.roots:type_name -> paprika.v1.FleetMapNode
+	167, // 138: paprika.v1.QueryFleetMapResponse.facets:type_name -> paprika.v1.FleetFacetBucket
+	163, // 139: paprika.v1.FleetMatrixHeader.object:type_name -> paprika.v1.FleetObjectKey
+	168, // 140: paprika.v1.FleetMatrixCell.health:type_name -> paprika.v1.FleetHealthBucket
+	164, // 141: paprika.v1.QueryFleetMatrixRequest.filter:type_name -> paprika.v1.FleetFilter
 	8,   // 142: paprika.v1.QueryFleetMatrixRequest.row_group:type_name -> paprika.v1.FleetGroupDimension
 	8,   // 143: paprika.v1.QueryFleetMatrixRequest.column_group:type_name -> paprika.v1.FleetGroupDimension
 	9,   // 144: paprika.v1.QueryFleetMatrixRequest.size_metric:type_name -> paprika.v1.FleetSizeMetric
-	180, // 145: paprika.v1.QueryFleetMatrixResponse.rows:type_name -> paprika.v1.FleetMatrixHeader
-	180, // 146: paprika.v1.QueryFleetMatrixResponse.columns:type_name -> paprika.v1.FleetMatrixHeader
-	181, // 147: paprika.v1.QueryFleetMatrixResponse.cells:type_name -> paprika.v1.FleetMatrixCell
-	164, // 148: paprika.v1.QueryFleetMatrixResponse.facets:type_name -> paprika.v1.FleetFacetBucket
+	183, // 145: paprika.v1.QueryFleetMatrixResponse.rows:type_name -> paprika.v1.FleetMatrixHeader
+	183, // 146: paprika.v1.QueryFleetMatrixResponse.columns:type_name -> paprika.v1.FleetMatrixHeader
+	184, // 147: paprika.v1.QueryFleetMatrixResponse.cells:type_name -> paprika.v1.FleetMatrixCell
+	167, // 148: paprika.v1.QueryFleetMatrixResponse.facets:type_name -> paprika.v1.FleetFacetBucket
 	15,  // 149: paprika.v1.DataSourceStatus.data_class:type_name -> paprika.v1.DataClass
 	14,  // 150: paprika.v1.DataSourceStatus.state:type_name -> paprika.v1.DataState
-	184, // 151: paprika.v1.GetDataSourcesResponse.sources:type_name -> paprika.v1.DataSourceStatus
+	187, // 151: paprika.v1.GetDataSourcesResponse.sources:type_name -> paprika.v1.DataSourceStatus
 	16,  // 152: paprika.v1.ResourceMeter.unit:type_name -> paprika.v1.ResourceUnit
 	14,  // 153: paprika.v1.ResourceMeter.used_state:type_name -> paprika.v1.DataState
 	14,  // 154: paprika.v1.ResourceMeter.requested_state:type_name -> paprika.v1.DataState
 	14,  // 155: paprika.v1.ResourceMeter.allocatable_state:type_name -> paprika.v1.DataState
 	14,  // 156: paprika.v1.ClusterInventory.state:type_name -> paprika.v1.DataState
-	187, // 157: paprika.v1.ClusterCapacity.cpu:type_name -> paprika.v1.ResourceMeter
-	187, // 158: paprika.v1.ClusterCapacity.memory:type_name -> paprika.v1.ResourceMeter
+	190, // 157: paprika.v1.ClusterCapacity.cpu:type_name -> paprika.v1.ResourceMeter
+	190, // 158: paprika.v1.ClusterCapacity.memory:type_name -> paprika.v1.ResourceMeter
 	14,  // 159: paprika.v1.ClusterAgentInfo.state:type_name -> paprika.v1.DataState
 	14,  // 160: paprika.v1.ClusterProvider.state:type_name -> paprika.v1.DataState
-	191, // 161: paprika.v1.ClusterProvider.node_pools:type_name -> paprika.v1.ClusterNodePool
-	160, // 162: paprika.v1.Cluster.identity:type_name -> paprika.v1.FleetObjectKey
+	194, // 161: paprika.v1.ClusterProvider.node_pools:type_name -> paprika.v1.ClusterNodePool
+	163, // 162: paprika.v1.Cluster.identity:type_name -> paprika.v1.FleetObjectKey
 	17,  // 163: paprika.v1.Cluster.mode:type_name -> paprika.v1.ClusterMode
-	334, // 164: paprika.v1.Cluster.labels:type_name -> paprika.v1.Cluster.LabelsEntry
+	342, // 164: paprika.v1.Cluster.labels:type_name -> paprika.v1.Cluster.LabelsEntry
 	18,  // 165: paprika.v1.Cluster.phase:type_name -> paprika.v1.ClusterPhase
 	12,  // 166: paprika.v1.Cluster.connection:type_name -> paprika.v1.FleetConnectionState
-	53,  // 167: paprika.v1.Cluster.conditions:type_name -> paprika.v1.Condition
-	188, // 168: paprika.v1.Cluster.inventory:type_name -> paprika.v1.ClusterInventory
-	189, // 169: paprika.v1.Cluster.capacity:type_name -> paprika.v1.ClusterCapacity
-	203, // 170: paprika.v1.Cluster.cost:type_name -> paprika.v1.CostSummary
-	190, // 171: paprika.v1.Cluster.agent:type_name -> paprika.v1.ClusterAgentInfo
-	192, // 172: paprika.v1.Cluster.provider:type_name -> paprika.v1.ClusterProvider
-	194, // 173: paprika.v1.Cluster.satellite:type_name -> paprika.v1.ClusterSatellite
-	193, // 174: paprika.v1.ListClustersResponse.clusters:type_name -> paprika.v1.Cluster
-	193, // 175: paprika.v1.GetClusterResponse.cluster:type_name -> paprika.v1.Cluster
+	56,  // 167: paprika.v1.Cluster.conditions:type_name -> paprika.v1.Condition
+	191, // 168: paprika.v1.Cluster.inventory:type_name -> paprika.v1.ClusterInventory
+	192, // 169: paprika.v1.Cluster.capacity:type_name -> paprika.v1.ClusterCapacity
+	206, // 170: paprika.v1.Cluster.cost:type_name -> paprika.v1.CostSummary
+	193, // 171: paprika.v1.Cluster.agent:type_name -> paprika.v1.ClusterAgentInfo
+	195, // 172: paprika.v1.Cluster.provider:type_name -> paprika.v1.ClusterProvider
+	197, // 173: paprika.v1.Cluster.satellite:type_name -> paprika.v1.ClusterSatellite
+	196, // 174: paprika.v1.ListClustersResponse.clusters:type_name -> paprika.v1.Cluster
+	196, // 175: paprika.v1.GetClusterResponse.cluster:type_name -> paprika.v1.Cluster
 	19,  // 176: paprika.v1.SignalValue.kind:type_name -> paprika.v1.SignalKind
 	14,  // 177: paprika.v1.SignalValue.state:type_name -> paprika.v1.DataState
 	20,  // 178: paprika.v1.SignalValue.unit:type_name -> paprika.v1.SignalUnit
-	160, // 179: paprika.v1.ApplicationSignals.application:type_name -> paprika.v1.FleetObjectKey
-	160, // 180: paprika.v1.ApplicationSignals.cluster:type_name -> paprika.v1.FleetObjectKey
+	163, // 179: paprika.v1.ApplicationSignals.application:type_name -> paprika.v1.FleetObjectKey
+	163, // 180: paprika.v1.ApplicationSignals.cluster:type_name -> paprika.v1.FleetObjectKey
 	14,  // 181: paprika.v1.ApplicationSignals.state:type_name -> paprika.v1.DataState
-	160, // 182: paprika.v1.ApplicationSignals.source:type_name -> paprika.v1.FleetObjectKey
-	199, // 183: paprika.v1.ApplicationSignals.signals:type_name -> paprika.v1.SignalValue
-	160, // 184: paprika.v1.QueryApplicationSignalsRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	163, // 182: paprika.v1.ApplicationSignals.source:type_name -> paprika.v1.FleetObjectKey
+	202, // 183: paprika.v1.ApplicationSignals.signals:type_name -> paprika.v1.SignalValue
+	163, // 184: paprika.v1.QueryApplicationSignalsRequest.applications:type_name -> paprika.v1.FleetObjectKey
 	19,  // 185: paprika.v1.QueryApplicationSignalsRequest.signals:type_name -> paprika.v1.SignalKind
 	14,  // 186: paprika.v1.QueryApplicationSignalsResponse.state:type_name -> paprika.v1.DataState
-	200, // 187: paprika.v1.QueryApplicationSignalsResponse.applications:type_name -> paprika.v1.ApplicationSignals
+	203, // 187: paprika.v1.QueryApplicationSignalsResponse.applications:type_name -> paprika.v1.ApplicationSignals
 	14,  // 188: paprika.v1.CostSummary.state:type_name -> paprika.v1.DataState
 	21,  // 189: paprika.v1.CostSummary.basis:type_name -> paprika.v1.CostBasis
-	160, // 190: paprika.v1.ApplicationCost.application:type_name -> paprika.v1.FleetObjectKey
-	203, // 191: paprika.v1.ApplicationCost.cost:type_name -> paprika.v1.CostSummary
-	160, // 192: paprika.v1.ClusterCost.cluster:type_name -> paprika.v1.FleetObjectKey
-	203, // 193: paprika.v1.ClusterCost.cost:type_name -> paprika.v1.CostSummary
-	161, // 194: paprika.v1.QueryCostRequest.filter:type_name -> paprika.v1.FleetFilter
-	160, // 195: paprika.v1.QueryCostRequest.applications:type_name -> paprika.v1.FleetObjectKey
-	160, // 196: paprika.v1.QueryCostRequest.clusters:type_name -> paprika.v1.FleetObjectKey
+	163, // 190: paprika.v1.ApplicationCost.application:type_name -> paprika.v1.FleetObjectKey
+	206, // 191: paprika.v1.ApplicationCost.cost:type_name -> paprika.v1.CostSummary
+	163, // 192: paprika.v1.ClusterCost.cluster:type_name -> paprika.v1.FleetObjectKey
+	206, // 193: paprika.v1.ClusterCost.cost:type_name -> paprika.v1.CostSummary
+	164, // 194: paprika.v1.QueryCostRequest.filter:type_name -> paprika.v1.FleetFilter
+	163, // 195: paprika.v1.QueryCostRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	163, // 196: paprika.v1.QueryCostRequest.clusters:type_name -> paprika.v1.FleetObjectKey
 	14,  // 197: paprika.v1.QueryCostResponse.state:type_name -> paprika.v1.DataState
-	204, // 198: paprika.v1.QueryCostResponse.applications:type_name -> paprika.v1.ApplicationCost
-	205, // 199: paprika.v1.QueryCostResponse.clusters:type_name -> paprika.v1.ClusterCost
-	203, // 200: paprika.v1.QueryCostResponse.total:type_name -> paprika.v1.CostSummary
-	209, // 201: paprika.v1.ListObservabilityProvidersResponse.items:type_name -> paprika.v1.ObservabilityProviderItem
+	207, // 198: paprika.v1.QueryCostResponse.applications:type_name -> paprika.v1.ApplicationCost
+	208, // 199: paprika.v1.QueryCostResponse.clusters:type_name -> paprika.v1.ClusterCost
+	206, // 200: paprika.v1.QueryCostResponse.total:type_name -> paprika.v1.CostSummary
+	212, // 201: paprika.v1.ListObservabilityProvidersResponse.items:type_name -> paprika.v1.ObservabilityProviderItem
 	14,  // 202: paprika.v1.GetObservabilityUsageResponse.state:type_name -> paprika.v1.DataState
-	212, // 203: paprika.v1.GetObservabilityUsageResponse.tools:type_name -> paprika.v1.ObservabilityToolUsage
+	215, // 203: paprika.v1.GetObservabilityUsageResponse.tools:type_name -> paprika.v1.ObservabilityToolUsage
 	14,  // 204: paprika.v1.ListObservabilityProviderTypesResponse.state:type_name -> paprika.v1.DataState
-	215, // 205: paprika.v1.ListObservabilityProviderTypesResponse.types:type_name -> paprika.v1.ProviderTypeSummary
-	218, // 206: paprika.v1.ProviderTypeDetail.config_fields:type_name -> paprika.v1.ProviderTypeField
-	219, // 207: paprika.v1.ProviderTypeDetail.credential:type_name -> paprika.v1.ProviderTypeCredential
-	220, // 208: paprika.v1.ProviderTypeDetail.steps:type_name -> paprika.v1.ProviderTypeStep
-	221, // 209: paprika.v1.ProviderTypeDetail.probe:type_name -> paprika.v1.ProviderTypeProbe
+	218, // 205: paprika.v1.ListObservabilityProviderTypesResponse.types:type_name -> paprika.v1.ProviderTypeSummary
+	221, // 206: paprika.v1.ProviderTypeDetail.config_fields:type_name -> paprika.v1.ProviderTypeField
+	222, // 207: paprika.v1.ProviderTypeDetail.credential:type_name -> paprika.v1.ProviderTypeCredential
+	223, // 208: paprika.v1.ProviderTypeDetail.steps:type_name -> paprika.v1.ProviderTypeStep
+	224, // 209: paprika.v1.ProviderTypeDetail.probe:type_name -> paprika.v1.ProviderTypeProbe
 	14,  // 210: paprika.v1.GetObservabilityProviderTypeResponse.state:type_name -> paprika.v1.DataState
-	222, // 211: paprika.v1.GetObservabilityProviderTypeResponse.type_detail:type_name -> paprika.v1.ProviderTypeDetail
+	225, // 211: paprika.v1.GetObservabilityProviderTypeResponse.type_detail:type_name -> paprika.v1.ProviderTypeDetail
 	14,  // 212: paprika.v1.ValidateObservabilityProviderResponse.state:type_name -> paprika.v1.DataState
 	14,  // 213: paprika.v1.CommitInfo.state:type_name -> paprika.v1.DataState
-	228, // 214: paprika.v1.GetRevisionInfoResponse.commit:type_name -> paprika.v1.CommitInfo
-	160, // 215: paprika.v1.GetRevisionInfoResponse.repository:type_name -> paprika.v1.FleetObjectKey
+	231, // 214: paprika.v1.GetRevisionInfoResponse.commit:type_name -> paprika.v1.CommitInfo
+	163, // 215: paprika.v1.GetRevisionInfoResponse.repository:type_name -> paprika.v1.FleetObjectKey
 	14,  // 216: paprika.v1.GetRevisionInfoResponse.run_number_state:type_name -> paprika.v1.DataState
-	160, // 217: paprika.v1.SourceEvent.identity:type_name -> paprika.v1.FleetObjectKey
+	163, // 217: paprika.v1.SourceEvent.identity:type_name -> paprika.v1.FleetObjectKey
 	22,  // 218: paprika.v1.SourceEvent.kind:type_name -> paprika.v1.SourceEventKind
 	3,   // 219: paprika.v1.SourceEvent.source_type:type_name -> paprika.v1.FleetSourceType
-	160, // 220: paprika.v1.SourceEvent.repository:type_name -> paprika.v1.FleetObjectKey
-	228, // 221: paprika.v1.SourceEvent.commit:type_name -> paprika.v1.CommitInfo
+	163, // 220: paprika.v1.SourceEvent.repository:type_name -> paprika.v1.FleetObjectKey
+	231, // 221: paprika.v1.SourceEvent.commit:type_name -> paprika.v1.CommitInfo
 	23,  // 222: paprika.v1.SourceEvent.outcome:type_name -> paprika.v1.SourceEventOutcome
-	160, // 223: paprika.v1.SourceEvent.triggered_applications:type_name -> paprika.v1.FleetObjectKey
-	160, // 224: paprika.v1.ListSourceEventsRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	163, // 223: paprika.v1.SourceEvent.triggered_applications:type_name -> paprika.v1.FleetObjectKey
+	163, // 224: paprika.v1.ListSourceEventsRequest.applications:type_name -> paprika.v1.FleetObjectKey
 	22,  // 225: paprika.v1.ListSourceEventsRequest.kinds:type_name -> paprika.v1.SourceEventKind
 	14,  // 226: paprika.v1.ListSourceEventsResponse.state:type_name -> paprika.v1.DataState
-	231, // 227: paprika.v1.ListSourceEventsResponse.events:type_name -> paprika.v1.SourceEvent
-	160, // 228: paprika.v1.RolloutHistoryEntry.identity:type_name -> paprika.v1.FleetObjectKey
-	160, // 229: paprika.v1.RolloutHistoryEntry.application:type_name -> paprika.v1.FleetObjectKey
-	160, // 230: paprika.v1.RolloutHistoryEntry.rollout:type_name -> paprika.v1.FleetObjectKey
-	160, // 231: paprika.v1.RolloutHistoryEntry.release:type_name -> paprika.v1.FleetObjectKey
-	160, // 232: paprika.v1.RolloutHistoryEntry.cluster:type_name -> paprika.v1.FleetObjectKey
+	234, // 227: paprika.v1.ListSourceEventsResponse.events:type_name -> paprika.v1.SourceEvent
+	163, // 228: paprika.v1.RolloutHistoryEntry.identity:type_name -> paprika.v1.FleetObjectKey
+	163, // 229: paprika.v1.RolloutHistoryEntry.application:type_name -> paprika.v1.FleetObjectKey
+	163, // 230: paprika.v1.RolloutHistoryEntry.rollout:type_name -> paprika.v1.FleetObjectKey
+	163, // 231: paprika.v1.RolloutHistoryEntry.release:type_name -> paprika.v1.FleetObjectKey
+	163, // 232: paprika.v1.RolloutHistoryEntry.cluster:type_name -> paprika.v1.FleetObjectKey
 	24,  // 233: paprika.v1.RolloutHistoryEntry.outcome:type_name -> paprika.v1.RolloutOutcome
-	228, // 234: paprika.v1.RolloutHistoryEntry.commit:type_name -> paprika.v1.CommitInfo
+	231, // 234: paprika.v1.RolloutHistoryEntry.commit:type_name -> paprika.v1.CommitInfo
 	14,  // 235: paprika.v1.RolloutHistoryStats.state:type_name -> paprika.v1.DataState
-	160, // 236: paprika.v1.ListRolloutHistoryRequest.applications:type_name -> paprika.v1.FleetObjectKey
-	160, // 237: paprika.v1.ListRolloutHistoryRequest.clusters:type_name -> paprika.v1.FleetObjectKey
+	163, // 236: paprika.v1.ListRolloutHistoryRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	163, // 237: paprika.v1.ListRolloutHistoryRequest.clusters:type_name -> paprika.v1.FleetObjectKey
 	14,  // 238: paprika.v1.ListRolloutHistoryResponse.state:type_name -> paprika.v1.DataState
-	234, // 239: paprika.v1.ListRolloutHistoryResponse.entries:type_name -> paprika.v1.RolloutHistoryEntry
-	235, // 240: paprika.v1.ListRolloutHistoryResponse.stats:type_name -> paprika.v1.RolloutHistoryStats
+	237, // 239: paprika.v1.ListRolloutHistoryResponse.entries:type_name -> paprika.v1.RolloutHistoryEntry
+	238, // 240: paprika.v1.ListRolloutHistoryResponse.stats:type_name -> paprika.v1.RolloutHistoryStats
 	14,  // 241: paprika.v1.StepResources.state:type_name -> paprika.v1.DataState
-	238, // 242: paprika.v1.PipelineRunStep.resources:type_name -> paprika.v1.StepResources
+	241, // 242: paprika.v1.PipelineRunStep.resources:type_name -> paprika.v1.StepResources
 	14,  // 243: paprika.v1.PipelineTestSummary.state:type_name -> paprika.v1.DataState
 	14,  // 244: paprika.v1.PipelineCacheSummary.state:type_name -> paprika.v1.DataState
-	160, // 245: paprika.v1.PipelineRunSummary.identity:type_name -> paprika.v1.FleetObjectKey
-	160, // 246: paprika.v1.PipelineRunSummary.pipeline:type_name -> paprika.v1.FleetObjectKey
-	160, // 247: paprika.v1.PipelineRunSummary.application:type_name -> paprika.v1.FleetObjectKey
+	163, // 245: paprika.v1.PipelineRunSummary.identity:type_name -> paprika.v1.FleetObjectKey
+	163, // 246: paprika.v1.PipelineRunSummary.pipeline:type_name -> paprika.v1.FleetObjectKey
+	163, // 247: paprika.v1.PipelineRunSummary.application:type_name -> paprika.v1.FleetObjectKey
 	25,  // 248: paprika.v1.PipelineRunSummary.outcome:type_name -> paprika.v1.PipelineRunOutcome
-	239, // 249: paprika.v1.PipelineRunSummary.steps:type_name -> paprika.v1.PipelineRunStep
-	228, // 250: paprika.v1.PipelineRunSummary.commit:type_name -> paprika.v1.CommitInfo
-	240, // 251: paprika.v1.PipelineRunSummary.tests:type_name -> paprika.v1.PipelineTestSummary
-	241, // 252: paprika.v1.PipelineRunSummary.cache:type_name -> paprika.v1.PipelineCacheSummary
+	242, // 249: paprika.v1.PipelineRunSummary.steps:type_name -> paprika.v1.PipelineRunStep
+	231, // 250: paprika.v1.PipelineRunSummary.commit:type_name -> paprika.v1.CommitInfo
+	243, // 251: paprika.v1.PipelineRunSummary.tests:type_name -> paprika.v1.PipelineTestSummary
+	244, // 252: paprika.v1.PipelineRunSummary.cache:type_name -> paprika.v1.PipelineCacheSummary
 	14,  // 253: paprika.v1.PipelineRunSummary.compute_state:type_name -> paprika.v1.DataState
 	26,  // 254: paprika.v1.PipelineRunSummary.cpu_minutes_basis:type_name -> paprika.v1.ComputeBasis
-	38,  // 255: paprika.v1.PipelineRunSummary.artifacts:type_name -> paprika.v1.ArtifactRef
-	160, // 256: paprika.v1.ListPipelineRunsRequest.pipeline:type_name -> paprika.v1.FleetObjectKey
-	160, // 257: paprika.v1.ListPipelineRunsRequest.application:type_name -> paprika.v1.FleetObjectKey
+	41,  // 255: paprika.v1.PipelineRunSummary.artifacts:type_name -> paprika.v1.ArtifactRef
+	163, // 256: paprika.v1.ListPipelineRunsRequest.pipeline:type_name -> paprika.v1.FleetObjectKey
+	163, // 257: paprika.v1.ListPipelineRunsRequest.application:type_name -> paprika.v1.FleetObjectKey
 	14,  // 258: paprika.v1.ListPipelineRunsResponse.state:type_name -> paprika.v1.DataState
-	242, // 259: paprika.v1.ListPipelineRunsResponse.runs:type_name -> paprika.v1.PipelineRunSummary
-	242, // 260: paprika.v1.GetPipelineRunResponse.run:type_name -> paprika.v1.PipelineRunSummary
+	245, // 259: paprika.v1.ListPipelineRunsResponse.runs:type_name -> paprika.v1.PipelineRunSummary
+	245, // 260: paprika.v1.GetPipelineRunResponse.run:type_name -> paprika.v1.PipelineRunSummary
 	28,  // 261: paprika.v1.DrilldownLink.kind:type_name -> paprika.v1.DrilldownKind
 	14,  // 262: paprika.v1.Ownership.state:type_name -> paprika.v1.DataState
 	27,  // 263: paprika.v1.Ownership.tier:type_name -> paprika.v1.OwnershipTier
-	247, // 264: paprika.v1.Ownership.links:type_name -> paprika.v1.DrilldownLink
-	248, // 265: paprika.v1.GetApplicationOwnershipResponse.ownership:type_name -> paprika.v1.Ownership
+	250, // 264: paprika.v1.Ownership.links:type_name -> paprika.v1.DrilldownLink
+	251, // 265: paprika.v1.GetApplicationOwnershipResponse.ownership:type_name -> paprika.v1.Ownership
 	2,   // 266: paprika.v1.ResourceDriftDetail.sync:type_name -> paprika.v1.FleetSyncState
 	29,  // 267: paprika.v1.ResourceDriftDetail.reason:type_name -> paprika.v1.DriftReason
-	251, // 268: paprika.v1.ResourceDriftDetail.fields:type_name -> paprika.v1.DriftedField
+	254, // 268: paprika.v1.ResourceDriftDetail.fields:type_name -> paprika.v1.DriftedField
 	14,  // 269: paprika.v1.ResourceDriftDetail.detail_state:type_name -> paprika.v1.DataState
 	14,  // 270: paprika.v1.ListDriftDetailsResponse.state:type_name -> paprika.v1.DataState
-	252, // 271: paprika.v1.ListDriftDetailsResponse.resources:type_name -> paprika.v1.ResourceDriftDetail
+	255, // 271: paprika.v1.ListDriftDetailsResponse.resources:type_name -> paprika.v1.ResourceDriftDetail
 	31,  // 272: paprika.v1.LifecycleVector.states:type_name -> paprika.v1.LifecyclePhaseState
 	30,  // 273: paprika.v1.LifecyclePhaseStatus.phase:type_name -> paprika.v1.LifecyclePhase
 	31,  // 274: paprika.v1.LifecyclePhaseStatus.state:type_name -> paprika.v1.LifecyclePhaseState
-	160, // 275: paprika.v1.LifecyclePhaseStatus.reference:type_name -> paprika.v1.FleetObjectKey
-	160, // 276: paprika.v1.ApplicationLifecycle.application:type_name -> paprika.v1.FleetObjectKey
-	256, // 277: paprika.v1.ApplicationLifecycle.phases:type_name -> paprika.v1.LifecyclePhaseStatus
-	257, // 278: paprika.v1.GetApplicationLifecycleResponse.lifecycle:type_name -> paprika.v1.ApplicationLifecycle
-	260, // 279: paprika.v1.GetRolloutHoldResponse.hold:type_name -> paprika.v1.RolloutHold
-	113, // 280: paprika.v1.HoldRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	260, // 281: paprika.v1.HoldRolloutResponse.hold:type_name -> paprika.v1.RolloutHold
-	113, // 282: paprika.v1.ResumeRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	267, // 283: paprika.v1.IgnoreDriftedFieldResponse.rules:type_name -> paprika.v1.IgnoredFieldRule
+	163, // 275: paprika.v1.LifecyclePhaseStatus.reference:type_name -> paprika.v1.FleetObjectKey
+	163, // 276: paprika.v1.ApplicationLifecycle.application:type_name -> paprika.v1.FleetObjectKey
+	259, // 277: paprika.v1.ApplicationLifecycle.phases:type_name -> paprika.v1.LifecyclePhaseStatus
+	260, // 278: paprika.v1.GetApplicationLifecycleResponse.lifecycle:type_name -> paprika.v1.ApplicationLifecycle
+	263, // 279: paprika.v1.GetRolloutHoldResponse.hold:type_name -> paprika.v1.RolloutHold
+	116, // 280: paprika.v1.HoldRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	263, // 281: paprika.v1.HoldRolloutResponse.hold:type_name -> paprika.v1.RolloutHold
+	116, // 282: paprika.v1.ResumeRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	270, // 283: paprika.v1.IgnoreDriftedFieldResponse.rules:type_name -> paprika.v1.IgnoredFieldRule
 	32,  // 284: paprika.v1.ApplyResourcePatchRequest.patch_type:type_name -> paprika.v1.PatchType
-	272, // 285: paprika.v1.SyncResourcesRequest.resources:type_name -> paprika.v1.ResourceSelector
-	272, // 286: paprika.v1.SyncResourcesResponse.unmatched:type_name -> paprika.v1.ResourceSelector
+	275, // 285: paprika.v1.SyncResourcesRequest.resources:type_name -> paprika.v1.ResourceSelector
+	275, // 286: paprika.v1.SyncResourcesResponse.unmatched:type_name -> paprika.v1.ResourceSelector
 	27,  // 287: paprika.v1.OwnershipSummary.tier:type_name -> paprika.v1.OwnershipTier
-	278, // 288: paprika.v1.SyncWindowRuleExplanation.active_span:type_name -> paprika.v1.SyncWindowSpan
-	278, // 289: paprika.v1.SyncWindowRuleExplanation.next_span:type_name -> paprika.v1.SyncWindowSpan
-	278, // 290: paprika.v1.SyncWindowRuleExplanation.occurrences:type_name -> paprika.v1.SyncWindowSpan
-	279, // 291: paprika.v1.GetApplicationSyncWindowsResponse.validation_errors:type_name -> paprika.v1.SyncWindowValidationError
-	281, // 292: paprika.v1.GetApplicationSyncWindowsResponse.current:type_name -> paprika.v1.SyncWindowDecision
-	280, // 293: paprika.v1.GetApplicationSyncWindowsResponse.rules:type_name -> paprika.v1.SyncWindowRuleExplanation
-	282, // 294: paprika.v1.GetApplicationSyncWindowsResponse.transitions:type_name -> paprika.v1.SyncWindowTransition
-	283, // 295: paprika.v1.GetApplicationSyncWindowsResponse.intervals:type_name -> paprika.v1.SyncWindowForecastInterval
-	284, // 296: paprika.v1.GetApplicationSyncWindowsResponse.combined_blocks:type_name -> paprika.v1.SyncWindowCombinedBlock
-	278, // 297: paprika.v1.GetApplicationSyncWindowsResponse.current_eligible:type_name -> paprika.v1.SyncWindowSpan
-	278, // 298: paprika.v1.GetApplicationSyncWindowsResponse.next_eligible:type_name -> paprika.v1.SyncWindowSpan
+	281, // 288: paprika.v1.SyncWindowRuleExplanation.active_span:type_name -> paprika.v1.SyncWindowSpan
+	281, // 289: paprika.v1.SyncWindowRuleExplanation.next_span:type_name -> paprika.v1.SyncWindowSpan
+	281, // 290: paprika.v1.SyncWindowRuleExplanation.occurrences:type_name -> paprika.v1.SyncWindowSpan
+	282, // 291: paprika.v1.GetApplicationSyncWindowsResponse.validation_errors:type_name -> paprika.v1.SyncWindowValidationError
+	284, // 292: paprika.v1.GetApplicationSyncWindowsResponse.current:type_name -> paprika.v1.SyncWindowDecision
+	283, // 293: paprika.v1.GetApplicationSyncWindowsResponse.rules:type_name -> paprika.v1.SyncWindowRuleExplanation
+	285, // 294: paprika.v1.GetApplicationSyncWindowsResponse.transitions:type_name -> paprika.v1.SyncWindowTransition
+	286, // 295: paprika.v1.GetApplicationSyncWindowsResponse.intervals:type_name -> paprika.v1.SyncWindowForecastInterval
+	287, // 296: paprika.v1.GetApplicationSyncWindowsResponse.combined_blocks:type_name -> paprika.v1.SyncWindowCombinedBlock
+	281, // 297: paprika.v1.GetApplicationSyncWindowsResponse.current_eligible:type_name -> paprika.v1.SyncWindowSpan
+	281, // 298: paprika.v1.GetApplicationSyncWindowsResponse.next_eligible:type_name -> paprika.v1.SyncWindowSpan
 	33,  // 299: paprika.v1.PipelineRetryStepImpact.disposition:type_name -> paprika.v1.PipelineRetryDisposition
-	289, // 300: paprika.v1.PipelineRetryStopCheck.jobs:type_name -> paprika.v1.PipelineRetryJobEvidence
-	287, // 301: paprika.v1.GetPipelineRetryPreviewResponse.blockers:type_name -> paprika.v1.PipelineRetryBlocker
-	288, // 302: paprika.v1.GetPipelineRetryPreviewResponse.steps:type_name -> paprika.v1.PipelineRetryStepImpact
-	290, // 303: paprika.v1.GetPipelineRetryPreviewResponse.stop_check:type_name -> paprika.v1.PipelineRetryStopCheck
-	293, // 304: paprika.v1.GetReleaseRollbackPlanResponse.current_release:type_name -> paprika.v1.RollbackReleaseIdentity
-	293, // 305: paprika.v1.GetReleaseRollbackPlanResponse.restore_snapshot:type_name -> paprika.v1.RollbackReleaseIdentity
-	294, // 306: paprika.v1.GetReleaseRollbackPlanResponse.target:type_name -> paprika.v1.RollbackTargetIdentity
-	295, // 307: paprika.v1.GetReleaseRollbackPlanResponse.changes:type_name -> paprika.v1.RollbackResourceDelta
-	296, // 308: paprika.v1.GetReleaseRollbackPlanResponse.blockers:type_name -> paprika.v1.RollbackPlanBlocker
-	297, // 309: paprika.v1.GetReleaseRollbackPlanResponse.candidates:type_name -> paprika.v1.RollbackCandidateSummary
+	292, // 300: paprika.v1.PipelineRetryStopCheck.jobs:type_name -> paprika.v1.PipelineRetryJobEvidence
+	290, // 301: paprika.v1.GetPipelineRetryPreviewResponse.blockers:type_name -> paprika.v1.PipelineRetryBlocker
+	291, // 302: paprika.v1.GetPipelineRetryPreviewResponse.steps:type_name -> paprika.v1.PipelineRetryStepImpact
+	293, // 303: paprika.v1.GetPipelineRetryPreviewResponse.stop_check:type_name -> paprika.v1.PipelineRetryStopCheck
+	296, // 304: paprika.v1.GetReleaseRollbackPlanResponse.current_release:type_name -> paprika.v1.RollbackReleaseIdentity
+	296, // 305: paprika.v1.GetReleaseRollbackPlanResponse.restore_snapshot:type_name -> paprika.v1.RollbackReleaseIdentity
+	297, // 306: paprika.v1.GetReleaseRollbackPlanResponse.target:type_name -> paprika.v1.RollbackTargetIdentity
+	298, // 307: paprika.v1.GetReleaseRollbackPlanResponse.changes:type_name -> paprika.v1.RollbackResourceDelta
+	299, // 308: paprika.v1.GetReleaseRollbackPlanResponse.blockers:type_name -> paprika.v1.RollbackPlanBlocker
+	300, // 309: paprika.v1.GetReleaseRollbackPlanResponse.candidates:type_name -> paprika.v1.RollbackCandidateSummary
 	34,  // 310: paprika.v1.GetApplicationPromotionResponse.state:type_name -> paprika.v1.PromotionReviewState
-	300, // 311: paprika.v1.GetApplicationPromotionResponse.accepted_deployment:type_name -> paprika.v1.PromotionDeploymentSnapshot
-	301, // 312: paprika.v1.GetApplicationPromotionResponse.candidate:type_name -> paprika.v1.PromotionCandidateDetail
-	302, // 313: paprika.v1.GetApplicationPromotionResponse.checks:type_name -> paprika.v1.PromotionCheckItem
+	303, // 311: paprika.v1.GetApplicationPromotionResponse.accepted_deployment:type_name -> paprika.v1.PromotionDeploymentSnapshot
+	304, // 312: paprika.v1.GetApplicationPromotionResponse.candidate:type_name -> paprika.v1.PromotionCandidateDetail
+	305, // 313: paprika.v1.GetApplicationPromotionResponse.checks:type_name -> paprika.v1.PromotionCheckItem
 	35,  // 314: paprika.v1.FleetDriftClusterCell.status:type_name -> paprika.v1.FleetDriftClusterStatus
 	2,   // 315: paprika.v1.FleetDriftResourceEntry.sync_state:type_name -> paprika.v1.FleetSyncState
 	14,  // 316: paprika.v1.FleetDriftResourceEntry.detail_state:type_name -> paprika.v1.DataState
 	29,  // 317: paprika.v1.FleetDriftResourceEntry.reason:type_name -> paprika.v1.DriftReason
-	310, // 318: paprika.v1.FleetDriftResourceEntry.fields:type_name -> paprika.v1.FleetDriftFieldEntry
-	267, // 319: paprika.v1.FleetDriftResourceEntry.existing_ignore_rules:type_name -> paprika.v1.IgnoredFieldRule
+	313, // 318: paprika.v1.FleetDriftResourceEntry.fields:type_name -> paprika.v1.FleetDriftFieldEntry
+	270, // 319: paprika.v1.FleetDriftResourceEntry.existing_ignore_rules:type_name -> paprika.v1.IgnoredFieldRule
 	14,  // 320: paprika.v1.GetFleetDriftReviewResponse.state:type_name -> paprika.v1.DataState
-	309, // 321: paprika.v1.GetFleetDriftReviewResponse.clusters:type_name -> paprika.v1.FleetDriftClusterCell
-	311, // 322: paprika.v1.GetFleetDriftReviewResponse.resources:type_name -> paprika.v1.FleetDriftResourceEntry
-	312, // 323: paprika.v1.GetFleetDriftReviewResponse.recurring_differences:type_name -> paprika.v1.FleetDriftRecurrenceGroup
-	317, // 324: paprika.v1.SatelliteFrame.hello:type_name -> paprika.v1.SatelliteHello
-	318, // 325: paprika.v1.SatelliteFrame.update:type_name -> paprika.v1.SatelliteUpdate
-	319, // 326: paprika.v1.SatelliteFrame.ack:type_name -> paprika.v1.SatelliteAck
-	320, // 327: paprika.v1.SatelliteFrame.task:type_name -> paprika.v1.SatelliteTask
-	322, // 328: paprika.v1.SatelliteFrame.task_result:type_name -> paprika.v1.SatelliteTaskResult
-	321, // 329: paprika.v1.SatelliteTask.apply:type_name -> paprika.v1.SatelliteApplyTask
-	335, // 330: paprika.v1.GetWorkloadResponse.workload:type_name -> paprika.v1.Workload
-	53,  // 331: paprika.v1.GetWorkloadResponse.conditions:type_name -> paprika.v1.Condition
-	336, // 332: paprika.v1.GetWorkloadResponse.runs:type_name -> paprika.v1.WorkloadRun
-	71,  // 333: paprika.v1.PaprikaService.ListPipelines:input_type -> paprika.v1.ListPipelinesRequest
-	73,  // 334: paprika.v1.PaprikaService.ListReleases:input_type -> paprika.v1.ListReleasesRequest
-	75,  // 335: paprika.v1.PaprikaService.ListStages:input_type -> paprika.v1.ListStagesRequest
-	77,  // 336: paprika.v1.PaprikaService.ListApplications:input_type -> paprika.v1.ListApplicationsRequest
-	79,  // 337: paprika.v1.PaprikaService.ListPolicies:input_type -> paprika.v1.ListPoliciesRequest
-	86,  // 338: paprika.v1.PaprikaService.ListApplicationSets:input_type -> paprika.v1.ListApplicationSetsRequest
-	88,  // 339: paprika.v1.PaprikaService.GetApplicationSet:input_type -> paprika.v1.GetApplicationSetRequest
-	97,  // 340: paprika.v1.PaprikaService.ListNotificationConfigs:input_type -> paprika.v1.ListNotificationConfigsRequest
-	82,  // 341: paprika.v1.PaprikaService.GetApplication:input_type -> paprika.v1.GetApplicationRequest
-	90,  // 342: paprika.v1.PaprikaService.SyncApplication:input_type -> paprika.v1.SyncApplicationRequest
-	99,  // 343: paprika.v1.PaprikaService.ApproveGate:input_type -> paprika.v1.ApproveGateRequest
-	101, // 344: paprika.v1.PaprikaService.ListGateStatus:input_type -> paprika.v1.ListGateStatusRequest
-	103, // 345: paprika.v1.PaprikaService.RejectGate:input_type -> paprika.v1.RejectGateRequest
-	105, // 346: paprika.v1.PaprikaService.ResolveSource:input_type -> paprika.v1.ResolveSourceRequest
-	107, // 347: paprika.v1.PaprikaService.Render:input_type -> paprika.v1.RenderRequest
-	109, // 348: paprika.v1.PaprikaService.ApplyBundle:input_type -> paprika.v1.ApplyBundleRequest
-	111, // 349: paprika.v1.PaprikaService.RollbackRelease:input_type -> paprika.v1.RollbackReleaseRequest
-	114, // 350: paprika.v1.PaprikaService.ListRollouts:input_type -> paprika.v1.ListRolloutsRequest
-	116, // 351: paprika.v1.PaprikaService.GetRollout:input_type -> paprika.v1.GetRolloutRequest
-	118, // 352: paprika.v1.PaprikaService.PromoteRollout:input_type -> paprika.v1.PromoteRolloutRequest
-	120, // 353: paprika.v1.PaprikaService.AbortRollout:input_type -> paprika.v1.AbortRolloutRequest
-	122, // 354: paprika.v1.PaprikaService.ListAnalysisRuns:input_type -> paprika.v1.ListAnalysisRunsRequest
-	124, // 355: paprika.v1.PaprikaService.GetAnalysisRun:input_type -> paprika.v1.GetAnalysisRunRequest
-	126, // 356: paprika.v1.PaprikaService.GetPipeline:input_type -> paprika.v1.GetPipelineRequest
-	128, // 357: paprika.v1.PaprikaService.GetArtifact:input_type -> paprika.v1.GetArtifactRequest
-	130, // 358: paprika.v1.PaprikaService.ListArtifacts:input_type -> paprika.v1.ListArtifactsRequest
-	132, // 359: paprika.v1.PaprikaService.RetryStep:input_type -> paprika.v1.RetryStepRequest
-	134, // 360: paprika.v1.PaprikaService.SkipStep:input_type -> paprika.v1.SkipStepRequest
-	136, // 361: paprika.v1.PaprikaService.CancelPipeline:input_type -> paprika.v1.CancelPipelineRequest
-	138, // 362: paprika.v1.PaprikaService.GetStepLogs:input_type -> paprika.v1.GetStepLogsRequest
-	140, // 363: paprika.v1.PaprikaService.GetResource:input_type -> paprika.v1.GetResourceRequest
-	143, // 364: paprika.v1.PaprikaService.GetResourceTree:input_type -> paprika.v1.GetResourceTreeRequest
-	146, // 365: paprika.v1.PaprikaService.GetResourceLogs:input_type -> paprika.v1.GetResourceLogsRequest
-	148, // 366: paprika.v1.PaprikaService.GetResourceTreeDetailed:input_type -> paprika.v1.GetResourceTreeDetailedRequest
-	158, // 367: paprika.v1.PaprikaService.StreamResourceLogs:input_type -> paprika.v1.StreamResourceLogsRequest
-	151, // 368: paprika.v1.PaprikaService.Investigate:input_type -> paprika.v1.InvestigateRequest
-	155, // 369: paprika.v1.PaprikaService.ListInvestigatorPlugins:input_type -> paprika.v1.ListInvestigatorPluginsRequest
-	175, // 370: paprika.v1.PaprikaService.QueryApplications:input_type -> paprika.v1.QueryApplicationsRequest
-	178, // 371: paprika.v1.PaprikaService.QueryFleetMap:input_type -> paprika.v1.QueryFleetMapRequest
-	182, // 372: paprika.v1.PaprikaService.QueryFleetMatrix:input_type -> paprika.v1.QueryFleetMatrixRequest
-	167, // 373: paprika.v1.PaprikaService.GetSystemStatus:input_type -> paprika.v1.GetSystemStatusRequest
-	185, // 374: paprika.v1.PaprikaService.GetDataSources:input_type -> paprika.v1.GetDataSourcesRequest
-	195, // 375: paprika.v1.PaprikaService.ListClusters:input_type -> paprika.v1.ListClustersRequest
-	197, // 376: paprika.v1.PaprikaService.GetCluster:input_type -> paprika.v1.GetClusterRequest
-	201, // 377: paprika.v1.PaprikaService.QueryApplicationSignals:input_type -> paprika.v1.QueryApplicationSignalsRequest
-	206, // 378: paprika.v1.PaprikaService.QueryCost:input_type -> paprika.v1.QueryCostRequest
-	232, // 379: paprika.v1.PaprikaService.ListSourceEvents:input_type -> paprika.v1.ListSourceEventsRequest
-	236, // 380: paprika.v1.PaprikaService.ListRolloutHistory:input_type -> paprika.v1.ListRolloutHistoryRequest
-	243, // 381: paprika.v1.PaprikaService.ListPipelineRuns:input_type -> paprika.v1.ListPipelineRunsRequest
-	245, // 382: paprika.v1.PaprikaService.GetPipelineRun:input_type -> paprika.v1.GetPipelineRunRequest
-	229, // 383: paprika.v1.PaprikaService.GetRevisionInfo:input_type -> paprika.v1.GetRevisionInfoRequest
-	249, // 384: paprika.v1.PaprikaService.GetApplicationOwnership:input_type -> paprika.v1.GetApplicationOwnershipRequest
-	253, // 385: paprika.v1.PaprikaService.ListDriftDetails:input_type -> paprika.v1.ListDriftDetailsRequest
-	258, // 386: paprika.v1.PaprikaService.GetApplicationLifecycle:input_type -> paprika.v1.GetApplicationLifecycleRequest
-	261, // 387: paprika.v1.PaprikaService.GetRolloutHold:input_type -> paprika.v1.GetRolloutHoldRequest
-	263, // 388: paprika.v1.PaprikaService.HoldRollout:input_type -> paprika.v1.HoldRolloutRequest
-	265, // 389: paprika.v1.PaprikaService.ResumeRollout:input_type -> paprika.v1.ResumeRolloutRequest
-	268, // 390: paprika.v1.PaprikaService.IgnoreDriftedField:input_type -> paprika.v1.IgnoreDriftedFieldRequest
-	270, // 391: paprika.v1.PaprikaService.ApplyResourcePatch:input_type -> paprika.v1.ApplyResourcePatchRequest
-	273, // 392: paprika.v1.PaprikaService.SyncResources:input_type -> paprika.v1.SyncResourcesRequest
-	208, // 393: paprika.v1.PaprikaService.ListObservabilityProviders:input_type -> paprika.v1.ListObservabilityProvidersRequest
-	211, // 394: paprika.v1.PaprikaService.GetObservabilityUsage:input_type -> paprika.v1.GetObservabilityUsageRequest
-	214, // 395: paprika.v1.PaprikaService.ListObservabilityProviderTypes:input_type -> paprika.v1.ListObservabilityProviderTypesRequest
-	217, // 396: paprika.v1.PaprikaService.GetObservabilityProviderType:input_type -> paprika.v1.GetObservabilityProviderTypeRequest
-	224, // 397: paprika.v1.PaprikaService.ValidateObservabilityProvider:input_type -> paprika.v1.ValidateObservabilityProviderRequest
-	226, // 398: paprika.v1.PaprikaService.CreateObservabilityProvider:input_type -> paprika.v1.CreateObservabilityProviderRequest
-	169, // 399: paprika.v1.PaprikaService.GetSystemHealth:input_type -> paprika.v1.GetSystemHealthRequest
-	337, // 400: paprika.v1.PaprikaService.ListWorkloads:input_type -> paprika.v1.ListWorkloadsRequest
-	338, // 401: paprika.v1.PaprikaService.GetWorkload:input_type -> paprika.v1.GetWorkloadRequest
-	339, // 402: paprika.v1.PaprikaService.CreateWorkload:input_type -> paprika.v1.CreateWorkloadRequest
-	340, // 403: paprika.v1.PaprikaService.CreateWorkloadRun:input_type -> paprika.v1.CreateWorkloadRunRequest
-	341, // 404: paprika.v1.PaprikaService.TerminateWorkload:input_type -> paprika.v1.TerminateWorkloadRequest
-	342, // 405: paprika.v1.PaprikaService.ListCompute:input_type -> paprika.v1.ListComputeRequest
-	343, // 406: paprika.v1.PaprikaService.GetComputePod:input_type -> paprika.v1.GetComputePodRequest
-	277, // 407: paprika.v1.PaprikaService.GetApplicationSyncWindows:input_type -> paprika.v1.GetApplicationSyncWindowsRequest
-	286, // 408: paprika.v1.PaprikaService.GetPipelineRetryPreview:input_type -> paprika.v1.GetPipelineRetryPreviewRequest
-	292, // 409: paprika.v1.PaprikaService.GetReleaseRollbackPlan:input_type -> paprika.v1.GetReleaseRollbackPlanRequest
-	299, // 410: paprika.v1.PaprikaService.GetApplicationPromotion:input_type -> paprika.v1.GetApplicationPromotionRequest
-	304, // 411: paprika.v1.PaprikaService.ApproveApplicationPromotion:input_type -> paprika.v1.ApproveApplicationPromotionRequest
-	306, // 412: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:input_type -> paprika.v1.RetryApplicationPromotionVerificationRequest
-	308, // 413: paprika.v1.PaprikaService.GetFleetDriftReview:input_type -> paprika.v1.GetFleetDriftReviewRequest
-	316, // 414: paprika.v1.SatelliteLink.Connect:input_type -> paprika.v1.SatelliteFrame
-	72,  // 415: paprika.v1.PaprikaService.ListPipelines:output_type -> paprika.v1.ListPipelinesResponse
-	74,  // 416: paprika.v1.PaprikaService.ListReleases:output_type -> paprika.v1.ListReleasesResponse
-	76,  // 417: paprika.v1.PaprikaService.ListStages:output_type -> paprika.v1.ListStagesResponse
-	78,  // 418: paprika.v1.PaprikaService.ListApplications:output_type -> paprika.v1.ListApplicationsResponse
-	80,  // 419: paprika.v1.PaprikaService.ListPolicies:output_type -> paprika.v1.ListPoliciesResponse
-	87,  // 420: paprika.v1.PaprikaService.ListApplicationSets:output_type -> paprika.v1.ListApplicationSetsResponse
-	89,  // 421: paprika.v1.PaprikaService.GetApplicationSet:output_type -> paprika.v1.GetApplicationSetResponse
-	98,  // 422: paprika.v1.PaprikaService.ListNotificationConfigs:output_type -> paprika.v1.ListNotificationConfigsResponse
-	83,  // 423: paprika.v1.PaprikaService.GetApplication:output_type -> paprika.v1.GetApplicationResponse
-	91,  // 424: paprika.v1.PaprikaService.SyncApplication:output_type -> paprika.v1.SyncApplicationResponse
-	100, // 425: paprika.v1.PaprikaService.ApproveGate:output_type -> paprika.v1.ApproveGateResponse
-	102, // 426: paprika.v1.PaprikaService.ListGateStatus:output_type -> paprika.v1.ListGateStatusResponse
-	104, // 427: paprika.v1.PaprikaService.RejectGate:output_type -> paprika.v1.RejectGateResponse
-	106, // 428: paprika.v1.PaprikaService.ResolveSource:output_type -> paprika.v1.ResolveSourceResponse
-	108, // 429: paprika.v1.PaprikaService.Render:output_type -> paprika.v1.RenderResponse
-	110, // 430: paprika.v1.PaprikaService.ApplyBundle:output_type -> paprika.v1.ApplyBundleResponse
-	112, // 431: paprika.v1.PaprikaService.RollbackRelease:output_type -> paprika.v1.RollbackReleaseResponse
-	115, // 432: paprika.v1.PaprikaService.ListRollouts:output_type -> paprika.v1.ListRolloutsResponse
-	117, // 433: paprika.v1.PaprikaService.GetRollout:output_type -> paprika.v1.GetRolloutResponse
-	119, // 434: paprika.v1.PaprikaService.PromoteRollout:output_type -> paprika.v1.PromoteRolloutResponse
-	121, // 435: paprika.v1.PaprikaService.AbortRollout:output_type -> paprika.v1.AbortRolloutResponse
-	123, // 436: paprika.v1.PaprikaService.ListAnalysisRuns:output_type -> paprika.v1.ListAnalysisRunsResponse
-	125, // 437: paprika.v1.PaprikaService.GetAnalysisRun:output_type -> paprika.v1.GetAnalysisRunResponse
-	127, // 438: paprika.v1.PaprikaService.GetPipeline:output_type -> paprika.v1.GetPipelineResponse
-	129, // 439: paprika.v1.PaprikaService.GetArtifact:output_type -> paprika.v1.GetArtifactResponse
-	131, // 440: paprika.v1.PaprikaService.ListArtifacts:output_type -> paprika.v1.ListArtifactsResponse
-	133, // 441: paprika.v1.PaprikaService.RetryStep:output_type -> paprika.v1.RetryStepResponse
-	135, // 442: paprika.v1.PaprikaService.SkipStep:output_type -> paprika.v1.SkipStepResponse
-	137, // 443: paprika.v1.PaprikaService.CancelPipeline:output_type -> paprika.v1.CancelPipelineResponse
-	139, // 444: paprika.v1.PaprikaService.GetStepLogs:output_type -> paprika.v1.GetStepLogsResponse
-	142, // 445: paprika.v1.PaprikaService.GetResource:output_type -> paprika.v1.GetResourceResponse
-	145, // 446: paprika.v1.PaprikaService.GetResourceTree:output_type -> paprika.v1.GetResourceTreeResponse
-	147, // 447: paprika.v1.PaprikaService.GetResourceLogs:output_type -> paprika.v1.GetResourceLogsResponse
-	150, // 448: paprika.v1.PaprikaService.GetResourceTreeDetailed:output_type -> paprika.v1.GetResourceTreeDetailedResponse
-	159, // 449: paprika.v1.PaprikaService.StreamResourceLogs:output_type -> paprika.v1.LogChunk
-	154, // 450: paprika.v1.PaprikaService.Investigate:output_type -> paprika.v1.InvestigateResponse
-	157, // 451: paprika.v1.PaprikaService.ListInvestigatorPlugins:output_type -> paprika.v1.ListInvestigatorPluginsResponse
-	176, // 452: paprika.v1.PaprikaService.QueryApplications:output_type -> paprika.v1.QueryApplicationsResponse
-	179, // 453: paprika.v1.PaprikaService.QueryFleetMap:output_type -> paprika.v1.QueryFleetMapResponse
-	183, // 454: paprika.v1.PaprikaService.QueryFleetMatrix:output_type -> paprika.v1.QueryFleetMatrixResponse
-	168, // 455: paprika.v1.PaprikaService.GetSystemStatus:output_type -> paprika.v1.GetSystemStatusResponse
-	186, // 456: paprika.v1.PaprikaService.GetDataSources:output_type -> paprika.v1.GetDataSourcesResponse
-	196, // 457: paprika.v1.PaprikaService.ListClusters:output_type -> paprika.v1.ListClustersResponse
-	198, // 458: paprika.v1.PaprikaService.GetCluster:output_type -> paprika.v1.GetClusterResponse
-	202, // 459: paprika.v1.PaprikaService.QueryApplicationSignals:output_type -> paprika.v1.QueryApplicationSignalsResponse
-	207, // 460: paprika.v1.PaprikaService.QueryCost:output_type -> paprika.v1.QueryCostResponse
-	233, // 461: paprika.v1.PaprikaService.ListSourceEvents:output_type -> paprika.v1.ListSourceEventsResponse
-	237, // 462: paprika.v1.PaprikaService.ListRolloutHistory:output_type -> paprika.v1.ListRolloutHistoryResponse
-	244, // 463: paprika.v1.PaprikaService.ListPipelineRuns:output_type -> paprika.v1.ListPipelineRunsResponse
-	246, // 464: paprika.v1.PaprikaService.GetPipelineRun:output_type -> paprika.v1.GetPipelineRunResponse
-	230, // 465: paprika.v1.PaprikaService.GetRevisionInfo:output_type -> paprika.v1.GetRevisionInfoResponse
-	250, // 466: paprika.v1.PaprikaService.GetApplicationOwnership:output_type -> paprika.v1.GetApplicationOwnershipResponse
-	254, // 467: paprika.v1.PaprikaService.ListDriftDetails:output_type -> paprika.v1.ListDriftDetailsResponse
-	259, // 468: paprika.v1.PaprikaService.GetApplicationLifecycle:output_type -> paprika.v1.GetApplicationLifecycleResponse
-	262, // 469: paprika.v1.PaprikaService.GetRolloutHold:output_type -> paprika.v1.GetRolloutHoldResponse
-	264, // 470: paprika.v1.PaprikaService.HoldRollout:output_type -> paprika.v1.HoldRolloutResponse
-	266, // 471: paprika.v1.PaprikaService.ResumeRollout:output_type -> paprika.v1.ResumeRolloutResponse
-	269, // 472: paprika.v1.PaprikaService.IgnoreDriftedField:output_type -> paprika.v1.IgnoreDriftedFieldResponse
-	271, // 473: paprika.v1.PaprikaService.ApplyResourcePatch:output_type -> paprika.v1.ApplyResourcePatchResponse
-	274, // 474: paprika.v1.PaprikaService.SyncResources:output_type -> paprika.v1.SyncResourcesResponse
-	210, // 475: paprika.v1.PaprikaService.ListObservabilityProviders:output_type -> paprika.v1.ListObservabilityProvidersResponse
-	213, // 476: paprika.v1.PaprikaService.GetObservabilityUsage:output_type -> paprika.v1.GetObservabilityUsageResponse
-	216, // 477: paprika.v1.PaprikaService.ListObservabilityProviderTypes:output_type -> paprika.v1.ListObservabilityProviderTypesResponse
-	223, // 478: paprika.v1.PaprikaService.GetObservabilityProviderType:output_type -> paprika.v1.GetObservabilityProviderTypeResponse
-	225, // 479: paprika.v1.PaprikaService.ValidateObservabilityProvider:output_type -> paprika.v1.ValidateObservabilityProviderResponse
-	227, // 480: paprika.v1.PaprikaService.CreateObservabilityProvider:output_type -> paprika.v1.CreateObservabilityProviderResponse
-	174, // 481: paprika.v1.PaprikaService.GetSystemHealth:output_type -> paprika.v1.GetSystemHealthResponse
-	344, // 482: paprika.v1.PaprikaService.ListWorkloads:output_type -> paprika.v1.ListWorkloadsResponse
-	323, // 483: paprika.v1.PaprikaService.GetWorkload:output_type -> paprika.v1.GetWorkloadResponse
-	345, // 484: paprika.v1.PaprikaService.CreateWorkload:output_type -> paprika.v1.CreateWorkloadResponse
-	346, // 485: paprika.v1.PaprikaService.CreateWorkloadRun:output_type -> paprika.v1.CreateWorkloadRunResponse
-	347, // 486: paprika.v1.PaprikaService.TerminateWorkload:output_type -> paprika.v1.TerminateWorkloadResponse
-	348, // 487: paprika.v1.PaprikaService.ListCompute:output_type -> paprika.v1.ListComputeResponse
-	349, // 488: paprika.v1.PaprikaService.GetComputePod:output_type -> paprika.v1.GetComputePodResponse
-	285, // 489: paprika.v1.PaprikaService.GetApplicationSyncWindows:output_type -> paprika.v1.GetApplicationSyncWindowsResponse
-	291, // 490: paprika.v1.PaprikaService.GetPipelineRetryPreview:output_type -> paprika.v1.GetPipelineRetryPreviewResponse
-	298, // 491: paprika.v1.PaprikaService.GetReleaseRollbackPlan:output_type -> paprika.v1.GetReleaseRollbackPlanResponse
-	303, // 492: paprika.v1.PaprikaService.GetApplicationPromotion:output_type -> paprika.v1.GetApplicationPromotionResponse
-	305, // 493: paprika.v1.PaprikaService.ApproveApplicationPromotion:output_type -> paprika.v1.ApproveApplicationPromotionResponse
-	307, // 494: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:output_type -> paprika.v1.RetryApplicationPromotionVerificationResponse
-	313, // 495: paprika.v1.PaprikaService.GetFleetDriftReview:output_type -> paprika.v1.GetFleetDriftReviewResponse
-	316, // 496: paprika.v1.SatelliteLink.Connect:output_type -> paprika.v1.SatelliteFrame
-	415, // [415:497] is the sub-list for method output_type
-	333, // [333:415] is the sub-list for method input_type
-	333, // [333:333] is the sub-list for extension type_name
-	333, // [333:333] is the sub-list for extension extendee
-	0,   // [0:333] is the sub-list for field type_name
+	312, // 321: paprika.v1.GetFleetDriftReviewResponse.clusters:type_name -> paprika.v1.FleetDriftClusterCell
+	314, // 322: paprika.v1.GetFleetDriftReviewResponse.resources:type_name -> paprika.v1.FleetDriftResourceEntry
+	315, // 323: paprika.v1.GetFleetDriftReviewResponse.recurring_differences:type_name -> paprika.v1.FleetDriftRecurrenceGroup
+	37,  // 324: paprika.v1.RolloutCheckEvidenceView.outcome:type_name -> paprika.v1.RolloutCheckOutcome
+	38,  // 325: paprika.v1.RolloutCheckEvidenceView.authority:type_name -> paprika.v1.RolloutDecisionAuthority
+	36,  // 326: paprika.v1.RolloutDecisionReceiptView.outcome:type_name -> paprika.v1.RolloutDecisionOutcome
+	38,  // 327: paprika.v1.RolloutDecisionReceiptView.authority:type_name -> paprika.v1.RolloutDecisionAuthority
+	317, // 328: paprika.v1.RolloutDecisionReceiptView.checks:type_name -> paprika.v1.RolloutCheckEvidenceView
+	36,  // 329: paprika.v1.RolloutDecisionReceiptSummary.outcome:type_name -> paprika.v1.RolloutDecisionOutcome
+	38,  // 330: paprika.v1.RolloutDecisionReceiptSummary.authority:type_name -> paprika.v1.RolloutDecisionAuthority
+	14,  // 331: paprika.v1.GetRolloutDecisionEvidenceResponse.state:type_name -> paprika.v1.DataState
+	163, // 332: paprika.v1.GetRolloutDecisionEvidenceResponse.rollout:type_name -> paprika.v1.FleetObjectKey
+	318, // 333: paprika.v1.GetRolloutDecisionEvidenceResponse.current_receipt:type_name -> paprika.v1.RolloutDecisionReceiptView
+	319, // 334: paprika.v1.GetRolloutDecisionEvidenceResponse.receipts:type_name -> paprika.v1.RolloutDecisionReceiptSummary
+	325, // 335: paprika.v1.SatelliteFrame.hello:type_name -> paprika.v1.SatelliteHello
+	326, // 336: paprika.v1.SatelliteFrame.update:type_name -> paprika.v1.SatelliteUpdate
+	327, // 337: paprika.v1.SatelliteFrame.ack:type_name -> paprika.v1.SatelliteAck
+	328, // 338: paprika.v1.SatelliteFrame.task:type_name -> paprika.v1.SatelliteTask
+	330, // 339: paprika.v1.SatelliteFrame.task_result:type_name -> paprika.v1.SatelliteTaskResult
+	329, // 340: paprika.v1.SatelliteTask.apply:type_name -> paprika.v1.SatelliteApplyTask
+	343, // 341: paprika.v1.GetWorkloadResponse.workload:type_name -> paprika.v1.Workload
+	56,  // 342: paprika.v1.GetWorkloadResponse.conditions:type_name -> paprika.v1.Condition
+	344, // 343: paprika.v1.GetWorkloadResponse.runs:type_name -> paprika.v1.WorkloadRun
+	74,  // 344: paprika.v1.PaprikaService.ListPipelines:input_type -> paprika.v1.ListPipelinesRequest
+	76,  // 345: paprika.v1.PaprikaService.ListReleases:input_type -> paprika.v1.ListReleasesRequest
+	78,  // 346: paprika.v1.PaprikaService.ListStages:input_type -> paprika.v1.ListStagesRequest
+	80,  // 347: paprika.v1.PaprikaService.ListApplications:input_type -> paprika.v1.ListApplicationsRequest
+	82,  // 348: paprika.v1.PaprikaService.ListPolicies:input_type -> paprika.v1.ListPoliciesRequest
+	89,  // 349: paprika.v1.PaprikaService.ListApplicationSets:input_type -> paprika.v1.ListApplicationSetsRequest
+	91,  // 350: paprika.v1.PaprikaService.GetApplicationSet:input_type -> paprika.v1.GetApplicationSetRequest
+	100, // 351: paprika.v1.PaprikaService.ListNotificationConfigs:input_type -> paprika.v1.ListNotificationConfigsRequest
+	85,  // 352: paprika.v1.PaprikaService.GetApplication:input_type -> paprika.v1.GetApplicationRequest
+	93,  // 353: paprika.v1.PaprikaService.SyncApplication:input_type -> paprika.v1.SyncApplicationRequest
+	102, // 354: paprika.v1.PaprikaService.ApproveGate:input_type -> paprika.v1.ApproveGateRequest
+	104, // 355: paprika.v1.PaprikaService.ListGateStatus:input_type -> paprika.v1.ListGateStatusRequest
+	106, // 356: paprika.v1.PaprikaService.RejectGate:input_type -> paprika.v1.RejectGateRequest
+	108, // 357: paprika.v1.PaprikaService.ResolveSource:input_type -> paprika.v1.ResolveSourceRequest
+	110, // 358: paprika.v1.PaprikaService.Render:input_type -> paprika.v1.RenderRequest
+	112, // 359: paprika.v1.PaprikaService.ApplyBundle:input_type -> paprika.v1.ApplyBundleRequest
+	114, // 360: paprika.v1.PaprikaService.RollbackRelease:input_type -> paprika.v1.RollbackReleaseRequest
+	117, // 361: paprika.v1.PaprikaService.ListRollouts:input_type -> paprika.v1.ListRolloutsRequest
+	119, // 362: paprika.v1.PaprikaService.GetRollout:input_type -> paprika.v1.GetRolloutRequest
+	121, // 363: paprika.v1.PaprikaService.PromoteRollout:input_type -> paprika.v1.PromoteRolloutRequest
+	123, // 364: paprika.v1.PaprikaService.AbortRollout:input_type -> paprika.v1.AbortRolloutRequest
+	125, // 365: paprika.v1.PaprikaService.ListAnalysisRuns:input_type -> paprika.v1.ListAnalysisRunsRequest
+	127, // 366: paprika.v1.PaprikaService.GetAnalysisRun:input_type -> paprika.v1.GetAnalysisRunRequest
+	129, // 367: paprika.v1.PaprikaService.GetPipeline:input_type -> paprika.v1.GetPipelineRequest
+	131, // 368: paprika.v1.PaprikaService.GetArtifact:input_type -> paprika.v1.GetArtifactRequest
+	133, // 369: paprika.v1.PaprikaService.ListArtifacts:input_type -> paprika.v1.ListArtifactsRequest
+	135, // 370: paprika.v1.PaprikaService.RetryStep:input_type -> paprika.v1.RetryStepRequest
+	137, // 371: paprika.v1.PaprikaService.SkipStep:input_type -> paprika.v1.SkipStepRequest
+	139, // 372: paprika.v1.PaprikaService.CancelPipeline:input_type -> paprika.v1.CancelPipelineRequest
+	141, // 373: paprika.v1.PaprikaService.GetStepLogs:input_type -> paprika.v1.GetStepLogsRequest
+	143, // 374: paprika.v1.PaprikaService.GetResource:input_type -> paprika.v1.GetResourceRequest
+	146, // 375: paprika.v1.PaprikaService.GetResourceTree:input_type -> paprika.v1.GetResourceTreeRequest
+	149, // 376: paprika.v1.PaprikaService.GetResourceLogs:input_type -> paprika.v1.GetResourceLogsRequest
+	151, // 377: paprika.v1.PaprikaService.GetResourceTreeDetailed:input_type -> paprika.v1.GetResourceTreeDetailedRequest
+	161, // 378: paprika.v1.PaprikaService.StreamResourceLogs:input_type -> paprika.v1.StreamResourceLogsRequest
+	154, // 379: paprika.v1.PaprikaService.Investigate:input_type -> paprika.v1.InvestigateRequest
+	158, // 380: paprika.v1.PaprikaService.ListInvestigatorPlugins:input_type -> paprika.v1.ListInvestigatorPluginsRequest
+	178, // 381: paprika.v1.PaprikaService.QueryApplications:input_type -> paprika.v1.QueryApplicationsRequest
+	181, // 382: paprika.v1.PaprikaService.QueryFleetMap:input_type -> paprika.v1.QueryFleetMapRequest
+	185, // 383: paprika.v1.PaprikaService.QueryFleetMatrix:input_type -> paprika.v1.QueryFleetMatrixRequest
+	170, // 384: paprika.v1.PaprikaService.GetSystemStatus:input_type -> paprika.v1.GetSystemStatusRequest
+	188, // 385: paprika.v1.PaprikaService.GetDataSources:input_type -> paprika.v1.GetDataSourcesRequest
+	198, // 386: paprika.v1.PaprikaService.ListClusters:input_type -> paprika.v1.ListClustersRequest
+	200, // 387: paprika.v1.PaprikaService.GetCluster:input_type -> paprika.v1.GetClusterRequest
+	204, // 388: paprika.v1.PaprikaService.QueryApplicationSignals:input_type -> paprika.v1.QueryApplicationSignalsRequest
+	209, // 389: paprika.v1.PaprikaService.QueryCost:input_type -> paprika.v1.QueryCostRequest
+	235, // 390: paprika.v1.PaprikaService.ListSourceEvents:input_type -> paprika.v1.ListSourceEventsRequest
+	239, // 391: paprika.v1.PaprikaService.ListRolloutHistory:input_type -> paprika.v1.ListRolloutHistoryRequest
+	246, // 392: paprika.v1.PaprikaService.ListPipelineRuns:input_type -> paprika.v1.ListPipelineRunsRequest
+	248, // 393: paprika.v1.PaprikaService.GetPipelineRun:input_type -> paprika.v1.GetPipelineRunRequest
+	232, // 394: paprika.v1.PaprikaService.GetRevisionInfo:input_type -> paprika.v1.GetRevisionInfoRequest
+	252, // 395: paprika.v1.PaprikaService.GetApplicationOwnership:input_type -> paprika.v1.GetApplicationOwnershipRequest
+	256, // 396: paprika.v1.PaprikaService.ListDriftDetails:input_type -> paprika.v1.ListDriftDetailsRequest
+	261, // 397: paprika.v1.PaprikaService.GetApplicationLifecycle:input_type -> paprika.v1.GetApplicationLifecycleRequest
+	264, // 398: paprika.v1.PaprikaService.GetRolloutHold:input_type -> paprika.v1.GetRolloutHoldRequest
+	266, // 399: paprika.v1.PaprikaService.HoldRollout:input_type -> paprika.v1.HoldRolloutRequest
+	268, // 400: paprika.v1.PaprikaService.ResumeRollout:input_type -> paprika.v1.ResumeRolloutRequest
+	271, // 401: paprika.v1.PaprikaService.IgnoreDriftedField:input_type -> paprika.v1.IgnoreDriftedFieldRequest
+	273, // 402: paprika.v1.PaprikaService.ApplyResourcePatch:input_type -> paprika.v1.ApplyResourcePatchRequest
+	276, // 403: paprika.v1.PaprikaService.SyncResources:input_type -> paprika.v1.SyncResourcesRequest
+	211, // 404: paprika.v1.PaprikaService.ListObservabilityProviders:input_type -> paprika.v1.ListObservabilityProvidersRequest
+	214, // 405: paprika.v1.PaprikaService.GetObservabilityUsage:input_type -> paprika.v1.GetObservabilityUsageRequest
+	217, // 406: paprika.v1.PaprikaService.ListObservabilityProviderTypes:input_type -> paprika.v1.ListObservabilityProviderTypesRequest
+	220, // 407: paprika.v1.PaprikaService.GetObservabilityProviderType:input_type -> paprika.v1.GetObservabilityProviderTypeRequest
+	227, // 408: paprika.v1.PaprikaService.ValidateObservabilityProvider:input_type -> paprika.v1.ValidateObservabilityProviderRequest
+	229, // 409: paprika.v1.PaprikaService.CreateObservabilityProvider:input_type -> paprika.v1.CreateObservabilityProviderRequest
+	172, // 410: paprika.v1.PaprikaService.GetSystemHealth:input_type -> paprika.v1.GetSystemHealthRequest
+	345, // 411: paprika.v1.PaprikaService.ListWorkloads:input_type -> paprika.v1.ListWorkloadsRequest
+	346, // 412: paprika.v1.PaprikaService.GetWorkload:input_type -> paprika.v1.GetWorkloadRequest
+	347, // 413: paprika.v1.PaprikaService.CreateWorkload:input_type -> paprika.v1.CreateWorkloadRequest
+	348, // 414: paprika.v1.PaprikaService.CreateWorkloadRun:input_type -> paprika.v1.CreateWorkloadRunRequest
+	349, // 415: paprika.v1.PaprikaService.TerminateWorkload:input_type -> paprika.v1.TerminateWorkloadRequest
+	350, // 416: paprika.v1.PaprikaService.ListCompute:input_type -> paprika.v1.ListComputeRequest
+	351, // 417: paprika.v1.PaprikaService.GetComputePod:input_type -> paprika.v1.GetComputePodRequest
+	280, // 418: paprika.v1.PaprikaService.GetApplicationSyncWindows:input_type -> paprika.v1.GetApplicationSyncWindowsRequest
+	289, // 419: paprika.v1.PaprikaService.GetPipelineRetryPreview:input_type -> paprika.v1.GetPipelineRetryPreviewRequest
+	295, // 420: paprika.v1.PaprikaService.GetReleaseRollbackPlan:input_type -> paprika.v1.GetReleaseRollbackPlanRequest
+	302, // 421: paprika.v1.PaprikaService.GetApplicationPromotion:input_type -> paprika.v1.GetApplicationPromotionRequest
+	307, // 422: paprika.v1.PaprikaService.ApproveApplicationPromotion:input_type -> paprika.v1.ApproveApplicationPromotionRequest
+	309, // 423: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:input_type -> paprika.v1.RetryApplicationPromotionVerificationRequest
+	311, // 424: paprika.v1.PaprikaService.GetFleetDriftReview:input_type -> paprika.v1.GetFleetDriftReviewRequest
+	320, // 425: paprika.v1.PaprikaService.GetRolloutDecisionEvidence:input_type -> paprika.v1.GetRolloutDecisionEvidenceRequest
+	324, // 426: paprika.v1.SatelliteLink.Connect:input_type -> paprika.v1.SatelliteFrame
+	75,  // 427: paprika.v1.PaprikaService.ListPipelines:output_type -> paprika.v1.ListPipelinesResponse
+	77,  // 428: paprika.v1.PaprikaService.ListReleases:output_type -> paprika.v1.ListReleasesResponse
+	79,  // 429: paprika.v1.PaprikaService.ListStages:output_type -> paprika.v1.ListStagesResponse
+	81,  // 430: paprika.v1.PaprikaService.ListApplications:output_type -> paprika.v1.ListApplicationsResponse
+	83,  // 431: paprika.v1.PaprikaService.ListPolicies:output_type -> paprika.v1.ListPoliciesResponse
+	90,  // 432: paprika.v1.PaprikaService.ListApplicationSets:output_type -> paprika.v1.ListApplicationSetsResponse
+	92,  // 433: paprika.v1.PaprikaService.GetApplicationSet:output_type -> paprika.v1.GetApplicationSetResponse
+	101, // 434: paprika.v1.PaprikaService.ListNotificationConfigs:output_type -> paprika.v1.ListNotificationConfigsResponse
+	86,  // 435: paprika.v1.PaprikaService.GetApplication:output_type -> paprika.v1.GetApplicationResponse
+	94,  // 436: paprika.v1.PaprikaService.SyncApplication:output_type -> paprika.v1.SyncApplicationResponse
+	103, // 437: paprika.v1.PaprikaService.ApproveGate:output_type -> paprika.v1.ApproveGateResponse
+	105, // 438: paprika.v1.PaprikaService.ListGateStatus:output_type -> paprika.v1.ListGateStatusResponse
+	107, // 439: paprika.v1.PaprikaService.RejectGate:output_type -> paprika.v1.RejectGateResponse
+	109, // 440: paprika.v1.PaprikaService.ResolveSource:output_type -> paprika.v1.ResolveSourceResponse
+	111, // 441: paprika.v1.PaprikaService.Render:output_type -> paprika.v1.RenderResponse
+	113, // 442: paprika.v1.PaprikaService.ApplyBundle:output_type -> paprika.v1.ApplyBundleResponse
+	115, // 443: paprika.v1.PaprikaService.RollbackRelease:output_type -> paprika.v1.RollbackReleaseResponse
+	118, // 444: paprika.v1.PaprikaService.ListRollouts:output_type -> paprika.v1.ListRolloutsResponse
+	120, // 445: paprika.v1.PaprikaService.GetRollout:output_type -> paprika.v1.GetRolloutResponse
+	122, // 446: paprika.v1.PaprikaService.PromoteRollout:output_type -> paprika.v1.PromoteRolloutResponse
+	124, // 447: paprika.v1.PaprikaService.AbortRollout:output_type -> paprika.v1.AbortRolloutResponse
+	126, // 448: paprika.v1.PaprikaService.ListAnalysisRuns:output_type -> paprika.v1.ListAnalysisRunsResponse
+	128, // 449: paprika.v1.PaprikaService.GetAnalysisRun:output_type -> paprika.v1.GetAnalysisRunResponse
+	130, // 450: paprika.v1.PaprikaService.GetPipeline:output_type -> paprika.v1.GetPipelineResponse
+	132, // 451: paprika.v1.PaprikaService.GetArtifact:output_type -> paprika.v1.GetArtifactResponse
+	134, // 452: paprika.v1.PaprikaService.ListArtifacts:output_type -> paprika.v1.ListArtifactsResponse
+	136, // 453: paprika.v1.PaprikaService.RetryStep:output_type -> paprika.v1.RetryStepResponse
+	138, // 454: paprika.v1.PaprikaService.SkipStep:output_type -> paprika.v1.SkipStepResponse
+	140, // 455: paprika.v1.PaprikaService.CancelPipeline:output_type -> paprika.v1.CancelPipelineResponse
+	142, // 456: paprika.v1.PaprikaService.GetStepLogs:output_type -> paprika.v1.GetStepLogsResponse
+	145, // 457: paprika.v1.PaprikaService.GetResource:output_type -> paprika.v1.GetResourceResponse
+	148, // 458: paprika.v1.PaprikaService.GetResourceTree:output_type -> paprika.v1.GetResourceTreeResponse
+	150, // 459: paprika.v1.PaprikaService.GetResourceLogs:output_type -> paprika.v1.GetResourceLogsResponse
+	153, // 460: paprika.v1.PaprikaService.GetResourceTreeDetailed:output_type -> paprika.v1.GetResourceTreeDetailedResponse
+	162, // 461: paprika.v1.PaprikaService.StreamResourceLogs:output_type -> paprika.v1.LogChunk
+	157, // 462: paprika.v1.PaprikaService.Investigate:output_type -> paprika.v1.InvestigateResponse
+	160, // 463: paprika.v1.PaprikaService.ListInvestigatorPlugins:output_type -> paprika.v1.ListInvestigatorPluginsResponse
+	179, // 464: paprika.v1.PaprikaService.QueryApplications:output_type -> paprika.v1.QueryApplicationsResponse
+	182, // 465: paprika.v1.PaprikaService.QueryFleetMap:output_type -> paprika.v1.QueryFleetMapResponse
+	186, // 466: paprika.v1.PaprikaService.QueryFleetMatrix:output_type -> paprika.v1.QueryFleetMatrixResponse
+	171, // 467: paprika.v1.PaprikaService.GetSystemStatus:output_type -> paprika.v1.GetSystemStatusResponse
+	189, // 468: paprika.v1.PaprikaService.GetDataSources:output_type -> paprika.v1.GetDataSourcesResponse
+	199, // 469: paprika.v1.PaprikaService.ListClusters:output_type -> paprika.v1.ListClustersResponse
+	201, // 470: paprika.v1.PaprikaService.GetCluster:output_type -> paprika.v1.GetClusterResponse
+	205, // 471: paprika.v1.PaprikaService.QueryApplicationSignals:output_type -> paprika.v1.QueryApplicationSignalsResponse
+	210, // 472: paprika.v1.PaprikaService.QueryCost:output_type -> paprika.v1.QueryCostResponse
+	236, // 473: paprika.v1.PaprikaService.ListSourceEvents:output_type -> paprika.v1.ListSourceEventsResponse
+	240, // 474: paprika.v1.PaprikaService.ListRolloutHistory:output_type -> paprika.v1.ListRolloutHistoryResponse
+	247, // 475: paprika.v1.PaprikaService.ListPipelineRuns:output_type -> paprika.v1.ListPipelineRunsResponse
+	249, // 476: paprika.v1.PaprikaService.GetPipelineRun:output_type -> paprika.v1.GetPipelineRunResponse
+	233, // 477: paprika.v1.PaprikaService.GetRevisionInfo:output_type -> paprika.v1.GetRevisionInfoResponse
+	253, // 478: paprika.v1.PaprikaService.GetApplicationOwnership:output_type -> paprika.v1.GetApplicationOwnershipResponse
+	257, // 479: paprika.v1.PaprikaService.ListDriftDetails:output_type -> paprika.v1.ListDriftDetailsResponse
+	262, // 480: paprika.v1.PaprikaService.GetApplicationLifecycle:output_type -> paprika.v1.GetApplicationLifecycleResponse
+	265, // 481: paprika.v1.PaprikaService.GetRolloutHold:output_type -> paprika.v1.GetRolloutHoldResponse
+	267, // 482: paprika.v1.PaprikaService.HoldRollout:output_type -> paprika.v1.HoldRolloutResponse
+	269, // 483: paprika.v1.PaprikaService.ResumeRollout:output_type -> paprika.v1.ResumeRolloutResponse
+	272, // 484: paprika.v1.PaprikaService.IgnoreDriftedField:output_type -> paprika.v1.IgnoreDriftedFieldResponse
+	274, // 485: paprika.v1.PaprikaService.ApplyResourcePatch:output_type -> paprika.v1.ApplyResourcePatchResponse
+	277, // 486: paprika.v1.PaprikaService.SyncResources:output_type -> paprika.v1.SyncResourcesResponse
+	213, // 487: paprika.v1.PaprikaService.ListObservabilityProviders:output_type -> paprika.v1.ListObservabilityProvidersResponse
+	216, // 488: paprika.v1.PaprikaService.GetObservabilityUsage:output_type -> paprika.v1.GetObservabilityUsageResponse
+	219, // 489: paprika.v1.PaprikaService.ListObservabilityProviderTypes:output_type -> paprika.v1.ListObservabilityProviderTypesResponse
+	226, // 490: paprika.v1.PaprikaService.GetObservabilityProviderType:output_type -> paprika.v1.GetObservabilityProviderTypeResponse
+	228, // 491: paprika.v1.PaprikaService.ValidateObservabilityProvider:output_type -> paprika.v1.ValidateObservabilityProviderResponse
+	230, // 492: paprika.v1.PaprikaService.CreateObservabilityProvider:output_type -> paprika.v1.CreateObservabilityProviderResponse
+	177, // 493: paprika.v1.PaprikaService.GetSystemHealth:output_type -> paprika.v1.GetSystemHealthResponse
+	352, // 494: paprika.v1.PaprikaService.ListWorkloads:output_type -> paprika.v1.ListWorkloadsResponse
+	331, // 495: paprika.v1.PaprikaService.GetWorkload:output_type -> paprika.v1.GetWorkloadResponse
+	353, // 496: paprika.v1.PaprikaService.CreateWorkload:output_type -> paprika.v1.CreateWorkloadResponse
+	354, // 497: paprika.v1.PaprikaService.CreateWorkloadRun:output_type -> paprika.v1.CreateWorkloadRunResponse
+	355, // 498: paprika.v1.PaprikaService.TerminateWorkload:output_type -> paprika.v1.TerminateWorkloadResponse
+	356, // 499: paprika.v1.PaprikaService.ListCompute:output_type -> paprika.v1.ListComputeResponse
+	357, // 500: paprika.v1.PaprikaService.GetComputePod:output_type -> paprika.v1.GetComputePodResponse
+	288, // 501: paprika.v1.PaprikaService.GetApplicationSyncWindows:output_type -> paprika.v1.GetApplicationSyncWindowsResponse
+	294, // 502: paprika.v1.PaprikaService.GetPipelineRetryPreview:output_type -> paprika.v1.GetPipelineRetryPreviewResponse
+	301, // 503: paprika.v1.PaprikaService.GetReleaseRollbackPlan:output_type -> paprika.v1.GetReleaseRollbackPlanResponse
+	306, // 504: paprika.v1.PaprikaService.GetApplicationPromotion:output_type -> paprika.v1.GetApplicationPromotionResponse
+	308, // 505: paprika.v1.PaprikaService.ApproveApplicationPromotion:output_type -> paprika.v1.ApproveApplicationPromotionResponse
+	310, // 506: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:output_type -> paprika.v1.RetryApplicationPromotionVerificationResponse
+	316, // 507: paprika.v1.PaprikaService.GetFleetDriftReview:output_type -> paprika.v1.GetFleetDriftReviewResponse
+	321, // 508: paprika.v1.PaprikaService.GetRolloutDecisionEvidence:output_type -> paprika.v1.GetRolloutDecisionEvidenceResponse
+	324, // 509: paprika.v1.SatelliteLink.Connect:output_type -> paprika.v1.SatelliteFrame
+	427, // [427:510] is the sub-list for method output_type
+	344, // [344:427] is the sub-list for method input_type
+	344, // [344:344] is the sub-list for extension type_name
+	344, // [344:344] is the sub-list for extension extendee
+	0,   // [0:344] is the sub-list for field type_name
 }
 
 func init() { file_paprika_v1_api_proto_init() }
@@ -29180,14 +30324,15 @@ func file_paprika_v1_api_proto_init() {
 	file_paprika_v1_api_proto_msgTypes[196].OneofWrappers = []any{}
 	file_paprika_v1_api_proto_msgTypes[200].OneofWrappers = []any{}
 	file_paprika_v1_api_proto_msgTypes[207].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[280].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[278].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[285].OneofWrappers = []any{
 		(*SatelliteFrame_Hello)(nil),
 		(*SatelliteFrame_Update)(nil),
 		(*SatelliteFrame_Ack)(nil),
 		(*SatelliteFrame_Task)(nil),
 		(*SatelliteFrame_TaskResult)(nil),
 	}
-	file_paprika_v1_api_proto_msgTypes[284].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[289].OneofWrappers = []any{
 		(*SatelliteTask_Apply)(nil),
 	}
 	type x struct{}
@@ -29195,8 +30340,8 @@ func file_paprika_v1_api_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_v1_api_proto_rawDesc), len(file_paprika_v1_api_proto_rawDesc)),
-			NumEnums:      36,
-			NumMessages:   299,
+			NumEnums:      39,
+			NumMessages:   304,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

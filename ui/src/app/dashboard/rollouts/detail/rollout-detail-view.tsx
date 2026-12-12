@@ -1,7 +1,7 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import { RolloutDebugPanel } from "@/components/dashboard/rollout-debug-panel"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
@@ -13,6 +13,7 @@ import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 import { AnalysisBoard } from "../analysis-board"
 import { RolloutActions } from "../rollout-actions"
 import { PageBand, PageBody, useNow } from "../rollout-chrome"
+import { RolloutDecisionEvidenceBoard } from "../rollout-decision-evidence"
 import { RolloutLog } from "../rollout-log"
 import {
   activeStepNumber,
@@ -28,6 +29,7 @@ import {
   useAnalysisRuns,
   useDataSources,
   useRollout,
+  useRolloutDecisionEvidence,
   type RolloutConsoleClient,
 } from "../rollout-queries"
 import { RolloutBoardSkeleton } from "../rollout-skeleton"
@@ -49,9 +51,18 @@ export function RolloutDetailView({
   const name = searchParams.get("name") ?? ""
   const now = useNow()
 
+  const [selectedReceiptId, setSelectedReceiptId] = useState("")
+  const [isAdvancing, setIsAdvancing] = useState(false)
+
   const sources = useDataSources(client)
   const detail = useRollout(client, namespace, name)
   const rollout = detail.data?.rollout
+  const decisionEvidence = useRolloutDecisionEvidence(
+    client,
+    namespace,
+    name,
+    selectedReceiptId,
+  )
 
   const analysisRuns = useAnalysisRuns(
     client,
@@ -158,12 +169,35 @@ export function RolloutDetailView({
           <RolloutActions
             client={client}
             rollout={rollout}
-            onCompleted={() => detail.refetch()}
+            onCompleted={() => {
+              void detail.refetch()
+              void decisionEvidence.refetch()
+            }}
           />
         }
       />
       <PageBody>
         <TrafficLadder rollout={rollout} />
+        <RolloutDecisionEvidenceBoard
+          evidence={decisionEvidence.data}
+          isLoading={decisionEvidence.isPending && Boolean(client.getRolloutDecisionEvidence)}
+          selectedReceiptId={selectedReceiptId}
+          onSelectReceipt={setSelectedReceiptId}
+          isAdvancing={isAdvancing}
+          onAdvance={async () => {
+            setIsAdvancing(true)
+            try {
+              await client.promoteRollout({
+                namespace: rollout.namespace,
+                name: rollout.name,
+              })
+              setSelectedReceiptId("")
+              await Promise.all([detail.refetch(), decisionEvidence.refetch()])
+            } finally {
+              setIsAdvancing(false)
+            }
+          }}
+        />
         <div className="grid gap-4 xl:grid-cols-7">
           {analysisRows.length > 0 ? (
             <div className="min-w-0 xl:col-span-4">

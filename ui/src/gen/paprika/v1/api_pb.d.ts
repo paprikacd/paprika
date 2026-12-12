@@ -1309,6 +1309,108 @@ export declare enum FleetDriftClusterStatus {
 }
 
 /**
+ * Rollout typed gate evidence and durable decision receipts (F20 / issue #235).
+ *
+ * @generated from enum paprika.v1.RolloutDecisionOutcome
+ */
+export declare enum RolloutDecisionOutcome {
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_OUTCOME_ALLOWED = 1;
+   */
+  ALLOWED = 1,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_OUTCOME_BLOCKED = 2;
+   */
+  BLOCKED = 2,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_OUTCOME_ABORTED = 3;
+   */
+  ABORTED = 3,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE = 4;
+   */
+  INCONCLUSIVE = 4,
+}
+
+/**
+ * @generated from enum paprika.v1.RolloutCheckOutcome
+ */
+export declare enum RolloutCheckOutcome {
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_PASS = 1;
+   */
+  PASS = 1,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_FAIL = 2;
+   */
+  FAIL = 2,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_MISSING = 3;
+   */
+  MISSING = 3,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_STALE = 4;
+   */
+  STALE = 4,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_PARTIAL = 5;
+   */
+  PARTIAL = 5,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_ERROR = 6;
+   */
+  ERROR = 6,
+
+  /**
+   * @generated from enum value: ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE = 7;
+   */
+  INCONCLUSIVE = 7,
+}
+
+/**
+ * @generated from enum paprika.v1.RolloutDecisionAuthority
+ */
+export declare enum RolloutDecisionAuthority {
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK = 1;
+   */
+  AUTOMATED_CHECK = 1,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL = 2;
+   */
+  HUMAN_APPROVAL = 2,
+
+  /**
+   * @generated from enum value: ROLLOUT_DECISION_AUTHORITY_DRY_RUN = 3;
+   */
+  DRY_RUN = 3,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -14843,6 +14945,508 @@ export declare class GetFleetDriftReviewResponse extends Message<GetFleetDriftRe
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetFleetDriftReviewResponse;
 
   static equals(a: GetFleetDriftReviewResponse | PlainMessage<GetFleetDriftReviewResponse> | undefined, b: GetFleetDriftReviewResponse | PlainMessage<GetFleetDriftReviewResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RolloutCheckEvidenceView
+ */
+export declare class RolloutCheckEvidenceView extends Message<RolloutCheckEvidenceView> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string check_type = 2;
+   */
+  checkType: string;
+
+  /**
+   * @generated from field: string metric = 3;
+   */
+  metric: string;
+
+  /**
+   * @generated from field: string unit = 4;
+   */
+  unit: string;
+
+  /**
+   * @generated from field: string threshold_operator = 5;
+   */
+  thresholdOperator: string;
+
+  /**
+   * @generated from field: optional double threshold_value = 6;
+   */
+  thresholdValue?: number;
+
+  /**
+   * @generated from field: string threshold_display = 7;
+   */
+  thresholdDisplay: string;
+
+  /**
+   * @generated from field: optional double observed_value = 8;
+   */
+  observedValue?: number;
+
+  /**
+   * @generated from field: optional double baseline_value = 9;
+   */
+  baselineValue?: number;
+
+  /**
+   * @generated from field: int64 samples = 10;
+   */
+  samples: bigint;
+
+  /**
+   * @generated from field: int64 failures = 11;
+   */
+  failures: bigint;
+
+  /**
+   * @generated from field: int64 min_samples = 12;
+   */
+  minSamples: bigint;
+
+  /**
+   * @generated from field: optional double coverage_percent = 13;
+   */
+  coveragePercent?: number;
+
+  /**
+   * @generated from field: optional double min_coverage_percent = 14;
+   */
+  minCoveragePercent?: number;
+
+  /**
+   * @generated from field: int32 window_seconds = 15;
+   */
+  windowSeconds: number;
+
+  /**
+   * @generated from field: int32 max_staleness_seconds = 16;
+   */
+  maxStalenessSeconds: number;
+
+  /**
+   * @generated from field: optional int64 freshness_seconds = 17;
+   */
+  freshnessSeconds?: bigint;
+
+  /**
+   * @generated from field: string source = 18;
+   */
+  source: string;
+
+  /**
+   * @generated from field: paprika.v1.RolloutCheckOutcome outcome = 19;
+   */
+  outcome: RolloutCheckOutcome;
+
+  /**
+   * @generated from field: paprika.v1.RolloutDecisionAuthority authority = 20;
+   */
+  authority: RolloutDecisionAuthority;
+
+  /**
+   * @generated from field: bool dry_run = 21;
+   */
+  dryRun: boolean;
+
+  /**
+   * @generated from field: bool eligible = 22;
+   */
+  eligible: boolean;
+
+  /**
+   * @generated from field: string ineligible_reason = 23;
+   */
+  ineligibleReason: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 24;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string summary = 25;
+   */
+  summary: string;
+
+  constructor(data?: PartialMessage<RolloutCheckEvidenceView>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RolloutCheckEvidenceView";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RolloutCheckEvidenceView;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RolloutCheckEvidenceView;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RolloutCheckEvidenceView;
+
+  static equals(a: RolloutCheckEvidenceView | PlainMessage<RolloutCheckEvidenceView> | undefined, b: RolloutCheckEvidenceView | PlainMessage<RolloutCheckEvidenceView> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RolloutDecisionReceiptView
+ */
+export declare class RolloutDecisionReceiptView extends Message<RolloutDecisionReceiptView> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string release_name = 2;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string release_revision = 3;
+   */
+  releaseRevision: string;
+
+  /**
+   * @generated from field: string stage = 4;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: int32 step_index = 5;
+   */
+  stepIndex: number;
+
+  /**
+   * @generated from field: int32 traffic_weight = 6;
+   */
+  trafficWeight: number;
+
+  /**
+   * @generated from field: string policy_id = 7;
+   */
+  policyId: string;
+
+  /**
+   * @generated from field: string policy_hash = 8;
+   */
+  policyHash: string;
+
+  /**
+   * @generated from field: paprika.v1.RolloutDecisionOutcome outcome = 9;
+   */
+  outcome: RolloutDecisionOutcome;
+
+  /**
+   * @generated from field: paprika.v1.RolloutDecisionAuthority authority = 10;
+   */
+  authority: RolloutDecisionAuthority;
+
+  /**
+   * @generated from field: string actor = 11;
+   */
+  actor: string;
+
+  /**
+   * @generated from field: string reason = 12;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string message = 13;
+   */
+  message: string;
+
+  /**
+   * @generated from field: uint32 passed_checks = 14;
+   */
+  passedChecks: number;
+
+  /**
+   * @generated from field: uint32 failed_checks = 15;
+   */
+  failedChecks: number;
+
+  /**
+   * @generated from field: uint32 ineligible_checks = 16;
+   */
+  ineligibleChecks: number;
+
+  /**
+   * @generated from field: uint32 dry_run_checks = 17;
+   */
+  dryRunChecks: number;
+
+  /**
+   * @generated from field: int64 decided_at_unix_ms = 18;
+   */
+  decidedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool persisted = 19;
+   */
+  persisted: boolean;
+
+  /**
+   * @generated from field: repeated paprika.v1.RolloutCheckEvidenceView checks = 20;
+   */
+  checks: RolloutCheckEvidenceView[];
+
+  constructor(data?: PartialMessage<RolloutDecisionReceiptView>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RolloutDecisionReceiptView";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RolloutDecisionReceiptView;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RolloutDecisionReceiptView;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RolloutDecisionReceiptView;
+
+  static equals(a: RolloutDecisionReceiptView | PlainMessage<RolloutDecisionReceiptView> | undefined, b: RolloutDecisionReceiptView | PlainMessage<RolloutDecisionReceiptView> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RolloutDecisionReceiptSummary
+ */
+export declare class RolloutDecisionReceiptSummary extends Message<RolloutDecisionReceiptSummary> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string release_name = 2;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string release_revision = 3;
+   */
+  releaseRevision: string;
+
+  /**
+   * @generated from field: string stage = 4;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: string policy_id = 5;
+   */
+  policyId: string;
+
+  /**
+   * @generated from field: paprika.v1.RolloutDecisionOutcome outcome = 6;
+   */
+  outcome: RolloutDecisionOutcome;
+
+  /**
+   * @generated from field: paprika.v1.RolloutDecisionAuthority authority = 7;
+   */
+  authority: RolloutDecisionAuthority;
+
+  /**
+   * @generated from field: string actor = 8;
+   */
+  actor: string;
+
+  /**
+   * @generated from field: uint32 passed_checks = 9;
+   */
+  passedChecks: number;
+
+  /**
+   * @generated from field: uint32 failed_checks = 10;
+   */
+  failedChecks: number;
+
+  /**
+   * @generated from field: uint32 ineligible_checks = 11;
+   */
+  ineligibleChecks: number;
+
+  /**
+   * @generated from field: int64 decided_at_unix_ms = 12;
+   */
+  decidedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool matches_live = 13;
+   */
+  matchesLive: boolean;
+
+  constructor(data?: PartialMessage<RolloutDecisionReceiptSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RolloutDecisionReceiptSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RolloutDecisionReceiptSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RolloutDecisionReceiptSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RolloutDecisionReceiptSummary;
+
+  static equals(a: RolloutDecisionReceiptSummary | PlainMessage<RolloutDecisionReceiptSummary> | undefined, b: RolloutDecisionReceiptSummary | PlainMessage<RolloutDecisionReceiptSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetRolloutDecisionEvidenceRequest
+ */
+export declare class GetRolloutDecisionEvidenceRequest extends Message<GetRolloutDecisionEvidenceRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Optional durable receipt ID to inspect. Empty selects the latest receipt.
+   *
+   * @generated from field: string receipt_id = 3;
+   */
+  receiptId: string;
+
+  constructor(data?: PartialMessage<GetRolloutDecisionEvidenceRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetRolloutDecisionEvidenceRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRolloutDecisionEvidenceRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRolloutDecisionEvidenceRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRolloutDecisionEvidenceRequest;
+
+  static equals(a: GetRolloutDecisionEvidenceRequest | PlainMessage<GetRolloutDecisionEvidenceRequest> | undefined, b: GetRolloutDecisionEvidenceRequest | PlainMessage<GetRolloutDecisionEvidenceRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetRolloutDecisionEvidenceResponse
+ */
+export declare class GetRolloutDecisionEvidenceResponse extends Message<GetRolloutDecisionEvidenceResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: paprika.v1.FleetObjectKey rollout = 2;
+   */
+  rollout?: FleetObjectKey;
+
+  /**
+   * @generated from field: string strategy_type = 3;
+   */
+  strategyType: string;
+
+  /**
+   * @generated from field: string rollout_phase = 4;
+   */
+  rolloutPhase: string;
+
+  /**
+   * @generated from field: int32 canary_traffic_percent = 5;
+   */
+  canaryTrafficPercent: number;
+
+  /**
+   * @generated from field: string live_release_name = 6;
+   */
+  liveReleaseName: string;
+
+  /**
+   * @generated from field: string live_release_revision = 7;
+   */
+  liveReleaseRevision: string;
+
+  /**
+   * @generated from field: string live_policy_id = 8;
+   */
+  livePolicyId: string;
+
+  /**
+   * @generated from field: string live_policy_hash = 9;
+   */
+  livePolicyHash: string;
+
+  /**
+   * @generated from field: paprika.v1.RolloutDecisionReceiptView current_receipt = 10;
+   */
+  currentReceipt?: RolloutDecisionReceiptView;
+
+  /**
+   * @generated from field: repeated paprika.v1.RolloutDecisionReceiptSummary receipts = 11;
+   */
+  receipts: RolloutDecisionReceiptSummary[];
+
+  /**
+   * @generated from field: uint32 retention_limit = 12;
+   */
+  retentionLimit: number;
+
+  /**
+   * @generated from field: uint64 evicted_count = 13;
+   */
+  evictedCount: bigint;
+
+  /**
+   * @generated from field: int64 oldest_retained_at_unix_ms = 14;
+   */
+  oldestRetainedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool selected_matches_live = 15;
+   */
+  selectedMatchesLive: boolean;
+
+  /**
+   * @generated from field: string revalidation_reason = 16;
+   */
+  revalidationReason: string;
+
+  /**
+   * @generated from field: bool advance_available = 17;
+   */
+  advanceAvailable: boolean;
+
+  /**
+   * @generated from field: string advance_unavailable_reason = 18;
+   */
+  advanceUnavailableReason: string;
+
+  /**
+   * @generated from field: string governance_notice = 19;
+   */
+  governanceNotice: string;
+
+  /**
+   * @generated from field: int64 evaluated_at_unix_ms = 20;
+   */
+  evaluatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<GetRolloutDecisionEvidenceResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetRolloutDecisionEvidenceResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRolloutDecisionEvidenceResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRolloutDecisionEvidenceResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRolloutDecisionEvidenceResponse;
+
+  static equals(a: GetRolloutDecisionEvidenceResponse | PlainMessage<GetRolloutDecisionEvidenceResponse> | undefined, b: GetRolloutDecisionEvidenceResponse | PlainMessage<GetRolloutDecisionEvidenceResponse> | undefined): boolean;
 }
 
 /**

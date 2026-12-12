@@ -556,6 +556,52 @@ export const FleetDriftClusterStatus = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Rollout typed gate evidence and durable decision receipts (F20 / issue #235).
+ *
+ * @generated from enum paprika.v1.RolloutDecisionOutcome
+ */
+export const RolloutDecisionOutcome = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.RolloutDecisionOutcome",
+  [
+    {no: 0, name: "ROLLOUT_DECISION_OUTCOME_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "ROLLOUT_DECISION_OUTCOME_ALLOWED", localName: "ALLOWED"},
+    {no: 2, name: "ROLLOUT_DECISION_OUTCOME_BLOCKED", localName: "BLOCKED"},
+    {no: 3, name: "ROLLOUT_DECISION_OUTCOME_ABORTED", localName: "ABORTED"},
+    {no: 4, name: "ROLLOUT_DECISION_OUTCOME_INCONCLUSIVE", localName: "INCONCLUSIVE"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.RolloutCheckOutcome
+ */
+export const RolloutCheckOutcome = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.RolloutCheckOutcome",
+  [
+    {no: 0, name: "ROLLOUT_CHECK_OUTCOME_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "ROLLOUT_CHECK_OUTCOME_PASS", localName: "PASS"},
+    {no: 2, name: "ROLLOUT_CHECK_OUTCOME_FAIL", localName: "FAIL"},
+    {no: 3, name: "ROLLOUT_CHECK_OUTCOME_MISSING", localName: "MISSING"},
+    {no: 4, name: "ROLLOUT_CHECK_OUTCOME_STALE", localName: "STALE"},
+    {no: 5, name: "ROLLOUT_CHECK_OUTCOME_PARTIAL", localName: "PARTIAL"},
+    {no: 6, name: "ROLLOUT_CHECK_OUTCOME_ERROR", localName: "ERROR"},
+    {no: 7, name: "ROLLOUT_CHECK_OUTCOME_INCONCLUSIVE", localName: "INCONCLUSIVE"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.RolloutDecisionAuthority
+ */
+export const RolloutDecisionAuthority = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.RolloutDecisionAuthority",
+  [
+    {no: 0, name: "ROLLOUT_DECISION_AUTHORITY_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "ROLLOUT_DECISION_AUTHORITY_AUTOMATED_CHECK", localName: "AUTOMATED_CHECK"},
+    {no: 2, name: "ROLLOUT_DECISION_AUTHORITY_HUMAN_APPROVAL", localName: "HUMAN_APPROVAL"},
+    {no: 3, name: "ROLLOUT_DECISION_AUTHORITY_DRY_RUN", localName: "DRY_RUN"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -4622,6 +4668,132 @@ export const GetFleetDriftReviewResponse = /*@__PURE__*/ proto3.makeMessageType(
     { no: 12, name: "total_applications_scanned", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 13, name: "truncated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 14, name: "recurrence_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RolloutCheckEvidenceView
+ */
+export const RolloutCheckEvidenceView = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RolloutCheckEvidenceView",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "check_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "metric", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "unit", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "threshold_operator", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "threshold_value", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 7, name: "threshold_display", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "observed_value", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 9, name: "baseline_value", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 10, name: "samples", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "failures", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "min_samples", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "coverage_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 14, name: "min_coverage_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 15, name: "window_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 16, name: "max_staleness_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 17, name: "freshness_seconds", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 18, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "outcome", kind: "enum", T: proto3.getEnumType(RolloutCheckOutcome) },
+    { no: 20, name: "authority", kind: "enum", T: proto3.getEnumType(RolloutDecisionAuthority) },
+    { no: 21, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 22, name: "eligible", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 23, name: "ineligible_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 24, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 25, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RolloutDecisionReceiptView
+ */
+export const RolloutDecisionReceiptView = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RolloutDecisionReceiptView",
+  () => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "release_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "step_index", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "traffic_weight", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 7, name: "policy_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "policy_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "outcome", kind: "enum", T: proto3.getEnumType(RolloutDecisionOutcome) },
+    { no: 10, name: "authority", kind: "enum", T: proto3.getEnumType(RolloutDecisionAuthority) },
+    { no: 11, name: "actor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "passed_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 15, name: "failed_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "ineligible_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "dry_run_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 18, name: "decided_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 19, name: "persisted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 20, name: "checks", kind: "message", T: RolloutCheckEvidenceView, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RolloutDecisionReceiptSummary
+ */
+export const RolloutDecisionReceiptSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RolloutDecisionReceiptSummary",
+  () => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "release_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "policy_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "outcome", kind: "enum", T: proto3.getEnumType(RolloutDecisionOutcome) },
+    { no: 7, name: "authority", kind: "enum", T: proto3.getEnumType(RolloutDecisionAuthority) },
+    { no: 8, name: "actor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "passed_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "failed_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "ineligible_checks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 12, name: "decided_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "matches_live", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetRolloutDecisionEvidenceRequest
+ */
+export const GetRolloutDecisionEvidenceRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetRolloutDecisionEvidenceRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "receipt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetRolloutDecisionEvidenceResponse
+ */
+export const GetRolloutDecisionEvidenceResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetRolloutDecisionEvidenceResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "rollout", kind: "message", T: FleetObjectKey },
+    { no: 3, name: "strategy_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "rollout_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "canary_traffic_percent", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "live_release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "live_release_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "live_policy_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "live_policy_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "current_receipt", kind: "message", T: RolloutDecisionReceiptView },
+    { no: 11, name: "receipts", kind: "message", T: RolloutDecisionReceiptSummary, repeated: true },
+    { no: 12, name: "retention_limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "evicted_count", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 14, name: "oldest_retained_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 15, name: "selected_matches_live", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 16, name: "revalidation_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "advance_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 18, name: "advance_unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "governance_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 20, name: "evaluated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
   ],
 );
 

@@ -130,6 +130,9 @@ type RolloutAnalysis struct {
 
 // AnalysisCheck defines a single analysis check.
 type AnalysisCheck struct {
+	// Name uniquely identifies the check in typed decision receipts.
+	// +optional
+	Name string `json:"name,omitempty"`
 	// +kubebuilder:validation:Enum=http;podMetrics;prometheus
 	Type string `json:"type"`
 	// URL to probe (for type=http)
@@ -169,6 +172,29 @@ type AnalysisCheck struct {
 	// when true. Evaluated before SuccessCondition.
 	// +optional
 	FailureCondition string `json:"failureCondition,omitempty"`
+	// DryRun marks an optional advisory check recorded under dry_run authority
+	// without blocking authoritative progression.
+	// +optional
+	DryRun bool `json:"dryRun,omitempty"`
+	// Unit overrides the typed unit for observed and threshold values.
+	// +optional
+	Unit string `json:"unit,omitempty"`
+	// MinSamples requires at least this many observations before the check is
+	// eligible to pass.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	MinSamples *int32 `json:"minSamples,omitempty"`
+	// MinCoveragePercent requires at least this coverage percentage (0-100)
+	// before the check is eligible to pass.
+	// +optional
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=100
+	MinCoveragePercent *int32 `json:"minCoveragePercent,omitempty"`
+	// MaxStalenessSeconds caps the allowed observation age before evidence is
+	// marked Stale.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	MaxStalenessSeconds *int32 `json:"maxStalenessSeconds,omitempty"`
 }
 
 // RollbackPolicy controls automatic rollback behaviour.
@@ -288,6 +314,105 @@ type RolloutClusterRef struct {
 	Namespace string `json:"namespace,omitempty"`
 }
 
+// DefaultRolloutDecisionReceiptLimit is the default bounded retention cap for
+// durable decision receipts persisted on RolloutStatus.
+const DefaultRolloutDecisionReceiptLimit int32 = 32
+
+// RolloutDecisionOutcome is the overall outcome recorded on a durable rollout
+// decision receipt.
+type RolloutDecisionOutcome string
+
+const (
+	// RolloutDecisionAllowed indicates all required gates passed and the
+	// rollout was eligible to progress.
+	RolloutDecisionAllowed RolloutDecisionOutcome = "Allowed"
+	// RolloutDecisionBlocked indicates at least one authoritative check failed
+	// or blocked progression.
+	RolloutDecisionBlocked RolloutDecisionOutcome = "Blocked"
+	// RolloutDecisionAborted indicates the rollout was aborted.
+	RolloutDecisionAborted RolloutDecisionOutcome = "Aborted"
+	// RolloutDecisionInconclusive indicates missing, stale, partial, errored,
+	// or inconclusive evidence prevented an authoritative pass.
+	RolloutDecisionInconclusive RolloutDecisionOutcome = "Inconclusive"
+)
+
+// RolloutCheckOutcome is the typed evaluation state of one check observation.
+// Missing, Stale, Partial, Error, and Inconclusive never silently become Pass.
+type RolloutCheckOutcome string
+
+const (
+	RolloutCheckPass         RolloutCheckOutcome = "Pass"
+	RolloutCheckFail         RolloutCheckOutcome = "Fail"
+	RolloutCheckMissing      RolloutCheckOutcome = "Missing"
+	RolloutCheckStale        RolloutCheckOutcome = "Stale"
+	RolloutCheckPartial      RolloutCheckOutcome = "Partial"
+	RolloutCheckError        RolloutCheckOutcome = "Error"
+	RolloutCheckInconclusive RolloutCheckOutcome = "Inconclusive"
+)
+
+// RolloutDecisionAuthority distinguishes automated checks, human approvals,
+// and non-authoritative dry-run checks.
+type RolloutDecisionAuthority string
+
+const (
+	RolloutAuthorityAutomatedCheck RolloutDecisionAuthority = "automated_check"
+	RolloutAuthorityHumanApproval  RolloutDecisionAuthority = "human_approval"
+	RolloutAuthorityDryRun         RolloutDecisionAuthority = "dry_run"
+)
+
+// RolloutCheckEvidence stores typed evidence for one rollout gate check.
+type RolloutCheckEvidence struct {
+	Name                string                   `json:"name"`
+	CheckType           string                   `json:"checkType"`
+	Metric              string                   `json:"metric,omitempty"`
+	Unit                string                   `json:"unit,omitempty"`
+	ThresholdOperator   string                   `json:"thresholdOperator,omitempty"`
+	ThresholdValue      *float64                 `json:"thresholdValue,omitempty"`
+	ThresholdDisplay    string                   `json:"thresholdDisplay,omitempty"`
+	ObservedValue       *float64                 `json:"observedValue,omitempty"`
+	BaselineValue       *float64                 `json:"baselineValue,omitempty"`
+	Samples             int64                    `json:"samples,omitempty"`
+	Failures            int64                    `json:"failures,omitempty"`
+	MinSamples          int64                    `json:"minSamples,omitempty"`
+	CoveragePercent     *float64                 `json:"coveragePercent,omitempty"`
+	MinCoveragePercent  *float64                 `json:"minCoveragePercent,omitempty"`
+	WindowSeconds       int32                    `json:"windowSeconds,omitempty"`
+	MaxStalenessSeconds int32                    `json:"maxStalenessSeconds,omitempty"`
+	FreshnessSeconds    *int64                   `json:"freshnessSeconds,omitempty"`
+	Source              string                   `json:"source,omitempty"`
+	Outcome             RolloutCheckOutcome      `json:"outcome"`
+	Authority           RolloutDecisionAuthority `json:"authority"`
+	DryRun              bool                     `json:"dryRun,omitempty"`
+	Eligible            bool                     `json:"eligible"`
+	IneligibleReason    string                   `json:"ineligibleReason,omitempty"`
+	ObservedAt          *metav1.Time             `json:"observedAt,omitempty"`
+	Summary             string                   `json:"summary,omitempty"`
+}
+
+// RolloutDecisionReceipt is a durable, read-only record of why a rollout
+// decision was taken for a specific release, stage, and policy revision.
+type RolloutDecisionReceipt struct {
+	ID               string                   `json:"id"`
+	ReleaseName      string                   `json:"releaseName,omitempty"`
+	ReleaseRevision  string                   `json:"releaseRevision,omitempty"`
+	Stage            string                   `json:"stage,omitempty"`
+	StepIndex        int32                    `json:"stepIndex,omitempty"`
+	TrafficWeight    int32                    `json:"trafficWeight,omitempty"`
+	PolicyID         string                   `json:"policyId,omitempty"`
+	PolicyHash       string                   `json:"policyHash,omitempty"`
+	Outcome          RolloutDecisionOutcome   `json:"outcome"`
+	Authority        RolloutDecisionAuthority `json:"authority"`
+	Actor            string                   `json:"actor,omitempty"`
+	Reason           string                   `json:"reason,omitempty"`
+	Message          string                   `json:"message,omitempty"`
+	PassedChecks     int32                    `json:"passedChecks,omitempty"`
+	FailedChecks     int32                    `json:"failedChecks,omitempty"`
+	IneligibleChecks int32                    `json:"ineligibleChecks,omitempty"`
+	DryRunChecks     int32                    `json:"dryRunChecks,omitempty"`
+	DecidedAt        metav1.Time              `json:"decidedAt"`
+	Checks           []RolloutCheckEvidence   `json:"checks,omitempty"`
+}
+
 // RolloutStatus defines the observed state of a Rollout.
 type RolloutStatus struct {
 	ObservedGeneration int64              `json:"observedGeneration,omitempty"`
@@ -327,6 +452,20 @@ type RolloutStatus struct {
 	// +optional
 	PreviousActiveRS string `json:"previousActiveRs,omitempty"`
 	Message          string `json:"message,omitempty"`
+	// DecisionReceipts retains the newest bounded rollout decision receipts
+	// (newest first) across controller restarts.
+	// +optional
+	DecisionReceipts []RolloutDecisionReceipt `json:"decisionReceipts,omitempty"`
+	// DecisionReceiptLimit records the active retention cap for DecisionReceipts.
+	// +optional
+	DecisionReceiptLimit int32 `json:"decisionReceiptLimit,omitempty"`
+	// DecisionReceiptsEvicted counts historical receipts trimmed beyond the cap.
+	// +optional
+	DecisionReceiptsEvicted int64 `json:"decisionReceiptsEvicted,omitempty"`
+	// OldestRetainedDecisionAt is the timestamp of the oldest receipt currently
+	// retained in DecisionReceipts.
+	// +optional
+	OldestRetainedDecisionAt *metav1.Time `json:"oldestRetainedDecisionAt,omitempty"`
 }
 
 // +kubebuilder:object:root=true

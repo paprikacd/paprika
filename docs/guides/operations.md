@@ -808,6 +808,36 @@ ownership. Both the CLI and Fleet review view are strictly read-only; navigate
 to **Open resource diff** or **Review scoped exception** to manage ignore rules
 or trigger selective sync through the existing guarded owners.
 
+### Rollout Gate Evidence & Durable Decision Receipts
+
+Progressive rollouts record bounded, durable decision receipts on
+`Rollout.status.decisionReceipts` (default cap 32 receipts with explicit
+eviction and oldest-retained timestamps) whenever automated analysis checks run
+or an operator promotes or aborts a rollout. Each check observation carries
+typed thresholds, observed values, units, sample and coverage eligibility,
+freshness bounds, and explicit authority (`automated_check`, `human_approval`,
+or advisory `dry_run`).
+
+Missing, stale, partial, errored, or inconclusive evidence fails closed and
+never silently becomes `Pass`. Advisory checks marked `dryRun: true` retain
+`dry_run` authority and are recorded without blocking authoritative
+progression.
+
+```sh
+# Inspect the latest recorded rollout decision receipt and typed check evidence
+paprika rollouts evidence checkout-api -n payments
+
+# Inspect a specific retained historical receipt or emit structured JSON
+paprika rollouts evidence checkout-api -n payments --receipt rcpt-0-a1b2c3d4
+paprika rollouts evidence checkout-api -n payments -o json
+```
+
+In the console, open any rollout detail page (`/dashboard/rollouts/detail/?namespace=<ns>&name=<name>`)
+to inspect the recorded decision ledger, per-check schematic and freshness
+inspector, and retained receipt history. Recorded receipts are read-only
+explanations bound to a release revision and policy hash and never authorize a
+new action; any advance or abort revalidates live rollout state.
+
 ## Common Issues
 
 ### "connection refused" on webhook

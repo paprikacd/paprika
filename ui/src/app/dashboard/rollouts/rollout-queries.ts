@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import type {
   AbortRolloutResponse,
   GetDataSourcesResponse,
+  GetRolloutDecisionEvidenceResponse,
   GetRolloutResponse,
   HoldRolloutResponse,
   ListAnalysisRunsResponse,
@@ -38,6 +39,11 @@ export interface RolloutConsoleClient {
     namespace: string
     name: string
   }): Promise<GetRolloutResponse>
+  getRolloutDecisionEvidence?(request: {
+    namespace: string
+    name: string
+    receiptId?: string
+  }): Promise<GetRolloutDecisionEvidenceResponse>
   listAnalysisRuns(request: {
     namespace?: string
   }): Promise<ListAnalysisRunsResponse>
@@ -129,6 +135,29 @@ export function useRollout(
     queryFn: () => client.getRollout({ namespace, name }),
     enabled: Boolean(namespace && name),
     refetchInterval: FOCUSED_REFRESH_INTERVAL_MS,
+  })
+}
+
+export function useRolloutDecisionEvidence(
+  client: RolloutConsoleClient,
+  namespace: string,
+  name: string,
+  receiptId?: string,
+) {
+  return useQuery({
+    queryKey: ["rollouts", "decision-evidence", namespace, name, receiptId ?? ""],
+    queryFn: () => {
+      if (!client.getRolloutDecisionEvidence) {
+        throw new Error("getRolloutDecisionEvidence is unavailable on this client")
+      }
+      return client.getRolloutDecisionEvidence({
+        namespace,
+        name,
+        ...(receiptId ? { receiptId } : {}),
+      })
+    },
+    enabled: Boolean(namespace && name && client.getRolloutDecisionEvidence),
+    refetchInterval: receiptId ? false : FOCUSED_REFRESH_INTERVAL_MS,
   })
 }
 

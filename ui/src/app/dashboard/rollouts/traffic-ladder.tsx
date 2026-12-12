@@ -56,13 +56,13 @@ export function TrafficLadder({ rollout }: { rollout: Rollout }) {
             <div
               role="group"
               aria-labelledby={splitLabelId}
-              className="flex h-6.5 min-w-0 flex-1 border border-rule-strong"
+              className="flex h-6.5 min-w-0 flex-1 overflow-hidden border border-rule-strong"
             >
               <div
                 style={{ width: `${split.stablePercent}%` }}
                 className="flex min-w-0 items-center overflow-hidden bg-neutral-200 pl-[9px]"
               >
-                <span className="font-cond text-console font-semibold tracking-[0.05em] whitespace-nowrap">
+                <span className="truncate font-cond text-console font-semibold tracking-[0.05em]">
                   {`STABLE ${split.stablePercent}%`}
                   {split.stableRs ? ` · ${split.stableRs}` : ""}
                   {` · ${pods(split.stableReadyReplicas)}`}
@@ -72,7 +72,7 @@ export function TrafficLadder({ rollout }: { rollout: Rollout }) {
                 style={{ width: `${split.canaryPercent}%` }}
                 className="flex min-w-0 items-center overflow-hidden bg-primary pl-[9px]"
               >
-                <span className="font-cond text-console font-semibold tracking-[0.05em] whitespace-nowrap text-primary-foreground">
+                <span className="truncate font-cond text-console font-semibold tracking-[0.05em] text-primary-foreground">
                   {`CANARY ${split.canaryPercent}%`}
                 </span>
               </div>
