@@ -487,7 +487,7 @@ partial=$(mktemp "$work/partial.XXXXXX")
 jq '.jobs = {contracts: .jobs.contracts}' "$stamp" >"$partial"
 cp "$partial" "$stamp"
 run_cmd fail "partial stamp" bash -c "cd '$runner' && bash hack/ci/status.sh HEAD"
-grep -Eq 'ci:status: FAIL tree .* 1 of 11 jobs passing; not passing: ' <<<"$last_out" ||
+grep -Eq 'ci:status: FAIL tree .* 1 of 12 jobs passing; not passing: ' <<<"$last_out" ||
   die "partial stamp summary is wrong"
 grep -Eq "not passing: .*\bui\b" <<<"$last_out" || die "status does not list ui as not passing"
 grep -Eq "not passing: .*\bgo-lint\b" <<<"$last_out" || die "status does not list go-lint as not passing"

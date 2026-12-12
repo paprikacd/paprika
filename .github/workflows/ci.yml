@@ -40,6 +40,15 @@ jobs:
           go-version: '1.27.5'
           cache: ${{ runner.environment == 'github-hosted' }}
 
+      - name: Cache Go build (core)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-core-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-core-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+
       - name: Run core race tests
         run: make test-race-core
 
@@ -70,6 +79,15 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Cache Go build (insights)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-insights-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-insights-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
 
       - name: Run Insights race tests
         run: make test-race-insights
@@ -103,6 +121,15 @@ jobs:
             bin/k8s
             bin/setup-envtest*
           key: envtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'Makefile') }}
+
+      - name: Cache Go build (envtest)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-envtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-envtest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
 
       - name: Run envtest race tests
         run: make test-race-envtest
@@ -159,7 +186,7 @@ jobs:
             hack/test-prepare-release.sh hack/test-taskfile-contract.sh
 
   ui:
-    name: UI, TypeScript SDK & MCP console
+    name: UI, widget lab, TS SDK & MCP console
     runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
@@ -178,6 +205,7 @@ jobs:
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: |
             ui/package-lock.json
+            ui/packages/insights/lab/package-lock.json
             internal/api/mcp/ui/package-lock.json
 
       - name: Cache Next.js build
@@ -217,6 +245,21 @@ jobs:
         run: node scripts/check-insights-budget.mjs
         working-directory: ui
 
+      - name: Install widget lab dependencies
+        run: npm ci
+        working-directory: ui/packages/insights/lab
+
+      - name: Widget lab tests
+        run: npm test -- --maxWorkers=2
+        working-directory: ui/packages/insights/lab
+
+      - name: Build widget lab gallery
+        run: npm run build
+        working-directory: ui/packages/insights/lab
+
+      - name: Check gallery size budget
+        run: node hack/verify-landing-charts.mjs --gallery ui/packages/insights/lab/dist
+
       - name: Install MCP console dependencies
         run: npm ci
         working-directory: internal/api/mcp/ui
@@ -237,7 +280,7 @@ jobs:
         run: git diff --exit-code -- internal/api/mcp/ui/dist/console.html
 
   ui-insights:
-    name: Insights UI package & widget lab
+    name: Insights UI package (shard 1/2 & build)
     runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
@@ -254,36 +297,47 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: |
-            ui/package-lock.json
-            ui/packages/insights/lab/package-lock.json
+          cache-dependency-path: ui/package-lock.json
 
       - name: Install dependencies
         run: npm ci
         working-directory: ui
 
-      - name: Insights package checks
-        run: npm run test && npm run typecheck && npm run lint && npm run boundary && npm run test:scripts
+      - name: Insights package checks (shard 1/2)
+        run: npm run test -- --shard=1/2 && npm run typecheck && npm run boundary && npm run test:scripts
         working-directory: ui/packages/insights
 
       - name: Build Insights embed bundle
         run: npx vite build
         working-directory: ui/packages/insights
 
-      - name: Install widget lab dependencies
+  ui-insights-2:
+    name: Insights UI package (shard 2/2 & lint)
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reclaim self-hosted runner disk
+        uses: ./.github/actions/reclaim-runner-disk
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install dependencies
         run: npm ci
-        working-directory: ui/packages/insights/lab
+        working-directory: ui
 
-      - name: Widget lab tests
-        run: npm test -- --maxWorkers=2
-        working-directory: ui/packages/insights/lab
-
-      - name: Build widget lab gallery
-        run: npm run build
-        working-directory: ui/packages/insights/lab
-
-      - name: Check gallery size budget
-        run: node hack/verify-landing-charts.mjs --gallery ui/packages/insights/lab/dist
+      - name: Insights package checks (shard 2/2)
+        run: npm run test -- --shard=2/2 && npm run lint
+        working-directory: ui/packages/insights
 
   generated:
     name: Generated code drift
@@ -542,6 +596,15 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
 
+      - name: Cache Go build (fleet smoke)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+
       - name: Install UI dependencies
         run: npm ci
         working-directory: ui
@@ -663,6 +726,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+
+      - name: Cache Go build (application records)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-app-records-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-app-records-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
 
       - name: Install UI dependencies
         run: npm ci
@@ -797,6 +868,7 @@ jobs:
       - go-lint
       - ui
       - ui-insights
+      - ui-insights-2
       - generated
       - contracts
       - fleet-ui-smoke

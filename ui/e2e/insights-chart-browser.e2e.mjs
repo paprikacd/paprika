@@ -159,13 +159,13 @@ try {
 
   await check("a group, a data kind and a search narrow the selector", async () => {
     await pick("Chart group", "Maps and flows")
-    assert.deepEqual((await listed()).sort(), ["connection-map", "geo-heatmap", "pipeline-topology"])
+    assert.deepEqual((await listed()).sort(), ["connection-map", "geo-heatmap", "lock-tree", "pipeline-topology"])
     await pick("Chart group", "All groups")
     await pick("Data kind", "Traces")
     assert.deepEqual(await listed(), ["traces"])
     await pick("Data kind", "All data")
     await page.getByRole("searchbox", { name: "Search chart types" }).fill("histogram")
-    assert.deepEqual(await listed(), ["distribution-heatmap"])
+    assert.deepEqual(await listed(), ["distribution-heatmap", "histogram"])
     await page.getByRole("searchbox", { name: "Search chart types" }).fill("no such chart")
     await page.getByText(/^No chart matches/).waitFor()
     await page.getByRole("button", { name: "Clear filters" }).click()
@@ -179,7 +179,7 @@ try {
     await page.getByRole("tabpanel", { name: "Stacked time series", exact: true }).waitFor()
     assert.equal(new URL(page.url()).searchParams.get("chart"), "stacked-timeseries")
     // Its tabs: one for each example, then its settings. When to use it is at the foot of the pane under every tab.
-    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Generation mix", "Request outcomes", "Settings"])
+    assert.deepEqual(await views().allInnerTexts(), ["Requests by status class", "Transactions & Tuple Operations", "Generation mix", "Settings"])
     assert.equal(await eachExample("stacked-timeseries"), 3)
     await views().first().click()
     const example = page.locator("figure:visible")

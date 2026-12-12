@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local mirror of the ci.yml job "ui" (UI, TypeScript SDK & MCP console).
+# Local mirror of the ci.yml job "ui" (UI, widget lab, TS SDK & MCP console).
 # Runs inside the snapshot created by hack/ci/run.sh.
 set -Eeuo pipefail
 # shellcheck disable=SC1091
@@ -29,6 +29,18 @@ ci_npm_ci ui
 
 # ci.yml: Check Insights first-view size budget
 (cd ui && node scripts/check-insights-budget.mjs)
+
+# ci.yml: Install widget lab dependencies
+ci_npm_ci ui/packages/insights/lab
+
+# ci.yml: Widget lab tests
+(cd ui/packages/insights/lab && npm test -- --maxWorkers=2)
+
+# ci.yml: Build widget lab gallery
+(cd ui/packages/insights/lab && npm run build)
+
+# ci.yml: Check gallery size budget
+node hack/verify-landing-charts.mjs --gallery ui/packages/insights/lab/dist
 
 # ci.yml: Install MCP console dependencies
 ci_npm_ci internal/api/mcp/ui
