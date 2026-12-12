@@ -96,6 +96,8 @@ python3 hack/test-agent-pod-scheduling.py --kubeconfig "$kubeconfig" --context "
 
 ### Run the same test on Agent37
 
+Start with the [read-only workspace check and provider capability matrix](agent37-capabilities.md). It can verify inventory access and summarize compute spending without starting a VM.
+
 Use a funded Agent37 workspace and provide its API key in the invoking process's environment. The runner creates one metered Ubuntu VM with 4 vCPUs, 16 GB of RAM and 56 GB of disk. It fetches the exact public Paprika commit, builds the agent and console inside the VM, and exercises the loopback console, Connect API and fleet MCP. The guest requires no workspace key or GitHub credential.
 
 ```sh
