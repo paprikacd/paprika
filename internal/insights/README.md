@@ -58,7 +58,7 @@ TraceQL search API.
 Set `PAPRIKA_OBSERVABILITY_GATEWAY_ADDR` on the Insights process (or
 `Config.ObservabilityURL`, JSON `observabilityUrl`) to the observability
 gateway origin to share the 8 provider types Insights can query directly
-(Prometheus, Tempo, PostgreSQL, Shorted, Uptime, Pyroscope, OpenCost and mock)
+(Prometheus, Tempo, PostgreSQL, Uptime, Pyroscope, OpenCost, custom application adapters, and mock)
 plus delegated Loki queries for trace-to-log correlation. The
 API proxy supplies a fresh caller token in `X-Paprika-Observe-Token`; Insights
 uses that token only as the gateway bearer token, independently of its own

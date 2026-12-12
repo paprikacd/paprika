@@ -575,6 +575,5 @@ build/deploy workflow.
 
 The integration follows [OpenAI MCP Extensions](https://github.com/openai/mcp-extensions),
 the [MCP Apps protocol](https://github.com/modelcontextprotocol/ext-apps), and
-[Agent Plugins 1.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json).
-BrandBrain's existing plugin and bridge pattern informed the navigation,
-on-demand evidence, and explicit context/action controls.
+[Agent Plugins 1.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)
+for navigation, on-demand evidence, and explicit context/action controls.

@@ -148,6 +148,23 @@ Run `npm test --prefix landing` for directive safety, fixtures and build
 contracts; use the Chromium browser suite to validate actual state switches,
 mobile layout, gallery activation, no-JS fallback and asset decoding.
 
+## Documentation MDX components
+
+Maintained Markdown guides can use a strictly whitelisted set of MDX-style
+components implemented in `landing/docs-components.mjs` (raw HTML and unknown
+tags remain escaped by `MarkdownIt({ html: false })`):
+
+- `<Callout type="note|tip|important|warning|caution" title="...">` (and shorthands `<Note>`, `<Tip>`, `<Important>`, `<Warning>`, `<Caution>`)
+- `<Focus eyebrow="..." badge="..." title="..." href="..." cta="..." variant="steel|navy|demo">`
+- `<Figure title="..." badge="..." caption="..." href="..." cta="...">` wrapping a standard Markdown image `![alt](../images/...)` (so images still render on GitHub while gaining a framed plate, intrinsic dimensions, lightbox zoom, and Demo Explorer link on the docs site)
+- `<Steps>` / `<Step title="...">`
+- `<CardGrid cols="2|3">` / `<Card eyebrow="..." badge="..." title="..." href="..." cta="...">`
+- `<Tabs label="...">` / `<Tab label="...">` (stacked fallback without JavaScript; ARIA tablist with keyboard navigation when JavaScript runs)
+- `<Columns cols="2|3">` / `<Column title="...">`
+
+All `href` and `src` values pass through `rewriteURL` so relative guide links,
+local images under `docs/images/`, and Demo Explorer URLs (`https://paprikacd.github.io/paprika/demo/dashboard/insights/...`) resolve safely across GitHub and GitHub Pages.
+
 ## SEO and measurement
 
 The sitemap uses canonical URLs under the project path, and content pages ship

@@ -1,16 +1,45 @@
 # Grafana Pyroscope profiling provider
 
-The `pyroscope` Observability Gateway connector queries Grafana Pyroscope's
-`/pyroscope/render` HTTP API over bounded time ranges and normalizes validated
-single Flamebearer v1 responses into typed `dataframe.Frame` records on the
-`records` signal. Paprika Insights uses this connector for authorized live
-differential CPU and memory profiling without exposing Pyroscope endpoints or
-credentials to the browser.
+The `pyroscope` Observability Gateway connector queries Grafana Pyroscope's `/pyroscope/render` HTTP API over bounded time ranges and normalizes validated single Flamebearer v1 responses into typed `dataframe.Frame` records on the `records` signal. Paprika Insights uses this connector for authorized live differential CPU and memory profiling without exposing Pyroscope endpoints or credentials to the browser.
+
+<Figure title="Performance Workbench · Differential Latency & Attribution" badge="Chart Showcase · Interactive study" href="https://paprikacd.github.io/paprika/charts/#performance-workbench" cta="Open Performance Workbench" caption="Compare candidate versus baseline behavior using bounded distributions and non-overlapping attribution; live Pyroscope captures feed the same differential workbench in Insights.">
+
+![Paprika Performance Workbench showing candidate versus baseline latency distribution heatmap, build distributions, and phase contributions](../images/insights-performance-workbench.png)
+
+</Figure>
 
 ## Configuration and authentication
 
-Register a namespaced `ObservabilityProvider` CR with `type: pyroscope`:
+<Important title="Credentials stay server-side in labelled Secrets">
+Never place tokens or passwords in `spec.config`; the admission webhook rejects inline credentials. Any Secret referenced by `credentialsSecretRef` must carry the opt-in label `observability.paprika.io/credentials=true`.
+</Important>
 
+<Steps>
+<Step title="Create and label the credential Secret (if authenticated)">
+<Tabs label="Pyroscope authentication">
+<Tab label="Bearer token">
+```sh
+kubectl create secret generic pyroscope-credentials \
+  -n observability \
+  --from-literal=credentials="<your-pyroscope-token>"
+
+kubectl label secret pyroscope-credentials -n observability \
+  observability.paprika.io/credentials=true
+```
+</Tab>
+<Tab label="HTTP Basic Auth">
+```sh
+kubectl create secret generic pyroscope-credentials \
+  -n observability \
+  --from-literal=credentials="Basic $(printf '%s:%s' '<user>' '<password>' | base64)"
+
+kubectl label secret pyroscope-credentials -n observability \
+  observability.paprika.io/credentials=true
+```
+</Tab>
+</Tabs>
+</Step>
+<Step title="Apply the ObservabilityProvider manifest">
 ```yaml
 apiVersion: observability.paprika.io/v1alpha1
 kind: ObservabilityProvider
@@ -30,38 +59,32 @@ spec:
   #   name: pyroscope-credentials
   #   key: credentials
 ```
-
-- `endpoint` is required and must be an absolute `http` or `https` URL. The
-  connector appends `/pyroscope/render` and rejects unknown config keys.
-- `headers` (optional) accepts up to 16 extra HTTP headers (up to 4 KiB
-  combined), such as multi-tenant `X-Scope-OrgID`. Never place credentials in
-  `spec.config`; the admission webhook rejects inline token or password fields.
-- `credentialsSecretRef` (optional) references a Secret labelled
-  `observability.paprika.io/credentials=true`. A raw token is sent as
-  `Authorization: Bearer <token>`, while values already prefixed with `Bearer `
-  or `Basic ` are forwarded as written.
-- Access control follows the caller's Kubernetes namespace RBAC on
-  `observabilityproviders`, enforced per request by the Observability Gateway.
-
-Label a manually created credential Secret before referencing it:
+</Step>
+<Step title="Verify readiness and test from Insights">
+Confirm the gateway prober reports `OK`, then open **Insights → Data sources** and click **Test connection** (executes a bounded 5-minute `process_cpu:cpu:nanoseconds:cpu:nanoseconds{}` probe):
 
 ```sh
-kubectl label secret pyroscope-credentials -n observability \
-  observability.paprika.io/credentials=true
+kubectl get observabilityproviders -n observability
 ```
+</Step>
+</Steps>
+
+Configuration reference:
+
+- `endpoint` is required and must be an absolute `http` or `https` URL. The connector appends `/pyroscope/render` and rejects unknown config keys.
+- `headers` (optional) accepts up to 16 extra HTTP headers (up to 4 KiB combined), such as multi-tenant `X-Scope-OrgID`.
+- `credentialsSecretRef` (optional) sends a raw token as `Authorization: Bearer <token>`, while values prefixed with `Bearer ` or `Basic ` are forwarded as written.
+- Access control follows the caller's Kubernetes namespace RBAC on `observabilityproviders`, enforced per request by the Observability Gateway.
 
 ## Query contract
 
-Pass a Pyroscope profile selector in `query` with `signal: "records"` (or
-`kind: "records"` in Insights Explore and `query_records` over Observe MCP):
+Pass a Pyroscope profile selector in `query` with `signal: "records"` (or `kind: "records"` in Insights Explore and `query_records` over Observe MCP):
 
 ```text
 process_cpu:cpu:nanoseconds:cpu:nanoseconds{service_name="checkout-api",version="v2.8.1"}
 ```
 
-When queried through the Insights Explore workspace or `InsightsClient.query`,
-the active dashboard/request `start` and `end` bounds are forwarded
-automatically.
+When queried through the Insights Explore workspace or `InsightsClient.query`, the active dashboard/request `start` and `end` bounds are forwarded automatically.
 
 ### Bounds and validation
 
@@ -96,44 +119,30 @@ Each row represents one validated exclusive leaf stack path:
 
 ## Live differential profiling in Insights
 
-`@paprika/insights-ui` exports `createGatewayProfileFetcher(client)` and
-`decodePyroscopeRecordFrame(frame, meta)` to connect shared Pyroscope providers
-directly to the differential profile workbench:
+`@paprika/insights-ui` exports `createGatewayProfileFetcher(client)` and `decodePyroscopeRecordFrame(frame, meta)` to connect shared Pyroscope providers directly to the differential profile workbench:
 
-- **Control vs. canary fetches** run in parallel through `InsightsClient.query`
-  with `AbortSignal` cancellation so superseded requests never overwrite newer
-  selections.
-- **Explicit source provenance:** Live gateway captures (`sourceKind: "live"`)
-  remain strictly distinct from imported pprof/folded fixtures
-  (`sourceKind: "imported"`). A failed live refresh preserves the prior scoped
-  result as `stale_error` rather than silently falling back to sample data.
-- **Honest accounting:** Exclusive sample totals reconcile across frames;
-  inclusive parent totals are reported separately and never summed as disjoint
-  costs. Normalization modes (`cpu_time` in seconds, `per_request` in
-  ms/request when a workload denominator is supplied, and `share` in `%`) keep
-  share deltas strictly in percentage points (`pp`) separate from relative
-  percentage changes.
-- **Compatibility guards:** Comparing incompatible profile types (for example,
-  CPU vs. memory allocation) or incompatible units is blocked explicitly.
+<Columns cols="2">
+<Column title="Provenance & live cancellation">
+- Control and canary fetches run in parallel through `InsightsClient.query` with `AbortSignal` cancellation so superseded requests never overwrite newer selections.
+- Live gateway captures (`sourceKind: "live"`) stay strictly distinct from imported captures (`sourceKind: "imported"`), and failed refreshes mark prior results `stale_error` instead of falling back to samples.
+</Column>
+<Column title="Honest sample accounting">
+- Exclusive leaf totals reconcile across frames; inclusive parent totals are reported separately and never summed as disjoint costs.
+- Normalization modes (`cpu_time` in seconds, `per_request` in ms/request, and `share` in `%`) keep share deltas strictly in percentage points (`pp`). Incompatible profile types or units are blocked explicitly.
+</Column>
+</Columns>
 
 ## Verification
 
-1. Apply the `ObservabilityProvider` manifest and confirm the gateway status
-   prober reports `OK`:
-   ```sh
-   kubectl get observabilityproviders -n observability
-   ```
-2. Open **Insights → Data sources**, verify the shared Pyroscope provider
-   appears under Paprika Observe, and run **Test connection** (executes a
-   bounded 5-minute `process_cpu:cpu:nanoseconds:cpu:nanoseconds{}` probe).
-3. Run a scoped selector in **Insights → Explore** or via Observe MCP
-   `query_records` and inspect the returned `call_path`, `exclusive_samples`,
-   `build_id`, and `symbol_status` columns.
+Run a scoped selector in **Insights → Explore** or via Observe MCP `query_records` and inspect the returned `call_path`, `exclusive_samples`, `build_id`, and `symbol_status` columns.
 
 ## Related guides
 
-- [Observability Gateway](observability-gateway.md) — `ObservabilityProvider`
-  RBAC, capacity bulkheads, and additional CA certificates.
-- [Insights investigation workbenches](insights-workbenches.md) — Differential
-  profiling, correlated logs, rule dry-runs, synthetic journeys, and cost
-  allocation.
+<CardGrid cols="2">
+<Card eyebrow="Gateway" title="Observability Gateway" href="observability-gateway.md" cta="Read guide">
+`ObservabilityProvider` RBAC, capacity bulkheads, and additional CA certificates.
+</Card>
+<Card eyebrow="Workbenches" title="Insights investigation workbenches" href="insights-workbenches.md" cta="Read guide">
+Differential profiling, correlated Loki logs, rule dry-runs, synthetic journeys, and cost allocation.
+</Card>
+</CardGrid>

@@ -35,7 +35,7 @@ Built with the [Kubebuilder](https://book.kubebuilder.io) framework, paprika ext
 - **Pipeline Workflows** — Sequential step execution (build, test, deploy) with Kubernetes Job backing
 - **Dashboard UI** — Next.js operations console with real-time application, release, rollout, and resource status
 - **Paprika Insights** — Built-in observability dashboarding workspace with **36 chart types** (6 built-ins + 30 plugins, including the pod memory request ledger), saved queries, dynamic variables, SLO burn-window populations, trace waterfalls, **investigation workbenches** (correlated Loki logs, live Pyroscope profiling, OpenCost interval cost allocation, historical alert rule dry-runs, synthetic journey monitoring, source compatibility, revision diffs, reading pause, docked inspector), **dashboards-as-code** (YAML, JSON, TypeScript SDK, Terraform), `<paprika-insights>` embedding, and an interactive [live demo](https://paprikacd.github.io/paprika/#dashboards); [Insights guide](docs/guides/insights.md), [investigation workbenches guide](docs/guides/insights-workbenches.md), & [dashboards-as-code guide](docs/guides/dashboards-as-code.md)
-- **Observability Gateway** — Separate `/observe/mcp` surface querying **18 pluggable `ObservabilityProvider` connectors** (Prometheus, Loki, Tempo, OTLP, Grafana Pyroscope, OpenCost, AWS, GCP, Vultr Monitoring, Shorted, Uptime, read-only PostgreSQL, and mock), with `query_dashboard` + inline `ui://paprika/dashboard` MCP App and pure-Go native snapshot rendering; [Observability Gateway guide](docs/guides/observability-gateway.md)
+- **Observability Gateway** — Separate `/observe/mcp` surface querying pluggable `ObservabilityProvider` connectors (Prometheus, Loki, Tempo, OTLP, Grafana Pyroscope, OpenCost, AWS, GCP, Vultr Monitoring, read-only PostgreSQL, Uptime, and custom/mock adapters), with `query_dashboard` + inline `ui://paprika/dashboard` MCP App and pure-Go native snapshot rendering; [Observability Gateway guide](docs/guides/observability-gateway.md)
 - **Codex and Claude plugins** — Inspect fleet health and delivery (`plugins/paprika`), or discover providers, query dashboards in one place, and author/verify charts (`plugins/paprika-observe` with `paprika-observe` & `paprika-dashboards` skills); [fleet plugin guide](docs/guides/mcp-plugin.md) & [Observe plugin guide](plugins/paprika-observe/README.md)
 - **Prometheus Metrics** — Controller-runtime and OTel metrics for reconciliation, phase transitions, drift, and prune activity
 
@@ -51,7 +51,7 @@ The installer may create `~/.local/bin`; if it does, apply the printed `PATH` ex
 before continuing:
 
 ```sh
-paprika login --server https://paprika.benebsworth.com
+paprika login --server https://paprika.example.com
 paprika status
 ```
 
@@ -161,7 +161,7 @@ relationship to DeepHost's local E2E suite.
 | `ConftestPolicy` | pipelines.paprika.io | User-authored Rego policy evaluated before promotion |
 | `NotificationConfig` | pipelines.paprika.io | Event-driven notifications (Slack/email/webhook) |
 | `Cluster` | clusters.paprika.io | Registered target cluster with health checks |
-| `ObservabilityProvider` | observability.paprika.io | Authorized telemetry backend connector (Prometheus, Loki, Tempo, OTLP, Pyroscope, OpenCost, AWS, GCP, Vultr, PostgreSQL, Shorted, Uptime, mock) |
+| `ObservabilityProvider` | observability.paprika.io | Authorized telemetry backend connector (Prometheus, Loki, Tempo, OTLP, Pyroscope, OpenCost, AWS, GCP, Vultr, PostgreSQL, Uptime, mock) |
 | `AppProject` | core.paprika.io | Tenant boundaries / quotas / RBAC |
 | `Repository` | core.paprika.io | Named Git / Helm / OCI source config |
 | `Policy` | policy.paprika.io | Cluster-scoped CEL governance policy |

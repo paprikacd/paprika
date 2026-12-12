@@ -8,6 +8,7 @@ import MarkdownIt from 'markdown-it';
 import GithubSlugger from 'github-slugger';
 import { jsonScript, pageStructuredData, repositoryURL, siteURL } from './structured-data.mjs';
 import { renderDashboardDemo, renderGalleryPreview } from './article-demos.js';
+import { registerMdxComponents } from './docs-components.mjs';
 
 export { siteURL } from './structured-data.mjs';
 
@@ -222,6 +223,42 @@ export function renderDocument(item, sourceRoutes, assets = new Map(), markdown 
   let firstHeading = true;
   let codeCount = 0;
   let tableCount = 0;
+  let mdxCounter = 0;
+  const resolveImage = (rawSrc) => {
+    const url = rewriteURL(rawSrc, item.source, item.route, sourceRoutes, assets, true);
+    let filePath = null;
+    if (url && !/^https?:\/\//i.test(rawSrc) && !rawSrc.startsWith('/')) {
+      const clean = rawSrc.split(/[?#]/)[0];
+      const target = relative(repoRoot, resolve(repoRoot, dirname(item.source), decodeURIComponent(clean))).split(sep).join('/');
+      const candidate = insideRepository(target);
+      if (existsSync(candidate) && statSync(candidate).isFile()) filePath = candidate;
+    }
+    return { url, filePath };
+  };
+  const renderInner = (snippet) => {
+    if (!snippet || !snippet.trim()) return '';
+    const innerTokens = parser.parse(snippet, {});
+    for (let i = 0; i < innerTokens.length; i += 1) {
+      const tok = innerTokens[i];
+      if (tok.type === 'heading_open') {
+        const label = inlineText(innerTokens[i + 1]?.children);
+        tok.attrSet('id', slugger.slug(label));
+        if (tok.tag === 'h1') {
+          tok.tag = 'h2';
+          innerTokens[i + 2].tag = 'h2';
+        }
+      }
+    }
+    return parser.renderer.render(innerTokens, parser.options, {});
+  };
+  registerMdxComponents(parser, {
+    item,
+    escapeHTML,
+    resolveLink: (href) => rewriteURL(href, item.source, item.route, sourceRoutes, assets),
+    resolveImage,
+    renderInner,
+    nextId: (prefix) => `${prefix}-${++mdxCounter}`,
+  });
   const tokens = parser.parse(markdown, {});
   const contentTokens = [];
   for (let index = 0; index < tokens.length; index += 1) {
@@ -305,7 +342,7 @@ export function renderDocument(item, sourceRoutes, assets = new Map(), markdown 
   };
   parser.renderer.rules.table_close = () => '</table></div>\n';
   const html = parser.renderer.render(contentTokens, parser.options, {});
-  const text = tokens.filter((token) => ['inline', 'fence', 'code_block'].includes(token.type))
+  const text = tokens.filter((token) => ['inline', 'fence', 'code_block', 'paprika_mdx_component'].includes(token.type))
     .map((token) => token.children ? inlineText(token.children) : token.content).join(' ').replace(/\s+/g, ' ').trim();
   return { html, toc, headingID, text, readingMinutes: Math.max(1, Math.ceil(text.split(/\s+/).length / 220)) };
 }
@@ -371,10 +408,10 @@ ${article?.date ? `<meta property="article:published_time" content="${article.da
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="${prefix}site.css?v=public-content-1"/>
-<link rel="stylesheet" href="${prefix}content.css?v=dashboard-notes-1"/>
+<link rel="stylesheet" href="${prefix}content.css?v=mdx-components-1"/>
 ${article?.kind === 'blog' ? `<link rel="stylesheet" href="${prefix}article-demos.css?v=editorial-lab-1"/>` : ''}
 <script type="application/ld+json">${jsonScript(structured)}</script>
-<script src="${prefix}content.js?v=public-content-1" defer></script>
+<script src="${prefix}content.js?v=mdx-components-1" defer></script>
 ${article?.kind === 'blog' ? `<script src="${prefix}article-demos.js?v=editorial-lab-1" type="module"></script>` : ''}
 </head><body class="content-page">
 ${header(prefix, active)}
@@ -400,7 +437,7 @@ function articlePage(item, document, manifest) {
   const { image } = item;
   const editorialCover = blog ? `<figure class="editorial-cover"><img src="${prefix}${item.cover.src}" alt="${escapeHTML(item.cover.alt)}" width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>${escapeHTML(item.cover.caption)}</figcaption></figure>` : '';
   const figure = `<figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="${prefix}${image.mobile.src}" width="${image.mobile.width}" height="${image.mobile.height}"/><img src="${prefix}${image.src}" alt="${escapeHTML(image.alt)}" width="${image.width}" height="${image.height}" decoding="async"/></picture><figcaption><span>${escapeHTML(image.caption)}</span> <a href="${prefix}${image.src}">Open full-size diagram</a></figcaption></figure>`;
-  const illustratedBody = document.html.includes('</p>')
+  const illustratedBody = document.html.startsWith('<p>') && document.html.includes('</p>')
     ? document.html.replace('</p>', () => `</p>${figure}`) : figure + document.html;
   const toc = `<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol>${document.toc.map((heading) => `<li class="toc-level-${heading.level}"><a href="#${escapeHTML(heading.id)}">${escapeHTML(heading.title)}</a></li>`).join('')}</ol></nav></details></aside>`;
   const body = `<div class="shell article-breadcrumbs">${breadcrumbHTML(breadcrumbs, prefix)}</div>

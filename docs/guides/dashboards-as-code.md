@@ -8,6 +8,16 @@ This guide covers what is built today: YAML and JSON sources, rows, TypeScript
 programs, Terraform resources, `convert`, `synth`, `lint`, and the
 `paprika insights` commands that compare files with a server and apply them.
 
+<Figure title="Insights · Side-by-Side YAML & JSON Dashboard Source" badge="Demo Explorer · Dashboards as code" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service" cta="Try Dashboard as Code in Demo Explorer" caption="Inspect and edit canonical YAML or JSON alongside the live dashboard canvas, validate documents before applying, and export portable bundles.">
+
+![Paprika Insights showing the Storefront Service Health dashboard beside the live Dashboard source YAML and JSON editor](../images/insights-dashboards-as-code.png)
+
+</Figure>
+
+<Tip title="Copy ready-to-paste snippets for every chart type">
+Open the [live Chart Types browser](https://paprikacd.github.io/paprika/demo/dashboard/insights/?view=charts) to switch any of the 36 chart types between **JSON**, **YAML**, **TypeScript**, and **Terraform** snippets.
+</Tip>
+
 ## What a source file holds
 
 A `.json`, `.yaml` or `.yml` file holds one of:
@@ -24,6 +34,10 @@ sources that define the same dashboard id, or the same saved query id, are an
 error that names both files.
 
 ## YAML
+
+<Warning title="YAML 1.2 strictness">
+Paprika reads YAML 1.2 (`yes`, `no`, `on`, `off`, and `2026-12-01` are strings; only `true` and `false` are booleans; aliases `*name` are rejected). Older YAML 1.1 parsers such as PyYAML interpret the layout key `y` as boolean `true`—always use a YAML 1.2 reader.
+</Warning>
 
 The YAML reader accepts what the console's code panel accepts:
 

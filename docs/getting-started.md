@@ -50,7 +50,7 @@ before using the commands below.
 For the project-hosted API only, log in and inspect its status. For your own installation, use your server address and configured authentication:
 
 ```sh
-paprika login --server https://paprika.benebsworth.com
+paprika login --server https://paprika.example.com
 paprika status
 ```
 

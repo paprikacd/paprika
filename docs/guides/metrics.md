@@ -3,6 +3,16 @@
 Prometheus metrics exposed by the Paprika controller-manager and how to use
 them for monitoring and alerting.
 
+<Figure title="Paprika Control Plane & GitOps Delivery" badge="Demo Explorer · 13 widgets" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-control-plane" cta="Open Control Plane in Demo Explorer" caption="Stale applications, out-of-sync resources, reconcile throughput by outcome, controller liveness, GitOps promotion topology, and 30-day reconcile SLOs built from these metrics.">
+
+![Paprika Control Plane and GitOps Delivery dashboard visualizing controller reconcile throughput, liveness, drift, promotion topology, and 30-day SLOs](../images/insights-control-plane.png)
+
+</Figure>
+
+<Tip title="Use the built-in paprika-control-plane starter">
+Instead of building panels from scratch, create a live control-plane dashboard in **Insights → New from starter** (`paprika-control-plane`) or simulate alert thresholds safely with the [historical rule dry-run workbench](insights-workbenches.md#historical-alert-rule-dry-run-and-revision-diff).
+</Tip>
+
 ## Accessing Metrics
 
 The controller-manager metrics port defaults to `8443`. The transport follows

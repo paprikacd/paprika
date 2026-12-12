@@ -37,7 +37,7 @@ Renderer config:
 
 - `PAPRIKA_RENDER_SECRET`: same secret (never log or store in Git)
 - `PAPRIKA_RENDER_UI_ORIGIN`: the trusted internal Paprika UI origin,
-  e.g. `http://paprika-e2e-api-server:3000`
+  e.g. `http://paprika-api-server:3000`
 
 No external Service or Ingress should expose port 9081. The MCP gateway
 validates the dashboard through the human-authorized Insights API first,
@@ -145,7 +145,7 @@ observabilityGateway:
   renderWorker:
     enabled: true
     image: ghcr.io/paprikacd/paprika-render-worker@sha256:<verified-image-digest>
-    uiOrigin: http://paprika-e2e-api-server:3000
+    uiOrigin: http://paprika-api-server:3000
     secretName: paprika-dashboard-renderer
     secretKey: secret
 ```

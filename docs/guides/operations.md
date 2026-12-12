@@ -2,9 +2,6 @@
 
 How to build, deploy, debug, and verify Paprika on a Kubernetes cluster.
 
-For Shorted production incidents, start with the [platform and cache health runbook](shorted-health.md).
-It covers public stock delivery, paid checks, async jobs, origin traffic and database pressure.
-
 ## Cluster Access
 
 ### Prerequisites

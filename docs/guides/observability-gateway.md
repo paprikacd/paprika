@@ -38,7 +38,7 @@ Claude/Codex → https://paprika.example.com/observe/mcp     (HTTPRoute, /observ
        connector.New(type).Query(...)  (stateless; config travels per-request)
                      │
                      ▼
-       prometheus / loki / tempo / otlp / pyroscope / opencost / AWS / GCP / vultr / shorted / uptime / postgresql
+       prometheus / loki / tempo / otlp / pyroscope / opencost / AWS / GCP / vultr / uptime / postgresql
 ```
 
 - `internal/observabilitygateway/connector` — the connector framework:
@@ -101,7 +101,7 @@ startup.
 | 5 | Gateway HTTP admission (`observabilityAdmissionPool`, `limitObservabilityProtocolRequestsWith`) | Intake 8 (waiters cover all pool capacity), MCP work 4 (up to 32 waiting, the budget queue), catalog 4 and dashboards 2 (each up to its own size waiting). One deadline of 1 s covers the intake and pool waits | `--observability-http-*` flags; chart `observabilityGateway.capacity.http*` | **429** "observability gateway is at its request limit; retry later", `Retry-After` from the refused pool's observed hold time, 1 to 10 s, `Cache-Control: no-store` | Yes, after Retry-After |
 | 6 | Gateway per-subject rate limit for `/observe/mcp` and the REST data routes (`mcpRatePerSecond`, `mcpRateBurst`, `mcpRateQueueWait` in `internal/api/mcp/ratelimit.go`) | 50 requests/s, burst 100 per principal, shared by MCP and the REST data routes. Queue: 8 per principal, 64 in total, each waiting at most 2 s | Code only | **429** "rate limit queue is full; retry shortly", `Retry-After` from the reservation's delay, rounded up, 1 to 10 s | Yes, after Retry-After |
 | 7 | Gateway execution budget (`DefaultBudgetConfig`, `executionBudget.begin`, `internal/observabilitygateway/budget.go`) | 4 executing across providers, 2 per provider. Queued: 32 across providers, 8 per provider. The admission cap is 36 (concurrency + queue). Per provider, the budget holds 2 running and 8 waiting, so 36 is reachable only across at least four providers (see below). A waiter holds its place for at most 5 s. Each execution has a 30 s budget that starts when it is admitted | `--observability-query-*` flags; chart `observabilityGateway.capacity.query*` | A full queue and a queue wait that expired while the caller still had budget are both `resource_exhausted` with a `RetryInfo` delay computed from the observed hold time, 1 to 10 s (`internal/capacityhint`, one estimate per budget and per provider, the one-second floor until a sample exists). On REST (`/observe/api/query`) either is **429** `temporarily_unavailable` with that delay as `Retry-After` (`writeDashboardError`). On MCP either is an error result with code `resource_exhausted`, text from `operationalToolErrorText`, and `retryAfterSeconds` carrying the same delay. Insights forwards a gateway `Retry-After` of 1 to 10 seconds as its own **429**, which the browser scheduler replays. Only the caller's own deadline ending the wait, or the 30 s budget used up, is `deadline_exceeded`: **504** on REST, "tool execution timed out" on MCP | 429: yes, after Retry-After. 504: yes, with backoff, since the earlier attempt may have used provider time |
-| 8 | Backend connector (`internal/observabilitygateway/connector/…`) | Per-connector client timeouts: Shorted `queryTimeout` 10 s (`connector/shorted`), Uptime `queryTimeout` 20 s (`connector/uptime`), PostgreSQL connect 5 s (`connector/postgresql`). The 30 s budget applies to all of them | Code only | A provider failure is a sanitized error state in the result, or **502** `server_error` on REST. Insights passes a gateway 504 through as 504 without Retry-After (`observeHTTPError`) | Yes, with backoff |
+| 8 | Backend connector (`internal/observabilitygateway/connector/…`) | Per-connector client timeouts: Uptime `queryTimeout` 20 s (`connector/uptime`), PostgreSQL connect 5 s (`connector/postgresql`), application RPC connectors 10–20 s. The 30 s budget applies to all of them | Code only | A provider failure is a sanitized error state in the result, or **502** `server_error` on REST. Insights passes a gateway 504 through as 504 without Retry-After (`observeHTTPError`) | Yes, with backoff |
 
 **Which limit refused a 429.** Every gateway 429 carries `X-Paprika-Limit-Scope`:
 `edge` (HTTP admission pools), `budget` (the gateway-wide execution slots),
@@ -410,7 +410,7 @@ Fifteen provider tools, all read-only and requiring `paprika:observe`:
 | `query_logs` | LogQL query (loki/otlp connectors) |
 | `query_metrics` | PromQL instant/range query (prometheus/otlp) |
 | `query_traces` | TraceQL search or `trace_id` fetch (tempo/otlp) |
-| `query_records` | Bounded typed rows from Shorted, Uptime or read-only PostgreSQL |
+| `query_records` | Bounded typed rows from Pyroscope, OpenCost, read-only PostgreSQL, Uptime, or custom application connectors |
 | `list_metric_names` | Enumerate a metrics provider's metric names (`prefix`/`limit` filters) |
 | `list_metric_series` | Bounded metric series/label sets in a time range; supports approximate cardinality inspection |
 | `list_label_names` | Label names — globally or on one `metric` (prometheus/loki/tempo tags) |
@@ -427,12 +427,14 @@ explicit windows are limited to 31 days. A bounded series sample is not a
 global active-series count. Insights consumes the supported Prometheus/Tempo
 tools through this MCP endpoint using the signed-in user's delegated access.
 
-Insights also uses `query_records` for application and SQL dashboards. These
-providers can project numeric columns through `query_metrics`; inventories do
-not become historical series unless the source supplies timestamps. See the
-[repository example library](dashboard-repository-examples.md) and the
-[Shorted](shorted-provider.md), [Uptime](uptime-provider.md) and
-[PostgreSQL](postgresql-provider.md) adapter contracts.
+Insights also uses `query_records` for profiling, cost allocation, SQL, and
+application record dashboards. Record providers can project numeric columns
+through `query_metrics`; inventories do not become historical series unless the
+source supplies timestamps. See the
+[dashboard examples guide](dashboard-repository-examples.md) and the
+[Pyroscope](pyroscope-provider.md), [OpenCost](opencost-provider.md),
+[PostgreSQL](postgresql-provider.md), and [Uptime](uptime-provider.md) adapter
+contracts.
 
 When Insights is configured, the same MCP endpoint additionally exposes:
 
@@ -552,18 +554,22 @@ apiVersion: observability.paprika.io/v1alpha1
 kind: ObservabilityProvider
 metadata:
   name: prometheus
-  namespace: paprika-e2e
+  namespace: observability
 spec:
   type: prometheus                     # prometheus | loki | tempo | otlp | pyroscope | opencost |
                                        # gcp-cloudlogging | gcp-cloudmonitoring | gcp-cloudtrace |
                                        # aws-cloudwatch-logs | aws-cloudwatch-metrics |
                                        # aws-xray | aws-cloudtrail | vultr-monitoring |
-                                       # postgresql | shorted | uptime | mock
+                                       # postgresql | uptime | mock
   config:
     endpoint: http://kube-prometheus-stack-prometheus.monitoring:9090
   # credentialsSecretRef:             # optional
   #   name: grafana-cloud-token       # namespace/key optional (default: CR ns, "credentials")
 ```
+
+<Important title="Secret opt-in label required">
+The referenced Secret must carry the label `observability.paprika.io/credentials=true`. Any unlabelled Secret is refused and reported as `NotConfigured`, preventing a provider manifest from reading arbitrary cluster Secrets.
+</Important>
 
 - `spec.config` is opaque per-connector JSON, validated at admission by the
   connector itself (webhook `rejectInlineCredentials` refuses literal
@@ -609,7 +615,6 @@ spec:
 | `pyroscope` | records | Bounded `/pyroscope/render` Flamebearer v1 profile query (`<= 24h`, `max-nodes` 16–4096, 4 MiB cap) decoded into validated `dataframe.Frame` stack rows with sample rate, build ID, symbol status, and truncation; probe = 5m `process_cpu` read. See [Pyroscope provider](pyroscope-provider.md) |
 | `opencost` | records | Bounded `/allocation/compute` cost query (`1h`–`168h` window or JSON filter with `aggregate`, `currency`, `controlKey`, `canaryKey`, `includeIdle=true`) decoded into cohort/category `dataframe.Frame` rows keeping idle/unallocated spend separate; probe = `1h` read. See [OpenCost provider](opencost-provider.md) |
 | `postgresql` | metrics, records | Single read-only `SELECT`/`WITH` in `BEGIN READ ONLY` with verified TLS, unprivileged reader-role check, positional bind parameters, and optional metric projection; probe = `SELECT 1 AS value`. See [PostgreSQL provider](postgresql-provider.md) |
-| `shorted` | metrics, records | Allowlisted Shorted Connect RPC read operations (JSON `operation` + typed `args` + optional metric `projection`). See [Shorted provider](shorted-provider.md) |
 | `uptime` | metrics, records | Organization-scoped Uptime Connect RPC reads (`overview`, `services`, `slo`, `reliability_insights`, etc.) with optional metric `projection`. See [Uptime provider](uptime-provider.md) |
 | `vultr-monitoring` | metrics | Vultr v2 account and per-instance bandwidth metrics |
 | `gcp-cloudlogging` | logs | Query = Cloud Logging [advanced filter](https://cloud.google.com/logging/docs/view/logging-query-language); empty → probe (`entries:list`, 1 entry) |
@@ -701,9 +706,9 @@ and resources. Its render-only helper emits three resources and keeps public
 routing disabled unless explicitly requested and approved.
 
 ```sh
-helm upgrade paprika-e2e charts/chart/ \
-  --namespace paprika-e2e --values deploy/test-values.yaml \
-  --values deploy/omega-values.yaml \
+helm upgrade paprika charts/chart/ \
+  --namespace paprika-system \
+  --values values.yaml \
   --set observabilityGateway.enabled=true --wait --timeout 5m
 ```
 
@@ -729,9 +734,9 @@ observabilityGateway:
 Verify:
 
 ```sh
-curl -s https://paprika.benebsworth.com/.well-known/oauth-protected-resource/observe/mcp | jq .
-# { "resource": "https://paprika.benebsworth.com/observe/mcp",
-#   "authorization_servers": ["https://paprika.benebsworth.com/observe"],
+curl -s https://paprika.example.com/.well-known/oauth-protected-resource/observe/mcp | jq .
+# { "resource": "https://paprika.example.com/observe/mcp",
+#   "authorization_servers": ["https://paprika.example.com/observe"],
 #   "scopes_supported": ["paprika:observe", "paprika:insights:write"] }
 # The authoring scope is present only when Insights is configured.
 ```
@@ -868,7 +873,7 @@ itself is agnostic to that: tools already accept any `namespace/name` provider.
 - `cmd/main_observability_gateway.go` — the `--mode=observability-gateway` runner
 - `internal/observabilitygateway/` — backend (CR + credential resolution), MCP tools, catalog/validate HTTP handlers, consent page, `New(providerType)` connector registry
 - `internal/observabilitygateway/connector/` — connector framework + registry
-- `internal/observabilitygateway/connector/{prometheus,loki,tempo,otlp,pyroscope,opencost,postgresql,shorted,uptime,vultrmonitoring}/` — OSS, profiling, cost, and application connectors
+- `internal/observabilitygateway/connector/{prometheus,loki,tempo,otlp,pyroscope,opencost,postgresql,uptime,vultrmonitoring}/` — OSS, profiling, cost, SQL, and monitoring connectors
 - `internal/observabilitygateway/connector/{awscommon,awscloudwatchlogs,awscloudwatchmetrics,awsxray,awscloudtrail}/` — AWS connectors (SDK v2, snake_case key JSON or ambient chain)
 - `internal/observabilitygateway/connector/{gcpcommon,gcpcloudlogging,gcpcloudmonitoring,gcpcloudtrace}/` — GCP connectors (x/oauth2 service-account/external_account/impersonated JSON or ambient, hand-rolled REST)
 - `internal/observabilitygateway/catalog/` — the provider-type library (metadata, config-field specs, onboarding steps, probes)
@@ -896,17 +901,29 @@ metric series, Prometheus `metric_metadata` (used automatically by Insights
 Explore for unit and histogram compatibility), and Tempo tags, including
 truncation indicators, for label cardinality and editor completion.
 
-Insights advertises **8 Insights-queryable gateway provider types** —
-Prometheus, Tempo, typed-records connectors (PostgreSQL, Shorted, Uptime),
-Grafana Pyroscope (`pyroscope`), OpenCost (`opencost`), and Mock — maintains
-stable IDs from the full provider `namespace/name`, and normalizes results for
-existing widgets and workbenches. Insights also calls `POST /observe/api/query`
-with `signal: "logs"` against authorized Loki providers for
+Insights advertises shared gateway providers across Prometheus, Tempo,
+Grafana Pyroscope (`pyroscope`), OpenCost (`opencost`), read-only PostgreSQL,
+Uptime, custom application record adapters, and Mock — maintaining stable IDs
+from the full provider `namespace/name` and normalizing results for widgets and
+workbenches. Insights also calls `POST /observe/api/query` with `signal: "logs"`
+against authorized Loki providers for
 [trace-to-log correlation](insights-workbenches.md#correlated-trace-to-log-inspection)
 (`POST /api/insights/related-logs`). Its API proxy mints a 30-second token for
 the authenticated human; it never queries as a shared service account. OAuth
 authorization and refresh also retain exact group membership. See the
 [Insights integration guide](../design/insights/README.md#shared-observability-mcp-providers).
+
+<CardGrid cols="3">
+<Card eyebrow="Profiles" badge="Flamebearer v1" title="Grafana Pyroscope" href="pyroscope-provider.md" cta="Configure Pyroscope">
+Bounded CPU and memory stack frames for differential profiling in Insights.
+</Card>
+<Card eyebrow="FinOps" badge="1h–168h" title="OpenCost allocations" href="opencost-provider.md" cta="Configure OpenCost">
+Interval Kubernetes spend by cohort with unallocated costs kept separate.
+</Card>
+<Card eyebrow="Workbenches" badge="Read-only" title="Insights investigation" href="insights-workbenches.md" cta="Open workbenches guide">
+Trace-to-log correlation, rule dry-runs, synthetic journeys, and revision diffs.
+</Card>
+</CardGrid>
 
 ## Delegate reads for an application
 
@@ -916,7 +933,7 @@ Set these Helm values to enable app telemetry.
 observabilityGateway:
   appTelemetry:
     enabled: true
-    issuer: deephost-production
+    issuer: app-platform-production
     publicKeys:
       key-2026-11: |
         -----BEGIN PUBLIC KEY-----
