@@ -542,6 +542,20 @@ export const PromotionReviewState = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * @generated from enum paprika.v1.FleetDriftClusterStatus
+ */
+export const FleetDriftClusterStatus = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.FleetDriftClusterStatus",
+  [
+    {no: 0, name: "FLEET_DRIFT_CLUSTER_STATUS_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "FLEET_DRIFT_CLUSTER_STATUS_ALIGNED", localName: "ALIGNED"},
+    {no: 2, name: "FLEET_DRIFT_CLUSTER_STATUS_DRIFTED", localName: "DRIFTED"},
+    {no: 3, name: "FLEET_DRIFT_CLUSTER_STATUS_UNREACHABLE", localName: "UNREACHABLE"},
+    {no: 4, name: "FLEET_DRIFT_CLUSTER_STATUS_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -4478,6 +4492,136 @@ export const RetryApplicationPromotionVerificationResponse = /*@__PURE__*/ proto
     { no: 7, name: "attempts_limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 9, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * Read-only fleet-wide drift review projection (issue #236 / F21).
+ * Collects bounded, authorized per-resource field differences, cluster
+ * reachability states, existing ignore-rule context, and current-snapshot
+ * cross-fleet recurring differences without mutating state.
+ *
+ * @generated from message paprika.v1.GetFleetDriftReviewRequest
+ */
+export const GetFleetDriftReviewRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetFleetDriftReviewRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "cluster", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "search", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "include_fields", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "page_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.FleetDriftClusterCell
+ */
+export const FleetDriftClusterCell = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.FleetDriftClusterCell",
+  () => [
+    { no: 1, name: "cluster_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "cluster_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "cluster_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "status", kind: "enum", T: proto3.getEnumType(FleetDriftClusterStatus) },
+    { no: 5, name: "total_applications", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "drifted_applications", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "unreachable_applications", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "status_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.FleetDriftFieldEntry
+ */
+export const FleetDriftFieldEntry = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.FleetDriftFieldEntry",
+  () => [
+    { no: 1, name: "path", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "desired", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "live", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "ignored", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "field_manager", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.FleetDriftResourceEntry
+ */
+export const FleetDriftResourceEntry = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.FleetDriftResourceEntry",
+  () => [
+    { no: 1, name: "cluster_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "cluster_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "cluster_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "group", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "resource_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "resource_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "desired_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "sync_state", kind: "enum", T: proto3.getEnumType(FleetSyncState) },
+    { no: 15, name: "detail_state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 16, name: "reason", kind: "enum", T: proto3.getEnumType(DriftReason) },
+    { no: 17, name: "changed_field_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 18, name: "actionable_field_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 19, name: "ignored_field_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 20, name: "fields", kind: "message", T: FleetDriftFieldEntry, repeated: true },
+    { no: 21, name: "fields_truncated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 22, name: "last_applied_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 23, name: "last_applied_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 24, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 25, name: "existing_ignore_rules", kind: "message", T: IgnoredFieldRule, repeated: true },
+    { no: 26, name: "owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 27, name: "owner_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 28, name: "on_call", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 29, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.FleetDriftRecurrenceGroup
+ */
+export const FleetDriftRecurrenceGroup = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.FleetDriftRecurrenceGroup",
+  () => [
+    { no: 1, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "field_path", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "desired", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "live", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "ignored", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "occurrence_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "clusters", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 8, name: "applications", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetFleetDriftReviewResponse
+ */
+export const GetFleetDriftReviewResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetFleetDriftReviewResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "evaluated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "index_generation", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 5, name: "total_clusters", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "aligned_clusters", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "drifted_clusters", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "unreachable_clusters", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "clusters", kind: "message", T: FleetDriftClusterCell, repeated: true },
+    { no: 10, name: "resources", kind: "message", T: FleetDriftResourceEntry, repeated: true },
+    { no: 11, name: "recurring_differences", kind: "message", T: FleetDriftRecurrenceGroup, repeated: true },
+    { no: 12, name: "total_applications_scanned", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "truncated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 14, name: "recurrence_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

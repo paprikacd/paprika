@@ -2532,6 +2532,7 @@ service PaprikaService {
   rpc GetApplicationPromotion(GetApplicationPromotionRequest) returns (GetApplicationPromotionResponse);
   rpc ApproveApplicationPromotion(ApproveApplicationPromotionRequest) returns (ApproveApplicationPromotionResponse);
   rpc RetryApplicationPromotionVerification(RetryApplicationPromotionVerificationRequest) returns (RetryApplicationPromotionVerificationResponse);
+  rpc GetFleetDriftReview(GetFleetDriftReviewRequest) returns (GetFleetDriftReviewResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -2942,6 +2943,116 @@ message RetryApplicationPromotionVerificationResponse {
   uint32 attempts_limit = 7;
   string target_config_hash = 8;
   string resource_version = 9;
+}
+
+// Read-only fleet-wide drift review projection (issue #236 / F21).
+// Collects bounded, authorized per-resource field differences, cluster
+// reachability states, existing ignore-rule context, and current-snapshot
+// cross-fleet recurring differences without mutating state.
+message GetFleetDriftReviewRequest {
+  // Optional namespace filter. Empty scopes to every authorized namespace.
+  string namespace = 1;
+  // Optional cluster filter (cluster name or namespace/name).
+  string cluster = 2;
+  // Optional project filter (project name or namespace/project).
+  string project = 3;
+  // Optional search query matching application, cluster, kind, or resource name.
+  string search = 4;
+  // Include field-level desired/live entries (capped at 20 per resource).
+  bool include_fields = 5;
+  // Maximum resources returned (default 100, capped at 200).
+  uint32 page_size = 6;
+}
+
+enum FleetDriftClusterStatus {
+  FLEET_DRIFT_CLUSTER_STATUS_UNSPECIFIED = 0;
+  FLEET_DRIFT_CLUSTER_STATUS_ALIGNED = 1;
+  FLEET_DRIFT_CLUSTER_STATUS_DRIFTED = 2;
+  FLEET_DRIFT_CLUSTER_STATUS_UNREACHABLE = 3;
+  FLEET_DRIFT_CLUSTER_STATUS_UNKNOWN = 4;
+}
+
+message FleetDriftClusterCell {
+  string cluster_namespace = 1;
+  string cluster_name = 2;
+  string cluster_label = 3;
+  FleetDriftClusterStatus status = 4;
+  uint32 total_applications = 5;
+  uint32 drifted_applications = 6;
+  uint32 unreachable_applications = 7;
+  string status_reason = 8;
+  int64 observed_at_unix_ms = 9;
+}
+
+message FleetDriftFieldEntry {
+  string path = 1;
+  string desired = 2;
+  string live = 3;
+  bool ignored = 4;
+  string field_manager = 5;
+}
+
+message FleetDriftResourceEntry {
+  // Stable resource identity: cluster + namespace + GVK + resource name + RV.
+  string cluster_namespace = 1;
+  string cluster_name = 2;
+  string cluster_label = 3;
+  string application_namespace = 4;
+  string application_name = 5;
+  string project = 6;
+  string group = 7;
+  string version = 8;
+  string kind = 9;
+  string resource_name = 10;
+  string resource_namespace = 11;
+  string resource_version = 12;
+  string desired_revision = 13;
+  FleetSyncState sync_state = 14;
+  DataState detail_state = 15;
+  DriftReason reason = 16;
+  uint32 changed_field_count = 17;
+  uint32 actionable_field_count = 18;
+  uint32 ignored_field_count = 19;
+  repeated FleetDriftFieldEntry fields = 20;
+  bool fields_truncated = 21;
+  string last_applied_by = 22;
+  int64 last_applied_at_unix_ms = 23;
+  int64 observed_at_unix_ms = 24;
+  repeated IgnoredFieldRule existing_ignore_rules = 25;
+  string owner = 26;
+  string owner_label = 27;
+  string on_call = 28;
+  string unavailable_reason = 29;
+}
+
+message FleetDriftRecurrenceGroup {
+  string kind = 1;
+  string field_path = 2;
+  string desired = 3;
+  string live = 4;
+  bool ignored = 5;
+  uint32 occurrence_count = 6;
+  repeated string clusters = 7;
+  repeated string applications = 8;
+}
+
+message GetFleetDriftReviewResponse {
+  DataState state = 1;
+  string unavailable_reason = 2;
+  int64 evaluated_at_unix_ms = 3;
+  uint64 index_generation = 4;
+  uint32 total_clusters = 5;
+  uint32 aligned_clusters = 6;
+  uint32 drifted_clusters = 7;
+  uint32 unreachable_clusters = 8;
+  repeated FleetDriftClusterCell clusters = 9;
+  repeated FleetDriftResourceEntry resources = 10;
+  repeated FleetDriftRecurrenceGroup recurring_differences = 11;
+  uint32 total_applications_scanned = 12;
+  bool truncated = 13;
+  // Explicit honesty notice: temporal recurrence history is shown only when
+  // retained observations exist; current-snapshot groups never fabricate history.
+  string recurrence_notice = 14;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

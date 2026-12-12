@@ -112,6 +112,10 @@ func (s *PaprikaServer) GetDataSources(
 			response.Sources = append(response.Sources, s.capacityDataSourceStatus(ctx, req.Msg.Namespace, source.reason))
 			continue
 		}
+		if source.class == paprikav1.DataClass_DATA_CLASS_DRIFT_DETAIL {
+			response.Sources = append(response.Sources, s.driftDetailDataSourceStatus(source.reason))
+			continue
+		}
 		response.Sources = append(response.Sources, &paprikav1.DataSourceStatus{
 			DataClass:         source.class,
 			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
@@ -158,31 +162,14 @@ func (s *PaprikaServer) GetApplicationOwnership(
 	return connect.NewResponse(&paprikav1.GetApplicationOwnershipResponse{Ownership: ownership}), nil
 }
 
-// ListDriftDetails returns an empty page rather than an error: an unconfigured
-// data class is a normal state the console renders, not a failure. The zero
-// counts are safe to read only alongside state, which is why state leads the
-// message.
+// ListDriftDetails returns bounded, normalized per-resource field drift details
+// for a single Application. When no Kubernetes live-read collector is wired, it
+// reports DATA_STATE_NOT_CONFIGURED honestly rather than empty synced results.
 func (s *PaprikaServer) ListDriftDetails(
 	ctx context.Context,
 	req *connect.Request[paprikav1.ListDriftDetailsRequest],
 ) (*connect.Response[paprikav1.ListDriftDetailsResponse], error) {
-	if req == nil || req.Msg == nil {
-		return nil, fleetInvalidArgument("request is required")
-	}
-	// Enforce the page bound from day one so the console learns the real limit
-	// against the stub instead of discovering it when collection lands.
-	if req.Msg.PageSize > maxFleetPageSize {
-		return nil, fleetInvalidArgument("page_size must not exceed %d", maxFleetPageSize)
-	}
-	if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Application, "application"); err != nil {
-		return nil, err
-	}
-	// An empty next_cursor is the completeness marker for "no further pages", and
-	// evaluated_at stays zero because no evaluation happened.
-	return connect.NewResponse(&paprikav1.ListDriftDetailsResponse{
-		State:     paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
-		Resources: []*paprikav1.ResourceDriftDetail{},
-	}), nil
+	return s.listDriftDetails(ctx, req)
 }
 
 // GetApplicationLifecycle returns the full six-phase vector with every phase

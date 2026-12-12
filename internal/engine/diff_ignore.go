@@ -33,26 +33,30 @@ func ApplyIgnoreDifferences(desired, live map[string]unstructured.Unstructured, 
 	}
 }
 
+// IgnoreDiffMatches reports whether a rule's group/kind/name/namespace scope
+// selects a resource with the given identity. Empty scope fields are wildcards.
+func IgnoreDiffMatches(id *pipelinesv1alpha1.IgnoreDiff, group, kind, name, namespace string) bool {
+	if id.Group != "" && group != id.Group {
+		return false
+	}
+	if id.Kind != "" && kind != id.Kind {
+		return false
+	}
+	if id.Name != "" && name != id.Name {
+		return false
+	}
+	if id.Namespace != "" && namespace != id.Namespace {
+		return false
+	}
+	return true
+}
+
 // ignoreDiffMatches reports whether a rule's group/kind/name/namespace scope
 // selects the object. Empty scope fields are wildcards — a rule with no scope
 // applies to every object, preserving pre-scoping behavior.
 func ignoreDiffMatches(id *pipelinesv1alpha1.IgnoreDiff, obj unstructured.Unstructured) bool {
-	if id.Group != "" {
-		group, _ := parseGroupVersion(obj.GetAPIVersion())
-		if group != id.Group {
-			return false
-		}
-	}
-	if id.Kind != "" && obj.GetKind() != id.Kind {
-		return false
-	}
-	if id.Name != "" && obj.GetName() != id.Name {
-		return false
-	}
-	if id.Namespace != "" && obj.GetNamespace() != id.Namespace {
-		return false
-	}
-	return true
+	group, _ := parseGroupVersion(obj.GetAPIVersion())
+	return IgnoreDiffMatches(id, group, obj.GetKind(), obj.GetName(), obj.GetNamespace())
 }
 
 // parseGroupVersion splits apiVersion into group and version.
