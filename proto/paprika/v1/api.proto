@@ -2495,6 +2495,118 @@ service PaprikaService {
   rpc TerminateWorkload(TerminateWorkloadRequest) returns (TerminateWorkloadResponse);
   rpc ListCompute(ListComputeRequest) returns (ListComputeResponse);
   rpc GetComputePod(GetComputePodRequest) returns (GetComputePodResponse);
+  rpc GetApplicationSyncWindows(GetApplicationSyncWindowsRequest) returns (GetApplicationSyncWindowsResponse);
+}
+
+// Sync-window decision explanation and bounded forecast (issue #243).
+message GetApplicationSyncWindowsRequest {
+  string namespace = 1;
+  string name = 2;
+  // Optional stage override; defaults to the Application's resolved target stage.
+  string stage = 3;
+  // Optional evaluation instant in Unix milliseconds; defaults to server time.
+  int64 evaluated_at_unix_ms = 4;
+  // Optional forecast start in Unix milliseconds; defaults to evaluated_at.
+  int64 horizon_start_unix_ms = 5;
+  // Optional forecast duration in seconds; defaults to 86400 (24h), capped at 604800 (7d).
+  int64 horizon_seconds = 6;
+  // Optional display IANA timezone; defaults to the first applicable window's timezone or UTC.
+  string timezone = 7;
+  // Optional manual override preview flag; forecast intervals still describe automatic sync eligibility.
+  bool manual = 8;
+}
+
+message SyncWindowSpan {
+  int64 start_unix_ms = 1;
+  int64 end_unix_ms = 2;
+  bool truncated_at_horizon = 3;
+}
+
+message SyncWindowValidationError {
+  int32 rule_index = 1;
+  string schedule = 2;
+  string duration = 3;
+  string timezone = 4;
+  string message = 5;
+}
+
+message SyncWindowRuleExplanation {
+  int32 index = 1;
+  string kind = 2;
+  string schedule = 3;
+  string duration = 4;
+  string timezone = 5;
+  string effective_timezone = 6;
+  repeated string stages = 7;
+  bool applies_to_stage = 8;
+  bool valid = 9;
+  string error = 10;
+  bool active_at_evaluated = 11;
+  SyncWindowSpan active_span = 12;
+  SyncWindowSpan next_span = 13;
+  repeated SyncWindowSpan occurrences = 14;
+}
+
+message SyncWindowDecision {
+  bool allowed = 1;
+  string code = 2;
+  string reason = 3;
+  // Raw NextTransition hint from IsSyncAllowed; NOT the next eligible interval.
+  int64 next_transition_unix_ms = 4;
+  repeated int32 active_rule_indexes = 5;
+  repeated int32 blocking_rule_indexes = 6;
+  repeated int32 allowing_rule_indexes = 7;
+}
+
+message SyncWindowTransition {
+  int64 at_unix_ms = 1;
+  repeated int32 rule_indexes = 2;
+  string summary = 3;
+}
+
+message SyncWindowForecastInterval {
+  int64 start_unix_ms = 1;
+  int64 end_unix_ms = 2;
+  bool allowed = 3;
+  string code = 4;
+  string reason = 5;
+  repeated int32 active_rule_indexes = 6;
+  repeated int32 blocking_rule_indexes = 7;
+  repeated int32 allowing_rule_indexes = 8;
+  bool contains_evaluated_at = 9;
+}
+
+message SyncWindowCombinedBlock {
+  int64 start_unix_ms = 1;
+  int64 end_unix_ms = 2;
+  repeated int32 rule_indexes = 3;
+}
+
+message GetApplicationSyncWindowsResponse {
+  string namespace = 1;
+  string name = 2;
+  string stage = 3;
+  string effective_timezone = 4;
+  int64 evaluated_at_unix_ms = 5;
+  int64 horizon_start_unix_ms = 6;
+  int64 horizon_end_unix_ms = 7;
+  bool manual_override = 8;
+  bool valid = 9;
+  repeated SyncWindowValidationError validation_errors = 10;
+  SyncWindowDecision current = 11;
+  repeated SyncWindowRuleExplanation rules = 12;
+  repeated SyncWindowTransition transitions = 13;
+  repeated SyncWindowForecastInterval intervals = 14;
+  repeated SyncWindowCombinedBlock combined_blocks = 15;
+  SyncWindowSpan current_eligible = 16;
+  SyncWindowSpan next_eligible = 17;
+  bool truncated = 18;
+  string eligibility_notice = 19;
+  string manual_override_notice = 20;
+  // Configured stages on the Application so operators can inspect other stage scopes.
+  repeated string available_stages = 21;
+  // Application sync policy ("Auto" or "Manual") for contextual display.
+  string sync_policy = 22;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

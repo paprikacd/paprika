@@ -47,6 +47,7 @@ import { applicationClient as client, isApplicationNotFound, useApplicationData 
 import { ApplicationHealth } from "@/components/dashboard/application-health"
 import { ApplicationDashboards, ApplicationMetricsLink } from "@/components/dashboard/application-insights"
 import { ApplicationSLOs } from "@/components/dashboard/application-slos"
+import { ApplicationSyncWindows } from "@/components/dashboard/application-sync-windows"
 import { OperationalLinkIcon } from "@/components/dashboard/operational-link-icon"
 import { OperationalMetadata, safeOperationalLink } from "@/components/dashboard/application-operations"
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
@@ -250,9 +251,19 @@ function ApplicationDetail() {
   const namespace = searchParams.get("namespace") ?? ""
   const name = searchParams.get("name") ?? ""
 
+  const tabParam = searchParams.get("tab")
+  const [appliedTabParam, setAppliedTabParam] = useState<string | null>(null)
   const [notice, setNotice] = useState("")
   const [busyAction, setBusyAction] = useState<string | null>(null)
-  const [tab, setTab] = useState<SubTab>("overview")
+  const [tab, setTab] = useState<SubTab>(() =>
+    SUB_TABS.some((t) => t.id === tabParam) ? (tabParam as SubTab) : "overview"
+  )
+  if (tabParam && appliedTabParam !== tabParam) {
+    setAppliedTabParam(tabParam)
+    if (SUB_TABS.some((t) => t.id === tabParam)) {
+      setTab(tabParam as SubTab)
+    }
+  }
   const [resourceView, setResourceView] = useState<ResourceView>("graph")
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [selected, setSelected] = useState<InspectedResource | null>(null)
@@ -473,6 +484,22 @@ function ApplicationDetail() {
                 label={syncLabel}
                 className="gap-1.5 text-note"
               />
+              {(() => {
+                const winCond = (application.conditions ?? []).find(
+                  (c) => c.type === "SyncWindow" && c.status === "False"
+                )
+                if (!winCond) return null
+                return (
+                  <button
+                    type="button"
+                    onClick={() => changeTab("policy")}
+                    title={winCond.message || "Inspect sync window schedule and rules"}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-2 py-0.5 font-mono text-meta font-semibold text-status-degraded-text hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {winCond.reason === "Invalid" ? "Window invalid" : "Window blocked"}
+                  </button>
+                )
+              })()}
             </div>
 
             <ul className="mt-2 flex list-none flex-wrap gap-1.5">
@@ -691,7 +718,16 @@ function ApplicationDetail() {
         {tab === "pipelines" ? <PipelinesBoard application={application} /> : null}
 
         {tab === "policy" ? (
-          <PolicyBoards application={application} release={currentRelease} />
+          <PolicyBoards
+            application={application}
+            release={currentRelease}
+            manualSyncBusy={busyAction === "sync"}
+            onManualSync={() =>
+              runAction("sync", "Sync", () =>
+                client.syncApplication({ namespace, name })
+              )
+            }
+          />
         ) : null}
 
         {tab === "manifest" ? <ManifestBoard application={application} /> : null}
@@ -1312,28 +1348,36 @@ function PipelinesBoard({ application }: { application: Application }) {
 function PolicyBoards({
   application,
   release,
+  onManualSync,
+  manualSyncBusy,
 }: {
   application: Application
   release: Release | null
+  onManualSync?: () => void
+  manualSyncBusy?: boolean
 }) {
   const conditions = application.conditions ?? []
   const policyResults = release?.policyResults ?? []
   const gates = application.gates ?? []
 
-  if (conditions.length === 0 && policyResults.length === 0 && gates.length === 0) {
-    return (
-      <Blueprint>
-        <BoardHeader title="Policy" />
-        <p className="px-3.5 py-6 text-note text-muted-foreground">
-          No gates, policies or conditions have been evaluated for this
-          application.
-        </p>
-      </Blueprint>
-    )
-  }
-
   return (
     <>
+      <ApplicationSyncWindows
+        namespace={application.namespace}
+        name={application.name}
+        onManualSync={onManualSync}
+        manualSyncBusy={manualSyncBusy}
+      />
+
+      {conditions.length === 0 && policyResults.length === 0 && gates.length === 0 ? (
+        <Blueprint>
+          <BoardHeader title="Policy" />
+          <p className="px-3.5 py-6 text-note text-muted-foreground">
+            No gates, policies or conditions have been evaluated for this
+            application.
+          </p>
+        </Blueprint>
+      ) : null}
       {policyResults.length > 0 ? (
         <Blueprint>
           <BoardHeader

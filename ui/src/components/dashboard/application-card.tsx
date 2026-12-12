@@ -43,15 +43,26 @@ function PhaseTimeline({ phase }: { phase: string }) {
   )
 }
 
-function SyncWindowBadge({ conditions }: { conditions?: Application["conditions"] }) {
+function SyncWindowBadge({
+  conditions,
+  href,
+}: {
+  conditions?: Application["conditions"]
+  href: string
+}) {
   if (!conditions) return null
   const cond = conditions.find((c) => c.type === "SyncWindow")
   if (!cond || cond.status !== "False") return null
+  const label = cond.reason === "Invalid" ? "Window invalid" : "Window blocked"
   return (
-    <span className="inline-flex items-center gap-1 rounded-[2px] bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20">
+    <Link
+      href={href}
+      title={cond.message || "Inspect sync window schedule and rules"}
+      className="inline-flex items-center gap-1 rounded-[2px] bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20 hover:bg-amber-500/20"
+    >
       <Clock className="size-3" />
-      Window blocked
-    </span>
+      {label}
+    </Link>
   )
 }
 
@@ -474,7 +485,10 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <StatusBadge status={application.phase} />
-            <SyncWindowBadge conditions={application.conditions} />
+            <SyncWindowBadge
+              conditions={application.conditions}
+              href={`${detailHref}&tab=policy#sync-windows`}
+            />
             {onSynced && <SyncButton application={application} onSynced={onSynced} />}
             <Link
               href={detailHref}

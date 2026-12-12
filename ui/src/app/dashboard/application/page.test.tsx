@@ -11,6 +11,7 @@ const mockClient = vi.hoisted(() => ({
   getDataSources: vi.fn(),
   getApplicationOwnership: vi.fn(),
   getApplicationLifecycle: vi.fn(),
+  getApplicationSyncWindows: vi.fn(),
   getRevisionInfo: vi.fn(),
   getResource: vi.fn(),
   syncApplication: vi.fn(),
@@ -500,6 +501,74 @@ describe("ApplicationDetailPage", () => {
     } finally {
       globalThis.EventSource = original
     }
+  })
+
+  it("opens the Policy sync-window inspector from ?tab=policy and the Window blocked header badge", async () => {
+    const user = userEvent.setup()
+    mockClient.getApplication.mockResolvedValue({
+      application: {
+        ...APPLICATION,
+        conditions: [
+          {
+            type: "SyncWindow",
+            status: "False",
+            reason: "Blocked",
+            message: "blocked by window 15 14 * * * until 2026-11-11T03:45:00Z",
+            lastTransitionTime: "2026-11-11T03:15:00Z",
+          },
+        ],
+      },
+    })
+    mockClient.getApplicationSyncWindows.mockResolvedValue({
+      namespace: "payments",
+      name: "checkout-api",
+      stage: "prod-eu-1",
+      availableStages: ["prod-eu-1"],
+      effectiveTimezone: "UTC",
+      evaluatedAtUnixMs: BigInt(Date.parse("2026-11-11T03:25:00Z")),
+      horizonStartUnixMs: BigInt(Date.parse("2026-11-11T03:25:00Z")),
+      horizonEndUnixMs: BigInt(Date.parse("2026-11-11T05:00:00Z")),
+      valid: true,
+      validationErrors: [],
+      current: {
+        allowed: false,
+        code: "BLOCKED_ACTIVE_BLOCK",
+        reason: "Blocked by block rule #1 (15 14 * * *) until 03:45 UTC.",
+        nextTransitionUnixMs: BigInt(Date.parse("2026-11-11T03:45:00Z")),
+        activeRuleIndexes: [0],
+        blockingRuleIndexes: [0],
+        allowingRuleIndexes: [],
+      },
+      rules: [],
+      transitions: [],
+      intervals: [
+        {
+          startUnixMs: BigInt(Date.parse("2026-11-11T03:25:00Z")),
+          endUnixMs: BigInt(Date.parse("2026-11-11T05:00:00Z")),
+          allowed: false,
+          code: "BLOCKED_ACTIVE_BLOCK",
+          reason: "Blocked by block rule #1 (15 14 * * *) until 03:45 UTC.",
+          activeRuleIndexes: [0],
+          blockingRuleIndexes: [0],
+          allowingRuleIndexes: [],
+          containsEvaluatedAt: true,
+        },
+      ],
+      combinedBlocks: [],
+      eligibilityNotice: "Window eligibility does not indicate release readiness.",
+      manualOverrideNotice: "Manual sync requires authorized action.",
+      truncated: false,
+      syncPolicy: "Auto",
+    })
+
+    render(<ApplicationDetailPage />)
+    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+
+    const badge = screen.getByRole("button", { name: "Window blocked" })
+    await user.click(badge)
+
+    expect(await screen.findByRole("heading", { name: "Sync windows" })).toBeInTheDocument()
+    expect(await screen.findByText("Blocked by window rules")).toBeInTheDocument()
   })
 })
 
