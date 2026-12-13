@@ -7,6 +7,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { ApplicationPromotionWorkbench } from "@/components/dashboard/application-promotion-workbench"
 import { ArtifactReleaseComposer } from "@/components/dashboard/artifact-release-composer"
 import { DeploymentExecutionJournal } from "@/components/dashboard/deployment-execution-journal"
+import { RunbookEvidenceChecklist } from "@/components/dashboard/runbook-evidence-checklist"
 import { DeploymentPreflightWorkbench } from "@/components/dashboard/deployment-preflight-workbench"
 import { ApplicationReleaseHistory } from "@/components/dashboard/application-release-history"
 import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
@@ -248,6 +249,7 @@ const SUB_TABS = [
   { id: "preflight", label: "Preflight" },
   { id: "artifact", label: "Artifact" },
   { id: "journal", label: "Journal" },
+  { id: "runbook", label: "Runbook" },
   { id: "pipelines", label: "Pipelines" },
   { id: "policy", label: "Policy" },
   { id: "manifest", label: "Manifest" },
@@ -897,6 +899,15 @@ function ApplicationDetail() {
             namespace={namespace}
             name={name}
             defaultReleaseName={application.releaseRef}
+          />
+        ) : null}
+
+        {tab === "runbook" ? (
+          <RunbookEvidenceChecklist
+            namespace={namespace}
+            application={name}
+            project={application.project || "default"}
+            liveRevision={application.sourceRevision || application.revision}
           />
         ) : null}
 

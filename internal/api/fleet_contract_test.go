@@ -793,7 +793,7 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 50, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 54, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
@@ -870,6 +870,10 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "GetReleaseTrainPlan", input: "paprika.v1.GetReleaseTrainPlanRequest", output: "paprika.v1.GetReleaseTrainPlanResponse"},
 	{name: "ReviewReleaseTrainPlan", input: "paprika.v1.ReviewReleaseTrainPlanRequest", output: "paprika.v1.ReviewReleaseTrainPlanResponse"},
 	{name: "SaveReleaseTrainPlan", input: "paprika.v1.SaveReleaseTrainPlanRequest", output: "paprika.v1.SaveReleaseTrainPlanResponse"},
+	{name: "ListRunbookChecklists", input: "paprika.v1.ListRunbookChecklistsRequest", output: "paprika.v1.ListRunbookChecklistsResponse"},
+	{name: "GetRunbookChecklist", input: "paprika.v1.GetRunbookChecklistRequest", output: "paprika.v1.GetRunbookChecklistResponse"},
+	{name: "SaveRunbookChecklist", input: "paprika.v1.SaveRunbookChecklistRequest", output: "paprika.v1.SaveRunbookChecklistResponse"},
+	{name: "RunChecklistDiagnosticRead", input: "paprika.v1.RunChecklistDiagnosticReadRequest", output: "paprika.v1.RunChecklistDiagnosticReadResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

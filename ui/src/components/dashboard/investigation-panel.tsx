@@ -5,9 +5,11 @@ import { createPromiseClient } from "@connectrpc/connect"
 import { createTransport } from "@/lib/transport"
 import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import type { InvestigateResponse } from "@/gen/paprika/v1/api_pb"
+import Link from "next/link"
 import {
   CheckCircle2,
   ChevronRight,
+  ListChecks,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -258,9 +260,18 @@ export function InvestigationPanel({
                     )}
                     {f.playbook && f.playbook.length > 0 && (
                       <div className="border-t border-rule-soft bg-background/40 px-3 py-2">
-                        <p className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">
-                          Suggested fixes
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">
+                            Suggested fixes
+                          </p>
+                          <Link
+                            href={`/dashboard/application/?namespace=${encodeURIComponent(applicationNamespace)}&name=${encodeURIComponent(applicationName)}&tab=runbook`}
+                            className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-primary hover:underline"
+                          >
+                            <ListChecks className="size-3" aria-hidden="true" />
+                            Track in Runbook
+                          </Link>
+                        </div>
                         <ul className="mt-1 list-none space-y-1 text-note">
                           {f.playbook.map((step, k) => (
                             <li key={k} className="flex items-start gap-2">

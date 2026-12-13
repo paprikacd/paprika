@@ -1900,6 +1900,93 @@ export declare enum ReleaseTrainDriftKind {
 }
 
 /**
+ * Evidence-linked investigation runbook checklists (F19 / #234).
+ *
+ * @generated from enum paprika.v1.RunbookStepVerificationState
+ */
+export declare enum RunbookStepVerificationState {
+  /**
+   * @generated from enum value: RUNBOOK_STEP_VERIFICATION_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_VERIFICATION_STATE_PENDING = 1;
+   */
+  PENDING = 1,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_VERIFICATION_STATE_IN_PROGRESS = 2;
+   */
+  IN_PROGRESS = 2,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_VERIFICATION_STATE_VERIFIED = 3;
+   */
+  VERIFIED = 3,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_VERIFICATION_STATE_BLOCKED = 4;
+   */
+  BLOCKED = 4,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_VERIFICATION_STATE_FAILED = 5;
+   */
+  FAILED = 5,
+}
+
+/**
+ * @generated from enum paprika.v1.RunbookStepAttestationState
+ */
+export declare enum RunbookStepAttestationState {
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ATTESTATION_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ATTESTATION_STATE_NOT_ATTESTED = 1;
+   */
+  NOT_ATTESTED = 1,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ATTESTATION_STATE_ATTESTED = 2;
+   */
+  ATTESTED = 2,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ATTESTATION_STATE_REJECTED = 3;
+   */
+  REJECTED = 3,
+}
+
+/**
+ * @generated from enum paprika.v1.RunbookStepActionState
+ */
+export declare enum RunbookStepActionState {
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ACTION_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ACTION_STATE_NONE = 1;
+   */
+  NONE = 1,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ACTION_STATE_LINKED_WORKFLOW = 2;
+   */
+  LINKED_WORKFLOW = 2,
+
+  /**
+   * @generated from enum value: RUNBOOK_STEP_ACTION_STATE_EXTERNAL_COMPLETED = 3;
+   */
+  EXTERNAL_COMPLETED = 3,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -18598,6 +18685,859 @@ export declare class SaveReleaseTrainPlanResponse extends Message<SaveReleaseTra
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveReleaseTrainPlanResponse;
 
   static equals(a: SaveReleaseTrainPlanResponse | PlainMessage<SaveReleaseTrainPlanResponse> | undefined, b: SaveReleaseTrainPlanResponse | PlainMessage<SaveReleaseTrainPlanResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunbookCohortMetric
+ */
+export declare class RunbookCohortMetric extends Message<RunbookCohortMetric> {
+  /**
+   * @generated from field: string label = 1;
+   */
+  label: string;
+
+  /**
+   * @generated from field: int64 failures = 2;
+   */
+  failures: bigint;
+
+  /**
+   * @generated from field: int64 requests = 3;
+   */
+  requests: bigint;
+
+  /**
+   * @generated from field: double error_percent = 4;
+   */
+  errorPercent: number;
+
+  constructor(data?: PartialMessage<RunbookCohortMetric>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunbookCohortMetric";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunbookCohortMetric;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunbookCohortMetric;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunbookCohortMetric;
+
+  static equals(a: RunbookCohortMetric | PlainMessage<RunbookCohortMetric> | undefined, b: RunbookCohortMetric | PlainMessage<RunbookCohortMetric> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunbookStepEvidence
+ */
+export declare class RunbookStepEvidence extends Message<RunbookStepEvidence> {
+  /**
+   * @generated from field: string evidence_id = 1;
+   */
+  evidenceId: string;
+
+  /**
+   * @generated from field: string source = 2;
+   */
+  source: string;
+
+  /**
+   * @generated from field: string window = 3;
+   */
+  window: string;
+
+  /**
+   * @generated from field: string revision = 4;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: int64 captured_at_unix_ms = 5;
+   */
+  capturedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string attached_by = 6;
+   */
+  attachedBy: string;
+
+  /**
+   * @generated from field: int64 attached_at_unix_ms = 7;
+   */
+  attachedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string summary = 8;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: string detail = 9;
+   */
+  detail: string;
+
+  /**
+   * @generated from field: string resource_url = 10;
+   */
+  resourceUrl: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.RunbookCohortMetric cohort_metrics = 11;
+   */
+  cohortMetrics: RunbookCohortMetric[];
+
+  /**
+   * @generated from field: bool stale = 12;
+   */
+  stale: boolean;
+
+  /**
+   * @generated from field: string stale_reason = 13;
+   */
+  staleReason: string;
+
+  constructor(data?: PartialMessage<RunbookStepEvidence>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunbookStepEvidence";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunbookStepEvidence;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunbookStepEvidence;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunbookStepEvidence;
+
+  static equals(a: RunbookStepEvidence | PlainMessage<RunbookStepEvidence> | undefined, b: RunbookStepEvidence | PlainMessage<RunbookStepEvidence> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistStep
+ */
+export declare class RunbookChecklistStep extends Message<RunbookChecklistStep> {
+  /**
+   * @generated from field: string step_id = 1;
+   */
+  stepId: string;
+
+  /**
+   * @generated from field: int32 order = 2;
+   */
+  order: number;
+
+  /**
+   * @generated from field: string title = 3;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string instruction = 4;
+   */
+  instruction: string;
+
+  /**
+   * @generated from field: string owner = 5;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: bool requires_approval = 6;
+   */
+  requiresApproval: boolean;
+
+  /**
+   * @generated from field: bool approval_resolved = 7;
+   */
+  approvalResolved: boolean;
+
+  /**
+   * @generated from field: string approval_resolved_by = 8;
+   */
+  approvalResolvedBy: string;
+
+  /**
+   * @generated from field: int64 approval_resolved_at_unix_ms = 9;
+   */
+  approvalResolvedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: paprika.v1.RunbookStepVerificationState verification_state = 10;
+   */
+  verificationState: RunbookStepVerificationState;
+
+  /**
+   * @generated from field: int64 verification_time_unix_ms = 11;
+   */
+  verificationTimeUnixMs: bigint;
+
+  /**
+   * @generated from field: string verification_actor = 12;
+   */
+  verificationActor: string;
+
+  /**
+   * @generated from field: string blocked_reason = 13;
+   */
+  blockedReason: string;
+
+  /**
+   * @generated from field: string observed_condition = 14;
+   */
+  observedCondition: string;
+
+  /**
+   * @generated from field: paprika.v1.RunbookStepAttestationState attestation_state = 15;
+   */
+  attestationState: RunbookStepAttestationState;
+
+  /**
+   * @generated from field: string attested_by = 16;
+   */
+  attestedBy: string;
+
+  /**
+   * @generated from field: int64 attested_at_unix_ms = 17;
+   */
+  attestedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string attestation_note = 18;
+   */
+  attestationNote: string;
+
+  /**
+   * @generated from field: paprika.v1.RunbookStepActionState action_state = 19;
+   */
+  actionState: RunbookStepActionState;
+
+  /**
+   * @generated from field: string action_resource_url = 20;
+   */
+  actionResourceUrl: string;
+
+  /**
+   * @generated from field: string action_summary = 21;
+   */
+  actionSummary: string;
+
+  /**
+   * @generated from field: string resource_kind = 22;
+   */
+  resourceKind: string;
+
+  /**
+   * @generated from field: string resource_name = 23;
+   */
+  resourceName: string;
+
+  /**
+   * @generated from field: string resource_namespace = 24;
+   */
+  resourceNamespace: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.RunbookStepEvidence evidence = 25;
+   */
+  evidence: RunbookStepEvidence[];
+
+  /**
+   * @generated from field: bool has_stale_evidence = 26;
+   */
+  hasStaleEvidence: boolean;
+
+  /**
+   * @generated from field: bool verification_blocked = 27;
+   */
+  verificationBlocked: boolean;
+
+  constructor(data?: PartialMessage<RunbookChecklistStep>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunbookChecklistStep";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunbookChecklistStep;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunbookChecklistStep;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunbookChecklistStep;
+
+  static equals(a: RunbookChecklistStep | PlainMessage<RunbookChecklistStep> | undefined, b: RunbookChecklistStep | PlainMessage<RunbookChecklistStep> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistCounts
+ */
+export declare class RunbookChecklistCounts extends Message<RunbookChecklistCounts> {
+  /**
+   * @generated from field: int32 verified = 1;
+   */
+  verified: number;
+
+  /**
+   * @generated from field: int32 in_progress = 2;
+   */
+  inProgress: number;
+
+  /**
+   * @generated from field: int32 blocked = 3;
+   */
+  blocked: number;
+
+  /**
+   * @generated from field: int32 pending = 4;
+   */
+  pending: number;
+
+  /**
+   * @generated from field: int32 failed = 5;
+   */
+  failed: number;
+
+  /**
+   * @generated from field: int32 attested = 6;
+   */
+  attested: number;
+
+  /**
+   * @generated from field: int32 stale_evidence = 7;
+   */
+  staleEvidence: number;
+
+  constructor(data?: PartialMessage<RunbookChecklistCounts>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunbookChecklistCounts";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunbookChecklistCounts;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunbookChecklistCounts;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunbookChecklistCounts;
+
+  static equals(a: RunbookChecklistCounts | PlainMessage<RunbookChecklistCounts> | undefined, b: RunbookChecklistCounts | PlainMessage<RunbookChecklistCounts> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistSummary
+ */
+export declare class RunbookChecklistSummary extends Message<RunbookChecklistSummary> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string checklist_id = 4;
+   */
+  checklistId: string;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string finding_id = 6;
+   */
+  findingId: string;
+
+  /**
+   * @generated from field: string owner = 7;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: uint32 definition_version = 8;
+   */
+  definitionVersion: number;
+
+  /**
+   * @generated from field: uint32 revision = 9;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: paprika.v1.RunbookChecklistCounts counts = 10;
+   */
+  counts?: RunbookChecklistCounts;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 11;
+   */
+  updatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string updated_by = 12;
+   */
+  updatedBy: string;
+
+  constructor(data?: PartialMessage<RunbookChecklistSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunbookChecklistSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunbookChecklistSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunbookChecklistSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunbookChecklistSummary;
+
+  static equals(a: RunbookChecklistSummary | PlainMessage<RunbookChecklistSummary> | undefined, b: RunbookChecklistSummary | PlainMessage<RunbookChecklistSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistDetail
+ */
+export declare class RunbookChecklistDetail extends Message<RunbookChecklistDetail> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string checklist_id = 4;
+   */
+  checklistId: string;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string finding_id = 6;
+   */
+  findingId: string;
+
+  /**
+   * @generated from field: string finding_title = 7;
+   */
+  findingTitle: string;
+
+  /**
+   * @generated from field: string owner = 8;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: uint32 definition_version = 9;
+   */
+  definitionVersion: number;
+
+  /**
+   * @generated from field: uint32 revision = 10;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: string live_revision = 11;
+   */
+  liveRevision: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.RunbookChecklistStep steps = 12;
+   */
+  steps: RunbookChecklistStep[];
+
+  /**
+   * @generated from field: paprika.v1.RunbookChecklistCounts counts = 13;
+   */
+  counts?: RunbookChecklistCounts;
+
+  /**
+   * @generated from field: int64 created_at_unix_ms = 14;
+   */
+  createdAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 15;
+   */
+  updatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string updated_by = 16;
+   */
+  updatedBy: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 17;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string scope_notice = 18;
+   */
+  scopeNotice: string;
+
+  constructor(data?: PartialMessage<RunbookChecklistDetail>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunbookChecklistDetail";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunbookChecklistDetail;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunbookChecklistDetail;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunbookChecklistDetail;
+
+  static equals(a: RunbookChecklistDetail | PlainMessage<RunbookChecklistDetail> | undefined, b: RunbookChecklistDetail | PlainMessage<RunbookChecklistDetail> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListRunbookChecklistsRequest
+ */
+export declare class ListRunbookChecklistsRequest extends Message<ListRunbookChecklistsRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<ListRunbookChecklistsRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListRunbookChecklistsRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRunbookChecklistsRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRunbookChecklistsRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRunbookChecklistsRequest;
+
+  static equals(a: ListRunbookChecklistsRequest | PlainMessage<ListRunbookChecklistsRequest> | undefined, b: ListRunbookChecklistsRequest | PlainMessage<ListRunbookChecklistsRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListRunbookChecklistsResponse
+ */
+export declare class ListRunbookChecklistsResponse extends Message<ListRunbookChecklistsResponse> {
+  /**
+   * @generated from field: repeated paprika.v1.RunbookChecklistSummary checklists = 1;
+   */
+  checklists: RunbookChecklistSummary[];
+
+  /**
+   * @generated from field: string scope_notice = 2;
+   */
+  scopeNotice: string;
+
+  constructor(data?: PartialMessage<ListRunbookChecklistsResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListRunbookChecklistsResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListRunbookChecklistsResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListRunbookChecklistsResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListRunbookChecklistsResponse;
+
+  static equals(a: ListRunbookChecklistsResponse | PlainMessage<ListRunbookChecklistsResponse> | undefined, b: ListRunbookChecklistsResponse | PlainMessage<ListRunbookChecklistsResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetRunbookChecklistRequest
+ */
+export declare class GetRunbookChecklistRequest extends Message<GetRunbookChecklistRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string checklist_id = 3;
+   */
+  checklistId: string;
+
+  /**
+   * @generated from field: string project = 4;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<GetRunbookChecklistRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetRunbookChecklistRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRunbookChecklistRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRunbookChecklistRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRunbookChecklistRequest;
+
+  static equals(a: GetRunbookChecklistRequest | PlainMessage<GetRunbookChecklistRequest> | undefined, b: GetRunbookChecklistRequest | PlainMessage<GetRunbookChecklistRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetRunbookChecklistResponse
+ */
+export declare class GetRunbookChecklistResponse extends Message<GetRunbookChecklistResponse> {
+  /**
+   * @generated from field: paprika.v1.RunbookChecklistDetail checklist = 1;
+   */
+  checklist?: RunbookChecklistDetail;
+
+  constructor(data?: PartialMessage<GetRunbookChecklistResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetRunbookChecklistResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetRunbookChecklistResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetRunbookChecklistResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRunbookChecklistResponse;
+
+  static equals(a: GetRunbookChecklistResponse | PlainMessage<GetRunbookChecklistResponse> | undefined, b: GetRunbookChecklistResponse | PlainMessage<GetRunbookChecklistResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SaveRunbookChecklistRequest
+ */
+export declare class SaveRunbookChecklistRequest extends Message<SaveRunbookChecklistRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string checklist_id = 4;
+   */
+  checklistId: string;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string finding_id = 6;
+   */
+  findingId: string;
+
+  /**
+   * @generated from field: string finding_title = 7;
+   */
+  findingTitle: string;
+
+  /**
+   * @generated from field: string owner = 8;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.RunbookChecklistStep steps = 9;
+   */
+  steps: RunbookChecklistStep[];
+
+  /**
+   * Optimistic concurrency guard: 0 for create, or current revision when updating.
+   *
+   * @generated from field: uint32 expected_revision = 10;
+   */
+  expectedRevision: number;
+
+  constructor(data?: PartialMessage<SaveRunbookChecklistRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SaveRunbookChecklistRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRunbookChecklistRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRunbookChecklistRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRunbookChecklistRequest;
+
+  static equals(a: SaveRunbookChecklistRequest | PlainMessage<SaveRunbookChecklistRequest> | undefined, b: SaveRunbookChecklistRequest | PlainMessage<SaveRunbookChecklistRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SaveRunbookChecklistResponse
+ */
+export declare class SaveRunbookChecklistResponse extends Message<SaveRunbookChecklistResponse> {
+  /**
+   * @generated from field: paprika.v1.RunbookChecklistDetail checklist = 1;
+   */
+  checklist?: RunbookChecklistDetail;
+
+  /**
+   * @generated from field: bool definition_version_bumped = 2;
+   */
+  definitionVersionBumped: boolean;
+
+  constructor(data?: PartialMessage<SaveRunbookChecklistResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SaveRunbookChecklistResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveRunbookChecklistResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveRunbookChecklistResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveRunbookChecklistResponse;
+
+  static equals(a: SaveRunbookChecklistResponse | PlainMessage<SaveRunbookChecklistResponse> | undefined, b: SaveRunbookChecklistResponse | PlainMessage<SaveRunbookChecklistResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunChecklistDiagnosticReadRequest
+ */
+export declare class RunChecklistDiagnosticReadRequest extends Message<RunChecklistDiagnosticReadRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string checklist_id = 3;
+   */
+  checklistId: string;
+
+  /**
+   * @generated from field: string step_id = 4;
+   */
+  stepId: string;
+
+  /**
+   * @generated from field: string resource_kind = 5;
+   */
+  resourceKind: string;
+
+  /**
+   * @generated from field: string resource_name = 6;
+   */
+  resourceName: string;
+
+  /**
+   * @generated from field: string resource_namespace = 7;
+   */
+  resourceNamespace: string;
+
+  constructor(data?: PartialMessage<RunChecklistDiagnosticReadRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunChecklistDiagnosticReadRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunChecklistDiagnosticReadRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunChecklistDiagnosticReadRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunChecklistDiagnosticReadRequest;
+
+  static equals(a: RunChecklistDiagnosticReadRequest | PlainMessage<RunChecklistDiagnosticReadRequest> | undefined, b: RunChecklistDiagnosticReadRequest | PlainMessage<RunChecklistDiagnosticReadRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.RunChecklistDiagnosticReadResponse
+ */
+export declare class RunChecklistDiagnosticReadResponse extends Message<RunChecklistDiagnosticReadResponse> {
+  /**
+   * @generated from field: string checklist_id = 1;
+   */
+  checklistId: string;
+
+  /**
+   * @generated from field: string step_id = 2;
+   */
+  stepId: string;
+
+  /**
+   * @generated from field: string observed_revision = 3;
+   */
+  observedRevision: string;
+
+  /**
+   * @generated from field: int64 captured_at_unix_ms = 4;
+   */
+  capturedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string summary = 5;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.RunbookStepEvidence candidate_evidence = 6;
+   */
+  candidateEvidence: RunbookStepEvidence[];
+
+  /**
+   * @generated from field: string scope_notice = 7;
+   */
+  scopeNotice: string;
+
+  constructor(data?: PartialMessage<RunChecklistDiagnosticReadResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.RunChecklistDiagnosticReadResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RunChecklistDiagnosticReadResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RunChecklistDiagnosticReadResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunChecklistDiagnosticReadResponse;
+
+  static equals(a: RunChecklistDiagnosticReadResponse | PlainMessage<RunChecklistDiagnosticReadResponse> | undefined, b: RunChecklistDiagnosticReadResponse | PlainMessage<RunChecklistDiagnosticReadResponse> | undefined): boolean;
 }
 
 /**
