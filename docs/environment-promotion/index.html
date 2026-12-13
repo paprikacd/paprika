@@ -44,7 +44,7 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Promote releases through dev, staging and production</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/" aria-current="page">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#choose-a-trigger-for-each-environment">Choose a Trigger for Each Environment</a></li><li class="toc-level-2"><a href="#tests-before-promotion-and-verification-after-deployment">Tests Before Promotion and Verification After Deployment</a></li><li class="toc-level-2"><a href="#complete-example">Complete Example</a></li><li class="toc-level-2"><a href="#keep-environment-configuration-explicit">Keep Environment Configuration Explicit</a></li><li class="toc-level-2"><a href="#promote-independently-rendered-inline-artifacts">Promote Independently Rendered Inline Artifacts</a></li><li class="toc-level-2"><a href="#focused-kind-validation">Focused Kind Validation</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#choose-a-trigger-for-each-environment">Choose a Trigger for Each Environment</a></li><li class="toc-level-2"><a href="#tests-before-promotion-and-verification-after-deployment">Tests Before Promotion and Verification After Deployment</a></li><li class="toc-level-2"><a href="#complete-example">Complete Example</a></li><li class="toc-level-2"><a href="#keep-environment-configuration-explicit">Keep Environment Configuration Explicit</a></li><li class="toc-level-2"><a href="#promote-independently-rendered-inline-artifacts">Promote Independently Rendered Inline Artifacts</a></li><li class="toc-level-2"><a href="#focused-kind-validation">Focused Kind Validation</a></li><li class="toc-level-2"><a href="#versioned-artifact-release-composer">Versioned Artifact Release Composer</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="dev--staging--production-promotion">Promote releases through dev, staging and production</h1><p class="article-description">Connect environment-specific Applications with pinned Git revisions, upstream verification, candidate approval and explicit target settings.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/environment-promotion.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -546,6 +546,53 @@ delete only these dedicated clusters when they are no longer needed:</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 11"><code class="language-sh">kind delete cluster --name paprika-promotion-target
 kind delete cluster --name paprika-test-e2e
 </code></pre></div>
+<h2 id="versioned-artifact-release-composer">Versioned Artifact Release Composer</h2>
+<p>For immutable inline promotion (<code>source.type: inline</code> with <code>source.inline.artifact</code>),
+Paprika provides a dedicated composer and explicit publication flow separate from the
+legacy <code>ApplyBundle</code> endpoint (which continues to reject promotion and versioned
+artifact Applications):</p>
+<ul>
+<li><strong>Shared artifact identity vs target manifests</strong>: logical HTTP(S) <code>repository</code>
+(without credentials or query strings), full 40-hex commit <code>revision</code>, version
+label, and digest-pinned <code>components</code> (<code>@sha256:...</code>) stay distinct from each
+target's configuration hash (<code>cfg-...</code>), workload namespace, immutable ConfigMap
+snapshot, and exact <code>manifestHash</code>.</li>
+<li><strong>Pre-publication validation (<code>ReviewArtifactPublication</code>)</strong>: validates every
+manifest document against controller admission rules — detecting mutable snapshots,
+ConfigMap collisions, component digest mismatches, missing primary components,
+cross-namespace leaks, duplicate resource identities, and upstream candidate
+mismatches — and binds a deterministic <code>review_token</code> to exact content, Application
+UID, and expected <code>resourceVersion</code> + current intent.</li>
+<li><strong>Explicit bound publication (<code>PublishVersionedArtifact</code>)</strong>: revalidates live
+state, enforces idempotency keys and optimistic concurrency, cleans up only a
+ConfigMap created by that request if the <code>Application</code> update conflicts, and writes
+only the immutable snapshot + <code>spec.source.inline</code>. Publishing alone never creates
+a <code>Release</code> or requests deployment.</li>
+</ul>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 12"><code class="language-sh"># Inspect shared artifact identity and per-target manifest summaries
+paprika apps artifact inspect checkout -n pipeline-prod
+
+# Validate a candidate target manifest and print its bound review token
+paprika apps artifact review checkout -n pipeline-prod \
+  --repo https://github.com/example/checkout \
+  --revision f7b4d6a0123456789abcdef0123456789abcdef0 \
+  --version v2.8.1 \
+  --image checkout-api=ghcr.io/example/checkout-api@sha256:... \
+  --manifests ./prod-manifests.yaml
+
+# Publish the reviewed immutable snapshot (omit --yes to preview only)
+paprika apps artifact publish checkout -n pipeline-prod \
+  --repo https://github.com/example/checkout \
+  --revision f7b4d6a0123456789abcdef0123456789abcdef0 \
+  --version v2.8.1 \
+  --image checkout-api=ghcr.io/example/checkout-api@sha256:... \
+  --manifests ./prod-manifests.yaml \
+  --idempotency-key checkout-v281-prod --yes
+</code></pre></div>
+<p>In the console, open any application and select the <strong>Artifact</strong> tab
+(<code>/dashboard/application/?namespace=&lt;ns&gt;&amp;name=&lt;name&gt;&amp;tab=artifact</code>) to inspect
+shared provenance, component digest bindings, per-target manifest schedules,
+export target YAML, or run an explicit publication review.</p>
 </div>
 </article>
 <nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/pipelines/" rel="prev"><span>Previous guide</span><strong>Run Kubernetes delivery pipelines</strong></a><a data-analytics-event="docs_open" href="../../docs/canary/" rel="next"><span>Next guide</span><strong>Configure canary deployments</strong></a></nav>
