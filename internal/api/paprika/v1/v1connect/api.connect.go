@@ -279,6 +279,9 @@ const (
 	// PaprikaServiceGetRolloutDecisionEvidenceProcedure is the fully-qualified name of the
 	// PaprikaService's GetRolloutDecisionEvidence RPC.
 	PaprikaServiceGetRolloutDecisionEvidenceProcedure = "/paprika.v1.PaprikaService/GetRolloutDecisionEvidence"
+	// PaprikaServiceGetDeploymentPreflightProcedure is the fully-qualified name of the PaprikaService's
+	// GetDeploymentPreflight RPC.
+	PaprikaServiceGetDeploymentPreflightProcedure = "/paprika.v1.PaprikaService/GetDeploymentPreflight"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -367,6 +370,7 @@ type PaprikaServiceClient interface {
 	RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error)
 	GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error)
 	GetRolloutDecisionEvidence(context.Context, *connect.Request[v1.GetRolloutDecisionEvidenceRequest]) (*connect.Response[v1.GetRolloutDecisionEvidenceResponse], error)
+	GetDeploymentPreflight(context.Context, *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -872,6 +876,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetRolloutDecisionEvidence")),
 			connect.WithClientOptions(opts...),
 		),
+		getDeploymentPreflight: connect.NewClient[v1.GetDeploymentPreflightRequest, v1.GetDeploymentPreflightResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetDeploymentPreflightProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentPreflight")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -959,6 +969,7 @@ type paprikaServiceClient struct {
 	retryApplicationPromotionVerification *connect.Client[v1.RetryApplicationPromotionVerificationRequest, v1.RetryApplicationPromotionVerificationResponse]
 	getFleetDriftReview                   *connect.Client[v1.GetFleetDriftReviewRequest, v1.GetFleetDriftReviewResponse]
 	getRolloutDecisionEvidence            *connect.Client[v1.GetRolloutDecisionEvidenceRequest, v1.GetRolloutDecisionEvidenceResponse]
+	getDeploymentPreflight                *connect.Client[v1.GetDeploymentPreflightRequest, v1.GetDeploymentPreflightResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1372,6 +1383,11 @@ func (c *paprikaServiceClient) GetRolloutDecisionEvidence(ctx context.Context, r
 	return c.getRolloutDecisionEvidence.CallUnary(ctx, req)
 }
 
+// GetDeploymentPreflight calls paprika.v1.PaprikaService.GetDeploymentPreflight.
+func (c *paprikaServiceClient) GetDeploymentPreflight(ctx context.Context, req *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error) {
+	return c.getDeploymentPreflight.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1456,6 +1472,7 @@ type PaprikaServiceHandler interface {
 	RetryApplicationPromotionVerification(context.Context, *connect.Request[v1.RetryApplicationPromotionVerificationRequest]) (*connect.Response[v1.RetryApplicationPromotionVerificationResponse], error)
 	GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error)
 	GetRolloutDecisionEvidence(context.Context, *connect.Request[v1.GetRolloutDecisionEvidenceRequest]) (*connect.Response[v1.GetRolloutDecisionEvidenceResponse], error)
+	GetDeploymentPreflight(context.Context, *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1957,6 +1974,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetRolloutDecisionEvidence")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetDeploymentPreflightHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetDeploymentPreflightProcedure,
+		svc.GetDeploymentPreflight,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentPreflight")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2123,6 +2146,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceGetFleetDriftReviewHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetRolloutDecisionEvidenceProcedure:
 			paprikaServiceGetRolloutDecisionEvidenceHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetDeploymentPreflightProcedure:
+			paprikaServiceGetDeploymentPreflightHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2458,6 +2483,10 @@ func (UnimplementedPaprikaServiceHandler) GetFleetDriftReview(context.Context, *
 
 func (UnimplementedPaprikaServiceHandler) GetRolloutDecisionEvidence(context.Context, *connect.Request[v1.GetRolloutDecisionEvidenceRequest]) (*connect.Response[v1.GetRolloutDecisionEvidenceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetRolloutDecisionEvidence is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetDeploymentPreflight(context.Context, *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetDeploymentPreflight is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

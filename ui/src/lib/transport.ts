@@ -15,7 +15,7 @@ const renewableReads = new Set([
   "QueryApplications", "QueryFleetMap", "QueryFleetMatrix", "GetSystemStatus", "GetDataSources",
   "ListClusters", "GetCluster", "QueryApplicationSignals", "QueryCost", "ListSourceEvents",
   "ListRolloutHistory", "ListPipelineRuns", "GetPipelineRun", "GetRevisionInfo",
-  "GetApplicationOwnership", "ListDriftDetails", "GetFleetDriftReview", "GetApplicationLifecycle", "GetApplicationSyncWindows", "GetPipelineRetryPreview", "GetReleaseRollbackPlan", "GetApplicationPromotion", "GetRolloutHold", "GetRolloutDecisionEvidence",
+  "GetApplicationOwnership", "ListDriftDetails", "GetFleetDriftReview", "GetApplicationLifecycle", "GetApplicationSyncWindows", "GetPipelineRetryPreview", "GetReleaseRollbackPlan", "GetApplicationPromotion", "GetRolloutHold", "GetRolloutDecisionEvidence", "GetDeploymentPreflight",
   "ListObservabilityProviders", "GetObservabilityUsage", "ListObservabilityProviderTypes",
   "GetObservabilityProviderType", "GetSystemHealth",
 ])

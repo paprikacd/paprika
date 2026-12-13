@@ -1411,6 +1411,123 @@ export declare enum RolloutDecisionAuthority {
 }
 
 /**
+ * Target-aware read-only deployment preflight plan (F25 / issue #242).
+ *
+ * @generated from enum paprika.v1.PreflightCapabilityState
+ */
+export declare enum PreflightCapabilityState {
+  /**
+   * @generated from enum value: PREFLIGHT_CAPABILITY_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PREFLIGHT_CAPABILITY_STATE_SUPPORTED = 1;
+   */
+  SUPPORTED = 1,
+
+  /**
+   * @generated from enum value: PREFLIGHT_CAPABILITY_STATE_UNSUPPORTED = 2;
+   */
+  UNSUPPORTED = 2,
+
+  /**
+   * @generated from enum value: PREFLIGHT_CAPABILITY_STATE_UNREACHABLE = 3;
+   */
+  UNREACHABLE = 3,
+
+  /**
+   * @generated from enum value: PREFLIGHT_CAPABILITY_STATE_NOT_CHECKED = 4;
+   */
+  NOT_CHECKED = 4,
+
+  /**
+   * @generated from enum value: PREFLIGHT_CAPABILITY_STATE_FAILED = 5;
+   */
+  FAILED = 5,
+}
+
+/**
+ * @generated from enum paprika.v1.PreflightOperationAction
+ */
+export declare enum PreflightOperationAction {
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_CREATE = 1;
+   */
+  CREATE = 1,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_UPDATE = 2;
+   */
+  UPDATE = 2,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_PROPOSED_PRUNE = 3;
+   */
+  PROPOSED_PRUNE = 3,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_PRUNE_PROTECTED = 4;
+   */
+  PRUNE_PROTECTED = 4,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_UNCHANGED = 5;
+   */
+  UNCHANGED = 5,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_HOOK = 6;
+   */
+  HOOK = 6,
+
+  /**
+   * @generated from enum value: PREFLIGHT_OPERATION_ACTION_UNKNOWN = 7;
+   */
+  UNKNOWN = 7,
+}
+
+/**
+ * @generated from enum paprika.v1.PreflightResourceStatus
+ */
+export declare enum PreflightResourceStatus {
+  /**
+   * @generated from enum value: PREFLIGHT_RESOURCE_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PREFLIGHT_RESOURCE_STATUS_ADMISSION_PASSED = 1;
+   */
+  ADMISSION_PASSED = 1,
+
+  /**
+   * @generated from enum value: PREFLIGHT_RESOURCE_STATUS_REVIEW = 2;
+   */
+  REVIEW = 2,
+
+  /**
+   * @generated from enum value: PREFLIGHT_RESOURCE_STATUS_BLOCKED = 3;
+   */
+  BLOCKED = 3,
+
+  /**
+   * @generated from enum value: PREFLIGHT_RESOURCE_STATUS_UNCHANGED = 4;
+   */
+  UNCHANGED = 4,
+
+  /**
+   * @generated from enum value: PREFLIGHT_RESOURCE_STATUS_UNKNOWN = 5;
+   */
+  UNKNOWN = 5,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -15447,6 +15564,520 @@ export declare class GetRolloutDecisionEvidenceResponse extends Message<GetRollo
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRolloutDecisionEvidenceResponse;
 
   static equals(a: GetRolloutDecisionEvidenceResponse | PlainMessage<GetRolloutDecisionEvidenceResponse> | undefined, b: GetRolloutDecisionEvidenceResponse | PlainMessage<GetRolloutDecisionEvidenceResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PreflightCapability
+ */
+export declare class PreflightCapability extends Message<PreflightCapability> {
+  /**
+   * @generated from field: string operation = 1;
+   */
+  operation: string;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapabilityState state = 2;
+   */
+  state: PreflightCapabilityState;
+
+  /**
+   * @generated from field: string detail = 3;
+   */
+  detail: string;
+
+  constructor(data?: PartialMessage<PreflightCapability>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PreflightCapability";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreflightCapability;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreflightCapability;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreflightCapability;
+
+  static equals(a: PreflightCapability | PlainMessage<PreflightCapability> | undefined, b: PreflightCapability | PlainMessage<PreflightCapability> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PreflightTargetIdentity
+ */
+export declare class PreflightTargetIdentity extends Message<PreflightTargetIdentity> {
+  /**
+   * @generated from field: string cluster_namespace = 1;
+   */
+  clusterNamespace: string;
+
+  /**
+   * @generated from field: string cluster_name = 2;
+   */
+  clusterName: string;
+
+  /**
+   * @generated from field: string cluster_label = 3;
+   */
+  clusterLabel: string;
+
+  /**
+   * @generated from field: string stage_name = 4;
+   */
+  stageName: string;
+
+  /**
+   * @generated from field: string target_namespace = 5;
+   */
+  targetNamespace: string;
+
+  /**
+   * @generated from field: string cluster_mode = 6;
+   */
+  clusterMode: string;
+
+  /**
+   * @generated from field: repeated string management_policies = 7;
+   */
+  managementPolicies: string[];
+
+  constructor(data?: PartialMessage<PreflightTargetIdentity>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PreflightTargetIdentity";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreflightTargetIdentity;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreflightTargetIdentity;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreflightTargetIdentity;
+
+  static equals(a: PreflightTargetIdentity | PlainMessage<PreflightTargetIdentity> | undefined, b: PreflightTargetIdentity | PlainMessage<PreflightTargetIdentity> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PreflightPolicyFinding
+ */
+export declare class PreflightPolicyFinding extends Message<PreflightPolicyFinding> {
+  /**
+   * @generated from field: string policy_name = 1;
+   */
+  policyName: string;
+
+  /**
+   * @generated from field: string severity = 2;
+   */
+  severity: string;
+
+  /**
+   * @generated from field: string action = 3;
+   */
+  action: string;
+
+  /**
+   * @generated from field: bool passed = 4;
+   */
+  passed: boolean;
+
+  /**
+   * @generated from field: string message = 5;
+   */
+  message: string;
+
+  constructor(data?: PartialMessage<PreflightPolicyFinding>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PreflightPolicyFinding";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreflightPolicyFinding;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreflightPolicyFinding;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreflightPolicyFinding;
+
+  static equals(a: PreflightPolicyFinding | PlainMessage<PreflightPolicyFinding> | undefined, b: PreflightPolicyFinding | PlainMessage<PreflightPolicyFinding> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PreflightHookEntry
+ */
+export declare class PreflightHookEntry extends Message<PreflightHookEntry> {
+  /**
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string namespace = 3;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string phase = 4;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string delete_policy = 5;
+   */
+  deletePolicy: string;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapabilityState capability_state = 6;
+   */
+  capabilityState: PreflightCapabilityState;
+
+  /**
+   * @generated from field: string capability_detail = 7;
+   */
+  capabilityDetail: string;
+
+  constructor(data?: PartialMessage<PreflightHookEntry>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PreflightHookEntry";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreflightHookEntry;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreflightHookEntry;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreflightHookEntry;
+
+  static equals(a: PreflightHookEntry | PlainMessage<PreflightHookEntry> | undefined, b: PreflightHookEntry | PlainMessage<PreflightHookEntry> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PreflightResourceEntry
+ */
+export declare class PreflightResourceEntry extends Message<PreflightResourceEntry> {
+  /**
+   * @generated from field: string group = 1;
+   */
+  group: string;
+
+  /**
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string kind = 3;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string name = 4;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string namespace = 5;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: paprika.v1.PreflightOperationAction action = 6;
+   */
+  action: PreflightOperationAction;
+
+  /**
+   * @generated from field: paprika.v1.PreflightResourceStatus status = 7;
+   */
+  status: PreflightResourceStatus;
+
+  /**
+   * @generated from field: string status_detail = 8;
+   */
+  statusDetail: string;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapabilityState admission_state = 9;
+   */
+  admissionState: PreflightCapabilityState;
+
+  /**
+   * @generated from field: string admission_detail = 10;
+   */
+  admissionDetail: string;
+
+  /**
+   * @generated from field: bool prune_protected = 11;
+   */
+  pruneProtected: boolean;
+
+  /**
+   * @generated from field: string prune_protection_reason = 12;
+   */
+  pruneProtectionReason: string;
+
+  /**
+   * @generated from field: uint32 changed_field_count = 13;
+   */
+  changedFieldCount: number;
+
+  /**
+   * @generated from field: uint32 actionable_field_count = 14;
+   */
+  actionableFieldCount: number;
+
+  /**
+   * @generated from field: uint32 ignored_field_count = 15;
+   */
+  ignoredFieldCount: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetDriftFieldEntry fields = 16;
+   */
+  fields: FleetDriftFieldEntry[];
+
+  /**
+   * @generated from field: string live_resource_version = 17;
+   */
+  liveResourceVersion: string;
+
+  /**
+   * @generated from field: string last_applied_by = 18;
+   */
+  lastAppliedBy: string;
+
+  /**
+   * @generated from field: string owner = 19;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: string on_call = 20;
+   */
+  onCall: string;
+
+  constructor(data?: PartialMessage<PreflightResourceEntry>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PreflightResourceEntry";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PreflightResourceEntry;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PreflightResourceEntry;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PreflightResourceEntry;
+
+  static equals(a: PreflightResourceEntry | PlainMessage<PreflightResourceEntry> | undefined, b: PreflightResourceEntry | PlainMessage<PreflightResourceEntry> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetDeploymentPreflightRequest
+ */
+export declare class GetDeploymentPreflightRequest extends Message<GetDeploymentPreflightRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * Optional stage override; defaults to the Application's resolved active stage.
+   *
+   * @generated from field: string stage = 3;
+   */
+  stage: string;
+
+  /**
+   * Optional candidate release name; defaults to the Application's active release.
+   *
+   * @generated from field: string release_name = 4;
+   */
+  releaseName: string;
+
+  /**
+   * Run authorized server-side dryRun=All admission checks when target supports them.
+   *
+   * @generated from field: bool include_admission = 5;
+   */
+  includeAdmission: boolean;
+
+  constructor(data?: PartialMessage<GetDeploymentPreflightRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetDeploymentPreflightRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDeploymentPreflightRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDeploymentPreflightRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDeploymentPreflightRequest;
+
+  static equals(a: GetDeploymentPreflightRequest | PlainMessage<GetDeploymentPreflightRequest> | undefined, b: GetDeploymentPreflightRequest | PlainMessage<GetDeploymentPreflightRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetDeploymentPreflightResponse
+ */
+export declare class GetDeploymentPreflightResponse extends Message<GetDeploymentPreflightResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: string unavailable_reason = 2;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: paprika.v1.FleetObjectKey application = 3;
+   */
+  application?: FleetObjectKey;
+
+  /**
+   * @generated from field: string candidate_version = 4;
+   */
+  candidateVersion: string;
+
+  /**
+   * @generated from field: string release_name = 5;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string plan_id = 6;
+   */
+  planId: string;
+
+  /**
+   * @generated from field: string content_hash = 7;
+   */
+  contentHash: string;
+
+  /**
+   * @generated from field: string config_hash = 8;
+   */
+  configHash: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 9;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 expires_at_unix_ms = 10;
+   */
+  expiresAtUnixMs: bigint;
+
+  /**
+   * @generated from field: paprika.v1.PreflightTargetIdentity target = 11;
+   */
+  target?: PreflightTargetIdentity;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapability apply_capability = 12;
+   */
+  applyCapability?: PreflightCapability;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapability read_capability = 13;
+   */
+  readCapability?: PreflightCapability;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapability verification_capability = 14;
+   */
+  verificationCapability?: PreflightCapability;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapability hooks_capability = 15;
+   */
+  hooksCapability?: PreflightCapability;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapability rollout_capability = 16;
+   */
+  rolloutCapability?: PreflightCapability;
+
+  /**
+   * @generated from field: paprika.v1.PreflightCapability admission_capability = 17;
+   */
+  admissionCapability?: PreflightCapability;
+
+  /**
+   * @generated from field: repeated paprika.v1.PreflightResourceEntry resources = 18;
+   */
+  resources: PreflightResourceEntry[];
+
+  /**
+   * @generated from field: repeated paprika.v1.PreflightHookEntry hooks = 19;
+   */
+  hooks: PreflightHookEntry[];
+
+  /**
+   * @generated from field: repeated paprika.v1.PreflightPolicyFinding local_policy_findings = 20;
+   */
+  localPolicyFindings: PreflightPolicyFinding[];
+
+  /**
+   * @generated from field: uint32 admission_passed_count = 21;
+   */
+  admissionPassedCount: number;
+
+  /**
+   * @generated from field: uint32 admission_failed_count = 22;
+   */
+  admissionFailedCount: number;
+
+  /**
+   * @generated from field: uint32 admission_unknown_count = 23;
+   */
+  admissionUnknownCount: number;
+
+  /**
+   * @generated from field: uint32 local_policy_failed_count = 24;
+   */
+  localPolicyFailedCount: number;
+
+  /**
+   * @generated from field: repeated string blockers = 25;
+   */
+  blockers: string[];
+
+  /**
+   * @generated from field: string point_in_time_notice = 26;
+   */
+  pointInTimeNotice: string;
+
+  /**
+   * @generated from field: string revalidation_notice = 27;
+   */
+  revalidationNotice: string;
+
+  /**
+   * @generated from field: bool no_changes_applied = 28;
+   */
+  noChangesApplied: boolean;
+
+  constructor(data?: PartialMessage<GetDeploymentPreflightResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetDeploymentPreflightResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDeploymentPreflightResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDeploymentPreflightResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDeploymentPreflightResponse;
+
+  static equals(a: GetDeploymentPreflightResponse | PlainMessage<GetDeploymentPreflightResponse> | undefined, b: GetDeploymentPreflightResponse | PlainMessage<GetDeploymentPreflightResponse> | undefined): boolean;
 }
 
 /**
