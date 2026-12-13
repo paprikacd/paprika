@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	corev1 "k8s.io/api/core/v1"
@@ -344,38 +344,15 @@ func (s *WorkflowPlatformServer) listAuthorizedWorkflowDefs(
 	ctx context.Context,
 	namespace, project string,
 ) ([]*workflows.WorkflowDefinitionRecord, error) {
-	if s.client == nil {
-		return nil, nil
-	}
-	var list corev1.ConfigMapList
-	opts := []client.ListOption{client.MatchingLabels{workflowDefKindLabel: workflowDefKindValue}}
-	if namespace != "" {
-		opts = append(opts, client.InNamespace(namespace))
-	}
-	if err := s.client.List(ctx, &list, opts...); err != nil {
-		return nil, fmt.Errorf("list workflow definitions: %w", err)
-	}
-	var recs []*workflows.WorkflowDefinitionRecord
-	for i := range list.Items {
-		rec, ok := decodeWorkflowDefRecord(&list.Items[i])
-		if !ok {
-			continue
-		}
-		if project != "" && rec.Project != project {
-			continue
-		}
-		if s.authorizeNamespaceProject(ctx, rec.Namespace, rec.Project, auth.ActionRead, auth.ResourcePipelines) != nil {
-			continue
-		}
-		recs = append(recs, rec)
-	}
-	sort.Slice(recs, func(i, j int) bool {
-		if recs[i].UpdatedAt.Equal(recs[j].UpdatedAt) {
-			return recs[i].WorkflowID < recs[j].WorkflowID
-		}
-		return recs[i].UpdatedAt.After(recs[j].UpdatedAt)
+	return listAuthorizedWorkflowConfigMaps(ctx, s.PaprikaServer, namespace, project, workflowRecordMeta[*workflows.WorkflowDefinitionRecord]{
+		KindLabel: workflowDefKindLabel,
+		KindValue: workflowDefKindValue,
+		LabelName: "workflow definitions",
+		Decode:    decodeWorkflowDefRecord,
+		Meta: func(r *workflows.WorkflowDefinitionRecord) (string, string, string, time.Time) {
+			return r.Namespace, r.Project, r.WorkflowID, r.UpdatedAt
+		},
 	})
-	return recs, nil
 }
 
 func (s *WorkflowPlatformServer) loadWorkflowDefConfigMap(

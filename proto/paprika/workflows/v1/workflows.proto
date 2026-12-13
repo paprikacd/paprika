@@ -25,6 +25,15 @@ service WorkflowPlatformService {
   rpc PublishWorkflowVersion(PublishWorkflowVersionRequest) returns (PublishWorkflowVersionResponse);
   rpc ProposeWorkflowDiff(ProposeWorkflowDiffRequest) returns (ProposeWorkflowDiffResponse);
   rpc TestWorkflowDraft(TestWorkflowDraftRequest) returns (TestWorkflowDraftResponse);
+
+  // Target-bound effect dispatch and uncertain effect reconciliation (#267).
+  rpc ListEffectInvocations(ListEffectInvocationsRequest) returns (ListEffectInvocationsResponse);
+  rpc GetEffectInvocation(GetEffectInvocationRequest) returns (GetEffectInvocationResponse);
+  rpc CreateEffectIntent(CreateEffectIntentRequest) returns (CreateEffectIntentResponse);
+  rpc RevalidateEffectTarget(RevalidateEffectTargetRequest) returns (RevalidateEffectTargetResponse);
+  rpc ReconcileEffectInvocation(ReconcileEffectInvocationRequest) returns (ReconcileEffectInvocationResponse);
+  rpc RecordEffectVerification(RecordEffectVerificationRequest) returns (RecordEffectVerificationResponse);
+  rpc EvaluateEffectSafetyScenario(EvaluateEffectSafetyScenarioRequest) returns (EvaluateEffectSafetyScenarioResponse);
 }
 
 message PinnedActionAllowlistEntry {
@@ -522,4 +531,249 @@ message TestWorkflowDraftResponse {
   string branch_scenario = 6;
   repeated WorkflowTestStepPreviewProto steps = 7;
   repeated ValidationDiagnosticProto diagnostics = 8;
+}
+
+// ---------- Target-bound Effect Dispatch & Reconciliation (#267) ----------
+
+message RollbackBindingSummaryProto {
+  string plan_version = 1;
+  string current_release = 2;
+  string restore_release = 3;
+  string snapshot_hash = 4;
+  string target_stage = 5;
+  string target_cluster = 6;
+  string selection_mode = 7;
+}
+
+message TargetEffectBindingProto {
+  string target_cluster = 1;
+  string target_namespace = 2;
+  string target_kind = 3;
+  string target_name = 4;
+  string target_uid = 5;
+  string resource_revision = 6;
+  string release_name = 7;
+  string release_revision = 8;
+  string plan_id = 9;
+  string plan_version = 10;
+  string plan_hash = 11;
+  string execution_policy = 12; // automatic_bounded | require_approval | preflight_required
+  string job_execution_namespace = 13;
+  RollbackBindingSummaryProto rollback_binding = 14;
+  string preflight_evidence_hash = 15;
+  string preflight_point_in_time = 16;
+  string preflight_revalidation = 17;
+  bool legacy_dry_run_forbidden = 18;
+  string approval_token_id = 19;
+}
+
+message RevalidationCheckProto {
+  string phase = 1; // dispatch | post_wait
+  bool passed = 2;
+  string observed_revision = 3;
+  string observed_plan_hash = 4;
+  repeated string mismatches = 5;
+  int64 checked_at_unix_ms = 6;
+}
+
+message EffectAttemptRecordProto {
+  string attempt_id = 1;
+  int32 attempt_number = 2;
+  string operation_key = 3;
+  string trigger_kind = 4; // initial | transport_retry
+  string outcome = 5; // acknowledged | lost_response | retryable_error | non_retryable_error | cancelled_active
+  string provider_ack_id = 6;
+  string provider_receipt_hash = 7;
+  string error_class = 8;
+  string error_message = 9;
+  int64 dispatched_at_unix_ms = 10;
+}
+
+message EffectReconcileDecisionProto {
+  string attribution = 1; // attributed_to_this_invocation | desired_state_unattributed | confirmed_not_applied | uncertain_preserved
+  bool target_already_desired_state = 2;
+  bool safe_to_transport_retry = 3;
+  string resulting_phase = 4;
+  string provider_receipt_id = 5;
+  string summary = 6;
+  int64 recorded_at_unix_ms = 7;
+}
+
+message EffectRetryClassificationProto {
+  bool allowed = 1;
+  string next_trigger_kind = 2; // transport_retry | new_user_execution_required | blocked
+  bool reuses_operation_key = 3;
+  int32 remaining_attempts = 4;
+  string reason = 5;
+  string retry_boundary_notice = 6;
+}
+
+message EffectInvocationDetail {
+  string invocation_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string run_id = 4;
+  string step_name = 5;
+  PinnedActionAllowlistEntry action_ref = 6;
+  string adapter = 7;
+  string operation_key = 8;
+  string retry_class = 9;
+  int32 max_attempts = 10;
+  string trigger_origin = 11;
+  string supersedes_invocation_id = 12;
+  string compensates_invocation_id = 13;
+  string compensation_receipt_id = 14;
+  TargetEffectBindingProto binding = 15;
+  string phase = 16;
+  bool intent_persisted = 17;
+  int64 intent_persisted_at_unix_ms = 18;
+  repeated RevalidationCheckProto revalidations = 19;
+  repeated EffectAttemptRecordProto attempts = 20;
+  repeated EffectReconcileDecisionProto reconciliations = 21;
+  string attribution = 22;
+  string action_completion = 23;
+  string post_change_verification = 24;
+  string verification_summary = 25;
+  string recovery_outcome = 26;
+  string recovery_summary = 27;
+  bool active_external_effect = 28;
+  string cancellation_note = 29;
+  EffectRetryClassificationProto retry_classification = 30;
+  int64 updated_at_unix_ms = 31;
+}
+
+message EffectInvocationSummary {
+  string invocation_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string run_id = 4;
+  string step_name = 5;
+  string action_id = 6;
+  int32 action_version = 7;
+  string operation_key = 8;
+  string target_summary = 9;
+  string phase = 10;
+  string attribution = 11;
+  string action_completion = 12;
+  string post_change_verification = 13;
+  string recovery_outcome = 14;
+  bool active_external_effect = 15;
+  int64 updated_at_unix_ms = 16;
+}
+
+message ListEffectInvocationsRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+  string phase = 4;
+}
+
+message ListEffectInvocationsResponse {
+  repeated EffectInvocationSummary invocations = 1;
+  string preflight_planner_notice = 2;
+  string attribution_boundary_notice = 3;
+  string retry_distinction_notice = 4;
+  string compensation_boundary_notice = 5;
+  string namespace_isolation_notice = 6;
+}
+
+message GetEffectInvocationRequest {
+  string namespace = 1;
+  string project = 2;
+  string invocation_id = 3;
+}
+
+message GetEffectInvocationResponse {
+  EffectInvocationDetail invocation = 1;
+  string preflight_planner_notice = 2;
+  string attribution_boundary_notice = 3;
+  string compensation_boundary_notice = 4;
+}
+
+message CreateEffectIntentRequest {
+  string namespace = 1;
+  string project = 2;
+  string invocation_id = 3;
+  string run_id = 4;
+  string step_name = 5;
+  PinnedActionAllowlistEntry action_ref = 6;
+  string adapter = 7;
+  string retry_class = 8;
+  int32 max_attempts = 9;
+  string trigger_origin = 10;
+  string supersedes_invocation_id = 11;
+  TargetEffectBindingProto binding = 12;
+}
+
+message CreateEffectIntentResponse {
+  EffectInvocationDetail invocation = 1;
+}
+
+message RevalidateEffectTargetRequest {
+  string namespace = 1;
+  string project = 2;
+  string invocation_id = 3;
+  string phase = 4; // dispatch | post_wait
+  string live_cluster = 5;
+  string live_namespace = 6;
+  string live_kind = 7;
+  string live_name = 8;
+  string live_uid = 9;
+  string live_resource_revision = 10;
+  string live_release_revision = 11;
+  string live_plan_hash = 12;
+}
+
+message RevalidateEffectTargetResponse {
+  EffectInvocationDetail invocation = 1;
+  RevalidationCheckProto check = 2;
+}
+
+message ReconcileEffectInvocationRequest {
+  string namespace = 1;
+  string project = 2;
+  string invocation_id = 3;
+  bool provider_receipt_found = 4;
+  string provider_receipt_id = 5;
+  string provider_receipt_operation_key = 6;
+  bool provider_confirmed_not_applied = 7;
+  bool target_at_desired_value = 8;
+  string target_observed_revision = 9;
+  string target_operation_key_marker = 10;
+  string adapter_note = 11;
+}
+
+message ReconcileEffectInvocationResponse {
+  EffectInvocationDetail invocation = 1;
+  EffectReconcileDecisionProto decision = 2;
+}
+
+message RecordEffectVerificationRequest {
+  string namespace = 1;
+  string project = 2;
+  string invocation_id = 3;
+  string post_change_verification = 4; // passed | failed | inconclusive
+  string verification_summary = 5;
+  string recovery_outcome = 6; // recovered | not_recovered | inconclusive
+  string recovery_summary = 7;
+}
+
+message RecordEffectVerificationResponse {
+  EffectInvocationDetail invocation = 1;
+}
+
+message EvaluateEffectSafetyScenarioRequest {
+  string namespace = 1;
+  string project = 2;
+  string scenario = 3; // crash_after_mutation_before_persistence | desired_state_without_attribution | stale_review_after_wait | concurrent_target_change | cancel_with_active_external_effect
+}
+
+message EvaluateEffectSafetyScenarioResponse {
+  string scenario = 1;
+  bool passed_invariants = 2;
+  string summary = 3;
+  repeated string assertions = 4;
+  EffectInvocationDetail invocation = 5;
+  EffectInvocationDetail compensation = 6;
+  bool namespace_isolated = 7;
 }

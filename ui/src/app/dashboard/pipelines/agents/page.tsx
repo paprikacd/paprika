@@ -62,6 +62,12 @@ function PipelineAgentsContent() {
             Runs
           </Link>
           <Link
+            href="/dashboard/pipelines/effects/"
+            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
+          >
+            Effects
+          </Link>
+          <Link
             href="/dashboard/pipelines/agents/"
             aria-current="page"
             className="border-b-2 border-primary px-3 py-1.5 font-mono text-meta font-semibold tracking-[0.06em] text-foreground uppercase"
