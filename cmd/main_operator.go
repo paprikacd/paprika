@@ -683,10 +683,11 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 	}
 
 	const maxMsgBytes = 10 * 1024 * 1024 // 10 MiB
-	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer,
+	connectOpts := []connect.HandlerOption{
 		connect.WithInterceptors(otelInterceptor, authInterceptor, paprikaServer.AuditInterceptor()),
 		connect.WithReadMaxBytes(maxMsgBytes),
-	)
+	}
+	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
 
 	authHandlers, err := buildOperatorAuthHandlers(ctx, cfg, k8sClient, authCfg)
 	if err != nil {
@@ -704,7 +705,7 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 	if err != nil {
 		return nil, err
 	}
-	authHandlers = append(authHandlers, satelliteRegistrar)
+	authHandlers = append(authHandlers, satelliteRegistrar, apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...))
 	uiMux := buildOperatorUIMux(connectHandler, uiHandler, fleetReader, setupLog, authHandlers...)
 
 	return httpx.WithH2C(&http.Server{

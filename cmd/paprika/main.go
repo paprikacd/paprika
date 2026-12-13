@@ -29,6 +29,7 @@ import (
 
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
+	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 	"github.com/benebsworth/paprika/internal/version"
 )
 
@@ -96,6 +97,13 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 		}
 		return newClient(cfg)
 	}
+	wfClientFn := func() (workflowsv1connect.WorkflowPlatformServiceClient, error) {
+		cfg, err := loadMergedConfig()
+		if err != nil {
+			return nil, fmt.Errorf("load config: %w", err)
+		}
+		return newWorkflowPlatformClient(cfg)
+	}
 	nsFn := func() string {
 		cfg, err := loadMergedConfig()
 		if err != nil {
@@ -115,6 +123,7 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 	root.AddCommand(newPlansCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newActionsCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newRunsCmd(ctx, clientFn, nsFn, &globalOutput))
+	root.AddCommand(newAgentsCmd(ctx, wfClientFn, nsFn, &globalOutput))
 	root.AddCommand(newPipelinesCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newReleasesCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newRolloutsCmd(ctx, clientFn, nsFn, &globalOutput))

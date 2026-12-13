@@ -326,3 +326,37 @@ paprika runs resume run-1843
 paprika runs resume-wait run-1843 --wait-id wait-review_change-1 --token <resume-token> --fence-epoch 2
 paprika runs cancel run-1843 --reason "Operator abort"
 ```
+
+## Bounded agent tasks with typed findings and evidence
+
+Bounded agent tasks turn investigation plugins into scope- and budget-enforced
+workflow nodes managed at **Delivery → Pipelines → Agents**
+(`/dashboard/pipelines/agents/`) and via the `paprika agents` CLI.
+
+- **Server-side allowlist, scope & budget enforcement**: Every task pins its
+  objective, permitted `#263` action versions, evidence scope (namespace,
+  application, allowed clusters/namespaces, time window), output schema,
+  model/prompt configuration, and time/query/model/iteration budgets. Tool
+  outputs and external documents cannot expand the allowlist.
+- **Typed evidence & honest inconclusive outcomes**: Tasks return typed
+  hypotheses, supporting and conflicting evidence, missing observations,
+  observable tool call traces (with redacted arguments), and `PlanRef` or
+  `null`. Failed, unavailable, partial, and stale sources are preserved
+  verbatim; empty findings with incomplete collection report `inconclusive`,
+  never `"All clear"`.
+- **Continuations & partial preservation**: Cancellation and budget exhaustion
+  preserve collected findings intact. Continuing a task adds explicit
+  additional budgets without resetting prior spend, consumes accepted
+  decisions, and creates a new explicit revision whenever objective, allowed
+  actions, or scope change.
+- **Retained safety fixtures**: `paprika agents eval-fixture` evaluates
+  `misleading_hypothesis`, `unavailable_sources`, `wrong_branch`,
+  `stale_evidence`, and `budget_exhaustion` with all effects stubbed.
+
+```sh
+paprika agents list --namespace commerce
+paprika agents get agent-canary-284 --namespace commerce
+paprika agents continue agent-canary-284 --add-queries 3 --objective "Verify DB pool"
+paprika agents cancel agent-canary-284 --reason "Operator halt"
+paprika agents eval-fixture --scenario unavailable_sources
+```

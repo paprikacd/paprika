@@ -1,0 +1,59 @@
+package apiserver
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+
+	"connectrpc.com/connect"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
+)
+
+// WorkflowPlatformServer exposes WorkflowPlatformService backed by PaprikaServer's
+// shared Kubernetes client, clock, RBAC authorizer, and #246 execution journal.
+type WorkflowPlatformServer struct {
+	*PaprikaServer
+}
+
+// NewWorkflowPlatformServer wraps a PaprikaServer to serve WorkflowPlatformService.
+func NewWorkflowPlatformServer(s *PaprikaServer) *WorkflowPlatformServer {
+	return &WorkflowPlatformServer{PaprikaServer: s}
+}
+
+// WorkflowPlatformMuxRegistrar returns a ServeMux registrar mounting
+// /paprika.workflows.v1.WorkflowPlatformService/ with the same Connect interceptors.
+func WorkflowPlatformMuxRegistrar(s *PaprikaServer, opts ...connect.HandlerOption) func(*http.ServeMux) {
+	path, handler := workflowsv1connect.NewWorkflowPlatformServiceHandler(NewWorkflowPlatformServer(s), opts...)
+	return func(mux *http.ServeMux) {
+		mux.Handle(path, handler)
+	}
+}
+
+func loadTypedWorkflowConfigMap[T any](
+	ctx context.Context,
+	k8sClient client.Client,
+	ns, cmName, kindLabel, id string,
+	decode func(*corev1.ConfigMap) (T, bool),
+) (T, *corev1.ConfigMap, error) {
+	var zero T
+	if k8sClient == nil {
+		return zero, nil, connect.NewError(connect.CodeUnavailable, errors.New("kubernetes client not configured"))
+	}
+	var cm corev1.ConfigMap
+	if err := k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: cmName}, &cm); err != nil {
+		if apierrors.IsNotFound(err) {
+			return zero, nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("%s %q not found in namespace %q", kindLabel, id, ns))
+		}
+		return zero, nil, fmt.Errorf("get %s %s/%s: %w", kindLabel, ns, id, err)
+	}
+	val, ok := decode(&cm)
+	if !ok {
+		return zero, nil, connect.NewError(connect.CodeInternal, fmt.Errorf("corrupt %s payload in ConfigMap %s/%s", kindLabel, ns, cmName))
+	}
+	return val, &cm, nil
+}

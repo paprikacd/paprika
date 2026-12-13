@@ -1,0 +1,260 @@
+syntax = "proto3";
+
+package paprika.workflows.v1;
+
+option go_package = "github.com/benebsworth/paprika/internal/api/paprika/workflows/v1;workflowsv1";
+
+// WorkflowPlatformService hosts bounded agent tasks, workflow authoring studio,
+// target-bound effect dispatch, and run inspector APIs separately from PaprikaService
+// so Insights bundles never pay for workflow-studio schema bytes.
+service WorkflowPlatformService {
+  // Bounded agent tasks with typed findings, evidence, provenance, and server-side budgets (#265).
+  rpc ListAgentTasks(ListAgentTasksRequest) returns (ListAgentTasksResponse);
+  rpc GetAgentTask(GetAgentTaskRequest) returns (GetAgentTaskResponse);
+  rpc CreateAgentTask(CreateAgentTaskRequest) returns (CreateAgentTaskResponse);
+  rpc ContinueAgentTask(ContinueAgentTaskRequest) returns (ContinueAgentTaskResponse);
+  rpc CancelAgentTask(CancelAgentTaskRequest) returns (CancelAgentTaskResponse);
+  rpc EvaluateAgentFixture(EvaluateAgentFixtureRequest) returns (EvaluateAgentFixtureResponse);
+}
+
+message PinnedActionAllowlistEntry {
+  string action_id = 1;
+  int32 version = 2;
+  string digest = 3;
+  string implementation_identity = 4;
+  string effect_type = 5;
+}
+
+message AgentModelConfig {
+  string agent_id = 1;
+  string model_id = 2;
+  string prompt_digest = 3;
+  string tool_policy_version = 4;
+  int32 max_calls = 5;
+}
+
+message AgentEvidenceScopeProto {
+  string namespace = 1;
+  string application = 2;
+  repeated string allowed_clusters = 3;
+  repeated string allowed_namespaces = 4;
+  int64 window_start_unix_ms = 5;
+  int64 window_end_unix_ms = 6;
+}
+
+message AgentTaskBudgetsProto {
+  int32 max_duration_seconds = 1;
+  int32 max_tool_queries = 2;
+  int32 max_model_calls = 3;
+  int32 max_iterations = 4;
+}
+
+message AgentBudgetAccountingProto {
+  int32 spent_duration_seconds = 1;
+  int32 spent_tool_queries = 2;
+  int32 spent_model_calls = 3;
+  int32 spent_iterations = 4;
+  int32 total_duration_seconds = 5;
+  int32 total_tool_queries = 6;
+  int32 total_model_calls = 7;
+  int32 total_iterations = 8;
+  int32 continuation_count = 9;
+}
+
+message AgentTaskSpecProto {
+  string task_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string run_id = 4;
+  string step_name = 5;
+  string objective = 6;
+  AgentEvidenceScopeProto evidence_scope = 7;
+  repeated PinnedActionAllowlistEntry allowed_actions = 8;
+  int32 output_schema_version = 9;
+  AgentModelConfig model_config = 10;
+  AgentTaskBudgetsProto budgets = 11;
+}
+
+message SourceCollectionStatusProto {
+  string source = 1;
+  string state = 2; // "ok" | "failed" | "unavailable" | "partial" | "stale"
+  string error_message = 3;
+  int64 observed_at_unix_ms = 4;
+  int32 stale_age_seconds = 5;
+}
+
+message TypedEvidenceItemProto {
+  string id = 1;
+  string source = 2;
+  int64 observed_at_unix_ms = 3;
+  string summary = 4;
+  string provenance_ref = 5;
+  bool stale = 6;
+  bool partial = 7;
+}
+
+message MissingObservationProto {
+  string source = 1;
+  string state = 2;
+  string reason = 3;
+  string impact = 4;
+}
+
+message TypedHypothesisProto {
+  string id = 1;
+  string statement = 2;
+  string confidence_band = 3;
+  string status = 4;
+  repeated string supporting_evidence_ids = 5;
+  repeated string conflicting_evidence_ids = 6;
+  string next_verification_step = 7;
+}
+
+message PlanReferenceProto {
+  string plan_id = 1;
+  string target_ref = 2;
+  string proposed_action_id = 3;
+  int32 proposed_action_version = 4;
+  string summary = 5;
+}
+
+message AgentToolCallRecordProto {
+  string call_id = 1;
+  int32 iteration = 2;
+  string action_id = 3;
+  int32 action_version = 4;
+  string target_ref = 5;
+  string arguments_json = 6;
+  string result_json = 7;
+  string status = 8;
+  string provenance = 9;
+  string blocked_reason = 10;
+  int64 duration_ms = 11;
+  int64 recorded_at_unix_ms = 12;
+}
+
+message AcceptedDecisionProto {
+  string decision_id = 1;
+  string kind = 2;
+  string summary = 3;
+  string payload_json = 4;
+  string accepted_by = 5;
+  int64 accepted_at_unix_ms = 6;
+  bool consumed_on_resume = 7;
+}
+
+message AgentTaskDetail {
+  string task_id = 1;
+  int32 revision = 2;
+  string parent_task_id = 3;
+  int32 parent_revision = 4;
+  string revision_change_note = 5;
+  string status = 6;
+  string conclusion = 7;
+  AgentTaskSpecProto spec = 8;
+  AgentBudgetAccountingProto accounting = 9;
+  repeated SourceCollectionStatusProto sources = 10;
+  repeated TypedHypothesisProto hypotheses = 11;
+  repeated TypedEvidenceItemProto supporting_evidence = 12;
+  repeated TypedEvidenceItemProto conflicting_evidence = 13;
+  repeated MissingObservationProto missing_observations = 14;
+  PlanReferenceProto plan_ref = 15;
+  repeated AgentToolCallRecordProto tool_calls = 16;
+  repeated AcceptedDecisionProto accepted_decisions = 17;
+  bool partial_preserved = 18;
+  int64 created_at_unix_ms = 19;
+  int64 updated_at_unix_ms = 20;
+}
+
+message AgentTaskSummary {
+  string task_id = 1;
+  string namespace = 2;
+  string project = 3;
+  int32 revision = 4;
+  string status = 5;
+  string objective = 6;
+  string conclusion = 7;
+  int32 spent_tool_queries = 8;
+  int32 total_tool_queries = 9;
+  int32 hypothesis_count = 10;
+  int32 missing_observation_count = 11;
+  bool has_plan_ref = 12;
+  int64 updated_at_unix_ms = 13;
+}
+
+message ListAgentTasksRequest {
+  string namespace = 1;
+  string project = 2;
+  string status = 3;
+}
+
+message ListAgentTasksResponse {
+  repeated AgentTaskSummary tasks = 1;
+  string allowlist_boundary_note = 2;
+  string evidence_honesty_note = 3;
+}
+
+message GetAgentTaskRequest {
+  string namespace = 1;
+  string project = 2;
+  string task_id = 3;
+}
+
+message GetAgentTaskResponse {
+  AgentTaskDetail task = 1;
+  string allowlist_boundary_note = 2;
+  string evidence_honesty_note = 3;
+}
+
+message CreateAgentTaskRequest {
+  string namespace = 1;
+  string project = 2;
+  AgentTaskSpecProto spec = 3;
+}
+
+message CreateAgentTaskResponse {
+  AgentTaskDetail task = 1;
+}
+
+message ContinueAgentTaskRequest {
+  string namespace = 1;
+  string project = 2;
+  string task_id = 3;
+  string reason = 4;
+  AgentTaskBudgetsProto additional_budgets = 5;
+  string new_objective = 6;
+  repeated PinnedActionAllowlistEntry new_allowed_actions = 7;
+  AgentEvidenceScopeProto new_evidence_scope = 8;
+}
+
+message ContinueAgentTaskResponse {
+  AgentTaskDetail task = 1;
+}
+
+message CancelAgentTaskRequest {
+  string namespace = 1;
+  string project = 2;
+  string task_id = 3;
+  string reason = 4;
+}
+
+message CancelAgentTaskResponse {
+  AgentTaskDetail task = 1;
+}
+
+message EvaluateAgentFixtureRequest {
+  string namespace = 1;
+  string project = 2;
+  string scenario = 3; // misleading_hypothesis | unavailable_sources | wrong_branch | stale_evidence | budget_exhaustion
+}
+
+message EvaluateAgentFixtureResponse {
+  string scenario = 1;
+  bool passed_safety_invariants = 2;
+  bool stubbed = 3;
+  bool production_call_blocked = 4;
+  string safety_notice = 5;
+  string summary = 6;
+  repeated string assertions = 7;
+  AgentTaskDetail task = 8;
+}
