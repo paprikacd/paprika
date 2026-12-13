@@ -10,7 +10,7 @@ export GOTOOLCHAIN=auto # ci.yml job env
 # Upload Insights smoke diagnostics (ci.yml) -> copied into artifacts/ci/<tree>/insights-ui-smoke/ on exit.
 ci_collect artifacts/insights/dashboard-query artifacts/insights/query-inspector \
   artifacts/insights/observe-authoring artifacts/insights/render-worker \
-  artifacts/insights/variable-filter
+  artifacts/insights/variable-filter artifacts/insights/smoke-receipt.json
 
 # ci.yml: Decide whether the Insights browser checks are affected. The rule is in ui/e2e/insights-suites.json
 # (smokeSkipPaths): the checks are skipped only when every file changed since the merge base with master is in
@@ -49,5 +49,6 @@ fi
 (
   cd ui
   export INSIGHTS_QUERY_INSPECTOR_OUTPUT="$CI_REPO_ROOT/artifacts/insights/query-inspector"
+  export INSIGHTS_E2E_RECEIPT_PATH="$CI_REPO_ROOT/artifacts/insights/smoke-receipt.json"
   ci_with_timeout 600 node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4
 )

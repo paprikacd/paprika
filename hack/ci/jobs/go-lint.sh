@@ -21,4 +21,7 @@ shellcheck .githooks/pre-commit .githooks/pre-push \
   hack/deploy/*.sh hack/prepare-release.sh hack/compose-release-body.sh \
   hack/verify-postgres-integration.sh hack/test-verify-postgres-integration.sh \
   hack/test-local-ci.sh hack/test-cli-release-contract.sh \
-  hack/test-prepare-release.sh hack/test-taskfile-contract.sh
+  hack/test-prepare-release.sh hack/test-taskfile-contract.sh \
+  hack/publish-helm-chart.sh hack/test-publish-helm-chart.sh \
+  hack/verify-image-promotion.sh hack/test-verify-image-promotion.sh \
+  hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh

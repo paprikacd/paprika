@@ -52,6 +52,10 @@ node --test test/paprika-plugin-installer.test.mjs
 bash hack/test-cli-release-contract.sh
 bash hack/test-find-github-release.sh
 bash hack/test-verify-release-archives.sh
+bash hack/test-publish-helm-chart.sh
+bash hack/test-verify-image-promotion.sh
+bash hack/test-ci-phase-receipt.sh
+node --test hack/ci-select-lanes.test.mjs
 bash hack/test-prepare-release.sh
 
 # ci.yml: Build and exercise host-platform CLI
