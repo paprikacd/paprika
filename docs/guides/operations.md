@@ -1068,4 +1068,47 @@ Runbook checklists preserve four strict safety boundaries:
   `Blocked` until resolved and cannot be marked `Verified` from the checklist;
   operational actions link out to maintained Paprika workflows only.
 
+## Capacity Scenario Planner
+
+Compare live cluster or fleet capacity against retained historical aggregate
+demand and declared reserve/growth assumptions via Board **06 · Capacity:
+scenario planner** on any cluster detail view
+(`/dashboard/clusters/detail/?namespace=<ns>&name=<cluster>`) or through
+`paprika clusters capacity`:
+
+```sh
+# Compare baseline capacity and a +20 vCPU scenario with 20% reserve and 5 vCPU/wk linear growth:
+paprika clusters capacity mel-prod -n production --reserve 20 --growth 5 --add 20
+
+# Evaluate memory headroom using aggregate p99 over a 14-day window:
+paprika clusters capacity mel-prod -n production --resource memory --statistic p99 --window-hours 336 --reserve 20 --growth 16 --add 64
+
+# Compare fleet-wide aggregate capacity across authorized clusters:
+paprika clusters capacity -o json
+```
+
+Capacity scenarios enforce strict operational truthfulness:
+
+- **Distinct quantities**: Live `allocatable`, live `requested`, live
+  `current used`, and historical `aggregate demand` (`p95`/`p99`/`p50` computed
+  from the aggregate-demand time series, never summed from per-host percentiles)
+  stay strictly separated.
+- **Explicit history contract**: Demand statistic, cluster/node population,
+  history interval, sampling cadence, and sample coverage are always reported.
+- **Recalculated reserves & assumption labels**: Changing allocatable capacity
+  recalculates the reserve and usable boundary for every scenario (for example,
+  `100 vCPU` at `20%` reserve gives `80 vCPU` usable; adding `20 vCPU` gives
+  `120 vCPU` allocatable and `96 vCPU` usable). Crossings are labelled declared
+  linear assumptions, never forecasts.
+- **Honest missing/incompatible history**: When historical aggregate observations
+  are missing, below the minimum sample/coverage threshold, or incompatible
+  (mixed cadences or non-finite values), dependent projections are disabled
+  without converting missing values to zero while live allocatable and usable
+  reserve boundaries remain visible.
+- **No schedulability or scaling claims**: Aggregate headroom does not prove pod
+  schedulability (node fragmentation, taints, affinity, and PDB constraints stay
+  separate). HPA behavior depends on readiness, missing-metric handling, and
+  stabilization windows, and no provisioning or scaling writes occur.
+
+
 

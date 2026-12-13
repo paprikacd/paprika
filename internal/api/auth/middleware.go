@@ -445,7 +445,8 @@ func classify(procedure string) (Action, Resource) {
 		v1connect.PaprikaServiceReviewReleaseTrainPlanProcedure,
 		v1connect.PaprikaServiceListRunbookChecklistsProcedure,
 		v1connect.PaprikaServiceGetRunbookChecklistProcedure,
-		v1connect.PaprikaServiceRunChecklistDiagnosticReadProcedure:
+		v1connect.PaprikaServiceRunChecklistDiagnosticReadProcedure,
+		v1connect.PaprikaServiceGetClusterCapacityScenariosProcedure:
 		return ActionRead, ResourceApplications
 	case v1connect.PaprikaServicePublishVersionedArtifactProcedure,
 		v1connect.PaprikaServiceSaveReleaseTrainPlanProcedure,

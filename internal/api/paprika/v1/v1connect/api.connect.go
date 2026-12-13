@@ -318,6 +318,9 @@ const (
 	// PaprikaServiceRunChecklistDiagnosticReadProcedure is the fully-qualified name of the
 	// PaprikaService's RunChecklistDiagnosticRead RPC.
 	PaprikaServiceRunChecklistDiagnosticReadProcedure = "/paprika.v1.PaprikaService/RunChecklistDiagnosticRead"
+	// PaprikaServiceGetClusterCapacityScenariosProcedure is the fully-qualified name of the
+	// PaprikaService's GetClusterCapacityScenarios RPC.
+	PaprikaServiceGetClusterCapacityScenariosProcedure = "/paprika.v1.PaprikaService/GetClusterCapacityScenarios"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -426,6 +429,10 @@ type PaprikaServiceClient interface {
 	GetRunbookChecklist(context.Context, *connect.Request[v1.GetRunbookChecklistRequest]) (*connect.Response[v1.GetRunbookChecklistResponse], error)
 	SaveRunbookChecklist(context.Context, *connect.Request[v1.SaveRunbookChecklistRequest]) (*connect.Response[v1.SaveRunbookChecklistResponse], error)
 	RunChecklistDiagnosticRead(context.Context, *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error)
+	// Historical saturation and bounded capacity scenario planner (F18 / #233).
+	// Read-only comparison joining live allocatable/requested/used capacity with
+	// aggregate historical demand and explicit assumptions; no scaling writes occur.
+	GetClusterCapacityScenarios(context.Context, *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1009,6 +1016,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("RunChecklistDiagnosticRead")),
 			connect.WithClientOptions(opts...),
 		),
+		getClusterCapacityScenarios: connect.NewClient[v1.GetClusterCapacityScenariosRequest, v1.GetClusterCapacityScenariosResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetClusterCapacityScenariosProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetClusterCapacityScenarios")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1109,6 +1122,7 @@ type paprikaServiceClient struct {
 	getRunbookChecklist                   *connect.Client[v1.GetRunbookChecklistRequest, v1.GetRunbookChecklistResponse]
 	saveRunbookChecklist                  *connect.Client[v1.SaveRunbookChecklistRequest, v1.SaveRunbookChecklistResponse]
 	runChecklistDiagnosticRead            *connect.Client[v1.RunChecklistDiagnosticReadRequest, v1.RunChecklistDiagnosticReadResponse]
+	getClusterCapacityScenarios           *connect.Client[v1.GetClusterCapacityScenariosRequest, v1.GetClusterCapacityScenariosResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1587,6 +1601,11 @@ func (c *paprikaServiceClient) RunChecklistDiagnosticRead(ctx context.Context, r
 	return c.runChecklistDiagnosticRead.CallUnary(ctx, req)
 }
 
+// GetClusterCapacityScenarios calls paprika.v1.PaprikaService.GetClusterCapacityScenarios.
+func (c *paprikaServiceClient) GetClusterCapacityScenarios(ctx context.Context, req *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error) {
+	return c.getClusterCapacityScenarios.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1691,6 +1710,10 @@ type PaprikaServiceHandler interface {
 	GetRunbookChecklist(context.Context, *connect.Request[v1.GetRunbookChecklistRequest]) (*connect.Response[v1.GetRunbookChecklistResponse], error)
 	SaveRunbookChecklist(context.Context, *connect.Request[v1.SaveRunbookChecklistRequest]) (*connect.Response[v1.SaveRunbookChecklistResponse], error)
 	RunChecklistDiagnosticRead(context.Context, *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error)
+	// Historical saturation and bounded capacity scenario planner (F18 / #233).
+	// Read-only comparison joining live allocatable/requested/used capacity with
+	// aggregate historical demand and explicit assumptions; no scaling writes occur.
+	GetClusterCapacityScenarios(context.Context, *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2270,6 +2293,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("RunChecklistDiagnosticRead")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetClusterCapacityScenariosHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetClusterCapacityScenariosProcedure,
+		svc.GetClusterCapacityScenarios,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetClusterCapacityScenarios")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2462,6 +2491,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceSaveRunbookChecklistHandler.ServeHTTP(w, r)
 		case PaprikaServiceRunChecklistDiagnosticReadProcedure:
 			paprikaServiceRunChecklistDiagnosticReadHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetClusterCapacityScenariosProcedure:
+			paprikaServiceGetClusterCapacityScenariosHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2849,6 +2880,10 @@ func (UnimplementedPaprikaServiceHandler) SaveRunbookChecklist(context.Context, 
 
 func (UnimplementedPaprikaServiceHandler) RunChecklistDiagnosticRead(context.Context, *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.RunChecklistDiagnosticRead is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetClusterCapacityScenarios(context.Context, *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetClusterCapacityScenarios is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

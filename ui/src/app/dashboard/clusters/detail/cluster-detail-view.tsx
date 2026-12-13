@@ -6,6 +6,10 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useMemo } from "react"
 
+import {
+  CapacityScenarioPlanner,
+  type CapacityScenarioClient,
+} from "@/components/dashboard/capacity-scenario-planner"
 import { CapacityMeter } from "@/components/overview/capacity-meter"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
 import { StatusPill } from "@/components/ui/status-chip"
@@ -38,7 +42,8 @@ import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
 export type ClusterDetailClient = Pick<
   PromiseClient<typeof PaprikaService>,
   "getCluster"
->
+> &
+  Partial<CapacityScenarioClient>
 
 export interface ClusterDetailViewProps {
   client?: ClusterDetailClient
@@ -82,10 +87,16 @@ export function ClusterDetailView({ client }: ClusterDetailViewProps) {
     return <Notice title="Loading cluster" body={`Reading ${namespace}/${name}.`} />
   }
 
-  return <ClusterDetail cluster={record} />
+  return <ClusterDetail cluster={record} client={resolved} />
 }
 
-function ClusterDetail({ cluster }: { cluster: Cluster }) {
+function ClusterDetail({
+  cluster,
+  client,
+}: {
+  cluster: Cluster
+  client: ClusterDetailClient
+}) {
   const identity = cluster.identity
   const displayName = cluster.displayName || identity?.name || "unknown"
 
@@ -278,9 +289,20 @@ function ClusterDetail({ cluster }: { cluster: Cluster }) {
         </div>
       ) : null}
 
+      {identity ? (
+        <div className="mt-4">
+          <CapacityScenarioPlanner
+            namespace={identity.namespace}
+            clusterName={identity.name}
+            boardIndex="06"
+            client={client}
+          />
+        </div>
+      ) : null}
+
       <div className="mt-4">
         <Blueprint>
-          <BoardHeader index="06" title="Applications on this cluster" />
+          <BoardHeader index="07" title="Applications on this cluster" />
           <p className="px-3.5 py-3 text-reason text-muted-foreground">
             <Link href={applicationsHref(cluster)} className="underline">
               Open the applications targeting this cluster
