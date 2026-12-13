@@ -423,41 +423,43 @@ func ActionFor(procedure string) (Action, Resource) {
 	return classify(procedure)
 }
 
+type procedureClassification struct {
+	action   Action
+	resource Resource
+}
+
+var explicitProcedureClassifications = map[string]procedureClassification{
+	v1connect.PaprikaServiceInvestigateProcedure:                    {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceStreamResourceLogsProcedure:             {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetArtifactComposerProcedure:            {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceReviewArtifactPublicationProcedure:      {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure:  {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceListReleaseTrainPlansProcedure:          {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetReleaseTrainPlanProcedure:            {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceReviewReleaseTrainPlanProcedure:         {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceListRunbookChecklistsProcedure:          {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetRunbookChecklistProcedure:            {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceRunChecklistDiagnosticReadProcedure:     {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetClusterCapacityScenariosProcedure:    {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceListInvestigationCasebooksProcedure:     {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetInvestigationCasebookProcedure:       {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceCompareCasebookWithCurrentProcedure:     {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetIncidentReplayProcedure:              {ActionRead, ResourceApplications},
+	v1connect.PaprikaServicePublishVersionedArtifactProcedure:       {ActionWrite, ResourceApplications},
+	v1connect.PaprikaServiceSaveReleaseTrainPlanProcedure:           {ActionWrite, ResourceApplications},
+	v1connect.PaprikaServiceSaveRunbookChecklistProcedure:           {ActionWrite, ResourceApplications},
+	v1connect.PaprikaServiceCreateInvestigationCasebookProcedure:    {ActionWrite, ResourceApplications},
+	v1connect.PaprikaServiceSaveInvestigationCasebookNotesProcedure: {ActionWrite, ResourceApplications},
+	v1connect.PaprikaServiceListWorkflowActionsProcedure:            {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceGetWorkflowActionProcedure:              {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceTestWorkflowActionFixtureProcedure:      {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceSaveWorkflowActionDraftProcedure:        {ActionWrite, ResourcePipelines},
+	v1connect.PaprikaServicePublishWorkflowActionVersionProcedure:   {ActionWrite, ResourcePipelines},
+}
+
 func classify(procedure string) (Action, Resource) {
-	// Investigation collects existing application evidence. Unlike Get/List
-	// RPCs, its name does not identify it as a read to the fallback below.
-	if procedure == v1connect.PaprikaServiceInvestigateProcedure {
-		return ActionRead, ResourceApplications
-	}
-	// A follow returns the same pod's log lines as unary GetResourceLogs, which
-	// requires read. The name has neither "get" nor "list", so it needs its own case.
-	if procedure == v1connect.PaprikaServiceStreamResourceLogsProcedure {
-		return ActionRead, ResourceApplications
-	}
-	// Versioned artifact release composer RPCs operate on Applications and keep
-	// read-only inspection/review distinct from explicitly reviewed publication.
-	switch procedure {
-	case v1connect.PaprikaServiceGetArtifactComposerProcedure,
-		v1connect.PaprikaServiceReviewArtifactPublicationProcedure,
-		v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure,
-		v1connect.PaprikaServiceListReleaseTrainPlansProcedure,
-		v1connect.PaprikaServiceGetReleaseTrainPlanProcedure,
-		v1connect.PaprikaServiceReviewReleaseTrainPlanProcedure,
-		v1connect.PaprikaServiceListRunbookChecklistsProcedure,
-		v1connect.PaprikaServiceGetRunbookChecklistProcedure,
-		v1connect.PaprikaServiceRunChecklistDiagnosticReadProcedure,
-		v1connect.PaprikaServiceGetClusterCapacityScenariosProcedure,
-		v1connect.PaprikaServiceListInvestigationCasebooksProcedure,
-		v1connect.PaprikaServiceGetInvestigationCasebookProcedure,
-		v1connect.PaprikaServiceCompareCasebookWithCurrentProcedure,
-		v1connect.PaprikaServiceGetIncidentReplayProcedure:
-		return ActionRead, ResourceApplications
-	case v1connect.PaprikaServicePublishVersionedArtifactProcedure,
-		v1connect.PaprikaServiceSaveReleaseTrainPlanProcedure,
-		v1connect.PaprikaServiceSaveRunbookChecklistProcedure,
-		v1connect.PaprikaServiceCreateInvestigationCasebookProcedure,
-		v1connect.PaprikaServiceSaveInvestigationCasebookNotesProcedure:
-		return ActionWrite, ResourceApplications
+	if c, ok := explicitProcedureClassifications[procedure]; ok {
+		return c.action, c.resource
 	}
 	lower := strings.ToLower(procedure)
 

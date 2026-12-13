@@ -339,6 +339,21 @@ const (
 	// PaprikaServiceGetIncidentReplayProcedure is the fully-qualified name of the PaprikaService's
 	// GetIncidentReplay RPC.
 	PaprikaServiceGetIncidentReplayProcedure = "/paprika.v1.PaprikaService/GetIncidentReplay"
+	// PaprikaServiceListWorkflowActionsProcedure is the fully-qualified name of the PaprikaService's
+	// ListWorkflowActions RPC.
+	PaprikaServiceListWorkflowActionsProcedure = "/paprika.v1.PaprikaService/ListWorkflowActions"
+	// PaprikaServiceGetWorkflowActionProcedure is the fully-qualified name of the PaprikaService's
+	// GetWorkflowAction RPC.
+	PaprikaServiceGetWorkflowActionProcedure = "/paprika.v1.PaprikaService/GetWorkflowAction"
+	// PaprikaServiceSaveWorkflowActionDraftProcedure is the fully-qualified name of the
+	// PaprikaService's SaveWorkflowActionDraft RPC.
+	PaprikaServiceSaveWorkflowActionDraftProcedure = "/paprika.v1.PaprikaService/SaveWorkflowActionDraft"
+	// PaprikaServicePublishWorkflowActionVersionProcedure is the fully-qualified name of the
+	// PaprikaService's PublishWorkflowActionVersion RPC.
+	PaprikaServicePublishWorkflowActionVersionProcedure = "/paprika.v1.PaprikaService/PublishWorkflowActionVersion"
+	// PaprikaServiceTestWorkflowActionFixtureProcedure is the fully-qualified name of the
+	// PaprikaService's TestWorkflowActionFixture RPC.
+	PaprikaServiceTestWorkflowActionFixtureProcedure = "/paprika.v1.PaprikaService/TestWorkflowActionFixture"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -462,6 +477,14 @@ type PaprikaServiceClient interface {
 	// Historical incident replay with distinct occurrence, collector, and Paprika receipt clocks (F01 / #222).
 	// Read-only paused-first inspection backed by immutable captures; never alters production state.
 	GetIncidentReplay(context.Context, *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error)
+	// Reusable typed workflow actions and Action Definition workbench (W1 / #263).
+	// Published action versions are immutable; edits create drafts; fixture tests stub effects
+	// and cannot silently call production. HTTP/MCP adapters remain honestly unavailable.
+	ListWorkflowActions(context.Context, *connect.Request[v1.ListWorkflowActionsRequest]) (*connect.Response[v1.ListWorkflowActionsResponse], error)
+	GetWorkflowAction(context.Context, *connect.Request[v1.GetWorkflowActionRequest]) (*connect.Response[v1.GetWorkflowActionResponse], error)
+	SaveWorkflowActionDraft(context.Context, *connect.Request[v1.SaveWorkflowActionDraftRequest]) (*connect.Response[v1.SaveWorkflowActionDraftResponse], error)
+	PublishWorkflowActionVersion(context.Context, *connect.Request[v1.PublishWorkflowActionVersionRequest]) (*connect.Response[v1.PublishWorkflowActionVersionResponse], error)
+	TestWorkflowActionFixture(context.Context, *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1087,6 +1110,36 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetIncidentReplay")),
 			connect.WithClientOptions(opts...),
 		),
+		listWorkflowActions: connect.NewClient[v1.ListWorkflowActionsRequest, v1.ListWorkflowActionsResponse](
+			httpClient,
+			baseURL+PaprikaServiceListWorkflowActionsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListWorkflowActions")),
+			connect.WithClientOptions(opts...),
+		),
+		getWorkflowAction: connect.NewClient[v1.GetWorkflowActionRequest, v1.GetWorkflowActionResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetWorkflowActionProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetWorkflowAction")),
+			connect.WithClientOptions(opts...),
+		),
+		saveWorkflowActionDraft: connect.NewClient[v1.SaveWorkflowActionDraftRequest, v1.SaveWorkflowActionDraftResponse](
+			httpClient,
+			baseURL+PaprikaServiceSaveWorkflowActionDraftProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("SaveWorkflowActionDraft")),
+			connect.WithClientOptions(opts...),
+		),
+		publishWorkflowActionVersion: connect.NewClient[v1.PublishWorkflowActionVersionRequest, v1.PublishWorkflowActionVersionResponse](
+			httpClient,
+			baseURL+PaprikaServicePublishWorkflowActionVersionProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("PublishWorkflowActionVersion")),
+			connect.WithClientOptions(opts...),
+		),
+		testWorkflowActionFixture: connect.NewClient[v1.TestWorkflowActionFixtureRequest, v1.TestWorkflowActionFixtureResponse](
+			httpClient,
+			baseURL+PaprikaServiceTestWorkflowActionFixtureProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("TestWorkflowActionFixture")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1194,6 +1247,11 @@ type paprikaServiceClient struct {
 	saveInvestigationCasebookNotes        *connect.Client[v1.SaveInvestigationCasebookNotesRequest, v1.SaveInvestigationCasebookNotesResponse]
 	compareCasebookWithCurrent            *connect.Client[v1.CompareCasebookWithCurrentRequest, v1.CompareCasebookWithCurrentResponse]
 	getIncidentReplay                     *connect.Client[v1.GetIncidentReplayRequest, v1.GetIncidentReplayResponse]
+	listWorkflowActions                   *connect.Client[v1.ListWorkflowActionsRequest, v1.ListWorkflowActionsResponse]
+	getWorkflowAction                     *connect.Client[v1.GetWorkflowActionRequest, v1.GetWorkflowActionResponse]
+	saveWorkflowActionDraft               *connect.Client[v1.SaveWorkflowActionDraftRequest, v1.SaveWorkflowActionDraftResponse]
+	publishWorkflowActionVersion          *connect.Client[v1.PublishWorkflowActionVersionRequest, v1.PublishWorkflowActionVersionResponse]
+	testWorkflowActionFixture             *connect.Client[v1.TestWorkflowActionFixtureRequest, v1.TestWorkflowActionFixtureResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1707,6 +1765,31 @@ func (c *paprikaServiceClient) GetIncidentReplay(ctx context.Context, req *conne
 	return c.getIncidentReplay.CallUnary(ctx, req)
 }
 
+// ListWorkflowActions calls paprika.v1.PaprikaService.ListWorkflowActions.
+func (c *paprikaServiceClient) ListWorkflowActions(ctx context.Context, req *connect.Request[v1.ListWorkflowActionsRequest]) (*connect.Response[v1.ListWorkflowActionsResponse], error) {
+	return c.listWorkflowActions.CallUnary(ctx, req)
+}
+
+// GetWorkflowAction calls paprika.v1.PaprikaService.GetWorkflowAction.
+func (c *paprikaServiceClient) GetWorkflowAction(ctx context.Context, req *connect.Request[v1.GetWorkflowActionRequest]) (*connect.Response[v1.GetWorkflowActionResponse], error) {
+	return c.getWorkflowAction.CallUnary(ctx, req)
+}
+
+// SaveWorkflowActionDraft calls paprika.v1.PaprikaService.SaveWorkflowActionDraft.
+func (c *paprikaServiceClient) SaveWorkflowActionDraft(ctx context.Context, req *connect.Request[v1.SaveWorkflowActionDraftRequest]) (*connect.Response[v1.SaveWorkflowActionDraftResponse], error) {
+	return c.saveWorkflowActionDraft.CallUnary(ctx, req)
+}
+
+// PublishWorkflowActionVersion calls paprika.v1.PaprikaService.PublishWorkflowActionVersion.
+func (c *paprikaServiceClient) PublishWorkflowActionVersion(ctx context.Context, req *connect.Request[v1.PublishWorkflowActionVersionRequest]) (*connect.Response[v1.PublishWorkflowActionVersionResponse], error) {
+	return c.publishWorkflowActionVersion.CallUnary(ctx, req)
+}
+
+// TestWorkflowActionFixture calls paprika.v1.PaprikaService.TestWorkflowActionFixture.
+func (c *paprikaServiceClient) TestWorkflowActionFixture(ctx context.Context, req *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error) {
+	return c.testWorkflowActionFixture.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1826,6 +1909,14 @@ type PaprikaServiceHandler interface {
 	// Historical incident replay with distinct occurrence, collector, and Paprika receipt clocks (F01 / #222).
 	// Read-only paused-first inspection backed by immutable captures; never alters production state.
 	GetIncidentReplay(context.Context, *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error)
+	// Reusable typed workflow actions and Action Definition workbench (W1 / #263).
+	// Published action versions are immutable; edits create drafts; fixture tests stub effects
+	// and cannot silently call production. HTTP/MCP adapters remain honestly unavailable.
+	ListWorkflowActions(context.Context, *connect.Request[v1.ListWorkflowActionsRequest]) (*connect.Response[v1.ListWorkflowActionsResponse], error)
+	GetWorkflowAction(context.Context, *connect.Request[v1.GetWorkflowActionRequest]) (*connect.Response[v1.GetWorkflowActionResponse], error)
+	SaveWorkflowActionDraft(context.Context, *connect.Request[v1.SaveWorkflowActionDraftRequest]) (*connect.Response[v1.SaveWorkflowActionDraftResponse], error)
+	PublishWorkflowActionVersion(context.Context, *connect.Request[v1.PublishWorkflowActionVersionRequest]) (*connect.Response[v1.PublishWorkflowActionVersionResponse], error)
+	TestWorkflowActionFixture(context.Context, *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2447,6 +2538,36 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetIncidentReplay")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListWorkflowActionsHandler := connect.NewUnaryHandler(
+		PaprikaServiceListWorkflowActionsProcedure,
+		svc.ListWorkflowActions,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListWorkflowActions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetWorkflowActionHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetWorkflowActionProcedure,
+		svc.GetWorkflowAction,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetWorkflowAction")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceSaveWorkflowActionDraftHandler := connect.NewUnaryHandler(
+		PaprikaServiceSaveWorkflowActionDraftProcedure,
+		svc.SaveWorkflowActionDraft,
+		connect.WithSchema(paprikaServiceMethods.ByName("SaveWorkflowActionDraft")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServicePublishWorkflowActionVersionHandler := connect.NewUnaryHandler(
+		PaprikaServicePublishWorkflowActionVersionProcedure,
+		svc.PublishWorkflowActionVersion,
+		connect.WithSchema(paprikaServiceMethods.ByName("PublishWorkflowActionVersion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceTestWorkflowActionFixtureHandler := connect.NewUnaryHandler(
+		PaprikaServiceTestWorkflowActionFixtureProcedure,
+		svc.TestWorkflowActionFixture,
+		connect.WithSchema(paprikaServiceMethods.ByName("TestWorkflowActionFixture")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2653,6 +2774,16 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceCompareCasebookWithCurrentHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetIncidentReplayProcedure:
 			paprikaServiceGetIncidentReplayHandler.ServeHTTP(w, r)
+		case PaprikaServiceListWorkflowActionsProcedure:
+			paprikaServiceListWorkflowActionsHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetWorkflowActionProcedure:
+			paprikaServiceGetWorkflowActionHandler.ServeHTTP(w, r)
+		case PaprikaServiceSaveWorkflowActionDraftProcedure:
+			paprikaServiceSaveWorkflowActionDraftHandler.ServeHTTP(w, r)
+		case PaprikaServicePublishWorkflowActionVersionProcedure:
+			paprikaServicePublishWorkflowActionVersionHandler.ServeHTTP(w, r)
+		case PaprikaServiceTestWorkflowActionFixtureProcedure:
+			paprikaServiceTestWorkflowActionFixtureHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3068,6 +3199,26 @@ func (UnimplementedPaprikaServiceHandler) CompareCasebookWithCurrent(context.Con
 
 func (UnimplementedPaprikaServiceHandler) GetIncidentReplay(context.Context, *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetIncidentReplay is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListWorkflowActions(context.Context, *connect.Request[v1.ListWorkflowActionsRequest]) (*connect.Response[v1.ListWorkflowActionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListWorkflowActions is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetWorkflowAction(context.Context, *connect.Request[v1.GetWorkflowActionRequest]) (*connect.Response[v1.GetWorkflowActionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetWorkflowAction is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) SaveWorkflowActionDraft(context.Context, *connect.Request[v1.SaveWorkflowActionDraftRequest]) (*connect.Response[v1.SaveWorkflowActionDraftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.SaveWorkflowActionDraft is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) PublishWorkflowActionVersion(context.Context, *connect.Request[v1.PublishWorkflowActionVersionRequest]) (*connect.Response[v1.PublishWorkflowActionVersionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.PublishWorkflowActionVersion is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) TestWorkflowActionFixture(context.Context, *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.TestWorkflowActionFixture is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

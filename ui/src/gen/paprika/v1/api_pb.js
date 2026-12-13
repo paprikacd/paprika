@@ -6879,3 +6879,494 @@ export const GetWorkloadResponse = /*@__PURE__*/ proto3.makeMessageType(
   ],
 );
 
+/**
+ * @generated from message paprika.v1.WorkflowActionAdapter
+ */
+export const WorkflowActionAdapter = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionAdapter",
+  () => [
+    { no: 1, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "display_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "status", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "supports_cancellation", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "supports_async_completion", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "requires_pinned_image", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "requires_job_transport", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionFieldConstraints
+ */
+export const WorkflowActionFieldConstraints = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionFieldConstraints",
+  () => [
+    { no: 1, name: "min", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 2, name: "max", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 3, name: "min_length", kind: "scalar", T: 5 /* ScalarType.INT32 */, opt: true },
+    { no: 4, name: "max_length", kind: "scalar", T: 5 /* ScalarType.INT32 */, opt: true },
+    { no: 5, name: "pattern", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "enum_values", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 7, name: "item_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionField
+ */
+export const WorkflowActionField = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionField",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "required", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "nullable", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "unit", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "constraints", kind: "message", T: WorkflowActionFieldConstraints },
+    { no: 8, name: "default_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "binding_hint", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionVerificationRule
+ */
+export const WorkflowActionVerificationRule = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionVerificationRule",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "observed_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "operator", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "expected_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionCredentialRef
+ */
+export const WorkflowActionCredentialRef = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionCredentialRef",
+  () => [
+    { no: 1, name: "ref_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "secret_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "connection_scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "required_permission", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "redacted_in_receipts", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionTargetBinding
+ */
+export const WorkflowActionTargetBinding = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionTargetBinding",
+  () => [
+    { no: 1, name: "permitted_connections", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 2, name: "permitted_target_kinds", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 3, name: "precondition_fields", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "on_target_conflict", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "default_connection", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionJobTransport
+ */
+export const WorkflowActionJobTransport = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionJobTransport",
+  () => [
+    { no: 1, name: "pinned_image", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "input_mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "input_path", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "output_mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "output_path", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "command", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 7, name: "security_context_enforced", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "data_transport_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionCompensation
+ */
+export const WorkflowActionCompensation = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionCompensation",
+  () => [
+    { no: 1, name: "supported", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "compensation_action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionCapabilities
+ */
+export const WorkflowActionCapabilities = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionCapabilities",
+  () => [
+    { no: 1, name: "timeout_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "max_attempts", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "operation_key_template", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "cancellation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "cancellation_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "async_completion", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "async_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "retry_classification", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "retryable_errors", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 10, name: "reconciliation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "reconciliation_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "verification", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "verification_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "recovery_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "compensation", kind: "message", T: WorkflowActionCompensation },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionContractSpec
+ */
+export const WorkflowActionContractSpec = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionContractSpec",
+  () => [
+    { no: 1, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "executor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "implementation_identity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "effect_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "effect_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "inputs", kind: "message", T: WorkflowActionField, repeated: true },
+    { no: 9, name: "outputs", kind: "message", T: WorkflowActionField, repeated: true },
+    { no: 10, name: "verification_rules", kind: "message", T: WorkflowActionVerificationRule, repeated: true },
+    { no: 11, name: "target_binding", kind: "message", T: WorkflowActionTargetBinding },
+    { no: 12, name: "credentials", kind: "message", T: WorkflowActionCredentialRef, repeated: true },
+    { no: 13, name: "job_transport", kind: "message", T: WorkflowActionJobTransport },
+    { no: 14, name: "capabilities", kind: "message", T: WorkflowActionCapabilities },
+    { no: 15, name: "fixture_values_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionValidationIssue
+ */
+export const WorkflowActionValidationIssue = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionValidationIssue",
+  () => [
+    { no: 1, name: "severity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "field", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionVersion
+ */
+export const WorkflowActionVersion = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionVersion",
+  () => [
+    { no: 1, name: "version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "published_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "published_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "immutable", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "spec", kind: "message", T: WorkflowActionContractSpec },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionDraft
+ */
+export const WorkflowActionDraft = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionDraft",
+  () => [
+    { no: 1, name: "draft_version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "based_on_version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "updated_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "spec", kind: "message", T: WorkflowActionContractSpec },
+    { no: 6, name: "validation_issues", kind: "message", T: WorkflowActionValidationIssue, repeated: true },
+    { no: 7, name: "valid_for_publish", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionUsageRef
+ */
+export const WorkflowActionUsageRef = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionUsageRef",
+  () => [
+    { no: 1, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "pinned_version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionSummary
+ */
+export const WorkflowActionSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionSummary",
+  () => [
+    { no: 1, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "executor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "effect_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "effect_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "latest_published_version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 9, name: "has_draft", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "draft_version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 11, name: "draft_valid_for_publish", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "builtin", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "usage_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionDetail
+ */
+export const WorkflowActionDetail = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionDetail",
+  () => [
+    { no: 1, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "builtin", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "published_versions", kind: "message", T: WorkflowActionVersion, repeated: true },
+    { no: 7, name: "draft", kind: "message", T: WorkflowActionDraft },
+    { no: 8, name: "used_by", kind: "message", T: WorkflowActionUsageRef, repeated: true },
+    { no: 9, name: "canonical_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListWorkflowActionsRequest
+ */
+export const ListWorkflowActionsRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListWorkflowActionsRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "executor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListWorkflowActionsResponse
+ */
+export const ListWorkflowActionsResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListWorkflowActionsResponse",
+  () => [
+    { no: 1, name: "actions", kind: "message", T: WorkflowActionSummary, repeated: true },
+    { no: 2, name: "adapters", kind: "message", T: WorkflowActionAdapter, repeated: true },
+    { no: 3, name: "production_safety_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "job_transport_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "credential_isolation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetWorkflowActionRequest
+ */
+export const GetWorkflowActionRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetWorkflowActionRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetWorkflowActionResponse
+ */
+export const GetWorkflowActionResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetWorkflowActionResponse",
+  () => [
+    { no: 1, name: "action", kind: "message", T: WorkflowActionDetail },
+    { no: 2, name: "adapters", kind: "message", T: WorkflowActionAdapter, repeated: true },
+    { no: 3, name: "production_safety_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "job_transport_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "credential_isolation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveWorkflowActionDraftRequest
+ */
+export const SaveWorkflowActionDraftRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveWorkflowActionDraftRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "expected_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "spec", kind: "message", T: WorkflowActionContractSpec },
+    { no: 6, name: "spec_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveWorkflowActionDraftResponse
+ */
+export const SaveWorkflowActionDraftResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveWorkflowActionDraftResponse",
+  () => [
+    { no: 1, name: "action", kind: "message", T: WorkflowActionDetail },
+    { no: 2, name: "validation_issues", kind: "message", T: WorkflowActionValidationIssue, repeated: true },
+    { no: 3, name: "valid_for_publish", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PublishWorkflowActionVersionRequest
+ */
+export const PublishWorkflowActionVersionRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PublishWorkflowActionVersionRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "expected_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PublishWorkflowActionVersionResponse
+ */
+export const PublishWorkflowActionVersionResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PublishWorkflowActionVersionResponse",
+  () => [
+    { no: 1, name: "action", kind: "message", T: WorkflowActionDetail },
+    { no: 2, name: "published_version", kind: "message", T: WorkflowActionVersion },
+    { no: 3, name: "validation_issues", kind: "message", T: WorkflowActionValidationIssue, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionFixtureStep
+ */
+export const WorkflowActionFixtureStep = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionFixtureStep",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "status", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionOperationPreview
+ */
+export const WorkflowActionOperationPreview = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionOperationPreview",
+  () => [
+    { no: 1, name: "target_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "target_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "expected_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "observed_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "diff_lines", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 6, name: "operation_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "transport_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "conflict_action", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "reconciliation_step", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionResolvedConnection
+ */
+export const WorkflowActionResolvedConnection = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionResolvedConnection",
+  () => [
+    { no: 1, name: "connection_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "resolved", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "authorized", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "credential_ref_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 5, name: "redacted_in_receipts", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionDownstreamBinding
+ */
+export const WorkflowActionDownstreamBinding = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionDownstreamBinding",
+  () => [
+    { no: 1, name: "field_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "bound", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "value_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "blocked_by", kind: "message", T: WorkflowActionValidationIssue, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.WorkflowActionFixtureResult
+ */
+export const WorkflowActionFixtureResult = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WorkflowActionFixtureResult",
+  () => [
+    { no: 1, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "outcome", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "valid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "stubbed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "production_call_blocked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "safety_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "steps", kind: "message", T: WorkflowActionFixtureStep, repeated: true },
+    { no: 9, name: "validation_issues", kind: "message", T: WorkflowActionValidationIssue, repeated: true },
+    { no: 10, name: "resolved_connection", kind: "message", T: WorkflowActionResolvedConnection },
+    { no: 11, name: "preview", kind: "message", T: WorkflowActionOperationPreview },
+    { no: 12, name: "synthetic_result_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "sanitized_receipt_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "downstream_bindings", kind: "message", T: WorkflowActionDownstreamBinding, repeated: true },
+    { no: 15, name: "credentials_redacted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 16, name: "recovery_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.TestWorkflowActionFixtureRequest
+ */
+export const TestWorkflowActionFixtureRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.TestWorkflowActionFixtureRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "use_draft", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "connection_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "inputs_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "simulated_outputs_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.TestWorkflowActionFixtureResponse
+ */
+export const TestWorkflowActionFixtureResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.TestWorkflowActionFixtureResponse",
+  () => [
+    { no: 1, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "evaluated_target_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "result", kind: "message", T: WorkflowActionFixtureResult },
+  ],
+);
+
