@@ -2572,6 +2572,10 @@ service PaprikaService {
   rpc CreateInvestigationCasebook(CreateInvestigationCasebookRequest) returns (CreateInvestigationCasebookResponse);
   rpc SaveInvestigationCasebookNotes(SaveInvestigationCasebookNotesRequest) returns (SaveInvestigationCasebookNotesResponse);
   rpc CompareCasebookWithCurrent(CompareCasebookWithCurrentRequest) returns (CompareCasebookWithCurrentResponse);
+
+  // Historical incident replay with distinct occurrence, collector, and Paprika receipt clocks (F01 / #222).
+  // Read-only paused-first inspection backed by immutable captures; never alters production state.
+  rpc GetIncidentReplay(GetIncidentReplayRequest) returns (GetIncidentReplayResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -4380,6 +4384,109 @@ message CompareCasebookWithCurrentResponse {
   bool saved_capture_unchanged = 11;
   string comparison_notice = 12;
   string sharing_boundary_notice = 13;
+}
+
+// Historical incident replay with three distinct clocks (F01 / #222).
+enum ReplayMode {
+  REPLAY_MODE_UNSPECIFIED = 0;
+  REPLAY_MODE_KNOWN_THEN = 1;
+  REPLAY_MODE_EVENT_HISTORY = 2;
+}
+
+enum ReplayTrackKind {
+  REPLAY_TRACK_KIND_UNSPECIFIED = 0;
+  REPLAY_TRACK_KIND_METRIC = 1;
+  REPLAY_TRACK_KIND_SERVICE = 2;
+  REPLAY_TRACK_KIND_DEPLOYMENT = 3;
+  REPLAY_TRACK_KIND_EVIDENCE = 4;
+}
+
+enum ReplayEventStatus {
+  REPLAY_EVENT_STATUS_UNSPECIFIED = 0;
+  REPLAY_EVENT_STATUS_FAILURE = 1;
+  REPLAY_EVENT_STATUS_DEGRADED = 2;
+  REPLAY_EVENT_STATUS_HEALTHY = 3;
+  REPLAY_EVENT_STATUS_CHANGE = 4;
+  REPLAY_EVENT_STATUS_UNKNOWN = 5;
+}
+
+message ReplayScope {
+  string service = 1;
+  string environment = 2;
+  string region = 3;
+  string route = 4;
+}
+
+message ReplayRecord {
+  string record_id = 1;
+  ReplayTrackKind track = 2;
+  string track_label = 3;
+  string title = 4;
+  string summary = 5;
+  ReplayEventStatus status = 6;
+  int64 occurred_at_unix_ms = 7;
+  int64 collector_observed_at_unix_ms = 8;
+  int64 paprika_received_at_unix_ms = 9;
+  double value = 10;
+  bool has_value = 11;
+  string units = 12;
+  string revision = 13;
+  string source_evidence_id = 14;
+}
+
+message EvaluatedReplayRecord {
+  ReplayRecord record = 1;
+  bool visible = 2;
+  string excluded_reason = 3;
+  bool late_arrival = 4;
+  int64 arrival_lag_seconds = 5;
+  string late_arrival_label = 6;
+  int64 placed_at_unix_ms = 7;
+}
+
+message ReplayTrackGap {
+  string gap_id = 1;
+  ReplayTrackKind track = 2;
+  string signal_name = 3;
+  int64 start_unix_ms = 4;
+  int64 end_exclusive_unix_ms = 5;
+  string reason = 6;
+  bool retrospective_only = 7;
+}
+
+message GetIncidentReplayRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string case_id = 4;
+  ReplayMode mode = 5;
+  int64 playhead_unix_ms = 6;
+}
+
+message GetIncidentReplayResponse {
+  DataState state = 1;
+  string unavailable_reason = 2;
+  string case_id = 3;
+  string capture_id = 4;
+  ReplayScope scope = 5;
+  string scope_label = 6;
+  int64 window_start_unix_ms = 7;
+  int64 window_end_exclusive_unix_ms = 8;
+  ReplayMode requested_mode = 9;
+  ReplayMode effective_mode = 10;
+  bool initially_paused = 11;
+  int64 playhead_unix_ms = 12;
+  bool known_then_available = 13;
+  string known_then_disabled_reason = 14;
+  repeated EvaluatedReplayRecord visible_records = 15;
+  int32 hidden_future_count = 16;
+  repeated ReplayTrackGap gaps = 17;
+  repeated string retrospective_notes = 18;
+  repeated int64 seek_timestamps_unix_ms = 19;
+  string selected_record_id = 20;
+  repeated string schematic_nodes = 21;
+  string scope_notice = 22;
+  string no_smoothing_notice = 23;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

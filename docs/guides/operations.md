@@ -1156,6 +1156,44 @@ Investigation casebooks enforce five strict integrity boundaries:
   broadens live telemetry or provider authorization; current comparisons run
   strictly under the caller's own permissions.
 
+## Incident Replay (Known Then vs. Event History)
+
+Inspect historical incident timelines backed by immutable investigation casebook
+captures under the **Replay** tab of any Application
+(`/dashboard/application/?namespace=<ns>&name=<app>&tab=replay`) or through
+`paprika apps replay`:
+
+```sh
+# Replay what Paprika actually knew at 09:46:00 UTC from a saved casebook capture:
+paprika apps replay checkout-api -n production --case-id <case-id> \
+  --mode known-then --at 2026-11-11T09:46:00Z
+
+# Switch to retrospective Event history to inspect source occurrence order and arrival lag:
+paprika apps replay checkout-api -n production --case-id <case-id> \
+  --mode event-history --at 2026-11-11T09:46:00Z
+```
+
+Incident replay enforces strict temporal and capture truthfulness:
+
+- **Three distinct clocks**: Source event time (`occurred_at`), OTel collector
+  observation time (`collector_observed_at`), and Paprika receipt/availability
+  time (`paprika_received_at`) are stored and rendered separately. Collector
+  `ObservedTimestamp` is never relabeled as Paprika receipt.
+- **No future leakage in Known then**: Records become visible in **Known then**
+  only at or after their `paprika_received_at` timestamp (for example, a timeout
+  occurring at `09:44:00` and received at `09:46:00` is excluded at `09:45:00`
+  and visible at `09:46:00`). When availability timestamps are absent on a
+  capture, **Known then** is disabled rather than inventing receipt times.
+- **Retrospective Event history with late-arrival labels**: **Event history**
+  places records by `occurred_at` and explicitly tags records that arrived later
+  with their lag and receipt timestamp.
+- **Per-signal gaps & paused-first controls**: Missing intervals belong strictly
+  to the affected signal track (never implying all tracks are missing or
+  smoothing across gaps). Replay starts paused with keyboard/button discrete
+  event stepping (**Previous event** / **Next event** / accessible slider) and
+  never alters live production state.
+
+
 
 
 

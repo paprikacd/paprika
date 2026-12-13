@@ -336,6 +336,9 @@ const (
 	// PaprikaServiceCompareCasebookWithCurrentProcedure is the fully-qualified name of the
 	// PaprikaService's CompareCasebookWithCurrent RPC.
 	PaprikaServiceCompareCasebookWithCurrentProcedure = "/paprika.v1.PaprikaService/CompareCasebookWithCurrent"
+	// PaprikaServiceGetIncidentReplayProcedure is the fully-qualified name of the PaprikaService's
+	// GetIncidentReplay RPC.
+	PaprikaServiceGetIncidentReplayProcedure = "/paprika.v1.PaprikaService/GetIncidentReplay"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -456,6 +459,9 @@ type PaprikaServiceClient interface {
 	CreateInvestigationCasebook(context.Context, *connect.Request[v1.CreateInvestigationCasebookRequest]) (*connect.Response[v1.CreateInvestigationCasebookResponse], error)
 	SaveInvestigationCasebookNotes(context.Context, *connect.Request[v1.SaveInvestigationCasebookNotesRequest]) (*connect.Response[v1.SaveInvestigationCasebookNotesResponse], error)
 	CompareCasebookWithCurrent(context.Context, *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error)
+	// Historical incident replay with distinct occurrence, collector, and Paprika receipt clocks (F01 / #222).
+	// Read-only paused-first inspection backed by immutable captures; never alters production state.
+	GetIncidentReplay(context.Context, *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1075,6 +1081,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("CompareCasebookWithCurrent")),
 			connect.WithClientOptions(opts...),
 		),
+		getIncidentReplay: connect.NewClient[v1.GetIncidentReplayRequest, v1.GetIncidentReplayResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetIncidentReplayProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetIncidentReplay")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1181,6 +1193,7 @@ type paprikaServiceClient struct {
 	createInvestigationCasebook           *connect.Client[v1.CreateInvestigationCasebookRequest, v1.CreateInvestigationCasebookResponse]
 	saveInvestigationCasebookNotes        *connect.Client[v1.SaveInvestigationCasebookNotesRequest, v1.SaveInvestigationCasebookNotesResponse]
 	compareCasebookWithCurrent            *connect.Client[v1.CompareCasebookWithCurrentRequest, v1.CompareCasebookWithCurrentResponse]
+	getIncidentReplay                     *connect.Client[v1.GetIncidentReplayRequest, v1.GetIncidentReplayResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1689,6 +1702,11 @@ func (c *paprikaServiceClient) CompareCasebookWithCurrent(ctx context.Context, r
 	return c.compareCasebookWithCurrent.CallUnary(ctx, req)
 }
 
+// GetIncidentReplay calls paprika.v1.PaprikaService.GetIncidentReplay.
+func (c *paprikaServiceClient) GetIncidentReplay(ctx context.Context, req *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error) {
+	return c.getIncidentReplay.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1805,6 +1823,9 @@ type PaprikaServiceHandler interface {
 	CreateInvestigationCasebook(context.Context, *connect.Request[v1.CreateInvestigationCasebookRequest]) (*connect.Response[v1.CreateInvestigationCasebookResponse], error)
 	SaveInvestigationCasebookNotes(context.Context, *connect.Request[v1.SaveInvestigationCasebookNotesRequest]) (*connect.Response[v1.SaveInvestigationCasebookNotesResponse], error)
 	CompareCasebookWithCurrent(context.Context, *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error)
+	// Historical incident replay with distinct occurrence, collector, and Paprika receipt clocks (F01 / #222).
+	// Read-only paused-first inspection backed by immutable captures; never alters production state.
+	GetIncidentReplay(context.Context, *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2420,6 +2441,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("CompareCasebookWithCurrent")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetIncidentReplayHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetIncidentReplayProcedure,
+		svc.GetIncidentReplay,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetIncidentReplay")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2624,6 +2651,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceSaveInvestigationCasebookNotesHandler.ServeHTTP(w, r)
 		case PaprikaServiceCompareCasebookWithCurrentProcedure:
 			paprikaServiceCompareCasebookWithCurrentHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetIncidentReplayProcedure:
+			paprikaServiceGetIncidentReplayHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3035,6 +3064,10 @@ func (UnimplementedPaprikaServiceHandler) SaveInvestigationCasebookNotes(context
 
 func (UnimplementedPaprikaServiceHandler) CompareCasebookWithCurrent(context.Context, *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CompareCasebookWithCurrent is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetIncidentReplay(context.Context, *connect.Request[v1.GetIncidentReplayRequest]) (*connect.Response[v1.GetIncidentReplayResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetIncidentReplay is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.
