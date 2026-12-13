@@ -70,8 +70,8 @@ When asked to prepare the release commit/PR:
    bash hack/prepare-release.sh --write
    ```
 2. Polish `docs/releases/vX.Y.Z.md`:
-   - Replace the placeholder comment under `### Highlights` with 2–5 crisp, factual bullets explaining the highest-impact user changes (referencing real PR numbers or commits).
-   - Keep `### Upgrade Notes` accurate and concrete (remove boilerplate lines that do not apply; add CRD/flag/Helm notes discovered in Phase 2).
+   - Replace the placeholder comment under `### ✨ Highlights` with a crisp, scannable executive summary and thematic subsections (with clean icons/emojis) explaining the highest-impact user changes (referencing real PR numbers or commits).
+   - Keep `### 🧭 Upgrade Notes` accurate and concrete (remove boilerplate lines that do not apply; add CRD/flag/Helm notes discovered in Phase 2).
    - Do **not** include an Installation block or Supply-Chain table — `.goreleaser.yaml` and `hack/compose-release-body.sh` inject those automatically with verified digests.
 3. Polish the newly prepended `## [X.Y.Z]` section in `CHANGELOG.md` so entries are readable and deduplicated against `[Unreleased]` (clear moved entries from `[Unreleased]`).
 4. Run full local preflight checks (Phase 4) and open a PR to `master`. Wait for CI to pass and merge before tagging.
@@ -131,7 +131,7 @@ After the tag is pushed:
    Confirm:
    - `isDraft` is `false` and `isLatest` is `true` (unless an older maintenance branch patch).
    - Exactly **9 assets** exist: 4 CLI `.tar.gz` archives (`darwin`/`linux` × `amd64`/`arm64`), 4 matching `.sbom.spdx.json` files, and `checksums.txt`.
-   - The release body contains `### Verified Supply-Chain Artifacts` with immutable `ghcr.io/paprikacd/paprika@sha256:...` and `oci://ghcr.io/paprikacd/charts/paprika@sha256:...` references, curated highlights (if `docs/releases/vX.Y.Z.md` existed), and exactly one `## Changelog` section.
+   - The release body contains `### 🛡️ Verified Supply-Chain Artifacts` with immutable `ghcr.io/paprikacd/paprika@sha256:...` and `oci://ghcr.io/paprikacd/charts/paprika@sha256:...` references, curated highlights (if `docs/releases/vX.Y.Z.md` existed), and exactly one `## Changelog` section.
 3. Verify external pullability of the Helm chart (in a temp directory):
    ```sh
    tmp="$(mktemp -d)" && helm pull oci://ghcr.io/paprikacd/charts/paprika --version X.Y.Z --destination "$tmp" && rm -rf "$tmp"

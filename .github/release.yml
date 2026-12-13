@@ -7,34 +7,34 @@ changelog:
       - dependabot[bot]
       - github-actions[bot]
   categories:
-    - title: Breaking Changes
+    - title: 💥 Breaking Changes
       labels:
         - breaking-change
         - breaking
-    - title: Security
+    - title: 🔒 Security
       labels:
         - security
-    - title: Insights & Observability
+    - title: 📊 Insights & Observability
       labels:
         - insights
         - observability
         - mcp
-    - title: Features & Delivery
+    - title: ✨ Features & Delivery
       labels:
         - feature
         - enhancement
         - delivery
-    - title: Bug Fixes
+    - title: 🐛 Bug Fixes
       labels:
         - bug
         - fix
-    - title: Performance
+    - title: ⚡ Performance
       labels:
         - performance
-    - title: Documentation
+    - title: 📚 Documentation
       labels:
         - documentation
         - docs
-    - title: Other Changes
+    - title: 📦 Other Changes
       labels:
         - "*"

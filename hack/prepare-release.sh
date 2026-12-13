@@ -215,23 +215,23 @@ target_version = target_tag[1:]
 today = datetime.date.today().isoformat()
 
 GROUP_LABELS = [
-    ("breaking", "Breaking Changes"),
-    ("security", "Security"),
-    ("features", "Features"),
-    ("fixes", "Bug Fixes"),
-    ("performance", "Performance"),
-    ("refactoring", "Refactoring"),
-    ("documentation", "Documentation"),
-    ("other", "Other Changes"),
+    ("breaking", "💥 Breaking Changes"),
+    ("security", "🔒 Security"),
+    ("features", "✨ Features"),
+    ("fixes", "🐛 Bug Fixes"),
+    ("performance", "⚡ Performance"),
+    ("refactoring", "♻️ Refactoring"),
+    ("documentation", "📚 Documentation"),
+    ("other", "📦 Other Changes"),
 ]
 
 def render_highlights_md():
     lines = [
-        f"# Paprika {target_tag}",
+        f"# 🌶️ Paprika {target_tag}",
         "",
-        "### Highlights",
+        "### ✨ Highlights",
         "",
-        "<!-- Summarize the 2-4 most important user-facing changes in this release. -->",
+        "<!-- Summarize the highest-impact user-facing changes grouped by theme with concise icons. -->",
         "",
     ]
     for key, title in GROUP_LABELS:
@@ -245,7 +245,7 @@ def render_highlights_md():
         lines.append("")
     lines.extend(
         [
-            "### Upgrade Notes",
+            "### 🧭 Upgrade Notes",
             "",
             "- Review CRD and Helm values compatibility before upgrading production clusters.",
             "- Verify CLI binaries against `checksums.txt` and `*.sbom.spdx.json`.",

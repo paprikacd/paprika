@@ -69,9 +69,9 @@ body = re.sub(
 highlights_block = ""
 if highlights_path:
     raw_highlights = open(highlights_path, encoding="utf-8").read().replace("\r\n", "\n").strip()
-    # Drop a leading H1/H2 title if it duplicates "## Paprika <version>".
+    # Drop a leading H1/H2 title if it duplicates "## [icon] Paprika <version>".
     lines = raw_highlights.splitlines()
-    if lines and re.match(r"^#{1,2}\s+(Paprika\s+)?v?" + re.escape(version) + r"\b", lines[0], re.I):
+    if lines and re.match(r"^#{1,2}\s+(?:[^\w\s]+\s+)?(?:Paprika\s+)?v?" + re.escape(version) + r"\b", lines[0], re.I):
         lines = lines[1:]
         while lines and not lines[0].strip():
             lines = lines[1:]
@@ -86,7 +86,7 @@ if highlights_path:
 artifacts_block = "\n".join(
     [
         "<!-- paprika-supply-chain:start -->",
-        "### Verified Supply-Chain Artifacts",
+        "### 🛡️ Verified Supply-Chain Artifacts",
         "",
         "| Artifact | Verified Reference |",
         "| --- | --- |",
@@ -104,13 +104,13 @@ artifacts_block = "\n".join(
     ]
 )
 
-# Insert highlights immediately after the top "## Paprika <version>" heading (or at the top).
+# Insert highlights immediately after the top "## [icon] Paprika <version>" heading (or at the top).
 if highlights_block:
-    heading_re = re.compile(r"^(##\s+Paprika\s+[^\n]+)\n*", re.M)
+    heading_re = re.compile(r"^(##\s+(?:[^\w\s]+\s+)?Paprika\s+[^\n]+)\n*", re.M)
     if heading_re.search(body):
         body = heading_re.sub(lambda m: f"{m.group(1)}\n\n{highlights_block}\n\n", body, count=1)
     else:
-        body = f"## Paprika {version}\n\n{highlights_block}\n\n{body}".strip()
+        body = f"## 🌶️ Paprika {version}\n\n{highlights_block}\n\n{body}".strip()
 
 # Insert verified artifacts immediately before "## Changelog" (or before Full Changelog / end).
 changelog_re = re.compile(r"\n+(##\s+Changelog\b)", re.M)
