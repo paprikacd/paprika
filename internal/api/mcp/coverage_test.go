@@ -112,6 +112,11 @@ var optedOutRPCs = map[string]string{
 	"SaveInvestigationCasebookNotes":        "versioned editable casebook note and narrative mutation bound to expected_revision without modifying immutable captures; deliberately owned by console and CLI human investigation flows.",
 	"CompareCasebookWithCurrent":            "read-only separate live observation comparison against a saved casebook using the caller's own source permissions; fleet MCP already exposes investigate directly.",
 	"GetIncidentReplay":                     "read-only paused-first incident timeline replay backed by immutable casebook captures with distinct occurrence, collector-observed, and Paprika receipt clocks for the console Replay tab and CLI; has no dedicated MCP tool contract yet.",
+	"ListWorkflowActions":                   "read-only typed workflow action catalogue and honest adapter capability discovery for the console Action Definition workbench and CLI; has no dedicated MCP tool contract yet.",
+	"GetWorkflowAction":                     "read-only typed workflow action contract, immutable published versions, and active draft inspector for the console Action Definition workbench and CLI; has no dedicated MCP tool contract yet.",
+	"SaveWorkflowActionDraft":               "durable mutable workflow action draft save guarded by expected_revision without modifying immutable published versions; deliberately owned by console and CLI authoring flows.",
+	"PublishWorkflowActionVersion":          "guarded immutable workflow action version publication with SHA-256 contract digest and strict schema/adapter validation; deliberately owned by console and CLI human publication flows.",
+	"TestWorkflowActionFixture":             "read-only strictly stubbed workflow action fixture test runner that verifies inputs, connections, preconditions, and output bindings with production calls blocked; deliberately owned by console and CLI authoring flows.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

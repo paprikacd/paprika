@@ -149,13 +149,28 @@ function PipelinesList() {
 
   return (
     <div>
-      <div className="border-b border-rule bg-card px-[22px] py-4">
+      <div className="border-b border-rule bg-card px-[22px] pt-4">
         <p className="font-mono text-kicker tracking-[0.14em] text-steel-600 uppercase">
           Delivery
         </p>
         <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
           Pipelines
         </h1>
+        <nav aria-label="Pipeline workspace views" className="mt-3 flex flex-wrap gap-1">
+          <Link
+            href="/dashboard/pipelines/"
+            aria-current="page"
+            className="border-b-2 border-primary px-3 py-1.5 font-mono text-meta font-semibold tracking-[0.06em] text-foreground uppercase"
+          >
+            Pipelines
+          </Link>
+          <Link
+            href="/dashboard/pipelines/actions/"
+            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
+          >
+            Actions
+          </Link>
+        </nav>
       </div>
 
       <div className="px-[22px] pt-[18px] pb-8">

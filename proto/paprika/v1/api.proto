@@ -2576,6 +2576,15 @@ service PaprikaService {
   // Historical incident replay with distinct occurrence, collector, and Paprika receipt clocks (F01 / #222).
   // Read-only paused-first inspection backed by immutable captures; never alters production state.
   rpc GetIncidentReplay(GetIncidentReplayRequest) returns (GetIncidentReplayResponse);
+
+  // Reusable typed workflow actions and Action Definition workbench (W1 / #263).
+  // Published action versions are immutable; edits create drafts; fixture tests stub effects
+  // and cannot silently call production. HTTP/MCP adapters remain honestly unavailable.
+  rpc ListWorkflowActions(ListWorkflowActionsRequest) returns (ListWorkflowActionsResponse);
+  rpc GetWorkflowAction(GetWorkflowActionRequest) returns (GetWorkflowActionResponse);
+  rpc SaveWorkflowActionDraft(SaveWorkflowActionDraftRequest) returns (SaveWorkflowActionDraftResponse);
+  rpc PublishWorkflowActionVersion(PublishWorkflowActionVersionRequest) returns (PublishWorkflowActionVersionResponse);
+  rpc TestWorkflowActionFixture(TestWorkflowActionFixtureRequest) returns (TestWorkflowActionFixtureResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -4600,4 +4609,314 @@ message GetWorkloadResponse {
   repeated WorkloadRun runs = 3;
   int32 total_runs = 4;
   bool can_manage = 5;
+}
+
+// ============================================================================
+// Reusable typed workflow actions & Action Definition workbench (W1 / #263)
+// ============================================================================
+
+message WorkflowActionAdapter {
+  string kind = 1;
+  string display_name = 2;
+  string status = 3; // "supported" | "unavailable"
+  string summary = 4;
+  string unavailable_reason = 5;
+  bool supports_cancellation = 6;
+  bool supports_async_completion = 7;
+  bool requires_pinned_image = 8;
+  bool requires_job_transport = 9;
+}
+
+message WorkflowActionFieldConstraints {
+  optional double min = 1;
+  optional double max = 2;
+  optional int32 min_length = 3;
+  optional int32 max_length = 4;
+  string pattern = 5;
+  repeated string enum_values = 6;
+  string item_type = 7;
+}
+
+message WorkflowActionField {
+  string name = 1;
+  string label = 2;
+  string type = 3;
+  bool required = 4;
+  bool nullable = 5;
+  string unit = 6;
+  WorkflowActionFieldConstraints constraints = 7;
+  string default_json = 8;
+  string binding_hint = 9;
+  string description = 10;
+}
+
+message WorkflowActionVerificationRule {
+  string name = 1;
+  string observed_key = 2;
+  string operator = 3;
+  string expected_ref = 4;
+  string description = 5;
+}
+
+message WorkflowActionCredentialRef {
+  string ref_name = 1;
+  string secret_ref = 2;
+  string connection_scope = 3;
+  string required_permission = 4;
+  bool redacted_in_receipts = 5;
+}
+
+message WorkflowActionTargetBinding {
+  repeated string permitted_connections = 1;
+  repeated string permitted_target_kinds = 2;
+  repeated string precondition_fields = 3;
+  string on_target_conflict = 4;
+  string default_connection = 5;
+}
+
+message WorkflowActionJobTransport {
+  string pinned_image = 1;
+  string input_mode = 2;
+  string input_path = 3;
+  string output_mode = 4;
+  string output_path = 5;
+  repeated string command = 6;
+  bool security_context_enforced = 7;
+  string data_transport_notice = 8;
+}
+
+message WorkflowActionCompensation {
+  bool supported = 1;
+  string compensation_action_id = 2;
+  string description = 3;
+}
+
+message WorkflowActionCapabilities {
+  int32 timeout_seconds = 1;
+  int32 max_attempts = 2;
+  string operation_key_template = 3;
+  string cancellation = 4;
+  string cancellation_detail = 5;
+  string async_completion = 6;
+  string async_detail = 7;
+  string retry_classification = 8;
+  repeated string retryable_errors = 9;
+  string reconciliation = 10;
+  string reconciliation_detail = 11;
+  string verification = 12;
+  string verification_summary = 13;
+  string recovery_boundary_notice = 14;
+  WorkflowActionCompensation compensation = 15;
+}
+
+message WorkflowActionContractSpec {
+  string action_id = 1;
+  string title = 2;
+  string description = 3;
+  string executor = 4;
+  string implementation_identity = 5;
+  string effect_type = 6;
+  string effect_summary = 7;
+  repeated WorkflowActionField inputs = 8;
+  repeated WorkflowActionField outputs = 9;
+  repeated WorkflowActionVerificationRule verification_rules = 10;
+  WorkflowActionTargetBinding target_binding = 11;
+  repeated WorkflowActionCredentialRef credentials = 12;
+  WorkflowActionJobTransport job_transport = 13;
+  WorkflowActionCapabilities capabilities = 14;
+  string fixture_values_json = 15;
+}
+
+message WorkflowActionValidationIssue {
+  string severity = 1;
+  string code = 2;
+  string field = 3;
+  string message = 4;
+}
+
+message WorkflowActionVersion {
+  int32 version = 1;
+  string digest = 2;
+  int64 published_at_unix_ms = 3;
+  string published_by = 4;
+  string summary = 5;
+  bool immutable = 6;
+  WorkflowActionContractSpec spec = 7;
+}
+
+message WorkflowActionDraft {
+  int32 draft_version = 1;
+  int32 based_on_version = 2;
+  int64 updated_at_unix_ms = 3;
+  string updated_by = 4;
+  WorkflowActionContractSpec spec = 5;
+  repeated WorkflowActionValidationIssue validation_issues = 6;
+  bool valid_for_publish = 7;
+}
+
+message WorkflowActionUsageRef {
+  string kind = 1;
+  string namespace = 2;
+  string name = 3;
+  int32 pinned_version = 4;
+  string step_name = 5;
+}
+
+message WorkflowActionSummary {
+  string action_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string title = 4;
+  string executor = 5;
+  string effect_type = 6;
+  string effect_summary = 7;
+  int32 latest_published_version = 8;
+  bool has_draft = 9;
+  int32 draft_version = 10;
+  bool draft_valid_for_publish = 11;
+  bool builtin = 12;
+  string revision = 13;
+  int32 usage_count = 14;
+}
+
+message WorkflowActionDetail {
+  string action_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string revision = 4;
+  bool builtin = 5;
+  repeated WorkflowActionVersion published_versions = 6;
+  WorkflowActionDraft draft = 7;
+  repeated WorkflowActionUsageRef used_by = 8;
+  string canonical_json = 9;
+}
+
+message ListWorkflowActionsRequest {
+  string namespace = 1;
+  string project = 2;
+  string executor = 3;
+}
+
+message ListWorkflowActionsResponse {
+  repeated WorkflowActionSummary actions = 1;
+  repeated WorkflowActionAdapter adapters = 2;
+  string production_safety_notice = 3;
+  string job_transport_notice = 4;
+  string credential_isolation_notice = 5;
+}
+
+message GetWorkflowActionRequest {
+  string namespace = 1;
+  string project = 2;
+  string action_id = 3;
+  int32 version = 4;
+}
+
+message GetWorkflowActionResponse {
+  WorkflowActionDetail action = 1;
+  repeated WorkflowActionAdapter adapters = 2;
+  string production_safety_notice = 3;
+  string job_transport_notice = 4;
+  string credential_isolation_notice = 5;
+}
+
+message SaveWorkflowActionDraftRequest {
+  string namespace = 1;
+  string project = 2;
+  string action_id = 3;
+  string expected_revision = 4;
+  WorkflowActionContractSpec spec = 5;
+  string spec_json = 6;
+}
+
+message SaveWorkflowActionDraftResponse {
+  WorkflowActionDetail action = 1;
+  repeated WorkflowActionValidationIssue validation_issues = 2;
+  bool valid_for_publish = 3;
+}
+
+message PublishWorkflowActionVersionRequest {
+  string namespace = 1;
+  string project = 2;
+  string action_id = 3;
+  string expected_revision = 4;
+  string summary = 5;
+}
+
+message PublishWorkflowActionVersionResponse {
+  WorkflowActionDetail action = 1;
+  WorkflowActionVersion published_version = 2;
+  repeated WorkflowActionValidationIssue validation_issues = 3;
+}
+
+message WorkflowActionFixtureStep {
+  string name = 1;
+  string status = 2;
+  string detail = 3;
+}
+
+message WorkflowActionOperationPreview {
+  string target_kind = 1;
+  string target_ref = 2;
+  string expected_revision = 3;
+  string observed_revision = 4;
+  repeated string diff_lines = 5;
+  string operation_key = 6;
+  string transport_summary = 7;
+  string conflict_action = 8;
+  string reconciliation_step = 9;
+}
+
+message WorkflowActionResolvedConnection {
+  string connection_id = 1;
+  bool resolved = 2;
+  bool authorized = 3;
+  repeated string credential_ref_names = 4;
+  bool redacted_in_receipts = 5;
+  string reason = 6;
+}
+
+message WorkflowActionDownstreamBinding {
+  string field_name = 1;
+  bool bound = 2;
+  string value_json = 3;
+  repeated WorkflowActionValidationIssue blocked_by = 4;
+}
+
+message WorkflowActionFixtureResult {
+  string scenario = 1;
+  string outcome = 2;
+  bool valid = 3;
+  bool stubbed = 4;
+  bool production_call_blocked = 5;
+  string safety_notice = 6;
+  string summary = 7;
+  repeated WorkflowActionFixtureStep steps = 8;
+  repeated WorkflowActionValidationIssue validation_issues = 9;
+  WorkflowActionResolvedConnection resolved_connection = 10;
+  WorkflowActionOperationPreview preview = 11;
+  string synthetic_result_json = 12;
+  string sanitized_receipt_json = 13;
+  repeated WorkflowActionDownstreamBinding downstream_bindings = 14;
+  bool credentials_redacted = 15;
+  string recovery_boundary_notice = 16;
+}
+
+message TestWorkflowActionFixtureRequest {
+  string namespace = 1;
+  string project = 2;
+  string action_id = 3;
+  // 0 evaluates the active draft (if present) or latest published version; > 0 pins a specific published version.
+  int32 version = 4;
+  bool use_draft = 5;
+  string scenario = 6;
+  string connection_id = 7;
+  string inputs_json = 8;
+  string simulated_outputs_json = 9;
+}
+
+message TestWorkflowActionFixtureResponse {
+  string action_id = 1;
+  string evaluated_target_label = 2;
+  WorkflowActionFixtureResult result = 3;
 }

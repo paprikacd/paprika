@@ -250,3 +250,41 @@ promotion verification configuration. The
 [Application controller](../../internal/controller/pipelines/application_controller.go)
 and [Application API](../../api/pipelines/v1alpha1/application_types.go)
 define that contract.
+
+## Typed reusable actions and Action Definition workbench
+
+Reusable workflow actions replace ad-hoc shell strings with immutable, versioned
+contracts managed in the console at **Delivery → Pipelines → Actions**
+(`/dashboard/pipelines/actions/`) and via the `paprika actions` CLI.
+
+- **Immutable published versions & draft isolation**: Each published version pins
+  typed input/output schemas (required flags, nullability, bounds, regex/enum
+  constraints, and applicable units), implementation identity, effect type,
+  permitted connections/target kinds, separate credential references, and
+  explicit execution capabilities (timeout, cancellation, async completion,
+  retry classification, lost-response reconciliation, post-state verification,
+  and optional compensation). Editing a published action always creates a
+  mutable draft guarded by `expected_revision` without modifying prior versions.
+- **Explicit Kubernetes Job transport**: Isolated `kubernetes_job` actions must
+  pin an immutable `@sha256:` image digest and declare explicit structured JSON
+  input and output transport paths. DAG dependencies and Pipeline artifact
+  declarations do not imply data transport.
+- **Honest adapter discovery**: Supported adapters are `native` and
+  `kubernetes_job`. `http` and `mcp` remain explicitly reported as unavailable
+  and blocked from publication until their runtime capabilities are implemented
+  and verified.
+- **Stubbed fixture testing (no production calls)**: Every action can be tested
+  against `valid_change`, `incompatible_binding`, `unavailable_connection`,
+  `stale_target`, and `lost_response` fixtures. Fixture tests stub all effects,
+  block downstream bindings whenever outputs violate the result contract, redact
+  credential references from saved arguments/receipts, and cannot dispatch live
+  production mutations.
+
+```sh
+paprika actions list --namespace commerce --project payments
+paprika actions adapters
+paprika actions get kubernetes.patch-env --namespace commerce
+paprika actions test kubernetes.patch-env --version 2 --scenario lost_response
+paprika actions draft kubernetes.patch-env --spec-file ./draft-spec.json --expected-revision builtin-v2
+paprika actions publish kubernetes.patch-env --expected-revision <rev> --summary "Raise timeout to 90s"
+```

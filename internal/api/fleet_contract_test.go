@@ -793,7 +793,7 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 61, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 66, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
@@ -881,6 +881,11 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "SaveInvestigationCasebookNotes", input: "paprika.v1.SaveInvestigationCasebookNotesRequest", output: "paprika.v1.SaveInvestigationCasebookNotesResponse"},
 	{name: "CompareCasebookWithCurrent", input: "paprika.v1.CompareCasebookWithCurrentRequest", output: "paprika.v1.CompareCasebookWithCurrentResponse"},
 	{name: "GetIncidentReplay", input: "paprika.v1.GetIncidentReplayRequest", output: "paprika.v1.GetIncidentReplayResponse"},
+	{name: "ListWorkflowActions", input: "paprika.v1.ListWorkflowActionsRequest", output: "paprika.v1.ListWorkflowActionsResponse"},
+	{name: "GetWorkflowAction", input: "paprika.v1.GetWorkflowActionRequest", output: "paprika.v1.GetWorkflowActionResponse"},
+	{name: "SaveWorkflowActionDraft", input: "paprika.v1.SaveWorkflowActionDraftRequest", output: "paprika.v1.SaveWorkflowActionDraftResponse"},
+	{name: "PublishWorkflowActionVersion", input: "paprika.v1.PublishWorkflowActionVersionRequest", output: "paprika.v1.PublishWorkflowActionVersionResponse"},
+	{name: "TestWorkflowActionFixture", input: "paprika.v1.TestWorkflowActionFixtureRequest", output: "paprika.v1.TestWorkflowActionFixtureResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{
