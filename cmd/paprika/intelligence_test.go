@@ -97,6 +97,9 @@ func TestIntelligenceIncidentsCLI(t *testing.T) {
 		{[]string{"agent-ops"}, "budget=8/12"},
 		{[]string{"memory"}, "INC-219"},
 		{[]string{"memory", "--promote-template", "INC-219"}, "published=false auto_enabled=false"},
+		{[]string{"missions"}, "draft_only=true auto_saved=false"},
+		{[]string{"resilience"}, "observed_degradation"},
+		{[]string{"ai-traces"}, "raw_prompts=false"},
 	} {
 		var buf bytes.Buffer
 		c := newIntelligenceCmd(context.Background(), clientFn, nsFn, &fmtOut)

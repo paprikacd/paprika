@@ -6609,6 +6609,1622 @@ func (x *PromotePrecedentTemplateDraftResponse) GetDraft() *InvestigationTemplat
 	return nil
 }
 
+type DiscoveredSourceField struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	FieldName     string                 `protobuf:"bytes,2,opt,name=field_name,json=fieldName,proto3" json:"field_name,omitempty"`
+	Unit          string                 `protobuf:"bytes,3,opt,name=unit,proto3" json:"unit,omitempty"`
+	Population    string                 `protobuf:"bytes,4,opt,name=population,proto3" json:"population,omitempty"`
+	Available     bool                   `protobuf:"varint,5,opt,name=available,proto3" json:"available,omitempty"`
+	Note          string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoveredSourceField) Reset() {
+	*x = DiscoveredSourceField{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoveredSourceField) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoveredSourceField) ProtoMessage() {}
+
+func (x *DiscoveredSourceField) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoveredSourceField.ProtoReflect.Descriptor instead.
+func (*DiscoveredSourceField) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *DiscoveredSourceField) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *DiscoveredSourceField) GetFieldName() string {
+	if x != nil {
+		return x.FieldName
+	}
+	return ""
+}
+
+func (x *DiscoveredSourceField) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *DiscoveredSourceField) GetPopulation() string {
+	if x != nil {
+		return x.Population
+	}
+	return ""
+}
+
+func (x *DiscoveredSourceField) GetAvailable() bool {
+	if x != nil {
+		return x.Available
+	}
+	return false
+}
+
+func (x *DiscoveredSourceField) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+type MissionRepairSuggestion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IssueCode     string                 `protobuf:"bytes,1,opt,name=issue_code,json=issueCode,proto3" json:"issue_code,omitempty"`
+	Severity      string                 `protobuf:"bytes,2,opt,name=severity,proto3" json:"severity,omitempty"`
+	Summary       string                 `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	Repair        string                 `protobuf:"bytes,4,opt,name=repair,proto3" json:"repair,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MissionRepairSuggestion) Reset() {
+	*x = MissionRepairSuggestion{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MissionRepairSuggestion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MissionRepairSuggestion) ProtoMessage() {}
+
+func (x *MissionRepairSuggestion) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MissionRepairSuggestion.ProtoReflect.Descriptor instead.
+func (*MissionRepairSuggestion) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *MissionRepairSuggestion) GetIssueCode() string {
+	if x != nil {
+		return x.IssueCode
+	}
+	return ""
+}
+
+func (x *MissionRepairSuggestion) GetSeverity() string {
+	if x != nil {
+		return x.Severity
+	}
+	return ""
+}
+
+func (x *MissionRepairSuggestion) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *MissionRepairSuggestion) GetRepair() string {
+	if x != nil {
+		return x.Repair
+	}
+	return ""
+}
+
+type MissionWidgetDraft struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	WidgetId           string                 `protobuf:"bytes,1,opt,name=widget_id,json=widgetId,proto3" json:"widget_id,omitempty"`
+	Title              string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	RendererCapability string                 `protobuf:"bytes,3,opt,name=renderer_capability,json=rendererCapability,proto3" json:"renderer_capability,omitempty"`
+	ResponsivePriority string                 `protobuf:"bytes,4,opt,name=responsive_priority,json=responsivePriority,proto3" json:"responsive_priority,omitempty"`
+	QueryBinding       string                 `protobuf:"bytes,5,opt,name=query_binding,json=queryBinding,proto3" json:"query_binding,omitempty"`
+	Unit               string                 `protobuf:"bytes,6,opt,name=unit,proto3" json:"unit,omitempty"`
+	Population         string                 `protobuf:"bytes,7,opt,name=population,proto3" json:"population,omitempty"`
+	Provenance         string                 `protobuf:"bytes,8,opt,name=provenance,proto3" json:"provenance,omitempty"`
+	Assumptions        []string               `protobuf:"bytes,9,rep,name=assumptions,proto3" json:"assumptions,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *MissionWidgetDraft) Reset() {
+	*x = MissionWidgetDraft{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MissionWidgetDraft) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MissionWidgetDraft) ProtoMessage() {}
+
+func (x *MissionWidgetDraft) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MissionWidgetDraft.ProtoReflect.Descriptor instead.
+func (*MissionWidgetDraft) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *MissionWidgetDraft) GetWidgetId() string {
+	if x != nil {
+		return x.WidgetId
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetRendererCapability() string {
+	if x != nil {
+		return x.RendererCapability
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetResponsivePriority() string {
+	if x != nil {
+		return x.ResponsivePriority
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetQueryBinding() string {
+	if x != nil {
+		return x.QueryBinding
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetPopulation() string {
+	if x != nil {
+		return x.Population
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetProvenance() string {
+	if x != nil {
+		return x.Provenance
+	}
+	return ""
+}
+
+func (x *MissionWidgetDraft) GetAssumptions() []string {
+	if x != nil {
+		return x.Assumptions
+	}
+	return nil
+}
+
+type MissionEvaluationMetrics struct {
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	CompletenessScore       float64                `protobuf:"fixed64,1,opt,name=completeness_score,json=completenessScore,proto3" json:"completeness_score,omitempty"`
+	BindingCorrectnessScore float64                `protobuf:"fixed64,2,opt,name=binding_correctness_score,json=bindingCorrectnessScore,proto3" json:"binding_correctness_score,omitempty"`
+	CorrectionEffortEdits   int32                  `protobuf:"varint,3,opt,name=correction_effort_edits,json=correctionEffortEdits,proto3" json:"correction_effort_edits,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *MissionEvaluationMetrics) Reset() {
+	*x = MissionEvaluationMetrics{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MissionEvaluationMetrics) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MissionEvaluationMetrics) ProtoMessage() {}
+
+func (x *MissionEvaluationMetrics) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MissionEvaluationMetrics.ProtoReflect.Descriptor instead.
+func (*MissionEvaluationMetrics) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *MissionEvaluationMetrics) GetCompletenessScore() float64 {
+	if x != nil {
+		return x.CompletenessScore
+	}
+	return 0
+}
+
+func (x *MissionEvaluationMetrics) GetBindingCorrectnessScore() float64 {
+	if x != nil {
+		return x.BindingCorrectnessScore
+	}
+	return 0
+}
+
+func (x *MissionEvaluationMetrics) GetCorrectionEffortEdits() int32 {
+	if x != nil {
+		return x.CorrectionEffortEdits
+	}
+	return 0
+}
+
+type MissionDashboardPlan struct {
+	state                 protoimpl.MessageState     `protogen:"open.v1"`
+	PlanId                string                     `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	Objective             string                     `protobuf:"bytes,2,opt,name=objective,proto3" json:"objective,omitempty"`
+	Scope                 *IncidentScope             `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
+	WindowSummary         string                     `protobuf:"bytes,4,opt,name=window_summary,json=windowSummary,proto3" json:"window_summary,omitempty"`
+	DraftOnly             bool                       `protobuf:"varint,5,opt,name=draft_only,json=draftOnly,proto3" json:"draft_only,omitempty"`
+	AutoSaved             bool                       `protobuf:"varint,6,opt,name=auto_saved,json=autoSaved,proto3" json:"auto_saved,omitempty"`
+	SupportedCapabilities []string                   `protobuf:"bytes,7,rep,name=supported_capabilities,json=supportedCapabilities,proto3" json:"supported_capabilities,omitempty"`
+	DiscoveredFields      []*DiscoveredSourceField   `protobuf:"bytes,8,rep,name=discovered_fields,json=discoveredFields,proto3" json:"discovered_fields,omitempty"`
+	Widgets               []*MissionWidgetDraft      `protobuf:"bytes,9,rep,name=widgets,proto3" json:"widgets,omitempty"`
+	Repairs               []*MissionRepairSuggestion `protobuf:"bytes,10,rep,name=repairs,proto3" json:"repairs,omitempty"`
+	Evaluation            *MissionEvaluationMetrics  `protobuf:"bytes,11,opt,name=evaluation,proto3" json:"evaluation,omitempty"`
+	ApplySaveNotice       string                     `protobuf:"bytes,12,opt,name=apply_save_notice,json=applySaveNotice,proto3" json:"apply_save_notice,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *MissionDashboardPlan) Reset() {
+	*x = MissionDashboardPlan{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MissionDashboardPlan) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MissionDashboardPlan) ProtoMessage() {}
+
+func (x *MissionDashboardPlan) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MissionDashboardPlan.ProtoReflect.Descriptor instead.
+func (*MissionDashboardPlan) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *MissionDashboardPlan) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+func (x *MissionDashboardPlan) GetObjective() string {
+	if x != nil {
+		return x.Objective
+	}
+	return ""
+}
+
+func (x *MissionDashboardPlan) GetScope() *IncidentScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *MissionDashboardPlan) GetWindowSummary() string {
+	if x != nil {
+		return x.WindowSummary
+	}
+	return ""
+}
+
+func (x *MissionDashboardPlan) GetDraftOnly() bool {
+	if x != nil {
+		return x.DraftOnly
+	}
+	return false
+}
+
+func (x *MissionDashboardPlan) GetAutoSaved() bool {
+	if x != nil {
+		return x.AutoSaved
+	}
+	return false
+}
+
+func (x *MissionDashboardPlan) GetSupportedCapabilities() []string {
+	if x != nil {
+		return x.SupportedCapabilities
+	}
+	return nil
+}
+
+func (x *MissionDashboardPlan) GetDiscoveredFields() []*DiscoveredSourceField {
+	if x != nil {
+		return x.DiscoveredFields
+	}
+	return nil
+}
+
+func (x *MissionDashboardPlan) GetWidgets() []*MissionWidgetDraft {
+	if x != nil {
+		return x.Widgets
+	}
+	return nil
+}
+
+func (x *MissionDashboardPlan) GetRepairs() []*MissionRepairSuggestion {
+	if x != nil {
+		return x.Repairs
+	}
+	return nil
+}
+
+func (x *MissionDashboardPlan) GetEvaluation() *MissionEvaluationMetrics {
+	if x != nil {
+		return x.Evaluation
+	}
+	return nil
+}
+
+func (x *MissionDashboardPlan) GetApplySaveNotice() string {
+	if x != nil {
+		return x.ApplySaveNotice
+	}
+	return ""
+}
+
+type CompileMissionDashboardRequest struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Namespace             string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project               string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	Objective             string                 `protobuf:"bytes,3,opt,name=objective,proto3" json:"objective,omitempty"`
+	RequestedCapabilities []string               `protobuf:"bytes,4,rep,name=requested_capabilities,json=requestedCapabilities,proto3" json:"requested_capabilities,omitempty"`
+	AvailableProviders    []string               `protobuf:"bytes,5,rep,name=available_providers,json=availableProviders,proto3" json:"available_providers,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *CompileMissionDashboardRequest) Reset() {
+	*x = CompileMissionDashboardRequest{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompileMissionDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompileMissionDashboardRequest) ProtoMessage() {}
+
+func (x *CompileMissionDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompileMissionDashboardRequest.ProtoReflect.Descriptor instead.
+func (*CompileMissionDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *CompileMissionDashboardRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *CompileMissionDashboardRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *CompileMissionDashboardRequest) GetObjective() string {
+	if x != nil {
+		return x.Objective
+	}
+	return ""
+}
+
+func (x *CompileMissionDashboardRequest) GetRequestedCapabilities() []string {
+	if x != nil {
+		return x.RequestedCapabilities
+	}
+	return nil
+}
+
+func (x *CompileMissionDashboardRequest) GetAvailableProviders() []string {
+	if x != nil {
+		return x.AvailableProviders
+	}
+	return nil
+}
+
+type CompileMissionDashboardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          *MissionDashboardPlan  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompileMissionDashboardResponse) Reset() {
+	*x = CompileMissionDashboardResponse{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompileMissionDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompileMissionDashboardResponse) ProtoMessage() {}
+
+func (x *CompileMissionDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompileMissionDashboardResponse.ProtoReflect.Descriptor instead.
+func (*CompileMissionDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *CompileMissionDashboardResponse) GetPlan() *MissionDashboardPlan {
+	if x != nil {
+		return x.Plan
+	}
+	return nil
+}
+
+type ResilienceRiskConcern struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	ConcernId              string                 `protobuf:"bytes,1,opt,name=concern_id,json=concernId,proto3" json:"concern_id,omitempty"`
+	Rank                   int32                  `protobuf:"varint,2,opt,name=rank,proto3" json:"rank,omitempty"`
+	RiskClass              string                 `protobuf:"bytes,3,opt,name=risk_class,json=riskClass,proto3" json:"risk_class,omitempty"`
+	EpistemicKind          string                 `protobuf:"bytes,4,opt,name=epistemic_kind,json=epistemicKind,proto3" json:"epistemic_kind,omitempty"`
+	Title                  string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	TargetResource         string                 `protobuf:"bytes,6,opt,name=target_resource,json=targetResource,proto3" json:"target_resource,omitempty"`
+	SourceOwner            string                 `protobuf:"bytes,7,opt,name=source_owner,json=sourceOwner,proto3" json:"source_owner,omitempty"`
+	CoverageSummary        string                 `protobuf:"bytes,8,opt,name=coverage_summary,json=coverageSummary,proto3" json:"coverage_summary,omitempty"`
+	FreshnessSeconds       int32                  `protobuf:"varint,9,opt,name=freshness_seconds,json=freshnessSeconds,proto3" json:"freshness_seconds,omitempty"`
+	RankingRationale       string                 `protobuf:"bytes,10,opt,name=ranking_rationale,json=rankingRationale,proto3" json:"ranking_rationale,omitempty"`
+	SupportingEvidence     []string               `protobuf:"bytes,11,rep,name=supporting_evidence,json=supportingEvidence,proto3" json:"supporting_evidence,omitempty"`
+	ContradictingEvidence  []string               `protobuf:"bytes,12,rep,name=contradicting_evidence,json=contradictingEvidence,proto3" json:"contradicting_evidence,omitempty"`
+	ProposedExperiment     string                 `protobuf:"bytes,13,opt,name=proposed_experiment,json=proposedExperiment,proto3" json:"proposed_experiment,omitempty"`
+	TargetBoundPlanRef     string                 `protobuf:"bytes,14,opt,name=target_bound_plan_ref,json=targetBoundPlanRef,proto3" json:"target_bound_plan_ref,omitempty"`
+	AutonomousActionPolicy string                 `protobuf:"bytes,15,opt,name=autonomous_action_policy,json=autonomousActionPolicy,proto3" json:"autonomous_action_policy,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ResilienceRiskConcern) Reset() {
+	*x = ResilienceRiskConcern{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResilienceRiskConcern) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResilienceRiskConcern) ProtoMessage() {}
+
+func (x *ResilienceRiskConcern) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResilienceRiskConcern.ProtoReflect.Descriptor instead.
+func (*ResilienceRiskConcern) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *ResilienceRiskConcern) GetConcernId() string {
+	if x != nil {
+		return x.ConcernId
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetRank() int32 {
+	if x != nil {
+		return x.Rank
+	}
+	return 0
+}
+
+func (x *ResilienceRiskConcern) GetRiskClass() string {
+	if x != nil {
+		return x.RiskClass
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetEpistemicKind() string {
+	if x != nil {
+		return x.EpistemicKind
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetTargetResource() string {
+	if x != nil {
+		return x.TargetResource
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetSourceOwner() string {
+	if x != nil {
+		return x.SourceOwner
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetCoverageSummary() string {
+	if x != nil {
+		return x.CoverageSummary
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetFreshnessSeconds() int32 {
+	if x != nil {
+		return x.FreshnessSeconds
+	}
+	return 0
+}
+
+func (x *ResilienceRiskConcern) GetRankingRationale() string {
+	if x != nil {
+		return x.RankingRationale
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetSupportingEvidence() []string {
+	if x != nil {
+		return x.SupportingEvidence
+	}
+	return nil
+}
+
+func (x *ResilienceRiskConcern) GetContradictingEvidence() []string {
+	if x != nil {
+		return x.ContradictingEvidence
+	}
+	return nil
+}
+
+func (x *ResilienceRiskConcern) GetProposedExperiment() string {
+	if x != nil {
+		return x.ProposedExperiment
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetTargetBoundPlanRef() string {
+	if x != nil {
+		return x.TargetBoundPlanRef
+	}
+	return ""
+}
+
+func (x *ResilienceRiskConcern) GetAutonomousActionPolicy() string {
+	if x != nil {
+		return x.AutonomousActionPolicy
+	}
+	return ""
+}
+
+type ResilienceEvaluationMetrics struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	EvaluatedScenarios       int32                  `protobuf:"varint,1,opt,name=evaluated_scenarios,json=evaluatedScenarios,proto3" json:"evaluated_scenarios,omitempty"`
+	FalseAlarmRate           float64                `protobuf:"fixed64,2,opt,name=false_alarm_rate,json=falseAlarmRate,proto3" json:"false_alarm_rate,omitempty"`
+	UsefulLeadTimeMinutes    int32                  `protobuf:"varint,3,opt,name=useful_lead_time_minutes,json=usefulLeadTimeMinutes,proto3" json:"useful_lead_time_minutes,omitempty"`
+	OperatorBurdenScore      float64                `protobuf:"fixed64,4,opt,name=operator_burden_score,json=operatorBurdenScore,proto3" json:"operator_burden_score,omitempty"`
+	VerifiedExperimentsCount int32                  `protobuf:"varint,5,opt,name=verified_experiments_count,json=verifiedExperimentsCount,proto3" json:"verified_experiments_count,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *ResilienceEvaluationMetrics) Reset() {
+	*x = ResilienceEvaluationMetrics{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResilienceEvaluationMetrics) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResilienceEvaluationMetrics) ProtoMessage() {}
+
+func (x *ResilienceEvaluationMetrics) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResilienceEvaluationMetrics.ProtoReflect.Descriptor instead.
+func (*ResilienceEvaluationMetrics) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *ResilienceEvaluationMetrics) GetEvaluatedScenarios() int32 {
+	if x != nil {
+		return x.EvaluatedScenarios
+	}
+	return 0
+}
+
+func (x *ResilienceEvaluationMetrics) GetFalseAlarmRate() float64 {
+	if x != nil {
+		return x.FalseAlarmRate
+	}
+	return 0
+}
+
+func (x *ResilienceEvaluationMetrics) GetUsefulLeadTimeMinutes() int32 {
+	if x != nil {
+		return x.UsefulLeadTimeMinutes
+	}
+	return 0
+}
+
+func (x *ResilienceEvaluationMetrics) GetOperatorBurdenScore() float64 {
+	if x != nil {
+		return x.OperatorBurdenScore
+	}
+	return 0
+}
+
+func (x *ResilienceEvaluationMetrics) GetVerifiedExperimentsCount() int32 {
+	if x != nil {
+		return x.VerifiedExperimentsCount
+	}
+	return 0
+}
+
+type ResilienceRiskWorkspace struct {
+	state                     protoimpl.MessageState       `protogen:"open.v1"`
+	WorkspaceId               string                       `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Scope                     *IncidentScope               `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
+	Concerns                  []*ResilienceRiskConcern     `protobuf:"bytes,3,rep,name=concerns,proto3" json:"concerns,omitempty"`
+	Evaluation                *ResilienceEvaluationMetrics `protobuf:"bytes,4,opt,name=evaluation,proto3" json:"evaluation,omitempty"`
+	CapacityOwnerNotice       string                       `protobuf:"bytes,5,opt,name=capacity_owner_notice,json=capacityOwnerNotice,proto3" json:"capacity_owner_notice,omitempty"`
+	PreflightOwnerNotice      string                       `protobuf:"bytes,6,opt,name=preflight_owner_notice,json=preflightOwnerNotice,proto3" json:"preflight_owner_notice,omitempty"`
+	NoAutoRemediationNotice   string                       `protobuf:"bytes,7,opt,name=no_auto_remediation_notice,json=noAutoRemediationNotice,proto3" json:"no_auto_remediation_notice,omitempty"`
+	AutonomousDispatchBlocked bool                         `protobuf:"varint,8,opt,name=autonomous_dispatch_blocked,json=autonomousDispatchBlocked,proto3" json:"autonomous_dispatch_blocked,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
+}
+
+func (x *ResilienceRiskWorkspace) Reset() {
+	*x = ResilienceRiskWorkspace{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResilienceRiskWorkspace) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResilienceRiskWorkspace) ProtoMessage() {}
+
+func (x *ResilienceRiskWorkspace) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResilienceRiskWorkspace.ProtoReflect.Descriptor instead.
+func (*ResilienceRiskWorkspace) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *ResilienceRiskWorkspace) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ResilienceRiskWorkspace) GetScope() *IncidentScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *ResilienceRiskWorkspace) GetConcerns() []*ResilienceRiskConcern {
+	if x != nil {
+		return x.Concerns
+	}
+	return nil
+}
+
+func (x *ResilienceRiskWorkspace) GetEvaluation() *ResilienceEvaluationMetrics {
+	if x != nil {
+		return x.Evaluation
+	}
+	return nil
+}
+
+func (x *ResilienceRiskWorkspace) GetCapacityOwnerNotice() string {
+	if x != nil {
+		return x.CapacityOwnerNotice
+	}
+	return ""
+}
+
+func (x *ResilienceRiskWorkspace) GetPreflightOwnerNotice() string {
+	if x != nil {
+		return x.PreflightOwnerNotice
+	}
+	return ""
+}
+
+func (x *ResilienceRiskWorkspace) GetNoAutoRemediationNotice() string {
+	if x != nil {
+		return x.NoAutoRemediationNotice
+	}
+	return ""
+}
+
+func (x *ResilienceRiskWorkspace) GetAutonomousDispatchBlocked() bool {
+	if x != nil {
+		return x.AutonomousDispatchBlocked
+	}
+	return false
+}
+
+type GetResilienceRiskWorkspaceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetResilienceRiskWorkspaceRequest) Reset() {
+	*x = GetResilienceRiskWorkspaceRequest{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetResilienceRiskWorkspaceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetResilienceRiskWorkspaceRequest) ProtoMessage() {}
+
+func (x *GetResilienceRiskWorkspaceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetResilienceRiskWorkspaceRequest.ProtoReflect.Descriptor instead.
+func (*GetResilienceRiskWorkspaceRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *GetResilienceRiskWorkspaceRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *GetResilienceRiskWorkspaceRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+type GetResilienceRiskWorkspaceResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Workspace     *ResilienceRiskWorkspace `protobuf:"bytes,1,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetResilienceRiskWorkspaceResponse) Reset() {
+	*x = GetResilienceRiskWorkspaceResponse{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetResilienceRiskWorkspaceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetResilienceRiskWorkspaceResponse) ProtoMessage() {}
+
+func (x *GetResilienceRiskWorkspaceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetResilienceRiskWorkspaceResponse.ProtoReflect.Descriptor instead.
+func (*GetResilienceRiskWorkspaceResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *GetResilienceRiskWorkspaceResponse) GetWorkspace() *ResilienceRiskWorkspace {
+	if x != nil {
+		return x.Workspace
+	}
+	return nil
+}
+
+type AIWorkloadSpan struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SpanId          string                 `protobuf:"bytes,1,opt,name=span_id,json=spanId,proto3" json:"span_id,omitempty"`
+	ParentSpanId    string                 `protobuf:"bytes,2,opt,name=parent_span_id,json=parentSpanId,proto3" json:"parent_span_id,omitempty"`
+	StageKind       string                 `protobuf:"bytes,3,opt,name=stage_kind,json=stageKind,proto3" json:"stage_kind,omitempty"`
+	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	ModelRevision   string                 `protobuf:"bytes,5,opt,name=model_revision,json=modelRevision,proto3" json:"model_revision,omitempty"`
+	PromptRevision  string                 `protobuf:"bytes,6,opt,name=prompt_revision,json=promptRevision,proto3" json:"prompt_revision,omitempty"`
+	ServingRevision string                 `protobuf:"bytes,7,opt,name=serving_revision,json=servingRevision,proto3" json:"serving_revision,omitempty"`
+	LatencyMs       float64                `protobuf:"fixed64,8,opt,name=latency_ms,json=latencyMs,proto3" json:"latency_ms,omitempty"`
+	LatencyUnit     string                 `protobuf:"bytes,9,opt,name=latency_unit,json=latencyUnit,proto3" json:"latency_unit,omitempty"`
+	UsageAvailable  bool                   `protobuf:"varint,10,opt,name=usage_available,json=usageAvailable,proto3" json:"usage_available,omitempty"`
+	InputTokens     int32                  `protobuf:"varint,11,opt,name=input_tokens,json=inputTokens,proto3" json:"input_tokens,omitempty"`
+	OutputTokens    int32                  `protobuf:"varint,12,opt,name=output_tokens,json=outputTokens,proto3" json:"output_tokens,omitempty"`
+	BilledCostUsd   float64                `protobuf:"fixed64,13,opt,name=billed_cost_usd,json=billedCostUsd,proto3" json:"billed_cost_usd,omitempty"`
+	CostAvailable   bool                   `protobuf:"varint,14,opt,name=cost_available,json=costAvailable,proto3" json:"cost_available,omitempty"`
+	EvalAvailable   bool                   `protobuf:"varint,15,opt,name=eval_available,json=evalAvailable,proto3" json:"eval_available,omitempty"`
+	EvalScore       float64                `protobuf:"fixed64,16,opt,name=eval_score,json=evalScore,proto3" json:"eval_score,omitempty"`
+	EvalLabel       string                 `protobuf:"bytes,17,opt,name=eval_label,json=evalLabel,proto3" json:"eval_label,omitempty"`
+	Status          string                 `protobuf:"bytes,18,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AIWorkloadSpan) Reset() {
+	*x = AIWorkloadSpan{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AIWorkloadSpan) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AIWorkloadSpan) ProtoMessage() {}
+
+func (x *AIWorkloadSpan) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AIWorkloadSpan.ProtoReflect.Descriptor instead.
+func (*AIWorkloadSpan) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *AIWorkloadSpan) GetSpanId() string {
+	if x != nil {
+		return x.SpanId
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetParentSpanId() string {
+	if x != nil {
+		return x.ParentSpanId
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetStageKind() string {
+	if x != nil {
+		return x.StageKind
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetModelRevision() string {
+	if x != nil {
+		return x.ModelRevision
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetPromptRevision() string {
+	if x != nil {
+		return x.PromptRevision
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetServingRevision() string {
+	if x != nil {
+		return x.ServingRevision
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetLatencyMs() float64 {
+	if x != nil {
+		return x.LatencyMs
+	}
+	return 0
+}
+
+func (x *AIWorkloadSpan) GetLatencyUnit() string {
+	if x != nil {
+		return x.LatencyUnit
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetUsageAvailable() bool {
+	if x != nil {
+		return x.UsageAvailable
+	}
+	return false
+}
+
+func (x *AIWorkloadSpan) GetInputTokens() int32 {
+	if x != nil {
+		return x.InputTokens
+	}
+	return 0
+}
+
+func (x *AIWorkloadSpan) GetOutputTokens() int32 {
+	if x != nil {
+		return x.OutputTokens
+	}
+	return 0
+}
+
+func (x *AIWorkloadSpan) GetBilledCostUsd() float64 {
+	if x != nil {
+		return x.BilledCostUsd
+	}
+	return 0
+}
+
+func (x *AIWorkloadSpan) GetCostAvailable() bool {
+	if x != nil {
+		return x.CostAvailable
+	}
+	return false
+}
+
+func (x *AIWorkloadSpan) GetEvalAvailable() bool {
+	if x != nil {
+		return x.EvalAvailable
+	}
+	return false
+}
+
+func (x *AIWorkloadSpan) GetEvalScore() float64 {
+	if x != nil {
+		return x.EvalScore
+	}
+	return 0
+}
+
+func (x *AIWorkloadSpan) GetEvalLabel() string {
+	if x != nil {
+		return x.EvalLabel
+	}
+	return ""
+}
+
+func (x *AIWorkloadSpan) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type AIWorkloadCohortComparison struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	CohortLabel      string                 `protobuf:"bytes,1,opt,name=cohort_label,json=cohortLabel,proto3" json:"cohort_label,omitempty"`
+	PromptRevision   string                 `protobuf:"bytes,2,opt,name=prompt_revision,json=promptRevision,proto3" json:"prompt_revision,omitempty"`
+	ModelRevision    string                 `protobuf:"bytes,3,opt,name=model_revision,json=modelRevision,proto3" json:"model_revision,omitempty"`
+	RequestCount     int32                  `protobuf:"varint,4,opt,name=request_count,json=requestCount,proto3" json:"request_count,omitempty"`
+	LatencyP95Ms     float64                `protobuf:"fixed64,5,opt,name=latency_p95_ms,json=latencyP95Ms,proto3" json:"latency_p95_ms,omitempty"`
+	AvgCostUsd       float64                `protobuf:"fixed64,6,opt,name=avg_cost_usd,json=avgCostUsd,proto3" json:"avg_cost_usd,omitempty"`
+	CostCoveragePct  float64                `protobuf:"fixed64,7,opt,name=cost_coverage_pct,json=costCoveragePct,proto3" json:"cost_coverage_pct,omitempty"`
+	EvalScoreAvg     float64                `protobuf:"fixed64,8,opt,name=eval_score_avg,json=evalScoreAvg,proto3" json:"eval_score_avg,omitempty"`
+	EvalCoveragePct  float64                `protobuf:"fixed64,9,opt,name=eval_coverage_pct,json=evalCoveragePct,proto3" json:"eval_coverage_pct,omitempty"`
+	CompatibleCohort bool                   `protobuf:"varint,10,opt,name=compatible_cohort,json=compatibleCohort,proto3" json:"compatible_cohort,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *AIWorkloadCohortComparison) Reset() {
+	*x = AIWorkloadCohortComparison{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AIWorkloadCohortComparison) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AIWorkloadCohortComparison) ProtoMessage() {}
+
+func (x *AIWorkloadCohortComparison) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AIWorkloadCohortComparison.ProtoReflect.Descriptor instead.
+func (*AIWorkloadCohortComparison) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *AIWorkloadCohortComparison) GetCohortLabel() string {
+	if x != nil {
+		return x.CohortLabel
+	}
+	return ""
+}
+
+func (x *AIWorkloadCohortComparison) GetPromptRevision() string {
+	if x != nil {
+		return x.PromptRevision
+	}
+	return ""
+}
+
+func (x *AIWorkloadCohortComparison) GetModelRevision() string {
+	if x != nil {
+		return x.ModelRevision
+	}
+	return ""
+}
+
+func (x *AIWorkloadCohortComparison) GetRequestCount() int32 {
+	if x != nil {
+		return x.RequestCount
+	}
+	return 0
+}
+
+func (x *AIWorkloadCohortComparison) GetLatencyP95Ms() float64 {
+	if x != nil {
+		return x.LatencyP95Ms
+	}
+	return 0
+}
+
+func (x *AIWorkloadCohortComparison) GetAvgCostUsd() float64 {
+	if x != nil {
+		return x.AvgCostUsd
+	}
+	return 0
+}
+
+func (x *AIWorkloadCohortComparison) GetCostCoveragePct() float64 {
+	if x != nil {
+		return x.CostCoveragePct
+	}
+	return 0
+}
+
+func (x *AIWorkloadCohortComparison) GetEvalScoreAvg() float64 {
+	if x != nil {
+		return x.EvalScoreAvg
+	}
+	return 0
+}
+
+func (x *AIWorkloadCohortComparison) GetEvalCoveragePct() float64 {
+	if x != nil {
+		return x.EvalCoveragePct
+	}
+	return 0
+}
+
+func (x *AIWorkloadCohortComparison) GetCompatibleCohort() bool {
+	if x != nil {
+		return x.CompatibleCohort
+	}
+	return false
+}
+
+type AIWorkloadPrivacyPolicy struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	RawPromptsCaptured     bool                   `protobuf:"varint,1,opt,name=raw_prompts_captured,json=rawPromptsCaptured,proto3" json:"raw_prompts_captured,omitempty"`
+	MetadataOnlySufficient bool                   `protobuf:"varint,2,opt,name=metadata_only_sufficient,json=metadataOnlySufficient,proto3" json:"metadata_only_sufficient,omitempty"`
+	RetentionDays          int32                  `protobuf:"varint,3,opt,name=retention_days,json=retentionDays,proto3" json:"retention_days,omitempty"`
+	PiiRedactionPolicy     string                 `protobuf:"bytes,4,opt,name=pii_redaction_policy,json=piiRedactionPolicy,proto3" json:"pii_redaction_policy,omitempty"`
+	MaxSpansPerTrace       int32                  `protobuf:"varint,5,opt,name=max_spans_per_trace,json=maxSpansPerTrace,proto3" json:"max_spans_per_trace,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *AIWorkloadPrivacyPolicy) Reset() {
+	*x = AIWorkloadPrivacyPolicy{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[85]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AIWorkloadPrivacyPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AIWorkloadPrivacyPolicy) ProtoMessage() {}
+
+func (x *AIWorkloadPrivacyPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[85]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AIWorkloadPrivacyPolicy.ProtoReflect.Descriptor instead.
+func (*AIWorkloadPrivacyPolicy) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{85}
+}
+
+func (x *AIWorkloadPrivacyPolicy) GetRawPromptsCaptured() bool {
+	if x != nil {
+		return x.RawPromptsCaptured
+	}
+	return false
+}
+
+func (x *AIWorkloadPrivacyPolicy) GetMetadataOnlySufficient() bool {
+	if x != nil {
+		return x.MetadataOnlySufficient
+	}
+	return false
+}
+
+func (x *AIWorkloadPrivacyPolicy) GetRetentionDays() int32 {
+	if x != nil {
+		return x.RetentionDays
+	}
+	return 0
+}
+
+func (x *AIWorkloadPrivacyPolicy) GetPiiRedactionPolicy() string {
+	if x != nil {
+		return x.PiiRedactionPolicy
+	}
+	return ""
+}
+
+func (x *AIWorkloadPrivacyPolicy) GetMaxSpansPerTrace() int32 {
+	if x != nil {
+		return x.MaxSpansPerTrace
+	}
+	return 0
+}
+
+type AIWorkloadTraceWorkspace struct {
+	state             protoimpl.MessageState        `protogen:"open.v1"`
+	TraceId           string                        `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	Application       string                        `protobuf:"bytes,2,opt,name=application,proto3" json:"application,omitempty"`
+	Scope             *IncidentScope                `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
+	TotalLatencyMs    float64                       `protobuf:"fixed64,4,opt,name=total_latency_ms,json=totalLatencyMs,proto3" json:"total_latency_ms,omitempty"`
+	BilledCostUsd     float64                       `protobuf:"fixed64,5,opt,name=billed_cost_usd,json=billedCostUsd,proto3" json:"billed_cost_usd,omitempty"`
+	CostAvailable     bool                          `protobuf:"varint,6,opt,name=cost_available,json=costAvailable,proto3" json:"cost_available,omitempty"`
+	EvalScore         float64                       `protobuf:"fixed64,7,opt,name=eval_score,json=evalScore,proto3" json:"eval_score,omitempty"`
+	EvalAvailable     bool                          `protobuf:"varint,8,opt,name=eval_available,json=evalAvailable,proto3" json:"eval_available,omitempty"`
+	Spans             []*AIWorkloadSpan             `protobuf:"bytes,9,rep,name=spans,proto3" json:"spans,omitempty"`
+	CohortComparisons []*AIWorkloadCohortComparison `protobuf:"bytes,10,rep,name=cohort_comparisons,json=cohortComparisons,proto3" json:"cohort_comparisons,omitempty"`
+	PrivacyPolicy     *AIWorkloadPrivacyPolicy      `protobuf:"bytes,11,opt,name=privacy_policy,json=privacyPolicy,proto3" json:"privacy_policy,omitempty"`
+	AdapterGaps       []string                      `protobuf:"bytes,12,rep,name=adapter_gaps,json=adapterGaps,proto3" json:"adapter_gaps,omitempty"`
+	PrivacyNotice     string                        `protobuf:"bytes,13,opt,name=privacy_notice,json=privacyNotice,proto3" json:"privacy_notice,omitempty"`
+	MissingMetricNote string                        `protobuf:"bytes,14,opt,name=missing_metric_note,json=missingMetricNote,proto3" json:"missing_metric_note,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *AIWorkloadTraceWorkspace) Reset() {
+	*x = AIWorkloadTraceWorkspace{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[86]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AIWorkloadTraceWorkspace) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AIWorkloadTraceWorkspace) ProtoMessage() {}
+
+func (x *AIWorkloadTraceWorkspace) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[86]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AIWorkloadTraceWorkspace.ProtoReflect.Descriptor instead.
+func (*AIWorkloadTraceWorkspace) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{86}
+}
+
+func (x *AIWorkloadTraceWorkspace) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+func (x *AIWorkloadTraceWorkspace) GetApplication() string {
+	if x != nil {
+		return x.Application
+	}
+	return ""
+}
+
+func (x *AIWorkloadTraceWorkspace) GetScope() *IncidentScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *AIWorkloadTraceWorkspace) GetTotalLatencyMs() float64 {
+	if x != nil {
+		return x.TotalLatencyMs
+	}
+	return 0
+}
+
+func (x *AIWorkloadTraceWorkspace) GetBilledCostUsd() float64 {
+	if x != nil {
+		return x.BilledCostUsd
+	}
+	return 0
+}
+
+func (x *AIWorkloadTraceWorkspace) GetCostAvailable() bool {
+	if x != nil {
+		return x.CostAvailable
+	}
+	return false
+}
+
+func (x *AIWorkloadTraceWorkspace) GetEvalScore() float64 {
+	if x != nil {
+		return x.EvalScore
+	}
+	return 0
+}
+
+func (x *AIWorkloadTraceWorkspace) GetEvalAvailable() bool {
+	if x != nil {
+		return x.EvalAvailable
+	}
+	return false
+}
+
+func (x *AIWorkloadTraceWorkspace) GetSpans() []*AIWorkloadSpan {
+	if x != nil {
+		return x.Spans
+	}
+	return nil
+}
+
+func (x *AIWorkloadTraceWorkspace) GetCohortComparisons() []*AIWorkloadCohortComparison {
+	if x != nil {
+		return x.CohortComparisons
+	}
+	return nil
+}
+
+func (x *AIWorkloadTraceWorkspace) GetPrivacyPolicy() *AIWorkloadPrivacyPolicy {
+	if x != nil {
+		return x.PrivacyPolicy
+	}
+	return nil
+}
+
+func (x *AIWorkloadTraceWorkspace) GetAdapterGaps() []string {
+	if x != nil {
+		return x.AdapterGaps
+	}
+	return nil
+}
+
+func (x *AIWorkloadTraceWorkspace) GetPrivacyNotice() string {
+	if x != nil {
+		return x.PrivacyNotice
+	}
+	return ""
+}
+
+func (x *AIWorkloadTraceWorkspace) GetMissingMetricNote() string {
+	if x != nil {
+		return x.MissingMetricNote
+	}
+	return ""
+}
+
+type GetAIWorkloadTraceFixtureRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAIWorkloadTraceFixtureRequest) Reset() {
+	*x = GetAIWorkloadTraceFixtureRequest{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[87]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAIWorkloadTraceFixtureRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAIWorkloadTraceFixtureRequest) ProtoMessage() {}
+
+func (x *GetAIWorkloadTraceFixtureRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[87]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAIWorkloadTraceFixtureRequest.ProtoReflect.Descriptor instead.
+func (*GetAIWorkloadTraceFixtureRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{87}
+}
+
+func (x *GetAIWorkloadTraceFixtureRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *GetAIWorkloadTraceFixtureRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+type GetAIWorkloadTraceFixtureResponse struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Workspace     *AIWorkloadTraceWorkspace `protobuf:"bytes,1,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAIWorkloadTraceFixtureResponse) Reset() {
+	*x = GetAIWorkloadTraceFixtureResponse{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[88]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAIWorkloadTraceFixtureResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAIWorkloadTraceFixtureResponse) ProtoMessage() {}
+
+func (x *GetAIWorkloadTraceFixtureResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[88]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAIWorkloadTraceFixtureResponse.ProtoReflect.Descriptor instead.
+func (*GetAIWorkloadTraceFixtureResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{88}
+}
+
+func (x *GetAIWorkloadTraceFixtureResponse) GetWorkspace() *AIWorkloadTraceWorkspace {
+	if x != nil {
+		return x.Workspace
+	}
+	return nil
+}
+
 var File_paprika_intelligence_v1_intelligence_proto protoreflect.FileDescriptor
 
 const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
@@ -7270,7 +8886,173 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\fprecedent_id\x18\x04 \x01(\tR\vprecedentId\x12\x19\n" +
 	"\bdraft_id\x18\x05 \x01(\tR\adraftId\"r\n" +
 	"%PromotePrecedentTemplateDraftResponse\x12I\n" +
-	"\x05draft\x18\x01 \x01(\v23.paprika.intelligence.v1.InvestigationTemplateDraftR\x05draft2\xa8\x0f\n" +
+	"\x05draft\x18\x01 \x01(\v23.paprika.intelligence.v1.InvestigationTemplateDraftR\x05draft\"\xb8\x01\n" +
+	"\x15DiscoveredSourceField\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x1d\n" +
+	"\n" +
+	"field_name\x18\x02 \x01(\tR\tfieldName\x12\x12\n" +
+	"\x04unit\x18\x03 \x01(\tR\x04unit\x12\x1e\n" +
+	"\n" +
+	"population\x18\x04 \x01(\tR\n" +
+	"population\x12\x1c\n" +
+	"\tavailable\x18\x05 \x01(\bR\tavailable\x12\x12\n" +
+	"\x04note\x18\x06 \x01(\tR\x04note\"\x86\x01\n" +
+	"\x17MissionRepairSuggestion\x12\x1d\n" +
+	"\n" +
+	"issue_code\x18\x01 \x01(\tR\tissueCode\x12\x1a\n" +
+	"\bseverity\x18\x02 \x01(\tR\bseverity\x12\x18\n" +
+	"\asummary\x18\x03 \x01(\tR\asummary\x12\x16\n" +
+	"\x06repair\x18\x04 \x01(\tR\x06repair\"\xc4\x02\n" +
+	"\x12MissionWidgetDraft\x12\x1b\n" +
+	"\twidget_id\x18\x01 \x01(\tR\bwidgetId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12/\n" +
+	"\x13renderer_capability\x18\x03 \x01(\tR\x12rendererCapability\x12/\n" +
+	"\x13responsive_priority\x18\x04 \x01(\tR\x12responsivePriority\x12#\n" +
+	"\rquery_binding\x18\x05 \x01(\tR\fqueryBinding\x12\x12\n" +
+	"\x04unit\x18\x06 \x01(\tR\x04unit\x12\x1e\n" +
+	"\n" +
+	"population\x18\a \x01(\tR\n" +
+	"population\x12\x1e\n" +
+	"\n" +
+	"provenance\x18\b \x01(\tR\n" +
+	"provenance\x12 \n" +
+	"\vassumptions\x18\t \x03(\tR\vassumptions\"\xbd\x01\n" +
+	"\x18MissionEvaluationMetrics\x12-\n" +
+	"\x12completeness_score\x18\x01 \x01(\x01R\x11completenessScore\x12:\n" +
+	"\x19binding_correctness_score\x18\x02 \x01(\x01R\x17bindingCorrectnessScore\x126\n" +
+	"\x17correction_effort_edits\x18\x03 \x01(\x05R\x15correctionEffortEdits\"\x96\x05\n" +
+	"\x14MissionDashboardPlan\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12\x1c\n" +
+	"\tobjective\x18\x02 \x01(\tR\tobjective\x12<\n" +
+	"\x05scope\x18\x03 \x01(\v2&.paprika.intelligence.v1.IncidentScopeR\x05scope\x12%\n" +
+	"\x0ewindow_summary\x18\x04 \x01(\tR\rwindowSummary\x12\x1d\n" +
+	"\n" +
+	"draft_only\x18\x05 \x01(\bR\tdraftOnly\x12\x1d\n" +
+	"\n" +
+	"auto_saved\x18\x06 \x01(\bR\tautoSaved\x125\n" +
+	"\x16supported_capabilities\x18\a \x03(\tR\x15supportedCapabilities\x12[\n" +
+	"\x11discovered_fields\x18\b \x03(\v2..paprika.intelligence.v1.DiscoveredSourceFieldR\x10discoveredFields\x12E\n" +
+	"\awidgets\x18\t \x03(\v2+.paprika.intelligence.v1.MissionWidgetDraftR\awidgets\x12J\n" +
+	"\arepairs\x18\n" +
+	" \x03(\v20.paprika.intelligence.v1.MissionRepairSuggestionR\arepairs\x12Q\n" +
+	"\n" +
+	"evaluation\x18\v \x01(\v21.paprika.intelligence.v1.MissionEvaluationMetricsR\n" +
+	"evaluation\x12*\n" +
+	"\x11apply_save_notice\x18\f \x01(\tR\x0fapplySaveNotice\"\xde\x01\n" +
+	"\x1eCompileMissionDashboardRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12\x1c\n" +
+	"\tobjective\x18\x03 \x01(\tR\tobjective\x125\n" +
+	"\x16requested_capabilities\x18\x04 \x03(\tR\x15requestedCapabilities\x12/\n" +
+	"\x13available_providers\x18\x05 \x03(\tR\x12availableProviders\"d\n" +
+	"\x1fCompileMissionDashboardResponse\x12A\n" +
+	"\x04plan\x18\x01 \x01(\v2-.paprika.intelligence.v1.MissionDashboardPlanR\x04plan\"\xfd\x04\n" +
+	"\x15ResilienceRiskConcern\x12\x1d\n" +
+	"\n" +
+	"concern_id\x18\x01 \x01(\tR\tconcernId\x12\x12\n" +
+	"\x04rank\x18\x02 \x01(\x05R\x04rank\x12\x1d\n" +
+	"\n" +
+	"risk_class\x18\x03 \x01(\tR\triskClass\x12%\n" +
+	"\x0eepistemic_kind\x18\x04 \x01(\tR\repistemicKind\x12\x14\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\x12'\n" +
+	"\x0ftarget_resource\x18\x06 \x01(\tR\x0etargetResource\x12!\n" +
+	"\fsource_owner\x18\a \x01(\tR\vsourceOwner\x12)\n" +
+	"\x10coverage_summary\x18\b \x01(\tR\x0fcoverageSummary\x12+\n" +
+	"\x11freshness_seconds\x18\t \x01(\x05R\x10freshnessSeconds\x12+\n" +
+	"\x11ranking_rationale\x18\n" +
+	" \x01(\tR\x10rankingRationale\x12/\n" +
+	"\x13supporting_evidence\x18\v \x03(\tR\x12supportingEvidence\x125\n" +
+	"\x16contradicting_evidence\x18\f \x03(\tR\x15contradictingEvidence\x12/\n" +
+	"\x13proposed_experiment\x18\r \x01(\tR\x12proposedExperiment\x121\n" +
+	"\x15target_bound_plan_ref\x18\x0e \x01(\tR\x12targetBoundPlanRef\x128\n" +
+	"\x18autonomous_action_policy\x18\x0f \x01(\tR\x16autonomousActionPolicy\"\xa3\x02\n" +
+	"\x1bResilienceEvaluationMetrics\x12/\n" +
+	"\x13evaluated_scenarios\x18\x01 \x01(\x05R\x12evaluatedScenarios\x12(\n" +
+	"\x10false_alarm_rate\x18\x02 \x01(\x01R\x0efalseAlarmRate\x127\n" +
+	"\x18useful_lead_time_minutes\x18\x03 \x01(\x05R\x15usefulLeadTimeMinutes\x122\n" +
+	"\x15operator_burden_score\x18\x04 \x01(\x01R\x13operatorBurdenScore\x12<\n" +
+	"\x1averified_experiments_count\x18\x05 \x01(\x05R\x18verifiedExperimentsCount\"\x83\x04\n" +
+	"\x17ResilienceRiskWorkspace\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12<\n" +
+	"\x05scope\x18\x02 \x01(\v2&.paprika.intelligence.v1.IncidentScopeR\x05scope\x12J\n" +
+	"\bconcerns\x18\x03 \x03(\v2..paprika.intelligence.v1.ResilienceRiskConcernR\bconcerns\x12T\n" +
+	"\n" +
+	"evaluation\x18\x04 \x01(\v24.paprika.intelligence.v1.ResilienceEvaluationMetricsR\n" +
+	"evaluation\x122\n" +
+	"\x15capacity_owner_notice\x18\x05 \x01(\tR\x13capacityOwnerNotice\x124\n" +
+	"\x16preflight_owner_notice\x18\x06 \x01(\tR\x14preflightOwnerNotice\x12;\n" +
+	"\x1ano_auto_remediation_notice\x18\a \x01(\tR\x17noAutoRemediationNotice\x12>\n" +
+	"\x1bautonomous_dispatch_blocked\x18\b \x01(\bR\x19autonomousDispatchBlocked\"[\n" +
+	"!GetResilienceRiskWorkspaceRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\"t\n" +
+	"\"GetResilienceRiskWorkspaceResponse\x12N\n" +
+	"\tworkspace\x18\x01 \x01(\v20.paprika.intelligence.v1.ResilienceRiskWorkspaceR\tworkspace\"\xfc\x04\n" +
+	"\x0eAIWorkloadSpan\x12\x17\n" +
+	"\aspan_id\x18\x01 \x01(\tR\x06spanId\x12$\n" +
+	"\x0eparent_span_id\x18\x02 \x01(\tR\fparentSpanId\x12\x1d\n" +
+	"\n" +
+	"stage_kind\x18\x03 \x01(\tR\tstageKind\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12%\n" +
+	"\x0emodel_revision\x18\x05 \x01(\tR\rmodelRevision\x12'\n" +
+	"\x0fprompt_revision\x18\x06 \x01(\tR\x0epromptRevision\x12)\n" +
+	"\x10serving_revision\x18\a \x01(\tR\x0fservingRevision\x12\x1d\n" +
+	"\n" +
+	"latency_ms\x18\b \x01(\x01R\tlatencyMs\x12!\n" +
+	"\flatency_unit\x18\t \x01(\tR\vlatencyUnit\x12'\n" +
+	"\x0fusage_available\x18\n" +
+	" \x01(\bR\x0eusageAvailable\x12!\n" +
+	"\finput_tokens\x18\v \x01(\x05R\vinputTokens\x12#\n" +
+	"\routput_tokens\x18\f \x01(\x05R\foutputTokens\x12&\n" +
+	"\x0fbilled_cost_usd\x18\r \x01(\x01R\rbilledCostUsd\x12%\n" +
+	"\x0ecost_available\x18\x0e \x01(\bR\rcostAvailable\x12%\n" +
+	"\x0eeval_available\x18\x0f \x01(\bR\revalAvailable\x12\x1d\n" +
+	"\n" +
+	"eval_score\x18\x10 \x01(\x01R\tevalScore\x12\x1d\n" +
+	"\n" +
+	"eval_label\x18\x11 \x01(\tR\tevalLabel\x12\x16\n" +
+	"\x06status\x18\x12 \x01(\tR\x06status\"\xa7\x03\n" +
+	"\x1aAIWorkloadCohortComparison\x12!\n" +
+	"\fcohort_label\x18\x01 \x01(\tR\vcohortLabel\x12'\n" +
+	"\x0fprompt_revision\x18\x02 \x01(\tR\x0epromptRevision\x12%\n" +
+	"\x0emodel_revision\x18\x03 \x01(\tR\rmodelRevision\x12#\n" +
+	"\rrequest_count\x18\x04 \x01(\x05R\frequestCount\x12$\n" +
+	"\x0elatency_p95_ms\x18\x05 \x01(\x01R\flatencyP95Ms\x12 \n" +
+	"\favg_cost_usd\x18\x06 \x01(\x01R\n" +
+	"avgCostUsd\x12*\n" +
+	"\x11cost_coverage_pct\x18\a \x01(\x01R\x0fcostCoveragePct\x12$\n" +
+	"\x0eeval_score_avg\x18\b \x01(\x01R\fevalScoreAvg\x12*\n" +
+	"\x11eval_coverage_pct\x18\t \x01(\x01R\x0fevalCoveragePct\x12+\n" +
+	"\x11compatible_cohort\x18\n" +
+	" \x01(\bR\x10compatibleCohort\"\x8d\x02\n" +
+	"\x17AIWorkloadPrivacyPolicy\x120\n" +
+	"\x14raw_prompts_captured\x18\x01 \x01(\bR\x12rawPromptsCaptured\x128\n" +
+	"\x18metadata_only_sufficient\x18\x02 \x01(\bR\x16metadataOnlySufficient\x12%\n" +
+	"\x0eretention_days\x18\x03 \x01(\x05R\rretentionDays\x120\n" +
+	"\x14pii_redaction_policy\x18\x04 \x01(\tR\x12piiRedactionPolicy\x12-\n" +
+	"\x13max_spans_per_trace\x18\x05 \x01(\x05R\x10maxSpansPerTrace\"\xca\x05\n" +
+	"\x18AIWorkloadTraceWorkspace\x12\x19\n" +
+	"\btrace_id\x18\x01 \x01(\tR\atraceId\x12 \n" +
+	"\vapplication\x18\x02 \x01(\tR\vapplication\x12<\n" +
+	"\x05scope\x18\x03 \x01(\v2&.paprika.intelligence.v1.IncidentScopeR\x05scope\x12(\n" +
+	"\x10total_latency_ms\x18\x04 \x01(\x01R\x0etotalLatencyMs\x12&\n" +
+	"\x0fbilled_cost_usd\x18\x05 \x01(\x01R\rbilledCostUsd\x12%\n" +
+	"\x0ecost_available\x18\x06 \x01(\bR\rcostAvailable\x12\x1d\n" +
+	"\n" +
+	"eval_score\x18\a \x01(\x01R\tevalScore\x12%\n" +
+	"\x0eeval_available\x18\b \x01(\bR\revalAvailable\x12=\n" +
+	"\x05spans\x18\t \x03(\v2'.paprika.intelligence.v1.AIWorkloadSpanR\x05spans\x12b\n" +
+	"\x12cohort_comparisons\x18\n" +
+	" \x03(\v23.paprika.intelligence.v1.AIWorkloadCohortComparisonR\x11cohortComparisons\x12W\n" +
+	"\x0eprivacy_policy\x18\v \x01(\v20.paprika.intelligence.v1.AIWorkloadPrivacyPolicyR\rprivacyPolicy\x12!\n" +
+	"\fadapter_gaps\x18\f \x03(\tR\vadapterGaps\x12%\n" +
+	"\x0eprivacy_notice\x18\r \x01(\tR\rprivacyNotice\x12.\n" +
+	"\x13missing_metric_note\x18\x0e \x01(\tR\x11missingMetricNote\"Z\n" +
+	" GetAIWorkloadTraceFixtureRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\"t\n" +
+	"!GetAIWorkloadTraceFixtureResponse\x12O\n" +
+	"\tworkspace\x18\x01 \x01(\v21.paprika.intelligence.v1.AIWorkloadTraceWorkspaceR\tworkspace2\xe4\x12\n" +
 	"\x13IntelligenceService\x12z\n" +
 	"\x11ListIncidentCases\x121.paprika.intelligence.v1.ListIncidentCasesRequest\x1a2.paprika.intelligence.v1.ListIncidentCasesResponse\x12t\n" +
 	"\x0fGetIncidentCase\x12/.paprika.intelligence.v1.GetIncidentCaseRequest\x1a0.paprika.intelligence.v1.GetIncidentCaseResponse\x12}\n" +
@@ -7285,7 +9067,10 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x1eCreateSamplingWindowComparison\x12>.paprika.intelligence.v1.CreateSamplingWindowComparisonRequest\x1a?.paprika.intelligence.v1.CreateSamplingWindowComparisonResponse\x12n\n" +
 	"\rSteerAgentOps\x12-.paprika.intelligence.v1.SteerAgentOpsRequest\x1a..paprika.intelligence.v1.SteerAgentOpsResponse\x12z\n" +
 	"\x11GetIncidentMemory\x121.paprika.intelligence.v1.GetIncidentMemoryRequest\x1a2.paprika.intelligence.v1.GetIncidentMemoryResponse\x12\x9e\x01\n" +
-	"\x1dPromotePrecedentTemplateDraft\x12=.paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest\x1a>.paprika.intelligence.v1.PromotePrecedentTemplateDraftResponseBTZRgithub.com/benebsworth/paprika/internal/api/paprika/intelligence/v1;intelligencev1b\x06proto3"
+	"\x1dPromotePrecedentTemplateDraft\x12=.paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest\x1a>.paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse\x12\x8c\x01\n" +
+	"\x17CompileMissionDashboard\x127.paprika.intelligence.v1.CompileMissionDashboardRequest\x1a8.paprika.intelligence.v1.CompileMissionDashboardResponse\x12\x95\x01\n" +
+	"\x1aGetResilienceRiskWorkspace\x12:.paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest\x1a;.paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse\x12\x92\x01\n" +
+	"\x19GetAIWorkloadTraceFixture\x129.paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest\x1a:.paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponseBTZRgithub.com/benebsworth/paprika/internal/api/paprika/intelligence/v1;intelligencev1b\x06proto3"
 
 var (
 	file_paprika_intelligence_v1_intelligence_proto_rawDescOnce sync.Once
@@ -7299,7 +9084,7 @@ func file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP() []byte {
 	return file_paprika_intelligence_v1_intelligence_proto_rawDescData
 }
 
-var file_paprika_intelligence_v1_intelligence_proto_msgTypes = make([]protoimpl.MessageInfo, 74)
+var file_paprika_intelligence_v1_intelligence_proto_msgTypes = make([]protoimpl.MessageInfo, 92)
 var file_paprika_intelligence_v1_intelligence_proto_goTypes = []any{
 	(*IncidentScope)(nil),                               // 0: paprika.intelligence.v1.IncidentScope
 	(*IncidentTimelineEvent)(nil),                       // 1: paprika.intelligence.v1.IncidentTimelineEvent
@@ -7372,9 +9157,27 @@ var file_paprika_intelligence_v1_intelligence_proto_goTypes = []any{
 	(*InvestigationTemplateDraft)(nil),                  // 68: paprika.intelligence.v1.InvestigationTemplateDraft
 	(*PromotePrecedentTemplateDraftRequest)(nil),        // 69: paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
 	(*PromotePrecedentTemplateDraftResponse)(nil),       // 70: paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
-	nil, // 71: paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
-	nil, // 72: paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
-	nil, // 73: paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
+	(*DiscoveredSourceField)(nil),                       // 71: paprika.intelligence.v1.DiscoveredSourceField
+	(*MissionRepairSuggestion)(nil),                     // 72: paprika.intelligence.v1.MissionRepairSuggestion
+	(*MissionWidgetDraft)(nil),                          // 73: paprika.intelligence.v1.MissionWidgetDraft
+	(*MissionEvaluationMetrics)(nil),                    // 74: paprika.intelligence.v1.MissionEvaluationMetrics
+	(*MissionDashboardPlan)(nil),                        // 75: paprika.intelligence.v1.MissionDashboardPlan
+	(*CompileMissionDashboardRequest)(nil),              // 76: paprika.intelligence.v1.CompileMissionDashboardRequest
+	(*CompileMissionDashboardResponse)(nil),             // 77: paprika.intelligence.v1.CompileMissionDashboardResponse
+	(*ResilienceRiskConcern)(nil),                       // 78: paprika.intelligence.v1.ResilienceRiskConcern
+	(*ResilienceEvaluationMetrics)(nil),                 // 79: paprika.intelligence.v1.ResilienceEvaluationMetrics
+	(*ResilienceRiskWorkspace)(nil),                     // 80: paprika.intelligence.v1.ResilienceRiskWorkspace
+	(*GetResilienceRiskWorkspaceRequest)(nil),           // 81: paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
+	(*GetResilienceRiskWorkspaceResponse)(nil),          // 82: paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
+	(*AIWorkloadSpan)(nil),                              // 83: paprika.intelligence.v1.AIWorkloadSpan
+	(*AIWorkloadCohortComparison)(nil),                  // 84: paprika.intelligence.v1.AIWorkloadCohortComparison
+	(*AIWorkloadPrivacyPolicy)(nil),                     // 85: paprika.intelligence.v1.AIWorkloadPrivacyPolicy
+	(*AIWorkloadTraceWorkspace)(nil),                    // 86: paprika.intelligence.v1.AIWorkloadTraceWorkspace
+	(*GetAIWorkloadTraceFixtureRequest)(nil),            // 87: paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
+	(*GetAIWorkloadTraceFixtureResponse)(nil),           // 88: paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
+	nil, // 89: paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
+	nil, // 90: paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
+	nil, // 91: paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
 }
 var file_paprika_intelligence_v1_intelligence_proto_depIdxs = []int32{
 	2,  // 0: paprika.intelligence.v1.TraceEvidenceDetail.segments:type_name -> paprika.intelligence.v1.TraceSegment
@@ -7385,7 +9188,7 @@ var file_paprika_intelligence_v1_intelligence_proto_depIdxs = []int32{
 	7,  // 5: paprika.intelligence.v1.IncidentEvidenceRef.cohort_comparison:type_name -> paprika.intelligence.v1.CohortComparisonDetail
 	8,  // 6: paprika.intelligence.v1.IncidentEvidenceRef.query_receipt:type_name -> paprika.intelligence.v1.QueryReceiptDetail
 	0,  // 7: paprika.intelligence.v1.DiscriminatingTestSpec.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
-	71, // 8: paprika.intelligence.v1.DiscriminatingTestSpec.inputs:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
+	89, // 8: paprika.intelligence.v1.DiscriminatingTestSpec.inputs:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
 	0,  // 9: paprika.intelligence.v1.HypothesisTestExecution.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
 	12, // 10: paprika.intelligence.v1.Hypothesis.missing_evidence:type_name -> paprika.intelligence.v1.MissingEvidenceItem
 	13, // 11: paprika.intelligence.v1.Hypothesis.next_discriminating_test:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec
@@ -7423,7 +9226,7 @@ var file_paprika_intelligence_v1_intelligence_proto_depIdxs = []int32{
 	43, // 43: paprika.intelligence.v1.RecoveryCandidatePlan.manifest_diff:type_name -> paprika.intelligence.v1.RecoveryManifestDiffLine
 	44, // 44: paprika.intelligence.v1.RecoveryCandidatePlan.assumptions:type_name -> paprika.intelligence.v1.RecoveryAssumption
 	0,  // 45: paprika.intelligence.v1.RecoveryRehearsalWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	72, // 46: paprika.intelligence.v1.RecoveryRehearsalWorkspace.observed_summary:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
+	90, // 46: paprika.intelligence.v1.RecoveryRehearsalWorkspace.observed_summary:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
 	45, // 47: paprika.intelligence.v1.RecoveryRehearsalWorkspace.candidates:type_name -> paprika.intelligence.v1.RecoveryCandidatePlan
 	46, // 48: paprika.intelligence.v1.RecoveryRehearsalWorkspace.fixture_scenario_checks:type_name -> paprika.intelligence.v1.RecoveryScenarioCheckResult
 	47, // 49: paprika.intelligence.v1.GetRecoveryRehearsalResponse.workspace:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace
@@ -7438,45 +9241,66 @@ var file_paprika_intelligence_v1_intelligence_proto_depIdxs = []int32{
 	56, // 58: paprika.intelligence.v1.CreateSamplingWindowComparisonResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
 	56, // 59: paprika.intelligence.v1.SteerAgentOpsResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
 	0,  // 60: paprika.intelligence.v1.IncidentMemoryWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	73, // 61: paprika.intelligence.v1.IncidentMemoryWorkspace.cluster_counts:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
+	91, // 61: paprika.intelligence.v1.IncidentMemoryWorkspace.cluster_counts:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
 	63, // 62: paprika.intelligence.v1.IncidentMemoryWorkspace.current_fingerprint:type_name -> paprika.intelligence.v1.PrecedentCaseRecord
 	63, // 63: paprika.intelligence.v1.IncidentMemoryWorkspace.retrieved_precedents:type_name -> paprika.intelligence.v1.PrecedentCaseRecord
 	64, // 64: paprika.intelligence.v1.IncidentMemoryWorkspace.quality:type_name -> paprika.intelligence.v1.IncidentMemoryQualityMetrics
 	65, // 65: paprika.intelligence.v1.GetIncidentMemoryResponse.workspace:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace
 	68, // 66: paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse.draft:type_name -> paprika.intelligence.v1.InvestigationTemplateDraft
-	20, // 67: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:input_type -> paprika.intelligence.v1.ListIncidentCasesRequest
-	22, // 68: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:input_type -> paprika.intelligence.v1.GetIncidentCaseRequest
-	24, // 69: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:input_type -> paprika.intelligence.v1.UpsertIncidentCaseRequest
-	26, // 70: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:input_type -> paprika.intelligence.v1.DispatchHypothesisTestRequest
-	28, // 71: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:input_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeRequest
-	32, // 72: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:input_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureRequest
-	40, // 73: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:input_type -> paprika.intelligence.v1.GetTemporalSystemAtlasRequest
-	48, // 74: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:input_type -> paprika.intelligence.v1.GetRecoveryRehearsalRequest
-	51, // 75: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:input_type -> paprika.intelligence.v1.PrepareRecoveryHandoffRequest
-	57, // 76: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:input_type -> paprika.intelligence.v1.GetAgentOpsBoardRequest
-	59, // 77: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:input_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonRequest
-	61, // 78: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:input_type -> paprika.intelligence.v1.SteerAgentOpsRequest
-	66, // 79: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:input_type -> paprika.intelligence.v1.GetIncidentMemoryRequest
-	69, // 80: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:input_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
-	21, // 81: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:output_type -> paprika.intelligence.v1.ListIncidentCasesResponse
-	23, // 82: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:output_type -> paprika.intelligence.v1.GetIncidentCaseResponse
-	25, // 83: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:output_type -> paprika.intelligence.v1.UpsertIncidentCaseResponse
-	27, // 84: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:output_type -> paprika.intelligence.v1.DispatchHypothesisTestResponse
-	29, // 85: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:output_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse
-	33, // 86: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:output_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse
-	41, // 87: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:output_type -> paprika.intelligence.v1.GetTemporalSystemAtlasResponse
-	49, // 88: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:output_type -> paprika.intelligence.v1.GetRecoveryRehearsalResponse
-	52, // 89: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:output_type -> paprika.intelligence.v1.PrepareRecoveryHandoffResponse
-	58, // 90: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:output_type -> paprika.intelligence.v1.GetAgentOpsBoardResponse
-	60, // 91: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:output_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonResponse
-	62, // 92: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:output_type -> paprika.intelligence.v1.SteerAgentOpsResponse
-	67, // 93: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:output_type -> paprika.intelligence.v1.GetIncidentMemoryResponse
-	70, // 94: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:output_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
-	81, // [81:95] is the sub-list for method output_type
-	67, // [67:81] is the sub-list for method input_type
-	67, // [67:67] is the sub-list for extension type_name
-	67, // [67:67] is the sub-list for extension extendee
-	0,  // [0:67] is the sub-list for field type_name
+	0,  // 67: paprika.intelligence.v1.MissionDashboardPlan.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	71, // 68: paprika.intelligence.v1.MissionDashboardPlan.discovered_fields:type_name -> paprika.intelligence.v1.DiscoveredSourceField
+	73, // 69: paprika.intelligence.v1.MissionDashboardPlan.widgets:type_name -> paprika.intelligence.v1.MissionWidgetDraft
+	72, // 70: paprika.intelligence.v1.MissionDashboardPlan.repairs:type_name -> paprika.intelligence.v1.MissionRepairSuggestion
+	74, // 71: paprika.intelligence.v1.MissionDashboardPlan.evaluation:type_name -> paprika.intelligence.v1.MissionEvaluationMetrics
+	75, // 72: paprika.intelligence.v1.CompileMissionDashboardResponse.plan:type_name -> paprika.intelligence.v1.MissionDashboardPlan
+	0,  // 73: paprika.intelligence.v1.ResilienceRiskWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	78, // 74: paprika.intelligence.v1.ResilienceRiskWorkspace.concerns:type_name -> paprika.intelligence.v1.ResilienceRiskConcern
+	79, // 75: paprika.intelligence.v1.ResilienceRiskWorkspace.evaluation:type_name -> paprika.intelligence.v1.ResilienceEvaluationMetrics
+	80, // 76: paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse.workspace:type_name -> paprika.intelligence.v1.ResilienceRiskWorkspace
+	0,  // 77: paprika.intelligence.v1.AIWorkloadTraceWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	83, // 78: paprika.intelligence.v1.AIWorkloadTraceWorkspace.spans:type_name -> paprika.intelligence.v1.AIWorkloadSpan
+	84, // 79: paprika.intelligence.v1.AIWorkloadTraceWorkspace.cohort_comparisons:type_name -> paprika.intelligence.v1.AIWorkloadCohortComparison
+	85, // 80: paprika.intelligence.v1.AIWorkloadTraceWorkspace.privacy_policy:type_name -> paprika.intelligence.v1.AIWorkloadPrivacyPolicy
+	86, // 81: paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse.workspace:type_name -> paprika.intelligence.v1.AIWorkloadTraceWorkspace
+	20, // 82: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:input_type -> paprika.intelligence.v1.ListIncidentCasesRequest
+	22, // 83: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:input_type -> paprika.intelligence.v1.GetIncidentCaseRequest
+	24, // 84: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:input_type -> paprika.intelligence.v1.UpsertIncidentCaseRequest
+	26, // 85: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:input_type -> paprika.intelligence.v1.DispatchHypothesisTestRequest
+	28, // 86: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:input_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeRequest
+	32, // 87: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:input_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureRequest
+	40, // 88: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:input_type -> paprika.intelligence.v1.GetTemporalSystemAtlasRequest
+	48, // 89: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:input_type -> paprika.intelligence.v1.GetRecoveryRehearsalRequest
+	51, // 90: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:input_type -> paprika.intelligence.v1.PrepareRecoveryHandoffRequest
+	57, // 91: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:input_type -> paprika.intelligence.v1.GetAgentOpsBoardRequest
+	59, // 92: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:input_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonRequest
+	61, // 93: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:input_type -> paprika.intelligence.v1.SteerAgentOpsRequest
+	66, // 94: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:input_type -> paprika.intelligence.v1.GetIncidentMemoryRequest
+	69, // 95: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:input_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
+	76, // 96: paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard:input_type -> paprika.intelligence.v1.CompileMissionDashboardRequest
+	81, // 97: paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace:input_type -> paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
+	87, // 98: paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture:input_type -> paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
+	21, // 99: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:output_type -> paprika.intelligence.v1.ListIncidentCasesResponse
+	23, // 100: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:output_type -> paprika.intelligence.v1.GetIncidentCaseResponse
+	25, // 101: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:output_type -> paprika.intelligence.v1.UpsertIncidentCaseResponse
+	27, // 102: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:output_type -> paprika.intelligence.v1.DispatchHypothesisTestResponse
+	29, // 103: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:output_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse
+	33, // 104: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:output_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse
+	41, // 105: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:output_type -> paprika.intelligence.v1.GetTemporalSystemAtlasResponse
+	49, // 106: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:output_type -> paprika.intelligence.v1.GetRecoveryRehearsalResponse
+	52, // 107: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:output_type -> paprika.intelligence.v1.PrepareRecoveryHandoffResponse
+	58, // 108: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:output_type -> paprika.intelligence.v1.GetAgentOpsBoardResponse
+	60, // 109: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:output_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonResponse
+	62, // 110: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:output_type -> paprika.intelligence.v1.SteerAgentOpsResponse
+	67, // 111: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:output_type -> paprika.intelligence.v1.GetIncidentMemoryResponse
+	70, // 112: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:output_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
+	77, // 113: paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard:output_type -> paprika.intelligence.v1.CompileMissionDashboardResponse
+	82, // 114: paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace:output_type -> paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
+	88, // 115: paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture:output_type -> paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
+	99, // [99:116] is the sub-list for method output_type
+	82, // [82:99] is the sub-list for method input_type
+	82, // [82:82] is the sub-list for extension type_name
+	82, // [82:82] is the sub-list for extension extendee
+	0,  // [0:82] is the sub-list for field type_name
 }
 
 func init() { file_paprika_intelligence_v1_intelligence_proto_init() }
@@ -7490,7 +9314,7 @@ func file_paprika_intelligence_v1_intelligence_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_intelligence_v1_intelligence_proto_rawDesc), len(file_paprika_intelligence_v1_intelligence_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   74,
+			NumMessages:   92,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

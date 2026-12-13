@@ -1148,3 +1148,286 @@ export const PromotePrecedentTemplateDraftResponse = /*@__PURE__*/ proto3.makeMe
   ],
 );
 
+/**
+ * @generated from message paprika.intelligence.v1.DiscoveredSourceField
+ */
+export const DiscoveredSourceField = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.DiscoveredSourceField",
+  () => [
+    { no: 1, name: "provider", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "field_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "unit", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "population", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionRepairSuggestion
+ */
+export const MissionRepairSuggestion = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.MissionRepairSuggestion",
+  () => [
+    { no: 1, name: "issue_code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "severity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "repair", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionWidgetDraft
+ */
+export const MissionWidgetDraft = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.MissionWidgetDraft",
+  () => [
+    { no: 1, name: "widget_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "renderer_capability", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "responsive_priority", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "query_binding", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "unit", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "population", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "provenance", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "assumptions", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionEvaluationMetrics
+ */
+export const MissionEvaluationMetrics = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.MissionEvaluationMetrics",
+  () => [
+    { no: 1, name: "completeness_score", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "binding_correctness_score", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "correction_effort_edits", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionDashboardPlan
+ */
+export const MissionDashboardPlan = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.MissionDashboardPlan",
+  () => [
+    { no: 1, name: "plan_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "objective", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scope", kind: "message", T: IncidentScope },
+    { no: 4, name: "window_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "draft_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "auto_saved", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "supported_capabilities", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 8, name: "discovered_fields", kind: "message", T: DiscoveredSourceField, repeated: true },
+    { no: 9, name: "widgets", kind: "message", T: MissionWidgetDraft, repeated: true },
+    { no: 10, name: "repairs", kind: "message", T: MissionRepairSuggestion, repeated: true },
+    { no: 11, name: "evaluation", kind: "message", T: MissionEvaluationMetrics },
+    { no: 12, name: "apply_save_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.CompileMissionDashboardRequest
+ */
+export const CompileMissionDashboardRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.CompileMissionDashboardRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "objective", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "requested_capabilities", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 5, name: "available_providers", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.CompileMissionDashboardResponse
+ */
+export const CompileMissionDashboardResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.CompileMissionDashboardResponse",
+  () => [
+    { no: 1, name: "plan", kind: "message", T: MissionDashboardPlan },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.ResilienceRiskConcern
+ */
+export const ResilienceRiskConcern = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.ResilienceRiskConcern",
+  () => [
+    { no: 1, name: "concern_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "rank", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "risk_class", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "epistemic_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "target_resource", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "source_owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "coverage_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "freshness_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 10, name: "ranking_rationale", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "supporting_evidence", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 12, name: "contradicting_evidence", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 13, name: "proposed_experiment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "target_bound_plan_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "autonomous_action_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.ResilienceEvaluationMetrics
+ */
+export const ResilienceEvaluationMetrics = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.ResilienceEvaluationMetrics",
+  () => [
+    { no: 1, name: "evaluated_scenarios", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "false_alarm_rate", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "useful_lead_time_minutes", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 4, name: "operator_burden_score", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "verified_experiments_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.ResilienceRiskWorkspace
+ */
+export const ResilienceRiskWorkspace = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.ResilienceRiskWorkspace",
+  () => [
+    { no: 1, name: "workspace_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "scope", kind: "message", T: IncidentScope },
+    { no: 3, name: "concerns", kind: "message", T: ResilienceRiskConcern, repeated: true },
+    { no: 4, name: "evaluation", kind: "message", T: ResilienceEvaluationMetrics },
+    { no: 5, name: "capacity_owner_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "preflight_owner_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "no_auto_remediation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "autonomous_dispatch_blocked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
+ */
+export const GetResilienceRiskWorkspaceRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
+ */
+export const GetResilienceRiskWorkspaceResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse",
+  () => [
+    { no: 1, name: "workspace", kind: "message", T: ResilienceRiskWorkspace },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadSpan
+ */
+export const AIWorkloadSpan = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.AIWorkloadSpan",
+  () => [
+    { no: 1, name: "span_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "parent_span_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "stage_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "model_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "prompt_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "serving_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "latency_ms", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 9, name: "latency_unit", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "usage_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 11, name: "input_tokens", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 12, name: "output_tokens", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 13, name: "billed_cost_usd", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 14, name: "cost_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 15, name: "eval_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 16, name: "eval_score", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 17, name: "eval_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "status", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadCohortComparison
+ */
+export const AIWorkloadCohortComparison = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.AIWorkloadCohortComparison",
+  () => [
+    { no: 1, name: "cohort_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "prompt_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "model_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "request_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "latency_p95_ms", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "avg_cost_usd", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "cost_coverage_pct", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 8, name: "eval_score_avg", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 9, name: "eval_coverage_pct", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 10, name: "compatible_cohort", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadPrivacyPolicy
+ */
+export const AIWorkloadPrivacyPolicy = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.AIWorkloadPrivacyPolicy",
+  () => [
+    { no: 1, name: "raw_prompts_captured", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "metadata_only_sufficient", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "retention_days", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 4, name: "pii_redaction_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "max_spans_per_trace", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadTraceWorkspace
+ */
+export const AIWorkloadTraceWorkspace = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.AIWorkloadTraceWorkspace",
+  () => [
+    { no: 1, name: "trace_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scope", kind: "message", T: IncidentScope },
+    { no: 4, name: "total_latency_ms", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "billed_cost_usd", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "cost_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "eval_score", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 8, name: "eval_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "spans", kind: "message", T: AIWorkloadSpan, repeated: true },
+    { no: 10, name: "cohort_comparisons", kind: "message", T: AIWorkloadCohortComparison, repeated: true },
+    { no: 11, name: "privacy_policy", kind: "message", T: AIWorkloadPrivacyPolicy },
+    { no: 12, name: "adapter_gaps", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 13, name: "privacy_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "missing_metric_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
+ */
+export const GetAIWorkloadTraceFixtureRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
+ */
+export const GetAIWorkloadTraceFixtureResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse",
+  () => [
+    { no: 1, name: "workspace", kind: "message", T: AIWorkloadTraceWorkspace },
+  ],
+);
+

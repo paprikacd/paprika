@@ -23,6 +23,9 @@ const INTELLIGENCE_TABS: Array<{ id: IntelligenceHeaderProps["activeTab"]; href:
   { id: "recovery", href: "/dashboard/pipelines/intelligence/recovery/", label: "Recovery" },
   { id: "agents", href: "/dashboard/pipelines/intelligence/agents/", label: "Agent Ops" },
   { id: "memory", href: "/dashboard/pipelines/intelligence/memory/", label: "Memory" },
+  { id: "missions", href: "/dashboard/pipelines/intelligence/missions/", label: "Missions" },
+  { id: "resilience", href: "/dashboard/pipelines/intelligence/resilience/", label: "Resilience" },
+  { id: "ai-traces", href: "/dashboard/pipelines/intelligence/ai-traces/", label: "AI Traces" },
 ]
 
 export function IntelligenceWorkspaceHeader({ title, activeTab }: IntelligenceHeaderProps) {
