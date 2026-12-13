@@ -2186,6 +2186,93 @@ export declare enum CasebookNoteKind {
 }
 
 /**
+ * Historical incident replay with three distinct clocks (F01 / #222).
+ *
+ * @generated from enum paprika.v1.ReplayMode
+ */
+export declare enum ReplayMode {
+  /**
+   * @generated from enum value: REPLAY_MODE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: REPLAY_MODE_KNOWN_THEN = 1;
+   */
+  KNOWN_THEN = 1,
+
+  /**
+   * @generated from enum value: REPLAY_MODE_EVENT_HISTORY = 2;
+   */
+  EVENT_HISTORY = 2,
+}
+
+/**
+ * @generated from enum paprika.v1.ReplayTrackKind
+ */
+export declare enum ReplayTrackKind {
+  /**
+   * @generated from enum value: REPLAY_TRACK_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: REPLAY_TRACK_KIND_METRIC = 1;
+   */
+  METRIC = 1,
+
+  /**
+   * @generated from enum value: REPLAY_TRACK_KIND_SERVICE = 2;
+   */
+  SERVICE = 2,
+
+  /**
+   * @generated from enum value: REPLAY_TRACK_KIND_DEPLOYMENT = 3;
+   */
+  DEPLOYMENT = 3,
+
+  /**
+   * @generated from enum value: REPLAY_TRACK_KIND_EVIDENCE = 4;
+   */
+  EVIDENCE = 4,
+}
+
+/**
+ * @generated from enum paprika.v1.ReplayEventStatus
+ */
+export declare enum ReplayEventStatus {
+  /**
+   * @generated from enum value: REPLAY_EVENT_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: REPLAY_EVENT_STATUS_FAILURE = 1;
+   */
+  FAILURE = 1,
+
+  /**
+   * @generated from enum value: REPLAY_EVENT_STATUS_DEGRADED = 2;
+   */
+  DEGRADED = 2,
+
+  /**
+   * @generated from enum value: REPLAY_EVENT_STATUS_HEALTHY = 3;
+   */
+  HEALTHY = 3,
+
+  /**
+   * @generated from enum value: REPLAY_EVENT_STATUS_CHANGE = 4;
+   */
+  CHANGE = 4,
+
+  /**
+   * @generated from enum value: REPLAY_EVENT_STATUS_UNKNOWN = 5;
+   */
+  UNKNOWN = 5,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -21269,6 +21356,425 @@ export declare class CompareCasebookWithCurrentResponse extends Message<CompareC
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CompareCasebookWithCurrentResponse;
 
   static equals(a: CompareCasebookWithCurrentResponse | PlainMessage<CompareCasebookWithCurrentResponse> | undefined, b: CompareCasebookWithCurrentResponse | PlainMessage<CompareCasebookWithCurrentResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReplayScope
+ */
+export declare class ReplayScope extends Message<ReplayScope> {
+  /**
+   * @generated from field: string service = 1;
+   */
+  service: string;
+
+  /**
+   * @generated from field: string environment = 2;
+   */
+  environment: string;
+
+  /**
+   * @generated from field: string region = 3;
+   */
+  region: string;
+
+  /**
+   * @generated from field: string route = 4;
+   */
+  route: string;
+
+  constructor(data?: PartialMessage<ReplayScope>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReplayScope";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReplayScope;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReplayScope;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReplayScope;
+
+  static equals(a: ReplayScope | PlainMessage<ReplayScope> | undefined, b: ReplayScope | PlainMessage<ReplayScope> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReplayRecord
+ */
+export declare class ReplayRecord extends Message<ReplayRecord> {
+  /**
+   * @generated from field: string record_id = 1;
+   */
+  recordId: string;
+
+  /**
+   * @generated from field: paprika.v1.ReplayTrackKind track = 2;
+   */
+  track: ReplayTrackKind;
+
+  /**
+   * @generated from field: string track_label = 3;
+   */
+  trackLabel: string;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string summary = 5;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: paprika.v1.ReplayEventStatus status = 6;
+   */
+  status: ReplayEventStatus;
+
+  /**
+   * @generated from field: int64 occurred_at_unix_ms = 7;
+   */
+  occurredAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 collector_observed_at_unix_ms = 8;
+   */
+  collectorObservedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 paprika_received_at_unix_ms = 9;
+   */
+  paprikaReceivedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: double value = 10;
+   */
+  value: number;
+
+  /**
+   * @generated from field: bool has_value = 11;
+   */
+  hasValue: boolean;
+
+  /**
+   * @generated from field: string units = 12;
+   */
+  units: string;
+
+  /**
+   * @generated from field: string revision = 13;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: string source_evidence_id = 14;
+   */
+  sourceEvidenceId: string;
+
+  constructor(data?: PartialMessage<ReplayRecord>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReplayRecord";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReplayRecord;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReplayRecord;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReplayRecord;
+
+  static equals(a: ReplayRecord | PlainMessage<ReplayRecord> | undefined, b: ReplayRecord | PlainMessage<ReplayRecord> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.EvaluatedReplayRecord
+ */
+export declare class EvaluatedReplayRecord extends Message<EvaluatedReplayRecord> {
+  /**
+   * @generated from field: paprika.v1.ReplayRecord record = 1;
+   */
+  record?: ReplayRecord;
+
+  /**
+   * @generated from field: bool visible = 2;
+   */
+  visible: boolean;
+
+  /**
+   * @generated from field: string excluded_reason = 3;
+   */
+  excludedReason: string;
+
+  /**
+   * @generated from field: bool late_arrival = 4;
+   */
+  lateArrival: boolean;
+
+  /**
+   * @generated from field: int64 arrival_lag_seconds = 5;
+   */
+  arrivalLagSeconds: bigint;
+
+  /**
+   * @generated from field: string late_arrival_label = 6;
+   */
+  lateArrivalLabel: string;
+
+  /**
+   * @generated from field: int64 placed_at_unix_ms = 7;
+   */
+  placedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<EvaluatedReplayRecord>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.EvaluatedReplayRecord";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EvaluatedReplayRecord;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EvaluatedReplayRecord;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EvaluatedReplayRecord;
+
+  static equals(a: EvaluatedReplayRecord | PlainMessage<EvaluatedReplayRecord> | undefined, b: EvaluatedReplayRecord | PlainMessage<EvaluatedReplayRecord> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReplayTrackGap
+ */
+export declare class ReplayTrackGap extends Message<ReplayTrackGap> {
+  /**
+   * @generated from field: string gap_id = 1;
+   */
+  gapId: string;
+
+  /**
+   * @generated from field: paprika.v1.ReplayTrackKind track = 2;
+   */
+  track: ReplayTrackKind;
+
+  /**
+   * @generated from field: string signal_name = 3;
+   */
+  signalName: string;
+
+  /**
+   * @generated from field: int64 start_unix_ms = 4;
+   */
+  startUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 end_exclusive_unix_ms = 5;
+   */
+  endExclusiveUnixMs: bigint;
+
+  /**
+   * @generated from field: string reason = 6;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: bool retrospective_only = 7;
+   */
+  retrospectiveOnly: boolean;
+
+  constructor(data?: PartialMessage<ReplayTrackGap>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReplayTrackGap";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReplayTrackGap;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReplayTrackGap;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReplayTrackGap;
+
+  static equals(a: ReplayTrackGap | PlainMessage<ReplayTrackGap> | undefined, b: ReplayTrackGap | PlainMessage<ReplayTrackGap> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetIncidentReplayRequest
+ */
+export declare class GetIncidentReplayRequest extends Message<GetIncidentReplayRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string case_id = 4;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: paprika.v1.ReplayMode mode = 5;
+   */
+  mode: ReplayMode;
+
+  /**
+   * @generated from field: int64 playhead_unix_ms = 6;
+   */
+  playheadUnixMs: bigint;
+
+  constructor(data?: PartialMessage<GetIncidentReplayRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetIncidentReplayRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetIncidentReplayRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetIncidentReplayRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetIncidentReplayRequest;
+
+  static equals(a: GetIncidentReplayRequest | PlainMessage<GetIncidentReplayRequest> | undefined, b: GetIncidentReplayRequest | PlainMessage<GetIncidentReplayRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetIncidentReplayResponse
+ */
+export declare class GetIncidentReplayResponse extends Message<GetIncidentReplayResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: string unavailable_reason = 2;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: string case_id = 3;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string capture_id = 4;
+   */
+  captureId: string;
+
+  /**
+   * @generated from field: paprika.v1.ReplayScope scope = 5;
+   */
+  scope?: ReplayScope;
+
+  /**
+   * @generated from field: string scope_label = 6;
+   */
+  scopeLabel: string;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 7;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_exclusive_unix_ms = 8;
+   */
+  windowEndExclusiveUnixMs: bigint;
+
+  /**
+   * @generated from field: paprika.v1.ReplayMode requested_mode = 9;
+   */
+  requestedMode: ReplayMode;
+
+  /**
+   * @generated from field: paprika.v1.ReplayMode effective_mode = 10;
+   */
+  effectiveMode: ReplayMode;
+
+  /**
+   * @generated from field: bool initially_paused = 11;
+   */
+  initiallyPaused: boolean;
+
+  /**
+   * @generated from field: int64 playhead_unix_ms = 12;
+   */
+  playheadUnixMs: bigint;
+
+  /**
+   * @generated from field: bool known_then_available = 13;
+   */
+  knownThenAvailable: boolean;
+
+  /**
+   * @generated from field: string known_then_disabled_reason = 14;
+   */
+  knownThenDisabledReason: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.EvaluatedReplayRecord visible_records = 15;
+   */
+  visibleRecords: EvaluatedReplayRecord[];
+
+  /**
+   * @generated from field: int32 hidden_future_count = 16;
+   */
+  hiddenFutureCount: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.ReplayTrackGap gaps = 17;
+   */
+  gaps: ReplayTrackGap[];
+
+  /**
+   * @generated from field: repeated string retrospective_notes = 18;
+   */
+  retrospectiveNotes: string[];
+
+  /**
+   * @generated from field: repeated int64 seek_timestamps_unix_ms = 19;
+   */
+  seekTimestampsUnixMs: bigint[];
+
+  /**
+   * @generated from field: string selected_record_id = 20;
+   */
+  selectedRecordId: string;
+
+  /**
+   * @generated from field: repeated string schematic_nodes = 21;
+   */
+  schematicNodes: string[];
+
+  /**
+   * @generated from field: string scope_notice = 22;
+   */
+  scopeNotice: string;
+
+  /**
+   * @generated from field: string no_smoothing_notice = 23;
+   */
+  noSmoothingNotice: string;
+
+  constructor(data?: PartialMessage<GetIncidentReplayResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetIncidentReplayResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetIncidentReplayResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetIncidentReplayResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetIncidentReplayResponse;
+
+  static equals(a: GetIncidentReplayResponse | PlainMessage<GetIncidentReplayResponse> | undefined, b: GetIncidentReplayResponse | PlainMessage<GetIncidentReplayResponse> | undefined): boolean;
 }
 
 /**

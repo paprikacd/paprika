@@ -52,6 +52,7 @@ func newAppsCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceCl
 	cmd.AddCommand(journalAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(runbookAppCmd(ctx, clientFn, nsFn, output))
 	cmd.AddCommand(casebookAppCmd(ctx, clientFn, nsFn, output))
+	cmd.AddCommand(replayAppCmd(ctx, clientFn, nsFn, output))
 	return cmd
 }
 

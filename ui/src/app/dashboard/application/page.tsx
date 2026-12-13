@@ -9,6 +9,7 @@ import { ArtifactReleaseComposer } from "@/components/dashboard/artifact-release
 import { DeploymentExecutionJournal } from "@/components/dashboard/deployment-execution-journal"
 import { RunbookEvidenceChecklist } from "@/components/dashboard/runbook-evidence-checklist"
 import { InvestigationCasebook } from "@/components/dashboard/investigation-casebook"
+import { IncidentReplay } from "@/components/dashboard/incident-replay"
 import { DeploymentPreflightWorkbench } from "@/components/dashboard/deployment-preflight-workbench"
 import { ApplicationReleaseHistory } from "@/components/dashboard/application-release-history"
 import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
@@ -252,6 +253,7 @@ const SUB_TABS = [
   { id: "journal", label: "Journal" },
   { id: "runbook", label: "Runbook" },
   { id: "casebook", label: "Casebook" },
+  { id: "replay", label: "Replay" },
   { id: "pipelines", label: "Pipelines" },
   { id: "policy", label: "Policy" },
   { id: "manifest", label: "Manifest" },
@@ -918,6 +920,15 @@ function ApplicationDetail() {
             namespace={namespace}
             application={name}
             project={application.project || "default"}
+          />
+        ) : null}
+
+        {tab === "replay" ? (
+          <IncidentReplay
+            namespace={namespace}
+            application={name}
+            project={application.project || "default"}
+            initialCaseId={searchParams.get("caseId") ?? ""}
           />
         ) : null}
 

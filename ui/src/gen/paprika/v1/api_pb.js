@@ -949,6 +949,49 @@ export const CasebookNoteKind = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Historical incident replay with three distinct clocks (F01 / #222).
+ *
+ * @generated from enum paprika.v1.ReplayMode
+ */
+export const ReplayMode = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReplayMode",
+  [
+    {no: 0, name: "REPLAY_MODE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "REPLAY_MODE_KNOWN_THEN", localName: "KNOWN_THEN"},
+    {no: 2, name: "REPLAY_MODE_EVENT_HISTORY", localName: "EVENT_HISTORY"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ReplayTrackKind
+ */
+export const ReplayTrackKind = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReplayTrackKind",
+  [
+    {no: 0, name: "REPLAY_TRACK_KIND_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "REPLAY_TRACK_KIND_METRIC", localName: "METRIC"},
+    {no: 2, name: "REPLAY_TRACK_KIND_SERVICE", localName: "SERVICE"},
+    {no: 3, name: "REPLAY_TRACK_KIND_DEPLOYMENT", localName: "DEPLOYMENT"},
+    {no: 4, name: "REPLAY_TRACK_KIND_EVIDENCE", localName: "EVIDENCE"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ReplayEventStatus
+ */
+export const ReplayEventStatus = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReplayEventStatus",
+  [
+    {no: 0, name: "REPLAY_EVENT_STATUS_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "REPLAY_EVENT_STATUS_FAILURE", localName: "FAILURE"},
+    {no: 2, name: "REPLAY_EVENT_STATUS_DEGRADED", localName: "DEGRADED"},
+    {no: 3, name: "REPLAY_EVENT_STATUS_HEALTHY", localName: "HEALTHY"},
+    {no: 4, name: "REPLAY_EVENT_STATUS_CHANGE", localName: "CHANGE"},
+    {no: 5, name: "REPLAY_EVENT_STATUS_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -6555,6 +6598,121 @@ export const CompareCasebookWithCurrentResponse = /*@__PURE__*/ proto3.makeMessa
     { no: 11, name: "saved_capture_unchanged", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 12, name: "comparison_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 13, name: "sharing_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReplayScope
+ */
+export const ReplayScope = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReplayScope",
+  () => [
+    { no: 1, name: "service", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "environment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "region", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "route", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReplayRecord
+ */
+export const ReplayRecord = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReplayRecord",
+  () => [
+    { no: 1, name: "record_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "track", kind: "enum", T: proto3.getEnumType(ReplayTrackKind) },
+    { no: 3, name: "track_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "status", kind: "enum", T: proto3.getEnumType(ReplayEventStatus) },
+    { no: 7, name: "occurred_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "collector_observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "paprika_received_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 10, name: "value", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 11, name: "has_value", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "units", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "source_evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.EvaluatedReplayRecord
+ */
+export const EvaluatedReplayRecord = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.EvaluatedReplayRecord",
+  () => [
+    { no: 1, name: "record", kind: "message", T: ReplayRecord },
+    { no: 2, name: "visible", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "excluded_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "late_arrival", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "arrival_lag_seconds", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "late_arrival_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "placed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReplayTrackGap
+ */
+export const ReplayTrackGap = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReplayTrackGap",
+  () => [
+    { no: 1, name: "gap_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "track", kind: "enum", T: proto3.getEnumType(ReplayTrackKind) },
+    { no: 3, name: "signal_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "end_exclusive_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "retrospective_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetIncidentReplayRequest
+ */
+export const GetIncidentReplayRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetIncidentReplayRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "mode", kind: "enum", T: proto3.getEnumType(ReplayMode) },
+    { no: 6, name: "playhead_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetIncidentReplayResponse
+ */
+export const GetIncidentReplayResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetIncidentReplayResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "capture_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "scope", kind: "message", T: ReplayScope },
+    { no: 6, name: "scope_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "window_end_exclusive_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "requested_mode", kind: "enum", T: proto3.getEnumType(ReplayMode) },
+    { no: 10, name: "effective_mode", kind: "enum", T: proto3.getEnumType(ReplayMode) },
+    { no: 11, name: "initially_paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "playhead_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "known_then_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 14, name: "known_then_disabled_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "visible_records", kind: "message", T: EvaluatedReplayRecord, repeated: true },
+    { no: 16, name: "hidden_future_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 17, name: "gaps", kind: "message", T: ReplayTrackGap, repeated: true },
+    { no: 18, name: "retrospective_notes", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 19, name: "seek_timestamps_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, repeated: true },
+    { no: 20, name: "selected_record_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 21, name: "schematic_nodes", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 22, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 23, name: "no_smoothing_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

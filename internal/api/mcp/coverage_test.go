@@ -111,6 +111,7 @@ var optedOutRPCs = map[string]string{
 	"CreateInvestigationCasebook":           "durable immutable investigation evidence capture saved to a project-scoped ConfigMap; deliberately owned by console and CLI human investigation flows.",
 	"SaveInvestigationCasebookNotes":        "versioned editable casebook note and narrative mutation bound to expected_revision without modifying immutable captures; deliberately owned by console and CLI human investigation flows.",
 	"CompareCasebookWithCurrent":            "read-only separate live observation comparison against a saved casebook using the caller's own source permissions; fleet MCP already exposes investigate directly.",
+	"GetIncidentReplay":                     "read-only paused-first incident timeline replay backed by immutable casebook captures with distinct occurrence, collector-observed, and Paprika receipt clocks for the console Replay tab and CLI; has no dedicated MCP tool contract yet.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",
