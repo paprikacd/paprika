@@ -128,37 +128,37 @@
 <tbody>
 <tr>
 <td><code>&lt;type&gt;!:</code> or <code>BREAKING CHANGE:</code> footer</td>
-<td><strong>Breaking Changes</strong></td>
+<td><strong>💥 Breaking Changes</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>security:</code> or <code>fix(security):</code></td>
-<td><strong>Security</strong></td>
+<td><strong>🔒 Security</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>feat:</code> or <code>feat(&lt;scope&gt;):</code></td>
-<td><strong>Features</strong></td>
+<td><strong>✨ Features</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>fix:</code> or <code>fix(&lt;scope&gt;):</code></td>
-<td><strong>Bug Fixes</strong></td>
+<td><strong>🐛 Bug Fixes</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>perf:</code> or <code>perf(&lt;scope&gt;):</code></td>
-<td><strong>Performance</strong></td>
+<td><strong>⚡ Performance</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>refactor:</code> or <code>refactor(&lt;scope&gt;):</code></td>
-<td><strong>Refactoring</strong></td>
+<td><strong>♻️ Refactoring</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>docs:</code> or <code>docs(&lt;scope&gt;):</code></td>
-<td><strong>Documentation</strong></td>
+<td><strong>📚 Documentation</strong></td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -171,8 +171,8 @@
 <h3 id="curated-highlights--immutable-digest-stamping">Curated Highlights &amp; Immutable Digest Stamping</h3>
 <p>Auto-generated commit logs alone rarely explain upgrade impact. Paprika combines three layers cleanly into each published GitHub Release without duplicating <code>## Changelog</code>:</p>
 <ol>
-<li><strong>Curated highlights (<code>docs/releases/vX.Y.Z.md</code>)</strong> — Optional Markdown file checked into the repository before tagging. When present, <code>verify-publish</code> injects its <strong>Highlights</strong> and <strong>Upgrade Notes</strong> directly below the release title.</li>
-<li><strong>Verified Supply-Chain Artifacts</strong> — Immediately before flipping <code>draft: false</code>, <code>verify-publish</code> runs <code>hack/compose-release-body.sh</code> to stamp the exact verified <code>ghcr.io/paprikacd/paprika@sha256:...</code> image digest, <code>oci://ghcr.io/paprikacd/charts/paprika@sha256:...</code> chart digest, <code>checksums.txt</code> audit command, and SPDX 2.3 SBOM filenames.</li>
+<li><strong>Curated highlights (<code>docs/releases/vX.Y.Z.md</code>)</strong> — Optional Markdown file checked into the repository before tagging. When present, <code>verify-publish</code> injects its <strong>✨ Highlights</strong> and <strong>🧭 Upgrade Notes</strong> directly below the release title.</li>
+<li><strong>🛡️ Verified Supply-Chain Artifacts</strong> — Immediately before flipping <code>draft: false</code>, <code>verify-publish</code> runs <code>hack/compose-release-body.sh</code> to stamp the exact verified <code>ghcr.io/paprikacd/paprika@sha256:...</code> image digest, <code>oci://ghcr.io/paprikacd/charts/paprika@sha256:...</code> chart digest, <code>checksums.txt</code> audit command, and SPDX 2.3 SBOM filenames.</li>
 <li><strong>Categorized Changelog</strong> — Generated once by GoReleaser from the tagged commit range, followed by the GitHub <code>compare</code> link.</li>
 </ol>
 <h2 id="cutting-a-release">Cutting a Release</h2>
