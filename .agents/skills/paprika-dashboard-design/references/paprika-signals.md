@@ -151,6 +151,13 @@ is in the block below the table.
 | `paprika_rollout_canary_step_total` | `paprika_rollout_canary_step_total` | Counter | `rollout`, `namespace` | Number of canary step transitions for Rollout resources | — | — |
 | `paprika_rollout_canary_weight_current` | `paprika_rollout_canary_weight_current` | Gauge | `rollout`, `namespace` | Current canary traffic weight percentage for a Rollout | — | — |
 | `paprika_rollout_phase_total` | `paprika_rollout_phase_total` | Counter | `rollout`, `namespace`, `phase` | Number of Rollout phase transitions | — | — |
+| `paprika_sandbox_cost_micros_total` | `paprika.sandbox.cost.micros` | Counter | `adapter`, `project`, `currency` | Observed sandbox spend increments in currency micro-units | — | — |
+| `paprika_sandbox_exec_duration_seconds` | `paprika.sandbox.exec.duration` | Histogram | `adapter`, `phase` | Duration of sandbox command executions | — | — |
+| `paprika_sandbox_heartbeat_age_seconds` | `paprika.sandbox.heartbeat.age` | Gauge | `adapter`, `project` | Seconds since the last observed provider heartbeat for a sandbox | — | — |
+| `paprika_sandbox_orphans` | `paprika.sandbox.orphans` | Gauge | `adapter` | Orphaned external sandbox instances observed during sweep | 0 under steady state | `paprika_sandbox_orphans > 0` |
+| `paprika_sandbox_provision_duration_seconds` | `paprika.sandbox.provision.duration` | Histogram | `adapter`, `outcome` | Duration of sandbox provisioning operations | — | — |
+| `paprika_sandbox_quota_denials_total` | `paprika.sandbox.quota.denials` | Counter | `project`, `reason` | Number of sandbox admissions denied by AppProject policy or quota | — | — |
+| `paprika_sandbox_retries_total` | `paprika.sandbox.retries` | Counter | `adapter`, `operation` | Number of retried sandbox lifecycle or execution operations | — | — |
 | `paprika_satellite_applications_ratio` | `paprika.satellite.applications` | Gauge | `namespace`, `cluster` | Applications the satellite last reported | — | — |
 | `paprika_satellite_link_events_total` | `paprika.satellite.link.events` | Counter | `event` | Satellite link lifecycle events by type | — | `increase(paprika_satellite_link_events_total{event="refused"}[15m]) > 0` |
 | `paprika_satellite_link_up_ratio` | `paprika.satellite.link.up` | Gauge | `namespace`, `cluster` | Whether a satellite link is attached for this cluster | 1 while a link is attached; series absent without one (`metrics.md`) | — |
