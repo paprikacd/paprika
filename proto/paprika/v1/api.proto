@@ -2543,6 +2543,13 @@ service PaprikaService {
 
   // Durable causal deployment execution journal (F29 / #246).
   rpc GetDeploymentExecutionJournal(GetDeploymentExecutionJournalRequest) returns (GetDeploymentExecutionJournalResponse);
+
+  // Pinned multi-application release-train version-set planning (F28 / #245).
+  // Planning only: no Deploy all, group approval, atomic deployment, or collective rollback.
+  rpc ListReleaseTrainPlans(ListReleaseTrainPlansRequest) returns (ListReleaseTrainPlansResponse);
+  rpc GetReleaseTrainPlan(GetReleaseTrainPlanRequest) returns (GetReleaseTrainPlanResponse);
+  rpc ReviewReleaseTrainPlan(ReviewReleaseTrainPlanRequest) returns (ReviewReleaseTrainPlanResponse);
+  rpc SaveReleaseTrainPlan(SaveReleaseTrainPlanRequest) returns (SaveReleaseTrainPlanResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -3594,6 +3601,234 @@ message GetDeploymentExecutionJournalResponse {
   uint64 evicted_count = 14;
   int64 observed_at_unix_ms = 15;
   string chronology_notice = 16;
+}
+
+// Multi-application release-train version-set planning (F28 / #245).
+enum ReleaseTrainPlanState {
+  RELEASE_TRAIN_PLAN_STATE_UNSPECIFIED = 0;
+  RELEASE_TRAIN_PLAN_STATE_READY = 1;
+  RELEASE_TRAIN_PLAN_STATE_NEEDS_REVIEW = 2;
+  RELEASE_TRAIN_PLAN_STATE_STALE = 3;
+  RELEASE_TRAIN_PLAN_STATE_BLOCKED = 4;
+}
+
+enum ReleaseTrainMemberReadiness {
+  RELEASE_TRAIN_MEMBER_READINESS_UNSPECIFIED = 0;
+  RELEASE_TRAIN_MEMBER_READINESS_READY = 1;
+  RELEASE_TRAIN_MEMBER_READINESS_VERIFYING = 2;
+  RELEASE_TRAIN_MEMBER_READINESS_AWAITING_APPROVAL = 3;
+  RELEASE_TRAIN_MEMBER_READINESS_BLOCKED_BY_WINDOW = 4;
+  RELEASE_TRAIN_MEMBER_READINESS_BLOCKED_BY_DEPENDENCY = 5;
+  RELEASE_TRAIN_MEMBER_READINESS_DRIFTED = 6;
+  RELEASE_TRAIN_MEMBER_READINESS_DEGRADED = 7;
+  RELEASE_TRAIN_MEMBER_READINESS_FAILED = 8;
+  RELEASE_TRAIN_MEMBER_READINESS_UNKNOWN = 9;
+}
+
+enum ReleaseTrainCompatibilityStatus {
+  RELEASE_TRAIN_COMPATIBILITY_STATUS_UNSPECIFIED = 0;
+  RELEASE_TRAIN_COMPATIBILITY_STATUS_COMPATIBLE = 1;
+  RELEASE_TRAIN_COMPATIBILITY_STATUS_INCOMPATIBLE = 2;
+  RELEASE_TRAIN_COMPATIBILITY_STATUS_UNKNOWN = 3;
+}
+
+enum ReleaseTrainDependencySource {
+  RELEASE_TRAIN_DEPENDENCY_SOURCE_UNSPECIFIED = 0;
+  RELEASE_TRAIN_DEPENDENCY_SOURCE_OBSERVED_PROMOTION = 1;
+  RELEASE_TRAIN_DEPENDENCY_SOURCE_OBSERVED_OWNER = 2;
+  RELEASE_TRAIN_DEPENDENCY_SOURCE_DECLARED_COMPATIBILITY = 3;
+}
+
+enum ReleaseTrainDriftKind {
+  RELEASE_TRAIN_DRIFT_KIND_UNSPECIFIED = 0;
+  RELEASE_TRAIN_DRIFT_KIND_CANDIDATE_REPLACED = 1;
+  RELEASE_TRAIN_DRIFT_KIND_CONFIG_CHANGED = 2;
+  RELEASE_TRAIN_DRIFT_KIND_OWNER_CHANGED = 3;
+  RELEASE_TRAIN_DRIFT_KIND_MEMBER_MISSING = 4;
+  RELEASE_TRAIN_DRIFT_KIND_MEMBERSHIP_CHANGED = 5;
+}
+
+message ReleaseTrainCompatibilityInput {
+  string from_namespace = 1;
+  string from_name = 2;
+  string to_namespace = 3;
+  string to_name = 4;
+  ReleaseTrainCompatibilityStatus status = 5;
+  string note = 6;
+}
+
+message ReleaseTrainPinnedMember {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+  string application_uid = 4;
+  string release_name = 5;
+  string release_uid = 6;
+  string version = 7;
+  string source_revision = 8;
+  string image_identity = 9;
+  string config_id = 10;
+  string target_config_hash = 11;
+  string target_label = 12;
+  string owner_kind = 13;
+  string owner_namespace = 14;
+  string owner_name = 15;
+  string owner_controller = 16;
+  int64 observed_at_unix_ms = 17;
+}
+
+message ReleaseTrainRollingSyncContext {
+  string application_set_namespace = 1;
+  string application_set_name = 2;
+  string strategy_type = 3;
+  int32 step_index = 4;
+  int32 total_steps = 5;
+  bool unmatched_trailing_batch = 6;
+  map<string, string> match_labels = 7;
+  string max_update = 8;
+  int32 active_step = 9;
+  repeated string pending_apps = 10;
+  string waiting_for = 11;
+  string owner_note = 12;
+}
+
+message ReleaseTrainDriftFinding {
+  ReleaseTrainDriftKind kind = 1;
+  string member_key = 2;
+  string field = 3;
+  string pinned_value = 4;
+  string live_value = 5;
+  string detail = 6;
+}
+
+message ReleaseTrainBlocker {
+  string code = 1;
+  string category = 2;
+  string member_key = 3;
+  string summary = 4;
+  string detail = 5;
+  string workflow_url = 6;
+}
+
+message ReleaseTrainDependencyEdge {
+  string from_namespace = 1;
+  string from_name = 2;
+  string to_namespace = 3;
+  string to_name = 4;
+  ReleaseTrainDependencySource source = 5;
+  ReleaseTrainCompatibilityStatus compatibility_status = 6;
+  bool resolved = 7;
+  bool in_cycle = 8;
+  string note = 9;
+}
+
+message ReleaseTrainMemberLinks {
+  string overview_url = 1;
+  string promotion_url = 2;
+  string preflight_url = 3;
+  string journal_url = 4;
+  string owner_url = 5;
+}
+
+message ReleaseTrainEvaluatedMember {
+  ReleaseTrainPinnedMember pinned = 1;
+  ReleaseTrainPinnedMember live = 2;
+  ReleaseTrainMemberReadiness readiness = 3;
+  string readiness_label = 4;
+  bool stale = 5;
+  repeated ReleaseTrainDriftFinding drift = 6;
+  repeated ReleaseTrainBlocker blockers = 7;
+  ReleaseTrainRollingSyncContext rolling_sync = 8;
+  ReleaseTrainMemberLinks links = 9;
+}
+
+message ReleaseTrainPlanSummary {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+  uint32 revision = 4;
+  string target_label = 5;
+  string primary_owner_label = 6;
+  ReleaseTrainPlanState plan_state = 7;
+  string plan_state_label = 8;
+  bool plan_stale = 9;
+  int32 member_count = 10;
+  int32 ready_count = 11;
+  int64 updated_at_unix_ms = 12;
+  string updated_by = 13;
+}
+
+message ReleaseTrainPlanDetail {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+  uint32 revision = 4;
+  string target_label = 5;
+  string description = 6;
+  string fingerprint = 7;
+  string primary_owner_label = 8;
+  ReleaseTrainPlanState plan_state = 9;
+  string plan_state_label = 10;
+  bool plan_stale = 11;
+  bool refresh_creates_new_revision = 12;
+  repeated ReleaseTrainEvaluatedMember members = 13;
+  repeated ReleaseTrainDependencyEdge dependencies = 14;
+  repeated ReleaseTrainBlocker plan_blockers = 15;
+  repeated ReleaseTrainDriftFinding membership_drift = 16;
+  int64 updated_at_unix_ms = 17;
+  string updated_by = 18;
+  int64 observed_at_unix_ms = 19;
+  string planning_only_notice = 20;
+}
+
+message ListReleaseTrainPlansRequest {
+  string namespace = 1;
+  string project = 2;
+}
+
+message ListReleaseTrainPlansResponse {
+  repeated ReleaseTrainPlanSummary plans = 1;
+  string planning_only_notice = 2;
+}
+
+message GetReleaseTrainPlanRequest {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+}
+
+message GetReleaseTrainPlanResponse {
+  ReleaseTrainPlanDetail plan = 1;
+}
+
+message ReviewReleaseTrainPlanRequest {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+  string description = 4;
+  repeated FleetObjectKey members = 5;
+  repeated ReleaseTrainCompatibilityInput compatibility_assumptions = 6;
+}
+
+message ReviewReleaseTrainPlanResponse {
+  ReleaseTrainPlanDetail plan = 1;
+}
+
+message SaveReleaseTrainPlanRequest {
+  string namespace = 1;
+  string name = 2;
+  string project = 3;
+  string description = 4;
+  repeated FleetObjectKey members = 5;
+  repeated ReleaseTrainCompatibilityInput compatibility_assumptions = 6;
+  // Optimistic concurrency guard: 0 for create, or current revision when updating/refreshing.
+  uint32 expected_revision = 7;
+}
+
+message SaveReleaseTrainPlanResponse {
+  ReleaseTrainPlanDetail plan = 1;
+  bool revision_created = 2;
+  bool unchanged_noop = 3;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

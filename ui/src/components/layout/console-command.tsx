@@ -61,6 +61,13 @@ const DESTINATIONS: readonly Destination[] = [
     href: "/dashboard/rollouts/",
   },
   {
+    id: "destination:release-trains",
+    label: "Release trains",
+    group: "Go to",
+    description: "Pinned multi-application version-set plans (planning only)",
+    href: "/dashboard/release-trains/",
+  },
+  {
     id: "destination:pipelines",
     label: "Pipelines",
     group: "Go to",

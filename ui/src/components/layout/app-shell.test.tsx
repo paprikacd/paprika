@@ -58,6 +58,7 @@ describe("AppShell navigation", () => {
       ["Insights", "/dashboard/insights/"],
       ["Pipelines", "/dashboard/pipelines/"],
       ["Rollouts", "/dashboard/rollouts/"],
+      ["Release trains", "/dashboard/release-trains/"],
       ["Sync & diff", "/dashboard/diff/"],
       ["Repositories", "/dashboard/repositories/"],
       ["Templates", "/dashboard/templates/"],
