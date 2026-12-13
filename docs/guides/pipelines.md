@@ -288,3 +288,41 @@ paprika actions test kubernetes.patch-env --version 2 --scenario lost_response
 paprika actions draft kubernetes.patch-env --spec-file ./draft-spec.json --expected-revision builtin-v2
 paprika actions publish kubernetes.patch-env --expected-revision <rev> --summary "Raise timeout to 90s"
 ```
+
+## Durable workflow runs, conditions, fencing, and resumable waits
+
+Durable workflow runs extend Paprika's execution model with restart-safe
+scheduling state managed in the console at **Delivery → Pipelines → Runs**
+(`/dashboard/pipelines/runs/`) and via the `paprika runs` CLI.
+
+- **Pinned versions & 4-tier execution identities**: Every run pins its
+  workflow version, published action versions and implementation identities,
+  agent/model configuration, and resolved target scope. Run ID, step invocation
+  ID, concrete attempt ID, and logical effect ID are tracked separately so
+  retries and lost-response reconciliation share a stable effect identity.
+- **Trigger deduplication, coalescing & concurrency**: Repeated deliveries of
+  `(sourceEventId, triggerId)` deduplicate cleanly; incident coalescing
+  (`coalesce_open`) merges subsequent alerts onto an active run; resource
+  concurrency (`forbid_overlap`) prevents overlapping mutations on the same
+  target lock key.
+- **3-valued branches, required/optional fan-in & resumable waits**: Condition
+  decisions persist `true`, `false`, or `unknown` without collapsing `unknown`
+  into `false`. Parallel fan-in separates required vs optional upstream inputs
+  so optional failures do not fail the merge. Timer deadlines, external-event
+  correlation keys, and human reviews persist single-use resume tokens guarded
+  by monotonic worker fence epochs (`FenceEpoch`).
+- **Safe history replay, pause & cancellation**: Replay resumes strictly from
+  persisted decisions and completed results without reissuing tool, model, or
+  external-effect calls (`ReissuedCallCount == 0`). Pausing stops new step
+  scheduling; cancelling records in-flight operations and uncertain external
+  effects separately from rollback/compensation (`not_started`) and projects
+  causal transition records into the `#246` execution journal.
+
+```sh
+paprika runs list --namespace commerce --project payments
+paprika runs get run-1843 --namespace commerce
+paprika runs pause run-1843 --reason "Maintenance window"
+paprika runs resume run-1843
+paprika runs resume-wait run-1843 --wait-id wait-review_change-1 --token <resume-token> --fence-epoch 2
+paprika runs cancel run-1843 --reason "Operator abort"
+```

@@ -117,6 +117,13 @@ var optedOutRPCs = map[string]string{
 	"SaveWorkflowActionDraft":               "durable mutable workflow action draft save guarded by expected_revision without modifying immutable published versions; deliberately owned by console and CLI authoring flows.",
 	"PublishWorkflowActionVersion":          "guarded immutable workflow action version publication with SHA-256 contract digest and strict schema/adapter validation; deliberately owned by console and CLI human publication flows.",
 	"TestWorkflowActionFixture":             "read-only strictly stubbed workflow action fixture test runner that verifies inputs, connections, preconditions, and output bindings with production calls blocked; deliberately owned by console and CLI authoring flows.",
+	"ListWorkflowRuns":                      "read-only list of durable workflow runs with pinned versions, fence epochs, and active wait counts for the console Runs workspace and CLI; has no dedicated MCP tool contract yet.",
+	"GetWorkflowRun":                        "read-only durable workflow run state, 4-tier execution identities, 3-valued branch decisions, fan-in states, waits, replay plan, and #246 journal projection for the console Runs workspace and CLI; has no dedicated MCP tool contract yet.",
+	"CreateWorkflowRun":                     "mutating durable workflow trigger submission with source-event deduplication, incident coalescing, and resource concurrency enforcement; deliberately owned by workflow controllers, console, and CLI.",
+	"HoldWorkflowRun":                       "mutating workflow scheduling pause stopping new step dispatch without modifying active waits or completed history; deliberately owned by console and CLI operator controls.",
+	"ResumeWorkflowRun":                     "mutating workflow scheduling resume from persisted decisions without reissuing completed calls; deliberately owned by console and CLI operator controls.",
+	"ResumeWorkflowWait":                    "mutating single-use resumable wait token consumption guarded by monotonic worker fence epochs; deliberately owned by console, CLI, and external event receivers.",
+	"CancelWorkflowRun":                     "mutating workflow run cancellation that records in-flight operations and uncertain outcomes separately from rollback or compensation; deliberately owned by console and CLI operator controls.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

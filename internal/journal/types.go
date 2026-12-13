@@ -37,6 +37,7 @@ const (
 	CategoryRollback        EventCategory = "rollback"
 	CategoryRolloutGate     EventCategory = "rollout_gate"
 	CategoryPipelineRun     EventCategory = "pipeline_run"
+	CategoryWorkflowRun     EventCategory = "workflow_run"
 )
 
 // EventStatus captures the recorded outcome of one discrete event.

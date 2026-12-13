@@ -23875,3 +23875,1707 @@ export declare class TestWorkflowActionFixtureResponse extends Message<TestWorkf
   static equals(a: TestWorkflowActionFixtureResponse | PlainMessage<TestWorkflowActionFixtureResponse> | undefined, b: TestWorkflowActionFixtureResponse | PlainMessage<TestWorkflowActionFixtureResponse> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.v1.PinnedWorkflowVersionProto
+ */
+export declare class PinnedWorkflowVersionProto extends Message<PinnedWorkflowVersionProto> {
+  /**
+   * @generated from field: string workflow_id = 1;
+   */
+  workflowId: string;
+
+  /**
+   * @generated from field: int32 version = 2;
+   */
+  version: number;
+
+  /**
+   * @generated from field: string digest = 3;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  constructor(data?: PartialMessage<PinnedWorkflowVersionProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PinnedWorkflowVersionProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PinnedWorkflowVersionProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PinnedWorkflowVersionProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PinnedWorkflowVersionProto;
+
+  static equals(a: PinnedWorkflowVersionProto | PlainMessage<PinnedWorkflowVersionProto> | undefined, b: PinnedWorkflowVersionProto | PlainMessage<PinnedWorkflowVersionProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PinnedActionRefProto
+ */
+export declare class PinnedActionRefProto extends Message<PinnedActionRefProto> {
+  /**
+   * @generated from field: string action_id = 1;
+   */
+  actionId: string;
+
+  /**
+   * @generated from field: int32 version = 2;
+   */
+  version: number;
+
+  /**
+   * @generated from field: string digest = 3;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: string implementation_identity = 4;
+   */
+  implementationIdentity: string;
+
+  /**
+   * @generated from field: string effect_type = 5;
+   */
+  effectType: string;
+
+  constructor(data?: PartialMessage<PinnedActionRefProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PinnedActionRefProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PinnedActionRefProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PinnedActionRefProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PinnedActionRefProto;
+
+  static equals(a: PinnedActionRefProto | PlainMessage<PinnedActionRefProto> | undefined, b: PinnedActionRefProto | PlainMessage<PinnedActionRefProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PinnedAgentConfigProto
+ */
+export declare class PinnedAgentConfigProto extends Message<PinnedAgentConfigProto> {
+  /**
+   * @generated from field: string agent_id = 1;
+   */
+  agentId: string;
+
+  /**
+   * @generated from field: string model_id = 2;
+   */
+  modelId: string;
+
+  /**
+   * @generated from field: string prompt_digest = 3;
+   */
+  promptDigest: string;
+
+  /**
+   * @generated from field: string tool_policy_version = 4;
+   */
+  toolPolicyVersion: string;
+
+  /**
+   * @generated from field: int32 max_calls = 5;
+   */
+  maxCalls: number;
+
+  constructor(data?: PartialMessage<PinnedAgentConfigProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PinnedAgentConfigProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PinnedAgentConfigProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PinnedAgentConfigProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PinnedAgentConfigProto;
+
+  static equals(a: PinnedAgentConfigProto | PlainMessage<PinnedAgentConfigProto> | undefined, b: PinnedAgentConfigProto | PlainMessage<PinnedAgentConfigProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowTriggerPolicyProto
+ */
+export declare class WorkflowTriggerPolicyProto extends Message<WorkflowTriggerPolicyProto> {
+  /**
+   * @generated from field: string incident_coalescing = 1;
+   */
+  incidentCoalescing: string;
+
+  /**
+   * @generated from field: string resource_concurrency = 2;
+   */
+  resourceConcurrency: string;
+
+  /**
+   * @generated from field: string resource_lock_key = 3;
+   */
+  resourceLockKey: string;
+
+  constructor(data?: PartialMessage<WorkflowTriggerPolicyProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowTriggerPolicyProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowTriggerPolicyProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowTriggerPolicyProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowTriggerPolicyProto;
+
+  static equals(a: WorkflowTriggerPolicyProto | PlainMessage<WorkflowTriggerPolicyProto> | undefined, b: WorkflowTriggerPolicyProto | PlainMessage<WorkflowTriggerPolicyProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowTriggerDeliveryProto
+ */
+export declare class WorkflowTriggerDeliveryProto extends Message<WorkflowTriggerDeliveryProto> {
+  /**
+   * @generated from field: string source_event_id = 1;
+   */
+  sourceEventId: string;
+
+  /**
+   * @generated from field: string trigger_id = 2;
+   */
+  triggerId: string;
+
+  /**
+   * @generated from field: string incident_id = 3;
+   */
+  incidentId: string;
+
+  /**
+   * @generated from field: string resource_key = 4;
+   */
+  resourceKey: string;
+
+  /**
+   * @generated from field: string actor = 5;
+   */
+  actor: string;
+
+  /**
+   * @generated from field: int64 received_at_unix_ms = 6;
+   */
+  receivedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WorkflowTriggerDeliveryProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowTriggerDeliveryProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowTriggerDeliveryProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowTriggerDeliveryProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowTriggerDeliveryProto;
+
+  static equals(a: WorkflowTriggerDeliveryProto | PlainMessage<WorkflowTriggerDeliveryProto> | undefined, b: WorkflowTriggerDeliveryProto | PlainMessage<WorkflowTriggerDeliveryProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowStepDefProto
+ */
+export declare class WorkflowStepDefProto extends Message<WorkflowStepDefProto> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string action_id = 3;
+   */
+  actionId: string;
+
+  /**
+   * @generated from field: repeated string depends_on = 4;
+   */
+  dependsOn: string[];
+
+  /**
+   * @generated from field: repeated string optional_depends = 5;
+   */
+  optionalDepends: string[];
+
+  /**
+   * @generated from field: string branch_condition = 6;
+   */
+  branchCondition: string;
+
+  /**
+   * @generated from field: string required_outcome = 7;
+   */
+  requiredOutcome: string;
+
+  /**
+   * @generated from field: bool has_external_side = 8;
+   */
+  hasExternalSide: boolean;
+
+  /**
+   * @generated from field: bool requires_approval = 9;
+   */
+  requiresApproval: boolean;
+
+  constructor(data?: PartialMessage<WorkflowStepDefProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowStepDefProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowStepDefProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowStepDefProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowStepDefProto;
+
+  static equals(a: WorkflowStepDefProto | PlainMessage<WorkflowStepDefProto> | undefined, b: WorkflowStepDefProto | PlainMessage<WorkflowStepDefProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowWorkerLeaseProto
+ */
+export declare class WorkflowWorkerLeaseProto extends Message<WorkflowWorkerLeaseProto> {
+  /**
+   * @generated from field: int64 fence_epoch = 1;
+   */
+  fenceEpoch: bigint;
+
+  /**
+   * @generated from field: string worker_id = 2;
+   */
+  workerId: string;
+
+  /**
+   * @generated from field: int64 acquired_at_unix_ms = 3;
+   */
+  acquiredAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 expires_at_unix_ms = 4;
+   */
+  expiresAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WorkflowWorkerLeaseProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowWorkerLeaseProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowWorkerLeaseProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowWorkerLeaseProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowWorkerLeaseProto;
+
+  static equals(a: WorkflowWorkerLeaseProto | PlainMessage<WorkflowWorkerLeaseProto> | undefined, b: WorkflowWorkerLeaseProto | PlainMessage<WorkflowWorkerLeaseProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowStepAttemptProto
+ */
+export declare class WorkflowStepAttemptProto extends Message<WorkflowStepAttemptProto> {
+  /**
+   * @generated from field: string attempt_id = 1;
+   */
+  attemptId: string;
+
+  /**
+   * @generated from field: int32 attempt_number = 2;
+   */
+  attemptNumber: number;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string logical_effect_id = 4;
+   */
+  logicalEffectId: string;
+
+  /**
+   * @generated from field: string worker_id = 5;
+   */
+  workerId: string;
+
+  /**
+   * @generated from field: int64 fence_epoch = 6;
+   */
+  fenceEpoch: bigint;
+
+  /**
+   * @generated from field: string status = 7;
+   */
+  status: string;
+
+  /**
+   * @generated from field: int64 started_at_unix_ms = 8;
+   */
+  startedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 completed_at_unix_ms = 9;
+   */
+  completedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string result_json = 10;
+   */
+  resultJson: string;
+
+  /**
+   * @generated from field: string error_message = 11;
+   */
+  errorMessage: string;
+
+  /**
+   * @generated from field: bool effect_uncertain = 12;
+   */
+  effectUncertain: boolean;
+
+  constructor(data?: PartialMessage<WorkflowStepAttemptProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowStepAttemptProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowStepAttemptProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowStepAttemptProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowStepAttemptProto;
+
+  static equals(a: WorkflowStepAttemptProto | PlainMessage<WorkflowStepAttemptProto> | undefined, b: WorkflowStepAttemptProto | PlainMessage<WorkflowStepAttemptProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowStepInvocationProto
+ */
+export declare class WorkflowStepInvocationProto extends Message<WorkflowStepInvocationProto> {
+  /**
+   * @generated from field: string step_name = 1;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string action_id = 3;
+   */
+  actionId: string;
+
+  /**
+   * @generated from field: string invocation_id = 4;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string logical_effect_id = 5;
+   */
+  logicalEffectId: string;
+
+  /**
+   * @generated from field: string status = 6;
+   */
+  status: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowStepAttemptProto attempts = 7;
+   */
+  attempts: WorkflowStepAttemptProto[];
+
+  /**
+   * @generated from field: string completed_result = 8;
+   */
+  completedResult: string;
+
+  /**
+   * @generated from field: string completed_by_attempt_id = 9;
+   */
+  completedByAttemptId: string;
+
+  /**
+   * @generated from field: bool has_external_side = 10;
+   */
+  hasExternalSide: boolean;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 11;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WorkflowStepInvocationProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowStepInvocationProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowStepInvocationProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowStepInvocationProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowStepInvocationProto;
+
+  static equals(a: WorkflowStepInvocationProto | PlainMessage<WorkflowStepInvocationProto> | undefined, b: WorkflowStepInvocationProto | PlainMessage<WorkflowStepInvocationProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowConditionDecisionProto
+ */
+export declare class WorkflowConditionDecisionProto extends Message<WorkflowConditionDecisionProto> {
+  /**
+   * @generated from field: string step_name = 1;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: string invocation_id = 2;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string expression = 3;
+   */
+  expression: string;
+
+  /**
+   * "true" | "false" | "unknown"
+   *
+   * @generated from field: string outcome = 4;
+   */
+  outcome: string;
+
+  /**
+   * @generated from field: string evaluated_path = 5;
+   */
+  evaluatedPath: string;
+
+  /**
+   * @generated from field: repeated string missing_inputs = 6;
+   */
+  missingInputs: string[];
+
+  /**
+   * @generated from field: int64 decided_at_unix_ms = 7;
+   */
+  decidedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string attempt_id = 8;
+   */
+  attemptId: string;
+
+  constructor(data?: PartialMessage<WorkflowConditionDecisionProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowConditionDecisionProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowConditionDecisionProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowConditionDecisionProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowConditionDecisionProto;
+
+  static equals(a: WorkflowConditionDecisionProto | PlainMessage<WorkflowConditionDecisionProto> | undefined, b: WorkflowConditionDecisionProto | PlainMessage<WorkflowConditionDecisionProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowFanInStateProto
+ */
+export declare class WorkflowFanInStateProto extends Message<WorkflowFanInStateProto> {
+  /**
+   * @generated from field: string step_name = 1;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: repeated string required_inputs = 2;
+   */
+  requiredInputs: string[];
+
+  /**
+   * @generated from field: repeated string optional_inputs = 3;
+   */
+  optionalInputs: string[];
+
+  /**
+   * @generated from field: map<string, string> completed_required = 4;
+   */
+  completedRequired: { [key: string]: string };
+
+  /**
+   * @generated from field: map<string, string> completed_optional = 5;
+   */
+  completedOptional: { [key: string]: string };
+
+  /**
+   * @generated from field: repeated string failed_required = 6;
+   */
+  failedRequired: string[];
+
+  /**
+   * @generated from field: repeated string failed_optional = 7;
+   */
+  failedOptional: string[];
+
+  /**
+   * @generated from field: bool satisfied = 8;
+   */
+  satisfied: boolean;
+
+  /**
+   * @generated from field: string blocked_reason = 9;
+   */
+  blockedReason: string;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 10;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WorkflowFanInStateProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowFanInStateProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowFanInStateProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowFanInStateProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowFanInStateProto;
+
+  static equals(a: WorkflowFanInStateProto | PlainMessage<WorkflowFanInStateProto> | undefined, b: WorkflowFanInStateProto | PlainMessage<WorkflowFanInStateProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowWaitRecordProto
+ */
+export declare class WorkflowWaitRecordProto extends Message<WorkflowWaitRecordProto> {
+  /**
+   * @generated from field: string wait_id = 1;
+   */
+  waitId: string;
+
+  /**
+   * @generated from field: string step_name = 2;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  /**
+   * "timer" | "external_event" | "human_review"
+   *
+   * @generated from field: string kind = 4;
+   */
+  kind: string;
+
+  /**
+   * "waiting" | "resumed" | "expired" | "cancelled"
+   *
+   * @generated from field: string status = 5;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string resume_token = 6;
+   */
+  resumeToken: string;
+
+  /**
+   * @generated from field: int64 timer_deadline_unix_ms = 7;
+   */
+  timerDeadlineUnixMs: bigint;
+
+  /**
+   * @generated from field: string correlation_key = 8;
+   */
+  correlationKey: string;
+
+  /**
+   * @generated from field: string payload_json = 9;
+   */
+  payloadJson: string;
+
+  /**
+   * @generated from field: int64 opened_at_unix_ms = 10;
+   */
+  openedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 consumed_at_unix_ms = 11;
+   */
+  consumedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string consumed_by = 12;
+   */
+  consumedBy: string;
+
+  /**
+   * @generated from field: string resolution_json = 13;
+   */
+  resolutionJson: string;
+
+  /**
+   * @generated from field: string decision_receipt_ref = 14;
+   */
+  decisionReceiptRef: string;
+
+  constructor(data?: PartialMessage<WorkflowWaitRecordProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowWaitRecordProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowWaitRecordProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowWaitRecordProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowWaitRecordProto;
+
+  static equals(a: WorkflowWaitRecordProto | PlainMessage<WorkflowWaitRecordProto> | undefined, b: WorkflowWaitRecordProto | PlainMessage<WorkflowWaitRecordProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowUncertainOutcomeProto
+ */
+export declare class WorkflowUncertainOutcomeProto extends Message<WorkflowUncertainOutcomeProto> {
+  /**
+   * @generated from field: string step_name = 1;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: string invocation_id = 2;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string attempt_id = 3;
+   */
+  attemptId: string;
+
+  /**
+   * @generated from field: string logical_effect_id = 4;
+   */
+  logicalEffectId: string;
+
+  /**
+   * @generated from field: bool reconciliation_required = 5;
+   */
+  reconciliationRequired: boolean;
+
+  /**
+   * @generated from field: string reason = 6;
+   */
+  reason: string;
+
+  constructor(data?: PartialMessage<WorkflowUncertainOutcomeProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowUncertainOutcomeProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowUncertainOutcomeProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowUncertainOutcomeProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowUncertainOutcomeProto;
+
+  static equals(a: WorkflowUncertainOutcomeProto | PlainMessage<WorkflowUncertainOutcomeProto> | undefined, b: WorkflowUncertainOutcomeProto | PlainMessage<WorkflowUncertainOutcomeProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowCancellationRecordProto
+ */
+export declare class WorkflowCancellationRecordProto extends Message<WorkflowCancellationRecordProto> {
+  /**
+   * @generated from field: int64 cancelled_at_unix_ms = 1;
+   */
+  cancelledAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string cancelled_by = 2;
+   */
+  cancelledBy: string;
+
+  /**
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: repeated string in_flight_steps = 4;
+   */
+  inFlightSteps: string[];
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowUncertainOutcomeProto uncertain_outcomes = 5;
+   */
+  uncertainOutcomes: WorkflowUncertainOutcomeProto[];
+
+  /**
+   * @generated from field: string rollback_compensation = 6;
+   */
+  rollbackCompensation: string;
+
+  /**
+   * @generated from field: string rollback_boundary_notice = 7;
+   */
+  rollbackBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<WorkflowCancellationRecordProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowCancellationRecordProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowCancellationRecordProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowCancellationRecordProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowCancellationRecordProto;
+
+  static equals(a: WorkflowCancellationRecordProto | PlainMessage<WorkflowCancellationRecordProto> | undefined, b: WorkflowCancellationRecordProto | PlainMessage<WorkflowCancellationRecordProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowRunJournalEntryProto
+ */
+export declare class WorkflowRunJournalEntryProto extends Message<WorkflowRunJournalEntryProto> {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+
+  /**
+   * @generated from field: int64 occurred_at_unix_ms = 2;
+   */
+  occurredAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string operation = 3;
+   */
+  operation: string;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string status = 5;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string detail = 6;
+   */
+  detail: string;
+
+  /**
+   * @generated from field: string actor = 7;
+   */
+  actor: string;
+
+  /**
+   * @generated from field: string attempt_id = 8;
+   */
+  attemptId: string;
+
+  /**
+   * @generated from field: string causal_parent_id = 9;
+   */
+  causalParentId: string;
+
+  /**
+   * @generated from field: bool projected = 10;
+   */
+  projected: boolean;
+
+  constructor(data?: PartialMessage<WorkflowRunJournalEntryProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowRunJournalEntryProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowRunJournalEntryProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowRunJournalEntryProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowRunJournalEntryProto;
+
+  static equals(a: WorkflowRunJournalEntryProto | PlainMessage<WorkflowRunJournalEntryProto> | undefined, b: WorkflowRunJournalEntryProto | PlainMessage<WorkflowRunJournalEntryProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowReplayPlanProto
+ */
+export declare class WorkflowReplayPlanProto extends Message<WorkflowReplayPlanProto> {
+  /**
+   * @generated from field: repeated string already_completed_steps = 1;
+   */
+  alreadyCompletedSteps: string[];
+
+  /**
+   * @generated from field: repeated string waiting_steps = 2;
+   */
+  waitingSteps: string[];
+
+  /**
+   * @generated from field: repeated string next_schedulable_steps = 3;
+   */
+  nextSchedulableSteps: string[];
+
+  /**
+   * @generated from field: repeated string skipped_branch_steps = 4;
+   */
+  skippedBranchSteps: string[];
+
+  /**
+   * @generated from field: int32 reissued_call_count = 5;
+   */
+  reissuedCallCount: number;
+
+  /**
+   * @generated from field: string replay_boundary_notice = 6;
+   */
+  replayBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<WorkflowReplayPlanProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowReplayPlanProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowReplayPlanProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowReplayPlanProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowReplayPlanProto;
+
+  static equals(a: WorkflowReplayPlanProto | PlainMessage<WorkflowReplayPlanProto> | undefined, b: WorkflowReplayPlanProto | PlainMessage<WorkflowReplayPlanProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowRunSummary
+ */
+export declare class WorkflowRunSummary extends Message<WorkflowRunSummary> {
+  /**
+   * @generated from field: string run_id = 1;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string application = 4;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string scope_label = 5;
+   */
+  scopeLabel: string;
+
+  /**
+   * @generated from field: string phase = 6;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: bool paused = 7;
+   */
+  paused: boolean;
+
+  /**
+   * @generated from field: string workflow_id = 8;
+   */
+  workflowId: string;
+
+  /**
+   * @generated from field: int32 workflow_version = 9;
+   */
+  workflowVersion: number;
+
+  /**
+   * @generated from field: string workflow_title = 10;
+   */
+  workflowTitle: string;
+
+  /**
+   * @generated from field: string incident_id = 11;
+   */
+  incidentId: string;
+
+  /**
+   * @generated from field: int64 fence_epoch = 12;
+   */
+  fenceEpoch: bigint;
+
+  /**
+   * @generated from field: int32 active_waits = 13;
+   */
+  activeWaits: number;
+
+  /**
+   * @generated from field: int32 completed_steps = 14;
+   */
+  completedSteps: number;
+
+  /**
+   * @generated from field: int32 total_steps = 15;
+   */
+  totalSteps: number;
+
+  /**
+   * @generated from field: int64 created_at_unix_ms = 16;
+   */
+  createdAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 17;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WorkflowRunSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowRunSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowRunSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowRunSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowRunSummary;
+
+  static equals(a: WorkflowRunSummary | PlainMessage<WorkflowRunSummary> | undefined, b: WorkflowRunSummary | PlainMessage<WorkflowRunSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.WorkflowRunDetail
+ */
+export declare class WorkflowRunDetail extends Message<WorkflowRunDetail> {
+  /**
+   * @generated from field: string run_id = 1;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string application = 4;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string scope_label = 5;
+   */
+  scopeLabel: string;
+
+  /**
+   * @generated from field: int64 state_version = 6;
+   */
+  stateVersion: bigint;
+
+  /**
+   * @generated from field: string phase = 7;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: bool paused = 8;
+   */
+  paused: boolean;
+
+  /**
+   * @generated from field: string pause_reason = 9;
+   */
+  pauseReason: string;
+
+  /**
+   * @generated from field: string paused_by = 10;
+   */
+  pausedBy: string;
+
+  /**
+   * @generated from field: int64 paused_at_unix_ms = 11;
+   */
+  pausedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: paprika.v1.PinnedWorkflowVersionProto pinned_workflow = 12;
+   */
+  pinnedWorkflow?: PinnedWorkflowVersionProto;
+
+  /**
+   * @generated from field: repeated paprika.v1.PinnedActionRefProto pinned_actions = 13;
+   */
+  pinnedActions: PinnedActionRefProto[];
+
+  /**
+   * @generated from field: paprika.v1.PinnedAgentConfigProto pinned_agent = 14;
+   */
+  pinnedAgent?: PinnedAgentConfigProto;
+
+  /**
+   * @generated from field: paprika.v1.WorkflowTriggerPolicyProto trigger_policy = 15;
+   */
+  triggerPolicy?: WorkflowTriggerPolicyProto;
+
+  /**
+   * @generated from field: paprika.v1.WorkflowTriggerDeliveryProto trigger = 16;
+   */
+  trigger?: WorkflowTriggerDeliveryProto;
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowTriggerDeliveryProto coalesced_triggers = 17;
+   */
+  coalescedTriggers: WorkflowTriggerDeliveryProto[];
+
+  /**
+   * @generated from field: paprika.v1.WorkflowWorkerLeaseProto lease = 18;
+   */
+  lease?: WorkflowWorkerLeaseProto;
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowStepDefProto steps = 19;
+   */
+  steps: WorkflowStepDefProto[];
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowStepInvocationProto invocations = 20;
+   */
+  invocations: WorkflowStepInvocationProto[];
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowConditionDecisionProto conditions = 21;
+   */
+  conditions: WorkflowConditionDecisionProto[];
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowFanInStateProto fan_ins = 22;
+   */
+  fanIns: WorkflowFanInStateProto[];
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowWaitRecordProto waits = 23;
+   */
+  waits: WorkflowWaitRecordProto[];
+
+  /**
+   * @generated from field: paprika.v1.WorkflowCancellationRecordProto cancellation = 24;
+   */
+  cancellation?: WorkflowCancellationRecordProto;
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowRunJournalEntryProto journal_entries = 25;
+   */
+  journalEntries: WorkflowRunJournalEntryProto[];
+
+  /**
+   * @generated from field: paprika.v1.WorkflowReplayPlanProto replay_plan = 26;
+   */
+  replayPlan?: WorkflowReplayPlanProto;
+
+  /**
+   * @generated from field: int64 created_at_unix_ms = 27;
+   */
+  createdAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 28;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WorkflowRunDetail>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WorkflowRunDetail";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorkflowRunDetail;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorkflowRunDetail;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorkflowRunDetail;
+
+  static equals(a: WorkflowRunDetail | PlainMessage<WorkflowRunDetail> | undefined, b: WorkflowRunDetail | PlainMessage<WorkflowRunDetail> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListWorkflowRunsRequest
+ */
+export declare class ListWorkflowRunsRequest extends Message<ListWorkflowRunsRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string phase = 3;
+   */
+  phase: string;
+
+  constructor(data?: PartialMessage<ListWorkflowRunsRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListWorkflowRunsRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListWorkflowRunsRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListWorkflowRunsRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListWorkflowRunsRequest;
+
+  static equals(a: ListWorkflowRunsRequest | PlainMessage<ListWorkflowRunsRequest> | undefined, b: ListWorkflowRunsRequest | PlainMessage<ListWorkflowRunsRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListWorkflowRunsResponse
+ */
+export declare class ListWorkflowRunsResponse extends Message<ListWorkflowRunsResponse> {
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowRunSummary runs = 1;
+   */
+  runs: WorkflowRunSummary[];
+
+  /**
+   * @generated from field: string version_pin_notice = 2;
+   */
+  versionPinNotice: string;
+
+  /**
+   * @generated from field: string replay_boundary_notice = 3;
+   */
+  replayBoundaryNotice: string;
+
+  /**
+   * @generated from field: string cancellation_boundary_notice = 4;
+   */
+  cancellationBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<ListWorkflowRunsResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListWorkflowRunsResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListWorkflowRunsResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListWorkflowRunsResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListWorkflowRunsResponse;
+
+  static equals(a: ListWorkflowRunsResponse | PlainMessage<ListWorkflowRunsResponse> | undefined, b: ListWorkflowRunsResponse | PlainMessage<ListWorkflowRunsResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetWorkflowRunRequest
+ */
+export declare class GetWorkflowRunRequest extends Message<GetWorkflowRunRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 3;
+   */
+  runId: string;
+
+  constructor(data?: PartialMessage<GetWorkflowRunRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetWorkflowRunRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorkflowRunRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetWorkflowRunRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetWorkflowRunRequest;
+
+  static equals(a: GetWorkflowRunRequest | PlainMessage<GetWorkflowRunRequest> | undefined, b: GetWorkflowRunRequest | PlainMessage<GetWorkflowRunRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetWorkflowRunResponse
+ */
+export declare class GetWorkflowRunResponse extends Message<GetWorkflowRunResponse> {
+  /**
+   * @generated from field: paprika.v1.WorkflowRunDetail run = 1;
+   */
+  run?: WorkflowRunDetail;
+
+  /**
+   * @generated from field: string version_pin_notice = 2;
+   */
+  versionPinNotice: string;
+
+  /**
+   * @generated from field: string replay_boundary_notice = 3;
+   */
+  replayBoundaryNotice: string;
+
+  /**
+   * @generated from field: string cancellation_boundary_notice = 4;
+   */
+  cancellationBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<GetWorkflowRunResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetWorkflowRunResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorkflowRunResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetWorkflowRunResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetWorkflowRunResponse;
+
+  static equals(a: GetWorkflowRunResponse | PlainMessage<GetWorkflowRunResponse> | undefined, b: GetWorkflowRunResponse | PlainMessage<GetWorkflowRunResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CreateWorkflowRunRequest
+ */
+export declare class CreateWorkflowRunRequest extends Message<CreateWorkflowRunRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string application = 3;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string scope_label = 4;
+   */
+  scopeLabel: string;
+
+  /**
+   * @generated from field: paprika.v1.PinnedWorkflowVersionProto pinned_workflow = 5;
+   */
+  pinnedWorkflow?: PinnedWorkflowVersionProto;
+
+  /**
+   * @generated from field: repeated paprika.v1.PinnedActionRefProto pinned_actions = 6;
+   */
+  pinnedActions: PinnedActionRefProto[];
+
+  /**
+   * @generated from field: paprika.v1.PinnedAgentConfigProto pinned_agent = 7;
+   */
+  pinnedAgent?: PinnedAgentConfigProto;
+
+  /**
+   * @generated from field: paprika.v1.WorkflowTriggerPolicyProto trigger_policy = 8;
+   */
+  triggerPolicy?: WorkflowTriggerPolicyProto;
+
+  /**
+   * @generated from field: paprika.v1.WorkflowTriggerDeliveryProto trigger = 9;
+   */
+  trigger?: WorkflowTriggerDeliveryProto;
+
+  /**
+   * @generated from field: repeated paprika.v1.WorkflowStepDefProto steps = 10;
+   */
+  steps: WorkflowStepDefProto[];
+
+  /**
+   * @generated from field: string worker_id = 11;
+   */
+  workerId: string;
+
+  constructor(data?: PartialMessage<CreateWorkflowRunRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CreateWorkflowRunRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateWorkflowRunRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateWorkflowRunRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateWorkflowRunRequest;
+
+  static equals(a: CreateWorkflowRunRequest | PlainMessage<CreateWorkflowRunRequest> | undefined, b: CreateWorkflowRunRequest | PlainMessage<CreateWorkflowRunRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CreateWorkflowRunResponse
+ */
+export declare class CreateWorkflowRunResponse extends Message<CreateWorkflowRunResponse> {
+  /**
+   * @generated from field: paprika.v1.WorkflowRunDetail run = 1;
+   */
+  run?: WorkflowRunDetail;
+
+  /**
+   * @generated from field: bool deduplicated = 2;
+   */
+  deduplicated: boolean;
+
+  /**
+   * @generated from field: bool coalesced = 3;
+   */
+  coalesced: boolean;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  constructor(data?: PartialMessage<CreateWorkflowRunResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CreateWorkflowRunResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateWorkflowRunResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateWorkflowRunResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateWorkflowRunResponse;
+
+  static equals(a: CreateWorkflowRunResponse | PlainMessage<CreateWorkflowRunResponse> | undefined, b: CreateWorkflowRunResponse | PlainMessage<CreateWorkflowRunResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.HoldWorkflowRunRequest
+ */
+export declare class HoldWorkflowRunRequest extends Message<HoldWorkflowRunRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 3;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  constructor(data?: PartialMessage<HoldWorkflowRunRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.HoldWorkflowRunRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): HoldWorkflowRunRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): HoldWorkflowRunRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): HoldWorkflowRunRequest;
+
+  static equals(a: HoldWorkflowRunRequest | PlainMessage<HoldWorkflowRunRequest> | undefined, b: HoldWorkflowRunRequest | PlainMessage<HoldWorkflowRunRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.HoldWorkflowRunResponse
+ */
+export declare class HoldWorkflowRunResponse extends Message<HoldWorkflowRunResponse> {
+  /**
+   * @generated from field: paprika.v1.WorkflowRunDetail run = 1;
+   */
+  run?: WorkflowRunDetail;
+
+  constructor(data?: PartialMessage<HoldWorkflowRunResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.HoldWorkflowRunResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): HoldWorkflowRunResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): HoldWorkflowRunResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): HoldWorkflowRunResponse;
+
+  static equals(a: HoldWorkflowRunResponse | PlainMessage<HoldWorkflowRunResponse> | undefined, b: HoldWorkflowRunResponse | PlainMessage<HoldWorkflowRunResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ResumeWorkflowRunRequest
+ */
+export declare class ResumeWorkflowRunRequest extends Message<ResumeWorkflowRunRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 3;
+   */
+  runId: string;
+
+  constructor(data?: PartialMessage<ResumeWorkflowRunRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ResumeWorkflowRunRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResumeWorkflowRunRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResumeWorkflowRunRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResumeWorkflowRunRequest;
+
+  static equals(a: ResumeWorkflowRunRequest | PlainMessage<ResumeWorkflowRunRequest> | undefined, b: ResumeWorkflowRunRequest | PlainMessage<ResumeWorkflowRunRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ResumeWorkflowRunResponse
+ */
+export declare class ResumeWorkflowRunResponse extends Message<ResumeWorkflowRunResponse> {
+  /**
+   * @generated from field: paprika.v1.WorkflowRunDetail run = 1;
+   */
+  run?: WorkflowRunDetail;
+
+  constructor(data?: PartialMessage<ResumeWorkflowRunResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ResumeWorkflowRunResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResumeWorkflowRunResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResumeWorkflowRunResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResumeWorkflowRunResponse;
+
+  static equals(a: ResumeWorkflowRunResponse | PlainMessage<ResumeWorkflowRunResponse> | undefined, b: ResumeWorkflowRunResponse | PlainMessage<ResumeWorkflowRunResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ResumeWorkflowWaitRequest
+ */
+export declare class ResumeWorkflowWaitRequest extends Message<ResumeWorkflowWaitRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 3;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string wait_id = 4;
+   */
+  waitId: string;
+
+  /**
+   * @generated from field: string resume_token = 5;
+   */
+  resumeToken: string;
+
+  /**
+   * @generated from field: string correlation_key = 6;
+   */
+  correlationKey: string;
+
+  /**
+   * @generated from field: string resolution_json = 7;
+   */
+  resolutionJson: string;
+
+  /**
+   * @generated from field: string decision_receipt_ref = 8;
+   */
+  decisionReceiptRef: string;
+
+  /**
+   * @generated from field: int64 expected_fence_epoch = 9;
+   */
+  expectedFenceEpoch: bigint;
+
+  constructor(data?: PartialMessage<ResumeWorkflowWaitRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ResumeWorkflowWaitRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResumeWorkflowWaitRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResumeWorkflowWaitRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResumeWorkflowWaitRequest;
+
+  static equals(a: ResumeWorkflowWaitRequest | PlainMessage<ResumeWorkflowWaitRequest> | undefined, b: ResumeWorkflowWaitRequest | PlainMessage<ResumeWorkflowWaitRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ResumeWorkflowWaitResponse
+ */
+export declare class ResumeWorkflowWaitResponse extends Message<ResumeWorkflowWaitResponse> {
+  /**
+   * @generated from field: paprika.v1.WorkflowRunDetail run = 1;
+   */
+  run?: WorkflowRunDetail;
+
+  constructor(data?: PartialMessage<ResumeWorkflowWaitResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ResumeWorkflowWaitResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResumeWorkflowWaitResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResumeWorkflowWaitResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResumeWorkflowWaitResponse;
+
+  static equals(a: ResumeWorkflowWaitResponse | PlainMessage<ResumeWorkflowWaitResponse> | undefined, b: ResumeWorkflowWaitResponse | PlainMessage<ResumeWorkflowWaitResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CancelWorkflowRunRequest
+ */
+export declare class CancelWorkflowRunRequest extends Message<CancelWorkflowRunRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 3;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  constructor(data?: PartialMessage<CancelWorkflowRunRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CancelWorkflowRunRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CancelWorkflowRunRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CancelWorkflowRunRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CancelWorkflowRunRequest;
+
+  static equals(a: CancelWorkflowRunRequest | PlainMessage<CancelWorkflowRunRequest> | undefined, b: CancelWorkflowRunRequest | PlainMessage<CancelWorkflowRunRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CancelWorkflowRunResponse
+ */
+export declare class CancelWorkflowRunResponse extends Message<CancelWorkflowRunResponse> {
+  /**
+   * @generated from field: paprika.v1.WorkflowRunDetail run = 1;
+   */
+  run?: WorkflowRunDetail;
+
+  constructor(data?: PartialMessage<CancelWorkflowRunResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CancelWorkflowRunResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CancelWorkflowRunResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CancelWorkflowRunResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CancelWorkflowRunResponse;
+
+  static equals(a: CancelWorkflowRunResponse | PlainMessage<CancelWorkflowRunResponse> | undefined, b: CancelWorkflowRunResponse | PlainMessage<CancelWorkflowRunResponse> | undefined): boolean;
+}
+
