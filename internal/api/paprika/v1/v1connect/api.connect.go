@@ -354,6 +354,27 @@ const (
 	// PaprikaServiceTestWorkflowActionFixtureProcedure is the fully-qualified name of the
 	// PaprikaService's TestWorkflowActionFixture RPC.
 	PaprikaServiceTestWorkflowActionFixtureProcedure = "/paprika.v1.PaprikaService/TestWorkflowActionFixture"
+	// PaprikaServiceListWorkflowRunsProcedure is the fully-qualified name of the PaprikaService's
+	// ListWorkflowRuns RPC.
+	PaprikaServiceListWorkflowRunsProcedure = "/paprika.v1.PaprikaService/ListWorkflowRuns"
+	// PaprikaServiceGetWorkflowRunProcedure is the fully-qualified name of the PaprikaService's
+	// GetWorkflowRun RPC.
+	PaprikaServiceGetWorkflowRunProcedure = "/paprika.v1.PaprikaService/GetWorkflowRun"
+	// PaprikaServiceCreateWorkflowRunProcedure is the fully-qualified name of the PaprikaService's
+	// CreateWorkflowRun RPC.
+	PaprikaServiceCreateWorkflowRunProcedure = "/paprika.v1.PaprikaService/CreateWorkflowRun"
+	// PaprikaServiceHoldWorkflowRunProcedure is the fully-qualified name of the PaprikaService's
+	// HoldWorkflowRun RPC.
+	PaprikaServiceHoldWorkflowRunProcedure = "/paprika.v1.PaprikaService/HoldWorkflowRun"
+	// PaprikaServiceResumeWorkflowRunProcedure is the fully-qualified name of the PaprikaService's
+	// ResumeWorkflowRun RPC.
+	PaprikaServiceResumeWorkflowRunProcedure = "/paprika.v1.PaprikaService/ResumeWorkflowRun"
+	// PaprikaServiceResumeWorkflowWaitProcedure is the fully-qualified name of the PaprikaService's
+	// ResumeWorkflowWait RPC.
+	PaprikaServiceResumeWorkflowWaitProcedure = "/paprika.v1.PaprikaService/ResumeWorkflowWait"
+	// PaprikaServiceCancelWorkflowRunProcedure is the fully-qualified name of the PaprikaService's
+	// CancelWorkflowRun RPC.
+	PaprikaServiceCancelWorkflowRunProcedure = "/paprika.v1.PaprikaService/CancelWorkflowRun"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -485,6 +506,16 @@ type PaprikaServiceClient interface {
 	SaveWorkflowActionDraft(context.Context, *connect.Request[v1.SaveWorkflowActionDraftRequest]) (*connect.Response[v1.SaveWorkflowActionDraftResponse], error)
 	PublishWorkflowActionVersion(context.Context, *connect.Request[v1.PublishWorkflowActionVersionRequest]) (*connect.Response[v1.PublishWorkflowActionVersionResponse], error)
 	TestWorkflowActionFixture(context.Context, *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error)
+	// Durable workflow run state, conditions, attempts, fencing, and resumable waits (W3 / #264).
+	// Persists pinned versions, 4-tier execution identities, 3-valued branches, fan-in state,
+	// single-use resume tokens, worker lease fencing, pause/cancel separation, and #246 journal projection.
+	ListWorkflowRuns(context.Context, *connect.Request[v1.ListWorkflowRunsRequest]) (*connect.Response[v1.ListWorkflowRunsResponse], error)
+	GetWorkflowRun(context.Context, *connect.Request[v1.GetWorkflowRunRequest]) (*connect.Response[v1.GetWorkflowRunResponse], error)
+	CreateWorkflowRun(context.Context, *connect.Request[v1.CreateWorkflowRunRequest]) (*connect.Response[v1.CreateWorkflowRunResponse], error)
+	HoldWorkflowRun(context.Context, *connect.Request[v1.HoldWorkflowRunRequest]) (*connect.Response[v1.HoldWorkflowRunResponse], error)
+	ResumeWorkflowRun(context.Context, *connect.Request[v1.ResumeWorkflowRunRequest]) (*connect.Response[v1.ResumeWorkflowRunResponse], error)
+	ResumeWorkflowWait(context.Context, *connect.Request[v1.ResumeWorkflowWaitRequest]) (*connect.Response[v1.ResumeWorkflowWaitResponse], error)
+	CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1140,6 +1171,48 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("TestWorkflowActionFixture")),
 			connect.WithClientOptions(opts...),
 		),
+		listWorkflowRuns: connect.NewClient[v1.ListWorkflowRunsRequest, v1.ListWorkflowRunsResponse](
+			httpClient,
+			baseURL+PaprikaServiceListWorkflowRunsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListWorkflowRuns")),
+			connect.WithClientOptions(opts...),
+		),
+		getWorkflowRun: connect.NewClient[v1.GetWorkflowRunRequest, v1.GetWorkflowRunResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetWorkflowRunProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetWorkflowRun")),
+			connect.WithClientOptions(opts...),
+		),
+		createWorkflowRun: connect.NewClient[v1.CreateWorkflowRunRequest, v1.CreateWorkflowRunResponse](
+			httpClient,
+			baseURL+PaprikaServiceCreateWorkflowRunProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("CreateWorkflowRun")),
+			connect.WithClientOptions(opts...),
+		),
+		holdWorkflowRun: connect.NewClient[v1.HoldWorkflowRunRequest, v1.HoldWorkflowRunResponse](
+			httpClient,
+			baseURL+PaprikaServiceHoldWorkflowRunProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("HoldWorkflowRun")),
+			connect.WithClientOptions(opts...),
+		),
+		resumeWorkflowRun: connect.NewClient[v1.ResumeWorkflowRunRequest, v1.ResumeWorkflowRunResponse](
+			httpClient,
+			baseURL+PaprikaServiceResumeWorkflowRunProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ResumeWorkflowRun")),
+			connect.WithClientOptions(opts...),
+		),
+		resumeWorkflowWait: connect.NewClient[v1.ResumeWorkflowWaitRequest, v1.ResumeWorkflowWaitResponse](
+			httpClient,
+			baseURL+PaprikaServiceResumeWorkflowWaitProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ResumeWorkflowWait")),
+			connect.WithClientOptions(opts...),
+		),
+		cancelWorkflowRun: connect.NewClient[v1.CancelWorkflowRunRequest, v1.CancelWorkflowRunResponse](
+			httpClient,
+			baseURL+PaprikaServiceCancelWorkflowRunProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("CancelWorkflowRun")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1252,6 +1325,13 @@ type paprikaServiceClient struct {
 	saveWorkflowActionDraft               *connect.Client[v1.SaveWorkflowActionDraftRequest, v1.SaveWorkflowActionDraftResponse]
 	publishWorkflowActionVersion          *connect.Client[v1.PublishWorkflowActionVersionRequest, v1.PublishWorkflowActionVersionResponse]
 	testWorkflowActionFixture             *connect.Client[v1.TestWorkflowActionFixtureRequest, v1.TestWorkflowActionFixtureResponse]
+	listWorkflowRuns                      *connect.Client[v1.ListWorkflowRunsRequest, v1.ListWorkflowRunsResponse]
+	getWorkflowRun                        *connect.Client[v1.GetWorkflowRunRequest, v1.GetWorkflowRunResponse]
+	createWorkflowRun                     *connect.Client[v1.CreateWorkflowRunRequest, v1.CreateWorkflowRunResponse]
+	holdWorkflowRun                       *connect.Client[v1.HoldWorkflowRunRequest, v1.HoldWorkflowRunResponse]
+	resumeWorkflowRun                     *connect.Client[v1.ResumeWorkflowRunRequest, v1.ResumeWorkflowRunResponse]
+	resumeWorkflowWait                    *connect.Client[v1.ResumeWorkflowWaitRequest, v1.ResumeWorkflowWaitResponse]
+	cancelWorkflowRun                     *connect.Client[v1.CancelWorkflowRunRequest, v1.CancelWorkflowRunResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1790,6 +1870,41 @@ func (c *paprikaServiceClient) TestWorkflowActionFixture(ctx context.Context, re
 	return c.testWorkflowActionFixture.CallUnary(ctx, req)
 }
 
+// ListWorkflowRuns calls paprika.v1.PaprikaService.ListWorkflowRuns.
+func (c *paprikaServiceClient) ListWorkflowRuns(ctx context.Context, req *connect.Request[v1.ListWorkflowRunsRequest]) (*connect.Response[v1.ListWorkflowRunsResponse], error) {
+	return c.listWorkflowRuns.CallUnary(ctx, req)
+}
+
+// GetWorkflowRun calls paprika.v1.PaprikaService.GetWorkflowRun.
+func (c *paprikaServiceClient) GetWorkflowRun(ctx context.Context, req *connect.Request[v1.GetWorkflowRunRequest]) (*connect.Response[v1.GetWorkflowRunResponse], error) {
+	return c.getWorkflowRun.CallUnary(ctx, req)
+}
+
+// CreateWorkflowRun calls paprika.v1.PaprikaService.CreateWorkflowRun.
+func (c *paprikaServiceClient) CreateWorkflowRun(ctx context.Context, req *connect.Request[v1.CreateWorkflowRunRequest]) (*connect.Response[v1.CreateWorkflowRunResponse], error) {
+	return c.createWorkflowRun.CallUnary(ctx, req)
+}
+
+// HoldWorkflowRun calls paprika.v1.PaprikaService.HoldWorkflowRun.
+func (c *paprikaServiceClient) HoldWorkflowRun(ctx context.Context, req *connect.Request[v1.HoldWorkflowRunRequest]) (*connect.Response[v1.HoldWorkflowRunResponse], error) {
+	return c.holdWorkflowRun.CallUnary(ctx, req)
+}
+
+// ResumeWorkflowRun calls paprika.v1.PaprikaService.ResumeWorkflowRun.
+func (c *paprikaServiceClient) ResumeWorkflowRun(ctx context.Context, req *connect.Request[v1.ResumeWorkflowRunRequest]) (*connect.Response[v1.ResumeWorkflowRunResponse], error) {
+	return c.resumeWorkflowRun.CallUnary(ctx, req)
+}
+
+// ResumeWorkflowWait calls paprika.v1.PaprikaService.ResumeWorkflowWait.
+func (c *paprikaServiceClient) ResumeWorkflowWait(ctx context.Context, req *connect.Request[v1.ResumeWorkflowWaitRequest]) (*connect.Response[v1.ResumeWorkflowWaitResponse], error) {
+	return c.resumeWorkflowWait.CallUnary(ctx, req)
+}
+
+// CancelWorkflowRun calls paprika.v1.PaprikaService.CancelWorkflowRun.
+func (c *paprikaServiceClient) CancelWorkflowRun(ctx context.Context, req *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error) {
+	return c.cancelWorkflowRun.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1917,6 +2032,16 @@ type PaprikaServiceHandler interface {
 	SaveWorkflowActionDraft(context.Context, *connect.Request[v1.SaveWorkflowActionDraftRequest]) (*connect.Response[v1.SaveWorkflowActionDraftResponse], error)
 	PublishWorkflowActionVersion(context.Context, *connect.Request[v1.PublishWorkflowActionVersionRequest]) (*connect.Response[v1.PublishWorkflowActionVersionResponse], error)
 	TestWorkflowActionFixture(context.Context, *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error)
+	// Durable workflow run state, conditions, attempts, fencing, and resumable waits (W3 / #264).
+	// Persists pinned versions, 4-tier execution identities, 3-valued branches, fan-in state,
+	// single-use resume tokens, worker lease fencing, pause/cancel separation, and #246 journal projection.
+	ListWorkflowRuns(context.Context, *connect.Request[v1.ListWorkflowRunsRequest]) (*connect.Response[v1.ListWorkflowRunsResponse], error)
+	GetWorkflowRun(context.Context, *connect.Request[v1.GetWorkflowRunRequest]) (*connect.Response[v1.GetWorkflowRunResponse], error)
+	CreateWorkflowRun(context.Context, *connect.Request[v1.CreateWorkflowRunRequest]) (*connect.Response[v1.CreateWorkflowRunResponse], error)
+	HoldWorkflowRun(context.Context, *connect.Request[v1.HoldWorkflowRunRequest]) (*connect.Response[v1.HoldWorkflowRunResponse], error)
+	ResumeWorkflowRun(context.Context, *connect.Request[v1.ResumeWorkflowRunRequest]) (*connect.Response[v1.ResumeWorkflowRunResponse], error)
+	ResumeWorkflowWait(context.Context, *connect.Request[v1.ResumeWorkflowWaitRequest]) (*connect.Response[v1.ResumeWorkflowWaitResponse], error)
+	CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2568,6 +2693,48 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("TestWorkflowActionFixture")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListWorkflowRunsHandler := connect.NewUnaryHandler(
+		PaprikaServiceListWorkflowRunsProcedure,
+		svc.ListWorkflowRuns,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListWorkflowRuns")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetWorkflowRunHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetWorkflowRunProcedure,
+		svc.GetWorkflowRun,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetWorkflowRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceCreateWorkflowRunHandler := connect.NewUnaryHandler(
+		PaprikaServiceCreateWorkflowRunProcedure,
+		svc.CreateWorkflowRun,
+		connect.WithSchema(paprikaServiceMethods.ByName("CreateWorkflowRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceHoldWorkflowRunHandler := connect.NewUnaryHandler(
+		PaprikaServiceHoldWorkflowRunProcedure,
+		svc.HoldWorkflowRun,
+		connect.WithSchema(paprikaServiceMethods.ByName("HoldWorkflowRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceResumeWorkflowRunHandler := connect.NewUnaryHandler(
+		PaprikaServiceResumeWorkflowRunProcedure,
+		svc.ResumeWorkflowRun,
+		connect.WithSchema(paprikaServiceMethods.ByName("ResumeWorkflowRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceResumeWorkflowWaitHandler := connect.NewUnaryHandler(
+		PaprikaServiceResumeWorkflowWaitProcedure,
+		svc.ResumeWorkflowWait,
+		connect.WithSchema(paprikaServiceMethods.ByName("ResumeWorkflowWait")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceCancelWorkflowRunHandler := connect.NewUnaryHandler(
+		PaprikaServiceCancelWorkflowRunProcedure,
+		svc.CancelWorkflowRun,
+		connect.WithSchema(paprikaServiceMethods.ByName("CancelWorkflowRun")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2784,6 +2951,20 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServicePublishWorkflowActionVersionHandler.ServeHTTP(w, r)
 		case PaprikaServiceTestWorkflowActionFixtureProcedure:
 			paprikaServiceTestWorkflowActionFixtureHandler.ServeHTTP(w, r)
+		case PaprikaServiceListWorkflowRunsProcedure:
+			paprikaServiceListWorkflowRunsHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetWorkflowRunProcedure:
+			paprikaServiceGetWorkflowRunHandler.ServeHTTP(w, r)
+		case PaprikaServiceCreateWorkflowRunProcedure:
+			paprikaServiceCreateWorkflowRunHandler.ServeHTTP(w, r)
+		case PaprikaServiceHoldWorkflowRunProcedure:
+			paprikaServiceHoldWorkflowRunHandler.ServeHTTP(w, r)
+		case PaprikaServiceResumeWorkflowRunProcedure:
+			paprikaServiceResumeWorkflowRunHandler.ServeHTTP(w, r)
+		case PaprikaServiceResumeWorkflowWaitProcedure:
+			paprikaServiceResumeWorkflowWaitHandler.ServeHTTP(w, r)
+		case PaprikaServiceCancelWorkflowRunProcedure:
+			paprikaServiceCancelWorkflowRunHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3219,6 +3400,34 @@ func (UnimplementedPaprikaServiceHandler) PublishWorkflowActionVersion(context.C
 
 func (UnimplementedPaprikaServiceHandler) TestWorkflowActionFixture(context.Context, *connect.Request[v1.TestWorkflowActionFixtureRequest]) (*connect.Response[v1.TestWorkflowActionFixtureResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.TestWorkflowActionFixture is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListWorkflowRuns(context.Context, *connect.Request[v1.ListWorkflowRunsRequest]) (*connect.Response[v1.ListWorkflowRunsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListWorkflowRuns is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetWorkflowRun(context.Context, *connect.Request[v1.GetWorkflowRunRequest]) (*connect.Response[v1.GetWorkflowRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetWorkflowRun is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) CreateWorkflowRun(context.Context, *connect.Request[v1.CreateWorkflowRunRequest]) (*connect.Response[v1.CreateWorkflowRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CreateWorkflowRun is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) HoldWorkflowRun(context.Context, *connect.Request[v1.HoldWorkflowRunRequest]) (*connect.Response[v1.HoldWorkflowRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.HoldWorkflowRun is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ResumeWorkflowRun(context.Context, *connect.Request[v1.ResumeWorkflowRunRequest]) (*connect.Response[v1.ResumeWorkflowRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ResumeWorkflowRun is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ResumeWorkflowWait(context.Context, *connect.Request[v1.ResumeWorkflowWaitRequest]) (*connect.Response[v1.ResumeWorkflowWaitResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ResumeWorkflowWait is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CancelWorkflowRun is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

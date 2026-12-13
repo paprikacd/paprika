@@ -568,6 +568,8 @@ func journalEventScopeNote(cat journal.EventCategory) string {
 		return "Rollback preview requested. Preview does not execute or complete a rollback."
 	case journal.CategoryRolloutGate:
 		return "Typed rollout gate decision evidence remains owned by Rollout decision receipts (#235)."
+	case journal.CategoryWorkflowRun:
+		return "Durable workflow scheduling transition; history replay never reissues completed tool, model, or external-effect calls."
 	case journal.CategorySource, journal.CategoryCandidate, journal.CategoryVerification,
 		journal.CategoryApproval, journal.CategoryWindow, journal.CategoryHealth,
 		journal.CategoryRollback, journal.CategoryPipelineRun:

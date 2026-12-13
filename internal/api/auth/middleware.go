@@ -455,6 +455,13 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	v1connect.PaprikaServiceTestWorkflowActionFixtureProcedure:      {ActionRead, ResourcePipelines},
 	v1connect.PaprikaServiceSaveWorkflowActionDraftProcedure:        {ActionWrite, ResourcePipelines},
 	v1connect.PaprikaServicePublishWorkflowActionVersionProcedure:   {ActionWrite, ResourcePipelines},
+	v1connect.PaprikaServiceListWorkflowRunsProcedure:               {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceGetWorkflowRunProcedure:                 {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceCreateWorkflowRunProcedure:              {ActionWrite, ResourcePipelines},
+	v1connect.PaprikaServiceHoldWorkflowRunProcedure:                {ActionWrite, ResourcePipelines},
+	v1connect.PaprikaServiceResumeWorkflowRunProcedure:              {ActionWrite, ResourcePipelines},
+	v1connect.PaprikaServiceResumeWorkflowWaitProcedure:             {ActionWrite, ResourcePipelines},
+	v1connect.PaprikaServiceCancelWorkflowRunProcedure:              {ActionWrite, ResourcePipelines},
 }
 
 func classify(procedure string) (Action, Resource) {

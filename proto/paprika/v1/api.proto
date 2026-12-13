@@ -2585,6 +2585,17 @@ service PaprikaService {
   rpc SaveWorkflowActionDraft(SaveWorkflowActionDraftRequest) returns (SaveWorkflowActionDraftResponse);
   rpc PublishWorkflowActionVersion(PublishWorkflowActionVersionRequest) returns (PublishWorkflowActionVersionResponse);
   rpc TestWorkflowActionFixture(TestWorkflowActionFixtureRequest) returns (TestWorkflowActionFixtureResponse);
+
+  // Durable workflow run state, conditions, attempts, fencing, and resumable waits (W3 / #264).
+  // Persists pinned versions, 4-tier execution identities, 3-valued branches, fan-in state,
+  // single-use resume tokens, worker lease fencing, pause/cancel separation, and #246 journal projection.
+  rpc ListWorkflowRuns(ListWorkflowRunsRequest) returns (ListWorkflowRunsResponse);
+  rpc GetWorkflowRun(GetWorkflowRunRequest) returns (GetWorkflowRunResponse);
+  rpc CreateWorkflowRun(CreateWorkflowRunRequest) returns (CreateWorkflowRunResponse);
+  rpc HoldWorkflowRun(HoldWorkflowRunRequest) returns (HoldWorkflowRunResponse);
+  rpc ResumeWorkflowRun(ResumeWorkflowRunRequest) returns (ResumeWorkflowRunResponse);
+  rpc ResumeWorkflowWait(ResumeWorkflowWaitRequest) returns (ResumeWorkflowWaitResponse);
+  rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (CancelWorkflowRunResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -4919,4 +4930,322 @@ message TestWorkflowActionFixtureResponse {
   string action_id = 1;
   string evaluated_target_label = 2;
   WorkflowActionFixtureResult result = 3;
+}
+
+// ============================================================================
+// Durable workflow run state, conditions, attempts & resumable waits (W3 / #264)
+// ============================================================================
+
+message PinnedWorkflowVersionProto {
+  string workflow_id = 1;
+  int32 version = 2;
+  string digest = 3;
+  string title = 4;
+}
+
+message PinnedActionRefProto {
+  string action_id = 1;
+  int32 version = 2;
+  string digest = 3;
+  string implementation_identity = 4;
+  string effect_type = 5;
+}
+
+message PinnedAgentConfigProto {
+  string agent_id = 1;
+  string model_id = 2;
+  string prompt_digest = 3;
+  string tool_policy_version = 4;
+  int32 max_calls = 5;
+}
+
+message WorkflowTriggerPolicyProto {
+  string incident_coalescing = 1;
+  string resource_concurrency = 2;
+  string resource_lock_key = 3;
+}
+
+message WorkflowTriggerDeliveryProto {
+  string source_event_id = 1;
+  string trigger_id = 2;
+  string incident_id = 3;
+  string resource_key = 4;
+  string actor = 5;
+  int64 received_at_unix_ms = 6;
+}
+
+message WorkflowStepDefProto {
+  string name = 1;
+  string kind = 2;
+  string action_id = 3;
+  repeated string depends_on = 4;
+  repeated string optional_depends = 5;
+  string branch_condition = 6;
+  string required_outcome = 7;
+  bool has_external_side = 8;
+  bool requires_approval = 9;
+}
+
+message WorkflowWorkerLeaseProto {
+  int64 fence_epoch = 1;
+  string worker_id = 2;
+  int64 acquired_at_unix_ms = 3;
+  int64 expires_at_unix_ms = 4;
+}
+
+message WorkflowStepAttemptProto {
+  string attempt_id = 1;
+  int32 attempt_number = 2;
+  string invocation_id = 3;
+  string logical_effect_id = 4;
+  string worker_id = 5;
+  int64 fence_epoch = 6;
+  string status = 7;
+  int64 started_at_unix_ms = 8;
+  int64 completed_at_unix_ms = 9;
+  string result_json = 10;
+  string error_message = 11;
+  bool effect_uncertain = 12;
+}
+
+message WorkflowStepInvocationProto {
+  string step_name = 1;
+  string kind = 2;
+  string action_id = 3;
+  string invocation_id = 4;
+  string logical_effect_id = 5;
+  string status = 6;
+  repeated WorkflowStepAttemptProto attempts = 7;
+  string completed_result = 8;
+  string completed_by_attempt_id = 9;
+  bool has_external_side = 10;
+  int64 updated_at_unix_ms = 11;
+}
+
+message WorkflowConditionDecisionProto {
+  string step_name = 1;
+  string invocation_id = 2;
+  string expression = 3;
+  string outcome = 4; // "true" | "false" | "unknown"
+  string evaluated_path = 5;
+  repeated string missing_inputs = 6;
+  int64 decided_at_unix_ms = 7;
+  string attempt_id = 8;
+}
+
+message WorkflowFanInStateProto {
+  string step_name = 1;
+  repeated string required_inputs = 2;
+  repeated string optional_inputs = 3;
+  map<string, string> completed_required = 4;
+  map<string, string> completed_optional = 5;
+  repeated string failed_required = 6;
+  repeated string failed_optional = 7;
+  bool satisfied = 8;
+  string blocked_reason = 9;
+  int64 updated_at_unix_ms = 10;
+}
+
+message WorkflowWaitRecordProto {
+  string wait_id = 1;
+  string step_name = 2;
+  string invocation_id = 3;
+  string kind = 4; // "timer" | "external_event" | "human_review"
+  string status = 5; // "waiting" | "resumed" | "expired" | "cancelled"
+  string resume_token = 6;
+  int64 timer_deadline_unix_ms = 7;
+  string correlation_key = 8;
+  string payload_json = 9;
+  int64 opened_at_unix_ms = 10;
+  int64 consumed_at_unix_ms = 11;
+  string consumed_by = 12;
+  string resolution_json = 13;
+  string decision_receipt_ref = 14;
+}
+
+message WorkflowUncertainOutcomeProto {
+  string step_name = 1;
+  string invocation_id = 2;
+  string attempt_id = 3;
+  string logical_effect_id = 4;
+  bool reconciliation_required = 5;
+  string reason = 6;
+}
+
+message WorkflowCancellationRecordProto {
+  int64 cancelled_at_unix_ms = 1;
+  string cancelled_by = 2;
+  string reason = 3;
+  repeated string in_flight_steps = 4;
+  repeated WorkflowUncertainOutcomeProto uncertain_outcomes = 5;
+  string rollback_compensation = 6;
+  string rollback_boundary_notice = 7;
+}
+
+message WorkflowRunJournalEntryProto {
+  string event_id = 1;
+  int64 occurred_at_unix_ms = 2;
+  string operation = 3;
+  string title = 4;
+  string status = 5;
+  string detail = 6;
+  string actor = 7;
+  string attempt_id = 8;
+  string causal_parent_id = 9;
+  bool projected = 10;
+}
+
+message WorkflowReplayPlanProto {
+  repeated string already_completed_steps = 1;
+  repeated string waiting_steps = 2;
+  repeated string next_schedulable_steps = 3;
+  repeated string skipped_branch_steps = 4;
+  int32 reissued_call_count = 5;
+  string replay_boundary_notice = 6;
+}
+
+message WorkflowRunSummary {
+  string run_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string application = 4;
+  string scope_label = 5;
+  string phase = 6;
+  bool paused = 7;
+  string workflow_id = 8;
+  int32 workflow_version = 9;
+  string workflow_title = 10;
+  string incident_id = 11;
+  int64 fence_epoch = 12;
+  int32 active_waits = 13;
+  int32 completed_steps = 14;
+  int32 total_steps = 15;
+  int64 created_at_unix_ms = 16;
+  int64 updated_at_unix_ms = 17;
+}
+
+message WorkflowRunDetail {
+  string run_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string application = 4;
+  string scope_label = 5;
+  int64 state_version = 6;
+  string phase = 7;
+  bool paused = 8;
+  string pause_reason = 9;
+  string paused_by = 10;
+  int64 paused_at_unix_ms = 11;
+  PinnedWorkflowVersionProto pinned_workflow = 12;
+  repeated PinnedActionRefProto pinned_actions = 13;
+  PinnedAgentConfigProto pinned_agent = 14;
+  WorkflowTriggerPolicyProto trigger_policy = 15;
+  WorkflowTriggerDeliveryProto trigger = 16;
+  repeated WorkflowTriggerDeliveryProto coalesced_triggers = 17;
+  WorkflowWorkerLeaseProto lease = 18;
+  repeated WorkflowStepDefProto steps = 19;
+  repeated WorkflowStepInvocationProto invocations = 20;
+  repeated WorkflowConditionDecisionProto conditions = 21;
+  repeated WorkflowFanInStateProto fan_ins = 22;
+  repeated WorkflowWaitRecordProto waits = 23;
+  WorkflowCancellationRecordProto cancellation = 24;
+  repeated WorkflowRunJournalEntryProto journal_entries = 25;
+  WorkflowReplayPlanProto replay_plan = 26;
+  int64 created_at_unix_ms = 27;
+  int64 updated_at_unix_ms = 28;
+}
+
+message ListWorkflowRunsRequest {
+  string namespace = 1;
+  string project = 2;
+  string phase = 3;
+}
+
+message ListWorkflowRunsResponse {
+  repeated WorkflowRunSummary runs = 1;
+  string version_pin_notice = 2;
+  string replay_boundary_notice = 3;
+  string cancellation_boundary_notice = 4;
+}
+
+message GetWorkflowRunRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+}
+
+message GetWorkflowRunResponse {
+  WorkflowRunDetail run = 1;
+  string version_pin_notice = 2;
+  string replay_boundary_notice = 3;
+  string cancellation_boundary_notice = 4;
+}
+
+message CreateWorkflowRunRequest {
+  string namespace = 1;
+  string project = 2;
+  string application = 3;
+  string scope_label = 4;
+  PinnedWorkflowVersionProto pinned_workflow = 5;
+  repeated PinnedActionRefProto pinned_actions = 6;
+  PinnedAgentConfigProto pinned_agent = 7;
+  WorkflowTriggerPolicyProto trigger_policy = 8;
+  WorkflowTriggerDeliveryProto trigger = 9;
+  repeated WorkflowStepDefProto steps = 10;
+  string worker_id = 11;
+}
+
+message CreateWorkflowRunResponse {
+  WorkflowRunDetail run = 1;
+  bool deduplicated = 2;
+  bool coalesced = 3;
+  string reason = 4;
+}
+
+message HoldWorkflowRunRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+  string reason = 4;
+}
+
+message HoldWorkflowRunResponse {
+  WorkflowRunDetail run = 1;
+}
+
+message ResumeWorkflowRunRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+}
+
+message ResumeWorkflowRunResponse {
+  WorkflowRunDetail run = 1;
+}
+
+message ResumeWorkflowWaitRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+  string wait_id = 4;
+  string resume_token = 5;
+  string correlation_key = 6;
+  string resolution_json = 7;
+  string decision_receipt_ref = 8;
+  int64 expected_fence_epoch = 9;
+}
+
+message ResumeWorkflowWaitResponse {
+  WorkflowRunDetail run = 1;
+}
+
+message CancelWorkflowRunRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+  string reason = 4;
+}
+
+message CancelWorkflowRunResponse {
+  WorkflowRunDetail run = 1;
 }
