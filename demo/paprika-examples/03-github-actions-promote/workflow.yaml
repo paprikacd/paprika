@@ -1,0 +1,24 @@
+name: Build Promote Verify
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+jobs:
+  deliver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify release status and trigger pinned sync
+        env:
+          PAPRIKA_SERVER: https://paprika.example.com
+          PAPRIKA_TOKEN: ${{ secrets.PAPRIKA_OIDC_TOKEN }}
+        run: |
+          paprika status
+          paprika apps sync orders -n prod
+          paprika releases list -n prod

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="t3 d3">
+<title id="t3">GitOps reconciliation loop for Kubernetes</title>
+<desc id="d3">Closed-loop diagram showing Git desired state, controller diff engine, Kubernetes API apply, and continuous drift observation.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102334"/><stop offset="1" stop-color="#1d3449"/></linearGradient>
+  <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#g)"/>
+<path d="M0 120H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+  <text x="70" y="84" font-size="18" font-weight="700" letter-spacing="4">GITOPS / RECONCILIATION</text>
+  <text x="1130" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+  <rect x="90" y="190" width="280" height="300" fill="#182e42" stroke="#8fb4cc" stroke-width="1.5"/>
+  <rect x="460" y="190" width="280" height="300" fill="#1b3a3a" stroke="#90d8bf" stroke-width="2"/>
+  <rect x="830" y="190" width="280" height="300" fill="#182e42" stroke="#8fb4cc" stroke-width="1.5"/>
+  <path d="M370 300H460M740 300H830" stroke="#90d8bf" stroke-width="3"/>
+  <path d="M970 490V535H230V490" fill="none" stroke="#eebc87" stroke-width="2.5" stroke-dasharray="8 6"/>
+  <text x="230" y="265" text-anchor="middle" font-size="18" font-weight="700">GIT DESIRED</text>
+  <text x="230" y="320" text-anchor="middle" font-size="14" fill="#95bad0">Commit-pinned SHA</text>
+  <text x="230" y="355" text-anchor="middle" font-size="14" fill="#b3cde0">Helm / Kustomize / YAML</text>
+  <text x="600" y="265" text-anchor="middle" font-size="18" font-weight="700" fill="#90d8bf">RECONCILER</text>
+  <text x="600" y="320" text-anchor="middle" font-size="14" fill="#d4efe2">AppProject RBAC gate</text>
+  <text x="600" y="355" text-anchor="middle" font-size="14" fill="#d4efe2">GVR-qualified diff</text>
+  <text x="970" y="265" text-anchor="middle" font-size="18" font-weight="700">CLUSTER LIVE</text>
+  <text x="970" y="320" text-anchor="middle" font-size="14" fill="#95bad0">Observed status</text>
+  <text x="970" y="355" text-anchor="middle" font-size="14" fill="#b3cde0">Opt-in safe pruning</text>
+  <text x="600" y="562" text-anchor="middle" font-size="14" fill="#eebc87">CONTINUOUS DRIFT OBSERVATION LOOP</text>
+  <text x="70" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">DESIRED STATE · RBAC · OBSERVED DRIFT</text>
+</g>
+</svg>

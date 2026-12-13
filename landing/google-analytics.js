@@ -8,6 +8,9 @@
     "docs_open",
     "demo_open",
     "blog_open",
+    "compare_open",
+    "tool_open",
+    "tool_complete",
     "mcp_copy",
     "code_copy",
     "docs_search",
@@ -16,7 +19,14 @@
   function allowedPath(pathname) {
     if (typeof pathname !== "string") return false;
     if (pathname === "/paprika/" || pathname === "/paprika/index.html" || pathname === "/paprika/tour.html") return true;
-    if (pathname.startsWith("/paprika/docs/") || pathname.startsWith("/paprika/blog/")) return true;
+    if (
+      pathname.startsWith("/paprika/docs/") ||
+      pathname.startsWith("/paprika/blog/") ||
+      pathname.startsWith("/paprika/kubernetes/") ||
+      pathname.startsWith("/paprika/compare/") ||
+      pathname.startsWith("/paprika/tools/") ||
+      pathname.startsWith("/paprika/examples/")
+    ) return true;
     return false;
   }
 

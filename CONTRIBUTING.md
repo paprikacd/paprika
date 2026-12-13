@@ -13,11 +13,25 @@ Thank you for considering a contribution. Bug reports, usage questions, document
 
 ### Prerequisites
 
-- Go 1.26+
-- Docker
+- Go 1.27+ (matches `go.mod` and CI `1.27.5`)
+- Node.js 26+ (see `.nvmrc`, required for `ui/` and `landing/` edits)
+- Docker (or Micropod on macOS)
 - kubectl
 - Access to a Kubernetes cluster (v1.29+) or [Kind](https://kind.sigs.k8s.io/) for integration testing
 - [golangci-lint](https://golangci-lint.run/) v2.x (`make lint` installs it automatically)
+
+### First Contribution in Under 15 Minutes
+
+Pick a scoped change area and run only its fast local feedback loop:
+
+| Area | Directory | Fast Local Verification (< 60s) |
+| --- | --- | --- |
+| Controllers & diff engine | `internal/engine/`, `internal/controller/` | `go test -race ./internal/engine ./internal/controller/pipelines -count=1` |
+| Sandbox control plane | `internal/sandboxes/`, `internal/controller/sandboxes/` | `go test -race ./internal/sandboxes/... ./internal/controller/sandboxes/... -count=1` |
+| Paprika Insights & Console UI | `ui/`, `ui/packages/insights/` | `cd ui && npm test` and `npm run insights:lab` |
+| Public docs, guides & comparisons | `docs/`, `landing/` | `npm test --prefix landing` |
+| Runnable Kubernetes examples | `demo/paprika-examples/` | `node demo/paprika-examples/verify-examples.mjs` |
+| CI & workflow contracts | `.github/workflows/`, `internal/cicontract/` | `go test -race ./internal/cicontract/... -count=1` |
 
 ### Local Development
 

@@ -92,7 +92,7 @@ test('fails closed for config, privacy signals, host, iframe, and disallowed rou
   assert.equal(eligible(config, win.location, { globalPrivacyControl: true }, win), false);
   assert.equal(eligible(config, win.location, {}, { top: {}, self: {} }), false);
 
-  for (const ok of ['/paprika/', '/paprika/index.html', '/paprika/tour.html', '/paprika/docs/', '/paprika/docs/dashboards/', '/paprika/blog/ai-first/']) {
+  for (const ok of ['/paprika/', '/paprika/index.html', '/paprika/tour.html', '/paprika/docs/', '/paprika/docs/dashboards/', '/paprika/blog/ai-first/', '/paprika/kubernetes/', '/paprika/compare/', '/paprika/compare/argocd/', '/paprika/tools/', '/paprika/examples/']) {
     assert.equal(allowedPath(ok), true, ok);
   }
   for (const blocked of ['/', '/other/', '/paprika/demo/', '/paprika/demo/dashboard/insights/', '/paprika/charts/', '/paprika-private/']) {

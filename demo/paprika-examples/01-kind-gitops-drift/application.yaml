@@ -1,0 +1,18 @@
+apiVersion: pipelines.paprika.io/v1alpha1
+kind: Application
+metadata:
+  name: checkout-demo
+  namespace: paprika-demo
+spec:
+  project: default
+  source:
+    type: git
+    repoURL: https://github.com/paprikacd/paprika.git
+    targetRevision: master
+    path: demo/manifests
+  syncOptions:
+    prune: false
+    selfHeal: false
+  stages:
+    - name: dev
+      ring: 1

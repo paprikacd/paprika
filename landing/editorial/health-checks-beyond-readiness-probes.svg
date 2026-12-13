@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="t6 d6">
+<title id="t6">Kubernetes health checks beyond readiness probes</title>
+<desc id="d6">Layered health architecture separating startup, liveness, and readiness probes from Prometheus SLO and release analysis gates.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102334"/><stop offset="1" stop-color="#1d3449"/></linearGradient>
+  <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#g)"/>
+<path d="M0 120H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+  <text x="70" y="84" font-size="18" font-weight="700" letter-spacing="4">OBSERVABILITY / HEALTH LAYERS</text>
+  <text x="1130" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+  <rect x="90" y="165" width="1020" height="86" fill="#1b3a3a" stroke="#90d8bf" stroke-width="2"/>
+  <rect x="90" y="275" width="1020" height="86" fill="#182e42" stroke="#8fb4cc" stroke-width="1.5"/>
+  <rect x="90" y="385" width="1020" height="86" fill="#182e42" stroke="#55778f" stroke-width="1.5"/>
+  <rect x="90" y="495" width="1020" height="72" fill="#172b3f" stroke="#55778f" stroke-width="1.5"/>
+  <text x="125" y="216" font-size="18" font-weight="700" fill="#90d8bf">LAYER 4 — USER-FACING SLO &amp; ANALYSIS GATES</text>
+  <text x="1075" y="216" text-anchor="end" font-size="14" fill="#d4efe2">5xx ratio · p99 latency · error budget</text>
+  <text x="125" y="326" font-size="18" font-weight="700">LAYER 3 — READINESS PROBE (/readyz)</text>
+  <text x="1075" y="326" text-anchor="end" font-size="14" fill="#b3cde0">EndpointSlice traffic eligibility</text>
+  <text x="125" y="436" font-size="18" font-weight="700">LAYER 2 — LIVENESS PROBE (/healthz)</text>
+  <text x="1075" y="436" text-anchor="end" font-size="14" fill="#95bad0">Local deadlock only (never external DB)</text>
+  <text x="125" y="538" font-size="17" font-weight="700">LAYER 1 — STARTUP PROBE</text>
+  <text x="1075" y="538" text-anchor="end" font-size="14" fill="#95bad0">Protects slow initialization</text>
+  <text x="70" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">STARTUP · LIVENESS · READINESS · SLO GATES</text>
+</g>
+</svg>

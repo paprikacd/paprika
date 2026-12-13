@@ -58,6 +58,25 @@
       }
     },
     {
+      "slug": "production-credibility",
+      "title": "Production credibility and verification gates",
+      "description": "Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika's claims.",
+      "section": "Start",
+      "source": "docs/guides/production-credibility.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "Every Paprika capability claim links to automated Go race tests, Kind integration lanes, and immutable release checksums.",
+        "caption": "Verify claims against maintained tests and evaluate early-stage v1alpha1 APIs on a non-production cluster."
+      }
+    },
+    {
       "slug": "pipelines",
       "title": "Run Kubernetes delivery pipelines",
       "description": "Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.",
@@ -153,6 +172,44 @@
       }
     },
     {
+      "slug": "sandboxes",
+      "title": "Run isolated provider-backed sandboxes",
+      "description": "Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution.",
+      "section": "Deliver",
+      "source": "docs/guides/sandboxes.md",
+      "image": {
+        "src": "article-images/pipeline-running.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/pipeline-running-mobile.png",
+          "width": 600,
+          "height": 880
+        },
+        "alt": "Sandbox and SandboxRun CRDs reconcile provider-backed compute instances with AppProject quotas and execution fencing.",
+        "caption": "Opt-in sandbox execution keeps native Kubernetes Jobs as default while enforcing tenant quotas, finalizers, and replay-safe run fencing."
+      }
+    },
+    {
+      "slug": "gitops-interoperability",
+      "title": "Coexist safely with Argo CD and Flux",
+      "description": "Define explicit resource ownership boundaries, namespace partitioning, observe-only onboarding, and prune-safe migrations alongside Argo CD or Flux.",
+      "section": "Deliver",
+      "source": "docs/guides/gitops-interoperability.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "Explicit namespace and label ownership boundaries prevent Argo CD, Flux, and Paprika from reconciling the same Kubernetes object.",
+        "caption": "Partition namespaces and disable pruning on the departing controller before transferring workload ownership."
+      }
+    },
+    {
       "slug": "releasing",
       "title": "Release and versioning guide",
       "description": "Follow Paprika's Semantic Versioning policy, Conventional Commits release notes pipeline, supply-chain digest verification, and agentic release workflow.",
@@ -169,6 +226,25 @@
         },
         "alt": "A tagged Git commit advances through preflight guards, multi-arch binary and SBOM builds, OCI Helm publishing, and immutable digest verification before public release.",
         "caption": "Tag-driven releases verify checksums, SPDX SBOMs, container image digests, and OCI Helm chart contents before publishing."
+      }
+    },
+    {
+      "slug": "growth-measurement",
+      "title": "Search Console, Flaggr, and adoption measurement",
+      "description": "Review Paprika's canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules.",
+      "section": "Observe",
+      "source": "docs/guides/growth-measurement.md",
+      "image": {
+        "src": "article-images/metrics.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/metrics-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Canonical URL normalization joins aggregate Search Console reporting with consented Flaggr sessions without capturing private inputs.",
+        "caption": "Strip query strings, enforce explicit consent and DNT/GPC fail-closed rules, and report sample sizes before drawing conclusions."
       }
     },
     {
@@ -731,6 +807,322 @@
         "src": "editorial/truthful-reliability-views.svg",
         "alt": "Technical diagram showing SLO burn-window populations, a pod memory request ledger with a 100% request marker, and a historical alert dry-run state machine.",
         "caption": "Explicit coverage states, request-versus-limit disclosures, and simulated dry-run receipts prevent false calm and noisy alert edits."
+      }
+    },
+    {
+      "slug": "kubernetes-deployment-strategies",
+      "title": "Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary",
+      "description": "Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns.",
+      "category": "Delivery",
+      "date": "2026-12-13T08:00:00Z",
+      "source": "landing/content/blog/kubernetes-deployment-strategies.md",
+      "image": {
+        "src": "article-images/canary.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Progressive deployment strategies shift traffic incrementally while workload readiness and metric analysis gate each step.",
+        "caption": "Match compute overhead, traffic control, and rollback speed to workload risk."
+      },
+      "cover": {
+        "src": "editorial/kubernetes-deployment-strategies.svg",
+        "alt": "Three technical panels comparing RollingUpdate, Blue-Green, and gated Canary deployment strategies.",
+        "caption": "Compare RollingUpdate surge pods, Blue-Green atomic switchover, and metric-gated Canary steps."
+      }
+    },
+    {
+      "slug": "kubernetes-cicd-github-actions",
+      "title": "Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify",
+      "description": "Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification.",
+      "category": "Delivery",
+      "date": "2026-12-13T07:50:00Z",
+      "source": "landing/content/blog/kubernetes-cicd-github-actions.md",
+      "image": {
+        "src": "article-images/pipeline-running.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/pipeline-running-mobile.png",
+          "width": 600,
+          "height": 880
+        },
+        "alt": "CI builds an immutable digest while delivery promotion tracks pinned Git commits and rollout health.",
+        "caption": "Separate artifact production from cluster reconciliation and always promote immutable digests."
+      },
+      "cover": {
+        "src": "editorial/kubernetes-cicd-github-actions.svg",
+        "alt": "Four-stage CI/CD pipeline connecting pinned Git commits, immutable OCI digests, OIDC promotion, and rollout verification.",
+        "caption": "Pin GitHub Actions by SHA, build immutable digests, and verify rollout health after apply."
+      }
+    },
+    {
+      "slug": "gitops-for-kubernetes-practical-guide",
+      "title": "GitOps for Kubernetes: desired state, reconciliation, drift, and security",
+      "description": "Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries.",
+      "category": "Operations",
+      "date": "2026-12-13T07:40:00Z",
+      "source": "landing/content/blog/gitops-for-kubernetes-practical-guide.md",
+      "image": {
+        "src": "article-images/deployment.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/deployment-mobile.png",
+          "width": 600,
+          "height": 910
+        },
+        "alt": "Git desired state feeds a reconciler that diffs against live Kubernetes objects and observes drift continuously.",
+        "caption": "Keep Git as source of truth, isolate controller ownership, and preview prune candidates before deleting resources."
+      },
+      "cover": {
+        "src": "editorial/gitops-for-kubernetes-practical-guide.svg",
+        "alt": "Closed-loop GitOps reconciliation architecture connecting Git desired state, RBAC-gated diffing, and observed cluster state.",
+        "caption": "Declarative manifests, commit pinning, and explicit ownership keep cluster state auditable."
+      }
+    },
+    {
+      "slug": "kubernetes-canary-deployments-istio",
+      "title": "Kubernetes canary deployments with Istio and Gateway API",
+      "description": "Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification.",
+      "category": "Delivery",
+      "date": "2026-12-13T07:30:00Z",
+      "source": "landing/content/blog/kubernetes-canary-deployments-istio.md",
+      "image": {
+        "src": "article-images/canary.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Istio VirtualService routes weighted traffic to stable and canary backends guarded by Prometheus error-rate analysis.",
+        "caption": "Require observed request volume before treating an empty 5xx metric as healthy."
+      },
+      "cover": {
+        "src": "editorial/kubernetes-canary-deployments-istio.svg",
+        "alt": "Traffic-weighted canary split between stable 90% and canary 10% services gated by Prometheus analysis.",
+        "caption": "Shift bounded traffic percentages and abort automatically when error thresholds breach."
+      }
+    },
+    {
+      "slug": "rollback-failed-kubernetes-deployment",
+      "title": "How to roll back a failed Kubernetes deployment safely",
+      "description": "Inspect revision history, avoid GitOps auto-sync fights, handle schema migrations, and restore verified Kubernetes releases deterministically.",
+      "category": "Operations",
+      "date": "2026-12-13T07:20:00Z",
+      "source": "landing/content/blog/rollback-failed-kubernetes-deployment.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "Deterministic rollback restores a verified prior snapshot hash while aligning GitOps sync state.",
+        "caption": "Align Git state with rollback targets so self-healing controllers do not re-apply the broken revision."
+      },
+      "cover": {
+        "src": "editorial/rollback-failed-kubernetes-deployment.svg",
+        "alt": "Diagram showing rollback from degraded revision 43 back to verified accepted revision 42 with post-restore SLO checks.",
+        "caption": "Verify revision history, prevent self-heal fights, and confirm error rates after rollback."
+      }
+    },
+    {
+      "slug": "health-checks-beyond-readiness-probes",
+      "title": "Kubernetes health checks beyond readiness probes",
+      "description": "Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips.",
+      "category": "Operations",
+      "date": "2026-12-13T07:10:00Z",
+      "source": "landing/content/blog/health-checks-beyond-readiness-probes.md",
+      "image": {
+        "src": "article-images/metrics.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/metrics-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Layered Kubernetes health checks combine kubelet probes with Prometheus SLO metrics and release analysis.",
+        "caption": "Probes govern pod lifecycle; SLOs and release gates evaluate real user impact."
+      },
+      "cover": {
+        "src": "editorial/health-checks-beyond-readiness-probes.svg",
+        "alt": "Four-layer health architecture stacking startup, liveness, readiness, and SLO analysis gates.",
+        "caption": "Keep external dependencies out of liveness probes and gate releases on live SLO telemetry."
+      }
+    },
+    {
+      "slug": "multi-cluster-kubernetes-deployments",
+      "title": "Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation",
+      "description": "Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains.",
+      "category": "Delivery",
+      "date": "2026-12-13T07:00:00Z",
+      "source": "landing/content/blog/multi-cluster-kubernetes-deployments.md",
+      "image": {
+        "src": "article-images/cluster-targets.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/cluster-targets-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Multi-cluster stage promotion isolates staging ring 1 from production regional failure domains.",
+        "caption": "Separate read-only cluster observation from deployment write credentials and promote through explicit rings."
+      },
+      "cover": {
+        "src": "editorial/multi-cluster-kubernetes-deployments.svg",
+        "alt": "Control plane promoting a pinned SHA through staging ring 1 and gated regional production clusters in ring 2.",
+        "caption": "Isolate failure domains across rings and verify target reachability before advancing."
+      }
+    },
+    {
+      "slug": "debugging-stuck-kubernetes-rollouts",
+      "title": "Debugging stuck Kubernetes rollouts: a systematic five-step checklist",
+      "description": "Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands.",
+      "category": "Operations",
+      "date": "2026-12-13T06:50:00Z",
+      "source": "landing/content/blog/debugging-stuck-kubernetes-rollouts.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "Diagnostic workflow classifying stuck Kubernetes rollouts across scheduling, image pull, container crashes, and PDB deadlocks.",
+        "caption": "Classify stuck rollouts systematically across capacity, credentials, crashes, and probe/PDB constraints."
+      },
+      "cover": {
+        "src": "editorial/debugging-stuck-kubernetes-rollouts.svg",
+        "alt": "Four-quadrant rollout triage diagram covering scheduling quotas, image pulls, crash loops, and PDB deadlocks.",
+        "caption": "Isolate scheduling, image, crash, and disruption-budget causes before forcing a rollout."
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "slug": "argocd",
+      "title": "Paprika vs Argo CD",
+      "description": "Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity.",
+      "section": "Comparisons",
+      "source": "landing/content/compare/argocd.md",
+      "image": {
+        "src": "article-images/deployment.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/deployment-mobile.png",
+          "width": 600,
+          "height": 910
+        },
+        "alt": "Comparison of declarative Kubernetes delivery architectures between Argo CD and Paprika.",
+        "caption": "Compare verified capabilities, maturity, and safe coexistence boundaries before choosing a GitOps controller."
+      }
+    },
+    {
+      "slug": "fluxcd",
+      "title": "Paprika vs Flux CD",
+      "description": "Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy.",
+      "section": "Comparisons",
+      "source": "landing/content/compare/fluxcd.md",
+      "image": {
+        "src": "article-images/deployment.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/deployment-mobile.png",
+          "width": 600,
+          "height": 910
+        },
+        "alt": "Comparison of Flux CD modular toolkit reconciliation against Paprika's unified release and observability model.",
+        "caption": "Evaluate headless GitOps toolkit ergonomics against unified release promotion and built-in dashboards."
+      }
+    },
+    {
+      "slug": "argo-rollouts",
+      "title": "Paprika vs Argo Rollouts",
+      "description": "Compare Paprika and Argo Rollouts on Istio and Gateway API traffic routing, analysis gates, rollback bindings, preflight checks, and maturity.",
+      "section": "Comparisons",
+      "source": "landing/content/compare/argo-rollouts.md",
+      "image": {
+        "src": "article-images/canary.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Comparison of progressive canary routing, metric analysis, and rollback bindings in Argo Rollouts and Paprika.",
+        "caption": "Match traffic-router ecosystem breadth against integrated release snapshots and decision receipts."
+      }
+    },
+    {
+      "slug": "flagger",
+      "title": "Paprika vs Flagger",
+      "description": "Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability.",
+      "section": "Comparisons",
+      "source": "landing/content/compare/flagger.md",
+      "image": {
+        "src": "article-images/canary.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Comparison of Flagger Deployment-watching canaries against Paprika ring-based release promotion and gates.",
+        "caption": "Evaluate Flux-native Deployment automation alongside explicit multi-stage approval and observability workflows."
+      }
+    },
+    {
+      "slug": "argocd-vs-flux",
+      "title": "Argo CD vs Flux CD: architecture and tradeoffs",
+      "description": "An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns.",
+      "section": "Comparisons",
+      "source": "landing/content/compare/argocd-vs-flux.md",
+      "image": {
+        "src": "article-images/cluster-targets.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/cluster-targets-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Architectural tradeoffs between centralized Argo CD and composable Flux CD GitOps controllers.",
+        "caption": "An objective decision framework for CNCF-graduated GitOps controllers independent of Paprika adoption."
+      }
+    },
+    {
+      "slug": "kubernetes-cd-tools",
+      "title": "Open-source Kubernetes CD tools compared",
+      "description": "Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity.",
+      "section": "Comparisons",
+      "source": "landing/content/compare/kubernetes-cd-tools.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "Landscape comparison of open-source Kubernetes continuous delivery tools across sync, pipelines, rollouts, and observability.",
+        "caption": "Test failure modes on Kind before selecting a continuous delivery stack."
       }
     }
   ]

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="t1 d1">
+<title id="t1">Kubernetes deployment strategies compared</title>
+<desc id="d1">Technical comparison of RollingUpdate, Blue-Green, and Canary traffic patterns on a navy engineering grid.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102334"/><stop offset="1" stop-color="#1d3449"/></linearGradient>
+  <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#g)"/>
+<path d="M0 120H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+  <text x="70" y="84" font-size="18" font-weight="700" letter-spacing="4">DEPLOYMENTS / STRATEGIES</text>
+  <text x="1130" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+  <rect x="70" y="160" width="330" height="380" fill="#182e42" stroke="#55778f" stroke-width="1.5"/>
+  <rect x="435" y="160" width="330" height="380" fill="#182e42" stroke="#55778f" stroke-width="1.5"/>
+  <rect x="800" y="160" width="330" height="380" fill="#182e42" stroke="#90d8bf" stroke-width="2"/>
+  <text x="100" y="205" font-size="16" font-weight="700" letter-spacing="2" fill="#95bad0">01 ROLLING UPDATE</text>
+  <rect x="100" y="245" width="75" height="62" fill="#2e516a" stroke="#8fb4cc"/><rect x="195" y="245" width="75" height="62" fill="#2e516a" stroke="#8fb4cc"/>
+  <rect x="100" y="330" width="75" height="62" fill="#274b47" stroke="#90d8bf"/><rect x="195" y="330" width="75" height="62" fill="#274b47" stroke="#90d8bf"/>
+  <text x="100" y="470" font-size="15" fill="#b3cde0">maxSurge: 1 · maxUnavailable: 0</text>
+  <text x="465" y="205" font-size="16" font-weight="700" letter-spacing="2" fill="#95bad0">02 BLUE / GREEN</text>
+  <rect x="465" y="245" width="120" height="145" fill="#244662" stroke="#81a6c1"/><rect x="615" y="245" width="120" height="145" fill="#234840" stroke="#90d8bf"/>
+  <text x="525" y="325" text-anchor="middle" font-size="16" fill="#dce9f2">BLUE 0%</text>
+  <text x="675" y="325" text-anchor="middle" font-size="16" fill="#90d8bf">GREEN 100%</text>
+  <text x="465" y="470" font-size="15" fill="#b3cde0">Atomic switch · 2x compute</text>
+  <text x="830" y="205" font-size="16" font-weight="700" letter-spacing="2" fill="#90d8bf">03 CANARY GATED</text>
+  <rect x="830" y="250" width="270" height="36" fill="#213c53" stroke="#81a6c1"/><rect x="830" y="250" width="27" height="36" fill="#90d8bf"/>
+  <rect x="830" y="305" width="270" height="36" fill="#213c53" stroke="#81a6c1"/><rect x="830" y="305" width="68" height="36" fill="#90d8bf"/>
+  <rect x="830" y="360" width="270" height="36" fill="#213c53" stroke="#81a6c1"/><rect x="830" y="360" width="135" height="36" fill="#90d8bf"/>
+  <text x="830" y="470" font-size="15" fill="#d4efe2">10% → 25% → 50% + SLO Gate</text>
+  <text x="70" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">ROLLING · BLUE-GREEN · CANARY</text>
+</g>
+</svg>

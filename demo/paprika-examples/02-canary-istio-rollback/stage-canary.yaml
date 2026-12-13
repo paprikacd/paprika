@@ -1,0 +1,29 @@
+apiVersion: pipelines.paprika.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod-canary
+  namespace: paprika-canary
+spec:
+  name: prod
+  ring: 2
+  templates:
+    - payments-api
+  trafficRouter:
+    istio:
+      virtualService: payments-vsvc
+      stableService: payments-stable
+      canaryService: payments-canary
+  canary:
+    steps:
+      - weight: 10
+        pauseSeconds: 120
+      - weight: 25
+        pauseSeconds: 180
+      - weight: 50
+        pauseSeconds: 300
+    analysis:
+      checks:
+        - name: error-rate-slo
+          type: prometheus
+          successThreshold: "99"
+          timeoutSeconds: 60
