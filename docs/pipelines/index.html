@@ -44,7 +44,7 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Run Kubernetes delivery pipelines</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/" aria-current="page">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li><li class="toc-level-2"><a href="#durable-workflow-runs-conditions-fencing-and-resumable-waits">Durable workflow runs, conditions, fencing, and resumable waits</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="pipeline-workflows">Run Kubernetes delivery pipelines</h1><p class="article-description">Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/pipelines.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -333,6 +333,41 @@ paprika actions get kubernetes.patch-env --namespace commerce
 paprika actions test kubernetes.patch-env --version 2 --scenario lost_response
 paprika actions draft kubernetes.patch-env --spec-file ./draft-spec.json --expected-revision builtin-v2
 paprika actions publish kubernetes.patch-env --expected-revision &lt;rev&gt; --summary &quot;Raise timeout to 90s&quot;
+</code></pre></div>
+<h2 id="durable-workflow-runs-conditions-fencing-and-resumable-waits">Durable workflow runs, conditions, fencing, and resumable waits</h2>
+<p>Durable workflow runs extend Paprika's execution model with restart-safe
+scheduling state managed in the console at <strong>Delivery → Pipelines → Runs</strong>
+(<code>/dashboard/pipelines/runs/</code>) and via the <code>paprika runs</code> CLI.</p>
+<ul>
+<li><strong>Pinned versions &amp; 4-tier execution identities</strong>: Every run pins its
+workflow version, published action versions and implementation identities,
+agent/model configuration, and resolved target scope. Run ID, step invocation
+ID, concrete attempt ID, and logical effect ID are tracked separately so
+retries and lost-response reconciliation share a stable effect identity.</li>
+<li><strong>Trigger deduplication, coalescing &amp; concurrency</strong>: Repeated deliveries of
+<code>(sourceEventId, triggerId)</code> deduplicate cleanly; incident coalescing
+(<code>coalesce_open</code>) merges subsequent alerts onto an active run; resource
+concurrency (<code>forbid_overlap</code>) prevents overlapping mutations on the same
+target lock key.</li>
+<li><strong>3-valued branches, required/optional fan-in &amp; resumable waits</strong>: Condition
+decisions persist <code>true</code>, <code>false</code>, or <code>unknown</code> without collapsing <code>unknown</code>
+into <code>false</code>. Parallel fan-in separates required vs optional upstream inputs
+so optional failures do not fail the merge. Timer deadlines, external-event
+correlation keys, and human reviews persist single-use resume tokens guarded
+by monotonic worker fence epochs (<code>FenceEpoch</code>).</li>
+<li><strong>Safe history replay, pause &amp; cancellation</strong>: Replay resumes strictly from
+persisted decisions and completed results without reissuing tool, model, or
+external-effect calls (<code>ReissuedCallCount == 0</code>). Pausing stops new step
+scheduling; cancelling records in-flight operations and uncertain external
+effects separately from rollback/compensation (<code>not_started</code>) and projects
+causal transition records into the <code>#246</code> execution journal.</li>
+</ul>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 9"><code class="language-sh">paprika runs list --namespace commerce --project payments
+paprika runs get run-1843 --namespace commerce
+paprika runs pause run-1843 --reason &quot;Maintenance window&quot;
+paprika runs resume run-1843
+paprika runs resume-wait run-1843 --wait-id wait-review_change-1 --token &lt;resume-token&gt; --fence-epoch 2
+paprika runs cancel run-1843 --reason &quot;Operator abort&quot;
 </code></pre></div>
 </div>
 </article>
