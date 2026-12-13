@@ -122,25 +122,25 @@ fi
 
 # --- Test 4: compose-release-body.sh injects highlights + digests once and stays idempotent ---
 cat >"${tmp_dir}/draft.md" <<'EOF'
-## Paprika 0.5.0
+## 🌶️ Paprika 0.5.0
 
-### Installation
+### 📦 Installation
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | PAPRIKA_VERSION=v0.5.0 sh
 ```
 
 ## Changelog
-### Features
+### ✨ Features
 * abc1234 feat(insights): add differential profiling workbench
 
 **Full Changelog**: https://github.com/paprikacd/paprika/compare/v0.4.8...v0.5.0
 EOF
 
 cat >"${tmp_dir}/highlights.md" <<'EOF'
-# Paprika v0.5.0
+# 🌶️ Paprika v0.5.0
 
-### Highlights
+### ✨ Highlights
 
 - Live Pyroscope profiling and OpenCost interval allocations in Insights.
 EOF
@@ -155,11 +155,11 @@ bash "${compose}" \
   --chart-digest "${chart}" \
   --highlights-file "${tmp_dir}/highlights.md" >"${tmp_dir}/final1.md"
 
-grep -Fq "### Highlights" "${tmp_dir}/final1.md" || fail "missing injected highlights"
-grep -Fq "### Verified Supply-Chain Artifacts" "${tmp_dir}/final1.md" || fail "missing supply-chain section"
+grep -Fq "### ✨ Highlights" "${tmp_dir}/final1.md" || fail "missing injected highlights"
+grep -Fq "### 🛡️ Verified Supply-Chain Artifacts" "${tmp_dir}/final1.md" || fail "missing supply-chain section"
 grep -Fq "${img}" "${tmp_dir}/final1.md" || fail "missing image digest"
 grep -Fq "oci://${chart}" "${tmp_dir}/final1.md" || fail "missing chart digest"
-if grep -Fq "# Paprika v0.5.0" "${tmp_dir}/final1.md"; then
+if grep -Fq "# 🌶️ Paprika v0.5.0" "${tmp_dir}/final1.md"; then
   fail "duplicate H1 heading was not stripped from highlights"
 fi
 
@@ -178,10 +178,10 @@ python3 - "${tmp_dir}/final1.md" <<'PY'
 import sys
 body = open(sys.argv[1], encoding="utf-8").read()
 markers = [
-    "## Paprika 0.5.0",
-    "### Highlights",
-    "### Installation",
-    "### Verified Supply-Chain Artifacts",
+    "## 🌶️ Paprika 0.5.0",
+    "### ✨ Highlights",
+    "### 📦 Installation",
+    "### 🛡️ Verified Supply-Chain Artifacts",
     "## Changelog",
     "**Full Changelog**:",
 ]

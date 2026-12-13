@@ -94,28 +94,28 @@ changelog:
       - "^style(\\([^)]+\\))?:"
       - "(?i)\\[skip ci\\]"
   groups:
-    - title: "Breaking Changes"
+    - title: "💥 Breaking Changes"
       regexp: "^.*?[a-z]+(\\([^)]+\\))?!:.*$"
       order: 0
-    - title: "Security"
+    - title: "🔒 Security"
       regexp: "^.*?(security(\\([^)]+\\))?!?:|fix\\(security\\):).*$"
       order: 1
-    - title: "Features"
+    - title: "✨ Features"
       regexp: "^.*?feat(\\([^)]+\\))?:.*$"
       order: 2
-    - title: "Bug Fixes"
+    - title: "🐛 Bug Fixes"
       regexp: "^.*?fix(\\([^)]+\\))?:.*$"
       order: 3
-    - title: "Performance"
+    - title: "⚡ Performance"
       regexp: "^.*?perf(\\([^)]+\\))?:.*$"
       order: 4
-    - title: "Refactoring"
+    - title: "♻️ Refactoring"
       regexp: "^.*?refactor(\\([^)]+\\))?:.*$"
       order: 5
-    - title: "Documentation"
+    - title: "📚 Documentation"
       regexp: "^.*?docs(\\([^)]+\\))?:.*$"
       order: 6
-    - title: "Other Changes"
+    - title: "📦 Other Changes"
       order: 999
 
 release:
@@ -128,9 +128,9 @@ release:
   # Never interpolate {{ .ReleaseNotes }} or {{ .Changelog }} inside header (that duplicates it).
   # verify-publish stamps curated docs/releases/<tag>.md highlights and verified @sha256: digests.
   header: |
-    ## Paprika {{ .Version }}
+    ## 🌶️ Paprika {{ .Version }}
 
-    ### Installation
+    ### 📦 Installation
 
     ```bash
     # CLI (macOS & Linux, amd64/arm64)

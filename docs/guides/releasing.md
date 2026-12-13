@@ -39,21 +39,21 @@ Both GoReleaser (`.goreleaser.yaml`) and GitHub's native release notes configura
 
 | Commit Prefix | Release Notes Section | Included in Changelog |
 | --- | --- | --- |
-| `<type>!:` or `BREAKING CHANGE:` footer | **Breaking Changes** | Yes |
-| `security:` or `fix(security):` | **Security** | Yes |
-| `feat:` or `feat(<scope>):` | **Features** | Yes |
-| `fix:` or `fix(<scope>):` | **Bug Fixes** | Yes |
-| `perf:` or `perf(<scope>):` | **Performance** | Yes |
-| `refactor:` or `refactor(<scope>):` | **Refactoring** | Yes |
-| `docs:` or `docs(<scope>):` | **Documentation** | Yes |
+| `<type>!:` or `BREAKING CHANGE:` footer | **💥 Breaking Changes** | Yes |
+| `security:` or `fix(security):` | **🔒 Security** | Yes |
+| `feat:` or `feat(<scope>):` | **✨ Features** | Yes |
+| `fix:` or `fix(<scope>):` | **🐛 Bug Fixes** | Yes |
+| `perf:` or `perf(<scope>):` | **⚡ Performance** | Yes |
+| `refactor:` or `refactor(<scope>):` | **♻️ Refactoring** | Yes |
+| `docs:` or `docs(<scope>):` | **📚 Documentation** | Yes |
 | `chore(deps):`, `chore(release):`, `ci:`, `test:`, `style:`, merge commits, `[skip ci]` | Filtered out | No |
 
 ### Curated Highlights & Immutable Digest Stamping
 
 Auto-generated commit logs alone rarely explain upgrade impact. Paprika combines three layers cleanly into each published GitHub Release without duplicating `## Changelog`:
 
-1. **Curated highlights (`docs/releases/vX.Y.Z.md`)** — Optional Markdown file checked into the repository before tagging. When present, `verify-publish` injects its **Highlights** and **Upgrade Notes** directly below the release title.
-2. **Verified Supply-Chain Artifacts** — Immediately before flipping `draft: false`, `verify-publish` runs `hack/compose-release-body.sh` to stamp the exact verified `ghcr.io/paprikacd/paprika@sha256:...` image digest, `oci://ghcr.io/paprikacd/charts/paprika@sha256:...` chart digest, `checksums.txt` audit command, and SPDX 2.3 SBOM filenames.
+1. **Curated highlights (`docs/releases/vX.Y.Z.md`)** — Optional Markdown file checked into the repository before tagging. When present, `verify-publish` injects its **✨ Highlights** and **🧭 Upgrade Notes** directly below the release title.
+2. **🛡️ Verified Supply-Chain Artifacts** — Immediately before flipping `draft: false`, `verify-publish` runs `hack/compose-release-body.sh` to stamp the exact verified `ghcr.io/paprikacd/paprika@sha256:...` image digest, `oci://ghcr.io/paprikacd/charts/paprika@sha256:...` chart digest, `checksums.txt` audit command, and SPDX 2.3 SBOM filenames.
 3. **Categorized Changelog** — Generated once by GoReleaser from the tagged commit range, followed by the GitHub `compare` link.
 
 ## Cutting a Release
