@@ -2064,6 +2064,128 @@ export declare enum CapacityHistoryState {
 }
 
 /**
+ * Saved investigation casebook with immutable evidence captures (F09 / #221).
+ *
+ * @generated from enum paprika.v1.CasebookCaptureState
+ */
+export declare enum CasebookCaptureState {
+  /**
+   * @generated from enum value: CASEBOOK_CAPTURE_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CASEBOOK_CAPTURE_STATE_COMPLETE = 1;
+   */
+  COMPLETE = 1,
+
+  /**
+   * @generated from enum value: CASEBOOK_CAPTURE_STATE_PARTIAL = 2;
+   */
+  PARTIAL = 2,
+
+  /**
+   * @generated from enum value: CASEBOOK_CAPTURE_STATE_DEGRADED = 3;
+   */
+  DEGRADED = 3,
+
+  /**
+   * @generated from enum value: CASEBOOK_CAPTURE_STATE_INCOMPATIBLE = 4;
+   */
+  INCOMPATIBLE = 4,
+}
+
+/**
+ * @generated from enum paprika.v1.CasebookSignalState
+ */
+export declare enum CasebookSignalState {
+  /**
+   * @generated from enum value: CASEBOOK_SIGNAL_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CASEBOOK_SIGNAL_STATE_CAPTURED = 1;
+   */
+  CAPTURED = 1,
+
+  /**
+   * @generated from enum value: CASEBOOK_SIGNAL_STATE_NOT_CAPTURED = 2;
+   */
+  NOT_CAPTURED = 2,
+
+  /**
+   * @generated from enum value: CASEBOOK_SIGNAL_STATE_UNAVAILABLE = 3;
+   */
+  UNAVAILABLE = 3,
+
+  /**
+   * @generated from enum value: CASEBOOK_SIGNAL_STATE_TRUNCATED = 4;
+   */
+  TRUNCATED = 4,
+}
+
+/**
+ * @generated from enum paprika.v1.CasebookEvidenceKind
+ */
+export declare enum CasebookEvidenceKind {
+  /**
+   * @generated from enum value: CASEBOOK_EVIDENCE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CASEBOOK_EVIDENCE_KIND_METRIC_OBSERVATION = 1;
+   */
+  METRIC_OBSERVATION = 1,
+
+  /**
+   * @generated from enum value: CASEBOOK_EVIDENCE_KIND_TRACE = 2;
+   */
+  TRACE = 2,
+
+  /**
+   * @generated from enum value: CASEBOOK_EVIDENCE_KIND_LOG = 3;
+   */
+  LOG = 3,
+
+  /**
+   * @generated from enum value: CASEBOOK_EVIDENCE_KIND_FINDING = 4;
+   */
+  FINDING = 4,
+
+  /**
+   * @generated from enum value: CASEBOOK_EVIDENCE_KIND_EVENT = 5;
+   */
+  EVENT = 5,
+}
+
+/**
+ * @generated from enum paprika.v1.CasebookNoteKind
+ */
+export declare enum CasebookNoteKind {
+  /**
+   * @generated from enum value: CASEBOOK_NOTE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CASEBOOK_NOTE_KIND_OBSERVATION = 1;
+   */
+  OBSERVATION = 1,
+
+  /**
+   * @generated from enum value: CASEBOOK_NOTE_KIND_CANDIDATE_EXPLANATION = 2;
+   */
+  CANDIDATE_EXPLANATION = 2,
+
+  /**
+   * @generated from enum value: CASEBOOK_NOTE_KIND_NEXT_ACTION = 3;
+   */
+  NEXT_ACTION = 3,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -20064,6 +20186,1089 @@ export declare class GetClusterCapacityScenariosResponse extends Message<GetClus
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetClusterCapacityScenariosResponse;
 
   static equals(a: GetClusterCapacityScenariosResponse | PlainMessage<GetClusterCapacityScenariosResponse> | undefined, b: GetClusterCapacityScenariosResponse | PlainMessage<GetClusterCapacityScenariosResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookObservationPoint
+ */
+export declare class CasebookObservationPoint extends Message<CasebookObservationPoint> {
+  /**
+   * @generated from field: int64 occurred_at_unix_ms = 1;
+   */
+  occurredAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 collector_observed_at_unix_ms = 2;
+   */
+  collectorObservedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 paprika_received_at_unix_ms = 3;
+   */
+  paprikaReceivedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string series = 4;
+   */
+  series: string;
+
+  /**
+   * @generated from field: string cohort = 5;
+   */
+  cohort: string;
+
+  /**
+   * @generated from field: double value = 6;
+   */
+  value: number;
+
+  /**
+   * @generated from field: bool has_value = 7;
+   */
+  hasValue: boolean;
+
+  /**
+   * @generated from field: string label = 8;
+   */
+  label: string;
+
+  constructor(data?: PartialMessage<CasebookObservationPoint>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookObservationPoint";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookObservationPoint;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookObservationPoint;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookObservationPoint;
+
+  static equals(a: CasebookObservationPoint | PlainMessage<CasebookObservationPoint> | undefined, b: CasebookObservationPoint | PlainMessage<CasebookObservationPoint> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookEvidenceItem
+ */
+export declare class CasebookEvidenceItem extends Message<CasebookEvidenceItem> {
+  /**
+   * @generated from field: string evidence_id = 1;
+   */
+  evidenceId: string;
+
+  /**
+   * @generated from field: paprika.v1.CasebookEvidenceKind kind = 2;
+   */
+  kind: CasebookEvidenceKind;
+
+  /**
+   * @generated from field: string source_query_identity = 3;
+   */
+  sourceQueryIdentity: string;
+
+  /**
+   * @generated from field: string provider = 4;
+   */
+  provider: string;
+
+  /**
+   * @generated from field: string document_ref = 5;
+   */
+  documentRef: string;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 6;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_exclusive_unix_ms = 7;
+   */
+  windowEndExclusiveUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 captured_at_unix_ms = 8;
+   */
+  capturedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 arrived_at_unix_ms = 9;
+   */
+  arrivedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 selected_time_unix_ms = 10;
+   */
+  selectedTimeUnixMs: bigint;
+
+  /**
+   * @generated from field: string units = 11;
+   */
+  units: string;
+
+  /**
+   * @generated from field: string revision = 12;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: string summary = 13;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: string detail = 14;
+   */
+  detail: string;
+
+  /**
+   * @generated from field: int32 observation_count = 15;
+   */
+  observationCount: number;
+
+  /**
+   * @generated from field: int32 timestamp_count = 16;
+   */
+  timestampCount: number;
+
+  /**
+   * @generated from field: int32 series_count = 17;
+   */
+  seriesCount: number;
+
+  /**
+   * @generated from field: int32 cohort_count = 18;
+   */
+  cohortCount: number;
+
+  /**
+   * @generated from field: bool truncated = 19;
+   */
+  truncated: boolean;
+
+  /**
+   * @generated from field: string unavailable_reason = 20;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.CasebookObservationPoint points = 21;
+   */
+  points: CasebookObservationPoint[];
+
+  constructor(data?: PartialMessage<CasebookEvidenceItem>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookEvidenceItem";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookEvidenceItem;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookEvidenceItem;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookEvidenceItem;
+
+  static equals(a: CasebookEvidenceItem | PlainMessage<CasebookEvidenceItem> | undefined, b: CasebookEvidenceItem | PlainMessage<CasebookEvidenceItem> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookSignalManifest
+ */
+export declare class CasebookSignalManifest extends Message<CasebookSignalManifest> {
+  /**
+   * @generated from field: int32 metric_observations = 1;
+   */
+  metricObservations: number;
+
+  /**
+   * @generated from field: int32 metric_timestamps = 2;
+   */
+  metricTimestamps: number;
+
+  /**
+   * @generated from field: int32 metric_series = 3;
+   */
+  metricSeries: number;
+
+  /**
+   * @generated from field: int32 metric_cohorts = 4;
+   */
+  metricCohorts: number;
+
+  /**
+   * @generated from field: paprika.v1.CasebookSignalState metrics_state = 5;
+   */
+  metricsState: CasebookSignalState;
+
+  /**
+   * @generated from field: string metrics_reason = 6;
+   */
+  metricsReason: string;
+
+  /**
+   * @generated from field: int32 trace_count = 7;
+   */
+  traceCount: number;
+
+  /**
+   * @generated from field: paprika.v1.CasebookSignalState traces_state = 8;
+   */
+  tracesState: CasebookSignalState;
+
+  /**
+   * @generated from field: string traces_reason = 9;
+   */
+  tracesReason: string;
+
+  /**
+   * @generated from field: int32 log_count = 10;
+   */
+  logCount: number;
+
+  /**
+   * @generated from field: paprika.v1.CasebookSignalState logs_state = 11;
+   */
+  logsState: CasebookSignalState;
+
+  /**
+   * @generated from field: string logs_reason = 12;
+   */
+  logsReason: string;
+
+  /**
+   * @generated from field: int32 finding_count = 13;
+   */
+  findingCount: number;
+
+  constructor(data?: PartialMessage<CasebookSignalManifest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookSignalManifest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookSignalManifest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookSignalManifest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookSignalManifest;
+
+  static equals(a: CasebookSignalManifest | PlainMessage<CasebookSignalManifest> | undefined, b: CasebookSignalManifest | PlainMessage<CasebookSignalManifest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookCaptureSnapshot
+ */
+export declare class CasebookCaptureSnapshot extends Message<CasebookCaptureSnapshot> {
+  /**
+   * @generated from field: string capture_id = 1;
+   */
+  captureId: string;
+
+  /**
+   * @generated from field: uint32 schema_version = 2;
+   */
+  schemaVersion: number;
+
+  /**
+   * @generated from field: int64 captured_at_unix_ms = 3;
+   */
+  capturedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string captured_by = 4;
+   */
+  capturedBy: string;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 5;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_exclusive_unix_ms = 6;
+   */
+  windowEndExclusiveUnixMs: bigint;
+
+  /**
+   * @generated from field: paprika.v1.CasebookCaptureState capture_state = 7;
+   */
+  captureState: CasebookCaptureState;
+
+  /**
+   * @generated from field: string status_label = 8;
+   */
+  statusLabel: string;
+
+  /**
+   * @generated from field: paprika.v1.CasebookSignalManifest manifest = 9;
+   */
+  manifest?: CasebookSignalManifest;
+
+  /**
+   * @generated from field: bool truncated = 10;
+   */
+  truncated: boolean;
+
+  /**
+   * @generated from field: string truncation_notice = 11;
+   */
+  truncationNotice: string;
+
+  /**
+   * @generated from field: string redaction_notice = 12;
+   */
+  redactionNotice: string;
+
+  /**
+   * @generated from field: string retention_policy = 13;
+   */
+  retentionPolicy: string;
+
+  /**
+   * @generated from field: repeated string schematic_nodes = 14;
+   */
+  schematicNodes: string[];
+
+  /**
+   * @generated from field: repeated paprika.v1.CasebookEvidenceItem items = 15;
+   */
+  items: CasebookEvidenceItem[];
+
+  /**
+   * @generated from field: string content_digest = 16;
+   */
+  contentDigest: string;
+
+  constructor(data?: PartialMessage<CasebookCaptureSnapshot>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookCaptureSnapshot";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookCaptureSnapshot;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookCaptureSnapshot;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookCaptureSnapshot;
+
+  static equals(a: CasebookCaptureSnapshot | PlainMessage<CasebookCaptureSnapshot> | undefined, b: CasebookCaptureSnapshot | PlainMessage<CasebookCaptureSnapshot> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookNote
+ */
+export declare class CasebookNote extends Message<CasebookNote> {
+  /**
+   * @generated from field: string note_id = 1;
+   */
+  noteId: string;
+
+  /**
+   * @generated from field: paprika.v1.CasebookNoteKind kind = 2;
+   */
+  kind: CasebookNoteKind;
+
+  /**
+   * @generated from field: string body = 3;
+   */
+  body: string;
+
+  /**
+   * @generated from field: string author = 4;
+   */
+  author: string;
+
+  /**
+   * @generated from field: string linked_evidence_id = 5;
+   */
+  linkedEvidenceId: string;
+
+  /**
+   * @generated from field: int64 created_at_unix_ms = 6;
+   */
+  createdAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 7;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<CasebookNote>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookNote";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookNote;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookNote;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookNote;
+
+  static equals(a: CasebookNote | PlainMessage<CasebookNote> | undefined, b: CasebookNote | PlainMessage<CasebookNote> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookSummary
+ */
+export declare class CasebookSummary extends Message<CasebookSummary> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string case_id = 4;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: uint32 revision = 6;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: paprika.v1.CasebookCaptureState capture_state = 7;
+   */
+  captureState: CasebookCaptureState;
+
+  /**
+   * @generated from field: string status_label = 8;
+   */
+  statusLabel: string;
+
+  /**
+   * @generated from field: int64 captured_at_unix_ms = 9;
+   */
+  capturedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 10;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_exclusive_unix_ms = 11;
+   */
+  windowEndExclusiveUnixMs: bigint;
+
+  /**
+   * @generated from field: int32 evidence_count = 12;
+   */
+  evidenceCount: number;
+
+  /**
+   * @generated from field: int32 note_count = 13;
+   */
+  noteCount: number;
+
+  /**
+   * @generated from field: bool schema_incompatible = 14;
+   */
+  schemaIncompatible: boolean;
+
+  constructor(data?: PartialMessage<CasebookSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookSummary;
+
+  static equals(a: CasebookSummary | PlainMessage<CasebookSummary> | undefined, b: CasebookSummary | PlainMessage<CasebookSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CasebookDetail
+ */
+export declare class CasebookDetail extends Message<CasebookDetail> {
+  /**
+   * @generated from field: uint32 schema_version = 1;
+   */
+  schemaVersion: number;
+
+  /**
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 3;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 4;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string case_id = 5;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string title = 6;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string narrative = 7;
+   */
+  narrative: string;
+
+  /**
+   * @generated from field: string selected_evidence_id = 8;
+   */
+  selectedEvidenceId: string;
+
+  /**
+   * @generated from field: uint32 revision = 9;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: paprika.v1.CasebookCaptureSnapshot capture = 10;
+   */
+  capture?: CasebookCaptureSnapshot;
+
+  /**
+   * @generated from field: repeated paprika.v1.CasebookNote notes = 11;
+   */
+  notes: CasebookNote[];
+
+  /**
+   * @generated from field: int64 created_at_unix_ms = 12;
+   */
+  createdAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 13;
+   */
+  updatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string updated_by = 14;
+   */
+  updatedBy: string;
+
+  /**
+   * @generated from field: bool schema_incompatible = 15;
+   */
+  schemaIncompatible: boolean;
+
+  /**
+   * @generated from field: string schema_notice = 16;
+   */
+  schemaNotice: string;
+
+  /**
+   * @generated from field: string immutability_notice = 17;
+   */
+  immutabilityNotice: string;
+
+  /**
+   * @generated from field: string sharing_boundary_notice = 18;
+   */
+  sharingBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<CasebookDetail>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CasebookDetail";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CasebookDetail;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CasebookDetail;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CasebookDetail;
+
+  static equals(a: CasebookDetail | PlainMessage<CasebookDetail> | undefined, b: CasebookDetail | PlainMessage<CasebookDetail> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListInvestigationCasebooksRequest
+ */
+export declare class ListInvestigationCasebooksRequest extends Message<ListInvestigationCasebooksRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<ListInvestigationCasebooksRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListInvestigationCasebooksRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListInvestigationCasebooksRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListInvestigationCasebooksRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListInvestigationCasebooksRequest;
+
+  static equals(a: ListInvestigationCasebooksRequest | PlainMessage<ListInvestigationCasebooksRequest> | undefined, b: ListInvestigationCasebooksRequest | PlainMessage<ListInvestigationCasebooksRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListInvestigationCasebooksResponse
+ */
+export declare class ListInvestigationCasebooksResponse extends Message<ListInvestigationCasebooksResponse> {
+  /**
+   * @generated from field: repeated paprika.v1.CasebookSummary casebooks = 1;
+   */
+  casebooks: CasebookSummary[];
+
+  /**
+   * @generated from field: string immutability_notice = 2;
+   */
+  immutabilityNotice: string;
+
+  /**
+   * @generated from field: string sharing_boundary_notice = 3;
+   */
+  sharingBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<ListInvestigationCasebooksResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListInvestigationCasebooksResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListInvestigationCasebooksResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListInvestigationCasebooksResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListInvestigationCasebooksResponse;
+
+  static equals(a: ListInvestigationCasebooksResponse | PlainMessage<ListInvestigationCasebooksResponse> | undefined, b: ListInvestigationCasebooksResponse | PlainMessage<ListInvestigationCasebooksResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetInvestigationCasebookRequest
+ */
+export declare class GetInvestigationCasebookRequest extends Message<GetInvestigationCasebookRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string case_id = 3;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string project = 4;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<GetInvestigationCasebookRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetInvestigationCasebookRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetInvestigationCasebookRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetInvestigationCasebookRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetInvestigationCasebookRequest;
+
+  static equals(a: GetInvestigationCasebookRequest | PlainMessage<GetInvestigationCasebookRequest> | undefined, b: GetInvestigationCasebookRequest | PlainMessage<GetInvestigationCasebookRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetInvestigationCasebookResponse
+ */
+export declare class GetInvestigationCasebookResponse extends Message<GetInvestigationCasebookResponse> {
+  /**
+   * @generated from field: paprika.v1.CasebookDetail casebook = 1;
+   */
+  casebook?: CasebookDetail;
+
+  constructor(data?: PartialMessage<GetInvestigationCasebookResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetInvestigationCasebookResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetInvestigationCasebookResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetInvestigationCasebookResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetInvestigationCasebookResponse;
+
+  static equals(a: GetInvestigationCasebookResponse | PlainMessage<GetInvestigationCasebookResponse> | undefined, b: GetInvestigationCasebookResponse | PlainMessage<GetInvestigationCasebookResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CreateInvestigationCasebookRequest
+ */
+export declare class CreateInvestigationCasebookRequest extends Message<CreateInvestigationCasebookRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string narrative = 5;
+   */
+  narrative: string;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 6;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_exclusive_unix_ms = 7;
+   */
+  windowEndExclusiveUnixMs: bigint;
+
+  /**
+   * Optional pre-collected telemetry manifest and evidence items (e.g. Insights
+   * metrics/traces/events). Server enriches with live Investigator findings when empty.
+   *
+   * @generated from field: paprika.v1.CasebookSignalManifest manifest = 8;
+   */
+  manifest?: CasebookSignalManifest;
+
+  /**
+   * @generated from field: repeated paprika.v1.CasebookEvidenceItem items = 9;
+   */
+  items: CasebookEvidenceItem[];
+
+  /**
+   * @generated from field: repeated paprika.v1.CasebookNote notes = 10;
+   */
+  notes: CasebookNote[];
+
+  /**
+   * @generated from field: repeated string schematic_nodes = 11;
+   */
+  schematicNodes: string[];
+
+  /**
+   * @generated from field: string selected_evidence_id = 12;
+   */
+  selectedEvidenceId: string;
+
+  constructor(data?: PartialMessage<CreateInvestigationCasebookRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CreateInvestigationCasebookRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateInvestigationCasebookRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateInvestigationCasebookRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateInvestigationCasebookRequest;
+
+  static equals(a: CreateInvestigationCasebookRequest | PlainMessage<CreateInvestigationCasebookRequest> | undefined, b: CreateInvestigationCasebookRequest | PlainMessage<CreateInvestigationCasebookRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CreateInvestigationCasebookResponse
+ */
+export declare class CreateInvestigationCasebookResponse extends Message<CreateInvestigationCasebookResponse> {
+  /**
+   * @generated from field: paprika.v1.CasebookDetail casebook = 1;
+   */
+  casebook?: CasebookDetail;
+
+  constructor(data?: PartialMessage<CreateInvestigationCasebookResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CreateInvestigationCasebookResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateInvestigationCasebookResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateInvestigationCasebookResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateInvestigationCasebookResponse;
+
+  static equals(a: CreateInvestigationCasebookResponse | PlainMessage<CreateInvestigationCasebookResponse> | undefined, b: CreateInvestigationCasebookResponse | PlainMessage<CreateInvestigationCasebookResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SaveInvestigationCasebookNotesRequest
+ */
+export declare class SaveInvestigationCasebookNotesRequest extends Message<SaveInvestigationCasebookNotesRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string case_id = 4;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string narrative = 6;
+   */
+  narrative: string;
+
+  /**
+   * @generated from field: string selected_evidence_id = 7;
+   */
+  selectedEvidenceId: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.CasebookNote notes = 8;
+   */
+  notes: CasebookNote[];
+
+  /**
+   * Optimistic concurrency guard: must match current revision to prevent silent overwrites.
+   *
+   * @generated from field: uint32 expected_revision = 9;
+   */
+  expectedRevision: number;
+
+  constructor(data?: PartialMessage<SaveInvestigationCasebookNotesRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SaveInvestigationCasebookNotesRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveInvestigationCasebookNotesRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveInvestigationCasebookNotesRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveInvestigationCasebookNotesRequest;
+
+  static equals(a: SaveInvestigationCasebookNotesRequest | PlainMessage<SaveInvestigationCasebookNotesRequest> | undefined, b: SaveInvestigationCasebookNotesRequest | PlainMessage<SaveInvestigationCasebookNotesRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SaveInvestigationCasebookNotesResponse
+ */
+export declare class SaveInvestigationCasebookNotesResponse extends Message<SaveInvestigationCasebookNotesResponse> {
+  /**
+   * @generated from field: paprika.v1.CasebookDetail casebook = 1;
+   */
+  casebook?: CasebookDetail;
+
+  constructor(data?: PartialMessage<SaveInvestigationCasebookNotesResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SaveInvestigationCasebookNotesResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveInvestigationCasebookNotesResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveInvestigationCasebookNotesResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveInvestigationCasebookNotesResponse;
+
+  static equals(a: SaveInvestigationCasebookNotesResponse | PlainMessage<SaveInvestigationCasebookNotesResponse> | undefined, b: SaveInvestigationCasebookNotesResponse | PlainMessage<SaveInvestigationCasebookNotesResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CompareCasebookWithCurrentRequest
+ */
+export declare class CompareCasebookWithCurrentRequest extends Message<CompareCasebookWithCurrentRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string case_id = 4;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string resource_kind = 5;
+   */
+  resourceKind: string;
+
+  /**
+   * @generated from field: string resource_name = 6;
+   */
+  resourceName: string;
+
+  /**
+   * @generated from field: string resource_namespace = 7;
+   */
+  resourceNamespace: string;
+
+  constructor(data?: PartialMessage<CompareCasebookWithCurrentRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CompareCasebookWithCurrentRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CompareCasebookWithCurrentRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CompareCasebookWithCurrentRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CompareCasebookWithCurrentRequest;
+
+  static equals(a: CompareCasebookWithCurrentRequest | PlainMessage<CompareCasebookWithCurrentRequest> | undefined, b: CompareCasebookWithCurrentRequest | PlainMessage<CompareCasebookWithCurrentRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CompareCasebookWithCurrentResponse
+ */
+export declare class CompareCasebookWithCurrentResponse extends Message<CompareCasebookWithCurrentResponse> {
+  /**
+   * @generated from field: string case_id = 1;
+   */
+  caseId: string;
+
+  /**
+   * @generated from field: string capture_id = 2;
+   */
+  captureId: string;
+
+  /**
+   * @generated from field: string saved_revision = 3;
+   */
+  savedRevision: string;
+
+  /**
+   * @generated from field: string live_revision = 4;
+   */
+  liveRevision: string;
+
+  /**
+   * @generated from field: int64 saved_captured_at_unix_ms = 5;
+   */
+  savedCapturedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 live_observed_at_unix_ms = 6;
+   */
+  liveObservedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string live_summary = 7;
+   */
+  liveSummary: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.InvestigationFinding live_findings = 8;
+   */
+  liveFindings: InvestigationFinding[];
+
+  /**
+   * @generated from field: paprika.v1.CasebookSignalState current_logs_state = 9;
+   */
+  currentLogsState: CasebookSignalState;
+
+  /**
+   * @generated from field: string current_logs_reason = 10;
+   */
+  currentLogsReason: string;
+
+  /**
+   * @generated from field: bool saved_capture_unchanged = 11;
+   */
+  savedCaptureUnchanged: boolean;
+
+  /**
+   * @generated from field: string comparison_notice = 12;
+   */
+  comparisonNotice: string;
+
+  /**
+   * @generated from field: string sharing_boundary_notice = 13;
+   */
+  sharingBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<CompareCasebookWithCurrentResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CompareCasebookWithCurrentResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CompareCasebookWithCurrentResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CompareCasebookWithCurrentResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CompareCasebookWithCurrentResponse;
+
+  static equals(a: CompareCasebookWithCurrentResponse | PlainMessage<CompareCasebookWithCurrentResponse> | undefined, b: CompareCasebookWithCurrentResponse | PlainMessage<CompareCasebookWithCurrentResponse> | undefined): boolean;
 }
 
 /**

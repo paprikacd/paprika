@@ -2563,6 +2563,15 @@ service PaprikaService {
   // Read-only comparison joining live allocatable/requested/used capacity with
   // aggregate historical demand and explicit assumptions; no scaling writes occur.
   rpc GetClusterCapacityScenarios(GetClusterCapacityScenariosRequest) returns (GetClusterCapacityScenariosResponse);
+
+  // Saved investigation casebook with immutable evidence captures (F09 / #221).
+  // Captured evidence is immutable; editable notes evolve independently;
+  // CompareCasebookWithCurrent returns a separate live observation without overwriting captures.
+  rpc ListInvestigationCasebooks(ListInvestigationCasebooksRequest) returns (ListInvestigationCasebooksResponse);
+  rpc GetInvestigationCasebook(GetInvestigationCasebookRequest) returns (GetInvestigationCasebookResponse);
+  rpc CreateInvestigationCasebook(CreateInvestigationCasebookRequest) returns (CreateInvestigationCasebookResponse);
+  rpc SaveInvestigationCasebookNotes(SaveInvestigationCasebookNotesRequest) returns (SaveInvestigationCasebookNotesResponse);
+  rpc CompareCasebookWithCurrent(CompareCasebookWithCurrentRequest) returns (CompareCasebookWithCurrentResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -4133,6 +4142,244 @@ message GetClusterCapacityScenariosResponse {
   string schedulability_notice = 17;
   string hpa_notice = 18;
   int64 observed_at_unix_ms = 19;
+}
+
+// Saved investigation casebook with immutable evidence captures (F09 / #221).
+enum CasebookCaptureState {
+  CASEBOOK_CAPTURE_STATE_UNSPECIFIED = 0;
+  CASEBOOK_CAPTURE_STATE_COMPLETE = 1;
+  CASEBOOK_CAPTURE_STATE_PARTIAL = 2;
+  CASEBOOK_CAPTURE_STATE_DEGRADED = 3;
+  CASEBOOK_CAPTURE_STATE_INCOMPATIBLE = 4;
+}
+
+enum CasebookSignalState {
+  CASEBOOK_SIGNAL_STATE_UNSPECIFIED = 0;
+  CASEBOOK_SIGNAL_STATE_CAPTURED = 1;
+  CASEBOOK_SIGNAL_STATE_NOT_CAPTURED = 2;
+  CASEBOOK_SIGNAL_STATE_UNAVAILABLE = 3;
+  CASEBOOK_SIGNAL_STATE_TRUNCATED = 4;
+}
+
+enum CasebookEvidenceKind {
+  CASEBOOK_EVIDENCE_KIND_UNSPECIFIED = 0;
+  CASEBOOK_EVIDENCE_KIND_METRIC_OBSERVATION = 1;
+  CASEBOOK_EVIDENCE_KIND_TRACE = 2;
+  CASEBOOK_EVIDENCE_KIND_LOG = 3;
+  CASEBOOK_EVIDENCE_KIND_FINDING = 4;
+  CASEBOOK_EVIDENCE_KIND_EVENT = 5;
+}
+
+enum CasebookNoteKind {
+  CASEBOOK_NOTE_KIND_UNSPECIFIED = 0;
+  CASEBOOK_NOTE_KIND_OBSERVATION = 1;
+  CASEBOOK_NOTE_KIND_CANDIDATE_EXPLANATION = 2;
+  CASEBOOK_NOTE_KIND_NEXT_ACTION = 3;
+}
+
+message CasebookObservationPoint {
+  int64 occurred_at_unix_ms = 1;
+  int64 collector_observed_at_unix_ms = 2;
+  int64 paprika_received_at_unix_ms = 3;
+  string series = 4;
+  string cohort = 5;
+  double value = 6;
+  bool has_value = 7;
+  string label = 8;
+}
+
+message CasebookEvidenceItem {
+  string evidence_id = 1;
+  CasebookEvidenceKind kind = 2;
+  string source_query_identity = 3;
+  string provider = 4;
+  string document_ref = 5;
+  int64 window_start_unix_ms = 6;
+  int64 window_end_exclusive_unix_ms = 7;
+  int64 captured_at_unix_ms = 8;
+  int64 arrived_at_unix_ms = 9;
+  int64 selected_time_unix_ms = 10;
+  string units = 11;
+  string revision = 12;
+  string summary = 13;
+  string detail = 14;
+  int32 observation_count = 15;
+  int32 timestamp_count = 16;
+  int32 series_count = 17;
+  int32 cohort_count = 18;
+  bool truncated = 19;
+  string unavailable_reason = 20;
+  repeated CasebookObservationPoint points = 21;
+}
+
+message CasebookSignalManifest {
+  int32 metric_observations = 1;
+  int32 metric_timestamps = 2;
+  int32 metric_series = 3;
+  int32 metric_cohorts = 4;
+  CasebookSignalState metrics_state = 5;
+  string metrics_reason = 6;
+  int32 trace_count = 7;
+  CasebookSignalState traces_state = 8;
+  string traces_reason = 9;
+  int32 log_count = 10;
+  CasebookSignalState logs_state = 11;
+  string logs_reason = 12;
+  int32 finding_count = 13;
+}
+
+message CasebookCaptureSnapshot {
+  string capture_id = 1;
+  uint32 schema_version = 2;
+  int64 captured_at_unix_ms = 3;
+  string captured_by = 4;
+  int64 window_start_unix_ms = 5;
+  int64 window_end_exclusive_unix_ms = 6;
+  CasebookCaptureState capture_state = 7;
+  string status_label = 8;
+  CasebookSignalManifest manifest = 9;
+  bool truncated = 10;
+  string truncation_notice = 11;
+  string redaction_notice = 12;
+  string retention_policy = 13;
+  repeated string schematic_nodes = 14;
+  repeated CasebookEvidenceItem items = 15;
+  string content_digest = 16;
+}
+
+message CasebookNote {
+  string note_id = 1;
+  CasebookNoteKind kind = 2;
+  string body = 3;
+  string author = 4;
+  string linked_evidence_id = 5;
+  int64 created_at_unix_ms = 6;
+  int64 updated_at_unix_ms = 7;
+}
+
+message CasebookSummary {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string case_id = 4;
+  string title = 5;
+  uint32 revision = 6;
+  CasebookCaptureState capture_state = 7;
+  string status_label = 8;
+  int64 captured_at_unix_ms = 9;
+  int64 window_start_unix_ms = 10;
+  int64 window_end_exclusive_unix_ms = 11;
+  int32 evidence_count = 12;
+  int32 note_count = 13;
+  bool schema_incompatible = 14;
+}
+
+message CasebookDetail {
+  uint32 schema_version = 1;
+  string namespace = 2;
+  string application = 3;
+  string project = 4;
+  string case_id = 5;
+  string title = 6;
+  string narrative = 7;
+  string selected_evidence_id = 8;
+  uint32 revision = 9;
+  CasebookCaptureSnapshot capture = 10;
+  repeated CasebookNote notes = 11;
+  int64 created_at_unix_ms = 12;
+  int64 updated_at_unix_ms = 13;
+  string updated_by = 14;
+  bool schema_incompatible = 15;
+  string schema_notice = 16;
+  string immutability_notice = 17;
+  string sharing_boundary_notice = 18;
+}
+
+message ListInvestigationCasebooksRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+}
+
+message ListInvestigationCasebooksResponse {
+  repeated CasebookSummary casebooks = 1;
+  string immutability_notice = 2;
+  string sharing_boundary_notice = 3;
+}
+
+message GetInvestigationCasebookRequest {
+  string namespace = 1;
+  string application = 2;
+  string case_id = 3;
+  string project = 4;
+}
+
+message GetInvestigationCasebookResponse {
+  CasebookDetail casebook = 1;
+}
+
+message CreateInvestigationCasebookRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string title = 4;
+  string narrative = 5;
+  int64 window_start_unix_ms = 6;
+  int64 window_end_exclusive_unix_ms = 7;
+  // Optional pre-collected telemetry manifest and evidence items (e.g. Insights
+  // metrics/traces/events). Server enriches with live Investigator findings when empty.
+  CasebookSignalManifest manifest = 8;
+  repeated CasebookEvidenceItem items = 9;
+  repeated CasebookNote notes = 10;
+  repeated string schematic_nodes = 11;
+  string selected_evidence_id = 12;
+}
+
+message CreateInvestigationCasebookResponse {
+  CasebookDetail casebook = 1;
+}
+
+message SaveInvestigationCasebookNotesRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string case_id = 4;
+  string title = 5;
+  string narrative = 6;
+  string selected_evidence_id = 7;
+  repeated CasebookNote notes = 8;
+  // Optimistic concurrency guard: must match current revision to prevent silent overwrites.
+  uint32 expected_revision = 9;
+}
+
+message SaveInvestigationCasebookNotesResponse {
+  CasebookDetail casebook = 1;
+}
+
+message CompareCasebookWithCurrentRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string case_id = 4;
+  string resource_kind = 5;
+  string resource_name = 6;
+  string resource_namespace = 7;
+}
+
+message CompareCasebookWithCurrentResponse {
+  string case_id = 1;
+  string capture_id = 2;
+  string saved_revision = 3;
+  string live_revision = 4;
+  int64 saved_captured_at_unix_ms = 5;
+  int64 live_observed_at_unix_ms = 6;
+  string live_summary = 7;
+  repeated InvestigationFinding live_findings = 8;
+  CasebookSignalState current_logs_state = 9;
+  string current_logs_reason = 10;
+  bool saved_capture_unchanged = 11;
+  string comparison_notice = 12;
+  string sharing_boundary_notice = 13;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

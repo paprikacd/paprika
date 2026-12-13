@@ -7,6 +7,7 @@ import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import type { InvestigateResponse } from "@/gen/paprika/v1/api_pb"
 import Link from "next/link"
 import {
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   ListChecks,
@@ -264,13 +265,22 @@ export function InvestigationPanel({
                           <p className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">
                             Suggested fixes
                           </p>
-                          <Link
-                            href={`/dashboard/application/?namespace=${encodeURIComponent(applicationNamespace)}&name=${encodeURIComponent(applicationName)}&tab=runbook`}
-                            className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-primary hover:underline"
-                          >
-                            <ListChecks className="size-3" aria-hidden="true" />
-                            Track in Runbook
-                          </Link>
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href={`/dashboard/application/?namespace=${encodeURIComponent(applicationNamespace)}&name=${encodeURIComponent(applicationName)}&tab=casebook`}
+                              className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-primary hover:underline"
+                            >
+                              <BookOpen className="size-3" aria-hidden="true" />
+                              Open Casebook
+                            </Link>
+                            <Link
+                              href={`/dashboard/application/?namespace=${encodeURIComponent(applicationNamespace)}&name=${encodeURIComponent(applicationName)}&tab=runbook`}
+                              className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-primary hover:underline"
+                            >
+                              <ListChecks className="size-3" aria-hidden="true" />
+                              Track in Runbook
+                            </Link>
+                          </div>
                         </div>
                         <ul className="mt-1 list-none space-y-1 text-note">
                           {f.playbook.map((step, k) => (

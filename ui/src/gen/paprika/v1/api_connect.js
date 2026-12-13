@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AbortRolloutRequest, AbortRolloutResponse, ApplyBundleRequest, ApplyBundleResponse, ApplyResourcePatchRequest, ApplyResourcePatchResponse, ApproveApplicationPromotionRequest, ApproveApplicationPromotionResponse, ApproveGateRequest, ApproveGateResponse, CancelPipelineRequest, CancelPipelineResponse, CreateObservabilityProviderRequest, CreateObservabilityProviderResponse, GetAnalysisRunRequest, GetAnalysisRunResponse, GetApplicationLifecycleRequest, GetApplicationLifecycleResponse, GetApplicationOwnershipRequest, GetApplicationOwnershipResponse, GetApplicationPromotionRequest, GetApplicationPromotionResponse, GetApplicationRequest, GetApplicationResponse, GetApplicationSetRequest, GetApplicationSetResponse, GetApplicationSyncWindowsRequest, GetApplicationSyncWindowsResponse, GetArtifactComposerRequest, GetArtifactComposerResponse, GetArtifactRequest, GetArtifactResponse, GetClusterCapacityScenariosRequest, GetClusterCapacityScenariosResponse, GetClusterRequest, GetClusterResponse, GetDataSourcesRequest, GetDataSourcesResponse, GetDeploymentExecutionJournalRequest, GetDeploymentExecutionJournalResponse, GetDeploymentPreflightRequest, GetDeploymentPreflightResponse, GetFleetDriftReviewRequest, GetFleetDriftReviewResponse, GetObservabilityProviderTypeRequest, GetObservabilityProviderTypeResponse, GetObservabilityUsageRequest, GetObservabilityUsageResponse, GetPipelineRequest, GetPipelineResponse, GetPipelineRetryPreviewRequest, GetPipelineRetryPreviewResponse, GetPipelineRunRequest, GetPipelineRunResponse, GetReleaseRollbackPlanRequest, GetReleaseRollbackPlanResponse, GetReleaseTrainPlanRequest, GetReleaseTrainPlanResponse, GetResourceLogsRequest, GetResourceLogsResponse, GetResourceRequest, GetResourceResponse, GetResourceTreeDetailedRequest, GetResourceTreeDetailedResponse, GetResourceTreeRequest, GetResourceTreeResponse, GetRevisionInfoRequest, GetRevisionInfoResponse, GetRolloutDecisionEvidenceRequest, GetRolloutDecisionEvidenceResponse, GetRolloutHoldRequest, GetRolloutHoldResponse, GetRolloutRequest, GetRolloutResponse, GetRunbookChecklistRequest, GetRunbookChecklistResponse, GetStepLogsRequest, GetStepLogsResponse, GetSystemHealthRequest, GetSystemHealthResponse, GetSystemStatusRequest, GetSystemStatusResponse, GetWorkloadResponse, HoldRolloutRequest, HoldRolloutResponse, IgnoreDriftedFieldRequest, IgnoreDriftedFieldResponse, InvestigateRequest, InvestigateResponse, ListAnalysisRunsRequest, ListAnalysisRunsResponse, ListApplicationSetsRequest, ListApplicationSetsResponse, ListApplicationsRequest, ListApplicationsResponse, ListArtifactsRequest, ListArtifactsResponse, ListClustersRequest, ListClustersResponse, ListDriftDetailsRequest, ListDriftDetailsResponse, ListGateStatusRequest, ListGateStatusResponse, ListInvestigatorPluginsRequest, ListInvestigatorPluginsResponse, ListNotificationConfigsRequest, ListNotificationConfigsResponse, ListObservabilityProvidersRequest, ListObservabilityProvidersResponse, ListObservabilityProviderTypesRequest, ListObservabilityProviderTypesResponse, ListPipelineRunsRequest, ListPipelineRunsResponse, ListPipelinesRequest, ListPipelinesResponse, ListPoliciesRequest, ListPoliciesResponse, ListReleasesRequest, ListReleasesResponse, ListReleaseTrainPlansRequest, ListReleaseTrainPlansResponse, ListRolloutHistoryRequest, ListRolloutHistoryResponse, ListRolloutsRequest, ListRolloutsResponse, ListRunbookChecklistsRequest, ListRunbookChecklistsResponse, ListSourceEventsRequest, ListSourceEventsResponse, ListStagesRequest, ListStagesResponse, LogChunk, PromoteRolloutRequest, PromoteRolloutResponse, PublishVersionedArtifactRequest, PublishVersionedArtifactResponse, QueryApplicationSignalsRequest, QueryApplicationSignalsResponse, QueryApplicationsRequest, QueryApplicationsResponse, QueryCostRequest, QueryCostResponse, QueryFleetMapRequest, QueryFleetMapResponse, QueryFleetMatrixRequest, QueryFleetMatrixResponse, RejectGateRequest, RejectGateResponse, RenderRequest, RenderResponse, ResolveSourceRequest, ResolveSourceResponse, ResumeRolloutRequest, ResumeRolloutResponse, RetryApplicationPromotionVerificationRequest, RetryApplicationPromotionVerificationResponse, RetryStepRequest, RetryStepResponse, ReviewArtifactPublicationRequest, ReviewArtifactPublicationResponse, ReviewReleaseTrainPlanRequest, ReviewReleaseTrainPlanResponse, RollbackReleaseRequest, RollbackReleaseResponse, RunChecklistDiagnosticReadRequest, RunChecklistDiagnosticReadResponse, SatelliteFrame, SaveReleaseTrainPlanRequest, SaveReleaseTrainPlanResponse, SaveRunbookChecklistRequest, SaveRunbookChecklistResponse, SkipStepRequest, SkipStepResponse, StreamResourceLogsRequest, SyncApplicationRequest, SyncApplicationResponse, SyncResourcesRequest, SyncResourcesResponse, ValidateObservabilityProviderRequest, ValidateObservabilityProviderResponse } from "./api_pb.js";
+import { AbortRolloutRequest, AbortRolloutResponse, ApplyBundleRequest, ApplyBundleResponse, ApplyResourcePatchRequest, ApplyResourcePatchResponse, ApproveApplicationPromotionRequest, ApproveApplicationPromotionResponse, ApproveGateRequest, ApproveGateResponse, CancelPipelineRequest, CancelPipelineResponse, CompareCasebookWithCurrentRequest, CompareCasebookWithCurrentResponse, CreateInvestigationCasebookRequest, CreateInvestigationCasebookResponse, CreateObservabilityProviderRequest, CreateObservabilityProviderResponse, GetAnalysisRunRequest, GetAnalysisRunResponse, GetApplicationLifecycleRequest, GetApplicationLifecycleResponse, GetApplicationOwnershipRequest, GetApplicationOwnershipResponse, GetApplicationPromotionRequest, GetApplicationPromotionResponse, GetApplicationRequest, GetApplicationResponse, GetApplicationSetRequest, GetApplicationSetResponse, GetApplicationSyncWindowsRequest, GetApplicationSyncWindowsResponse, GetArtifactComposerRequest, GetArtifactComposerResponse, GetArtifactRequest, GetArtifactResponse, GetClusterCapacityScenariosRequest, GetClusterCapacityScenariosResponse, GetClusterRequest, GetClusterResponse, GetDataSourcesRequest, GetDataSourcesResponse, GetDeploymentExecutionJournalRequest, GetDeploymentExecutionJournalResponse, GetDeploymentPreflightRequest, GetDeploymentPreflightResponse, GetFleetDriftReviewRequest, GetFleetDriftReviewResponse, GetInvestigationCasebookRequest, GetInvestigationCasebookResponse, GetObservabilityProviderTypeRequest, GetObservabilityProviderTypeResponse, GetObservabilityUsageRequest, GetObservabilityUsageResponse, GetPipelineRequest, GetPipelineResponse, GetPipelineRetryPreviewRequest, GetPipelineRetryPreviewResponse, GetPipelineRunRequest, GetPipelineRunResponse, GetReleaseRollbackPlanRequest, GetReleaseRollbackPlanResponse, GetReleaseTrainPlanRequest, GetReleaseTrainPlanResponse, GetResourceLogsRequest, GetResourceLogsResponse, GetResourceRequest, GetResourceResponse, GetResourceTreeDetailedRequest, GetResourceTreeDetailedResponse, GetResourceTreeRequest, GetResourceTreeResponse, GetRevisionInfoRequest, GetRevisionInfoResponse, GetRolloutDecisionEvidenceRequest, GetRolloutDecisionEvidenceResponse, GetRolloutHoldRequest, GetRolloutHoldResponse, GetRolloutRequest, GetRolloutResponse, GetRunbookChecklistRequest, GetRunbookChecklistResponse, GetStepLogsRequest, GetStepLogsResponse, GetSystemHealthRequest, GetSystemHealthResponse, GetSystemStatusRequest, GetSystemStatusResponse, GetWorkloadResponse, HoldRolloutRequest, HoldRolloutResponse, IgnoreDriftedFieldRequest, IgnoreDriftedFieldResponse, InvestigateRequest, InvestigateResponse, ListAnalysisRunsRequest, ListAnalysisRunsResponse, ListApplicationSetsRequest, ListApplicationSetsResponse, ListApplicationsRequest, ListApplicationsResponse, ListArtifactsRequest, ListArtifactsResponse, ListClustersRequest, ListClustersResponse, ListDriftDetailsRequest, ListDriftDetailsResponse, ListGateStatusRequest, ListGateStatusResponse, ListInvestigationCasebooksRequest, ListInvestigationCasebooksResponse, ListInvestigatorPluginsRequest, ListInvestigatorPluginsResponse, ListNotificationConfigsRequest, ListNotificationConfigsResponse, ListObservabilityProvidersRequest, ListObservabilityProvidersResponse, ListObservabilityProviderTypesRequest, ListObservabilityProviderTypesResponse, ListPipelineRunsRequest, ListPipelineRunsResponse, ListPipelinesRequest, ListPipelinesResponse, ListPoliciesRequest, ListPoliciesResponse, ListReleasesRequest, ListReleasesResponse, ListReleaseTrainPlansRequest, ListReleaseTrainPlansResponse, ListRolloutHistoryRequest, ListRolloutHistoryResponse, ListRolloutsRequest, ListRolloutsResponse, ListRunbookChecklistsRequest, ListRunbookChecklistsResponse, ListSourceEventsRequest, ListSourceEventsResponse, ListStagesRequest, ListStagesResponse, LogChunk, PromoteRolloutRequest, PromoteRolloutResponse, PublishVersionedArtifactRequest, PublishVersionedArtifactResponse, QueryApplicationSignalsRequest, QueryApplicationSignalsResponse, QueryApplicationsRequest, QueryApplicationsResponse, QueryCostRequest, QueryCostResponse, QueryFleetMapRequest, QueryFleetMapResponse, QueryFleetMatrixRequest, QueryFleetMatrixResponse, RejectGateRequest, RejectGateResponse, RenderRequest, RenderResponse, ResolveSourceRequest, ResolveSourceResponse, ResumeRolloutRequest, ResumeRolloutResponse, RetryApplicationPromotionVerificationRequest, RetryApplicationPromotionVerificationResponse, RetryStepRequest, RetryStepResponse, ReviewArtifactPublicationRequest, ReviewArtifactPublicationResponse, ReviewReleaseTrainPlanRequest, ReviewReleaseTrainPlanResponse, RollbackReleaseRequest, RollbackReleaseResponse, RunChecklistDiagnosticReadRequest, RunChecklistDiagnosticReadResponse, SatelliteFrame, SaveInvestigationCasebookNotesRequest, SaveInvestigationCasebookNotesResponse, SaveReleaseTrainPlanRequest, SaveReleaseTrainPlanResponse, SaveRunbookChecklistRequest, SaveRunbookChecklistResponse, SkipStepRequest, SkipStepResponse, StreamResourceLogsRequest, SyncApplicationRequest, SyncApplicationResponse, SyncResourcesRequest, SyncResourcesResponse, ValidateObservabilityProviderRequest, ValidateObservabilityProviderResponse } from "./api_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 import { CreateWorkloadRequest, CreateWorkloadResponse, CreateWorkloadRunRequest, CreateWorkloadRunResponse, GetComputePodRequest, GetComputePodResponse, GetWorkloadRequest, ListComputeRequest, ListComputeResponse, ListWorkloadsRequest, ListWorkloadsResponse, TerminateWorkloadRequest, TerminateWorkloadResponse } from "./workloads_pb.js";
 
@@ -890,6 +890,55 @@ export const PaprikaService = {
       name: "GetClusterCapacityScenarios",
       I: GetClusterCapacityScenariosRequest,
       O: GetClusterCapacityScenariosResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Saved investigation casebook with immutable evidence captures (F09 / #221).
+     * Captured evidence is immutable; editable notes evolve independently;
+     * CompareCasebookWithCurrent returns a separate live observation without overwriting captures.
+     *
+     * @generated from rpc paprika.v1.PaprikaService.ListInvestigationCasebooks
+     */
+    listInvestigationCasebooks: {
+      name: "ListInvestigationCasebooks",
+      I: ListInvestigationCasebooksRequest,
+      O: ListInvestigationCasebooksResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.v1.PaprikaService.GetInvestigationCasebook
+     */
+    getInvestigationCasebook: {
+      name: "GetInvestigationCasebook",
+      I: GetInvestigationCasebookRequest,
+      O: GetInvestigationCasebookResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.v1.PaprikaService.CreateInvestigationCasebook
+     */
+    createInvestigationCasebook: {
+      name: "CreateInvestigationCasebook",
+      I: CreateInvestigationCasebookRequest,
+      O: CreateInvestigationCasebookResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.v1.PaprikaService.SaveInvestigationCasebookNotes
+     */
+    saveInvestigationCasebookNotes: {
+      name: "SaveInvestigationCasebookNotes",
+      I: SaveInvestigationCasebookNotesRequest,
+      O: SaveInvestigationCasebookNotesResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.v1.PaprikaService.CompareCasebookWithCurrent
+     */
+    compareCasebookWithCurrent: {
+      name: "CompareCasebookWithCurrent",
+      I: CompareCasebookWithCurrentRequest,
+      O: CompareCasebookWithCurrentResponse,
       kind: MethodKind.Unary,
     },
   }
