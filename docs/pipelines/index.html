@@ -44,7 +44,7 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Run Kubernetes delivery pipelines</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/" aria-current="page">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="pipeline-workflows">Run Kubernetes delivery pipelines</h1><p class="article-description">Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/pipelines.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -299,6 +299,41 @@ promotion verification configuration. The
 <a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/application_controller.go">Application controller</a>
 and <a href="https://github.com/paprikacd/paprika/blob/master/api/pipelines/v1alpha1/application_types.go">Application API</a>
 define that contract.</p>
+<h2 id="typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</h2>
+<p>Reusable workflow actions replace ad-hoc shell strings with immutable, versioned
+contracts managed in the console at <strong>Delivery → Pipelines → Actions</strong>
+(<code>/dashboard/pipelines/actions/</code>) and via the <code>paprika actions</code> CLI.</p>
+<ul>
+<li><strong>Immutable published versions &amp; draft isolation</strong>: Each published version pins
+typed input/output schemas (required flags, nullability, bounds, regex/enum
+constraints, and applicable units), implementation identity, effect type,
+permitted connections/target kinds, separate credential references, and
+explicit execution capabilities (timeout, cancellation, async completion,
+retry classification, lost-response reconciliation, post-state verification,
+and optional compensation). Editing a published action always creates a
+mutable draft guarded by <code>expected_revision</code> without modifying prior versions.</li>
+<li><strong>Explicit Kubernetes Job transport</strong>: Isolated <code>kubernetes_job</code> actions must
+pin an immutable <code>@sha256:</code> image digest and declare explicit structured JSON
+input and output transport paths. DAG dependencies and Pipeline artifact
+declarations do not imply data transport.</li>
+<li><strong>Honest adapter discovery</strong>: Supported adapters are <code>native</code> and
+<code>kubernetes_job</code>. <code>http</code> and <code>mcp</code> remain explicitly reported as unavailable
+and blocked from publication until their runtime capabilities are implemented
+and verified.</li>
+<li><strong>Stubbed fixture testing (no production calls)</strong>: Every action can be tested
+against <code>valid_change</code>, <code>incompatible_binding</code>, <code>unavailable_connection</code>,
+<code>stale_target</code>, and <code>lost_response</code> fixtures. Fixture tests stub all effects,
+block downstream bindings whenever outputs violate the result contract, redact
+credential references from saved arguments/receipts, and cannot dispatch live
+production mutations.</li>
+</ul>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 8"><code class="language-sh">paprika actions list --namespace commerce --project payments
+paprika actions adapters
+paprika actions get kubernetes.patch-env --namespace commerce
+paprika actions test kubernetes.patch-env --version 2 --scenario lost_response
+paprika actions draft kubernetes.patch-env --spec-file ./draft-spec.json --expected-revision builtin-v2
+paprika actions publish kubernetes.patch-env --expected-revision &lt;rev&gt; --summary &quot;Raise timeout to 90s&quot;
+</code></pre></div>
 </div>
 </article>
 <nav class="article-next" aria-label="More guides"><a data-analytics-event="docs_open" href="../../docs/"><span>Browse</span><strong>All documentation</strong></a><a data-analytics-event="docs_open" href="../../docs/environment-promotion/" rel="next"><span>Next guide</span><strong>Promote releases through dev, staging and production</strong></a></nav>
