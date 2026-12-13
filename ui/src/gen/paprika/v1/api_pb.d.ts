@@ -1528,6 +1528,66 @@ export declare enum PreflightResourceStatus {
 }
 
 /**
+ * @generated from enum paprika.v1.ArtifactComponentBindingState
+ */
+export declare enum ArtifactComponentBindingState {
+  /**
+   * @generated from enum value: ARTIFACT_COMPONENT_BINDING_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ARTIFACT_COMPONENT_BINDING_STATE_MATCH = 1;
+   */
+  MATCH = 1,
+
+  /**
+   * @generated from enum value: ARTIFACT_COMPONENT_BINDING_STATE_MISMATCH = 2;
+   */
+  MISMATCH = 2,
+
+  /**
+   * @generated from enum value: ARTIFACT_COMPONENT_BINDING_STATE_MISSING = 3;
+   */
+  MISSING = 3,
+
+  /**
+   * @generated from enum value: ARTIFACT_COMPONENT_BINDING_STATE_UNVALIDATED = 4;
+   */
+  UNVALIDATED = 4,
+}
+
+/**
+ * @generated from enum paprika.v1.ArtifactPublicationState
+ */
+export declare enum ArtifactPublicationState {
+  /**
+   * @generated from enum value: ARTIFACT_PUBLICATION_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: ARTIFACT_PUBLICATION_STATE_NOT_PUBLISHED = 1;
+   */
+  NOT_PUBLISHED = 1,
+
+  /**
+   * @generated from enum value: ARTIFACT_PUBLICATION_STATE_PUBLISHED = 2;
+   */
+  PUBLISHED = 2,
+
+  /**
+   * @generated from enum value: ARTIFACT_PUBLICATION_STATE_DRIFTED = 3;
+   */
+  DRIFTED = 3,
+
+  /**
+   * @generated from enum value: ARTIFACT_PUBLICATION_STATE_UNAVAILABLE = 4;
+   */
+  UNAVAILABLE = 4,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -16078,6 +16138,707 @@ export declare class GetDeploymentPreflightResponse extends Message<GetDeploymen
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDeploymentPreflightResponse;
 
   static equals(a: GetDeploymentPreflightResponse | PlainMessage<GetDeploymentPreflightResponse> | undefined, b: GetDeploymentPreflightResponse | PlainMessage<GetDeploymentPreflightResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ArtifactComponentImage
+ */
+export declare class ArtifactComponentImage extends Message<ArtifactComponentImage> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Fully qualified digest-pinned image reference (e.g. ghcr.io/acme/checkout-api@sha256:...).
+   *
+   * @generated from field: string image = 2;
+   */
+  image: string;
+
+  /**
+   * Extracted sha256:... digest for concise ledger display.
+   *
+   * @generated from field: string digest = 3;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: paprika.v1.ArtifactComponentBindingState binding_state = 4;
+   */
+  bindingState: ArtifactComponentBindingState;
+
+  /**
+   * @generated from field: string binding_detail = 5;
+   */
+  bindingDetail: string;
+
+  constructor(data?: PartialMessage<ArtifactComponentImage>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ArtifactComponentImage";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArtifactComponentImage;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ArtifactComponentImage;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ArtifactComponentImage;
+
+  static equals(a: ArtifactComponentImage | PlainMessage<ArtifactComponentImage> | undefined, b: ArtifactComponentImage | PlainMessage<ArtifactComponentImage> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.VersionedArtifactIdentity
+ */
+export declare class VersionedArtifactIdentity extends Message<VersionedArtifactIdentity> {
+  /**
+   * Canonical HTTP(S) logical repository URL (no credentials, query, or fragment).
+   *
+   * @generated from field: string repository = 1;
+   */
+  repository: string;
+
+  /**
+   * Full 40-hex Git commit SHA, distinct from deployed image bytes.
+   *
+   * @generated from field: string revision = 2;
+   */
+  revision: string;
+
+  /**
+   * Human version label (e.g. v2.8.1).
+   *
+   * @generated from field: string version = 3;
+   */
+  version: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.ArtifactComponentImage components = 4;
+   */
+  components: ArtifactComponentImage[];
+
+  constructor(data?: PartialMessage<VersionedArtifactIdentity>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.VersionedArtifactIdentity";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VersionedArtifactIdentity;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VersionedArtifactIdentity;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VersionedArtifactIdentity;
+
+  static equals(a: VersionedArtifactIdentity | PlainMessage<VersionedArtifactIdentity> | undefined, b: VersionedArtifactIdentity | PlainMessage<VersionedArtifactIdentity> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ArtifactValidationIssue
+ */
+export declare class ArtifactValidationIssue extends Message<ArtifactValidationIssue> {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string field = 2;
+   */
+  field: string;
+
+  /**
+   * @generated from field: string message = 3;
+   */
+  message: string;
+
+  /**
+   * @generated from field: bool blocking = 4;
+   */
+  blocking: boolean;
+
+  constructor(data?: PartialMessage<ArtifactValidationIssue>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ArtifactValidationIssue";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArtifactValidationIssue;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ArtifactValidationIssue;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ArtifactValidationIssue;
+
+  static equals(a: ArtifactValidationIssue | PlainMessage<ArtifactValidationIssue> | undefined, b: ArtifactValidationIssue | PlainMessage<ArtifactValidationIssue> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ArtifactTargetManifestSummary
+ */
+export declare class ArtifactTargetManifestSummary extends Message<ArtifactTargetManifestSummary> {
+  /**
+   * @generated from field: string target_name = 1;
+   */
+  targetName: string;
+
+  /**
+   * @generated from field: string application_namespace = 2;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 3;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string application_uid = 4;
+   */
+  applicationUid: string;
+
+  /**
+   * @generated from field: string resource_version = 5;
+   */
+  resourceVersion: string;
+
+  /**
+   * @generated from field: int64 generation = 6;
+   */
+  generation: bigint;
+
+  /**
+   * @generated from field: string target_namespace = 7;
+   */
+  targetNamespace: string;
+
+  /**
+   * @generated from field: string config_id = 8;
+   */
+  configId: string;
+
+  /**
+   * @generated from field: string config_hash = 9;
+   */
+  configHash: string;
+
+  /**
+   * @generated from field: string config_map_name = 10;
+   */
+  configMapName: string;
+
+  /**
+   * @generated from field: string manifest_hash = 11;
+   */
+  manifestHash: string;
+
+  /**
+   * @generated from field: bool snapshot_immutable = 12;
+   */
+  snapshotImmutable: boolean;
+
+  /**
+   * @generated from field: paprika.v1.ArtifactPublicationState publication_state = 13;
+   */
+  publicationState: ArtifactPublicationState;
+
+  /**
+   * @generated from field: paprika.v1.ArtifactComponentBindingState binding_state = 14;
+   */
+  bindingState: ArtifactComponentBindingState;
+
+  /**
+   * @generated from field: repeated paprika.v1.ArtifactComponentImage component_bindings = 15;
+   */
+  componentBindings: ArtifactComponentImage[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ArtifactValidationIssue validation_issues = 16;
+   */
+  validationIssues: ArtifactValidationIssue[];
+
+  /**
+   * @generated from field: string current_manifest_yaml = 17;
+   */
+  currentManifestYaml: string;
+
+  /**
+   * @generated from field: string upstream_namespace = 18;
+   */
+  upstreamNamespace: string;
+
+  /**
+   * @generated from field: string upstream_name = 19;
+   */
+  upstreamName: string;
+
+  /**
+   * @generated from field: string description = 20;
+   */
+  description: string;
+
+  constructor(data?: PartialMessage<ArtifactTargetManifestSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ArtifactTargetManifestSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArtifactTargetManifestSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ArtifactTargetManifestSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ArtifactTargetManifestSummary;
+
+  static equals(a: ArtifactTargetManifestSummary | PlainMessage<ArtifactTargetManifestSummary> | undefined, b: ArtifactTargetManifestSummary | PlainMessage<ArtifactTargetManifestSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetArtifactComposerRequest
+ */
+export declare class GetArtifactComposerRequest extends Message<GetArtifactComposerRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  constructor(data?: PartialMessage<GetArtifactComposerRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetArtifactComposerRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetArtifactComposerRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetArtifactComposerRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetArtifactComposerRequest;
+
+  static equals(a: GetArtifactComposerRequest | PlainMessage<GetArtifactComposerRequest> | undefined, b: GetArtifactComposerRequest | PlainMessage<GetArtifactComposerRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetArtifactComposerResponse
+ */
+export declare class GetArtifactComposerResponse extends Message<GetArtifactComposerResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: string unavailable_reason = 2;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: paprika.v1.FleetObjectKey application = 3;
+   */
+  application?: FleetObjectKey;
+
+  /**
+   * @generated from field: paprika.v1.VersionedArtifactIdentity artifact = 4;
+   */
+  artifact?: VersionedArtifactIdentity;
+
+  /**
+   * @generated from field: repeated paprika.v1.ArtifactTargetManifestSummary targets = 5;
+   */
+  targets: ArtifactTargetManifestSummary[];
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 6;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string binding_notice = 7;
+   */
+  bindingNotice: string;
+
+  /**
+   * @generated from field: string publication_notice = 8;
+   */
+  publicationNotice: string;
+
+  constructor(data?: PartialMessage<GetArtifactComposerResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetArtifactComposerResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetArtifactComposerResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetArtifactComposerResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetArtifactComposerResponse;
+
+  static equals(a: GetArtifactComposerResponse | PlainMessage<GetArtifactComposerResponse> | undefined, b: GetArtifactComposerResponse | PlainMessage<GetArtifactComposerResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReviewArtifactPublicationRequest
+ */
+export declare class ReviewArtifactPublicationRequest extends Message<ReviewArtifactPublicationRequest> {
+  /**
+   * @generated from field: string application_namespace = 1;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 2;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: paprika.v1.VersionedArtifactIdentity artifact = 3;
+   */
+  artifact?: VersionedArtifactIdentity;
+
+  /**
+   * Optional immutable ConfigMap name; defaults to a deterministic hash-derived name.
+   *
+   * @generated from field: string config_map_name = 4;
+   */
+  configMapName: string;
+
+  /**
+   * Target-specific rendered YAML manifests.
+   *
+   * @generated from field: string manifests_yaml = 5;
+   */
+  manifestsYaml: string;
+
+  /**
+   * Optional upstream Application to check shared artifact correspondence against.
+   *
+   * @generated from field: string upstream_namespace = 6;
+   */
+  upstreamNamespace: string;
+
+  /**
+   * @generated from field: string upstream_name = 7;
+   */
+  upstreamName: string;
+
+  constructor(data?: PartialMessage<ReviewArtifactPublicationRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReviewArtifactPublicationRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReviewArtifactPublicationRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReviewArtifactPublicationRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReviewArtifactPublicationRequest;
+
+  static equals(a: ReviewArtifactPublicationRequest | PlainMessage<ReviewArtifactPublicationRequest> | undefined, b: ReviewArtifactPublicationRequest | PlainMessage<ReviewArtifactPublicationRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReviewArtifactPublicationResponse
+ */
+export declare class ReviewArtifactPublicationResponse extends Message<ReviewArtifactPublicationResponse> {
+  /**
+   * @generated from field: bool ready_to_publish = 1;
+   */
+  readyToPublish: boolean;
+
+  /**
+   * @generated from field: bool idempotent_noop = 2;
+   */
+  idempotentNoop: boolean;
+
+  /**
+   * @generated from field: string review_token = 3;
+   */
+  reviewToken: string;
+
+  /**
+   * @generated from field: string application_namespace = 4;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 5;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string expected_application_uid = 6;
+   */
+  expectedApplicationUid: string;
+
+  /**
+   * @generated from field: string expected_resource_version = 7;
+   */
+  expectedResourceVersion: string;
+
+  /**
+   * @generated from field: string expected_current_manifest_hash = 8;
+   */
+  expectedCurrentManifestHash: string;
+
+  /**
+   * @generated from field: string expected_current_config_map = 9;
+   */
+  expectedCurrentConfigMap: string;
+
+  /**
+   * @generated from field: string config_map_name = 10;
+   */
+  configMapName: string;
+
+  /**
+   * @generated from field: bool config_map_exists = 11;
+   */
+  configMapExists: boolean;
+
+  /**
+   * @generated from field: bool config_map_immutable = 12;
+   */
+  configMapImmutable: boolean;
+
+  /**
+   * @generated from field: string manifest_hash = 13;
+   */
+  manifestHash: string;
+
+  /**
+   * @generated from field: string config_id = 14;
+   */
+  configId: string;
+
+  /**
+   * @generated from field: string config_hash = 15;
+   */
+  configHash: string;
+
+  /**
+   * @generated from field: paprika.v1.VersionedArtifactIdentity artifact = 16;
+   */
+  artifact?: VersionedArtifactIdentity;
+
+  /**
+   * @generated from field: repeated paprika.v1.ArtifactComponentImage component_bindings = 17;
+   */
+  componentBindings: ArtifactComponentImage[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ArtifactValidationIssue validation_issues = 18;
+   */
+  validationIssues: ArtifactValidationIssue[];
+
+  /**
+   * @generated from field: string unified_diff = 19;
+   */
+  unifiedDiff: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 20;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string binding_notice = 21;
+   */
+  bindingNotice: string;
+
+  /**
+   * @generated from field: string publication_notice = 22;
+   */
+  publicationNotice: string;
+
+  constructor(data?: PartialMessage<ReviewArtifactPublicationResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReviewArtifactPublicationResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReviewArtifactPublicationResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReviewArtifactPublicationResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReviewArtifactPublicationResponse;
+
+  static equals(a: ReviewArtifactPublicationResponse | PlainMessage<ReviewArtifactPublicationResponse> | undefined, b: ReviewArtifactPublicationResponse | PlainMessage<ReviewArtifactPublicationResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PublishVersionedArtifactRequest
+ */
+export declare class PublishVersionedArtifactRequest extends Message<PublishVersionedArtifactRequest> {
+  /**
+   * @generated from field: string application_namespace = 1;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 2;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: paprika.v1.VersionedArtifactIdentity artifact = 3;
+   */
+  artifact?: VersionedArtifactIdentity;
+
+  /**
+   * @generated from field: string config_map_name = 4;
+   */
+  configMapName: string;
+
+  /**
+   * @generated from field: string manifests_yaml = 5;
+   */
+  manifestsYaml: string;
+
+  /**
+   * @generated from field: string upstream_namespace = 6;
+   */
+  upstreamNamespace: string;
+
+  /**
+   * @generated from field: string upstream_name = 7;
+   */
+  upstreamName: string;
+
+  /**
+   * @generated from field: string review_token = 8;
+   */
+  reviewToken: string;
+
+  /**
+   * @generated from field: string expected_application_uid = 9;
+   */
+  expectedApplicationUid: string;
+
+  /**
+   * @generated from field: string expected_resource_version = 10;
+   */
+  expectedResourceVersion: string;
+
+  /**
+   * @generated from field: string expected_current_manifest_hash = 11;
+   */
+  expectedCurrentManifestHash: string;
+
+  /**
+   * @generated from field: string expected_current_config_map = 12;
+   */
+  expectedCurrentConfigMap: string;
+
+  /**
+   * @generated from field: string idempotency_key = 13;
+   */
+  idempotencyKey: string;
+
+  constructor(data?: PartialMessage<PublishVersionedArtifactRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PublishVersionedArtifactRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PublishVersionedArtifactRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PublishVersionedArtifactRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PublishVersionedArtifactRequest;
+
+  static equals(a: PublishVersionedArtifactRequest | PlainMessage<PublishVersionedArtifactRequest> | undefined, b: PublishVersionedArtifactRequest | PlainMessage<PublishVersionedArtifactRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PublishVersionedArtifactResponse
+ */
+export declare class PublishVersionedArtifactResponse extends Message<PublishVersionedArtifactResponse> {
+  /**
+   * @generated from field: bool published = 1;
+   */
+  published: boolean;
+
+  /**
+   * @generated from field: bool idempotent_replay = 2;
+   */
+  idempotentReplay: boolean;
+
+  /**
+   * @generated from field: bool config_map_created = 3;
+   */
+  configMapCreated: boolean;
+
+  /**
+   * @generated from field: string config_map_name = 4;
+   */
+  configMapName: string;
+
+  /**
+   * @generated from field: string manifest_hash = 5;
+   */
+  manifestHash: string;
+
+  /**
+   * @generated from field: string application_namespace = 6;
+   */
+  applicationNamespace: string;
+
+  /**
+   * @generated from field: string application_name = 7;
+   */
+  applicationName: string;
+
+  /**
+   * @generated from field: string application_uid = 8;
+   */
+  applicationUid: string;
+
+  /**
+   * @generated from field: string new_resource_version = 9;
+   */
+  newResourceVersion: string;
+
+  /**
+   * @generated from field: int64 new_generation = 10;
+   */
+  newGeneration: bigint;
+
+  /**
+   * @generated from field: paprika.v1.ArtifactPublicationState publication_state = 11;
+   */
+  publicationState: ArtifactPublicationState;
+
+  /**
+   * @generated from field: int64 published_at_unix_ms = 12;
+   */
+  publishedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string publication_notice = 13;
+   */
+  publicationNotice: string;
+
+  /**
+   * @generated from field: string cleanup_status = 14;
+   */
+  cleanupStatus: string;
+
+  constructor(data?: PartialMessage<PublishVersionedArtifactResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PublishVersionedArtifactResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PublishVersionedArtifactResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PublishVersionedArtifactResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PublishVersionedArtifactResponse;
+
+  static equals(a: PublishVersionedArtifactResponse | PlainMessage<PublishVersionedArtifactResponse> | undefined, b: PublishVersionedArtifactResponse | PlainMessage<PublishVersionedArtifactResponse> | undefined): boolean;
 }
 
 /**

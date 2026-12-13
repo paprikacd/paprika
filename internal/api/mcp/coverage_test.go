@@ -93,6 +93,9 @@ var optedOutRPCs = map[string]string{
 	"GetFleetDriftReview":                   "bounded fleet-wide drift review matrix, field-diff classifier, and cross-fleet recurrence aggregator for the console Sync & Diff workbench and CLI; single-app drift investigation is already surfaced via investigate.",
 	"GetRolloutDecisionEvidence":            "typed rollout gate evidence ledger and durable decision receipts inspector for the console rollout detail view and CLI; current rollout state is already surfaced via get_rollout.",
 	"GetDeploymentPreflight":                "read-only target-aware deployment plan, operation capability matrix, local policy, and authorized dryRun=All admission inspector for the console Preflight workbench and CLI; has no dedicated MCP tool contract yet.",
+	"GetArtifactComposer":                   "read-only shared artifact identity and target-manifest composer projection for the console Artifact workbench and CLI; has no dedicated MCP tool contract yet.",
+	"ReviewArtifactPublication":             "read-only pre-publication validation and review token generator for versioned inline artifacts; deliberately owned by console and CLI human publication review flows.",
+	"PublishVersionedArtifact":              "guarded immutable ConfigMap snapshot and Application inline artifact publication bound to a reviewed token, UID, and resourceVersion; deliberately owned by console and CLI human publication flows.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

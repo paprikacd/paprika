@@ -434,6 +434,15 @@ func classify(procedure string) (Action, Resource) {
 	if procedure == v1connect.PaprikaServiceStreamResourceLogsProcedure {
 		return ActionRead, ResourceApplications
 	}
+	// Versioned artifact release composer RPCs operate on Applications and keep
+	// read-only inspection/review distinct from explicitly reviewed publication.
+	switch procedure {
+	case v1connect.PaprikaServiceGetArtifactComposerProcedure,
+		v1connect.PaprikaServiceReviewArtifactPublicationProcedure:
+		return ActionRead, ResourceApplications
+	case v1connect.PaprikaServicePublishVersionedArtifactProcedure:
+		return ActionWrite, ResourceApplications
+	}
 	lower := strings.ToLower(procedure)
 
 	resource := ResourceApplications

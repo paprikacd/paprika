@@ -651,6 +651,34 @@ export const PreflightResourceStatus = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * @generated from enum paprika.v1.ArtifactComponentBindingState
+ */
+export const ArtifactComponentBindingState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ArtifactComponentBindingState",
+  [
+    {no: 0, name: "ARTIFACT_COMPONENT_BINDING_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "ARTIFACT_COMPONENT_BINDING_STATE_MATCH", localName: "MATCH"},
+    {no: 2, name: "ARTIFACT_COMPONENT_BINDING_STATE_MISMATCH", localName: "MISMATCH"},
+    {no: 3, name: "ARTIFACT_COMPONENT_BINDING_STATE_MISSING", localName: "MISSING"},
+    {no: 4, name: "ARTIFACT_COMPONENT_BINDING_STATE_UNVALIDATED", localName: "UNVALIDATED"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ArtifactPublicationState
+ */
+export const ArtifactPublicationState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ArtifactPublicationState",
+  [
+    {no: 0, name: "ARTIFACT_PUBLICATION_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "ARTIFACT_PUBLICATION_STATE_NOT_PUBLISHED", localName: "NOT_PUBLISHED"},
+    {no: 2, name: "ARTIFACT_PUBLICATION_STATE_PUBLISHED", localName: "PUBLISHED"},
+    {no: 3, name: "ARTIFACT_PUBLICATION_STATE_DRIFTED", localName: "DRIFTED"},
+    {no: 4, name: "ARTIFACT_PUBLICATION_STATE_UNAVAILABLE", localName: "UNAVAILABLE"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -4981,6 +5009,195 @@ export const GetDeploymentPreflightResponse = /*@__PURE__*/ proto3.makeMessageTy
     { no: 26, name: "point_in_time_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 27, name: "revalidation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 28, name: "no_changes_applied", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ArtifactComponentImage
+ */
+export const ArtifactComponentImage = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ArtifactComponentImage",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "image", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "binding_state", kind: "enum", T: proto3.getEnumType(ArtifactComponentBindingState) },
+    { no: 5, name: "binding_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.VersionedArtifactIdentity
+ */
+export const VersionedArtifactIdentity = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.VersionedArtifactIdentity",
+  () => [
+    { no: 1, name: "repository", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "components", kind: "message", T: ArtifactComponentImage, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ArtifactValidationIssue
+ */
+export const ArtifactValidationIssue = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ArtifactValidationIssue",
+  () => [
+    { no: 1, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "field", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "blocking", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ArtifactTargetManifestSummary
+ */
+export const ArtifactTargetManifestSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ArtifactTargetManifestSummary",
+  () => [
+    { no: 1, name: "target_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "target_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "config_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "config_map_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "manifest_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "snapshot_immutable", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "publication_state", kind: "enum", T: proto3.getEnumType(ArtifactPublicationState) },
+    { no: 14, name: "binding_state", kind: "enum", T: proto3.getEnumType(ArtifactComponentBindingState) },
+    { no: 15, name: "component_bindings", kind: "message", T: ArtifactComponentImage, repeated: true },
+    { no: 16, name: "validation_issues", kind: "message", T: ArtifactValidationIssue, repeated: true },
+    { no: 17, name: "current_manifest_yaml", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "upstream_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "upstream_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 20, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetArtifactComposerRequest
+ */
+export const GetArtifactComposerRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetArtifactComposerRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetArtifactComposerResponse
+ */
+export const GetArtifactComposerResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetArtifactComposerResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "application", kind: "message", T: FleetObjectKey },
+    { no: 4, name: "artifact", kind: "message", T: VersionedArtifactIdentity },
+    { no: 5, name: "targets", kind: "message", T: ArtifactTargetManifestSummary, repeated: true },
+    { no: 6, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "binding_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "publication_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReviewArtifactPublicationRequest
+ */
+export const ReviewArtifactPublicationRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReviewArtifactPublicationRequest",
+  () => [
+    { no: 1, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "artifact", kind: "message", T: VersionedArtifactIdentity },
+    { no: 4, name: "config_map_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "manifests_yaml", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "upstream_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "upstream_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReviewArtifactPublicationResponse
+ */
+export const ReviewArtifactPublicationResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReviewArtifactPublicationResponse",
+  () => [
+    { no: 1, name: "ready_to_publish", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "idempotent_noop", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "review_token", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "expected_application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "expected_resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "expected_current_manifest_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "expected_current_config_map", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "config_map_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "config_map_exists", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "config_map_immutable", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "manifest_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "config_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 16, name: "artifact", kind: "message", T: VersionedArtifactIdentity },
+    { no: 17, name: "component_bindings", kind: "message", T: ArtifactComponentImage, repeated: true },
+    { no: 18, name: "validation_issues", kind: "message", T: ArtifactValidationIssue, repeated: true },
+    { no: 19, name: "unified_diff", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 20, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 21, name: "binding_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 22, name: "publication_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PublishVersionedArtifactRequest
+ */
+export const PublishVersionedArtifactRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PublishVersionedArtifactRequest",
+  () => [
+    { no: 1, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "artifact", kind: "message", T: VersionedArtifactIdentity },
+    { no: 4, name: "config_map_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "manifests_yaml", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "upstream_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "upstream_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "review_token", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "expected_application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "expected_resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "expected_current_manifest_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "expected_current_config_map", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PublishVersionedArtifactResponse
+ */
+export const PublishVersionedArtifactResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PublishVersionedArtifactResponse",
+  () => [
+    { no: 1, name: "published", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "idempotent_replay", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "config_map_created", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "config_map_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "manifest_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "application_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "application_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "new_resource_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "new_generation", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "publication_state", kind: "enum", T: proto3.getEnumType(ArtifactPublicationState) },
+    { no: 12, name: "published_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "publication_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "cleanup_status", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

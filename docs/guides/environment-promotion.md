@@ -534,3 +534,54 @@ delete only these dedicated clusters when they are no longer needed:
 kind delete cluster --name paprika-promotion-target
 kind delete cluster --name paprika-test-e2e
 ```
+
+## Versioned Artifact Release Composer
+
+For immutable inline promotion (`source.type: inline` with `source.inline.artifact`),
+Paprika provides a dedicated composer and explicit publication flow separate from the
+legacy `ApplyBundle` endpoint (which continues to reject promotion and versioned
+artifact Applications):
+
+- **Shared artifact identity vs target manifests**: logical HTTP(S) `repository`
+  (without credentials or query strings), full 40-hex commit `revision`, version
+  label, and digest-pinned `components` (`@sha256:...`) stay distinct from each
+  target's configuration hash (`cfg-...`), workload namespace, immutable ConfigMap
+  snapshot, and exact `manifestHash`.
+- **Pre-publication validation (`ReviewArtifactPublication`)**: validates every
+  manifest document against controller admission rules — detecting mutable snapshots,
+  ConfigMap collisions, component digest mismatches, missing primary components,
+  cross-namespace leaks, duplicate resource identities, and upstream candidate
+  mismatches — and binds a deterministic `review_token` to exact content, Application
+  UID, and expected `resourceVersion` + current intent.
+- **Explicit bound publication (`PublishVersionedArtifact`)**: revalidates live
+  state, enforces idempotency keys and optimistic concurrency, cleans up only a
+  ConfigMap created by that request if the `Application` update conflicts, and writes
+  only the immutable snapshot + `spec.source.inline`. Publishing alone never creates
+  a `Release` or requests deployment.
+
+```sh
+# Inspect shared artifact identity and per-target manifest summaries
+paprika apps artifact inspect checkout -n pipeline-prod
+
+# Validate a candidate target manifest and print its bound review token
+paprika apps artifact review checkout -n pipeline-prod \
+  --repo https://github.com/example/checkout \
+  --revision f7b4d6a0123456789abcdef0123456789abcdef0 \
+  --version v2.8.1 \
+  --image checkout-api=ghcr.io/example/checkout-api@sha256:... \
+  --manifests ./prod-manifests.yaml
+
+# Publish the reviewed immutable snapshot (omit --yes to preview only)
+paprika apps artifact publish checkout -n pipeline-prod \
+  --repo https://github.com/example/checkout \
+  --revision f7b4d6a0123456789abcdef0123456789abcdef0 \
+  --version v2.8.1 \
+  --image checkout-api=ghcr.io/example/checkout-api@sha256:... \
+  --manifests ./prod-manifests.yaml \
+  --idempotency-key checkout-v281-prod --yes
+```
+
+In the console, open any application and select the **Artifact** tab
+(`/dashboard/application/?namespace=<ns>&name=<name>&tab=artifact`) to inspect
+shared provenance, component digest bindings, per-target manifest schedules,
+export target YAML, or run an explicit publication review.

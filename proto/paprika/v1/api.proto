@@ -2535,6 +2535,11 @@ service PaprikaService {
   rpc GetFleetDriftReview(GetFleetDriftReviewRequest) returns (GetFleetDriftReviewResponse);
   rpc GetRolloutDecisionEvidence(GetRolloutDecisionEvidenceRequest) returns (GetRolloutDecisionEvidenceResponse);
   rpc GetDeploymentPreflight(GetDeploymentPreflightRequest) returns (GetDeploymentPreflightResponse);
+
+  // Versioned artifact release composer and explicitly reviewed publication (F23 / #240).
+  rpc GetArtifactComposer(GetArtifactComposerRequest) returns (GetArtifactComposerResponse);
+  rpc ReviewArtifactPublication(ReviewArtifactPublicationRequest) returns (ReviewArtifactPublicationResponse);
+  rpc PublishVersionedArtifact(PublishVersionedArtifactRequest) returns (PublishVersionedArtifactResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -3308,6 +3313,161 @@ message GetDeploymentPreflightResponse {
   string point_in_time_notice = 26;
   string revalidation_notice = 27;
   bool no_changes_applied = 28;
+}
+
+// ── Versioned Artifact Release Composer (F23 / #240) ────────────────────────
+
+enum ArtifactComponentBindingState {
+  ARTIFACT_COMPONENT_BINDING_STATE_UNSPECIFIED = 0;
+  ARTIFACT_COMPONENT_BINDING_STATE_MATCH = 1;
+  ARTIFACT_COMPONENT_BINDING_STATE_MISMATCH = 2;
+  ARTIFACT_COMPONENT_BINDING_STATE_MISSING = 3;
+  ARTIFACT_COMPONENT_BINDING_STATE_UNVALIDATED = 4;
+}
+
+enum ArtifactPublicationState {
+  ARTIFACT_PUBLICATION_STATE_UNSPECIFIED = 0;
+  ARTIFACT_PUBLICATION_STATE_NOT_PUBLISHED = 1;
+  ARTIFACT_PUBLICATION_STATE_PUBLISHED = 2;
+  ARTIFACT_PUBLICATION_STATE_DRIFTED = 3;
+  ARTIFACT_PUBLICATION_STATE_UNAVAILABLE = 4;
+}
+
+message ArtifactComponentImage {
+  string name = 1;
+  // Fully qualified digest-pinned image reference (e.g. ghcr.io/acme/checkout-api@sha256:...).
+  string image = 2;
+  // Extracted sha256:... digest for concise ledger display.
+  string digest = 3;
+  ArtifactComponentBindingState binding_state = 4;
+  string binding_detail = 5;
+}
+
+message VersionedArtifactIdentity {
+  // Canonical HTTP(S) logical repository URL (no credentials, query, or fragment).
+  string repository = 1;
+  // Full 40-hex Git commit SHA, distinct from deployed image bytes.
+  string revision = 2;
+  // Human version label (e.g. v2.8.1).
+  string version = 3;
+  repeated ArtifactComponentImage components = 4;
+}
+
+message ArtifactValidationIssue {
+  string code = 1;
+  string field = 2;
+  string message = 3;
+  bool blocking = 4;
+}
+
+message ArtifactTargetManifestSummary {
+  string target_name = 1;
+  string application_namespace = 2;
+  string application_name = 3;
+  string application_uid = 4;
+  string resource_version = 5;
+  int64 generation = 6;
+  string target_namespace = 7;
+  string config_id = 8;
+  string config_hash = 9;
+  string config_map_name = 10;
+  string manifest_hash = 11;
+  bool snapshot_immutable = 12;
+  ArtifactPublicationState publication_state = 13;
+  ArtifactComponentBindingState binding_state = 14;
+  repeated ArtifactComponentImage component_bindings = 15;
+  repeated ArtifactValidationIssue validation_issues = 16;
+  string current_manifest_yaml = 17;
+  string upstream_namespace = 18;
+  string upstream_name = 19;
+  string description = 20;
+}
+
+message GetArtifactComposerRequest {
+  string namespace = 1;
+  string name = 2;
+}
+
+message GetArtifactComposerResponse {
+  DataState state = 1;
+  string unavailable_reason = 2;
+  FleetObjectKey application = 3;
+  VersionedArtifactIdentity artifact = 4;
+  repeated ArtifactTargetManifestSummary targets = 5;
+  int64 observed_at_unix_ms = 6;
+  string binding_notice = 7;
+  string publication_notice = 8;
+}
+
+message ReviewArtifactPublicationRequest {
+  string application_namespace = 1;
+  string application_name = 2;
+  VersionedArtifactIdentity artifact = 3;
+  // Optional immutable ConfigMap name; defaults to a deterministic hash-derived name.
+  string config_map_name = 4;
+  // Target-specific rendered YAML manifests.
+  string manifests_yaml = 5;
+  // Optional upstream Application to check shared artifact correspondence against.
+  string upstream_namespace = 6;
+  string upstream_name = 7;
+}
+
+message ReviewArtifactPublicationResponse {
+  bool ready_to_publish = 1;
+  bool idempotent_noop = 2;
+  string review_token = 3;
+  string application_namespace = 4;
+  string application_name = 5;
+  string expected_application_uid = 6;
+  string expected_resource_version = 7;
+  string expected_current_manifest_hash = 8;
+  string expected_current_config_map = 9;
+  string config_map_name = 10;
+  bool config_map_exists = 11;
+  bool config_map_immutable = 12;
+  string manifest_hash = 13;
+  string config_id = 14;
+  string config_hash = 15;
+  VersionedArtifactIdentity artifact = 16;
+  repeated ArtifactComponentImage component_bindings = 17;
+  repeated ArtifactValidationIssue validation_issues = 18;
+  string unified_diff = 19;
+  int64 observed_at_unix_ms = 20;
+  string binding_notice = 21;
+  string publication_notice = 22;
+}
+
+message PublishVersionedArtifactRequest {
+  string application_namespace = 1;
+  string application_name = 2;
+  VersionedArtifactIdentity artifact = 3;
+  string config_map_name = 4;
+  string manifests_yaml = 5;
+  string upstream_namespace = 6;
+  string upstream_name = 7;
+  string review_token = 8;
+  string expected_application_uid = 9;
+  string expected_resource_version = 10;
+  string expected_current_manifest_hash = 11;
+  string expected_current_config_map = 12;
+  string idempotency_key = 13;
+}
+
+message PublishVersionedArtifactResponse {
+  bool published = 1;
+  bool idempotent_replay = 2;
+  bool config_map_created = 3;
+  string config_map_name = 4;
+  string manifest_hash = 5;
+  string application_namespace = 6;
+  string application_name = 7;
+  string application_uid = 8;
+  string new_resource_version = 9;
+  int64 new_generation = 10;
+  ArtifactPublicationState publication_state = 11;
+  int64 published_at_unix_ms = 12;
+  string publication_notice = 13;
+  string cleanup_status = 14;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.
