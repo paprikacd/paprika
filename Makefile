@@ -98,6 +98,15 @@ test: manifests generate fmt vet setup-envtest ## Run tests.
 test-race: manifests generate fmt vet setup-envtest ## Run tests with the race detector enabled.
 	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(go list ./... | grep -v /e2e) -coverprofile cover.out
 
+.PHONY: verify-generated
+verify-generated: manifests generate ## Verify protobuf, CRDs/RBAC, DeepCopy, and mocks have zero tracked or untracked drift (#308 A3).
+	git diff --exit-code -- api config internal/api/paprika ui/src/gen ui/packages/insights/src/gen
+	test -z "$$(git status --porcelain --untracked-files=all -- api config internal/api/paprika ui/src/gen ui/packages/insights/src/gen)"
+
+.PHONY: test-race-only
+test-race-only: setup-envtest ## Run full Go race suite without re-running manifests/generate (#308 A3).
+	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+
 .PHONY: test-race-core
 test-race-core: ## Run core non-envtest Go race tests (no codegen or envtest setup).
 	go test -race $$(bash hack/list-go-test-packages.sh core)

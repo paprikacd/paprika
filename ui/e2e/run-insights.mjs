@@ -8,14 +8,15 @@
 //   node e2e/run-insights.mjs --relevance <base>               print relevant=true|false for the smoke set (CI path filter)
 // Servers: INSIGHTS_E2E_URL, when set, is used for every suite. Otherwise "dev" suites get a next dev server
 // and "export" suites get a static server over ui/out (run `npm run build` first).
-import { spawn } from "node:child_process"
+import { spawn, execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { once } from "node:events"
-import { createReadStream, existsSync, readFileSync } from "node:fs"
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { mkdtemp, rm, stat } from "node:fs/promises"
 import { createServer } from "node:net"
 import { createServer as createHttpServer } from "node:http"
 import { tmpdir } from "node:os"
-import { extname, join, normalize, resolve, sep } from "node:path"
+import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { relevance } from "./insights-relevance.mjs"
 import { buildGoBinary } from "./insights-go-build.mjs"
@@ -30,7 +31,7 @@ const servers = {}
 let prebuiltDir = ""
 
 function parseArguments(argv) {
-  const options = { list: false, tags: [], retries: 0, concurrency: 1, serverOverride: undefined, relevance: undefined, files: [] }
+  const options = { list: false, tags: [], retries: 0, concurrency: 1, serverOverride: undefined, relevance: undefined, receiptPath: process.env.INSIGHTS_E2E_RECEIPT_PATH || undefined, failFast: false, files: [] }
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index]
     const value = () => {
@@ -39,6 +40,8 @@ function parseArguments(argv) {
       return next
     }
     if (argument === "--list") options.list = true
+    else if (argument === "--fail-fast") options.failFast = true
+    else if (argument === "--receipt" || argument.startsWith("--receipt=")) options.receiptPath = value()
     else if (argument === "--tag" || argument.startsWith("--tag=")) options.tags.push(...value().split(",").filter(Boolean))
     else if (argument === "--retries" || argument.startsWith("--retries=")) {
       const retries = Number(value())
@@ -135,6 +138,42 @@ async function startDevServer() {
 }
 
 const contentTypes = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain", ".map": "application/json" }
+
+// Computes a deterministic SHA-256 hash over the compiled ui/out production export (#307 A2).
+function computeDirectoryDigest(rootDir) {
+  if (!existsSync(rootDir)) return null
+  const hash = createHash("sha256")
+  const walk = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+    for (const entry of entries) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.isFile()) {
+        hash.update(relative(rootDir, full).replaceAll("\\", "/"))
+        hash.update("\0")
+        hash.update(readFileSync(full))
+        hash.update("\0")
+      }
+    }
+  }
+  walk(rootDir)
+  return `sha256:${hash.digest("hex")}`
+}
+
+function currentGitSha() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: repositoryRoot, encoding: "utf8" }).trim()
+  } catch {
+    return "unknown"
+  }
+}
+
+function writeReceipt(receiptPath, payload) {
+  if (!receiptPath) return
+  mkdirSync(dirname(receiptPath), { recursive: true })
+  writeFileSync(receiptPath, JSON.stringify(payload, null, 2) + "\n", "utf8")
+}
 
 // Serves the static export the way the deployed bundle is served: index.html for directory URLs, then file.html.
 function exportDirectory() {
@@ -242,9 +281,12 @@ async function main() {
   }
   if (!suites.length) throw new Error("No suites selected")
   const serverKindFor = (suite) => (options.serverOverride ?? (suite.server === "export" ? "export" : "dev"))
+  let exportAssetHash = null
   // Fail before the first suite when an export suite has no ui/out to run against.
   if (!process.env.INSIGHTS_E2E_URL && suites.some((suite) => serverKindFor(suite) === "export")) {
-    exportDirectory()
+    const dir = exportDirectory()
+    exportAssetHash = computeDirectoryDigest(dir)
+    console.log(`Insights compiled export asset hash: ${exportAssetHash}`)
   }
 
   const serverPromises = {}
@@ -261,6 +303,7 @@ async function main() {
 
   const results = new Array(suites.length)
   const wallStart = performance.now()
+  let haltedByFailure = false
   try {
     // Pre-start needed servers and pre-build shared Go binaries in parallel before fanning out.
     const kinds = [...new Set(suites.map(serverKindFor))]
@@ -278,6 +321,10 @@ async function main() {
         const idx = cursor++
         if (idx >= suites.length) return
         const suite = suites[idx]
+        if (options.failFast && haltedByFailure) {
+          results[idx] = { file: suite.file, outcome: "not-run", detail: "halted by earlier failure (--fail-fast)", attempts: 0, seconds: 0 }
+          continue
+        }
         const kind = serverKindFor(suite)
         const baseURL = await serverFor(kind)
         const timeoutSeconds = suite.timeoutSeconds ?? 600
@@ -294,7 +341,10 @@ async function main() {
         }
         const outcome = last.outcome === "passed" ? (attempts > 1 ? "flaky" : "passed") : last.outcome
         const seconds = (performance.now() - started) / 1000
-        results[idx] = { file: suite.file, outcome, attempts, seconds }
+        results[idx] = { file: suite.file, outcome, detail: last.detail || "", attempts, seconds }
+        if (outcome === "failed" || outcome === "timed out") {
+          haltedByFailure = true
+        }
         if (bufferOutput) {
           console.log(`  [${outcome}] ${suite.file} (${format(seconds)}${attempts > 1 ? `, ${attempts} attempts` : ""})`)
         }
@@ -310,13 +360,41 @@ async function main() {
     if (prebuiltDir) await rm(prebuiltDir, { recursive: true, force: true }).catch(() => {})
   }
 
-  console.log(`\nInsights suite summary (wall ${format((performance.now() - wallStart) / 1000)}, concurrency ${Math.min(options.concurrency, suites.length)})`)
+  for (let i = 0; i < suites.length; i++) {
+    if (!results[i]) {
+      results[i] = { file: suites[i].file, outcome: "not-run", detail: "not executed", attempts: 0, seconds: 0 }
+    }
+  }
+  const wallSeconds = (performance.now() - wallStart) / 1000
+  console.log(`\nInsights suite summary (wall ${format(wallSeconds)}, concurrency ${Math.min(options.concurrency, suites.length)})`)
   for (const result of results) {
     console.log(`  ${result.outcome.padEnd(9)} ${format(result.seconds).padStart(10)}  ${result.file}${result.attempts > 1 ? ` (${result.attempts} attempts)` : ""}`)
   }
   const count = (outcome) => results.filter((result) => result.outcome === outcome).length
   const failed = results.filter((result) => result.outcome === "failed" || result.outcome === "timed out")
-  console.log(`${count("passed")} passed, ${count("flaky")} flaky (passed only on retry), ${failed.length} failed or timed out, of ${results.length}`)
+  const notRun = results.filter((result) => result.outcome === "not-run")
+  const notRunPart = notRun.length > 0 ? `, ${notRun.length} not-run` : ""
+  console.log(`${count("passed")} passed, ${count("flaky")} flaky (passed only on retry), ${failed.length} failed or timed out${notRunPart}, of ${results.length}`)
+  writeReceipt(options.receiptPath, {
+    schemaVersion: 1,
+    timestamp: new Date().toISOString(),
+    sha: currentGitSha(),
+    nodeVersion: process.version,
+    runner: process.env.RUNNER_ENVIRONMENT || "local",
+    exportAssetHash,
+    wallSeconds: Number(wallSeconds.toFixed(3)),
+    concurrency: Math.min(options.concurrency, suites.length),
+    selected: suites.map((s) => s.file),
+    counts: {
+      selected: suites.length,
+      passed: count("passed"),
+      flaky: count("flaky"),
+      failed: count("failed"),
+      timedOut: count("timed out"),
+      notRun: notRun.length,
+    },
+    suites: results,
+  })
   return failed.length ? 1 : 0
 }
 

@@ -227,6 +227,35 @@ test("without retries a first failure is a failure, not flaky", (t) => {
   assert.match(result.stdout, /0 passed, 0 flaky \(passed only on retry\), 1 failed or timed out, of 1/)
 })
 
+test("fail-fast with --receipt fails on seeded fixture and marks later unrun scripts distinct from passed (#314 A9)", (t) => {
+  const state = mkdtempSync(join(tmpdir(), "insights-receipt-"))
+  const receiptPath = join(state, "smoke-receipt.json")
+  const probes = { rpass: "", rfail: "process.exit(2)", runrun: "" }
+  const files = []
+  t.after(() => {
+    for (const file of files) rmSync(file, { force: true })
+    rmSync(state, { recursive: true, force: true })
+  })
+  const names = Object.entries(probes).map(([name, body]) => {
+    const file = `e2e/insights-zz-probe-${process.pid}-${name}.e2e.mjs`
+    const path = join(e2e, "..", file)
+    files.push(path)
+    writeFileSync(path, body)
+    return file
+  })
+  const runner = fileURLToPath(new URL("./run-insights.mjs", import.meta.url))
+  const result = spawnSync(process.execPath, [runner, "--concurrency", "1", "--fail-fast", "--receipt", receiptPath, ...names], {
+    cwd: join(e2e, ".."), encoding: "utf8", env: { ...process.env, INSIGHTS_E2E_URL: "http://127.0.0.1:9" },
+  })
+  assert.equal(result.status, 1, result.stdout + result.stderr)
+  const receipt = JSON.parse(readFileSync(receiptPath, "utf8"))
+  assert.deepEqual(receipt.counts, { selected: 3, passed: 1, flaky: 0, failed: 1, timedOut: 0, notRun: 1 })
+  const byOutcome = Object.fromEntries(receipt.suites.map((s) => [s.file, s.outcome]))
+  assert.equal(byOutcome[names[0]], "passed")
+  assert.equal(byOutcome[names[1]], "failed")
+  assert.equal(byOutcome[names[2]], "not-run")
+})
+
 test("e2e, demo and premium-ui commands do not depend on the rtk CLI", () => {
   const listed = spawnSync("git", ["grep", "-l", "-e", "\"rtk\"", "-e", "rtk proxy", "--", "ui/e2e", "demo", "docs/design/insights/premium-ui.json", "ui/package.json"], { cwd: repository, encoding: "utf8" })
   assert.ok(listed.status === 0 || listed.status === 1, listed.stderr)

@@ -5,96 +5,83 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/cgi" // #nosec G504 -- serves git http-backend in tests only, on Go far past CVE-2016-5386
+	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 )
 
-// These tests exercise GitSource against a real smart-HTTP git server
-// (castlemilk/git-http-backend) rather than local-path repos. The HTTP
-// transport is what production repo-server resolves actually traverse —
-// auth negotiation, ref advertisement, pack negotiation, and push.
+// These tests exercise GitSource against a local native smart-HTTP git server
+// (git http-backend behind net/http/cgi) with BasicAuth enforcement and
+// authenticated receive-pack/push (#310 A5). The HTTP transport exercises real
+// auth negotiation, ref advertisement, pack negotiation, shallow fetches, and
+// push without mutable Docker container images or Docker-absence skips.
 
 const (
-	gitHTTPImage    = "castlemilk/git-http-backend"
 	gitHTTPUser     = "testuser"
 	gitHTTPPassword = "testpass"
 	gitHTTPRepo     = "test-repo"
 )
 
-// #nosec G204 -- test helper runs docker with test-controlled args.
-func dockerCmd(docker string, args ...string) *exec.Cmd {
-	ctx := context.Background()
-	return exec.CommandContext(ctx, docker, args...)
-}
-
-// httpGitServers numbers the containers this process starts: with the pid,
-// a name no parallel test or package run can also pick.
-var httpGitServers atomic.Int64
-
 type httpGitServer struct {
 	url string
 }
 
-// startHTTPGitServer boots the git-http-backend container with its seeded
-// repo (README.md on main) and waits until it answers the smart-HTTP
-// protocol. The container is removed on test cleanup.
+// startHTTPGitServer boots an isolated local git-http-backend CGI server per
+// test with a seeded bare repository (README.md on main), BasicAuth required
+// for both fetch and push, and http.receivepack enabled.
 func startHTTPGitServer(t *testing.T) *httpGitServer {
 	t.Helper()
 
-	// In CI a missing Docker is a failure, not a skip: Go caches a passing result, so a skip recorded
-	// where Docker is absent would be reused where it is present. CI is set by GitHub and by local CI.
-	ci := os.Getenv("CI") != ""
-	docker, err := exec.LookPath("docker")
-	if err != nil {
-		if ci {
-			t.Fatalf("docker CLI not available")
-		}
-		t.Skip("docker CLI not available")
-	}
-	if out, err := dockerCmd(docker, "info", "--format", "{{.ServerVersion}}").CombinedOutput(); err != nil {
-		if ci {
-			t.Fatalf("docker daemon not available: %v (%s)", err, out)
-		}
-		t.Skipf("docker daemon not available: %v (%s)", err, out)
+	root := t.TempDir()
+	execPath := strings.TrimSpace(gitOutput(t, root, "--exec-path"))
+	backend := filepath.Join(execPath, "git-http-backend")
+	if _, err := os.Stat(backend); err != nil {
+		t.Fatalf("git-http-backend not available at %s: %v", backend, err)
 	}
 
-	name := fmt.Sprintf("paprika-git-http-%d-%d-%d", os.Getpid(), httpGitServers.Add(1), time.Now().UnixNano())
-	port := freeTCPPort(t)
-	cmd := dockerCmd(docker, "run", "-d", "--rm",
-		"-p", fmt.Sprintf("127.0.0.1:%d:3000", port),
-		"--name", name,
-		gitHTTPImage)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("start git-http-backend: %v\n%s", err, out)
+	bare := filepath.Join(root, gitHTTPRepo+".git")
+	gitOutput(t, root, "init", "--bare", "--initial-branch=main", bare)
+	gitOutput(t, bare, "config", "http.receivepack", "true")
+	gitOutput(t, bare, "config", "http.uploadpack", "true")
+
+	seed := filepath.Join(t.TempDir(), "seed")
+	gitOutput(t, root, "clone", bare, seed)
+	gitOutput(t, seed, "checkout", "-B", "main")
+	if err := os.WriteFile(filepath.Join(seed, "README.md"), []byte("# test-repo\n"), 0o600); err != nil {
+		t.Fatalf("write seeded README.md: %v", err)
 	}
-	t.Cleanup(func() {
-		_ = dockerCmd(docker, "rm", "-f", name).Run()
-	})
+	gitOutput(t, seed, "add", "README.md")
+	gitOutput(t, seed, "-c", "user.email=seed@test", "-c", "user.name=seed", "commit", "-m", "initial commit")
+	gitOutput(t, seed, "push", "origin", "main")
+	gitOutput(t, bare, "symbolic-ref", "HEAD", "refs/heads/main")
 
-	srv := &httpGitServer{url: fmt.Sprintf("http://127.0.0.1:%d/%s.git", port, gitHTTPRepo)}
-
-	// The seeded clone takes a moment before info/refs answers; auth failures
-	// also prove the server is up.
-	deadline := time.Now().Add(60 * time.Second)
-	for time.Now().Before(deadline) {
-		req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.url+"/info/refs?service=git-upload-pack", nil)
-		req.SetBasicAuth(gitHTTPUser, gitHTTPPassword)
-		resp, reqErr := http.DefaultClient.Do(req)
-		if reqErr == nil {
-			_ = resp.Body.Close()
-			if resp.StatusCode == http.StatusOK {
-				return srv
-			}
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, p, ok := r.BasicAuth()
+		if !ok || u != gitHTTPUser || p != gitHTTPPassword {
+			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
 		}
-		time.Sleep(250 * time.Millisecond)
-	}
-	t.Fatal("git-http-backend did not become ready in 60s")
-	return nil
+		h := &cgi.Handler{
+			Path: backend,
+			Root: "/",
+			Env: []string{
+				"GIT_PROJECT_ROOT=" + root,
+				"GIT_HTTP_EXPORT_ALL=1",
+				"REMOTE_USER=" + u,
+				"GIT_CONFIG_NOSYSTEM=1",
+				"GIT_CONFIG_GLOBAL=" + os.DevNull,
+			},
+		}
+		h.ServeHTTP(w, r)
+	}))
+	t.Cleanup(ts.Close)
+
+	return &httpGitServer{url: ts.URL + "/" + gitHTTPRepo + ".git"}
 }
 
 func freeTCPPort(t *testing.T) int {
