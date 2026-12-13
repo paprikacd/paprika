@@ -18,6 +18,7 @@ vi.mock("lucide-react", () => {
     AlertTriangle: Icon,
     CheckCircle2: Icon,
     ChevronRight: Icon,
+    ListChecks: Icon,
     Loader2: Icon,
     RefreshCw: Icon,
     Sparkles: Icon,
