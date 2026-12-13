@@ -679,6 +679,58 @@ export const ArtifactPublicationState = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * @generated from enum paprika.v1.ExecutionJournalEventCategory
+ */
+export const ExecutionJournalEventCategory = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ExecutionJournalEventCategory",
+  [
+    {no: 0, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_SOURCE", localName: "SOURCE"},
+    {no: 2, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_CANDIDATE", localName: "CANDIDATE"},
+    {no: 3, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_VERIFICATION", localName: "VERIFICATION"},
+    {no: 4, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_APPROVAL", localName: "APPROVAL"},
+    {no: 5, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_WINDOW", localName: "WINDOW"},
+    {no: 6, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_APPLY", localName: "APPLY"},
+    {no: 7, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_HEALTH", localName: "HEALTH"},
+    {no: 8, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLBACK_PREVIEW", localName: "ROLLBACK_PREVIEW"},
+    {no: 9, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLBACK", localName: "ROLLBACK"},
+    {no: 10, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLOUT_GATE", localName: "ROLLOUT_GATE"},
+    {no: 11, name: "EXECUTION_JOURNAL_EVENT_CATEGORY_PIPELINE_RUN", localName: "PIPELINE_RUN"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ExecutionJournalEventStatus
+ */
+export const ExecutionJournalEventStatus = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ExecutionJournalEventStatus",
+  [
+    {no: 0, name: "EXECUTION_JOURNAL_EVENT_STATUS_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "EXECUTION_JOURNAL_EVENT_STATUS_STARTED", localName: "STARTED"},
+    {no: 2, name: "EXECUTION_JOURNAL_EVENT_STATUS_PASSED", localName: "PASSED"},
+    {no: 3, name: "EXECUTION_JOURNAL_EVENT_STATUS_ELIGIBLE", localName: "ELIGIBLE"},
+    {no: 4, name: "EXECUTION_JOURNAL_EVENT_STATUS_FAILED", localName: "FAILED"},
+    {no: 5, name: "EXECUTION_JOURNAL_EVENT_STATUS_PENDING", localName: "PENDING"},
+    {no: 6, name: "EXECUTION_JOURNAL_EVENT_STATUS_ABORTED", localName: "ABORTED"},
+    {no: 7, name: "EXECUTION_JOURNAL_EVENT_STATUS_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ExecutionResourceRetentionState
+ */
+export const ExecutionResourceRetentionState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ExecutionResourceRetentionState",
+  [
+    {no: 0, name: "EXECUTION_RESOURCE_RETENTION_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "EXECUTION_RESOURCE_RETENTION_STATE_RETAINED", localName: "RETAINED"},
+    {no: 2, name: "EXECUTION_RESOURCE_RETENTION_STATE_EXPIRED", localName: "EXPIRED"},
+    {no: 3, name: "EXECUTION_RESOURCE_RETENTION_STATE_MISSING_EVIDENCE", localName: "MISSING_EVIDENCE"},
+    {no: 4, name: "EXECUTION_RESOURCE_RETENTION_STATE_NOT_APPLICABLE", localName: "NOT_APPLICABLE"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -5198,6 +5250,135 @@ export const PublishVersionedArtifactResponse = /*@__PURE__*/ proto3.makeMessage
     { no: 12, name: "published_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 13, name: "publication_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 14, name: "cleanup_status", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalComponent
+ */
+export const ExecutionJournalComponent = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ExecutionJournalComponent",
+  () => [
+    { no: 1, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalResourceRef
+ */
+export const ExecutionJournalResourceRef = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ExecutionJournalResourceRef",
+  () => [
+    { no: 1, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "log_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "retention_state", kind: "enum", T: proto3.getEnumType(ExecutionResourceRetentionState) },
+    { no: 7, name: "retention_detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalLinkedReceipt
+ */
+export const ExecutionJournalLinkedReceipt = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ExecutionJournalLinkedReceipt",
+  () => [
+    { no: 1, name: "rollout_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "rollout_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "receipt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalEvent
+ */
+export const ExecutionJournalEvent = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ExecutionJournalEvent",
+  () => [
+    { no: 1, name: "event_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "ingestion_seq", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "occurred_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "recorded_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "out_of_order", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "delayed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "attempt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "config_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "manifest_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "cluster_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "target_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 16, name: "category", kind: "enum", T: proto3.getEnumType(ExecutionJournalEventCategory) },
+    { no: 17, name: "operation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "status", kind: "enum", T: proto3.getEnumType(ExecutionJournalEventStatus) },
+    { no: 20, name: "result_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 21, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 22, name: "actor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 23, name: "causal_parent_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 24, name: "components", kind: "message", T: ExecutionJournalComponent, repeated: true },
+    { no: 25, name: "resource_ref", kind: "message", T: ExecutionJournalResourceRef },
+    { no: 26, name: "linked_receipt", kind: "message", T: ExecutionJournalLinkedReceipt },
+    { no: 27, name: "scope_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalGap
+ */
+export const ExecutionJournalGap = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ExecutionJournalGap",
+  () => [
+    { no: 1, name: "gap_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "start_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "end_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetDeploymentExecutionJournalRequest
+ */
+export const GetDeploymentExecutionJournalRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetDeploymentExecutionJournalRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "since_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "page_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetDeploymentExecutionJournalResponse
+ */
+export const GetDeploymentExecutionJournalResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetDeploymentExecutionJournalResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "application", kind: "message", T: FleetObjectKey },
+    { no: 4, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "config_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "target_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "events", kind: "message", T: ExecutionJournalEvent, repeated: true },
+    { no: 8, name: "gaps", kind: "message", T: ExecutionJournalGap, repeated: true },
+    { no: 9, name: "next_cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "window_end_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "retention_horizon_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "retention_limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "evicted_count", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 15, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 16, name: "chronology_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

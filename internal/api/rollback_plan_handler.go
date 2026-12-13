@@ -15,6 +15,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/auth"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/engine"
+	"github.com/benebsworth/paprika/internal/journal"
 )
 
 const (
@@ -49,6 +50,17 @@ func (s *PaprikaServer) GetReleaseRollbackPlan(
 	plan, _, err := s.buildReleaseRollbackPlan(ctx, &release, app, strings.TrimSpace(req.Msg.RestoreReleaseName))
 	if err != nil {
 		return nil, err
+	}
+	if app != nil {
+		s.recordApplicationJournalEvent(ctx, app, &journal.EventRecord{
+			ReleaseName:   release.Name,
+			ReleaseUID:    string(release.UID),
+			Category:      journal.CategoryRollbackPreview,
+			Operation:     "Rollback preview",
+			Title:         "Rollback preview requested",
+			Status:        journal.StatusPending,
+			ResultSummary: "Read-only rollback plan previewed (rollback not executed)",
+		})
 	}
 	return connect.NewResponse(plan), nil
 }

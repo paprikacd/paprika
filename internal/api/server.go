@@ -43,6 +43,7 @@ import (
 	"github.com/benebsworth/paprika/internal/engine"
 	"github.com/benebsworth/paprika/internal/fleet"
 	"github.com/benebsworth/paprika/internal/governance"
+	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/kube"
 	paprikametrics "github.com/benebsworth/paprika/internal/metrics"
 )
@@ -103,6 +104,14 @@ func WithCapacityProviders(registry *dataprovider.Registry) ServerOption {
 	return func(s *PaprikaServer) { s.capacityProviders = registry }
 }
 
+// WithExecutionJournal attaches a durable append-oriented execution journal
+// store powering GetDeploymentExecutionJournal, ListSourceEvents, and
+// ListPipelineRuns / GetPipelineRun. When unset, those surfaces report
+// DATA_STATE_NOT_CONFIGURED honestly.
+func WithExecutionJournal(store *journal.Store) ServerOption {
+	return func(s *PaprikaServer) { s.executionJournal = store }
+}
+
 // WithControlPlaneNamespace sets the namespace this control plane runs in,
 // which is the only namespace permitted to host a Global-scoped
 // DataProviderBinding. Leave it unset and no Global binding is honoured at
@@ -147,6 +156,7 @@ type PaprikaServer struct {
 	authorizer                      auth.Authorizer
 	fleetIndex                      fleet.Reader
 	capacityProviders               *dataprovider.Registry
+	executionJournal                *journal.Store
 	controlPlaneNamespace           string
 	observabilityGatewayAddr        string
 	observabilityGatewayTokenSecret []byte
@@ -750,6 +760,23 @@ func (s *PaprikaServer) SyncApplication(
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Msg.Namespace, Name: req.Msg.Name}, &refreshed); err != nil {
 		return nil, fmt.Errorf("getting refreshed application: %w", err)
 	}
+
+	s.recordApplicationJournalEvent(ctx, &refreshed, &journal.EventRecord{
+		Category:      journal.CategorySource,
+		Operation:     "Sync",
+		Title:         "Manual sync requested",
+		Status:        journal.StatusStarted,
+		ResultSummary: "Manual resync requested via API",
+		SourceEvent: &journal.SourceEventFacts{
+			Kind:          "manual_sync",
+			SourceType:    refreshed.Spec.Source.Type,
+			RepositoryURL: refreshed.Spec.Source.RepoURL,
+			Reference:     refreshed.Spec.Source.Revision,
+			Provider:      "api",
+			Outcome:       "accepted",
+			TriggeredApps: []string{refreshed.Namespace + "/" + refreshed.Name},
+		},
+	})
 
 	return connect.NewResponse(&paprikav1.SyncApplicationResponse{
 		Application: convertApplication(&refreshed),

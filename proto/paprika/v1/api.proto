@@ -2540,6 +2540,9 @@ service PaprikaService {
   rpc GetArtifactComposer(GetArtifactComposerRequest) returns (GetArtifactComposerResponse);
   rpc ReviewArtifactPublication(ReviewArtifactPublicationRequest) returns (ReviewArtifactPublicationResponse);
   rpc PublishVersionedArtifact(PublishVersionedArtifactRequest) returns (PublishVersionedArtifactResponse);
+
+  // Durable causal deployment execution journal (F29 / #246).
+  rpc GetDeploymentExecutionJournal(GetDeploymentExecutionJournalRequest) returns (GetDeploymentExecutionJournalResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -3468,6 +3471,129 @@ message PublishVersionedArtifactResponse {
   int64 published_at_unix_ms = 12;
   string publication_notice = 13;
   string cleanup_status = 14;
+}
+
+// ── Deployment Execution Journal (F29 / #246) ───────────────────────────────
+
+enum ExecutionJournalEventCategory {
+  EXECUTION_JOURNAL_EVENT_CATEGORY_UNSPECIFIED = 0;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_SOURCE = 1;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_CANDIDATE = 2;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_VERIFICATION = 3;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_APPROVAL = 4;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_WINDOW = 5;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_APPLY = 6;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_HEALTH = 7;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLBACK_PREVIEW = 8;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLBACK = 9;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLOUT_GATE = 10;
+  EXECUTION_JOURNAL_EVENT_CATEGORY_PIPELINE_RUN = 11;
+}
+
+enum ExecutionJournalEventStatus {
+  EXECUTION_JOURNAL_EVENT_STATUS_UNSPECIFIED = 0;
+  EXECUTION_JOURNAL_EVENT_STATUS_STARTED = 1;
+  EXECUTION_JOURNAL_EVENT_STATUS_PASSED = 2;
+  EXECUTION_JOURNAL_EVENT_STATUS_ELIGIBLE = 3;
+  EXECUTION_JOURNAL_EVENT_STATUS_FAILED = 4;
+  EXECUTION_JOURNAL_EVENT_STATUS_PENDING = 5;
+  EXECUTION_JOURNAL_EVENT_STATUS_ABORTED = 6;
+  EXECUTION_JOURNAL_EVENT_STATUS_UNKNOWN = 7;
+}
+
+enum ExecutionResourceRetentionState {
+  EXECUTION_RESOURCE_RETENTION_STATE_UNSPECIFIED = 0;
+  EXECUTION_RESOURCE_RETENTION_STATE_RETAINED = 1;
+  EXECUTION_RESOURCE_RETENTION_STATE_EXPIRED = 2;
+  EXECUTION_RESOURCE_RETENTION_STATE_MISSING_EVIDENCE = 3;
+  EXECUTION_RESOURCE_RETENTION_STATE_NOT_APPLICABLE = 4;
+}
+
+message ExecutionJournalComponent {
+  string name = 1;
+  string digest = 2;
+}
+
+message ExecutionJournalResourceRef {
+  string kind = 1;
+  string namespace = 2;
+  string name = 3;
+  string uid = 4;
+  string log_ref = 5;
+  ExecutionResourceRetentionState retention_state = 6;
+  string retention_detail = 7;
+}
+
+message ExecutionJournalLinkedReceipt {
+  string rollout_namespace = 1;
+  string rollout_name = 2;
+  string receipt_id = 3;
+}
+
+message ExecutionJournalEvent {
+  string event_id = 1;
+  uint64 ingestion_seq = 2;
+  int64 occurred_at_unix_ms = 3;
+  int64 recorded_at_unix_ms = 4;
+  bool out_of_order = 5;
+  bool delayed = 6;
+  string release_name = 7;
+  string release_uid = 8;
+  string attempt_id = 9;
+  string config_id = 10;
+  string config_hash = 11;
+  string manifest_ref = 12;
+  string revision = 13;
+  string cluster_label = 14;
+  string target_namespace = 15;
+  ExecutionJournalEventCategory category = 16;
+  string operation = 17;
+  string title = 18;
+  ExecutionJournalEventStatus status = 19;
+  string result_summary = 20;
+  string detail = 21;
+  string actor = 22;
+  string causal_parent_id = 23;
+  repeated ExecutionJournalComponent components = 24;
+  ExecutionJournalResourceRef resource_ref = 25;
+  ExecutionJournalLinkedReceipt linked_receipt = 26;
+  string scope_note = 27;
+}
+
+message ExecutionJournalGap {
+  string gap_id = 1;
+  int64 start_at_unix_ms = 2;
+  int64 end_at_unix_ms = 3;
+  string reason = 4;
+  string detail = 5;
+}
+
+message GetDeploymentExecutionJournalRequest {
+  string namespace = 1;
+  string name = 2;
+  string release_name = 3;
+  int64 since_unix_ms = 4;
+  uint32 page_size = 5;
+  string cursor = 6;
+}
+
+message GetDeploymentExecutionJournalResponse {
+  DataState state = 1;
+  string unavailable_reason = 2;
+  FleetObjectKey application = 3;
+  string release_name = 4;
+  string config_id = 5;
+  string target_label = 6;
+  repeated ExecutionJournalEvent events = 7;
+  repeated ExecutionJournalGap gaps = 8;
+  string next_cursor = 9;
+  int64 window_start_unix_ms = 10;
+  int64 window_end_unix_ms = 11;
+  int64 retention_horizon_unix_ms = 12;
+  uint32 retention_limit = 13;
+  uint64 evicted_count = 14;
+  int64 observed_at_unix_ms = 15;
+  string chronology_notice = 16;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

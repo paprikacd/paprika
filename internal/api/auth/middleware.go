@@ -438,7 +438,8 @@ func classify(procedure string) (Action, Resource) {
 	// read-only inspection/review distinct from explicitly reviewed publication.
 	switch procedure {
 	case v1connect.PaprikaServiceGetArtifactComposerProcedure,
-		v1connect.PaprikaServiceReviewArtifactPublicationProcedure:
+		v1connect.PaprikaServiceReviewArtifactPublicationProcedure,
+		v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure:
 		return ActionRead, ResourceApplications
 	case v1connect.PaprikaServicePublishVersionedArtifactProcedure:
 		return ActionWrite, ResourceApplications

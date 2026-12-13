@@ -96,6 +96,7 @@ var optedOutRPCs = map[string]string{
 	"GetArtifactComposer":                   "read-only shared artifact identity and target-manifest composer projection for the console Artifact workbench and CLI; has no dedicated MCP tool contract yet.",
 	"ReviewArtifactPublication":             "read-only pre-publication validation and review token generator for versioned inline artifacts; deliberately owned by console and CLI human publication review flows.",
 	"PublishVersionedArtifact":              "guarded immutable ConfigMap snapshot and Application inline artifact publication bound to a reviewed token, UID, and resourceVersion; deliberately owned by console and CLI human publication flows.",
+	"GetDeploymentExecutionJournal":         "read-only durable causal deployment execution journal, completeness window, recorder gaps, and retention-aware resource reference inspector for the console Journal workbench and CLI; has no dedicated MCP tool contract yet.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

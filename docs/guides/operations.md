@@ -881,6 +881,45 @@ In the console, open any application and select the **Preflight** tab
 capabilities, proposed prunes, local policy findings, evidence, and export the
 plan snapshot.
 
+## Deployment Execution Journal
+
+Enable `--execution-journal-dir=<path>` on the API server to activate Paprika's
+append-oriented durable execution journal (`internal/journal`):
+
+- **Durable storage & crash recovery**: events append with `fsync` to
+  `<dir>/events.jsonl` alongside `<dir>/gaps.jsonl` and `<dir>/meta.json` (up to
+  `5000` retained events / `30d` by default, compacting oldest entries forward
+  and updating `retention_horizon_unix_ms` and `evicted_count`). If a crash
+  leaves a truncated trailing line, startup recovery quarantines the corrupt
+  line under `<dir>/quarantine/`, rewrites the log atomically, and records an
+  explicit `corrupt_tail_quarantined` gap rather than guessing missing history.
+- **Causal & timing honesty**: every event receives a server-monotonic
+  `ingestion_seq`, distinct `occurred_at_unix_ms` and `recorded_at_unix_ms`, and
+  explicit `out_of_order` / `delayed` markers; duplicate `event_id` deliveries
+  are idempotent no-ops. Raw bearer tokens, URL credentials, secret values, and
+  private keys are scrubbed on ingress before writing to disk.
+- **Retention-aware links & #235 receipts**: terminal facts survive after live
+  `Release`/`Job`/`Pipeline` objects are garbage-collected; each referenced
+  object is probed live and labeled `Retained` or `No longer retained`. Rollout
+  gate evidence links to `#235` typed decision receipts without duplicating them.
+- **Live feeds**: when enabled, `GetDeploymentExecutionJournal`,
+  `ListSourceEvents`, `ListPipelineRuns`, and `GetPipelineRun` serve authorized,
+  cursor-paginated durable records; when disabled, all four report
+  `DATA_STATE_NOT_CONFIGURED` honestly.
+
+```sh
+# Inspect durable execution history for an application or specific release
+paprika apps journal checkout -n production --release rel-281
+
+# Filter by recent time window or emit structured JSON
+paprika apps journal checkout -n production --since 24h -o json
+```
+
+In the console, open any application and select the **Journal** tab
+(`/dashboard/application/?namespace=<ns>&name=<name>&tab=journal`) to inspect
+the read-only chronological event ledger, recorder gaps, resource retention
+states, and typed fact inspector.
+
 ## Common Issues
 
 ### "connection refused" on webhook
