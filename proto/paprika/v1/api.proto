@@ -2558,6 +2558,11 @@ service PaprikaService {
   rpc GetRunbookChecklist(GetRunbookChecklistRequest) returns (GetRunbookChecklistResponse);
   rpc SaveRunbookChecklist(SaveRunbookChecklistRequest) returns (SaveRunbookChecklistResponse);
   rpc RunChecklistDiagnosticRead(RunChecklistDiagnosticReadRequest) returns (RunChecklistDiagnosticReadResponse);
+
+  // Historical saturation and bounded capacity scenario planner (F18 / #233).
+  // Read-only comparison joining live allocatable/requested/used capacity with
+  // aggregate historical demand and explicit assumptions; no scaling writes occur.
+  rpc GetClusterCapacityScenarios(GetClusterCapacityScenariosRequest) returns (GetClusterCapacityScenariosResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -4021,6 +4026,113 @@ message RunChecklistDiagnosticReadResponse {
   string summary = 5;
   repeated RunbookStepEvidence candidate_evidence = 6;
   string scope_notice = 7;
+}
+
+// Historical saturation and bounded capacity scenario planner (F18 / #233).
+enum CapacityResourceKind {
+  CAPACITY_RESOURCE_KIND_UNSPECIFIED = 0;
+  CAPACITY_RESOURCE_KIND_CPU = 1;
+  CAPACITY_RESOURCE_KIND_MEMORY = 2;
+}
+
+enum CapacityDemandStatistic {
+  CAPACITY_DEMAND_STATISTIC_UNSPECIFIED = 0;
+  CAPACITY_DEMAND_STATISTIC_AGGREGATE_P95 = 1;
+  CAPACITY_DEMAND_STATISTIC_AGGREGATE_P99 = 2;
+  CAPACITY_DEMAND_STATISTIC_AGGREGATE_P50 = 3;
+}
+
+enum CapacityHistoryState {
+  CAPACITY_HISTORY_STATE_UNSPECIFIED = 0;
+  CAPACITY_HISTORY_STATE_SUFFICIENT = 1;
+  CAPACITY_HISTORY_STATE_INSUFFICIENT = 2;
+  CAPACITY_HISTORY_STATE_MISSING = 3;
+  CAPACITY_HISTORY_STATE_INCOMPATIBLE = 4;
+}
+
+message CapacityScenarioDeltaInput {
+  string id = 1;
+  string label = 2;
+  double added_capacity = 3;
+}
+
+message CapacityLiveSnapshot {
+  double allocatable = 1;
+  bool allocatable_available = 2;
+  double requested = 3;
+  bool requested_available = 4;
+  double current_used = 5;
+  bool current_used_available = 6;
+  string usage_provider = 7;
+  int64 observed_at_unix_ms = 8;
+}
+
+message CapacityHistorySummary {
+  CapacityDemandStatistic statistic = 1;
+  string population = 2;
+  int64 window_start_unix_ms = 3;
+  int64 window_end_unix_ms = 4;
+  string history_interval_label = 5;
+  int32 cadence_seconds = 6;
+  int32 valid_sample_count = 7;
+  int32 total_sample_count = 8;
+  int32 expected_sample_count = 9;
+  double coverage_percent = 10;
+  CapacityHistoryState state = 11;
+  string unavailable_reason = 12;
+}
+
+message CapacityScenarioRow {
+  string id = 1;
+  string label = 2;
+  bool is_baseline = 3;
+  double added_capacity = 4;
+  double allocatable = 5;
+  double reserve_percent = 6;
+  double reserve_capacity = 7;
+  double usable_capacity = 8;
+  double aggregate_demand = 9;
+  bool aggregate_demand_valid = 10;
+  bool projection_enabled = 11;
+  string projection_reason = 12;
+  bool already_exceeded = 13;
+  double crossing_weeks = 14;
+  bool crossing_available = 15;
+  string intersection_label = 16;
+}
+
+message GetClusterCapacityScenariosRequest {
+  string namespace = 1;
+  string name = 2;
+  CapacityResourceKind resource = 3;
+  CapacityDemandStatistic statistic = 4;
+  int64 history_window_seconds = 5;
+  optional double reserve_percent = 6;
+  optional double assumed_growth_per_week = 7;
+  optional double horizon_weeks = 8;
+  repeated CapacityScenarioDeltaInput scenarios = 9;
+}
+
+message GetClusterCapacityScenariosResponse {
+  DataState state = 1;
+  string unavailable_reason = 2;
+  string scope_label = 3;
+  string namespace = 4;
+  string cluster_name = 5;
+  CapacityResourceKind resource = 6;
+  string unit_label = 7;
+  CapacityLiveSnapshot live = 8;
+  CapacityHistorySummary history = 9;
+  double aggregate_demand = 10;
+  bool aggregate_demand_valid = 11;
+  double reserve_percent = 12;
+  double assumed_growth_per_week = 13;
+  double horizon_weeks = 14;
+  repeated CapacityScenarioRow scenarios = 15;
+  string assumption_notice = 16;
+  string schedulability_notice = 17;
+  string hpa_notice = 18;
+  int64 observed_at_unix_ms = 19;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

@@ -88,16 +88,19 @@ type capacityOutcome struct {
 // heartbeat.
 func (s *PaprikaServer) clusterCapacity(ctx context.Context, namespace, name string) *paprikav1.ClusterCapacity {
 	if reported := s.satelliteReportedCapacity(ctx, namespace, name); reported != nil {
+		s.recordClusterCapacitySample(namespace, name, reported)
 		return reported
 	}
 
 	outcome := s.readCapacity(ctx, s.capacityScope(ctx, namespace, name), namespace+"/"+name)
 
-	return &paprikav1.ClusterCapacity{
+	capMsg := &paprikav1.ClusterCapacity{
 		Cpu:           capacityMeterMessage(paprikav1.ResourceUnit_RESOURCE_UNIT_MILLICORES, &outcome.reading.CPUMillicores),
 		Memory:        capacityMeterMessage(paprikav1.ResourceUnit_RESOURCE_UNIT_BYTES, &outcome.reading.MemoryBytes),
 		UsageProvider: outcome.usageProvider,
 	}
+	s.recordClusterCapacitySample(namespace, name, capMsg)
+	return capMsg
 }
 
 // satelliteReportedCapacity builds meters from a satellite's own accounting, or

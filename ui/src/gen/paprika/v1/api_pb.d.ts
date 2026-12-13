@@ -1987,6 +1987,83 @@ export declare enum RunbookStepActionState {
 }
 
 /**
+ * Historical saturation and bounded capacity scenario planner (F18 / #233).
+ *
+ * @generated from enum paprika.v1.CapacityResourceKind
+ */
+export declare enum CapacityResourceKind {
+  /**
+   * @generated from enum value: CAPACITY_RESOURCE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CAPACITY_RESOURCE_KIND_CPU = 1;
+   */
+  CPU = 1,
+
+  /**
+   * @generated from enum value: CAPACITY_RESOURCE_KIND_MEMORY = 2;
+   */
+  MEMORY = 2,
+}
+
+/**
+ * @generated from enum paprika.v1.CapacityDemandStatistic
+ */
+export declare enum CapacityDemandStatistic {
+  /**
+   * @generated from enum value: CAPACITY_DEMAND_STATISTIC_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CAPACITY_DEMAND_STATISTIC_AGGREGATE_P95 = 1;
+   */
+  AGGREGATE_P95 = 1,
+
+  /**
+   * @generated from enum value: CAPACITY_DEMAND_STATISTIC_AGGREGATE_P99 = 2;
+   */
+  AGGREGATE_P99 = 2,
+
+  /**
+   * @generated from enum value: CAPACITY_DEMAND_STATISTIC_AGGREGATE_P50 = 3;
+   */
+  AGGREGATE_P50 = 3,
+}
+
+/**
+ * @generated from enum paprika.v1.CapacityHistoryState
+ */
+export declare enum CapacityHistoryState {
+  /**
+   * @generated from enum value: CAPACITY_HISTORY_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CAPACITY_HISTORY_STATE_SUFFICIENT = 1;
+   */
+  SUFFICIENT = 1,
+
+  /**
+   * @generated from enum value: CAPACITY_HISTORY_STATE_INSUFFICIENT = 2;
+   */
+  INSUFFICIENT = 2,
+
+  /**
+   * @generated from enum value: CAPACITY_HISTORY_STATE_MISSING = 3;
+   */
+  MISSING = 3,
+
+  /**
+   * @generated from enum value: CAPACITY_HISTORY_STATE_INCOMPATIBLE = 4;
+   */
+  INCOMPATIBLE = 4,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -19538,6 +19615,455 @@ export declare class RunChecklistDiagnosticReadResponse extends Message<RunCheck
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RunChecklistDiagnosticReadResponse;
 
   static equals(a: RunChecklistDiagnosticReadResponse | PlainMessage<RunChecklistDiagnosticReadResponse> | undefined, b: RunChecklistDiagnosticReadResponse | PlainMessage<RunChecklistDiagnosticReadResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CapacityScenarioDeltaInput
+ */
+export declare class CapacityScenarioDeltaInput extends Message<CapacityScenarioDeltaInput> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: double added_capacity = 3;
+   */
+  addedCapacity: number;
+
+  constructor(data?: PartialMessage<CapacityScenarioDeltaInput>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CapacityScenarioDeltaInput";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CapacityScenarioDeltaInput;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CapacityScenarioDeltaInput;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CapacityScenarioDeltaInput;
+
+  static equals(a: CapacityScenarioDeltaInput | PlainMessage<CapacityScenarioDeltaInput> | undefined, b: CapacityScenarioDeltaInput | PlainMessage<CapacityScenarioDeltaInput> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CapacityLiveSnapshot
+ */
+export declare class CapacityLiveSnapshot extends Message<CapacityLiveSnapshot> {
+  /**
+   * @generated from field: double allocatable = 1;
+   */
+  allocatable: number;
+
+  /**
+   * @generated from field: bool allocatable_available = 2;
+   */
+  allocatableAvailable: boolean;
+
+  /**
+   * @generated from field: double requested = 3;
+   */
+  requested: number;
+
+  /**
+   * @generated from field: bool requested_available = 4;
+   */
+  requestedAvailable: boolean;
+
+  /**
+   * @generated from field: double current_used = 5;
+   */
+  currentUsed: number;
+
+  /**
+   * @generated from field: bool current_used_available = 6;
+   */
+  currentUsedAvailable: boolean;
+
+  /**
+   * @generated from field: string usage_provider = 7;
+   */
+  usageProvider: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 8;
+   */
+  observedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<CapacityLiveSnapshot>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CapacityLiveSnapshot";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CapacityLiveSnapshot;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CapacityLiveSnapshot;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CapacityLiveSnapshot;
+
+  static equals(a: CapacityLiveSnapshot | PlainMessage<CapacityLiveSnapshot> | undefined, b: CapacityLiveSnapshot | PlainMessage<CapacityLiveSnapshot> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CapacityHistorySummary
+ */
+export declare class CapacityHistorySummary extends Message<CapacityHistorySummary> {
+  /**
+   * @generated from field: paprika.v1.CapacityDemandStatistic statistic = 1;
+   */
+  statistic: CapacityDemandStatistic;
+
+  /**
+   * @generated from field: string population = 2;
+   */
+  population: string;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 3;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_unix_ms = 4;
+   */
+  windowEndUnixMs: bigint;
+
+  /**
+   * @generated from field: string history_interval_label = 5;
+   */
+  historyIntervalLabel: string;
+
+  /**
+   * @generated from field: int32 cadence_seconds = 6;
+   */
+  cadenceSeconds: number;
+
+  /**
+   * @generated from field: int32 valid_sample_count = 7;
+   */
+  validSampleCount: number;
+
+  /**
+   * @generated from field: int32 total_sample_count = 8;
+   */
+  totalSampleCount: number;
+
+  /**
+   * @generated from field: int32 expected_sample_count = 9;
+   */
+  expectedSampleCount: number;
+
+  /**
+   * @generated from field: double coverage_percent = 10;
+   */
+  coveragePercent: number;
+
+  /**
+   * @generated from field: paprika.v1.CapacityHistoryState state = 11;
+   */
+  state: CapacityHistoryState;
+
+  /**
+   * @generated from field: string unavailable_reason = 12;
+   */
+  unavailableReason: string;
+
+  constructor(data?: PartialMessage<CapacityHistorySummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CapacityHistorySummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CapacityHistorySummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CapacityHistorySummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CapacityHistorySummary;
+
+  static equals(a: CapacityHistorySummary | PlainMessage<CapacityHistorySummary> | undefined, b: CapacityHistorySummary | PlainMessage<CapacityHistorySummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.CapacityScenarioRow
+ */
+export declare class CapacityScenarioRow extends Message<CapacityScenarioRow> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: bool is_baseline = 3;
+   */
+  isBaseline: boolean;
+
+  /**
+   * @generated from field: double added_capacity = 4;
+   */
+  addedCapacity: number;
+
+  /**
+   * @generated from field: double allocatable = 5;
+   */
+  allocatable: number;
+
+  /**
+   * @generated from field: double reserve_percent = 6;
+   */
+  reservePercent: number;
+
+  /**
+   * @generated from field: double reserve_capacity = 7;
+   */
+  reserveCapacity: number;
+
+  /**
+   * @generated from field: double usable_capacity = 8;
+   */
+  usableCapacity: number;
+
+  /**
+   * @generated from field: double aggregate_demand = 9;
+   */
+  aggregateDemand: number;
+
+  /**
+   * @generated from field: bool aggregate_demand_valid = 10;
+   */
+  aggregateDemandValid: boolean;
+
+  /**
+   * @generated from field: bool projection_enabled = 11;
+   */
+  projectionEnabled: boolean;
+
+  /**
+   * @generated from field: string projection_reason = 12;
+   */
+  projectionReason: string;
+
+  /**
+   * @generated from field: bool already_exceeded = 13;
+   */
+  alreadyExceeded: boolean;
+
+  /**
+   * @generated from field: double crossing_weeks = 14;
+   */
+  crossingWeeks: number;
+
+  /**
+   * @generated from field: bool crossing_available = 15;
+   */
+  crossingAvailable: boolean;
+
+  /**
+   * @generated from field: string intersection_label = 16;
+   */
+  intersectionLabel: string;
+
+  constructor(data?: PartialMessage<CapacityScenarioRow>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.CapacityScenarioRow";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CapacityScenarioRow;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CapacityScenarioRow;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CapacityScenarioRow;
+
+  static equals(a: CapacityScenarioRow | PlainMessage<CapacityScenarioRow> | undefined, b: CapacityScenarioRow | PlainMessage<CapacityScenarioRow> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetClusterCapacityScenariosRequest
+ */
+export declare class GetClusterCapacityScenariosRequest extends Message<GetClusterCapacityScenariosRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: paprika.v1.CapacityResourceKind resource = 3;
+   */
+  resource: CapacityResourceKind;
+
+  /**
+   * @generated from field: paprika.v1.CapacityDemandStatistic statistic = 4;
+   */
+  statistic: CapacityDemandStatistic;
+
+  /**
+   * @generated from field: int64 history_window_seconds = 5;
+   */
+  historyWindowSeconds: bigint;
+
+  /**
+   * @generated from field: optional double reserve_percent = 6;
+   */
+  reservePercent?: number;
+
+  /**
+   * @generated from field: optional double assumed_growth_per_week = 7;
+   */
+  assumedGrowthPerWeek?: number;
+
+  /**
+   * @generated from field: optional double horizon_weeks = 8;
+   */
+  horizonWeeks?: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.CapacityScenarioDeltaInput scenarios = 9;
+   */
+  scenarios: CapacityScenarioDeltaInput[];
+
+  constructor(data?: PartialMessage<GetClusterCapacityScenariosRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetClusterCapacityScenariosRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetClusterCapacityScenariosRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetClusterCapacityScenariosRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetClusterCapacityScenariosRequest;
+
+  static equals(a: GetClusterCapacityScenariosRequest | PlainMessage<GetClusterCapacityScenariosRequest> | undefined, b: GetClusterCapacityScenariosRequest | PlainMessage<GetClusterCapacityScenariosRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetClusterCapacityScenariosResponse
+ */
+export declare class GetClusterCapacityScenariosResponse extends Message<GetClusterCapacityScenariosResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: string unavailable_reason = 2;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: string scope_label = 3;
+   */
+  scopeLabel: string;
+
+  /**
+   * @generated from field: string namespace = 4;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string cluster_name = 5;
+   */
+  clusterName: string;
+
+  /**
+   * @generated from field: paprika.v1.CapacityResourceKind resource = 6;
+   */
+  resource: CapacityResourceKind;
+
+  /**
+   * @generated from field: string unit_label = 7;
+   */
+  unitLabel: string;
+
+  /**
+   * @generated from field: paprika.v1.CapacityLiveSnapshot live = 8;
+   */
+  live?: CapacityLiveSnapshot;
+
+  /**
+   * @generated from field: paprika.v1.CapacityHistorySummary history = 9;
+   */
+  history?: CapacityHistorySummary;
+
+  /**
+   * @generated from field: double aggregate_demand = 10;
+   */
+  aggregateDemand: number;
+
+  /**
+   * @generated from field: bool aggregate_demand_valid = 11;
+   */
+  aggregateDemandValid: boolean;
+
+  /**
+   * @generated from field: double reserve_percent = 12;
+   */
+  reservePercent: number;
+
+  /**
+   * @generated from field: double assumed_growth_per_week = 13;
+   */
+  assumedGrowthPerWeek: number;
+
+  /**
+   * @generated from field: double horizon_weeks = 14;
+   */
+  horizonWeeks: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.CapacityScenarioRow scenarios = 15;
+   */
+  scenarios: CapacityScenarioRow[];
+
+  /**
+   * @generated from field: string assumption_notice = 16;
+   */
+  assumptionNotice: string;
+
+  /**
+   * @generated from field: string schedulability_notice = 17;
+   */
+  schedulabilityNotice: string;
+
+  /**
+   * @generated from field: string hpa_notice = 18;
+   */
+  hpaNotice: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 19;
+   */
+  observedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<GetClusterCapacityScenariosResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetClusterCapacityScenariosResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetClusterCapacityScenariosResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetClusterCapacityScenariosResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetClusterCapacityScenariosResponse;
+
+  static equals(a: GetClusterCapacityScenariosResponse | PlainMessage<GetClusterCapacityScenariosResponse> | undefined, b: GetClusterCapacityScenariosResponse | PlainMessage<GetClusterCapacityScenariosResponse> | undefined): boolean;
 }
 
 /**

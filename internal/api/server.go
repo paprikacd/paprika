@@ -104,6 +104,12 @@ func WithCapacityProviders(registry *dataprovider.Registry) ServerOption {
 	return func(s *PaprikaServer) { s.capacityProviders = registry }
 }
 
+// WithCapacityHistory attaches a bounded aggregate capacity history store for
+// historical saturation and capacity scenario comparisons (F18 / #233).
+func WithCapacityHistory(store *dataprovider.CapacityHistoryStore) ServerOption {
+	return func(s *PaprikaServer) { s.capacityHistory = store }
+}
+
 // WithExecutionJournal attaches a durable append-oriented execution journal
 // store powering GetDeploymentExecutionJournal, ListSourceEvents, and
 // ListPipelineRuns / GetPipelineRun. When unset, those surfaces report
@@ -156,6 +162,7 @@ type PaprikaServer struct {
 	authorizer                      auth.Authorizer
 	fleetIndex                      fleet.Reader
 	capacityProviders               *dataprovider.Registry
+	capacityHistory                 *dataprovider.CapacityHistoryStore
 	executionJournal                *journal.Store
 	controlPlaneNamespace           string
 	observabilityGatewayAddr        string
@@ -198,6 +205,9 @@ func NewPaprikaServer(c client.Client, broker *events.Broker, opts ...ServerOpti
 	if s.Clock == nil {
 		s.Clock = clock.Real{}
 	}
+	if s.capacityHistory == nil {
+		s.capacityHistory = dataprovider.NewCapacityHistoryStore(dataprovider.DefaultCapacityHistoryMaxSamples)
+	}
 	return s
 }
 
@@ -213,6 +223,9 @@ func NewPaprikaServerWithRedis(ctx context.Context, c client.Client, redisClient
 	}
 	if s.Clock == nil {
 		s.Clock = clock.Real{}
+	}
+	if s.capacityHistory == nil {
+		s.capacityHistory = dataprovider.NewCapacityHistoryStore(dataprovider.DefaultCapacityHistoryMaxSamples)
 	}
 	return s, nil
 }

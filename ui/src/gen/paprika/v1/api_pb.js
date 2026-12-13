@@ -850,6 +850,47 @@ export const RunbookStepActionState = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Historical saturation and bounded capacity scenario planner (F18 / #233).
+ *
+ * @generated from enum paprika.v1.CapacityResourceKind
+ */
+export const CapacityResourceKind = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CapacityResourceKind",
+  [
+    {no: 0, name: "CAPACITY_RESOURCE_KIND_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CAPACITY_RESOURCE_KIND_CPU", localName: "CPU"},
+    {no: 2, name: "CAPACITY_RESOURCE_KIND_MEMORY", localName: "MEMORY"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.CapacityDemandStatistic
+ */
+export const CapacityDemandStatistic = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CapacityDemandStatistic",
+  [
+    {no: 0, name: "CAPACITY_DEMAND_STATISTIC_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CAPACITY_DEMAND_STATISTIC_AGGREGATE_P95", localName: "AGGREGATE_P95"},
+    {no: 2, name: "CAPACITY_DEMAND_STATISTIC_AGGREGATE_P99", localName: "AGGREGATE_P99"},
+    {no: 3, name: "CAPACITY_DEMAND_STATISTIC_AGGREGATE_P50", localName: "AGGREGATE_P50"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.CapacityHistoryState
+ */
+export const CapacityHistoryState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CapacityHistoryState",
+  [
+    {no: 0, name: "CAPACITY_HISTORY_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CAPACITY_HISTORY_STATE_SUFFICIENT", localName: "SUFFICIENT"},
+    {no: 2, name: "CAPACITY_HISTORY_STATE_INSUFFICIENT", localName: "INSUFFICIENT"},
+    {no: 3, name: "CAPACITY_HISTORY_STATE_MISSING", localName: "MISSING"},
+    {no: 4, name: "CAPACITY_HISTORY_STATE_INCOMPATIBLE", localName: "INCOMPATIBLE"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -6031,6 +6072,127 @@ export const RunChecklistDiagnosticReadResponse = /*@__PURE__*/ proto3.makeMessa
     { no: 5, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "candidate_evidence", kind: "message", T: RunbookStepEvidence, repeated: true },
     { no: 7, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CapacityScenarioDeltaInput
+ */
+export const CapacityScenarioDeltaInput = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CapacityScenarioDeltaInput",
+  () => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "added_capacity", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CapacityLiveSnapshot
+ */
+export const CapacityLiveSnapshot = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CapacityLiveSnapshot",
+  () => [
+    { no: 1, name: "allocatable", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 2, name: "allocatable_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "requested", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "requested_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "current_used", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "current_used_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "usage_provider", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CapacityHistorySummary
+ */
+export const CapacityHistorySummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CapacityHistorySummary",
+  () => [
+    { no: 1, name: "statistic", kind: "enum", T: proto3.getEnumType(CapacityDemandStatistic) },
+    { no: 2, name: "population", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "window_end_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "history_interval_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "cadence_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 7, name: "valid_sample_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 8, name: "total_sample_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 9, name: "expected_sample_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 10, name: "coverage_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 11, name: "state", kind: "enum", T: proto3.getEnumType(CapacityHistoryState) },
+    { no: 12, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CapacityScenarioRow
+ */
+export const CapacityScenarioRow = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CapacityScenarioRow",
+  () => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "is_baseline", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "added_capacity", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "allocatable", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "reserve_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "reserve_capacity", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 8, name: "usable_capacity", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 9, name: "aggregate_demand", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 10, name: "aggregate_demand_valid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 11, name: "projection_enabled", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "projection_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "already_exceeded", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 14, name: "crossing_weeks", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 15, name: "crossing_available", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 16, name: "intersection_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetClusterCapacityScenariosRequest
+ */
+export const GetClusterCapacityScenariosRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetClusterCapacityScenariosRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "resource", kind: "enum", T: proto3.getEnumType(CapacityResourceKind) },
+    { no: 4, name: "statistic", kind: "enum", T: proto3.getEnumType(CapacityDemandStatistic) },
+    { no: 5, name: "history_window_seconds", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "reserve_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 7, name: "assumed_growth_per_week", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 8, name: "horizon_weeks", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 9, name: "scenarios", kind: "message", T: CapacityScenarioDeltaInput, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetClusterCapacityScenariosResponse
+ */
+export const GetClusterCapacityScenariosResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetClusterCapacityScenariosResponse",
+  () => [
+    { no: 1, name: "state", kind: "enum", T: proto3.getEnumType(DataState) },
+    { no: 2, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scope_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "cluster_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "resource", kind: "enum", T: proto3.getEnumType(CapacityResourceKind) },
+    { no: 7, name: "unit_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "live", kind: "message", T: CapacityLiveSnapshot },
+    { no: 9, name: "history", kind: "message", T: CapacityHistorySummary },
+    { no: 10, name: "aggregate_demand", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 11, name: "aggregate_demand_valid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "reserve_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 13, name: "assumed_growth_per_week", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 14, name: "horizon_weeks", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 15, name: "scenarios", kind: "message", T: CapacityScenarioRow, repeated: true },
+    { no: 16, name: "assumption_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "schedulability_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "hpa_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
   ],
 );
 

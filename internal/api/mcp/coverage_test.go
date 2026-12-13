@@ -105,6 +105,7 @@ var optedOutRPCs = map[string]string{
 	"GetRunbookChecklist":                   "read-only evidence-linked checklist detail and staleness evaluation for the console Runbook tab and CLI; has no dedicated MCP tool contract yet.",
 	"SaveRunbookChecklist":                  "durable versioned runbook checklist status, evidence attachment, and operator attestation mutation bound to expected_revision; deliberately owned by console and CLI human investigation flows.",
 	"RunChecklistDiagnosticRead":            "bounded, read-only investigator diagnostic read triggered explicitly from a runbook checklist step; fleet MCP already exposes investigate directly.",
+	"GetClusterCapacityScenarios":           "read-only historical saturation and bounded capacity scenario planner for the console cluster detail view and CLI; has no dedicated MCP tool contract yet.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",
