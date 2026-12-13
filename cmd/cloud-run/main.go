@@ -234,6 +234,7 @@ func run(setupLog logr.Logger) error {
 		uiHandler,
 		setupLog,
 		apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
+		apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...),
 	)
 
 	server := &http.Server{

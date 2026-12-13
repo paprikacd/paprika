@@ -705,7 +705,7 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 	if err != nil {
 		return nil, err
 	}
-	authHandlers = append(authHandlers, satelliteRegistrar, apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...))
+	authHandlers = append(authHandlers, satelliteRegistrar, apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...), apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...))
 	uiMux := buildOperatorUIMux(connectHandler, uiHandler, fleetReader, setupLog, authHandlers...)
 
 	return httpx.WithH2C(&http.Server{

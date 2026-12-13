@@ -1,0 +1,362 @@
+syntax = "proto3";
+
+package paprika.intelligence.v1;
+
+option go_package = "github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1;intelligencev1";
+
+// IntelligenceService hosts AI operations and discovery APIs (incident intelligence,
+// temporal system atlas, recovery rehearsal, supervised agent operations, incident memory,
+// and discovery capabilities) separately from PaprikaService and WorkflowPlatformService
+// so Insights and workflow schemas remain cleanly isolated.
+service IntelligenceService {
+  // Incident intelligence with versioned hypotheses and exact inspectable evidence (#269).
+  rpc ListIncidentCases(ListIncidentCasesRequest) returns (ListIncidentCasesResponse);
+  rpc GetIncidentCase(GetIncidentCaseRequest) returns (GetIncidentCaseResponse);
+  rpc UpsertIncidentCase(UpsertIncidentCaseRequest) returns (UpsertIncidentCaseResponse);
+  rpc DispatchHypothesisTest(DispatchHypothesisTestRequest) returns (DispatchHypothesisTestResponse);
+  rpc RecordHypothesisTestOutcome(RecordHypothesisTestOutcomeRequest) returns (RecordHypothesisTestOutcomeResponse);
+  rpc EvaluateIncidentIntelligenceFixture(EvaluateIncidentIntelligenceFixtureRequest) returns (EvaluateIncidentIntelligenceFixtureResponse);
+}
+
+message IncidentScope {
+  string namespace = 1;
+  string project = 2;
+  string application = 3;
+  string environment = 4;
+  string cluster = 5;
+}
+
+message IncidentTimelineEvent {
+  string event_id = 1;
+  string time_label = 2;
+  int64 occurred_at_unix_ms = 3;
+  string title = 4;
+  string detail = 5;
+  string kind = 6;
+  string evidence_id = 7;
+}
+
+message TraceSegment {
+  string segment_id = 1;
+  string label = 2;
+  string category = 3;
+  double duration_ms = 4;
+  string unit = 5;
+  double share_pct = 6;
+}
+
+message TraceEvidenceDetail {
+  string trace_id = 1;
+  string operation = 2;
+  string revision = 3;
+  string population = 4;
+  double total_duration = 5;
+  string total_unit = 6;
+  string highlight_label = 7;
+  double highlight_value = 8;
+  string highlight_unit = 9;
+  int64 captured_at_unix_ms = 10;
+  repeated TraceSegment segments = 11;
+  string source_provider = 12;
+  bool truncated = 13;
+  string unavailable_note = 14;
+}
+
+message ConfigDiffEntry {
+  string key = 1;
+  string before_value = 2;
+  string after_value = 3;
+  string source = 4;
+}
+
+message ConfigDiffEvidenceDetail {
+  string revision = 1;
+  string base_revision = 2;
+  string target_resource = 3;
+  string cohort = 4;
+  repeated ConfigDiffEntry entries = 5;
+}
+
+message CohortMetricReading {
+  string population = 1;
+  string revision = 2;
+  double traffic_pct = 3;
+  double latency_p95 = 4;
+  string latency_unit = 5;
+  double error_rate_5xx = 6;
+  string error_rate_unit = 7;
+  int64 sample_count = 8;
+}
+
+message CohortComparisonDetail {
+  string metric_name = 1;
+  int64 window_start_unix_ms = 2;
+  int64 window_end_unix_ms = 3;
+  repeated CohortMetricReading cohorts = 4;
+  string comparison_note = 5;
+}
+
+message QueryReceiptDetail {
+  string receipt_id = 1;
+  string provider = 2;
+  string query = 3;
+  int64 executed_at_unix_ms = 4;
+  int64 window_start_unix_ms = 5;
+  int64 window_end_unix_ms = 6;
+  string coverage_summary = 7;
+  int64 duration_ms = 8;
+  string result_summary = 9;
+  string unit = 10;
+  string population = 11;
+}
+
+message IncidentEvidenceRef {
+  string evidence_id = 1;
+  string kind = 2;
+  string state = 3;
+  string title = 4;
+  string summary = 5;
+  string display_value = 6;
+  string unit = 7;
+  string population = 8;
+  string revision = 9;
+  int64 observed_at_unix_ms = 10;
+  int64 captured_at_unix_ms = 11;
+  string casebook_id = 12;
+  string source_query_identity = 13;
+  TraceEvidenceDetail trace = 14;
+  ConfigDiffEvidenceDetail config_diff = 15;
+  CohortComparisonDetail cohort_comparison = 16;
+  QueryReceiptDetail query_receipt = 17;
+}
+
+message EvidenceCanvasNode {
+  string node_id = 1;
+  string title = 2;
+  string subtitle = 3;
+  string primary_reading = 4;
+  string secondary_reading = 5;
+  string state = 6;
+  string evidence_id = 7;
+  string cohort = 8;
+  double x = 9;
+  double y = 10;
+}
+
+message EvidenceCanvasEdge {
+  string edge_id = 1;
+  string from_node_id = 2;
+  string to_node_id = 3;
+  string label = 4;
+  string relation_kind = 5;
+}
+
+message MissingEvidenceItem {
+  string item_id = 1;
+  string description = 2;
+  string signal_class = 3;
+  string reason = 4;
+}
+
+message DiscriminatingTestSpec {
+  string test_id = 1;
+  string question = 2;
+  string action_id = 3;
+  string action_version = 4;
+  string expected_signal = 5;
+  IncidentScope target_scope = 6;
+  map<string, string> inputs = 7;
+}
+
+message HypothesisTestExecution {
+  string execution_id = 1;
+  string hypothesis_id = 2;
+  string test_id = 3;
+  string action_id = 4;
+  string action_version = 5;
+  string agent_task_id = 6;
+  IncidentScope target_scope = 7;
+  string status = 8;
+  string dispatched_by = 9;
+  int64 dispatched_at_unix_ms = 10;
+  int64 completed_at_unix_ms = 11;
+  string result_summary = 12;
+  string produced_evidence_id = 13;
+  bool counts_as_support = 14;
+}
+
+message Hypothesis {
+  string hypothesis_id = 1;
+  int32 rank = 2;
+  string title = 3;
+  string mechanism_summary = 4;
+  string state = 5;
+  string support_level = 6;
+  string working_theory_label = 7;
+  repeated string supporting_evidence_ids = 8;
+  repeated string contradicting_evidence_ids = 9;
+  repeated MissingEvidenceItem missing_evidence = 10;
+  DiscriminatingTestSpec next_discriminating_test = 11;
+  repeated HypothesisTestExecution test_executions = 12;
+}
+
+message HypothesisRevisionSnapshot {
+  string hypothesis_id = 1;
+  string title = 2;
+  string state = 3;
+  string support_level = 4;
+  repeated string supporting_evidence_ids = 5;
+  repeated string contradicting_evidence_ids = 6;
+}
+
+message HypothesisRevision {
+  int32 revision = 1;
+  int64 recorded_at_unix_ms = 2;
+  string actor = 3;
+  string leading_hypothesis_id = 4;
+  string previous_leading_hypothesis_id = 5;
+  bool leading_changed = 6;
+  string material_change_reason = 7;
+  repeated string known_evidence_ids = 8;
+  repeated HypothesisRevisionSnapshot hypothesis_states = 9;
+  string digest = 10;
+}
+
+message IncidentCaseSummary {
+  string case_id = 1;
+  string title = 2;
+  string working_theory_label = 3;
+  IncidentScope scope = 4;
+  int32 current_revision = 5;
+  string leading_hypothesis_id = 6;
+  string leading_hypothesis_title = 7;
+  int32 comparisons_complete = 8;
+  int32 open_questions_count = 9;
+  int64 updated_at_unix_ms = 10;
+}
+
+message IncidentCaseDetail {
+  string case_id = 1;
+  string title = 2;
+  string working_theory_label = 3;
+  string summary = 4;
+  IncidentScope scope = 5;
+  int64 window_start_unix_ms = 6;
+  int64 window_end_exclusive_unix_ms = 7;
+  int64 snapshot_at_unix_ms = 8;
+  string linked_casebook_id = 9;
+  int32 current_revision = 10;
+  string leading_hypothesis_id = 11;
+  int32 comparisons_complete = 12;
+  int32 open_questions_count = 13;
+  repeated IncidentTimelineEvent timeline = 14;
+  repeated IncidentEvidenceRef evidence = 15;
+  repeated EvidenceCanvasNode canvas_nodes = 16;
+  repeated EvidenceCanvasEdge canvas_edges = 17;
+  repeated Hypothesis hypotheses = 18;
+  repeated HypothesisRevision revisions = 19;
+  int64 created_at_unix_ms = 20;
+  int64 updated_at_unix_ms = 21;
+  string hypothesis_boundary_note = 22;
+  string operational_boundary_note = 23;
+}
+
+message ListIncidentCasesRequest {
+  string namespace = 1;
+  string project = 2;
+  string application = 3;
+}
+
+message ListIncidentCasesResponse {
+  repeated IncidentCaseSummary cases = 1;
+  string hypothesis_boundary_note = 2;
+  string operational_boundary_note = 3;
+}
+
+message GetIncidentCaseRequest {
+  string namespace = 1;
+  string project = 2;
+  string case_id = 3;
+}
+
+message GetIncidentCaseResponse {
+  IncidentCaseDetail incident_case = 1;
+}
+
+message UpsertIncidentCaseRequest {
+  IncidentCaseDetail incident_case = 1;
+  string actor = 2;
+  string material_change_reason = 3;
+}
+
+message UpsertIncidentCaseResponse {
+  IncidentCaseDetail incident_case = 1;
+}
+
+message DispatchHypothesisTestRequest {
+  string namespace = 1;
+  string project = 2;
+  string case_id = 3;
+  string hypothesis_id = 4;
+  string test_id = 5;
+  string action_id = 6;
+  string action_version = 7;
+  IncidentScope target_scope = 8;
+  string actor = 9;
+}
+
+message DispatchHypothesisTestResponse {
+  HypothesisTestExecution execution = 1;
+  IncidentCaseDetail incident_case = 2;
+}
+
+message RecordHypothesisTestOutcomeRequest {
+  string namespace = 1;
+  string project = 2;
+  string case_id = 3;
+  string hypothesis_id = 4;
+  string execution_id = 5;
+  string status = 6;
+  string result_summary = 7;
+  IncidentEvidenceRef produced_evidence = 8;
+  bool supports_hypothesis = 9;
+  bool contradicts_hypothesis = 10;
+  string new_leading_hypothesis_id = 11;
+  string material_change_reason = 12;
+  string actor = 13;
+}
+
+message RecordHypothesisTestOutcomeResponse {
+  HypothesisTestExecution execution = 1;
+  IncidentCaseDetail incident_case = 2;
+}
+
+message IncidentQualityFinding {
+  string case_id = 1;
+  string hypothesis_id = 2;
+  string category = 3;
+  string message = 4;
+}
+
+message IncidentQualityMetrics {
+  int32 evaluated_cases = 1;
+  int32 total_claims = 2;
+  int32 unsupported_claims_count = 3;
+  int32 missed_contradictions_count = 4;
+  int32 pending_promoted_as_support_count = 5;
+  int32 unit_preservation_violations = 6;
+  int32 population_mix_violations = 7;
+  bool revision_integrity_valid = 8;
+}
+
+message EvaluateIncidentIntelligenceFixtureRequest {
+  string fixture_id = 1;
+}
+
+message EvaluateIncidentIntelligenceFixtureResponse {
+  IncidentCaseDetail fixture_case = 1;
+  IncidentQualityMetrics metrics = 2;
+  repeated IncidentQualityFinding findings = 3;
+  bool passed = 4;
+  string notice = 5;
+}

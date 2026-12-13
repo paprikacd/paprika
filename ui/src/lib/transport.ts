@@ -27,13 +27,19 @@ const renewableWorkflowReads = new Set([
   "GetRunInspector", "TestRunRecordedInputs",
 ])
 
+const renewableIntelligenceReads = new Set([
+  "ListIncidentCases", "GetIncidentCase", "EvaluateIncidentIntelligenceFixture",
+])
+
 export function isRenewableRead(input: RequestInfo | URL): boolean {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
   const path = new URL(url, "http://localhost").pathname
   const prefix = "/paprika.v1.PaprikaService/"
   if (path.startsWith(prefix)) return renewableReads.has(path.slice(prefix.length))
   const wfPrefix = "/paprika.workflows.v1.WorkflowPlatformService/"
-  return path.startsWith(wfPrefix) && renewableWorkflowReads.has(path.slice(wfPrefix.length))
+  if (path.startsWith(wfPrefix)) return renewableWorkflowReads.has(path.slice(wfPrefix.length))
+  const intelPrefix = "/paprika.intelligence.v1.IntelligenceService/"
+  return path.startsWith(intelPrefix) && renewableIntelligenceReads.has(path.slice(intelPrefix.length))
 }
 
 export function createTransport() {
