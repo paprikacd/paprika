@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Search Console, Flaggr, and adoption measurement · Paprika docs</title>
+<meta name="description" content="Review Paprika&#39;s canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/growth-measurement/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Search Console, Flaggr, and adoption measurement · Paprika docs"/>
+<meta property="og:description" content="Review Paprika&#39;s canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/growth-measurement/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/metrics.png"/>
+<meta property="og:image:alt" content="Canonical URL normalization joins aggregate Search Console reporting with consented Flaggr sessions without capturing private inputs."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Search Console, Flaggr, and adoption measurement · Paprika docs"/>
+<meta name="twitter:description" content="Review Paprika&#39;s canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/metrics.png"/>
+<meta name="twitter:image:alt" content="Canonical URL normalization joins aggregate Search Console reporting with consented Flaggr sessions without capturing private inputs."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#webpage","url":"https://paprikacd.github.io/paprika/docs/growth-measurement/","name":"Search Console, Flaggr, and adoption measurement · Paprika docs","description":"Review Paprika's canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Search Console, Flaggr, and adoption measurement","item":"https://paprikacd.github.io/paprika/docs/growth-measurement/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#article","headline":"Search Console, Flaggr, and adoption measurement","description":"Review Paprika's canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules.","url":"https://paprikacd.github.io/paprika/docs/growth-measurement/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/growth-measurement/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/metrics.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/metrics.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Canonical URL normalization joins aggregate Search Console reporting with consented Flaggr sessions without capturing private inputs.","caption":"Strip query strings, enforce explicit consent and DNT/GPC fail-closed rules, and report sample sizes before drawing conclusions.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Search Console, Flaggr, and adoption measurement</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/" aria-current="page">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#measurement-surfaces--boundaries">Measurement Surfaces &amp; Boundaries</a></li><li class="toc-level-2"><a href="#canonical-path-normalization">Canonical Path Normalization</a></li><li class="toc-level-2"><a href="#search-console--flaggr-join-contract">Search Console &amp; Flaggr Join Contract</a></li><li class="toc-level-2"><a href="#core-web-vitals--cls-guardrail">Core Web Vitals &amp; CLS Guardrail</a></li><li class="toc-level-2"><a href="#weekly-kpi-review-template">Weekly KPI Review Template</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="growth-search-console-flaggr--adoption-measurement">Search Console, Flaggr, and adoption measurement</h1><p class="article-description">Review Paprika&#39;s canonical URL attribution contract, opt-in analytics boundaries, Web Vitals CLS guardrails, and honest weekly KPI review rules.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/growth-measurement.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>This guide documents how Paprika measures public documentation reach, interactive tool engagement, and open-source adoption without unauthorized data collection, querystring fragmentation, or statistical overclaiming on small samples.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/metrics-mobile.png" width="600" height="820"/><img src="../../article-images/metrics.png" alt="Canonical URL normalization joins aggregate Search Console reporting with consented Flaggr sessions without capturing private inputs." width="1200" height="675" decoding="async"/></picture><figcaption><span>Strip query strings, enforce explicit consent and DNT/GPC fail-closed rules, and report sample sizes before drawing conclusions.</span> <a href="../../article-images/metrics.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="measurement-surfaces--boundaries">Measurement Surfaces &amp; Boundaries</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Data Collected</th>
+<th>Privacy &amp; Consent Boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Google Search Console</strong></td>
+<td>Search queries, impressions, clicks, CTR, indexed canonical URLs, sitemap status</td>
+<td>Search-engine aggregate reporting; requires verified property ownership on <code>https://paprikacd.github.io/paprika/</code></td>
+</tr>
+<tr>
+<td><strong>Flaggr (<code>landing/analytics.js</code>)</strong></td>
+<td>Canonical pageviews, scroll, errors, Web Vitals, and allowlisted aggregate intent events (<code>get_started</code>, <code>cli_download</code>, <code>docs_open</code>, <code>demo_open</code>, <code>blog_open</code>, <code>compare_open</code>, <code>tool_open</code>, <code>tool_complete</code>, <code>mcp_copy</code>, <code>code_copy</code>, <code>docs_search</code>)</td>
+<td>Strictly opt-in via unified consent (<code>paprika-cookie-consent-v1 === &quot;granted&quot;</code>), DNT/GPC fail-closed, never transmits pasted YAML or search query text</td>
+</tr>
+<tr>
+<td><strong>Google Analytics 4 (<code>landing/google-analytics.js</code>)</strong></td>
+<td>Optional aggregate pageviews with stripped query/hash and disabled advertising signals</td>
+<td>Strictly opt-in via unified consent; disabled by default until <code>GA_MEASUREMENT_ID</code> is configured</td>
+</tr>
+<tr>
+<td><strong>GitHub Repository API</strong></td>
+<td>Stars, forks, release binary downloads, issue/PR contributors</td>
+<td>Public repository metadata polled in weekly reporting; never tied to individual website sessions</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="canonical-path-normalization">Canonical Path Normalization</h2>
+<p>Querystring variants (<code>?utm_source=...</code>, <code>?q=...</code>, <code>?tab=...</code>) fragment attribution across reports. Both <code>landing/analytics.js</code> and <code>landing/google-analytics.js</code> normalize paths to the canonical <code>&lt;origin&gt;&lt;pathname&gt;</code> route under <code>/paprika/</code>, stripping query strings and hash fragments before reporting while preserving organic landing-page attribution at the session boundary.</p>
+<h2 id="search-console--flaggr-join-contract">Search Console &amp; Flaggr Join Contract</h2>
+<ol>
+<li>Verify <code>https://paprikacd.github.io/paprika/</code> in Google Search Console and submit <code>https://paprikacd.github.io/paprika/sitemap.xml</code>.</li>
+<li>Join Search Console landing-page URLs with Flaggr canonical page paths strictly at the <strong>URL-route aggregate level</strong> (never per-user):
+<ul>
+<li>Acquisition: GSC impressions -&gt; GSC clicks -&gt; Flaggr canonical landing sessions.</li>
+<li>Documentation engagement: <code>docs_open</code>, <code>blog_open</code>, <code>compare_open</code>, <code>docs_search</code>.</li>
+<li>Activation: <code>demo_open</code>, <code>tool_open</code>, <code>tool_complete</code>, <code>get_started</code>, <code>cli_download</code>.</li>
+</ul>
+</li>
+<li>Exclude localhost, headless Playwright browsers, and CI preview URLs (enforced in <code>analytics.js</code> by requiring <code>location.origin === &quot;https://paprikacd.github.io&quot;</code> and <code>location.pathname.startsWith(&quot;/paprika/&quot;)</code>).</li>
+</ol>
+<h2 id="core-web-vitals--cls-guardrail">Core Web Vitals &amp; CLS Guardrail</h2>
+<p>Historical Flaggr sampling observed a homepage CLS outlier (~0.93 on an unpinned layout sample). The public site now reserves explicit dimensions and <code>aspect-ratio</code> containers on hero captures, diagram frames, and interactive showcases, and <code>landing/verify-browser.mjs</code> verifies zero horizontal overflow and low layout shift on every pull request.</p>
+<h2 id="weekly-kpi-review-template">Weekly KPI Review Template</h2>
+<p>Always record denominator, sample size, source, and prior period. <strong>Never claim statistically meaningful improvement on small sample sizes</strong> (for example, fewer than 100 sessions per route):</p>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Source</th>
+<th>Current Period</th>
+<th>Prior Period</th>
+<th>Denominator / Sample Size</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indexed eligible routes</td>
+<td>GSC</td>
+<td>—</td>
+<td>—</td>
+<td>Total <code>sitemap.xml</code> URLs</td>
+<td>Flag any <code>Excluded</code> canonical mismatch</td>
+</tr>
+<tr>
+<td>Non-branded search clicks</td>
+<td>GSC</td>
+<td>—</td>
+<td>—</td>
+<td>Non-branded impressions</td>
+<td>Separate docs, compare, blog, tools</td>
+</tr>
+<tr>
+<td>Landing -&gt; Docs / Install rate</td>
+<td>Flaggr</td>
+<td>—</td>
+<td>—</td>
+<td>Consented canonical sessions</td>
+<td>Require <code>n &gt;= 100</code> before directional calls</td>
+</tr>
+<tr>
+<td>Tool completion count</td>
+<td>Flaggr</td>
+<td>—</td>
+<td>—</td>
+<td><code>tool_open</code> sessions</td>
+<td>Aggregate <code>tool_complete</code> only; zero input capture</td>
+</tr>
+<tr>
+<td>Release binary downloads</td>
+<td>GitHub API</td>
+<td>—</td>
+<td>—</td>
+<td>Tagged release assets</td>
+<td>Exclude CI verification hits where identifiable</td>
+</tr>
+<tr>
+<td>Homepage CLS (p75)</td>
+<td>Flaggr / Playwright</td>
+<td>—</td>
+<td>—</td>
+<td>Measured page loads</td>
+<td>Target <code>&lt; 0.10</code></td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/"><span>Browse</span><strong>All documentation</strong></a><a data-analytics-event="docs_open" href="../../docs/observability-gateway/" rel="next"><span>Next guide</span><strong>Connect the observability gateway</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

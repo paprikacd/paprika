@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary · Paprika engineering</title>
+<meta name="description" content="Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary · Paprika engineering"/>
+<meta property="og:description" content="Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/canary.png"/>
+<meta property="og:image:alt" content="Progressive deployment strategies shift traffic incrementally while workload readiness and metric analysis gate each step."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T08:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary · Paprika engineering"/>
+<meta name="twitter:description" content="Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/canary.png"/>
+<meta name="twitter:image:alt" content="Progressive deployment strategies shift traffic incrementally while workload readiness and metric analysis gate each step."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#webpage","url":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/","name":"Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary · Paprika engineering","description":"Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary","item":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#article","headline":"Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary","description":"Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns.","url":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Delivery","datePublished":"2026-12-13T08:00:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-deployment-strategies/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/canary.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/canary.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Progressive deployment strategies shift traffic incrementally while workload readiness and metric analysis gate each step.","caption":"Match compute overhead, traffic control, and rollback speed to workload risk.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#strategy-tradeoffs-at-a-glance">Strategy Tradeoffs at a Glance</a></li><li class="toc-level-2"><a href="#tested-rollingupdate-configuration-with-pdb-safety">Tested RollingUpdate Configuration with PDB Safety</a></li><li class="toc-level-2"><a href="#failure-modes-and-recovery">Failure Modes and Recovery</a></li><li class="toc-level-2"><a href="#running-this-in-paprika">Running This in Paprika</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="kubernetes-deployment-strategies-rolling-blue-green-and-canary">Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary</h1><p class="article-description">Compare RollingUpdate, Blue-Green, and Canary deployments in Kubernetes with surge calculations, PDB safety, failure modes, and rollback patterns.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Delivery</span><time datetime="2026-12-13T08:00:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/kubernetes-deployment-strategies.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/kubernetes-deployment-strategies.svg" alt="Three technical panels comparing RollingUpdate, Blue-Green, and gated Canary deployment strategies." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Compare RollingUpdate surge pods, Blue-Green atomic switchover, and metric-gated Canary steps.</figcaption></figure>
+<div class="prose"><p>Choose <strong>RollingUpdate</strong> for stateless services with backward-compatible schemas, <strong>Blue-Green</strong> when instant traffic cutover and full-fleet rollback outweigh 2x peak compute cost, and <strong>Canary</strong> when you need incremental blast-radius control backed by automated error-rate and latency gates.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/canary-mobile.png" width="600" height="820"/><img src="../../article-images/canary.png" alt="Progressive deployment strategies shift traffic incrementally while workload readiness and metric analysis gate each step." width="1200" height="675" decoding="async"/></picture><figcaption><span>Match compute overhead, traffic control, and rollback speed to workload risk.</span> <a href="../../article-images/canary.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="strategy-tradeoffs-at-a-glance">Strategy Tradeoffs at a Glance</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Peak Compute Overhead</th>
+<th>Traffic Control</th>
+<th>Blast Radius</th>
+<th>Best Fit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RollingUpdate</td>
+<td><code>replicas + maxSurge</code></td>
+<td>Pod readiness only</td>
+<td>Proportional to <code>maxSurge</code></td>
+<td>Routine backward-compatible deploys</td>
+</tr>
+<tr>
+<td>Blue-Green</td>
+<td><code>2 × replicas</code></td>
+<td>Service selector / ingress switch</td>
+<td>Instant 0% -&gt; 100%</td>
+<td>Strict atomic cutover &amp; instant rollback</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td><code>stable + canary</code></td>
+<td>Istio <code>VirtualService</code> / Gateway API <code>HTTPRoute</code></td>
+<td>Bounded (e.g. 10% -&gt; 25% -&gt; 50%)</td>
+<td>High-risk releases gated by SLO metrics</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tested-rollingupdate-configuration-with-pdb-safety">Tested RollingUpdate Configuration with PDB Safety</h2>
+<p>Always pair <code>RollingUpdate</code> with a <code>PodDisruptionBudget</code> and <code>readinessProbe</code> so Kubernetes never terminates healthy pods before replacements accept traffic:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: prod
+spec:
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/orders-api:1.14.2
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: &quot;1&quot;
+              memory: 512Mi
+</code></pre></div>
+<p>Model surge pods, memory headroom, and PDB safety interactively with the <a data-analytics-event="tool_open" href="../../tools/">Capacity &amp; Rollout Surge Calculator</a>.</p>
+<h2 id="failure-modes-and-recovery">Failure Modes and Recovery</h2>
+<ul>
+<li><strong>Silent 5xx regression behind a passing readiness probe:</strong> A pod can return HTTP 200 on <code>/readyz</code> while failing real customer writes. Readiness proves container startup, not business-path health.</li>
+<li><strong>Recovery:</strong> Check <code>kubectl rollout status deploy/orders-api -n prod</code>, inspect failing pods with <code>kubectl describe</code>, and revert with <code>kubectl rollout undo deploy/orders-api -n prod</code> (or bind rollback to an immutable snapshot hash).</li>
+</ul>
+<h2 id="running-this-in-paprika">Running This in Paprika</h2>
+<p>Paprika binds each rollout to a pinned Git commit <code>Release</code> and supports native canary progression with Istio and Gateway API traffic routing (<code>Stage.spec.canary</code>). Try <a href="../../examples/">Example 02: Istio Canary &amp; Rollback</a> and read the <a data-analytics-event="docs_open" href="../../docs/canary/">Canary deployments guide</a>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/slo-burn-populations-memory-ledgers-and-rule-dryrun/" rel="prev"><span>Previous article</span><strong>Designing truthful reliability views: SLO burn populations, memory request ledgers, and historical alert dry-runs</strong></a><a data-analytics-event="blog_open" href="../../blog/kubernetes-cicd-github-actions/" rel="next"><span>Next article</span><strong>Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

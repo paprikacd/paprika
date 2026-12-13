@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Interactive Kubernetes delivery tools · Paprika</title>
+<meta name="description" content="Run strictly client-side Kubernetes engineering tools in your browser: Deployment YAML generator, canary rollout simulator, desired-vs-observed manifest diff, and rollout surge capacity calculator."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/tools/"/>
+<link rel="icon" type="image/png" href="../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Interactive Kubernetes delivery tools · Paprika"/>
+<meta property="og:description" content="Run strictly client-side Kubernetes engineering tools in your browser: Deployment YAML generator, canary rollout simulator, desired-vs-observed manifest diff, and rollout surge capacity calculator."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/tools/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/demo-applications.webp"/>
+<meta property="og:image:alt" content="Paprika console showing synthetic application data"/>
+
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Interactive Kubernetes delivery tools · Paprika"/>
+<meta name="twitter:description" content="Run strictly client-side Kubernetes engineering tools in your browser: Deployment YAML generator, canary rollout simulator, desired-vs-observed manifest diff, and rollout surge capacity calculator."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/demo-applications.webp"/>
+<meta name="twitter:image:alt" content="Paprika console showing synthetic application data"/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/tools/#webpage","url":"https://paprikacd.github.io/paprika/tools/","name":"Interactive Kubernetes delivery tools · Paprika","description":"Run strictly client-side Kubernetes engineering tools in your browser: Deployment YAML generator, canary rollout simulator, desired-vs-observed manifest diff, and rollout surge capacity calculator.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/tools/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/tools/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://paprikacd.github.io/paprika/tools/"}]}]}</script>
+<script src="../content.js?v=mdx-components-1" defer></script>
+
+<link rel="stylesheet" href="../k8s-tools.css?v=seo-tools-1"/>
+<script type="module" src="../k8s-tools.js?v=seo-tools-1"></script>
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../cookie-banner.css?v=consent-1"/>
+<script src="../analytics-config.js?v=consent-1" defer></script>
+<script src="../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../" class="wordmark" aria-label="Paprika home"><img src="../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../#deployment">Product</a><a data-analytics-event="docs_open" href="../docs/">Docs</a><a href="../#dashboards">Dashboards</a><a href="../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../blog/">Blog</a><a data-analytics-event="get_started" href="../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../#deployment">Product</a><a data-analytics-event="docs_open" href="../docs/">Docs</a><a href="../#dashboards">Dashboards</a><a href="../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../blog/">Blog</a><a data-analytics-event="get_started" href="../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<main id="main-content" tabindex="-1">
+<header class="content-hero shell"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../">Paprika</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Tools</span></li></ol></nav><div class="editorial-eyebrow"><img src="../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Interactive tools</span></div><h1>Interactive Kubernetes delivery tools.</h1><p>Run strictly client-side Kubernetes engineering tools in your browser: Deployment YAML generator, canary rollout simulator, desired-vs-observed manifest diff, and rollout surge capacity calculator.</p><div class="hero-actions"><a class="btn" href="../examples/">Clone runnable Kind examples</a><a class="link-arrow" href="../kubernetes/">Kubernetes delivery hub</a></div></header>
+<div class="content-index shell">
+<div class="tools-privacy-note"><strong>Strictly client-side execution:</strong> All manifest generation, canary simulations, YAML diffs, and surge calculations run locally inside your browser. Pasted manifests and parameters are never transmitted over the network or attached to analytics events.</div>
+<section class="tools-workbench" data-k8s-tools aria-label="Interactive Kubernetes tools workbench">
+<div class="tools-tablist" role="tablist" aria-label="Choose a Kubernetes tool">
+  <button type="button" class="tools-tab is-active" role="tab" id="tool-tab-yaml" aria-controls="tool-panel-yaml" aria-selected="true" data-tool-tab="yaml">Deployment YAML Generator</button>
+  <button type="button" class="tools-tab" role="tab" id="tool-tab-canary" aria-controls="tool-panel-canary" aria-selected="false" data-tool-tab="canary">Canary Rollout Simulator</button>
+  <button type="button" class="tools-tab" role="tab" id="tool-tab-diff" aria-controls="tool-panel-diff" aria-selected="false" data-tool-tab="diff">Manifest Diff &amp; Risk Classifier</button>
+  <button type="button" class="tools-tab" role="tab" id="tool-tab-capacity" aria-controls="tool-panel-capacity" aria-selected="false" data-tool-tab="capacity">Surge &amp; PDB Calculator</button>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-yaml" aria-labelledby="tool-tab-yaml" data-tool-panel="yaml">
+  <h2>Hardened Deployment &amp; PDB YAML generator</h2>
+  <p>Generate a non-root, read-only-root-filesystem Deployment with startup/readiness/liveness probes, resource requests, and an optional PodDisruptionBudget.</p>
+  <form id="tool-yaml-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="yaml-name">Workload name<input id="yaml-name" name="name" value="orders-api"/></label>
+      <label class="tools-field" for="yaml-namespace">Namespace<input id="yaml-namespace" name="namespace" value="prod"/></label>
+      <label class="tools-field" for="yaml-image">Pinned container image<input id="yaml-image" name="image" value="ghcr.io/example/orders-api:1.14.2"/></label>
+      <label class="tools-field" for="yaml-replicas">Replicas<input id="yaml-replicas" name="replicas" type="number" min="1" max="200" value="3"/></label>
+      <label class="tools-field" for="yaml-port">Container port<input id="yaml-port" name="port" type="number" min="1" max="65535" value="8080"/></label>
+      <label class="tools-field" for="yaml-strategy">Rollout strategy<select id="yaml-strategy" name="strategy"><option value="RollingUpdate" selected>RollingUpdate</option><option value="Recreate">Recreate</option></select></label>
+      <label class="tools-field" for="yaml-max-surge">maxSurge<input id="yaml-max-surge" name="maxSurge" value="1"/></label>
+      <label class="tools-field" for="yaml-max-unavail">maxUnavailable<input id="yaml-max-unavail" name="maxUnavailable" value="0"/></label>
+      <label class="tools-field" for="yaml-cpu-req">CPU request<input id="yaml-cpu-req" name="cpuReq" value="250m"/></label>
+      <label class="tools-field" for="yaml-mem-req">Memory request<input id="yaml-mem-req" name="memReq" value="256Mi"/></label>
+      <label class="tools-field" for="yaml-cpu-lim">CPU limit<input id="yaml-cpu-lim" name="cpuLim" value="1"/></label>
+      <label class="tools-field" for="yaml-mem-lim">Memory limit<input id="yaml-mem-lim" name="memLim" value="512Mi"/></label>
+      <label class="tools-field-check" for="yaml-pdb"><input id="yaml-pdb" name="includePDB" type="checkbox" checked/> Include PodDisruptionBudget</label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Validate manifest</button><button type="button" id="tool-yaml-copy" class="link-arrow">Copy YAML</button></div>
+  </form>
+  <div id="tool-yaml-warnings" aria-live="polite"></div>
+  <div class="tools-output"><pre><code id="tool-yaml-output">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: prod
+  labels:
+    app.kubernetes.io/name: orders-api
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orders-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: orders-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/example/orders-api:1.14.2
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: &quot;250m&quot;
+              memory: &quot;256Mi&quot;
+            limits:
+              cpu: &quot;1&quot;
+              memory: &quot;512Mi&quot;</code></pre></div>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-canary" aria-labelledby="tool-tab-canary" data-tool-panel="canary" hidden>
+  <h2>Canary traffic step &amp; rollback simulator</h2>
+  <p>Model weighted canary progression, error-rate breach aborts, and zero-traffic fail-closed guardrails before applying an Istio or Gateway API Stage.</p>
+  <form id="tool-canary-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="canary-weights">Traffic steps (% comma-separated)<input id="canary-weights" name="weights" value="10, 25, 50, 100"/></label>
+      <label class="tools-field" for="canary-threshold">Max 5xx error threshold (%)<input id="canary-threshold" name="errorThresholdPct" type="number" step="0.1" min="0.1" value="1.0"/></label>
+      <label class="tools-field" for="canary-baseline">Baseline error rate (%)<input id="canary-baseline" name="baselineErrorPct" type="number" step="0.1" min="0" value="0.2"/></label>
+      <label class="tools-field" for="canary-inject-step">Inject fault at step (0 = none)<input id="canary-inject-step" name="injectErrorAtStep" type="number" min="0" max="10" value="2"/></label>
+      <label class="tools-field" for="canary-inject-pct">Fault error rate (%)<input id="canary-inject-pct" name="injectedErrorPct" type="number" step="0.1" min="0" value="3.5"/></label>
+      <label class="tools-field" for="canary-rps">Observed canary traffic (RPS)<input id="canary-rps" name="canaryRps" type="number" min="0" value="60"/></label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Run canary simulation</button></div>
+  </form>
+  <div id="tool-canary-output" class="tools-output" aria-live="polite"></div>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-diff" aria-labelledby="tool-tab-diff" data-tool-panel="diff" hidden>
+  <h2>Desired vs observed Kubernetes manifest diff</h2>
+  <p>Compare desired Git manifests against live cluster objects and classify drift across HIGH (image, security, RBAC), MEDIUM (replicas, resources, probes), and LOW risk fields.</p>
+  <form id="tool-diff-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="diff-desired">Desired manifest (Git YAML or JSON)<textarea id="diff-desired" name="desired">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: prod
+spec:
+  replicas: 4
+  template:
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/checkout-api:2.4.1
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi</textarea></label>
+      <label class="tools-field" for="diff-observed">Observed manifest (live cluster YAML or JSON)<textarea id="diff-observed" name="observed">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: prod
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/checkout-api:2.4.0
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi</textarea></label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Classify drift</button></div>
+  </form>
+  <div id="tool-diff-output" class="tools-output" aria-live="polite"></div>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-capacity" aria-labelledby="tool-tab-capacity" data-tool-panel="capacity" hidden>
+  <h2>Rollout surge capacity &amp; PDB safety calculator</h2>
+  <p>Calculate peak surge CPU/memory requests during RollingUpdate and catch PodDisruptionBudget configurations that deadlock voluntary node drains.</p>
+  <form id="tool-capacity-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="cap-replicas">Steady replicas<input id="cap-replicas" name="replicas" type="number" min="1" value="6"/></label>
+      <label class="tools-field" for="cap-cpu">CPU request per pod<input id="cap-cpu" name="cpuReq" value="500m"/></label>
+      <label class="tools-field" for="cap-mem">Memory request per pod<input id="cap-mem" name="memReq" value="512Mi"/></label>
+      <label class="tools-field" for="cap-surge">maxSurge<input id="cap-surge" name="maxSurge" value="25%"/></label>
+      <label class="tools-field" for="cap-unavail">maxUnavailable<input id="cap-unavail" name="maxUnavailable" value="0"/></label>
+      <label class="tools-field" for="cap-pdb">PDB minAvailable<input id="cap-pdb" name="pdbMinAvailable" value="5"/></label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Calculate rollout capacity</button></div>
+  </form>
+  <div id="tool-capacity-output" class="tools-output" aria-live="polite"></div>
+</div>
+</section>
+<noscript><p class="search-note">Interactive calculations run strictly inside your browser when JavaScript is enabled. The starter Deployment manifest above remains readable without JavaScript.</p></noscript>
+<div class="hub-cta-strip"><strong>Continue with guides and code:</strong><a data-analytics-event="blog_open" class="link-arrow" href="../blog/kubernetes-deployment-strategies/">Deployment strategies guide</a><a data-analytics-event="blog_open" class="link-arrow" href="../blog/kubernetes-canary-deployments-istio/">Istio canary guide</a><a data-analytics-event="compare_open" class="link-arrow" href="../compare/">Compare CD tools</a></div>
+</div></main>
+<footer class="content-footer"><div class="shell"><a href="../" class="footer-brand"><img src="../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../compare/">Compare</a><a data-analytics-event="tool_open" href="../tools/">Tools</a><a href="../examples/">Examples</a><a data-analytics-event="docs_open" href="../docs/">Documentation</a><a data-analytics-event="blog_open" href="../blog/">Engineering blog</a><a href="../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

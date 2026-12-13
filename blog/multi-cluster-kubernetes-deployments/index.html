@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation · Paprika engineering</title>
+<meta name="description" content="Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation · Paprika engineering"/>
+<meta property="og:description" content="Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/cluster-targets.png"/>
+<meta property="og:image:alt" content="Multi-cluster stage promotion isolates staging ring 1 from production regional failure domains."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T07:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation · Paprika engineering"/>
+<meta name="twitter:description" content="Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/cluster-targets.png"/>
+<meta name="twitter:image:alt" content="Multi-cluster stage promotion isolates staging ring 1 from production regional failure domains."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#webpage","url":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/","name":"Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation · Paprika engineering","description":"Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation","item":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#article","headline":"Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation","description":"Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains.","url":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Delivery","datePublished":"2026-12-13T07:00:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/multi-cluster-kubernetes-deployments/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/cluster-targets.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/cluster-targets.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Multi-cluster stage promotion isolates staging ring 1 from production regional failure domains.","caption":"Separate read-only cluster observation from deployment write credentials and promote through explicit rings.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#three-connection-topologies">Three Connection Topologies</a></li><li class="toc-level-2"><a href="#ring-based-multi-cluster-stage-example">Ring-Based Multi-Cluster Stage Example</a></li><li class="toc-level-2"><a href="#failure-modes-and-operational-boundaries">Failure Modes and Operational Boundaries</a></li><li class="toc-level-2"><a href="#running-this-in-paprika">Running This in Paprika</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="multi-cluster-kubernetes-deployments-topologies-ring-promotion-and-failure-isolation">Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation</h1><p class="article-description">Compare in-cluster, direct, and agent/satellite multi-cluster topologies with ring-based promotion gates and isolated failure domains.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Delivery</span><time datetime="2026-12-13T07:00:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/multi-cluster-kubernetes-deployments.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/multi-cluster-kubernetes-deployments.svg" alt="Control plane promoting a pinned SHA through staging ring 1 and gated regional production clusters in ring 2." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Isolate failure domains across rings and verify target reachability before advancing.</figcaption></figure>
+<div class="prose"><p>Multi-cluster Kubernetes delivery reduces blast radius across regions and environments, but only when promotion rings, credential boundaries, and failure isolation prevent a broken change or target outage from cascading across clusters.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/cluster-targets-mobile.png" width="600" height="820"/><img src="../../article-images/cluster-targets.png" alt="Multi-cluster stage promotion isolates staging ring 1 from production regional failure domains." width="1200" height="675" decoding="async"/></picture><figcaption><span>Separate read-only cluster observation from deployment write credentials and promote through explicit rings.</span> <a href="../../article-images/cluster-targets.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="three-connection-topologies">Three Connection Topologies</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Topology</th>
+<th>How Control Plane Reaches Target</th>
+<th>Tradeoffs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>In-cluster</strong></td>
+<td>Local ServiceAccount</td>
+<td>Simplest; suitable for dev/management cluster only</td>
+</tr>
+<tr>
+<td><strong>Direct kubeconfig</strong></td>
+<td>Management cluster dials target Kubernetes API</td>
+<td>Simple setup; requires reachable target API endpoint and rotated least-privilege credentials</td>
+</tr>
+<tr>
+<td><strong>Agent / Satellite</strong></td>
+<td>Outbound pull/heartbeat from private target cluster</td>
+<td>Works behind NAT/firewalls; separates inventory observation from write credentials</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ring-based-multi-cluster-stage-example">Ring-Based Multi-Cluster Stage Example</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: pipelines.paprika.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod-eu
+  namespace: fleet
+spec:
+  name: prod-eu
+  ring: 2
+  cluster:
+    name: eu-west-prod
+    mode: agent
+  templates:
+    - storefront
+  approvalGates:
+    - type: manual
+      requiredApprovals: 1
+</code></pre></div>
+<h2 id="failure-modes-and-operational-boundaries">Failure Modes and Operational Boundaries</h2>
+<ul>
+<li><strong>Stale inventory vs write reachability:</strong> A satellite reporting healthy node/pod inventory proves read/telemetry connectivity — not that deployment write credentials or RBAC roles are valid. Run a target-aware preflight check before promoting.</li>
+<li><strong>Unreachable cluster stalling other rings:</strong> Isolate cluster health checks and provider API enrichment so a cloud provider API timeout degrades only that cluster's enrichment state without failing unrelated cluster reconciliations.</li>
+<li><strong>Blast-radius recovery:</strong> Keep separate <code>Stage</code> records per failure domain (staging -&gt; canary region -&gt; remaining production regions) with explicit approval or automated SLO gates between rings.</li>
+</ul>
+<h2 id="running-this-in-paprika">Running This in Paprika</h2>
+<p>Read the <a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Multi-Cluster Delivery Guide</a> and try <a href="../../examples/">Example 04: Multi-Cluster Staged Release &amp; Recovery</a>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/health-checks-beyond-readiness-probes/" rel="prev"><span>Previous article</span><strong>Kubernetes health checks beyond readiness probes</strong></a><a data-analytics-event="blog_open" href="../../blog/debugging-stuck-kubernetes-rollouts/" rel="next"><span>Next article</span><strong>Debugging stuck Kubernetes rollouts: a systematic five-step checklist</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

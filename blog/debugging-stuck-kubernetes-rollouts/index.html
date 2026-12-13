@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Debugging stuck Kubernetes rollouts: a systematic five-step checklist · Paprika engineering</title>
+<meta name="description" content="Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Debugging stuck Kubernetes rollouts: a systematic five-step checklist · Paprika engineering"/>
+<meta property="og:description" content="Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/evidence.png"/>
+<meta property="og:image:alt" content="Diagnostic workflow classifying stuck Kubernetes rollouts across scheduling, image pull, container crashes, and PDB deadlocks."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T06:50:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Debugging stuck Kubernetes rollouts: a systematic five-step checklist · Paprika engineering"/>
+<meta name="twitter:description" content="Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/evidence.png"/>
+<meta name="twitter:image:alt" content="Diagnostic workflow classifying stuck Kubernetes rollouts across scheduling, image pull, container crashes, and PDB deadlocks."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#webpage","url":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/","name":"Debugging stuck Kubernetes rollouts: a systematic five-step checklist · Paprika engineering","description":"Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Debugging stuck Kubernetes rollouts: a systematic five-step checklist","item":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#article","headline":"Debugging stuck Kubernetes rollouts: a systematic five-step checklist","description":"Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands.","url":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Operations","datePublished":"2026-12-13T06:50:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/debugging-stuck-kubernetes-rollouts/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/evidence.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/evidence.png","width":1200,"height":620,"encodingFormat":"image/png","description":"Diagnostic workflow classifying stuck Kubernetes rollouts across scheduling, image pull, container crashes, and PDB deadlocks.","caption":"Classify stuck rollouts systematically across capacity, credentials, crashes, and probe/PDB constraints.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Debugging stuck Kubernetes rollouts: a systematic five-step checklist</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#five-step-diagnostic-sequence">Five-Step Diagnostic Sequence</a></li><li class="toc-level-2"><a href="#common-root-causes-and-exact-fixes">Common Root Causes and Exact Fixes</a></li><li class="toc-level-2"><a href="#what-readiness-alone-does-not-explain">What Readiness Alone Does Not Explain</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="debugging-stuck-kubernetes-rollouts-a-systematic-checklist">Debugging stuck Kubernetes rollouts: a systematic five-step checklist</h1><p class="article-description">Diagnose ProgressDeadlineExceeded, Insufficient CPU, ImagePullBackOff, CrashLoopBackOff, and PDB deadlocks with exact kubectl commands.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operations</span><time datetime="2026-12-13T06:50:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/debugging-stuck-kubernetes-rollouts.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/debugging-stuck-kubernetes-rollouts.svg" alt="Four-quadrant rollout triage diagram covering scheduling quotas, image pulls, crash loops, and PDB deadlocks." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Isolate scheduling, image, crash, and disruption-budget causes before forcing a rollout.</figcaption></figure>
+<div class="prose"><p>When a Kubernetes rollout stalls past <code>progressDeadlineSeconds</code>, classify the root cause across four distinct layers in under five minutes: <strong>scheduling capacity</strong>, <strong>image/secret access</strong>, <strong>container startup/probes</strong>, or <strong>disruption/quota constraints</strong>.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/evidence-mobile.png" width="600" height="860"/><img src="../../article-images/evidence.png" alt="Diagnostic workflow classifying stuck Kubernetes rollouts across scheduling, image pull, container crashes, and PDB deadlocks." width="1200" height="620" decoding="async"/></picture><figcaption><span>Classify stuck rollouts systematically across capacity, credentials, crashes, and probe/PDB constraints.</span> <a href="../../article-images/evidence.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="five-step-diagnostic-sequence">Five-Step Diagnostic Sequence</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh"># 1. Check Deployment conditions (ProgressDeadlineExceeded, ReplicaFailure)
+kubectl describe deployment/&lt;name&gt; -n &lt;ns&gt;
+
+# 2. Identify the new ReplicaSet and its exact failure event
+kubectl get rs -n &lt;ns&gt; -l app=&lt;name&gt; --sort-by=.metadata.creationTimestamp
+
+# 3. Inspect Pending or CrashLooping pods
+kubectl get pods -n &lt;ns&gt; -l app=&lt;name&gt; -o wide
+kubectl describe pod/&lt;pod&gt; -n &lt;ns&gt;
+
+# 4. Read previous crash logs before the container restarts again
+kubectl logs pod/&lt;pod&gt; -n &lt;ns&gt; --previous --tail=100
+
+# 5. Check PodDisruptionBudgets and ResourceQuotas blocking surge pods
+kubectl get pdb,resourcequota -n &lt;ns&gt;
+</code></pre></div>
+<h2 id="common-root-causes-and-exact-fixes">Common Root Causes and Exact Fixes</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Root Cause</th>
+<th>Immediate Recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0/N nodes are available: Insufficient cpu/memory</code></td>
+<td><code>maxSurge</code> exceeds cluster allocatable capacity or node taints</td>
+<td>Lower surge/requests or scale node pool; check with <a data-analytics-event="tool_open" href="../../tools/">Capacity Calculator</a></td>
+</tr>
+<tr>
+<td><code>ImagePullBackOff</code> / <code>ErrImagePull</code></td>
+<td>Wrong digest, private registry <code>imagePullSecret</code> missing, or rate limit</td>
+<td>Verify exact <code>@sha256:</code> digest and namespace-scoped pull Secret</td>
+</tr>
+<tr>
+<td><code>CrashLoopBackOff</code> / <code>OOMKilled</code> (exit 137)</td>
+<td>Missing env/Secret, bad config, or memory limit too low</td>
+<td>Inspect <code>--previous</code> logs; compare memory usage against <code>limits.memory</code></td>
+</tr>
+<tr>
+<td>Old pods never terminate (<code>maxUnavailable: 0</code> + strict PDB)</td>
+<td><code>PDB.minAvailable</code> equals <code>replicas</code> while new pod cannot become Ready</td>
+<td>Fix failing readiness probe on candidate pod or roll back</td>
+</tr>
+<tr>
+<td><code>ProgressDeadlineExceeded</code> with pods <code>Running</code> (0/1 Ready)</td>
+<td><code>readinessProbe</code> path/port mismatch or slow startup without <code>startupProbe</code></td>
+<td>Add <code>startupProbe</code> or fix probe target port</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-readiness-alone-does-not-explain">What Readiness Alone Does Not Explain</h2>
+<p>Even when pods turn <code>1/1 Ready</code>, a rollout can still be degraded by silent 5xx errors or high latency. Pair rollout troubleshooting with <a data-analytics-event="blog_open" href="../../blog/kubernetes-release-dashboard/">Kubernetes Release Dashboards</a> and <a data-analytics-event="blog_open" href="../../blog/rollback-failed-kubernetes-deployment/">How to Roll Back a Failed Deployment</a>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/multi-cluster-kubernetes-deployments/" rel="prev"><span>Previous article</span><strong>Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation</strong></a><a data-analytics-event="docs_open" href="../../docs/"><span>Keep exploring</span><strong>Read the documentation</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

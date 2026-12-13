@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Argo CD vs Flux CD: architecture and tradeoffs · Paprika comparisons</title>
+<meta name="description" content="An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/compare/argocd-vs-flux/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Argo CD vs Flux CD: architecture and tradeoffs · Paprika comparisons"/>
+<meta property="og:description" content="An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/compare/argocd-vs-flux/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/cluster-targets.png"/>
+<meta property="og:image:alt" content="Architectural tradeoffs between centralized Argo CD and composable Flux CD GitOps controllers."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Argo CD vs Flux CD: architecture and tradeoffs · Paprika comparisons"/>
+<meta name="twitter:description" content="An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/cluster-targets.png"/>
+<meta name="twitter:image:alt" content="Architectural tradeoffs between centralized Argo CD and composable Flux CD GitOps controllers."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#webpage","url":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/","name":"Argo CD vs Flux CD: architecture and tradeoffs · Paprika comparisons","description":"An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Compare","item":"https://paprikacd.github.io/paprika/compare/"},{"@type":"ListItem","position":3,"name":"Argo CD vs Flux CD: architecture and tradeoffs","item":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/compare/#webpage","name":"Paprika Kubernetes delivery comparisons","url":"https://paprikacd.github.io/paprika/compare/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#article","headline":"Argo CD vs Flux CD: architecture and tradeoffs","description":"An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns.","url":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/compare/#webpage"},"articleSection":"Comparisons","image":{"@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/compare/argocd-vs-flux/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/cluster-targets.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/cluster-targets.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Architectural tradeoffs between centralized Argo CD and composable Flux CD GitOps controllers.","caption":"An objective decision framework for CNCF-graduated GitOps controllers independent of Paprika adoption.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="compare_open" href="../../compare/">Compare</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Argo CD vs Flux CD: architecture and tradeoffs</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Comparisons"><section><h2>Comparisons</h2><ul><li><a data-analytics-event="compare_open" href="../../compare/argocd/">Paprika vs Argo CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/fluxcd/">Paprika vs Flux CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/">Paprika vs Argo Rollouts</a></li><li><a data-analytics-event="compare_open" href="../../compare/flagger/">Paprika vs Flagger</a></li><li><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/" aria-current="page">Argo CD vs Flux CD: architecture and tradeoffs</a></li><li><a data-analytics-event="compare_open" href="../../compare/kubernetes-cd-tools/">Open-source Kubernetes CD tools compared</a></li></ul></section><section><h2>Related resources</h2><ul><li><a href="../../kubernetes/">Kubernetes pillar hub</a></li><li><a data-analytics-event="tool_open" href="../../tools/">Interactive delivery tools</a></li><li><a href="../../examples/">Runnable Kind examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps coexistence guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Verification &amp; maturity</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#core-architectural-differences">Core Architectural Differences</a></li><li class="toc-level-2"><a href="#decision-framework-independent-of-paprika">Decision Framework (Independent of Paprika)</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Comparisons</span></div><h1 id="argo-cd-vs-flux-cd-architecture-and-tradeoffs-independent-guide">Argo CD vs Flux CD: architecture and tradeoffs</h1><p class="article-description">An independent engineering comparison of Argo CD and Flux CD covering controller topology, Helm support, RBAC multi-tenancy, and multi-cluster patterns.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Comparisons</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/compare/argocd-vs-flux.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Argo CD and Flux CD are both CNCF-graduated GitOps continuous delivery engines for Kubernetes. Choosing between them depends primarily on whether your platform team prefers a centralized web UI and Application abstraction (Argo CD) or a composable, headless Kubernetes controller toolkit (Flux CD).</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/cluster-targets-mobile.png" width="600" height="820"/><img src="../../article-images/cluster-targets.png" alt="Architectural tradeoffs between centralized Argo CD and composable Flux CD GitOps controllers." width="1200" height="675" decoding="async"/></picture><figcaption><span>An objective decision framework for CNCF-graduated GitOps controllers independent of Paprika adoption.</span> <a href="../../article-images/cluster-targets.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="core-architectural-differences">Core Architectural Differences</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Argo CD</th>
+<th>Flux CD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primary UX</td>
+<td>Full web UI, REST/gRPC API, CLI, and CRDs</td>
+<td>CLI (<code>flux</code>) and native Kubernetes CRDs (UI optional via third parties)</td>
+</tr>
+<tr>
+<td>Controller topology</td>
+<td>Centralized API server, repo server, and application controller</td>
+<td>Modular GitOps Toolkit controllers (<code>source</code>, <code>kustomize</code>, <code>helm</code>, <code>notification</code>, <code>image</code>)</td>
+</tr>
+<tr>
+<td>Helm support</td>
+<td>Renders Helm charts via <code>helm template</code> and applies manifests directly</td>
+<td>Native Helm SDK lifecycle via <code>helm-controller</code> (<code>HelmRelease</code>) with Helm rollback hooks</td>
+</tr>
+<tr>
+<td>Multi-tenancy</td>
+<td><code>AppProject</code> boundaries + SSO/RBAC inside Argo CD</td>
+<td>Native Kubernetes RBAC via per-<code>Kustomization</code> <code>serviceAccountName</code> impersonation</td>
+</tr>
+<tr>
+<td>Multi-cluster</td>
+<td>Hub-and-spoke push from central Argo CD or per-cluster instances</td>
+<td>Typically per-cluster Flux installations, or remote <code>kubeConfig</code> refs</td>
+</tr>
+<tr>
+<td>Progressive delivery</td>
+<td>Paired with Argo Rollouts</td>
+<td>Paired with Flagger</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="decision-framework-independent-of-paprika">Decision Framework (Independent of Paprika)</h2>
+<ol>
+<li><strong>Choose Argo CD</strong> when developers rely heavily on visual resource-tree diffs, SSO-gated sync buttons, and hub-and-spoke multi-cluster dashboards out of the box.</li>
+<li><strong>Choose Flux CD</strong> when platform engineers standardize on Kubernetes-native RBAC impersonation, Helm release lifecycles, minimal central attack surface, and headless automation.</li>
+<li><strong>Where Paprika fits:</strong> Paprika is an early-stage alternative exploring a single operator that combines pinned GitOps <code>Release</code> delivery, optional <code>Pipeline</code> Jobs, canary <code>Stage</code> rollouts, and native observability dashboards (Insights). Evaluate it only after understanding whether a mature CNCF-graduated controller already solves your operational needs. See <a data-analytics-event="compare_open" href="../../compare/argocd/">Paprika vs Argo CD</a> and <a data-analytics-event="compare_open" href="../../compare/fluxcd/">Paprika vs Flux CD</a>.</li>
+</ol>
+</div>
+</article>
+<nav class="article-next" aria-label="More comparisons"><a data-analytics-event="compare_open" href="../../compare/flagger/" rel="prev"><span>Previous comparison</span><strong>Paprika vs Flagger</strong></a><a data-analytics-event="compare_open" href="../../compare/kubernetes-cd-tools/" rel="next"><span>Next comparison</span><strong>Open-source Kubernetes CD tools compared</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

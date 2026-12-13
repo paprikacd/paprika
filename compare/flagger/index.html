@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Paprika vs Flagger · Paprika comparisons</title>
+<meta name="description" content="Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/compare/flagger/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Paprika vs Flagger · Paprika comparisons"/>
+<meta property="og:description" content="Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/compare/flagger/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/canary.png"/>
+<meta property="og:image:alt" content="Comparison of Flagger Deployment-watching canaries against Paprika ring-based release promotion and gates."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Paprika vs Flagger · Paprika comparisons"/>
+<meta name="twitter:description" content="Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/canary.png"/>
+<meta name="twitter:image:alt" content="Comparison of Flagger Deployment-watching canaries against Paprika ring-based release promotion and gates."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/compare/flagger/#webpage","url":"https://paprikacd.github.io/paprika/compare/flagger/","name":"Paprika vs Flagger · Paprika comparisons","description":"Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/compare/flagger/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/compare/flagger/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/flagger/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/compare/flagger/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Compare","item":"https://paprikacd.github.io/paprika/compare/"},{"@type":"ListItem","position":3,"name":"Paprika vs Flagger","item":"https://paprikacd.github.io/paprika/compare/flagger/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/compare/#webpage","name":"Paprika Kubernetes delivery comparisons","url":"https://paprikacd.github.io/paprika/compare/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/compare/flagger/#article","headline":"Paprika vs Flagger","description":"Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability.","url":"https://paprikacd.github.io/paprika/compare/flagger/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/flagger/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/compare/#webpage"},"articleSection":"Comparisons","image":{"@id":"https://paprikacd.github.io/paprika/compare/flagger/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/compare/flagger/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/canary.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/canary.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Comparison of Flagger Deployment-watching canaries against Paprika ring-based release promotion and gates.","caption":"Evaluate Flux-native Deployment automation alongside explicit multi-stage approval and observability workflows.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="compare_open" href="../../compare/">Compare</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Paprika vs Flagger</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Comparisons"><section><h2>Comparisons</h2><ul><li><a data-analytics-event="compare_open" href="../../compare/argocd/">Paprika vs Argo CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/fluxcd/">Paprika vs Flux CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/">Paprika vs Argo Rollouts</a></li><li><a data-analytics-event="compare_open" href="../../compare/flagger/" aria-current="page">Paprika vs Flagger</a></li><li><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/">Argo CD vs Flux CD: architecture and tradeoffs</a></li><li><a data-analytics-event="compare_open" href="../../compare/kubernetes-cd-tools/">Open-source Kubernetes CD tools compared</a></li></ul></section><section><h2>Related resources</h2><ul><li><a href="../../kubernetes/">Kubernetes pillar hub</a></li><li><a data-analytics-event="tool_open" href="../../tools/">Interactive delivery tools</a></li><li><a href="../../examples/">Runnable Kind examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps coexistence guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Verification &amp; maturity</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#evidence-backed-capability-matrix">Evidence-Backed Capability Matrix</a></li><li class="toc-level-2"><a href="#decision-framework">Decision Framework</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Comparisons</span></div><h1 id="paprika-vs-flagger-automated-canary-analysis-and-rollout-control">Paprika vs Flagger</h1><p class="article-description">Compare Paprika and Flagger across event-driven canary automation, approval gates, traffic routers, metric providers, and rollout observability.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Comparisons</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/compare/flagger.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Flagger is a Flux ecosystem progressive delivery operator that watches standard Kubernetes <code>Deployment</code> or <code>DaemonSet</code> workloads and automatically creates primary/canary Services and traffic splits. Paprika models rollouts through explicit <code>Release</code>, <code>Stage</code>, and <code>Rollout</code> records with approval gates, preflight checks, and integrated observability.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/canary-mobile.png" width="600" height="820"/><img src="../../article-images/canary.png" alt="Comparison of Flagger Deployment-watching canaries against Paprika ring-based release promotion and gates." width="1200" height="675" decoding="async"/></picture><figcaption><span>Evaluate Flux-native Deployment automation alongside explicit multi-stage approval and observability workflows.</span> <a href="../../article-images/canary.png">Open full-size diagram</a></figcaption></figure>
+<blockquote>
+<p><strong>Decision summary:</strong> Choose <strong>Flagger</strong> if you use Flux and want hands-off, event-driven canary automation over existing <code>Deployment</code> manifests with broad service-mesh support. Evaluate <strong>Paprika</strong> if you want explicit promotion rings, human approval gates, typed rollback bindings, and unified delivery + dashboard visibility.</p>
+</blockquote>
+<h2 id="evidence-backed-capability-matrix">Evidence-Backed Capability Matrix</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Flagger</th>
+<th>Paprika</th>
+<th>Paprika Status &amp; Source Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canary trigger model</td>
+<td>Watches <code>Deployment</code> spec/ConfigMap/Secret changes</td>
+<td>Explicit pinned-SHA <code>Release</code> records with ring-based <code>Stage</code> progression</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/release_controller.go">internal/controller/pipelines/release_controller.go</a></td>
+</tr>
+<tr>
+<td>Traffic shifting</td>
+<td>Istio, Linkerd, App Mesh, Contour, Gloo, NGINX, Gateway API</td>
+<td>Istio <code>VirtualService</code> and Gateway API <code>HTTPRoute</code></td>
+<td><strong>Verified</strong> (Istio/Gateway API); Linkerd/App Mesh/Gloo <strong>Unsupported</strong> — <a data-analytics-event="docs_open" href="../../docs/canary/">docs/guides/canary.md</a></td>
+</tr>
+<tr>
+<td>Approval &amp; promotion gates</td>
+<td>Confirm-rollout / confirm-promotion webhooks</td>
+<td>Built-in manual, webhook, and Slack approval gates + smoke/duration gates</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/api/pipelines/v1alpha1/stage_types.go">api/pipelines/v1alpha1/stage_types.go</a></td>
+</tr>
+<tr>
+<td>Metric analysis</td>
+<td>Prometheus, Datadog, CloudWatch, New Relic, InfluxDB, Graphite</td>
+<td>Prometheus, HTTP probes, Kubernetes pod metrics + Insights alert dry-runs</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/analysis_manager.go">internal/controller/pipelines/analysis_manager.go</a></td>
+</tr>
+<tr>
+<td>Rollout visibility &amp; triage</td>
+<td>External Prometheus/Grafana dashboards</td>
+<td>Built-in Fleet Console + Insights dashboards, trace waterfalls &amp; recovery rehearsal</td>
+<td><strong>Verified</strong> — <a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">docs/guides/insights-workbenches.md</a></td>
+</tr>
+<tr>
+<td>Production maturity</td>
+<td>Mature Flux CNCF ecosystem project</td>
+<td>Early-stage (<code>v1alpha1</code>)</td>
+<td><strong>Honest boundary</strong> — <a data-analytics-event="docs_open" href="../../docs/production-credibility/">docs/guides/production-credibility.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="decision-framework">Decision Framework</h2>
+<p>Use <strong>Flagger</strong> when your team wants Flux-native automation on existing Deployments without adopting a new release CRD. Use <strong>Paprika</strong> when you want release governance, multi-stage approvals, and telemetry verification inside one control plane.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More comparisons"><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/" rel="prev"><span>Previous comparison</span><strong>Paprika vs Argo Rollouts</strong></a><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/" rel="next"><span>Next comparison</span><strong>Argo CD vs Flux CD: architecture and tradeoffs</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

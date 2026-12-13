@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Run isolated provider-backed sandboxes · Paprika docs</title>
+<meta name="description" content="Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/sandboxes/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Run isolated provider-backed sandboxes · Paprika docs"/>
+<meta property="og:description" content="Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/sandboxes/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/pipeline-running.png"/>
+<meta property="og:image:alt" content="Sandbox and SandboxRun CRDs reconcile provider-backed compute instances with AppProject quotas and execution fencing."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Run isolated provider-backed sandboxes · Paprika docs"/>
+<meta name="twitter:description" content="Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/pipeline-running.png"/>
+<meta name="twitter:image:alt" content="Sandbox and SandboxRun CRDs reconcile provider-backed compute instances with AppProject quotas and execution fencing."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#webpage","url":"https://paprikacd.github.io/paprika/docs/sandboxes/","name":"Run isolated provider-backed sandboxes · Paprika docs","description":"Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Run isolated provider-backed sandboxes","item":"https://paprikacd.github.io/paprika/docs/sandboxes/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#article","headline":"Run isolated provider-backed sandboxes","description":"Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution.","url":"https://paprikacd.github.io/paprika/docs/sandboxes/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Deliver","image":{"@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/sandboxes/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/pipeline-running.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/pipeline-running.png","width":1200,"height":620,"encodingFormat":"image/png","description":"Sandbox and SandboxRun CRDs reconcile provider-backed compute instances with AppProject quotas and execution fencing.","caption":"Opt-in sandbox execution keeps native Kubernetes Jobs as default while enforcing tenant quotas, finalizers, and replay-safe run fencing.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Run isolated provider-backed sandboxes</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/" aria-current="page">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#architecture--control-plane-guarantees">Architecture &amp; Control-Plane Guarantees</a></li><li class="toc-level-2"><a href="#cli-inspection--verification">CLI Inspection &amp; Verification</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="sandbox-execution-control-plane">Run isolated provider-backed sandboxes</h1><p class="article-description">Manage Sandbox and SandboxRun CRDs with provider capability negotiation, AppProject quotas, execution fencing, OTel telemetry, and opt-in Pipeline execution.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/sandboxes.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika manages provider-backed isolated compute sandboxes through the <code>sandboxes.paprika.io/v1alpha1</code> API (<code>Sandbox</code> and <code>SandboxRun</code>) while keeping native Kubernetes Jobs as the default pipeline execution backend.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/pipeline-running-mobile.png" width="600" height="880"/><img src="../../article-images/pipeline-running.png" alt="Sandbox and SandboxRun CRDs reconcile provider-backed compute instances with AppProject quotas and execution fencing." width="1200" height="620" decoding="async"/></picture><figcaption><span>Opt-in sandbox execution keeps native Kubernetes Jobs as default while enforcing tenant quotas, finalizers, and replay-safe run fencing.</span> <a href="../../article-images/pipeline-running.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="architecture--control-plane-guarantees">Architecture &amp; Control-Plane Guarantees</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Implementation</th>
+<th>Invariant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lifecycle &amp; Orphan Sweeper (<code>#281</code>)</td>
+<td><code>internal/controller/sandboxes/sandbox_controller.go</code>, <code>orphan_sweeper.go</code></td>
+<td>Adds <code>sandboxes.paprika.io/finalizer</code> before any external call, recovers lost create responses via <code>ListOwnedSandboxes</code> by Sandbox UID, enforces <code>maxLifetimeSeconds</code>/<code>idleTTLSeconds</code>, and keeps finalizers until provider deletion is confirmed</td>
+</tr>
+<tr>
+<td>Provider SPI &amp; Agent37 (<code>#282</code>)</td>
+<td><code>internal/sandboxes/provider.go</code>, <code>agent37.go</code></td>
+<td>Capability negotiation via <code>compute.SandboxOffer</code>, fail-closed <code>VerifiedAPISupport</code> gate, <code>Idempotency-Key</code> headers, automatic secret redaction in logs/errors</td>
+</tr>
+<tr>
+<td>Execution Fencing &amp; Artifacts (<code>#283</code>)</td>
+<td><code>internal/controller/sandboxes/sandboxrun_controller.go</code></td>
+<td>Pins <code>status.sandboxUID</code>, <code>attempt</code>, <code>leaseEpoch</code>, and <code>executionID</code> before dispatch; inspects before retry; blocks replay on <code>RunUnknown</code> (<code>exitCode == nil</code>); exports validated absolute paths into same-namespace <code>Artifact</code> CRs</td>
+</tr>
+<tr>
+<td>Multi-Tenancy, Quotas &amp; Policy (<code>#284</code>)</td>
+<td><code>internal/sandboxes/policy.go</code></td>
+<td>Enforces <code>AppProject</code> allowed namespaces, providers, egress policies (<code>restricted</code>/<code>deny</code>), concurrent/CPU/memory/spend caps, and same-namespace credential secret isolation</td>
+</tr>
+<tr>
+<td>Opt-In Pipeline Bridge (<code>#285</code>)</td>
+<td><code>internal/sandboxes/pipeline_bridge.go</code></td>
+<td>Default <code>Pipeline</code> execution stays on Kubernetes Jobs; setting <code>sandboxes.paprika.io/executor: sandbox</code> + <code>sandboxes.paprika.io/project</code> routes steps to same-namespace <code>Sandbox</code> + <code>SandboxRun</code></td>
+</tr>
+<tr>
+<td>OTel Metrics &amp; Warm-Pool Gate (<code>#286</code>)</td>
+<td><code>internal/sandboxes/telemetry.go</code>, <code>warm_pool.go</code></td>
+<td>Emits OpenTelemetry SDK histograms/counters/gauges (<code>paprika_sandbox_*</code>); warm pooling is feature-gated off by default and strictly bounded by <code>MaxHourlyBudgetMicros</code></td>
+</tr>
+<tr>
+<td>Virtual Kubelet Prototype (<code>#287</code>)</td>
+<td><code>internal/sandboxes/vk_projection.go</code>, <a href="https://github.com/paprikacd/paprika/blob/master/docs/architecture/sandbox-vk-conformance.md">sandbox-vk-conformance.md</a></td>
+<td>Feature-flagged restricted single-container Pod projector with explicit rejection matrix for unsupported CNI/CSI/host/privileged/probe/DaemonSet features</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cli-inspection--verification">CLI Inspection &amp; Verification</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh"># Check AppProject policy and provider capability negotiation
+paprika sandboxes check-policy --project team-alpha --ns alpha-ns --image alpine:3.20 --egress restricted -o json
+
+# Run reproducible cold vs warm pool latency &amp; budget benchmark
+paprika sandboxes benchmark --samples 10 --warm-enabled=true --target-size 2 --budget-micros 150000
+
+# Validate a Pod manifest against the restricted Virtual Kubelet subset
+paprika sandboxes vk-check ./pod.yaml
+</code></pre></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/multi-cluster/" rel="prev"><span>Previous guide</span><strong>Manage delivery across Kubernetes clusters</strong></a><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/" rel="next"><span>Next guide</span><strong>Coexist safely with Argo CD and Flux</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

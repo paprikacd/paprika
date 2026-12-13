@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Kubernetes canary deployments with Istio and Gateway API · Paprika engineering</title>
+<meta name="description" content="Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Kubernetes canary deployments with Istio and Gateway API · Paprika engineering"/>
+<meta property="og:description" content="Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/canary.png"/>
+<meta property="og:image:alt" content="Istio VirtualService routes weighted traffic to stable and canary backends guarded by Prometheus error-rate analysis."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T07:30:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Kubernetes canary deployments with Istio and Gateway API · Paprika engineering"/>
+<meta name="twitter:description" content="Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/canary.png"/>
+<meta name="twitter:image:alt" content="Istio VirtualService routes weighted traffic to stable and canary backends guarded by Prometheus error-rate analysis."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#webpage","url":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/","name":"Kubernetes canary deployments with Istio and Gateway API · Paprika engineering","description":"Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Kubernetes canary deployments with Istio and Gateway API","item":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#article","headline":"Kubernetes canary deployments with Istio and Gateway API","description":"Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification.","url":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Delivery","datePublished":"2026-12-13T07:30:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-canary-deployments-istio/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/canary.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/canary.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Istio VirtualService routes weighted traffic to stable and canary backends guarded by Prometheus error-rate analysis.","caption":"Require observed request volume before treating an empty 5xx metric as healthy.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Kubernetes canary deployments with Istio and Gateway API</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#configuring-istio-virtualservice-traffic-splits">Configuring Istio VirtualService Traffic Splits</a></li><li class="toc-level-2"><a href="#why-metric-gates-need-real-traffic-denominators">Why Metric Gates Need Real Traffic Denominators</a></li><li class="toc-level-2"><a href="#failure-injection-and-rollback-verification">Failure Injection and Rollback Verification</a></li><li class="toc-level-2"><a href="#running-this-in-paprika">Running This in Paprika</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="kubernetes-canary-deployments-with-istio-and-gateway-api">Kubernetes canary deployments with Istio and Gateway API</h1><p class="article-description">Configure weighted Istio VirtualService and Gateway API traffic splits with real-traffic Prometheus gates and automated rollback verification.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Delivery</span><time datetime="2026-12-13T07:30:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/kubernetes-canary-deployments-istio.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/kubernetes-canary-deployments-istio.svg" alt="Traffic-weighted canary split between stable 90% and canary 10% services gated by Prometheus analysis." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Shift bounded traffic percentages and abort automatically when error thresholds breach.</figcaption></figure>
+<div class="prose"><p>Traffic-weighted canary deployments shift a bounded percentage of live requests (for example 10% -&gt; 25% -&gt; 50% -&gt; 100%) to a candidate workload while automated metric analysis checks error rate, latency, and saturation before advancing.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/canary-mobile.png" width="600" height="820"/><img src="../../article-images/canary.png" alt="Istio VirtualService routes weighted traffic to stable and canary backends guarded by Prometheus error-rate analysis." width="1200" height="675" decoding="async"/></picture><figcaption><span>Require observed request volume before treating an empty 5xx metric as healthy.</span> <a href="../../article-images/canary.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="configuring-istio-virtualservice-traffic-splits">Configuring Istio VirtualService Traffic Splits</h2>
+<p>A minimal Istio <code>VirtualService</code> routes between a stable Kubernetes <code>Service</code> and a canary <code>Service</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: payments-vsvc
+  namespace: prod
+spec:
+  hosts:
+    - payments.prod.svc.cluster.local
+  http:
+    - route:
+        - destination:
+            host: payments-stable
+          weight: 90
+        - destination:
+            host: payments-canary
+          weight: 10
+</code></pre></div>
+<p>Simulate traffic weight steps, injected 5xx spikes, and automatic rollback thresholds interactively using the <a data-analytics-event="tool_open" href="../../tools/">Canary Rollout Simulator</a>.</p>
+<h2 id="why-metric-gates-need-real-traffic-denominators">Why Metric Gates Need Real Traffic Denominators</h2>
+<ul>
+<li><strong>Zero-traffic false calm:</strong> An empty 5xx metric series (<code>no data</code>) does not prove the canary is healthy; it can mean zero requests hit the canary or Prometheus failed to scrape it. Gate on both observed request volume (<code>sum(rate(http_requests_total[2m])) &gt; 0</code>) and error ratio.</li>
+<li><strong>Session stickiness and tail latency:</strong> Small traffic slices (1–5%) on low-QPS services produce noisy p99 histograms. Require a minimum sample window before promoting or aborting.</li>
+</ul>
+<h2 id="failure-injection-and-rollback-verification">Failure Injection and Rollback Verification</h2>
+<ol>
+<li>Start the canary at 10% traffic and confirm the Prometheus analysis check evaluates fresh samples.</li>
+<li>Inject deterministic 5xx errors into the canary pod only.</li>
+<li>Verify the rollout aborts within the configured <code>timeoutSeconds</code>, traffic returns to 100% stable / 0% canary, and a durable decision receipt records the exact metric value that triggered rollback.</li>
+</ol>
+<h2 id="running-this-in-paprika">Running This in Paprika</h2>
+<p>Paprika supports both Istio <code>VirtualService</code> and Kubernetes Gateway API <code>HTTPRoute</code> routers on <code>Stage.spec.trafficRouter</code>. Try <a href="../../examples/">Example 02: Istio Canary &amp; Rollback</a>, read the <a data-analytics-event="docs_open" href="../../docs/canary/">Canary guide</a>, or compare approaches in <a data-analytics-event="compare_open" href="../../compare/argo-rollouts/">Paprika vs Argo Rollouts</a>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/gitops-for-kubernetes-practical-guide/" rel="prev"><span>Previous article</span><strong>GitOps for Kubernetes: desired state, reconciliation, drift, and security</strong></a><a data-analytics-event="blog_open" href="../../blog/rollback-failed-kubernetes-deployment/" rel="next"><span>Next article</span><strong>How to roll back a failed Kubernetes deployment safely</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

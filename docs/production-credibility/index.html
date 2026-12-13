@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Production credibility and verification gates · Paprika docs</title>
+<meta name="description" content="Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika&#39;s claims."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/production-credibility/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Production credibility and verification gates · Paprika docs"/>
+<meta property="og:description" content="Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika&#39;s claims."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/production-credibility/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/evidence.png"/>
+<meta property="og:image:alt" content="Every Paprika capability claim links to automated Go race tests, Kind integration lanes, and immutable release checksums."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Production credibility and verification gates · Paprika docs"/>
+<meta name="twitter:description" content="Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika&#39;s claims."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/evidence.png"/>
+<meta name="twitter:image:alt" content="Every Paprika capability claim links to automated Go race tests, Kind integration lanes, and immutable release checksums."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#webpage","url":"https://paprikacd.github.io/paprika/docs/production-credibility/","name":"Production credibility and verification gates · Paprika docs","description":"Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika's claims.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Production credibility and verification gates","item":"https://paprikacd.github.io/paprika/docs/production-credibility/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#article","headline":"Production credibility and verification gates","description":"Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika's claims.","url":"https://paprikacd.github.io/paprika/docs/production-credibility/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Start","image":{"@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/production-credibility/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/evidence.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/evidence.png","width":1200,"height":620,"encodingFormat":"image/png","description":"Every Paprika capability claim links to automated Go race tests, Kind integration lanes, and immutable release checksums.","caption":"Verify claims against maintained tests and evaluate early-stage v1alpha1 APIs on a non-production cluster.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Production credibility and verification gates</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/" aria-current="page">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#claim-to-evidence-matrix">Claim-to-Evidence Matrix</a></li><li class="toc-level-2"><a href="#version-support-matrix">Version Support Matrix</a></li><li class="toc-level-2"><a href="#verifying-a-release-before-installation">Verifying a Release Before Installation</a></li><li class="toc-level-2"><a href="#explicit-current-limitations">Explicit Current Limitations</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="production-credibility--verification-gates">Production credibility and verification gates</h1><p class="article-description">Inspect the CI tests, Kind integration lanes, version support matrix, release provenance checksums, and current early-stage boundaries backing Paprika&#39;s claims.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Start</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/production-credibility.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Every public capability claimed in Paprika's documentation, comparison matrices, and guides is backed by runnable code and automated CI verification. Paprika remains <strong>early-stage</strong> — evaluate on a non-production cluster before adopting it for critical workloads.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/evidence-mobile.png" width="600" height="860"/><img src="../../article-images/evidence.png" alt="Every Paprika capability claim links to automated Go race tests, Kind integration lanes, and immutable release checksums." width="1200" height="620" decoding="async"/></picture><figcaption><span>Verify claims against maintained tests and evaluate early-stage v1alpha1 APIs on a non-production cluster.</span> <a href="../../article-images/evidence.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="claim-to-evidence-matrix">Claim-to-Evidence Matrix</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability Claim</th>
+<th>Verification Mechanism</th>
+<th>Repository Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desired vs live diffing with apiVersion-qualified GVR keys</td>
+<td>Go unit &amp; race tests</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/internal/engine/scalable_diff_test.go">internal/engine/scalable_diff_test.go</a></td>
+</tr>
+<tr>
+<td>Opt-in pruning with <code>paprika.io/prune: &quot;false&quot;</code> protection &amp; allowlists</td>
+<td>Controller &amp; sync option tests</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/sync_options_test.go">internal/controller/pipelines/sync_options_test.go</a></td>
+</tr>
+<tr>
+<td>Canary progression, Istio/Gateway API traffic routing &amp; rollback</td>
+<td>Rollout controller &amp; decision receipt tests (<code>#235</code>)</td>
+<td><a href="https://github.com/paprikacd/paprika/tree/master/internal/controller/rollouts">internal/controller/rollouts/</a> and <a href="https://github.com/paprikacd/paprika/blob/master/internal/engine/rollout_decision_test.go">internal/engine/rollout_decision_test.go</a></td>
+</tr>
+<tr>
+<td>Read-only target-aware deployment plan &amp; preflight (<code>#242</code>)</td>
+<td>Engine preflight tests</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/internal/engine/deployment_preflight_test.go">internal/engine/deployment_preflight_test.go</a></td>
+</tr>
+<tr>
+<td>Kind cluster deployment, Helm install, agent Pod scheduling &amp; restart recovery</td>
+<td><code>Kind and Helm integration</code> CI lane</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/hack/test-agent-pod-scheduling.py">hack/test-agent-pod-scheduling.py</a> and <a href="https://github.com/paprikacd/paprika/blob/master/.github/workflows/ci.yml">.github/workflows/ci.yml</a></td>
+</tr>
+<tr>
+<td>Dual-cluster cross-cluster promotion E2E</td>
+<td>On-demand Kind E2E workflow</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/.github/workflows/test-e2e.yml">.github/workflows/test-e2e.yml</a></td>
+</tr>
+<tr>
+<td>AppProject RBAC, multi-tenant isolation &amp; secret boundary enforcement</td>
+<td>Auth, webhook &amp; sandbox policy tests</td>
+<td><a href="https://github.com/paprikacd/paprika/tree/master/internal/api/auth">internal/api/auth/</a> and <a href="https://github.com/paprikacd/paprika/blob/master/internal/sandboxes/policy.go">internal/sandboxes/policy.go</a></td>
+</tr>
+<tr>
+<td>Immutable release provenance, SHA-256 checksums, SPDX SBOMs &amp; OCI digests</td>
+<td>Tag-driven release pipeline &amp; contract checks</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/.github/workflows/release.yml">.github/workflows/release.yml</a> and <a href="https://github.com/paprikacd/paprika/blob/master/hack/test-cli-release-contract.sh">hack/test-cli-release-contract.sh</a></td>
+</tr>
+<tr>
+<td>Public site SEO, canonicals, JSON-LD, links, zero overflow &amp; consent</td>
+<td>Static + Playwright verification gates</td>
+<td><a href="https://github.com/paprikacd/paprika/blob/master/hack/verify-landing-content.mjs">hack/verify-landing-content.mjs</a> and <a href="https://github.com/paprikacd/paprika/blob/master/landing/verify-browser.mjs">landing/verify-browser.mjs</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="version-support-matrix">Version Support Matrix</h2>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Tested Version</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kubernetes</td>
+<td>v1.29 – v1.32 (Kind &amp; envtest)</td>
+<td>Tested via <code>controller-runtime</code> envtest and Kind v0.32.0</td>
+</tr>
+<tr>
+<td>Helm</td>
+<td>v3.21.2 (CI canonical)</td>
+<td>Validated by <code>task chart:validate</code> and <code>helm lint</code></td>
+</tr>
+<tr>
+<td>Go Toolchain</td>
+<td>1.27.5</td>
+<td>Enforced across <code>Dockerfile</code>, <code>ci.yml</code>, and <code>release.yml</code></td>
+</tr>
+<tr>
+<td>Node.js (UI &amp; landing)</td>
+<td>26.13.1 (<code>.nvmrc</code>)</td>
+<td>Enforced across UI tests, static export, and landing builds</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="verifying-a-release-before-installation">Verifying a Release Before Installation</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh"># 1. Verify CLI archive SHA-256 checksum against checksums.txt from the GitHub release
+sha256sum --check checksums.txt --ignore-missing
+
+# 2. Render the OCI Helm chart locally before applying to a cluster
+helm template paprika oci://ghcr.io/paprikacd/charts/paprika --version &lt;X.Y.Z&gt;
+
+# 3. Run Paprika&#39;s read-only preflight before triggering a rollout
+paprika status
+</code></pre></div>
+<h2 id="explicit-current-limitations">Explicit Current Limitations</h2>
+<ul>
+<li><strong>Early-stage maturity</strong>: APIs are <code>v1alpha1</code>; breaking schema refinements may occur before <code>v1beta1</code>/<code>v1</code>.</li>
+<li><strong>Single-cluster automatic CI vs manual multi-cluster E2E</strong>: Automatic PR CI validates single-cluster Kind + Helm; dual-cluster promotion runs via manual <code>workflow_dispatch</code> in <code>test-e2e.yml</code>.</li>
+<li><strong>Virtual Kubelet sandbox projection</strong>: Experimental and feature-flagged off by default; does not claim general Kubernetes node conformance (see <a href="https://github.com/paprikacd/paprika/blob/master/docs/architecture/sandbox-vk-conformance.md">sandbox-vk-conformance.md</a>).</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/cli/" rel="prev"><span>Previous guide</span><strong>Paprika CLI reference</strong></a><a data-analytics-event="blog_open" href="../../blog/"><span>Keep exploring</span><strong>Read the engineering blog</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Paprika vs Argo CD · Paprika comparisons</title>
+<meta name="description" content="Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/compare/argocd/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Paprika vs Argo CD · Paprika comparisons"/>
+<meta property="og:description" content="Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/compare/argocd/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/deployment.png"/>
+<meta property="og:image:alt" content="Comparison of declarative Kubernetes delivery architectures between Argo CD and Paprika."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Paprika vs Argo CD · Paprika comparisons"/>
+<meta name="twitter:description" content="Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/deployment.png"/>
+<meta name="twitter:image:alt" content="Comparison of declarative Kubernetes delivery architectures between Argo CD and Paprika."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/compare/argocd/#webpage","url":"https://paprikacd.github.io/paprika/compare/argocd/","name":"Paprika vs Argo CD · Paprika comparisons","description":"Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/compare/argocd/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/compare/argocd/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/argocd/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/compare/argocd/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Compare","item":"https://paprikacd.github.io/paprika/compare/"},{"@type":"ListItem","position":3,"name":"Paprika vs Argo CD","item":"https://paprikacd.github.io/paprika/compare/argocd/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/compare/#webpage","name":"Paprika Kubernetes delivery comparisons","url":"https://paprikacd.github.io/paprika/compare/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/compare/argocd/#article","headline":"Paprika vs Argo CD","description":"Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity.","url":"https://paprikacd.github.io/paprika/compare/argocd/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/argocd/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/compare/#webpage"},"articleSection":"Comparisons","image":{"@id":"https://paprikacd.github.io/paprika/compare/argocd/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/compare/argocd/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/deployment.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/deployment.png","width":1200,"height":620,"encodingFormat":"image/png","description":"Comparison of declarative Kubernetes delivery architectures between Argo CD and Paprika.","caption":"Compare verified capabilities, maturity, and safe coexistence boundaries before choosing a GitOps controller.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="compare_open" href="../../compare/">Compare</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Paprika vs Argo CD</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Comparisons"><section><h2>Comparisons</h2><ul><li><a data-analytics-event="compare_open" href="../../compare/argocd/" aria-current="page">Paprika vs Argo CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/fluxcd/">Paprika vs Flux CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/">Paprika vs Argo Rollouts</a></li><li><a data-analytics-event="compare_open" href="../../compare/flagger/">Paprika vs Flagger</a></li><li><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/">Argo CD vs Flux CD: architecture and tradeoffs</a></li><li><a data-analytics-event="compare_open" href="../../compare/kubernetes-cd-tools/">Open-source Kubernetes CD tools compared</a></li></ul></section><section><h2>Related resources</h2><ul><li><a href="../../kubernetes/">Kubernetes pillar hub</a></li><li><a data-analytics-event="tool_open" href="../../tools/">Interactive delivery tools</a></li><li><a href="../../examples/">Runnable Kind examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps coexistence guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Verification &amp; maturity</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#evidence-backed-capability-matrix">Evidence-Backed Capability Matrix</a></li><li class="toc-level-2"><a href="#migration-coexistence-and-ownership-warnings">Migration, Coexistence, and Ownership Warnings</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Comparisons</span></div><h1 id="paprika-vs-argo-cd-architecture-tradeoffs-and-decision-framework">Paprika vs Argo CD</h1><p class="article-description">Factual comparison of Paprika and Argo CD across GitOps sync, diffing, built-in pipelines, canary rollouts, multi-cluster delivery, UI, and maturity.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Comparisons</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/compare/argocd.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Argo CD is a mature, CNCF-graduated GitOps continuous delivery controller with broad ecosystem adoption. Paprika is an early-stage, Apache 2.0 Kubernetes delivery, pipeline, progressive rollout, and observability platform designed to unify pinned release orchestration with live operational visibility.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/deployment-mobile.png" width="600" height="910"/><img src="../../article-images/deployment.png" alt="Comparison of declarative Kubernetes delivery architectures between Argo CD and Paprika." width="1200" height="620" decoding="async"/></picture><figcaption><span>Compare verified capabilities, maturity, and safe coexistence boundaries before choosing a GitOps controller.</span> <a href="../../article-images/deployment.png">Open full-size diagram</a></figcaption></figure>
+<blockquote>
+<p><strong>Decision summary:</strong> Choose <strong>Argo CD</strong> today if you need a battle-tested, large-ecosystem GitOps controller for mission-critical production fleets. Evaluate <strong>Paprika</strong> on a non-production cluster if you want unified <code>Application</code> + <code>Pipeline</code> + <code>Release</code> + <code>Stage</code> progression alongside native Prometheus/Loki/Tempo dashboards and governed MCP surfaces.</p>
+</blockquote>
+<h2 id="evidence-backed-capability-matrix">Evidence-Backed Capability Matrix</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Argo CD</th>
+<th>Paprika</th>
+<th>Paprika Status &amp; Source Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitOps architecture</td>
+<td>Declarative <code>Application</code> &amp; <code>ApplicationSet</code> CRDs</td>
+<td><code>Application</code>, <code>ApplicationSet</code>, <code>Release</code>, <code>Stage</code>, <code>Template</code> CRDs</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/api/pipelines/v1alpha1/application_types.go">api/pipelines/v1alpha1/application_types.go</a></td>
+</tr>
+<tr>
+<td>Sync &amp; drift diffing</td>
+<td>Live vs desired diff, auto-sync, self-heal, prune</td>
+<td><code>ScalableDiffEngine</code> with apiVersion-qualified GVR keys, opt-in prune (<code>paprika.io/prune: &quot;false&quot;</code>)</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/internal/engine/scalable_diff_test.go">internal/engine/scalable_diff_test.go</a></td>
+</tr>
+<tr>
+<td>Built-in CI/delivery pipelines</td>
+<td>Not built in (typically paired with Argo Workflows or GitHub Actions)</td>
+<td>First-class <code>Pipeline</code> CRD backed by Kubernetes Jobs (opt-in <code>Sandbox</code> executor)</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/pipeline_controller.go">internal/controller/pipelines/pipeline_controller.go</a></td>
+</tr>
+<tr>
+<td>Progressive canary rollouts</td>
+<td>Separate project (Argo Rollouts)</td>
+<td>Integrated <code>Stage</code> canary + <code>Rollout</code> controller with Istio/Gateway API traffic routing &amp; decision receipts</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/tree/master/internal/controller/rollouts">internal/controller/rollouts/</a></td>
+</tr>
+<tr>
+<td>Multi-cluster delivery</td>
+<td>Pull/push cluster secrets, ApplicationSets</td>
+<td>In-cluster, direct kubeconfig, agent &amp; satellite cluster inventory</td>
+<td><strong>Verified</strong> — <a data-analytics-event="docs_open" href="../../docs/multi-cluster/">docs/guides/multi-cluster.md</a></td>
+</tr>
+<tr>
+<td>Multi-tenancy &amp; RBAC</td>
+<td><code>AppProject</code>, SSO/OIDC, Casbin RBAC</td>
+<td><code>AppProject</code> source/destination/kind boundaries, OIDC RBAC, isolated sandbox quotas</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/tree/master/internal/governance">internal/governance/</a></td>
+</tr>
+<tr>
+<td>UI &amp; observability</td>
+<td>Resource tree UI; external Grafana needed for metrics/logs/traces</td>
+<td>Light Blueprint Fleet Console + native Paprika Insights (36 charts, PromQL, Loki, Tempo, Pyroscope, OpenCost)</td>
+<td><strong>Verified</strong> — <a data-analytics-event="docs_open" href="../../docs/dashboards/">docs/guides/insights.md</a></td>
+</tr>
+<tr>
+<td>Extensibility &amp; plugins</td>
+<td>Config Management Plugins, UI extensions</td>
+<td>ConnectRPC API, Terraform provider, split-audience <code>/mcp</code> &amp; <code>/observe/mcp</code> OAuth plugins</td>
+<td><strong>Verified</strong> — <a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">docs/guides/mcp-client-setup.md</a></td>
+</tr>
+<tr>
+<td>Production maturity</td>
+<td>CNCF Graduated, multi-year production track record</td>
+<td>Early-stage (<code>v1alpha1</code>), evaluate on non-production clusters first</td>
+<td><strong>Honest boundary</strong> — <a data-analytics-event="docs_open" href="../../docs/production-credibility/">docs/guides/production-credibility.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="migration-coexistence-and-ownership-warnings">Migration, Coexistence, and Ownership Warnings</h2>
+<ul>
+<li><strong>Do not reconcile the same resource with both controllers.</strong> Argo CD tracks resources via <code>argocd.argoproj.io/tracking-id</code> while Paprika uses <code>app.paprika.io/managed-by=paprika</code>. Partition by namespace when running both in one cluster.</li>
+<li><strong>Disable pruning before detaching:</strong> Turn off <code>syncPolicy.automated.prune</code> in Argo CD before moving a workload to a Paprika <code>Application</code>, and review Paprika's read-only preflight plan before enabling <code>syncOptions.prune: true</code>.</li>
+<li>See <a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps Interoperability with Argo CD and Flux</a> and <a href="../../examples/">Runnable Examples</a> to test coexistence safely on Kind.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More comparisons"><a data-analytics-event="compare_open" href="../../compare/"><span>Browse</span><strong>All comparisons</strong></a><a data-analytics-event="compare_open" href="../../compare/fluxcd/" rel="next"><span>Next comparison</span><strong>Paprika vs Flux CD</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

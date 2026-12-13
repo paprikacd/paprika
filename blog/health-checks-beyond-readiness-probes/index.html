@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Kubernetes health checks beyond readiness probes · Paprika engineering</title>
+<meta name="description" content="Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Kubernetes health checks beyond readiness probes · Paprika engineering"/>
+<meta property="og:description" content="Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/metrics.png"/>
+<meta property="og:image:alt" content="Layered Kubernetes health checks combine kubelet probes with Prometheus SLO metrics and release analysis."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T07:10:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Kubernetes health checks beyond readiness probes · Paprika engineering"/>
+<meta name="twitter:description" content="Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/metrics.png"/>
+<meta name="twitter:image:alt" content="Layered Kubernetes health checks combine kubelet probes with Prometheus SLO metrics and release analysis."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#webpage","url":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/","name":"Kubernetes health checks beyond readiness probes · Paprika engineering","description":"Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Kubernetes health checks beyond readiness probes","item":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#article","headline":"Kubernetes health checks beyond readiness probes","description":"Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips.","url":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Operations","datePublished":"2026-12-13T07:10:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/health-checks-beyond-readiness-probes/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/metrics.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/metrics.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Layered Kubernetes health checks combine kubelet probes with Prometheus SLO metrics and release analysis.","caption":"Probes govern pod lifecycle; SLOs and release gates evaluate real user impact.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Kubernetes health checks beyond readiness probes</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#separation-of-health-check-responsibilities">Separation of Health Check Responsibilities</a></li><li class="toc-level-2"><a href="#safe-probe-configuration-example">Safe Probe Configuration Example</a></li><li class="toc-level-2"><a href="#common-failure-mode-dependency-coupled-liveness-probes">Common Failure Mode: Dependency-Coupled Liveness Probes</a></li><li class="toc-level-2"><a href="#how-paprika-assesses-workload-and-release-health">How Paprika Assesses Workload and Release Health</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="kubernetes-health-checks-beyond-readiness-probes">Kubernetes health checks beyond readiness probes</h1><p class="article-description">Separate startup, liveness, and readiness probes from user-facing SLO analysis gates and prevent cascading restart storms on dependency blips.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operations</span><time datetime="2026-12-13T07:10:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/health-checks-beyond-readiness-probes.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/health-checks-beyond-readiness-probes.svg" alt="Four-layer health architecture stacking startup, liveness, readiness, and SLO analysis gates." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Keep external dependencies out of liveness probes and gate releases on live SLO telemetry.</figcaption></figure>
+<div class="prose"><p>Kubernetes probes (<code>startupProbe</code>, <code>readinessProbe</code>, and <code>livenessProbe</code>) govern pod lifecycle and endpoint routing, but they only prove a process answers local health checks — never that user traffic succeeds, downstream dependencies are reachable, or error budgets are intact.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/metrics-mobile.png" width="600" height="820"/><img src="../../article-images/metrics.png" alt="Layered Kubernetes health checks combine kubelet probes with Prometheus SLO metrics and release analysis." width="1200" height="675" decoding="async"/></picture><figcaption><span>Probes govern pod lifecycle; SLOs and release gates evaluate real user impact.</span> <a href="../../article-images/metrics.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="separation-of-health-check-responsibilities">Separation of Health Check Responsibilities</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Signal Layer</th>
+<th>What It Measures</th>
+<th>Failure Action</th>
+<th>Blind Spot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>startupProbe</code></td>
+<td>Slow boot completion</td>
+<td>Delays liveness/readiness until app initializes</td>
+<td>Does not detect runtime deadlocks</td>
+</tr>
+<tr>
+<td><code>readinessProbe</code></td>
+<td>Safe to receive <code>Service</code> traffic</td>
+<td>Removes Pod IP from <code>EndpointSlice</code></td>
+<td>Passing <code>/readyz</code> hides 5xx business errors</td>
+</tr>
+<tr>
+<td><code>livenessProbe</code></td>
+<td>Process deadlock/unrecoverable state</td>
+<td>Kills and restarts container (<code>kubelet</code>)</td>
+<td>Checking external DBs causes cascading restart storms</td>
+</tr>
+<tr>
+<td>SLO &amp; Release Analysis</td>
+<td>Live 5xx ratio, p99 latency, saturation</td>
+<td>Pauses or rolls back release</td>
+<td>Requires real scraped traffic &amp; explicit missing-data handling</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="safe-probe-configuration-example">Safe Probe Configuration Example</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">startupProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  failureThreshold: 30
+  periodSeconds: 5
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 8080
+  periodSeconds: 5
+  timeoutSeconds: 2
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  periodSeconds: 10
+  failureThreshold: 3
+</code></pre></div>
+<p>Generate validated probe configurations interactively with the <a data-analytics-event="tool_open" href="../../tools/">Deployment YAML Generator</a>.</p>
+<h2 id="common-failure-mode-dependency-coupled-liveness-probes">Common Failure Mode: Dependency-Coupled Liveness Probes</h2>
+<p>Never check PostgreSQL, Redis, or an upstream HTTP API inside <code>livenessProbe</code>. When the database blips for 10 seconds, kubelet restarts every healthy application pod simultaneously, amplifying a brief dependency hiccup into a cluster-wide cold-start outage. Put dependency checks in <code>readinessProbe</code> (with circuit breakers) and evaluate user-facing health via Prometheus SLOs and synthetic probes.</p>
+<h2 id="how-paprika-assesses-workload-and-release-health">How Paprika Assesses Workload and Release Health</h2>
+<p>Paprika assesses Kubernetes object health directly from live diff inventory (<code>health.AssessObject</code>) and combines it with Prometheus/HTTP <code>AnalysisRun</code> gates and Insights SLO burn-window panels. Read <a data-analytics-event="blog_open" href="../../blog/kubernetes-release-dashboard/">Kubernetes Release Dashboards</a> and <a data-analytics-event="docs_open" href="../../docs/metrics/">Metrics &amp; Alerts</a>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/rollback-failed-kubernetes-deployment/" rel="prev"><span>Previous article</span><strong>How to roll back a failed Kubernetes deployment safely</strong></a><a data-analytics-event="blog_open" href="../../blog/multi-cluster-kubernetes-deployments/" rel="next"><span>Next article</span><strong>Multi-cluster Kubernetes deployments: topologies, rings, and failure isolation</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

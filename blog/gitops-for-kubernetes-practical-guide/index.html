@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>GitOps for Kubernetes: desired state, reconciliation, drift, and security · Paprika engineering</title>
+<meta name="description" content="Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="GitOps for Kubernetes: desired state, reconciliation, drift, and security · Paprika engineering"/>
+<meta property="og:description" content="Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/deployment.png"/>
+<meta property="og:image:alt" content="Git desired state feeds a reconciler that diffs against live Kubernetes objects and observes drift continuously."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T07:40:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="GitOps for Kubernetes: desired state, reconciliation, drift, and security · Paprika engineering"/>
+<meta name="twitter:description" content="Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/deployment.png"/>
+<meta name="twitter:image:alt" content="Git desired state feeds a reconciler that diffs against live Kubernetes objects and observes drift continuously."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#webpage","url":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/","name":"GitOps for Kubernetes: desired state, reconciliation, drift, and security · Paprika engineering","description":"Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"GitOps for Kubernetes: desired state, reconciliation, drift, and security","item":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#article","headline":"GitOps for Kubernetes: desired state, reconciliation, drift, and security","description":"Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries.","url":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Operations","datePublished":"2026-12-13T07:40:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/gitops-for-kubernetes-practical-guide/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/deployment.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/deployment.png","width":1200,"height":620,"encodingFormat":"image/png","description":"Git desired state feeds a reconciler that diffs against live Kubernetes objects and observes drift continuously.","caption":"Keep Git as source of truth, isolate controller ownership, and preview prune candidates before deleting resources.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">GitOps for Kubernetes: desired state, reconciliation, drift, and security</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#four-non-negotiable-gitops-invariants">Four Non-Negotiable GitOps Invariants</a></li><li class="toc-level-2"><a href="#example-application-spec">Example Application Spec</a></li><li class="toc-level-2"><a href="#failure-modes-security-pitfalls-and-recovery">Failure Modes, Security Pitfalls, and Recovery</a></li><li class="toc-level-2"><a href="#explore-further">Explore Further</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="gitops-for-kubernetes-a-practical-guide-to-desired-state-reconciliation-and-security">GitOps for Kubernetes: desired state, reconciliation, drift, and security</h1><p class="article-description">Implement practical Kubernetes GitOps with declarative manifests, immutable commit identity, safe opt-in pruning, and AppProject RBAC boundaries.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operations</span><time datetime="2026-12-13T07:40:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/gitops-for-kubernetes-practical-guide.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/gitops-for-kubernetes-practical-guide.svg" alt="Closed-loop GitOps reconciliation architecture connecting Git desired state, RBAC-gated diffing, and observed cluster state." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Declarative manifests, commit pinning, and explicit ownership keep cluster state auditable.</figcaption></figure>
+<div class="prose"><p>GitOps treats a versioned Git repository as the declarative source of truth for Kubernetes manifests and runs an in-cluster controller that continuously compares desired state against live cluster state.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/deployment-mobile.png" width="600" height="910"/><img src="../../article-images/deployment.png" alt="Git desired state feeds a reconciler that diffs against live Kubernetes objects and observes drift continuously." width="1200" height="620" decoding="async"/></picture><figcaption><span>Keep Git as source of truth, isolate controller ownership, and preview prune candidates before deleting resources.</span> <a href="../../article-images/deployment.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="four-non-negotiable-gitops-invariants">Four Non-Negotiable GitOps Invariants</h2>
+<ol>
+<li><strong>Declarative manifests:</strong> Every Deployment, Service, ConfigMap, and policy lives in Git (raw YAML, Helm chart + values, or Kustomize overlay).</li>
+<li><strong>Immutable revision identity:</strong> Each sync binds to an exact Git commit SHA rather than floating branch tips during multi-stage promotion.</li>
+<li><strong>Explicit ownership and safe pruning:</strong> Controllers label owned objects (<code>app.paprika.io/managed-by</code>) and require explicit opt-in before deleting live objects (<code>prune: false</code> by default).</li>
+<li><strong>Least-privilege admission and RBAC:</strong> Scoped <code>AppProject</code> allowlists restrict which repositories, namespaces, clusters, and Kubernetes kinds a team may reconcile.</li>
+</ol>
+<h2 id="example-application-spec">Example Application Spec</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: pipelines.paprika.io/v1alpha1
+kind: Application
+metadata:
+  name: storefront
+  namespace: apps
+spec:
+  project: commerce
+  source:
+    type: git
+    repoURL: https://github.com/example/storefront-deploy.git
+    targetRevision: main
+    path: overlays/staging
+  syncOptions:
+    prune: false
+    selfHeal: false
+</code></pre></div>
+<p>Inspect desired vs observed YAML differences safely in your browser with the <a data-analytics-event="tool_open" href="../../tools/">Kubernetes Manifest Diff Tool</a>.</p>
+<h2 id="failure-modes-security-pitfalls-and-recovery">Failure Modes, Security Pitfalls, and Recovery</h2>
+<ul>
+<li><strong>Dual-controller conflict:</strong> Running Argo CD or Flux on the same namespace/objects as another GitOps controller causes infinite reconciliation fights. Partition ownership strictly per namespace (see <a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps Interoperability</a>).</li>
+<li><strong>Accidental ClusterRole pruning:</strong> Always preview cluster-scoped prune candidates before enabling pruning, and annotate protected objects with <code>paprika.io/prune: &quot;false&quot;</code>.</li>
+<li><strong>Secrets in Git:</strong> Never commit plaintext Kubernetes Secrets or kubeconfigs to Git; use sealed/external secret references or workload identity.</li>
+</ul>
+<h2 id="explore-further">Explore Further</h2>
+<p>Compare GitOps controllers objectively in <a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/">Argo CD vs Flux</a>, test drift reconciliation in <a href="../../examples/">Example 01: Kind GitOps Drift</a>, and read <a data-analytics-event="blog_open" href="../../blog/kubernetes-health-vs-drift/">Kubernetes Health vs Drift</a>.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/kubernetes-cicd-github-actions/" rel="prev"><span>Previous article</span><strong>Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify</strong></a><a data-analytics-event="blog_open" href="../../blog/kubernetes-canary-deployments-istio/" rel="next"><span>Next article</span><strong>Kubernetes canary deployments with Istio and Gateway API</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

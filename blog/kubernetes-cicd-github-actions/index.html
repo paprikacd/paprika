@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify · Paprika engineering</title>
+<meta name="description" content="Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify · Paprika engineering"/>
+<meta property="og:description" content="Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/pipeline-running.png"/>
+<meta property="og:image:alt" content="CI builds an immutable digest while delivery promotion tracks pinned Git commits and rollout health."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-13T07:50:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify · Paprika engineering"/>
+<meta name="twitter:description" content="Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/pipeline-running.png"/>
+<meta name="twitter:image:alt" content="CI builds an immutable digest while delivery promotion tracks pinned Git commits and rollout health."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#webpage","url":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/","name":"Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify · Paprika engineering","description":"Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify","item":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#article","headline":"Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify","description":"Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification.","url":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Delivery","datePublished":"2026-12-13T07:50:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-cicd-github-actions/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/pipeline-running.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/pipeline-running.png","width":1200,"height":620,"encodingFormat":"image/png","description":"CI builds an immutable digest while delivery promotion tracks pinned Git commits and rollout health.","caption":"Separate artifact production from cluster reconciliation and always promote immutable digests.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#core-pipeline-pattern">Core Pipeline Pattern</a></li><li class="toc-level-2"><a href="#minimal-verified-workflow-snippet">Minimal Verified Workflow Snippet</a></li><li class="toc-level-2"><a href="#failure-modes-and-recovery">Failure Modes and Recovery</a></li><li class="toc-level-2"><a href="#running-this-in-paprika">Running This in Paprika</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="kubernetes-cicd-with-github-actions-build-pin-promote-and-verify">Kubernetes CI/CD with GitHub Actions: build, pin, promote, and verify</h1><p class="article-description">Build an immutable Kubernetes CI/CD pipeline with SHA-pinned GitHub Actions, OCI digests, OIDC authentication, and post-deploy verification.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Delivery</span><time datetime="2026-12-13T07:50:00Z">13 December 2026</time><span>2 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/kubernetes-cicd-github-actions.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/kubernetes-cicd-github-actions.svg" alt="Four-stage CI/CD pipeline connecting pinned Git commits, immutable OCI digests, OIDC promotion, and rollout verification." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Pin GitHub Actions by SHA, build immutable digests, and verify rollout health after apply.</figcaption></figure>
+<div class="prose"><p>Reliable Kubernetes CI/CD separates <strong>artifact production</strong> (building and digest-pinning container images in GitHub Actions) from <strong>cluster reconciliation</strong> (promoting immutable digests into Kubernetes targets with health and rollback verification).</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/pipeline-running-mobile.png" width="600" height="880"/><img src="../../article-images/pipeline-running.png" alt="CI builds an immutable digest while delivery promotion tracks pinned Git commits and rollout health." width="1200" height="620" decoding="async"/></picture><figcaption><span>Separate artifact production from cluster reconciliation and always promote immutable digests.</span> <a href="../../article-images/pipeline-running.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="core-pipeline-pattern">Core Pipeline Pattern</h2>
+<ol>
+<li><strong>Pin GitHub Actions by commit SHA</strong> (<code>actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1</code>) and scope <code>permissions</code> per job (<code>contents: read</code>, <code>packages: write</code>, <code>id-token: write</code>).</li>
+<li><strong>Build once and capture the <code>@sha256:</code> digest.</strong> Never deploy mutable tags such as <code>:latest</code> or <code>:main</code> to staging or production.</li>
+<li><strong>Authenticate with OIDC rather than static cluster kubeconfigs</strong> whenever the target platform supports workload identity or token exchange.</li>
+<li><strong>Verify live rollout status and telemetry after apply</strong> — a zero exit code from <code>kubectl apply</code> only proves the API server stored the object, not that pods converged.</li>
+</ol>
+<h2 id="minimal-verified-workflow-snippet">Minimal Verified Workflow Snippet</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">name: Build Promote Verify
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+jobs:
+  deliver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Trigger pinned release sync
+        run: |
+          paprika status
+          paprika apps sync orders -n prod
+          paprika releases list -n prod
+</code></pre></div>
+<h2 id="failure-modes-and-recovery">Failure Modes and Recovery</h2>
+<ul>
+<li><strong>Mutable tag drift:</strong> If CI pushes <code>:latest</code> and a pod reschedules hours later, Kubernetes pulls a newer image than the one tested during rollout. Always pass immutable <code>@sha256:</code> digests.</li>
+<li><strong>Force-pushed commits:</strong> Pinning a release to a commit SHA that is later force-pushed away makes re-rendering impossible (<code>remote has no such commit</code>). Protect release branches from force-pushes.</li>
+<li><strong>Recovery:</strong> Re-promote the prior verified immutable digest and confirm <code>kubectl rollout status</code> plus error-rate metrics return to baseline.</li>
+</ul>
+<h2 id="running-this-in-paprika">Running This in Paprika</h2>
+<p>See <a href="../../examples/">Example 03: GitHub Actions Build, Promote &amp; Verify</a> and the <a data-analytics-event="docs_open" href="../../docs/pipelines/">Pipelines guide</a> for combining GitHub Actions builds with in-cluster <code>Pipeline</code> and <code>Release</code> records.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/kubernetes-deployment-strategies/" rel="prev"><span>Previous article</span><strong>Kubernetes deployment strategies: RollingUpdate, Blue-Green, and Canary</strong></a><a data-analytics-event="blog_open" href="../../blog/gitops-for-kubernetes-practical-guide/" rel="next"><span>Next article</span><strong>GitOps for Kubernetes: desired state, reconciliation, drift, and security</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

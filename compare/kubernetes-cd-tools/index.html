@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Open-source Kubernetes CD tools compared · Paprika comparisons</title>
+<meta name="description" content="Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Open-source Kubernetes CD tools compared · Paprika comparisons"/>
+<meta property="og:description" content="Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/promotion.png"/>
+<meta property="og:image:alt" content="Landscape comparison of open-source Kubernetes continuous delivery tools across sync, pipelines, rollouts, and observability."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="720"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Open-source Kubernetes CD tools compared · Paprika comparisons"/>
+<meta name="twitter:description" content="Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/promotion.png"/>
+<meta name="twitter:image:alt" content="Landscape comparison of open-source Kubernetes continuous delivery tools across sync, pipelines, rollouts, and observability."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#webpage","url":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/","name":"Open-source Kubernetes CD tools compared · Paprika comparisons","description":"Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Compare","item":"https://paprikacd.github.io/paprika/compare/"},{"@type":"ListItem","position":3,"name":"Open-source Kubernetes CD tools compared","item":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/compare/#webpage","name":"Paprika Kubernetes delivery comparisons","url":"https://paprikacd.github.io/paprika/compare/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#article","headline":"Open-source Kubernetes CD tools compared","description":"Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity.","url":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/compare/#webpage"},"articleSection":"Comparisons","image":{"@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/compare/kubernetes-cd-tools/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/promotion.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/promotion.png","width":1200,"height":720,"encodingFormat":"image/png","description":"Landscape comparison of open-source Kubernetes continuous delivery tools across sync, pipelines, rollouts, and observability.","caption":"Test failure modes on Kind before selecting a continuous delivery stack.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="compare_open" href="../../compare/">Compare</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Open-source Kubernetes CD tools compared</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Comparisons"><section><h2>Comparisons</h2><ul><li><a data-analytics-event="compare_open" href="../../compare/argocd/">Paprika vs Argo CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/fluxcd/">Paprika vs Flux CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/">Paprika vs Argo Rollouts</a></li><li><a data-analytics-event="compare_open" href="../../compare/flagger/">Paprika vs Flagger</a></li><li><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/">Argo CD vs Flux CD: architecture and tradeoffs</a></li><li><a data-analytics-event="compare_open" href="../../compare/kubernetes-cd-tools/" aria-current="page">Open-source Kubernetes CD tools compared</a></li></ul></section><section><h2>Related resources</h2><ul><li><a href="../../kubernetes/">Kubernetes pillar hub</a></li><li><a data-analytics-event="tool_open" href="../../tools/">Interactive delivery tools</a></li><li><a href="../../examples/">Runnable Kind examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps coexistence guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Verification &amp; maturity</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#landscape-overview">Landscape Overview</a></li><li class="toc-level-2"><a href="#how-to-evaluate-honestly">How to Evaluate Honestly</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Comparisons</span></div><h1 id="open-source-kubernetes-cd-tools-compared-argo-cd-flux-spinnaker-tekton-and-paprika">Open-source Kubernetes CD tools compared</h1><p class="article-description">Compare Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, observability, and maturity.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Comparisons</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/compare/kubernetes-cd-tools.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Selecting a Kubernetes continuous delivery stack involves balancing maturity, operational overhead, progressive rollout support, and observability integration. No single tool fits every team.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/promotion-mobile.png" width="600" height="1090"/><img src="../../article-images/promotion.png" alt="Landscape comparison of open-source Kubernetes continuous delivery tools across sync, pipelines, rollouts, and observability." width="1200" height="720" decoding="async"/></picture><figcaption><span>Test failure modes on Kind before selecting a continuous delivery stack.</span> <a href="../../article-images/promotion.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="landscape-overview">Landscape Overview</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Primary Strength</th>
+<th>Built-In Pipelines</th>
+<th>Progressive Rollouts</th>
+<th>Built-In Observability UI</th>
+<th>Maturity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Argo CD</strong></td>
+<td>Visual GitOps reconciliation &amp; multi-cluster hub</td>
+<td>External (Argo Workflows / CI)</td>
+<td>External (Argo Rollouts)</td>
+<td>Resource tree only</td>
+<td>CNCF Graduated</td>
+</tr>
+<tr>
+<td><strong>Flux CD</strong></td>
+<td>Modular Kubernetes-native GitOps toolkit &amp; Helm lifecycles</td>
+<td>External CI</td>
+<td>External (Flagger)</td>
+<td>Headless core</td>
+<td>CNCF Graduated</td>
+</tr>
+<tr>
+<td><strong>Tekton</strong></td>
+<td>Cloud-native CI/CD pipeline building blocks</td>
+<td>Yes (core focus)</td>
+<td>External</td>
+<td>Tekton Dashboard (pipeline runs)</td>
+<td>CDF Graduated</td>
+</tr>
+<tr>
+<td><strong>Spinnaker</strong></td>
+<td>Multi-cloud enterprise pipelines &amp; bake/deploy stages</td>
+<td>Yes</td>
+<td>Yes (Kayenta)</td>
+<td>Execution stages</td>
+<td>Mature (higher ops footprint)</td>
+</tr>
+<tr>
+<td><strong>Paprika</strong></td>
+<td>Unified pinned <code>Release</code> delivery, optional <code>Pipeline</code> Jobs, canary <code>Stage</code> rollouts, Insights dashboards &amp; MCP</td>
+<td>Yes (<strong>Verified</strong>)</td>
+<td>Yes — Istio &amp; Gateway API (<strong>Verified</strong>)</td>
+<td>Yes — 36-chart Insights + workbenches (<strong>Verified</strong>)</td>
+<td>Early-stage (<code>v1alpha1</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-to-evaluate-honestly">How to Evaluate Honestly</h2>
+<ul>
+<li><strong>Start with operational failure modes:</strong> Test how each candidate handles drift reconciliation, unreachable Git commits, failed canary analysis, and RBAC tenant boundaries on a disposable Kind cluster before committing.</li>
+<li><strong>Avoid double-ownership:</strong> Pick one controller per Kubernetes namespace or resource set. See <a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps Interoperability</a>.</li>
+<li><strong>Test before adopting:</strong> Try Paprika's zero-sign-in <a data-analytics-event="tool_open" href="../../tools/">Kubernetes Tools</a> and reproducible <a href="../../examples/">Kind Examples</a>, or review our <a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production Credibility &amp; Verification Gates</a>.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More comparisons"><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/" rel="prev"><span>Previous comparison</span><strong>Argo CD vs Flux CD: architecture and tradeoffs</strong></a><a href="../../kubernetes/"><span>Keep exploring</span><strong>Explore Kubernetes hub</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

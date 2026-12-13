@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Paprika vs Flux CD · Paprika comparisons</title>
+<meta name="description" content="Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/compare/fluxcd/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Paprika vs Flux CD · Paprika comparisons"/>
+<meta property="og:description" content="Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/compare/fluxcd/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/deployment.png"/>
+<meta property="og:image:alt" content="Comparison of Flux CD modular toolkit reconciliation against Paprika&#39;s unified release and observability model."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Paprika vs Flux CD · Paprika comparisons"/>
+<meta name="twitter:description" content="Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/deployment.png"/>
+<meta name="twitter:image:alt" content="Comparison of Flux CD modular toolkit reconciliation against Paprika&#39;s unified release and observability model."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#webpage","url":"https://paprikacd.github.io/paprika/compare/fluxcd/","name":"Paprika vs Flux CD · Paprika comparisons","description":"Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Compare","item":"https://paprikacd.github.io/paprika/compare/"},{"@type":"ListItem","position":3,"name":"Paprika vs Flux CD","item":"https://paprikacd.github.io/paprika/compare/fluxcd/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/compare/#webpage","name":"Paprika Kubernetes delivery comparisons","url":"https://paprikacd.github.io/paprika/compare/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#article","headline":"Paprika vs Flux CD","description":"Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy.","url":"https://paprikacd.github.io/paprika/compare/fluxcd/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/compare/#webpage"},"articleSection":"Comparisons","image":{"@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/compare/fluxcd/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/deployment.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/deployment.png","width":1200,"height":620,"encodingFormat":"image/png","description":"Comparison of Flux CD modular toolkit reconciliation against Paprika's unified release and observability model.","caption":"Evaluate headless GitOps toolkit ergonomics against unified release promotion and built-in dashboards.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="compare_open" href="../../compare/">Compare</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Paprika vs Flux CD</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Comparisons"><section><h2>Comparisons</h2><ul><li><a data-analytics-event="compare_open" href="../../compare/argocd/">Paprika vs Argo CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/fluxcd/" aria-current="page">Paprika vs Flux CD</a></li><li><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/">Paprika vs Argo Rollouts</a></li><li><a data-analytics-event="compare_open" href="../../compare/flagger/">Paprika vs Flagger</a></li><li><a data-analytics-event="compare_open" href="../../compare/argocd-vs-flux/">Argo CD vs Flux CD: architecture and tradeoffs</a></li><li><a data-analytics-event="compare_open" href="../../compare/kubernetes-cd-tools/">Open-source Kubernetes CD tools compared</a></li></ul></section><section><h2>Related resources</h2><ul><li><a href="../../kubernetes/">Kubernetes pillar hub</a></li><li><a data-analytics-event="tool_open" href="../../tools/">Interactive delivery tools</a></li><li><a href="../../examples/">Runnable Kind examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps coexistence guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Verification &amp; maturity</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#evidence-backed-capability-matrix">Evidence-Backed Capability Matrix</a></li><li class="toc-level-2"><a href="#interoperability--migration-notes">Interoperability &amp; Migration Notes</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Comparisons</span></div><h1 id="paprika-vs-flux-cd-gitops-reconciliation-pipelines-and-operational-visibility">Paprika vs Flux CD</h1><p class="article-description">Compare Paprika and Flux CD across source reconciliation, Helm lifecycles, pipelines, canary rollouts, observability UI, and cluster tenancy.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Comparisons</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/compare/fluxcd.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Flux CD is a CNCF-graduated, toolkit-based GitOps system built around composable controllers (<code>source-controller</code>, <code>kustomize-controller</code>, <code>helm-controller</code>). Paprika combines declarative source resolution and reconciliation with explicit pinned <code>Release</code> promotion, optional in-cluster <code>Pipeline</code> jobs, and a built-in web console and Insights observability suite.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/deployment-mobile.png" width="600" height="910"/><img src="../../article-images/deployment.png" alt="Comparison of Flux CD modular toolkit reconciliation against Paprika&#39;s unified release and observability model." width="1200" height="620" decoding="async"/></picture><figcaption><span>Evaluate headless GitOps toolkit ergonomics against unified release promotion and built-in dashboards.</span> <a href="../../article-images/deployment.png">Open full-size diagram</a></figcaption></figure>
+<blockquote>
+<p><strong>Decision summary:</strong> Choose <strong>Flux CD</strong> if you prefer a headless, CLI/CRD-first CNCF-graduated toolkit with minimal UI footprint and mature HelmRelease automation. Evaluate <strong>Paprika</strong> if you want explicit release records, staged promotion gates, integrated canary analysis, and built-in observability dashboards without assembling separate UI and rollout stacks.</p>
+</blockquote>
+<h2 id="evidence-backed-capability-matrix">Evidence-Backed Capability Matrix</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Flux CD</th>
+<th>Paprika</th>
+<th>Paprika Status &amp; Source Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source &amp; reconciliation</td>
+<td><code>GitRepository</code>, <code>OCIRepository</code>, <code>Kustomization</code>, <code>HelmRelease</code></td>
+<td><code>Application</code> + immutable commit-SHA <code>Release</code> records with Helm SDK &amp; Kustomize renderers</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/tree/master/internal/source">internal/source/</a> and <a href="https://github.com/paprikacd/paprika/blob/master/internal/engine/helm_sdk_renderer.go">internal/engine/helm_sdk_renderer.go</a></td>
+</tr>
+<tr>
+<td>Drift &amp; pruning</td>
+<td>Server-side apply drift detection &amp; GC pruning</td>
+<td><code>ScalableDiffEngine</code> desired/live diff + opt-in <code>prune</code> with explicit cluster-scoped allowlist</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/sync_options_test.go">internal/controller/pipelines/sync_options_test.go</a></td>
+</tr>
+<tr>
+<td>Pipelines &amp; pre-deploy jobs</td>
+<td>External CI required</td>
+<td>Built-in <code>Pipeline</code> CRD backed by Kubernetes Jobs + opt-in <code>Sandbox</code> execution</td>
+<td><strong>Verified</strong> — <a data-analytics-event="docs_open" href="../../docs/pipelines/">docs/guides/pipelines.md</a></td>
+</tr>
+<tr>
+<td>Canary rollouts</td>
+<td>Separate tool (Flagger)</td>
+<td>Built-in <code>Rollout</code> controller + <code>Stage</code> canary + Prometheus/HTTP analysis</td>
+<td><strong>Verified</strong> — <a data-analytics-event="docs_open" href="../../docs/canary/">docs/guides/canary.md</a></td>
+</tr>
+<tr>
+<td>Web UI &amp; fleet dashboards</td>
+<td>Headless core (third-party UIs such as Weave GitOps / Headlamp)</td>
+<td>Built-in Fleet Console + Paprika Insights (36 in-tree SVG chart types)</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/docs/frontend.md">docs/frontend.md</a></td>
+</tr>
+<tr>
+<td>Multi-tenancy</td>
+<td>Namespace-scoped service account impersonation</td>
+<td><code>AppProject</code> allowlists, OIDC RBAC, per-project sandbox quotas &amp; credential isolation</td>
+<td><strong>Verified</strong> — <a href="https://github.com/paprikacd/paprika/blob/master/internal/sandboxes/policy.go">internal/sandboxes/policy.go</a></td>
+</tr>
+<tr>
+<td>Production maturity</td>
+<td>CNCF Graduated, proven at large scale</td>
+<td>Early-stage (<code>v1alpha1</code>), evaluate on non-production clusters</td>
+<td><strong>Honest boundary</strong> — <a data-analytics-event="docs_open" href="../../docs/production-credibility/">docs/guides/production-credibility.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="interoperability--migration-notes">Interoperability &amp; Migration Notes</h2>
+<ul>
+<li>Keep Flux <code>Kustomization</code> and <code>HelmRelease</code> targets in platform namespaces (<code>flux-system</code>, <code>monitoring</code>, <code>ingress</code>) while testing Paprika in dedicated application namespaces.</li>
+<li>Set <code>spec.prune: false</code> on a Flux <code>Kustomization</code> before removing an application from Flux so Flux does not delete live Deployments during handover. Read <a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">GitOps Interoperability</a> for the full checklist.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More comparisons"><a data-analytics-event="compare_open" href="../../compare/argocd/" rel="prev"><span>Previous comparison</span><strong>Paprika vs Argo CD</strong></a><a data-analytics-event="compare_open" href="../../compare/argo-rollouts/" rel="next"><span>Next comparison</span><strong>Paprika vs Argo Rollouts</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>
