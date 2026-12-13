@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateSamplingWindowComparisonRequest, CreateSamplingWindowComparisonResponse, DispatchHypothesisTestRequest, DispatchHypothesisTestResponse, EvaluateIncidentIntelligenceFixtureRequest, EvaluateIncidentIntelligenceFixtureResponse, GetAgentOpsBoardRequest, GetAgentOpsBoardResponse, GetIncidentCaseRequest, GetIncidentCaseResponse, GetIncidentMemoryRequest, GetIncidentMemoryResponse, GetRecoveryRehearsalRequest, GetRecoveryRehearsalResponse, GetTemporalSystemAtlasRequest, GetTemporalSystemAtlasResponse, ListIncidentCasesRequest, ListIncidentCasesResponse, PrepareRecoveryHandoffRequest, PrepareRecoveryHandoffResponse, PromotePrecedentTemplateDraftRequest, PromotePrecedentTemplateDraftResponse, RecordHypothesisTestOutcomeRequest, RecordHypothesisTestOutcomeResponse, SteerAgentOpsRequest, SteerAgentOpsResponse, UpsertIncidentCaseRequest, UpsertIncidentCaseResponse } from "./intelligence_pb.js";
+import { CompileMissionDashboardRequest, CompileMissionDashboardResponse, CreateSamplingWindowComparisonRequest, CreateSamplingWindowComparisonResponse, DispatchHypothesisTestRequest, DispatchHypothesisTestResponse, EvaluateIncidentIntelligenceFixtureRequest, EvaluateIncidentIntelligenceFixtureResponse, GetAgentOpsBoardRequest, GetAgentOpsBoardResponse, GetAIWorkloadTraceFixtureRequest, GetAIWorkloadTraceFixtureResponse, GetIncidentCaseRequest, GetIncidentCaseResponse, GetIncidentMemoryRequest, GetIncidentMemoryResponse, GetRecoveryRehearsalRequest, GetRecoveryRehearsalResponse, GetResilienceRiskWorkspaceRequest, GetResilienceRiskWorkspaceResponse, GetTemporalSystemAtlasRequest, GetTemporalSystemAtlasResponse, ListIncidentCasesRequest, ListIncidentCasesResponse, PrepareRecoveryHandoffRequest, PrepareRecoveryHandoffResponse, PromotePrecedentTemplateDraftRequest, PromotePrecedentTemplateDraftResponse, RecordHypothesisTestOutcomeRequest, RecordHypothesisTestOutcomeResponse, SteerAgentOpsRequest, SteerAgentOpsResponse, UpsertIncidentCaseRequest, UpsertIncidentCaseResponse } from "./intelligence_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -151,6 +151,35 @@ export declare const IntelligenceService: {
       readonly name: "PromotePrecedentTemplateDraft",
       readonly I: typeof PromotePrecedentTemplateDraftRequest,
       readonly O: typeof PromotePrecedentTemplateDraftResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Discovery Prototypes (#274 Mission Dashboards, #275 Resilience Risks, #276 AI Workload Tracing).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard
+     */
+    readonly compileMissionDashboard: {
+      readonly name: "CompileMissionDashboard",
+      readonly I: typeof CompileMissionDashboardRequest,
+      readonly O: typeof CompileMissionDashboardResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace
+     */
+    readonly getResilienceRiskWorkspace: {
+      readonly name: "GetResilienceRiskWorkspace",
+      readonly I: typeof GetResilienceRiskWorkspaceRequest,
+      readonly O: typeof GetResilienceRiskWorkspaceResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture
+     */
+    readonly getAIWorkloadTraceFixture: {
+      readonly name: "GetAIWorkloadTraceFixture",
+      readonly I: typeof GetAIWorkloadTraceFixtureRequest,
+      readonly O: typeof GetAIWorkloadTraceFixtureResponse,
       readonly kind: MethodKind.Unary,
     },
   }

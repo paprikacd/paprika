@@ -27,6 +27,7 @@ func newIntelligenceCmd(
 	}
 	cmd.AddCommand(newIntelligenceIncidentsCmd(ctx, clientFn, nsFn, outputFmt))
 	attachIntelligenceAIOpsSubcommands(ctx, cmd, clientFn, nsFn, outputFmt)
+	attachIntelligenceDiscoverySubcommands(ctx, cmd, clientFn, nsFn, outputFmt)
 	return cmd
 }
 

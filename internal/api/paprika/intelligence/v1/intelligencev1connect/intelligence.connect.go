@@ -75,6 +75,15 @@ const (
 	// IntelligenceServicePromotePrecedentTemplateDraftProcedure is the fully-qualified name of the
 	// IntelligenceService's PromotePrecedentTemplateDraft RPC.
 	IntelligenceServicePromotePrecedentTemplateDraftProcedure = "/paprika.intelligence.v1.IntelligenceService/PromotePrecedentTemplateDraft"
+	// IntelligenceServiceCompileMissionDashboardProcedure is the fully-qualified name of the
+	// IntelligenceService's CompileMissionDashboard RPC.
+	IntelligenceServiceCompileMissionDashboardProcedure = "/paprika.intelligence.v1.IntelligenceService/CompileMissionDashboard"
+	// IntelligenceServiceGetResilienceRiskWorkspaceProcedure is the fully-qualified name of the
+	// IntelligenceService's GetResilienceRiskWorkspace RPC.
+	IntelligenceServiceGetResilienceRiskWorkspaceProcedure = "/paprika.intelligence.v1.IntelligenceService/GetResilienceRiskWorkspace"
+	// IntelligenceServiceGetAIWorkloadTraceFixtureProcedure is the fully-qualified name of the
+	// IntelligenceService's GetAIWorkloadTraceFixture RPC.
+	IntelligenceServiceGetAIWorkloadTraceFixtureProcedure = "/paprika.intelligence.v1.IntelligenceService/GetAIWorkloadTraceFixture"
 )
 
 // IntelligenceServiceClient is a client for the paprika.intelligence.v1.IntelligenceService
@@ -99,6 +108,10 @@ type IntelligenceServiceClient interface {
 	// Incident Memory & Precedent Templates (#273).
 	GetIncidentMemory(context.Context, *connect.Request[v1.GetIncidentMemoryRequest]) (*connect.Response[v1.GetIncidentMemoryResponse], error)
 	PromotePrecedentTemplateDraft(context.Context, *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error)
+	// Discovery Prototypes (#274 Mission Dashboards, #275 Resilience Risks, #276 AI Workload Tracing).
+	CompileMissionDashboard(context.Context, *connect.Request[v1.CompileMissionDashboardRequest]) (*connect.Response[v1.CompileMissionDashboardResponse], error)
+	GetResilienceRiskWorkspace(context.Context, *connect.Request[v1.GetResilienceRiskWorkspaceRequest]) (*connect.Response[v1.GetResilienceRiskWorkspaceResponse], error)
+	GetAIWorkloadTraceFixture(context.Context, *connect.Request[v1.GetAIWorkloadTraceFixtureRequest]) (*connect.Response[v1.GetAIWorkloadTraceFixtureResponse], error)
 }
 
 // NewIntelligenceServiceClient constructs a client for the
@@ -197,6 +210,24 @@ func NewIntelligenceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(intelligenceServiceMethods.ByName("PromotePrecedentTemplateDraft")),
 			connect.WithClientOptions(opts...),
 		),
+		compileMissionDashboard: connect.NewClient[v1.CompileMissionDashboardRequest, v1.CompileMissionDashboardResponse](
+			httpClient,
+			baseURL+IntelligenceServiceCompileMissionDashboardProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("CompileMissionDashboard")),
+			connect.WithClientOptions(opts...),
+		),
+		getResilienceRiskWorkspace: connect.NewClient[v1.GetResilienceRiskWorkspaceRequest, v1.GetResilienceRiskWorkspaceResponse](
+			httpClient,
+			baseURL+IntelligenceServiceGetResilienceRiskWorkspaceProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("GetResilienceRiskWorkspace")),
+			connect.WithClientOptions(opts...),
+		),
+		getAIWorkloadTraceFixture: connect.NewClient[v1.GetAIWorkloadTraceFixtureRequest, v1.GetAIWorkloadTraceFixtureResponse](
+			httpClient,
+			baseURL+IntelligenceServiceGetAIWorkloadTraceFixtureProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("GetAIWorkloadTraceFixture")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -216,6 +247,9 @@ type intelligenceServiceClient struct {
 	steerAgentOps                       *connect.Client[v1.SteerAgentOpsRequest, v1.SteerAgentOpsResponse]
 	getIncidentMemory                   *connect.Client[v1.GetIncidentMemoryRequest, v1.GetIncidentMemoryResponse]
 	promotePrecedentTemplateDraft       *connect.Client[v1.PromotePrecedentTemplateDraftRequest, v1.PromotePrecedentTemplateDraftResponse]
+	compileMissionDashboard             *connect.Client[v1.CompileMissionDashboardRequest, v1.CompileMissionDashboardResponse]
+	getResilienceRiskWorkspace          *connect.Client[v1.GetResilienceRiskWorkspaceRequest, v1.GetResilienceRiskWorkspaceResponse]
+	getAIWorkloadTraceFixture           *connect.Client[v1.GetAIWorkloadTraceFixtureRequest, v1.GetAIWorkloadTraceFixtureResponse]
 }
 
 // ListIncidentCases calls paprika.intelligence.v1.IntelligenceService.ListIncidentCases.
@@ -292,6 +326,24 @@ func (c *intelligenceServiceClient) PromotePrecedentTemplateDraft(ctx context.Co
 	return c.promotePrecedentTemplateDraft.CallUnary(ctx, req)
 }
 
+// CompileMissionDashboard calls
+// paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard.
+func (c *intelligenceServiceClient) CompileMissionDashboard(ctx context.Context, req *connect.Request[v1.CompileMissionDashboardRequest]) (*connect.Response[v1.CompileMissionDashboardResponse], error) {
+	return c.compileMissionDashboard.CallUnary(ctx, req)
+}
+
+// GetResilienceRiskWorkspace calls
+// paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace.
+func (c *intelligenceServiceClient) GetResilienceRiskWorkspace(ctx context.Context, req *connect.Request[v1.GetResilienceRiskWorkspaceRequest]) (*connect.Response[v1.GetResilienceRiskWorkspaceResponse], error) {
+	return c.getResilienceRiskWorkspace.CallUnary(ctx, req)
+}
+
+// GetAIWorkloadTraceFixture calls
+// paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture.
+func (c *intelligenceServiceClient) GetAIWorkloadTraceFixture(ctx context.Context, req *connect.Request[v1.GetAIWorkloadTraceFixtureRequest]) (*connect.Response[v1.GetAIWorkloadTraceFixtureResponse], error) {
+	return c.getAIWorkloadTraceFixture.CallUnary(ctx, req)
+}
+
 // IntelligenceServiceHandler is an implementation of the
 // paprika.intelligence.v1.IntelligenceService service.
 type IntelligenceServiceHandler interface {
@@ -314,6 +366,10 @@ type IntelligenceServiceHandler interface {
 	// Incident Memory & Precedent Templates (#273).
 	GetIncidentMemory(context.Context, *connect.Request[v1.GetIncidentMemoryRequest]) (*connect.Response[v1.GetIncidentMemoryResponse], error)
 	PromotePrecedentTemplateDraft(context.Context, *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error)
+	// Discovery Prototypes (#274 Mission Dashboards, #275 Resilience Risks, #276 AI Workload Tracing).
+	CompileMissionDashboard(context.Context, *connect.Request[v1.CompileMissionDashboardRequest]) (*connect.Response[v1.CompileMissionDashboardResponse], error)
+	GetResilienceRiskWorkspace(context.Context, *connect.Request[v1.GetResilienceRiskWorkspaceRequest]) (*connect.Response[v1.GetResilienceRiskWorkspaceResponse], error)
+	GetAIWorkloadTraceFixture(context.Context, *connect.Request[v1.GetAIWorkloadTraceFixtureRequest]) (*connect.Response[v1.GetAIWorkloadTraceFixtureResponse], error)
 }
 
 // NewIntelligenceServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -407,6 +463,24 @@ func NewIntelligenceServiceHandler(svc IntelligenceServiceHandler, opts ...conne
 		connect.WithSchema(intelligenceServiceMethods.ByName("PromotePrecedentTemplateDraft")),
 		connect.WithHandlerOptions(opts...),
 	)
+	intelligenceServiceCompileMissionDashboardHandler := connect.NewUnaryHandler(
+		IntelligenceServiceCompileMissionDashboardProcedure,
+		svc.CompileMissionDashboard,
+		connect.WithSchema(intelligenceServiceMethods.ByName("CompileMissionDashboard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceGetResilienceRiskWorkspaceHandler := connect.NewUnaryHandler(
+		IntelligenceServiceGetResilienceRiskWorkspaceProcedure,
+		svc.GetResilienceRiskWorkspace,
+		connect.WithSchema(intelligenceServiceMethods.ByName("GetResilienceRiskWorkspace")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceGetAIWorkloadTraceFixtureHandler := connect.NewUnaryHandler(
+		IntelligenceServiceGetAIWorkloadTraceFixtureProcedure,
+		svc.GetAIWorkloadTraceFixture,
+		connect.WithSchema(intelligenceServiceMethods.ByName("GetAIWorkloadTraceFixture")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.intelligence.v1.IntelligenceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case IntelligenceServiceListIncidentCasesProcedure:
@@ -437,6 +511,12 @@ func NewIntelligenceServiceHandler(svc IntelligenceServiceHandler, opts ...conne
 			intelligenceServiceGetIncidentMemoryHandler.ServeHTTP(w, r)
 		case IntelligenceServicePromotePrecedentTemplateDraftProcedure:
 			intelligenceServicePromotePrecedentTemplateDraftHandler.ServeHTTP(w, r)
+		case IntelligenceServiceCompileMissionDashboardProcedure:
+			intelligenceServiceCompileMissionDashboardHandler.ServeHTTP(w, r)
+		case IntelligenceServiceGetResilienceRiskWorkspaceProcedure:
+			intelligenceServiceGetResilienceRiskWorkspaceHandler.ServeHTTP(w, r)
+		case IntelligenceServiceGetAIWorkloadTraceFixtureProcedure:
+			intelligenceServiceGetAIWorkloadTraceFixtureHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -500,4 +580,16 @@ func (UnimplementedIntelligenceServiceHandler) GetIncidentMemory(context.Context
 
 func (UnimplementedIntelligenceServiceHandler) PromotePrecedentTemplateDraft(context.Context, *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) CompileMissionDashboard(context.Context, *connect.Request[v1.CompileMissionDashboardRequest]) (*connect.Response[v1.CompileMissionDashboardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) GetResilienceRiskWorkspace(context.Context, *connect.Request[v1.GetResilienceRiskWorkspaceRequest]) (*connect.Response[v1.GetResilienceRiskWorkspaceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) GetAIWorkloadTraceFixture(context.Context, *connect.Request[v1.GetAIWorkloadTraceFixtureRequest]) (*connect.Response[v1.GetAIWorkloadTraceFixtureResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture is not implemented"))
 }

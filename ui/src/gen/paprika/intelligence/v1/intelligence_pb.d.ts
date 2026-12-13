@@ -3875,3 +3875,950 @@ export declare class PromotePrecedentTemplateDraftResponse extends Message<Promo
   static equals(a: PromotePrecedentTemplateDraftResponse | PlainMessage<PromotePrecedentTemplateDraftResponse> | undefined, b: PromotePrecedentTemplateDraftResponse | PlainMessage<PromotePrecedentTemplateDraftResponse> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.intelligence.v1.DiscoveredSourceField
+ */
+export declare class DiscoveredSourceField extends Message<DiscoveredSourceField> {
+  /**
+   * @generated from field: string provider = 1;
+   */
+  provider: string;
+
+  /**
+   * @generated from field: string field_name = 2;
+   */
+  fieldName: string;
+
+  /**
+   * @generated from field: string unit = 3;
+   */
+  unit: string;
+
+  /**
+   * @generated from field: string population = 4;
+   */
+  population: string;
+
+  /**
+   * @generated from field: bool available = 5;
+   */
+  available: boolean;
+
+  /**
+   * @generated from field: string note = 6;
+   */
+  note: string;
+
+  constructor(data?: PartialMessage<DiscoveredSourceField>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.DiscoveredSourceField";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DiscoveredSourceField;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DiscoveredSourceField;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DiscoveredSourceField;
+
+  static equals(a: DiscoveredSourceField | PlainMessage<DiscoveredSourceField> | undefined, b: DiscoveredSourceField | PlainMessage<DiscoveredSourceField> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionRepairSuggestion
+ */
+export declare class MissionRepairSuggestion extends Message<MissionRepairSuggestion> {
+  /**
+   * @generated from field: string issue_code = 1;
+   */
+  issueCode: string;
+
+  /**
+   * @generated from field: string severity = 2;
+   */
+  severity: string;
+
+  /**
+   * @generated from field: string summary = 3;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: string repair = 4;
+   */
+  repair: string;
+
+  constructor(data?: PartialMessage<MissionRepairSuggestion>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.MissionRepairSuggestion";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MissionRepairSuggestion;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MissionRepairSuggestion;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MissionRepairSuggestion;
+
+  static equals(a: MissionRepairSuggestion | PlainMessage<MissionRepairSuggestion> | undefined, b: MissionRepairSuggestion | PlainMessage<MissionRepairSuggestion> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionWidgetDraft
+ */
+export declare class MissionWidgetDraft extends Message<MissionWidgetDraft> {
+  /**
+   * @generated from field: string widget_id = 1;
+   */
+  widgetId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string renderer_capability = 3;
+   */
+  rendererCapability: string;
+
+  /**
+   * @generated from field: string responsive_priority = 4;
+   */
+  responsivePriority: string;
+
+  /**
+   * @generated from field: string query_binding = 5;
+   */
+  queryBinding: string;
+
+  /**
+   * @generated from field: string unit = 6;
+   */
+  unit: string;
+
+  /**
+   * @generated from field: string population = 7;
+   */
+  population: string;
+
+  /**
+   * @generated from field: string provenance = 8;
+   */
+  provenance: string;
+
+  /**
+   * @generated from field: repeated string assumptions = 9;
+   */
+  assumptions: string[];
+
+  constructor(data?: PartialMessage<MissionWidgetDraft>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.MissionWidgetDraft";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MissionWidgetDraft;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MissionWidgetDraft;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MissionWidgetDraft;
+
+  static equals(a: MissionWidgetDraft | PlainMessage<MissionWidgetDraft> | undefined, b: MissionWidgetDraft | PlainMessage<MissionWidgetDraft> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionEvaluationMetrics
+ */
+export declare class MissionEvaluationMetrics extends Message<MissionEvaluationMetrics> {
+  /**
+   * @generated from field: double completeness_score = 1;
+   */
+  completenessScore: number;
+
+  /**
+   * @generated from field: double binding_correctness_score = 2;
+   */
+  bindingCorrectnessScore: number;
+
+  /**
+   * @generated from field: int32 correction_effort_edits = 3;
+   */
+  correctionEffortEdits: number;
+
+  constructor(data?: PartialMessage<MissionEvaluationMetrics>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.MissionEvaluationMetrics";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MissionEvaluationMetrics;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MissionEvaluationMetrics;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MissionEvaluationMetrics;
+
+  static equals(a: MissionEvaluationMetrics | PlainMessage<MissionEvaluationMetrics> | undefined, b: MissionEvaluationMetrics | PlainMessage<MissionEvaluationMetrics> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.MissionDashboardPlan
+ */
+export declare class MissionDashboardPlan extends Message<MissionDashboardPlan> {
+  /**
+   * @generated from field: string plan_id = 1;
+   */
+  planId: string;
+
+  /**
+   * @generated from field: string objective = 2;
+   */
+  objective: string;
+
+  /**
+   * @generated from field: paprika.intelligence.v1.IncidentScope scope = 3;
+   */
+  scope?: IncidentScope;
+
+  /**
+   * @generated from field: string window_summary = 4;
+   */
+  windowSummary: string;
+
+  /**
+   * @generated from field: bool draft_only = 5;
+   */
+  draftOnly: boolean;
+
+  /**
+   * @generated from field: bool auto_saved = 6;
+   */
+  autoSaved: boolean;
+
+  /**
+   * @generated from field: repeated string supported_capabilities = 7;
+   */
+  supportedCapabilities: string[];
+
+  /**
+   * @generated from field: repeated paprika.intelligence.v1.DiscoveredSourceField discovered_fields = 8;
+   */
+  discoveredFields: DiscoveredSourceField[];
+
+  /**
+   * @generated from field: repeated paprika.intelligence.v1.MissionWidgetDraft widgets = 9;
+   */
+  widgets: MissionWidgetDraft[];
+
+  /**
+   * @generated from field: repeated paprika.intelligence.v1.MissionRepairSuggestion repairs = 10;
+   */
+  repairs: MissionRepairSuggestion[];
+
+  /**
+   * @generated from field: paprika.intelligence.v1.MissionEvaluationMetrics evaluation = 11;
+   */
+  evaluation?: MissionEvaluationMetrics;
+
+  /**
+   * @generated from field: string apply_save_notice = 12;
+   */
+  applySaveNotice: string;
+
+  constructor(data?: PartialMessage<MissionDashboardPlan>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.MissionDashboardPlan";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MissionDashboardPlan;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MissionDashboardPlan;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MissionDashboardPlan;
+
+  static equals(a: MissionDashboardPlan | PlainMessage<MissionDashboardPlan> | undefined, b: MissionDashboardPlan | PlainMessage<MissionDashboardPlan> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.CompileMissionDashboardRequest
+ */
+export declare class CompileMissionDashboardRequest extends Message<CompileMissionDashboardRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string objective = 3;
+   */
+  objective: string;
+
+  /**
+   * @generated from field: repeated string requested_capabilities = 4;
+   */
+  requestedCapabilities: string[];
+
+  /**
+   * @generated from field: repeated string available_providers = 5;
+   */
+  availableProviders: string[];
+
+  constructor(data?: PartialMessage<CompileMissionDashboardRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.CompileMissionDashboardRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CompileMissionDashboardRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CompileMissionDashboardRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CompileMissionDashboardRequest;
+
+  static equals(a: CompileMissionDashboardRequest | PlainMessage<CompileMissionDashboardRequest> | undefined, b: CompileMissionDashboardRequest | PlainMessage<CompileMissionDashboardRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.CompileMissionDashboardResponse
+ */
+export declare class CompileMissionDashboardResponse extends Message<CompileMissionDashboardResponse> {
+  /**
+   * @generated from field: paprika.intelligence.v1.MissionDashboardPlan plan = 1;
+   */
+  plan?: MissionDashboardPlan;
+
+  constructor(data?: PartialMessage<CompileMissionDashboardResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.CompileMissionDashboardResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CompileMissionDashboardResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CompileMissionDashboardResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CompileMissionDashboardResponse;
+
+  static equals(a: CompileMissionDashboardResponse | PlainMessage<CompileMissionDashboardResponse> | undefined, b: CompileMissionDashboardResponse | PlainMessage<CompileMissionDashboardResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.ResilienceRiskConcern
+ */
+export declare class ResilienceRiskConcern extends Message<ResilienceRiskConcern> {
+  /**
+   * @generated from field: string concern_id = 1;
+   */
+  concernId: string;
+
+  /**
+   * @generated from field: int32 rank = 2;
+   */
+  rank: number;
+
+  /**
+   * @generated from field: string risk_class = 3;
+   */
+  riskClass: string;
+
+  /**
+   * @generated from field: string epistemic_kind = 4;
+   */
+  epistemicKind: string;
+
+  /**
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string target_resource = 6;
+   */
+  targetResource: string;
+
+  /**
+   * @generated from field: string source_owner = 7;
+   */
+  sourceOwner: string;
+
+  /**
+   * @generated from field: string coverage_summary = 8;
+   */
+  coverageSummary: string;
+
+  /**
+   * @generated from field: int32 freshness_seconds = 9;
+   */
+  freshnessSeconds: number;
+
+  /**
+   * @generated from field: string ranking_rationale = 10;
+   */
+  rankingRationale: string;
+
+  /**
+   * @generated from field: repeated string supporting_evidence = 11;
+   */
+  supportingEvidence: string[];
+
+  /**
+   * @generated from field: repeated string contradicting_evidence = 12;
+   */
+  contradictingEvidence: string[];
+
+  /**
+   * @generated from field: string proposed_experiment = 13;
+   */
+  proposedExperiment: string;
+
+  /**
+   * @generated from field: string target_bound_plan_ref = 14;
+   */
+  targetBoundPlanRef: string;
+
+  /**
+   * @generated from field: string autonomous_action_policy = 15;
+   */
+  autonomousActionPolicy: string;
+
+  constructor(data?: PartialMessage<ResilienceRiskConcern>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.ResilienceRiskConcern";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResilienceRiskConcern;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResilienceRiskConcern;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResilienceRiskConcern;
+
+  static equals(a: ResilienceRiskConcern | PlainMessage<ResilienceRiskConcern> | undefined, b: ResilienceRiskConcern | PlainMessage<ResilienceRiskConcern> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.ResilienceEvaluationMetrics
+ */
+export declare class ResilienceEvaluationMetrics extends Message<ResilienceEvaluationMetrics> {
+  /**
+   * @generated from field: int32 evaluated_scenarios = 1;
+   */
+  evaluatedScenarios: number;
+
+  /**
+   * @generated from field: double false_alarm_rate = 2;
+   */
+  falseAlarmRate: number;
+
+  /**
+   * @generated from field: int32 useful_lead_time_minutes = 3;
+   */
+  usefulLeadTimeMinutes: number;
+
+  /**
+   * @generated from field: double operator_burden_score = 4;
+   */
+  operatorBurdenScore: number;
+
+  /**
+   * @generated from field: int32 verified_experiments_count = 5;
+   */
+  verifiedExperimentsCount: number;
+
+  constructor(data?: PartialMessage<ResilienceEvaluationMetrics>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.ResilienceEvaluationMetrics";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResilienceEvaluationMetrics;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResilienceEvaluationMetrics;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResilienceEvaluationMetrics;
+
+  static equals(a: ResilienceEvaluationMetrics | PlainMessage<ResilienceEvaluationMetrics> | undefined, b: ResilienceEvaluationMetrics | PlainMessage<ResilienceEvaluationMetrics> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.ResilienceRiskWorkspace
+ */
+export declare class ResilienceRiskWorkspace extends Message<ResilienceRiskWorkspace> {
+  /**
+   * @generated from field: string workspace_id = 1;
+   */
+  workspaceId: string;
+
+  /**
+   * @generated from field: paprika.intelligence.v1.IncidentScope scope = 2;
+   */
+  scope?: IncidentScope;
+
+  /**
+   * @generated from field: repeated paprika.intelligence.v1.ResilienceRiskConcern concerns = 3;
+   */
+  concerns: ResilienceRiskConcern[];
+
+  /**
+   * @generated from field: paprika.intelligence.v1.ResilienceEvaluationMetrics evaluation = 4;
+   */
+  evaluation?: ResilienceEvaluationMetrics;
+
+  /**
+   * @generated from field: string capacity_owner_notice = 5;
+   */
+  capacityOwnerNotice: string;
+
+  /**
+   * @generated from field: string preflight_owner_notice = 6;
+   */
+  preflightOwnerNotice: string;
+
+  /**
+   * @generated from field: string no_auto_remediation_notice = 7;
+   */
+  noAutoRemediationNotice: string;
+
+  /**
+   * @generated from field: bool autonomous_dispatch_blocked = 8;
+   */
+  autonomousDispatchBlocked: boolean;
+
+  constructor(data?: PartialMessage<ResilienceRiskWorkspace>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.ResilienceRiskWorkspace";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResilienceRiskWorkspace;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResilienceRiskWorkspace;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResilienceRiskWorkspace;
+
+  static equals(a: ResilienceRiskWorkspace | PlainMessage<ResilienceRiskWorkspace> | undefined, b: ResilienceRiskWorkspace | PlainMessage<ResilienceRiskWorkspace> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
+ */
+export declare class GetResilienceRiskWorkspaceRequest extends Message<GetResilienceRiskWorkspaceRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<GetResilienceRiskWorkspaceRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetResilienceRiskWorkspaceRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetResilienceRiskWorkspaceRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetResilienceRiskWorkspaceRequest;
+
+  static equals(a: GetResilienceRiskWorkspaceRequest | PlainMessage<GetResilienceRiskWorkspaceRequest> | undefined, b: GetResilienceRiskWorkspaceRequest | PlainMessage<GetResilienceRiskWorkspaceRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
+ */
+export declare class GetResilienceRiskWorkspaceResponse extends Message<GetResilienceRiskWorkspaceResponse> {
+  /**
+   * @generated from field: paprika.intelligence.v1.ResilienceRiskWorkspace workspace = 1;
+   */
+  workspace?: ResilienceRiskWorkspace;
+
+  constructor(data?: PartialMessage<GetResilienceRiskWorkspaceResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetResilienceRiskWorkspaceResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetResilienceRiskWorkspaceResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetResilienceRiskWorkspaceResponse;
+
+  static equals(a: GetResilienceRiskWorkspaceResponse | PlainMessage<GetResilienceRiskWorkspaceResponse> | undefined, b: GetResilienceRiskWorkspaceResponse | PlainMessage<GetResilienceRiskWorkspaceResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadSpan
+ */
+export declare class AIWorkloadSpan extends Message<AIWorkloadSpan> {
+  /**
+   * @generated from field: string span_id = 1;
+   */
+  spanId: string;
+
+  /**
+   * @generated from field: string parent_span_id = 2;
+   */
+  parentSpanId: string;
+
+  /**
+   * @generated from field: string stage_kind = 3;
+   */
+  stageKind: string;
+
+  /**
+   * @generated from field: string name = 4;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string model_revision = 5;
+   */
+  modelRevision: string;
+
+  /**
+   * @generated from field: string prompt_revision = 6;
+   */
+  promptRevision: string;
+
+  /**
+   * @generated from field: string serving_revision = 7;
+   */
+  servingRevision: string;
+
+  /**
+   * @generated from field: double latency_ms = 8;
+   */
+  latencyMs: number;
+
+  /**
+   * @generated from field: string latency_unit = 9;
+   */
+  latencyUnit: string;
+
+  /**
+   * @generated from field: bool usage_available = 10;
+   */
+  usageAvailable: boolean;
+
+  /**
+   * @generated from field: int32 input_tokens = 11;
+   */
+  inputTokens: number;
+
+  /**
+   * @generated from field: int32 output_tokens = 12;
+   */
+  outputTokens: number;
+
+  /**
+   * @generated from field: double billed_cost_usd = 13;
+   */
+  billedCostUsd: number;
+
+  /**
+   * @generated from field: bool cost_available = 14;
+   */
+  costAvailable: boolean;
+
+  /**
+   * @generated from field: bool eval_available = 15;
+   */
+  evalAvailable: boolean;
+
+  /**
+   * @generated from field: double eval_score = 16;
+   */
+  evalScore: number;
+
+  /**
+   * @generated from field: string eval_label = 17;
+   */
+  evalLabel: string;
+
+  /**
+   * @generated from field: string status = 18;
+   */
+  status: string;
+
+  constructor(data?: PartialMessage<AIWorkloadSpan>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.AIWorkloadSpan";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AIWorkloadSpan;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AIWorkloadSpan;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AIWorkloadSpan;
+
+  static equals(a: AIWorkloadSpan | PlainMessage<AIWorkloadSpan> | undefined, b: AIWorkloadSpan | PlainMessage<AIWorkloadSpan> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadCohortComparison
+ */
+export declare class AIWorkloadCohortComparison extends Message<AIWorkloadCohortComparison> {
+  /**
+   * @generated from field: string cohort_label = 1;
+   */
+  cohortLabel: string;
+
+  /**
+   * @generated from field: string prompt_revision = 2;
+   */
+  promptRevision: string;
+
+  /**
+   * @generated from field: string model_revision = 3;
+   */
+  modelRevision: string;
+
+  /**
+   * @generated from field: int32 request_count = 4;
+   */
+  requestCount: number;
+
+  /**
+   * @generated from field: double latency_p95_ms = 5;
+   */
+  latencyP95Ms: number;
+
+  /**
+   * @generated from field: double avg_cost_usd = 6;
+   */
+  avgCostUsd: number;
+
+  /**
+   * @generated from field: double cost_coverage_pct = 7;
+   */
+  costCoveragePct: number;
+
+  /**
+   * @generated from field: double eval_score_avg = 8;
+   */
+  evalScoreAvg: number;
+
+  /**
+   * @generated from field: double eval_coverage_pct = 9;
+   */
+  evalCoveragePct: number;
+
+  /**
+   * @generated from field: bool compatible_cohort = 10;
+   */
+  compatibleCohort: boolean;
+
+  constructor(data?: PartialMessage<AIWorkloadCohortComparison>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.AIWorkloadCohortComparison";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AIWorkloadCohortComparison;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AIWorkloadCohortComparison;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AIWorkloadCohortComparison;
+
+  static equals(a: AIWorkloadCohortComparison | PlainMessage<AIWorkloadCohortComparison> | undefined, b: AIWorkloadCohortComparison | PlainMessage<AIWorkloadCohortComparison> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadPrivacyPolicy
+ */
+export declare class AIWorkloadPrivacyPolicy extends Message<AIWorkloadPrivacyPolicy> {
+  /**
+   * @generated from field: bool raw_prompts_captured = 1;
+   */
+  rawPromptsCaptured: boolean;
+
+  /**
+   * @generated from field: bool metadata_only_sufficient = 2;
+   */
+  metadataOnlySufficient: boolean;
+
+  /**
+   * @generated from field: int32 retention_days = 3;
+   */
+  retentionDays: number;
+
+  /**
+   * @generated from field: string pii_redaction_policy = 4;
+   */
+  piiRedactionPolicy: string;
+
+  /**
+   * @generated from field: int32 max_spans_per_trace = 5;
+   */
+  maxSpansPerTrace: number;
+
+  constructor(data?: PartialMessage<AIWorkloadPrivacyPolicy>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.AIWorkloadPrivacyPolicy";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AIWorkloadPrivacyPolicy;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AIWorkloadPrivacyPolicy;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AIWorkloadPrivacyPolicy;
+
+  static equals(a: AIWorkloadPrivacyPolicy | PlainMessage<AIWorkloadPrivacyPolicy> | undefined, b: AIWorkloadPrivacyPolicy | PlainMessage<AIWorkloadPrivacyPolicy> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.AIWorkloadTraceWorkspace
+ */
+export declare class AIWorkloadTraceWorkspace extends Message<AIWorkloadTraceWorkspace> {
+  /**
+   * @generated from field: string trace_id = 1;
+   */
+  traceId: string;
+
+  /**
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  /**
+   * @generated from field: paprika.intelligence.v1.IncidentScope scope = 3;
+   */
+  scope?: IncidentScope;
+
+  /**
+   * @generated from field: double total_latency_ms = 4;
+   */
+  totalLatencyMs: number;
+
+  /**
+   * @generated from field: double billed_cost_usd = 5;
+   */
+  billedCostUsd: number;
+
+  /**
+   * @generated from field: bool cost_available = 6;
+   */
+  costAvailable: boolean;
+
+  /**
+   * @generated from field: double eval_score = 7;
+   */
+  evalScore: number;
+
+  /**
+   * @generated from field: bool eval_available = 8;
+   */
+  evalAvailable: boolean;
+
+  /**
+   * @generated from field: repeated paprika.intelligence.v1.AIWorkloadSpan spans = 9;
+   */
+  spans: AIWorkloadSpan[];
+
+  /**
+   * @generated from field: repeated paprika.intelligence.v1.AIWorkloadCohortComparison cohort_comparisons = 10;
+   */
+  cohortComparisons: AIWorkloadCohortComparison[];
+
+  /**
+   * @generated from field: paprika.intelligence.v1.AIWorkloadPrivacyPolicy privacy_policy = 11;
+   */
+  privacyPolicy?: AIWorkloadPrivacyPolicy;
+
+  /**
+   * @generated from field: repeated string adapter_gaps = 12;
+   */
+  adapterGaps: string[];
+
+  /**
+   * @generated from field: string privacy_notice = 13;
+   */
+  privacyNotice: string;
+
+  /**
+   * @generated from field: string missing_metric_note = 14;
+   */
+  missingMetricNote: string;
+
+  constructor(data?: PartialMessage<AIWorkloadTraceWorkspace>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.AIWorkloadTraceWorkspace";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AIWorkloadTraceWorkspace;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AIWorkloadTraceWorkspace;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AIWorkloadTraceWorkspace;
+
+  static equals(a: AIWorkloadTraceWorkspace | PlainMessage<AIWorkloadTraceWorkspace> | undefined, b: AIWorkloadTraceWorkspace | PlainMessage<AIWorkloadTraceWorkspace> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
+ */
+export declare class GetAIWorkloadTraceFixtureRequest extends Message<GetAIWorkloadTraceFixtureRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<GetAIWorkloadTraceFixtureRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAIWorkloadTraceFixtureRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetAIWorkloadTraceFixtureRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetAIWorkloadTraceFixtureRequest;
+
+  static equals(a: GetAIWorkloadTraceFixtureRequest | PlainMessage<GetAIWorkloadTraceFixtureRequest> | undefined, b: GetAIWorkloadTraceFixtureRequest | PlainMessage<GetAIWorkloadTraceFixtureRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
+ */
+export declare class GetAIWorkloadTraceFixtureResponse extends Message<GetAIWorkloadTraceFixtureResponse> {
+  /**
+   * @generated from field: paprika.intelligence.v1.AIWorkloadTraceWorkspace workspace = 1;
+   */
+  workspace?: AIWorkloadTraceWorkspace;
+
+  constructor(data?: PartialMessage<GetAIWorkloadTraceFixtureResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAIWorkloadTraceFixtureResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetAIWorkloadTraceFixtureResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetAIWorkloadTraceFixtureResponse;
+
+  static equals(a: GetAIWorkloadTraceFixtureResponse | PlainMessage<GetAIWorkloadTraceFixtureResponse> | undefined, b: GetAIWorkloadTraceFixtureResponse | PlainMessage<GetAIWorkloadTraceFixtureResponse> | undefined): boolean;
+}
+

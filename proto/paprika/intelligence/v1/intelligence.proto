@@ -32,6 +32,11 @@ service IntelligenceService {
   // Incident Memory & Precedent Templates (#273).
   rpc GetIncidentMemory(GetIncidentMemoryRequest) returns (GetIncidentMemoryResponse);
   rpc PromotePrecedentTemplateDraft(PromotePrecedentTemplateDraftRequest) returns (PromotePrecedentTemplateDraftResponse);
+
+  // Discovery Prototypes (#274 Mission Dashboards, #275 Resilience Risks, #276 AI Workload Tracing).
+  rpc CompileMissionDashboard(CompileMissionDashboardRequest) returns (CompileMissionDashboardResponse);
+  rpc GetResilienceRiskWorkspace(GetResilienceRiskWorkspaceRequest) returns (GetResilienceRiskWorkspaceResponse);
+  rpc GetAIWorkloadTraceFixture(GetAIWorkloadTraceFixtureRequest) returns (GetAIWorkloadTraceFixtureResponse);
 }
 
 message IncidentScope {
@@ -757,4 +762,185 @@ message PromotePrecedentTemplateDraftRequest {
 
 message PromotePrecedentTemplateDraftResponse {
   InvestigationTemplateDraft draft = 1;
+}
+
+// --- #274 Adaptive Mission Dashboards ---
+
+message DiscoveredSourceField {
+  string provider = 1;
+  string field_name = 2;
+  string unit = 3;
+  string population = 4;
+  bool available = 5;
+  string note = 6;
+}
+
+message MissionRepairSuggestion {
+  string issue_code = 1;
+  string severity = 2;
+  string summary = 3;
+  string repair = 4;
+}
+
+message MissionWidgetDraft {
+  string widget_id = 1;
+  string title = 2;
+  string renderer_capability = 3;
+  string responsive_priority = 4;
+  string query_binding = 5;
+  string unit = 6;
+  string population = 7;
+  string provenance = 8;
+  repeated string assumptions = 9;
+}
+
+message MissionEvaluationMetrics {
+  double completeness_score = 1;
+  double binding_correctness_score = 2;
+  int32 correction_effort_edits = 3;
+}
+
+message MissionDashboardPlan {
+  string plan_id = 1;
+  string objective = 2;
+  IncidentScope scope = 3;
+  string window_summary = 4;
+  bool draft_only = 5;
+  bool auto_saved = 6;
+  repeated string supported_capabilities = 7;
+  repeated DiscoveredSourceField discovered_fields = 8;
+  repeated MissionWidgetDraft widgets = 9;
+  repeated MissionRepairSuggestion repairs = 10;
+  MissionEvaluationMetrics evaluation = 11;
+  string apply_save_notice = 12;
+}
+
+message CompileMissionDashboardRequest {
+  string namespace = 1;
+  string project = 2;
+  string objective = 3;
+  repeated string requested_capabilities = 4;
+  repeated string available_providers = 5;
+}
+
+message CompileMissionDashboardResponse {
+  MissionDashboardPlan plan = 1;
+}
+
+// --- #275 Emerging Resilience Risks ---
+
+message ResilienceRiskConcern {
+  string concern_id = 1;
+  int32 rank = 2;
+  string risk_class = 3;
+  string epistemic_kind = 4;
+  string title = 5;
+  string target_resource = 6;
+  string source_owner = 7;
+  string coverage_summary = 8;
+  int32 freshness_seconds = 9;
+  string ranking_rationale = 10;
+  repeated string supporting_evidence = 11;
+  repeated string contradicting_evidence = 12;
+  string proposed_experiment = 13;
+  string target_bound_plan_ref = 14;
+  string autonomous_action_policy = 15;
+}
+
+message ResilienceEvaluationMetrics {
+  int32 evaluated_scenarios = 1;
+  double false_alarm_rate = 2;
+  int32 useful_lead_time_minutes = 3;
+  double operator_burden_score = 4;
+  int32 verified_experiments_count = 5;
+}
+
+message ResilienceRiskWorkspace {
+  string workspace_id = 1;
+  IncidentScope scope = 2;
+  repeated ResilienceRiskConcern concerns = 3;
+  ResilienceEvaluationMetrics evaluation = 4;
+  string capacity_owner_notice = 5;
+  string preflight_owner_notice = 6;
+  string no_auto_remediation_notice = 7;
+  bool autonomous_dispatch_blocked = 8;
+}
+
+message GetResilienceRiskWorkspaceRequest {
+  string namespace = 1;
+  string project = 2;
+}
+
+message GetResilienceRiskWorkspaceResponse {
+  ResilienceRiskWorkspace workspace = 1;
+}
+
+// --- #276 AI Workload Tracing ---
+
+message AIWorkloadSpan {
+  string span_id = 1;
+  string parent_span_id = 2;
+  string stage_kind = 3;
+  string name = 4;
+  string model_revision = 5;
+  string prompt_revision = 6;
+  string serving_revision = 7;
+  double latency_ms = 8;
+  string latency_unit = 9;
+  bool usage_available = 10;
+  int32 input_tokens = 11;
+  int32 output_tokens = 12;
+  double billed_cost_usd = 13;
+  bool cost_available = 14;
+  bool eval_available = 15;
+  double eval_score = 16;
+  string eval_label = 17;
+  string status = 18;
+}
+
+message AIWorkloadCohortComparison {
+  string cohort_label = 1;
+  string prompt_revision = 2;
+  string model_revision = 3;
+  int32 request_count = 4;
+  double latency_p95_ms = 5;
+  double avg_cost_usd = 6;
+  double cost_coverage_pct = 7;
+  double eval_score_avg = 8;
+  double eval_coverage_pct = 9;
+  bool compatible_cohort = 10;
+}
+
+message AIWorkloadPrivacyPolicy {
+  bool raw_prompts_captured = 1;
+  bool metadata_only_sufficient = 2;
+  int32 retention_days = 3;
+  string pii_redaction_policy = 4;
+  int32 max_spans_per_trace = 5;
+}
+
+message AIWorkloadTraceWorkspace {
+  string trace_id = 1;
+  string application = 2;
+  IncidentScope scope = 3;
+  double total_latency_ms = 4;
+  double billed_cost_usd = 5;
+  bool cost_available = 6;
+  double eval_score = 7;
+  bool eval_available = 8;
+  repeated AIWorkloadSpan spans = 9;
+  repeated AIWorkloadCohortComparison cohort_comparisons = 10;
+  AIWorkloadPrivacyPolicy privacy_policy = 11;
+  repeated string adapter_gaps = 12;
+  string privacy_notice = 13;
+  string missing_metric_note = 14;
+}
+
+message GetAIWorkloadTraceFixtureRequest {
+  string namespace = 1;
+  string project = 2;
+}
+
+message GetAIWorkloadTraceFixtureResponse {
+  AIWorkloadTraceWorkspace workspace = 1;
 }
