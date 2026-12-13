@@ -1024,3 +1024,48 @@ Version-set plans enforce strict planning-only semantics:
   not provide "Deploy all", group approval, atomic multi-application release, or
   collective rollback.
 
+## Investigation Runbook Evidence Checklists
+
+Finding playbooks can be tracked as durable, versioned evidence-linked
+checklists under the **Runbook** tab of any Application
+(`/dashboard/application/?namespace=<ns>&name=<app>&tab=runbook`) or through
+`paprika apps runbook`:
+
+```sh
+# Create a versioned runbook checklist for an Application:
+paprika apps runbook create checkout -n production --project payments \
+  --title "Runbook evidence checklist" \
+  --step "Confirm impact" \
+  --step "Identify release" \
+  --step "Compare cohorts" \
+  --step "Evaluate rollback" \
+  --step "Verify recovery"
+
+# Run a bounded, read-only diagnostic read (reuses Investigator permissions):
+paprika apps runbook diagnose checkout <checklist-id> -n production --step-id step-03
+
+# Attach immutable evidence and record separate human operator attestation:
+paprika apps runbook attach checkout <checklist-id> -n production \
+  --step-id step-03 --source svc-checkout --summary "Candidate error rate 6.2% vs 0.4% baseline"
+paprika apps runbook attest checkout <checklist-id> -n production \
+  --step-id step-01 --note "Confirmed customer-facing impact"
+```
+
+Runbook checklists preserve four strict safety boundaries:
+
+- **Separate states**: Observed verification (`Pending`, `In progress`,
+  `Verified`, `Blocked`, `Failed`), human operator attestation (`Not attested`,
+  `Attested`, `Rejected`), and linked operational actions stay strictly
+  distinct.
+- **Immutable proof with honest staleness**: Attached evidence retains its
+  `source`, `window`, `revision`, and `capturedAt` verbatim. If the live
+  Application advances revision or exceeds the freshness threshold, the proof is
+  marked stale without silently refreshing or overwriting recorded evidence.
+- **Bounded diagnostic reads**: Explicit diagnostic checks invoke the existing
+  authorized `Investigate` registry and return candidate evidence for explicit
+  attachment.
+- **No command runner or approval bypass**: Steps requiring owner approval stay
+  `Blocked` until resolved and cannot be marked `Verified` from the checklist;
+  operational actions link out to maintained Paprika workflows only.
+
+

@@ -306,6 +306,18 @@ const (
 	// PaprikaServiceSaveReleaseTrainPlanProcedure is the fully-qualified name of the PaprikaService's
 	// SaveReleaseTrainPlan RPC.
 	PaprikaServiceSaveReleaseTrainPlanProcedure = "/paprika.v1.PaprikaService/SaveReleaseTrainPlan"
+	// PaprikaServiceListRunbookChecklistsProcedure is the fully-qualified name of the PaprikaService's
+	// ListRunbookChecklists RPC.
+	PaprikaServiceListRunbookChecklistsProcedure = "/paprika.v1.PaprikaService/ListRunbookChecklists"
+	// PaprikaServiceGetRunbookChecklistProcedure is the fully-qualified name of the PaprikaService's
+	// GetRunbookChecklist RPC.
+	PaprikaServiceGetRunbookChecklistProcedure = "/paprika.v1.PaprikaService/GetRunbookChecklist"
+	// PaprikaServiceSaveRunbookChecklistProcedure is the fully-qualified name of the PaprikaService's
+	// SaveRunbookChecklist RPC.
+	PaprikaServiceSaveRunbookChecklistProcedure = "/paprika.v1.PaprikaService/SaveRunbookChecklist"
+	// PaprikaServiceRunChecklistDiagnosticReadProcedure is the fully-qualified name of the
+	// PaprikaService's RunChecklistDiagnosticRead RPC.
+	PaprikaServiceRunChecklistDiagnosticReadProcedure = "/paprika.v1.PaprikaService/RunChecklistDiagnosticRead"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -407,6 +419,13 @@ type PaprikaServiceClient interface {
 	GetReleaseTrainPlan(context.Context, *connect.Request[v1.GetReleaseTrainPlanRequest]) (*connect.Response[v1.GetReleaseTrainPlanResponse], error)
 	ReviewReleaseTrainPlan(context.Context, *connect.Request[v1.ReviewReleaseTrainPlanRequest]) (*connect.Response[v1.ReviewReleaseTrainPlanResponse], error)
 	SaveReleaseTrainPlan(context.Context, *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error)
+	// Evidence-linked investigation runbook checklists (F19 / #234).
+	// Keeps checklist progress, observed proof, operator attestation, and executed
+	// operational actions separate; no arbitrary command runner or approval bypass.
+	ListRunbookChecklists(context.Context, *connect.Request[v1.ListRunbookChecklistsRequest]) (*connect.Response[v1.ListRunbookChecklistsResponse], error)
+	GetRunbookChecklist(context.Context, *connect.Request[v1.GetRunbookChecklistRequest]) (*connect.Response[v1.GetRunbookChecklistResponse], error)
+	SaveRunbookChecklist(context.Context, *connect.Request[v1.SaveRunbookChecklistRequest]) (*connect.Response[v1.SaveRunbookChecklistResponse], error)
+	RunChecklistDiagnosticRead(context.Context, *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -966,6 +985,30 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("SaveReleaseTrainPlan")),
 			connect.WithClientOptions(opts...),
 		),
+		listRunbookChecklists: connect.NewClient[v1.ListRunbookChecklistsRequest, v1.ListRunbookChecklistsResponse](
+			httpClient,
+			baseURL+PaprikaServiceListRunbookChecklistsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListRunbookChecklists")),
+			connect.WithClientOptions(opts...),
+		),
+		getRunbookChecklist: connect.NewClient[v1.GetRunbookChecklistRequest, v1.GetRunbookChecklistResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetRunbookChecklistProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetRunbookChecklist")),
+			connect.WithClientOptions(opts...),
+		),
+		saveRunbookChecklist: connect.NewClient[v1.SaveRunbookChecklistRequest, v1.SaveRunbookChecklistResponse](
+			httpClient,
+			baseURL+PaprikaServiceSaveRunbookChecklistProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("SaveRunbookChecklist")),
+			connect.WithClientOptions(opts...),
+		),
+		runChecklistDiagnosticRead: connect.NewClient[v1.RunChecklistDiagnosticReadRequest, v1.RunChecklistDiagnosticReadResponse](
+			httpClient,
+			baseURL+PaprikaServiceRunChecklistDiagnosticReadProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("RunChecklistDiagnosticRead")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1062,6 +1105,10 @@ type paprikaServiceClient struct {
 	getReleaseTrainPlan                   *connect.Client[v1.GetReleaseTrainPlanRequest, v1.GetReleaseTrainPlanResponse]
 	reviewReleaseTrainPlan                *connect.Client[v1.ReviewReleaseTrainPlanRequest, v1.ReviewReleaseTrainPlanResponse]
 	saveReleaseTrainPlan                  *connect.Client[v1.SaveReleaseTrainPlanRequest, v1.SaveReleaseTrainPlanResponse]
+	listRunbookChecklists                 *connect.Client[v1.ListRunbookChecklistsRequest, v1.ListRunbookChecklistsResponse]
+	getRunbookChecklist                   *connect.Client[v1.GetRunbookChecklistRequest, v1.GetRunbookChecklistResponse]
+	saveRunbookChecklist                  *connect.Client[v1.SaveRunbookChecklistRequest, v1.SaveRunbookChecklistResponse]
+	runChecklistDiagnosticRead            *connect.Client[v1.RunChecklistDiagnosticReadRequest, v1.RunChecklistDiagnosticReadResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1520,6 +1567,26 @@ func (c *paprikaServiceClient) SaveReleaseTrainPlan(ctx context.Context, req *co
 	return c.saveReleaseTrainPlan.CallUnary(ctx, req)
 }
 
+// ListRunbookChecklists calls paprika.v1.PaprikaService.ListRunbookChecklists.
+func (c *paprikaServiceClient) ListRunbookChecklists(ctx context.Context, req *connect.Request[v1.ListRunbookChecklistsRequest]) (*connect.Response[v1.ListRunbookChecklistsResponse], error) {
+	return c.listRunbookChecklists.CallUnary(ctx, req)
+}
+
+// GetRunbookChecklist calls paprika.v1.PaprikaService.GetRunbookChecklist.
+func (c *paprikaServiceClient) GetRunbookChecklist(ctx context.Context, req *connect.Request[v1.GetRunbookChecklistRequest]) (*connect.Response[v1.GetRunbookChecklistResponse], error) {
+	return c.getRunbookChecklist.CallUnary(ctx, req)
+}
+
+// SaveRunbookChecklist calls paprika.v1.PaprikaService.SaveRunbookChecklist.
+func (c *paprikaServiceClient) SaveRunbookChecklist(ctx context.Context, req *connect.Request[v1.SaveRunbookChecklistRequest]) (*connect.Response[v1.SaveRunbookChecklistResponse], error) {
+	return c.saveRunbookChecklist.CallUnary(ctx, req)
+}
+
+// RunChecklistDiagnosticRead calls paprika.v1.PaprikaService.RunChecklistDiagnosticRead.
+func (c *paprikaServiceClient) RunChecklistDiagnosticRead(ctx context.Context, req *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error) {
+	return c.runChecklistDiagnosticRead.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1617,6 +1684,13 @@ type PaprikaServiceHandler interface {
 	GetReleaseTrainPlan(context.Context, *connect.Request[v1.GetReleaseTrainPlanRequest]) (*connect.Response[v1.GetReleaseTrainPlanResponse], error)
 	ReviewReleaseTrainPlan(context.Context, *connect.Request[v1.ReviewReleaseTrainPlanRequest]) (*connect.Response[v1.ReviewReleaseTrainPlanResponse], error)
 	SaveReleaseTrainPlan(context.Context, *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error)
+	// Evidence-linked investigation runbook checklists (F19 / #234).
+	// Keeps checklist progress, observed proof, operator attestation, and executed
+	// operational actions separate; no arbitrary command runner or approval bypass.
+	ListRunbookChecklists(context.Context, *connect.Request[v1.ListRunbookChecklistsRequest]) (*connect.Response[v1.ListRunbookChecklistsResponse], error)
+	GetRunbookChecklist(context.Context, *connect.Request[v1.GetRunbookChecklistRequest]) (*connect.Response[v1.GetRunbookChecklistResponse], error)
+	SaveRunbookChecklist(context.Context, *connect.Request[v1.SaveRunbookChecklistRequest]) (*connect.Response[v1.SaveRunbookChecklistResponse], error)
+	RunChecklistDiagnosticRead(context.Context, *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2172,6 +2246,30 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("SaveReleaseTrainPlan")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListRunbookChecklistsHandler := connect.NewUnaryHandler(
+		PaprikaServiceListRunbookChecklistsProcedure,
+		svc.ListRunbookChecklists,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListRunbookChecklists")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetRunbookChecklistHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetRunbookChecklistProcedure,
+		svc.GetRunbookChecklist,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetRunbookChecklist")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceSaveRunbookChecklistHandler := connect.NewUnaryHandler(
+		PaprikaServiceSaveRunbookChecklistProcedure,
+		svc.SaveRunbookChecklist,
+		connect.WithSchema(paprikaServiceMethods.ByName("SaveRunbookChecklist")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceRunChecklistDiagnosticReadHandler := connect.NewUnaryHandler(
+		PaprikaServiceRunChecklistDiagnosticReadProcedure,
+		svc.RunChecklistDiagnosticRead,
+		connect.WithSchema(paprikaServiceMethods.ByName("RunChecklistDiagnosticRead")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2356,6 +2454,14 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceReviewReleaseTrainPlanHandler.ServeHTTP(w, r)
 		case PaprikaServiceSaveReleaseTrainPlanProcedure:
 			paprikaServiceSaveReleaseTrainPlanHandler.ServeHTTP(w, r)
+		case PaprikaServiceListRunbookChecklistsProcedure:
+			paprikaServiceListRunbookChecklistsHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetRunbookChecklistProcedure:
+			paprikaServiceGetRunbookChecklistHandler.ServeHTTP(w, r)
+		case PaprikaServiceSaveRunbookChecklistProcedure:
+			paprikaServiceSaveRunbookChecklistHandler.ServeHTTP(w, r)
+		case PaprikaServiceRunChecklistDiagnosticReadProcedure:
+			paprikaServiceRunChecklistDiagnosticReadHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2727,6 +2833,22 @@ func (UnimplementedPaprikaServiceHandler) ReviewReleaseTrainPlan(context.Context
 
 func (UnimplementedPaprikaServiceHandler) SaveReleaseTrainPlan(context.Context, *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.SaveReleaseTrainPlan is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListRunbookChecklists(context.Context, *connect.Request[v1.ListRunbookChecklistsRequest]) (*connect.Response[v1.ListRunbookChecklistsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListRunbookChecklists is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetRunbookChecklist(context.Context, *connect.Request[v1.GetRunbookChecklistRequest]) (*connect.Response[v1.GetRunbookChecklistResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetRunbookChecklist is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) SaveRunbookChecklist(context.Context, *connect.Request[v1.SaveRunbookChecklistRequest]) (*connect.Response[v1.SaveRunbookChecklistResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.SaveRunbookChecklist is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) RunChecklistDiagnosticRead(context.Context, *connect.Request[v1.RunChecklistDiagnosticReadRequest]) (*connect.Response[v1.RunChecklistDiagnosticReadResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.RunChecklistDiagnosticRead is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

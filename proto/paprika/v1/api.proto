@@ -2550,6 +2550,14 @@ service PaprikaService {
   rpc GetReleaseTrainPlan(GetReleaseTrainPlanRequest) returns (GetReleaseTrainPlanResponse);
   rpc ReviewReleaseTrainPlan(ReviewReleaseTrainPlanRequest) returns (ReviewReleaseTrainPlanResponse);
   rpc SaveReleaseTrainPlan(SaveReleaseTrainPlanRequest) returns (SaveReleaseTrainPlanResponse);
+
+  // Evidence-linked investigation runbook checklists (F19 / #234).
+  // Keeps checklist progress, observed proof, operator attestation, and executed
+  // operational actions separate; no arbitrary command runner or approval bypass.
+  rpc ListRunbookChecklists(ListRunbookChecklistsRequest) returns (ListRunbookChecklistsResponse);
+  rpc GetRunbookChecklist(GetRunbookChecklistRequest) returns (GetRunbookChecklistResponse);
+  rpc SaveRunbookChecklist(SaveRunbookChecklistRequest) returns (SaveRunbookChecklistResponse);
+  rpc RunChecklistDiagnosticRead(RunChecklistDiagnosticReadRequest) returns (RunChecklistDiagnosticReadResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -3829,6 +3837,190 @@ message SaveReleaseTrainPlanResponse {
   ReleaseTrainPlanDetail plan = 1;
   bool revision_created = 2;
   bool unchanged_noop = 3;
+}
+
+// Evidence-linked investigation runbook checklists (F19 / #234).
+enum RunbookStepVerificationState {
+  RUNBOOK_STEP_VERIFICATION_STATE_UNSPECIFIED = 0;
+  RUNBOOK_STEP_VERIFICATION_STATE_PENDING = 1;
+  RUNBOOK_STEP_VERIFICATION_STATE_IN_PROGRESS = 2;
+  RUNBOOK_STEP_VERIFICATION_STATE_VERIFIED = 3;
+  RUNBOOK_STEP_VERIFICATION_STATE_BLOCKED = 4;
+  RUNBOOK_STEP_VERIFICATION_STATE_FAILED = 5;
+}
+
+enum RunbookStepAttestationState {
+  RUNBOOK_STEP_ATTESTATION_STATE_UNSPECIFIED = 0;
+  RUNBOOK_STEP_ATTESTATION_STATE_NOT_ATTESTED = 1;
+  RUNBOOK_STEP_ATTESTATION_STATE_ATTESTED = 2;
+  RUNBOOK_STEP_ATTESTATION_STATE_REJECTED = 3;
+}
+
+enum RunbookStepActionState {
+  RUNBOOK_STEP_ACTION_STATE_UNSPECIFIED = 0;
+  RUNBOOK_STEP_ACTION_STATE_NONE = 1;
+  RUNBOOK_STEP_ACTION_STATE_LINKED_WORKFLOW = 2;
+  RUNBOOK_STEP_ACTION_STATE_EXTERNAL_COMPLETED = 3;
+}
+
+message RunbookCohortMetric {
+  string label = 1;
+  int64 failures = 2;
+  int64 requests = 3;
+  double error_percent = 4;
+}
+
+message RunbookStepEvidence {
+  string evidence_id = 1;
+  string source = 2;
+  string window = 3;
+  string revision = 4;
+  int64 captured_at_unix_ms = 5;
+  string attached_by = 6;
+  int64 attached_at_unix_ms = 7;
+  string summary = 8;
+  string detail = 9;
+  string resource_url = 10;
+  repeated RunbookCohortMetric cohort_metrics = 11;
+  bool stale = 12;
+  string stale_reason = 13;
+}
+
+message RunbookChecklistStep {
+  string step_id = 1;
+  int32 order = 2;
+  string title = 3;
+  string instruction = 4;
+  string owner = 5;
+  bool requires_approval = 6;
+  bool approval_resolved = 7;
+  string approval_resolved_by = 8;
+  int64 approval_resolved_at_unix_ms = 9;
+  RunbookStepVerificationState verification_state = 10;
+  int64 verification_time_unix_ms = 11;
+  string verification_actor = 12;
+  string blocked_reason = 13;
+  string observed_condition = 14;
+  RunbookStepAttestationState attestation_state = 15;
+  string attested_by = 16;
+  int64 attested_at_unix_ms = 17;
+  string attestation_note = 18;
+  RunbookStepActionState action_state = 19;
+  string action_resource_url = 20;
+  string action_summary = 21;
+  string resource_kind = 22;
+  string resource_name = 23;
+  string resource_namespace = 24;
+  repeated RunbookStepEvidence evidence = 25;
+  bool has_stale_evidence = 26;
+  bool verification_blocked = 27;
+}
+
+message RunbookChecklistCounts {
+  int32 verified = 1;
+  int32 in_progress = 2;
+  int32 blocked = 3;
+  int32 pending = 4;
+  int32 failed = 5;
+  int32 attested = 6;
+  int32 stale_evidence = 7;
+}
+
+message RunbookChecklistSummary {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string checklist_id = 4;
+  string title = 5;
+  string finding_id = 6;
+  string owner = 7;
+  uint32 definition_version = 8;
+  uint32 revision = 9;
+  RunbookChecklistCounts counts = 10;
+  int64 updated_at_unix_ms = 11;
+  string updated_by = 12;
+}
+
+message RunbookChecklistDetail {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string checklist_id = 4;
+  string title = 5;
+  string finding_id = 6;
+  string finding_title = 7;
+  string owner = 8;
+  uint32 definition_version = 9;
+  uint32 revision = 10;
+  string live_revision = 11;
+  repeated RunbookChecklistStep steps = 12;
+  RunbookChecklistCounts counts = 13;
+  int64 created_at_unix_ms = 14;
+  int64 updated_at_unix_ms = 15;
+  string updated_by = 16;
+  int64 observed_at_unix_ms = 17;
+  string scope_notice = 18;
+}
+
+message ListRunbookChecklistsRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+}
+
+message ListRunbookChecklistsResponse {
+  repeated RunbookChecklistSummary checklists = 1;
+  string scope_notice = 2;
+}
+
+message GetRunbookChecklistRequest {
+  string namespace = 1;
+  string application = 2;
+  string checklist_id = 3;
+  string project = 4;
+}
+
+message GetRunbookChecklistResponse {
+  RunbookChecklistDetail checklist = 1;
+}
+
+message SaveRunbookChecklistRequest {
+  string namespace = 1;
+  string application = 2;
+  string project = 3;
+  string checklist_id = 4;
+  string title = 5;
+  string finding_id = 6;
+  string finding_title = 7;
+  string owner = 8;
+  repeated RunbookChecklistStep steps = 9;
+  // Optimistic concurrency guard: 0 for create, or current revision when updating.
+  uint32 expected_revision = 10;
+}
+
+message SaveRunbookChecklistResponse {
+  RunbookChecklistDetail checklist = 1;
+  bool definition_version_bumped = 2;
+}
+
+message RunChecklistDiagnosticReadRequest {
+  string namespace = 1;
+  string application = 2;
+  string checklist_id = 3;
+  string step_id = 4;
+  string resource_kind = 5;
+  string resource_name = 6;
+  string resource_namespace = 7;
+}
+
+message RunChecklistDiagnosticReadResponse {
+  string checklist_id = 1;
+  string step_id = 2;
+  string observed_revision = 3;
+  int64 captured_at_unix_ms = 4;
+  string summary = 5;
+  repeated RunbookStepEvidence candidate_evidence = 6;
+  string scope_notice = 7;
 }
 
 // Configuration only. Per-check execution results are not retained by the controller.

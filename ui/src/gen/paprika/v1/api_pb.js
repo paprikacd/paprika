@@ -807,6 +807,49 @@ export const ReleaseTrainDriftKind = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Evidence-linked investigation runbook checklists (F19 / #234).
+ *
+ * @generated from enum paprika.v1.RunbookStepVerificationState
+ */
+export const RunbookStepVerificationState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.RunbookStepVerificationState",
+  [
+    {no: 0, name: "RUNBOOK_STEP_VERIFICATION_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RUNBOOK_STEP_VERIFICATION_STATE_PENDING", localName: "PENDING"},
+    {no: 2, name: "RUNBOOK_STEP_VERIFICATION_STATE_IN_PROGRESS", localName: "IN_PROGRESS"},
+    {no: 3, name: "RUNBOOK_STEP_VERIFICATION_STATE_VERIFIED", localName: "VERIFIED"},
+    {no: 4, name: "RUNBOOK_STEP_VERIFICATION_STATE_BLOCKED", localName: "BLOCKED"},
+    {no: 5, name: "RUNBOOK_STEP_VERIFICATION_STATE_FAILED", localName: "FAILED"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.RunbookStepAttestationState
+ */
+export const RunbookStepAttestationState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.RunbookStepAttestationState",
+  [
+    {no: 0, name: "RUNBOOK_STEP_ATTESTATION_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RUNBOOK_STEP_ATTESTATION_STATE_NOT_ATTESTED", localName: "NOT_ATTESTED"},
+    {no: 2, name: "RUNBOOK_STEP_ATTESTATION_STATE_ATTESTED", localName: "ATTESTED"},
+    {no: 3, name: "RUNBOOK_STEP_ATTESTATION_STATE_REJECTED", localName: "REJECTED"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.RunbookStepActionState
+ */
+export const RunbookStepActionState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.RunbookStepActionState",
+  [
+    {no: 0, name: "RUNBOOK_STEP_ACTION_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RUNBOOK_STEP_ACTION_STATE_NONE", localName: "NONE"},
+    {no: 2, name: "RUNBOOK_STEP_ACTION_STATE_LINKED_WORKFLOW", localName: "LINKED_WORKFLOW"},
+    {no: 3, name: "RUNBOOK_STEP_ACTION_STATE_EXTERNAL_COMPLETED", localName: "EXTERNAL_COMPLETED"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -5745,6 +5788,249 @@ export const SaveReleaseTrainPlanResponse = /*@__PURE__*/ proto3.makeMessageType
     { no: 1, name: "plan", kind: "message", T: ReleaseTrainPlanDetail },
     { no: 2, name: "revision_created", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 3, name: "unchanged_noop", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunbookCohortMetric
+ */
+export const RunbookCohortMetric = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunbookCohortMetric",
+  () => [
+    { no: 1, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "failures", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "requests", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "error_percent", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunbookStepEvidence
+ */
+export const RunbookStepEvidence = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunbookStepEvidence",
+  () => [
+    { no: 1, name: "evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "window", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "captured_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "attached_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "attached_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "resource_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "cohort_metrics", kind: "message", T: RunbookCohortMetric, repeated: true },
+    { no: 12, name: "stale", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "stale_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistStep
+ */
+export const RunbookChecklistStep = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunbookChecklistStep",
+  () => [
+    { no: 1, name: "step_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "order", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "instruction", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "requires_approval", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "approval_resolved", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "approval_resolved_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "approval_resolved_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 10, name: "verification_state", kind: "enum", T: proto3.getEnumType(RunbookStepVerificationState) },
+    { no: 11, name: "verification_time_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "verification_actor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "blocked_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "observed_condition", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "attestation_state", kind: "enum", T: proto3.getEnumType(RunbookStepAttestationState) },
+    { no: 16, name: "attested_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "attested_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 18, name: "attestation_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "action_state", kind: "enum", T: proto3.getEnumType(RunbookStepActionState) },
+    { no: 20, name: "action_resource_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 21, name: "action_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 22, name: "resource_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 23, name: "resource_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 24, name: "resource_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 25, name: "evidence", kind: "message", T: RunbookStepEvidence, repeated: true },
+    { no: 26, name: "has_stale_evidence", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 27, name: "verification_blocked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistCounts
+ */
+export const RunbookChecklistCounts = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunbookChecklistCounts",
+  () => [
+    { no: 1, name: "verified", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "in_progress", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "blocked", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 4, name: "pending", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "failed", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "attested", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 7, name: "stale_evidence", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistSummary
+ */
+export const RunbookChecklistSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunbookChecklistSummary",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "checklist_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "finding_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "definition_version", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "counts", kind: "message", T: RunbookChecklistCounts },
+    { no: 11, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "updated_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunbookChecklistDetail
+ */
+export const RunbookChecklistDetail = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunbookChecklistDetail",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "checklist_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "finding_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "finding_title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "definition_version", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "live_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "steps", kind: "message", T: RunbookChecklistStep, repeated: true },
+    { no: 13, name: "counts", kind: "message", T: RunbookChecklistCounts },
+    { no: 14, name: "created_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 15, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 16, name: "updated_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 18, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListRunbookChecklistsRequest
+ */
+export const ListRunbookChecklistsRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListRunbookChecklistsRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListRunbookChecklistsResponse
+ */
+export const ListRunbookChecklistsResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListRunbookChecklistsResponse",
+  () => [
+    { no: 1, name: "checklists", kind: "message", T: RunbookChecklistSummary, repeated: true },
+    { no: 2, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetRunbookChecklistRequest
+ */
+export const GetRunbookChecklistRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetRunbookChecklistRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "checklist_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetRunbookChecklistResponse
+ */
+export const GetRunbookChecklistResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetRunbookChecklistResponse",
+  () => [
+    { no: 1, name: "checklist", kind: "message", T: RunbookChecklistDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveRunbookChecklistRequest
+ */
+export const SaveRunbookChecklistRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveRunbookChecklistRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "checklist_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "finding_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "finding_title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "owner", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "steps", kind: "message", T: RunbookChecklistStep, repeated: true },
+    { no: 10, name: "expected_revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveRunbookChecklistResponse
+ */
+export const SaveRunbookChecklistResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveRunbookChecklistResponse",
+  () => [
+    { no: 1, name: "checklist", kind: "message", T: RunbookChecklistDetail },
+    { no: 2, name: "definition_version_bumped", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunChecklistDiagnosticReadRequest
+ */
+export const RunChecklistDiagnosticReadRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunChecklistDiagnosticReadRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "checklist_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "step_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "resource_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "resource_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "resource_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.RunChecklistDiagnosticReadResponse
+ */
+export const RunChecklistDiagnosticReadResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.RunChecklistDiagnosticReadResponse",
+  () => [
+    { no: 1, name: "checklist_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "step_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "observed_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "captured_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "candidate_evidence", kind: "message", T: RunbookStepEvidence, repeated: true },
+    { no: 7, name: "scope_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

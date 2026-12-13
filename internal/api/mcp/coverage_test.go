@@ -101,6 +101,10 @@ var optedOutRPCs = map[string]string{
 	"GetReleaseTrainPlan":                   "read-only pinned multi-application version-set plan evaluation, drift detection, and RollingSync owner context for the console Release Trains workbench and CLI; has no dedicated MCP tool contract yet.",
 	"ReviewReleaseTrainPlan":                "read-only draft version-set review, compatibility validation, and constituent blocker evaluation for the console Release Trains workbench and CLI; has no dedicated MCP tool contract yet.",
 	"SaveReleaseTrainPlan":                  "project-scoped durable version-set plan save and stale-pin revision refresh bound to expected_revision; deliberately owned by console and CLI human release planning flows.",
+	"ListRunbookChecklists":                 "project-scoped list of durable evidence-linked investigation checklists for the console Runbook tab and CLI; has no dedicated MCP tool contract yet.",
+	"GetRunbookChecklist":                   "read-only evidence-linked checklist detail and staleness evaluation for the console Runbook tab and CLI; has no dedicated MCP tool contract yet.",
+	"SaveRunbookChecklist":                  "durable versioned runbook checklist status, evidence attachment, and operator attestation mutation bound to expected_revision; deliberately owned by console and CLI human investigation flows.",
+	"RunChecklistDiagnosticRead":            "bounded, read-only investigator diagnostic read triggered explicitly from a runbook checklist step; fleet MCP already exposes investigate directly.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",
