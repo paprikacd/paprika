@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 
 import { ApplicationPromotionWorkbench } from "@/components/dashboard/application-promotion-workbench"
 import { ArtifactReleaseComposer } from "@/components/dashboard/artifact-release-composer"
+import { DeploymentExecutionJournal } from "@/components/dashboard/deployment-execution-journal"
 import { DeploymentPreflightWorkbench } from "@/components/dashboard/deployment-preflight-workbench"
 import { ApplicationReleaseHistory } from "@/components/dashboard/application-release-history"
 import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
@@ -246,6 +247,7 @@ const SUB_TABS = [
   { id: "promotion", label: "Promotion" },
   { id: "preflight", label: "Preflight" },
   { id: "artifact", label: "Artifact" },
+  { id: "journal", label: "Journal" },
   { id: "pipelines", label: "Pipelines" },
   { id: "policy", label: "Policy" },
   { id: "manifest", label: "Manifest" },
@@ -888,6 +890,14 @@ function ApplicationDetail() {
 
         {tab === "artifact" ? (
           <ArtifactReleaseComposer namespace={namespace} name={name} />
+        ) : null}
+
+        {tab === "journal" ? (
+          <DeploymentExecutionJournal
+            namespace={namespace}
+            name={name}
+            defaultReleaseName={application.releaseRef}
+          />
         ) : null}
 
         {tab === "pipelines" ? <PipelinesBoard application={application} /> : null}

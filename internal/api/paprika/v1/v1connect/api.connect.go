@@ -291,6 +291,9 @@ const (
 	// PaprikaServicePublishVersionedArtifactProcedure is the fully-qualified name of the
 	// PaprikaService's PublishVersionedArtifact RPC.
 	PaprikaServicePublishVersionedArtifactProcedure = "/paprika.v1.PaprikaService/PublishVersionedArtifact"
+	// PaprikaServiceGetDeploymentExecutionJournalProcedure is the fully-qualified name of the
+	// PaprikaService's GetDeploymentExecutionJournal RPC.
+	PaprikaServiceGetDeploymentExecutionJournalProcedure = "/paprika.v1.PaprikaService/GetDeploymentExecutionJournal"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -384,6 +387,8 @@ type PaprikaServiceClient interface {
 	GetArtifactComposer(context.Context, *connect.Request[v1.GetArtifactComposerRequest]) (*connect.Response[v1.GetArtifactComposerResponse], error)
 	ReviewArtifactPublication(context.Context, *connect.Request[v1.ReviewArtifactPublicationRequest]) (*connect.Response[v1.ReviewArtifactPublicationResponse], error)
 	PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error)
+	// Durable causal deployment execution journal (F29 / #246).
+	GetDeploymentExecutionJournal(context.Context, *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -913,6 +918,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("PublishVersionedArtifact")),
 			connect.WithClientOptions(opts...),
 		),
+		getDeploymentExecutionJournal: connect.NewClient[v1.GetDeploymentExecutionJournalRequest, v1.GetDeploymentExecutionJournalResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetDeploymentExecutionJournalProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentExecutionJournal")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1004,6 +1015,7 @@ type paprikaServiceClient struct {
 	getArtifactComposer                   *connect.Client[v1.GetArtifactComposerRequest, v1.GetArtifactComposerResponse]
 	reviewArtifactPublication             *connect.Client[v1.ReviewArtifactPublicationRequest, v1.ReviewArtifactPublicationResponse]
 	publishVersionedArtifact              *connect.Client[v1.PublishVersionedArtifactRequest, v1.PublishVersionedArtifactResponse]
+	getDeploymentExecutionJournal         *connect.Client[v1.GetDeploymentExecutionJournalRequest, v1.GetDeploymentExecutionJournalResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1437,6 +1449,11 @@ func (c *paprikaServiceClient) PublishVersionedArtifact(ctx context.Context, req
 	return c.publishVersionedArtifact.CallUnary(ctx, req)
 }
 
+// GetDeploymentExecutionJournal calls paprika.v1.PaprikaService.GetDeploymentExecutionJournal.
+func (c *paprikaServiceClient) GetDeploymentExecutionJournal(ctx context.Context, req *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error) {
+	return c.getDeploymentExecutionJournal.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1526,6 +1543,8 @@ type PaprikaServiceHandler interface {
 	GetArtifactComposer(context.Context, *connect.Request[v1.GetArtifactComposerRequest]) (*connect.Response[v1.GetArtifactComposerResponse], error)
 	ReviewArtifactPublication(context.Context, *connect.Request[v1.ReviewArtifactPublicationRequest]) (*connect.Response[v1.ReviewArtifactPublicationResponse], error)
 	PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error)
+	// Durable causal deployment execution journal (F29 / #246).
+	GetDeploymentExecutionJournal(context.Context, *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2051,6 +2070,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("PublishVersionedArtifact")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetDeploymentExecutionJournalHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetDeploymentExecutionJournalProcedure,
+		svc.GetDeploymentExecutionJournal,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentExecutionJournal")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2225,6 +2250,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceReviewArtifactPublicationHandler.ServeHTTP(w, r)
 		case PaprikaServicePublishVersionedArtifactProcedure:
 			paprikaServicePublishVersionedArtifactHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetDeploymentExecutionJournalProcedure:
+			paprikaServiceGetDeploymentExecutionJournalHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2576,6 +2603,10 @@ func (UnimplementedPaprikaServiceHandler) ReviewArtifactPublication(context.Cont
 
 func (UnimplementedPaprikaServiceHandler) PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.PublishVersionedArtifact is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetDeploymentExecutionJournal(context.Context, *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetDeploymentExecutionJournal is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

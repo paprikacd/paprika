@@ -100,33 +100,45 @@ func (s *PaprikaServer) GetDataSources(
 		IndexGeneration: generation,
 	}
 	for _, source := range detailDataSources {
-		if source.class == paprikav1.DataClass_DATA_CLASS_OWNERSHIP {
-			response.Sources = append(response.Sources, s.operationsDataSource(ctx, req.Msg.Namespace))
-			continue
-		}
-		// Capacity is the one class with a collector behind it, so it reports
-		// what a real read produced rather than the stub's fixed answer. For
-		// every other class, provider, observation time, staleness budget and
-		// retention stay zero: nothing is collecting, so each would be a claim.
-		if source.class == paprikav1.DataClass_DATA_CLASS_CLUSTER_CAPACITY {
-			response.Sources = append(response.Sources, s.capacityDataSourceStatus(ctx, req.Msg.Namespace, source.reason))
-			continue
-		}
-		if source.class == paprikav1.DataClass_DATA_CLASS_DRIFT_DETAIL {
-			response.Sources = append(response.Sources, s.driftDetailDataSourceStatus(source.reason))
-			continue
-		}
-		if source.class == paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY {
-			response.Sources = append(response.Sources, s.rolloutHistoryDataSourceStatus(ctx, req.Msg.Namespace, source.reason))
-			continue
-		}
-		response.Sources = append(response.Sources, &paprikav1.DataSourceStatus{
+		response.Sources = append(response.Sources, s.resolveDataSourceStatus(ctx, req.Msg.Namespace, source))
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (s *PaprikaServer) resolveDataSourceStatus(
+	ctx context.Context,
+	namespace *string,
+	source detailDataSource,
+) *paprikav1.DataSourceStatus {
+	switch source.class {
+	case paprikav1.DataClass_DATA_CLASS_OWNERSHIP:
+		return s.operationsDataSource(ctx, namespace)
+	case paprikav1.DataClass_DATA_CLASS_CLUSTER_CAPACITY:
+		return s.capacityDataSourceStatus(ctx, namespace, source.reason)
+	case paprikav1.DataClass_DATA_CLASS_DRIFT_DETAIL:
+		return s.driftDetailDataSourceStatus(source.reason)
+	case paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY:
+		return s.rolloutHistoryDataSourceStatus(ctx, namespace, source.reason)
+	case paprikav1.DataClass_DATA_CLASS_SOURCE_EVENTS, paprikav1.DataClass_DATA_CLASS_PIPELINE_RUNS:
+		return s.executionJournalDataSourceStatus(source.class, source.reason)
+	case paprikav1.DataClass_DATA_CLASS_UNSPECIFIED,
+		paprikav1.DataClass_DATA_CLASS_CLUSTER_INVENTORY,
+		paprikav1.DataClass_DATA_CLASS_APPLICATION_SIGNALS,
+		paprikav1.DataClass_DATA_CLASS_COST,
+		paprikav1.DataClass_DATA_CLASS_COMMIT_METADATA,
+		paprikav1.DataClass_DATA_CLASS_LIFECYCLE:
+		return &paprikav1.DataSourceStatus{
 			DataClass:         source.class,
 			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
 			UnavailableReason: source.reason,
-		})
+		}
+	default:
+		return &paprikav1.DataSourceStatus{
+			DataClass:         source.class,
+			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
+			UnavailableReason: source.reason,
+		}
 	}
-	return connect.NewResponse(response), nil
 }
 
 // GetRevisionInfo answers with an explicitly unconfigured commit rather than a

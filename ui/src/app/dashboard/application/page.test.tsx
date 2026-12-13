@@ -15,6 +15,7 @@ const mockClient = vi.hoisted(() => ({
   getApplicationPromotion: vi.fn(),
   getDeploymentPreflight: vi.fn(),
   getArtifactComposer: vi.fn(),
+  getDeploymentExecutionJournal: vi.fn(),
   reviewArtifactPublication: vi.fn(),
   publishVersionedArtifact: vi.fn(),
   approveApplicationPromotion: vi.fn(),

@@ -87,6 +87,7 @@ import (
 	"github.com/benebsworth/paprika/internal/fleet"
 	"github.com/benebsworth/paprika/internal/governance"
 	"github.com/benebsworth/paprika/internal/httpx"
+	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/kube"
 	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/mtls"
@@ -205,6 +206,7 @@ type cliConfig struct {
 	ShardIDSource                 string        `mapstructure:"shard-id-source"`
 	APIMaxConns                   int           `mapstructure:"api-max-conns"`
 	APILogStreamLimit             int           `mapstructure:"api-log-stream-limit"`
+	ExecutionJournalDir           string        `mapstructure:"execution-journal-dir"`
 	ObsQueryConcurrency           int           `mapstructure:"observability-query-concurrency"`
 	ObsQueryProviderConcurrency   int           `mapstructure:"observability-query-provider-concurrency"`
 	ObsQueryQueue                 int           `mapstructure:"observability-query-queue"`
@@ -851,6 +853,8 @@ func registerRepoServerFlags(fs *pflag.FlagSet) {
 			"when empty, GetObservabilityUsage answers NOT_CONFIGURED.")
 	fs.Duration("obs-provider-probe-interval", 5*time.Minute,
 		"How often the observability gateway probes registered providers and writes reachability status onto their CRs (0 disables status writes)")
+	fs.String("execution-journal-dir", "",
+		"Directory for durable append-oriented deployment execution journal storage (empty disables durable journal recording).")
 }
 
 // registerObservabilityCapacityFlags sizes the observability gateway's query
@@ -1302,6 +1306,13 @@ func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface
 		apiserver.WithObservabilityGateway(cfg.ObservabilityGatewayAddr, authCfg.TokenSecret, cfg.MCPPublicURL),
 		apiserver.WithLogStreamLimit(cfg.APILogStreamLimit),
 	)
+	if strings.TrimSpace(cfg.ExecutionJournalDir) != "" {
+		journalStore, jErr := journal.Open(journal.StoreOptions{Dir: strings.TrimSpace(cfg.ExecutionJournalDir)})
+		if jErr != nil {
+			return nil, nil, fmt.Errorf("open execution journal store: %w", jErr)
+		}
+		opts = append(opts, apiserver.WithExecutionJournal(journalStore))
+	}
 	paprikaServer := apiserver.NewPaprikaServer(apiClient, broker, opts...)
 
 	otelInterceptor, err := otelconnect.NewInterceptor()

@@ -51,20 +51,21 @@ func (s *PaprikaServer) ListSourceEvents(
 	if err := validateSourceEventKinds(req.Msg.Kinds); err != nil {
 		return nil, err
 	}
-	// None of the three list responses carries an index_generation, so the
-	// authorized scope is discarded; the call is made regardless because a stub
-	// must never be more permissive than the feed it stands in for.
-	if _, err := s.authorizeOptionalNamespaceScope(ctx, req.Msg.Namespace); err != nil {
-		return nil, err
+	if s.fleetIndex != nil || s.executionJournal == nil {
+		if _, err := s.authorizeOptionalNamespaceScope(ctx, req.Msg.Namespace); err != nil {
+			return nil, err
+		}
 	}
-	return connect.NewResponse(&paprikav1.ListSourceEventsResponse{
-		State:  paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
-		Events: []*paprikav1.SourceEvent{},
-		// Nothing is retained, so there is no horizon, no limit and no next page.
-		NextCursor:             "",
-		RetentionHorizonUnixMs: 0,
-		RetentionLimit:         0,
-	}), nil
+	if s.executionJournal == nil {
+		return connect.NewResponse(&paprikav1.ListSourceEventsResponse{
+			State:                  paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
+			Events:                 []*paprikav1.SourceEvent{},
+			NextCursor:             "",
+			RetentionHorizonUnixMs: 0,
+			RetentionLimit:         0,
+		}), nil
+	}
+	return s.listSourceEventsLive(ctx, req)
 }
 
 // ListRolloutHistory serves completed rollout records and durable decision
@@ -122,20 +123,21 @@ func (s *PaprikaServer) ListPipelineRuns(
 	if err := validateOptionalHistoryKey(req.Msg.Application, "application"); err != nil {
 		return nil, err
 	}
-	// None of the three list responses carries an index_generation, so the
-	// authorized scope is discarded; the call is made regardless because a stub
-	// must never be more permissive than the feed it stands in for.
-	if _, err := s.authorizeOptionalNamespaceScope(ctx, req.Msg.Namespace); err != nil {
-		return nil, err
+	if s.fleetIndex != nil || s.executionJournal == nil {
+		if _, err := s.authorizeOptionalNamespaceScope(ctx, req.Msg.Namespace); err != nil {
+			return nil, err
+		}
 	}
-	return connect.NewResponse(&paprikav1.ListPipelineRunsResponse{
-		State: paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
-		Runs:  []*paprikav1.PipelineRunSummary{},
-		// Nothing is retained, so there is no horizon, no limit and no next page.
-		NextCursor:             "",
-		RetentionHorizonUnixMs: 0,
-		RetentionLimit:         0,
-	}), nil
+	if s.executionJournal == nil {
+		return connect.NewResponse(&paprikav1.ListPipelineRunsResponse{
+			State:                  paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
+			Runs:                   []*paprikav1.PipelineRunSummary{},
+			NextCursor:             "",
+			RetentionHorizonUnixMs: 0,
+			RetentionLimit:         0,
+		}), nil
+	}
+	return s.listPipelineRunsLive(ctx, req)
 }
 
 // GetPipelineRun returns one recorded pipeline run.
@@ -150,10 +152,15 @@ func (s *PaprikaServer) GetPipelineRun(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Name, "name"); err != nil {
-		return nil, err
+	if s.fleetIndex != nil || s.executionJournal == nil {
+		if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Name, "name"); err != nil {
+			return nil, err
+		}
 	}
-	return nil, connect.NewError(connect.CodeNotFound, errors.New(pipelineRunsUnavailableReason))
+	if s.executionJournal == nil {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New(pipelineRunsUnavailableReason))
+	}
+	return s.getPipelineRunLive(ctx, req)
 }
 
 // validateHistoryWindow applies the paging and window rules shared by every

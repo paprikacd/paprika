@@ -21,6 +21,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/auth"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/engine"
+	"github.com/benebsworth/paprika/internal/journal"
 )
 
 const (
@@ -339,6 +340,18 @@ func (s *PaprikaServer) commitVersionedArtifactPublication(
 		}
 		return nil, fmt.Errorf("updating application inline artifact (%s): %w", cleanupNote, updateErr)
 	}
+
+	s.recordApplicationJournalEvent(ctx, updated, &journal.EventRecord{
+		ConfigID:      review.response.ConfigId,
+		ConfigHash:    review.response.ConfigHash,
+		ManifestRef:   review.cmName,
+		Revision:      review.inlineArtifact.Revision,
+		Category:      journal.CategoryCandidate,
+		Operation:     "Artifact publication",
+		Title:         "Versioned artifact published",
+		Status:        journal.StatusPassed,
+		ResultSummary: "Immutable snapshot published to spec.source.inline (deployment not requested)",
+	})
 
 	return connect.NewResponse(&paprikav1.PublishVersionedArtifactResponse{
 		Published:            true,

@@ -17,6 +17,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/auth"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/engine"
+	"github.com/benebsworth/paprika/internal/journal"
 )
 
 const (
@@ -89,6 +90,17 @@ func (s *PaprikaServer) ApproveApplicationPromotion(
 	); err != nil {
 		return nil, err
 	}
+
+	s.recordApplicationJournalEvent(ctx, app, &journal.EventRecord{
+		ReleaseName:   candidate.SourceRelease,
+		ReleaseUID:    candidate.SourceReleaseUID,
+		ConfigHash:    liveHash,
+		Category:      journal.CategoryApproval,
+		Operation:     "Approval",
+		Title:         "Approval bound",
+		Status:        journal.StatusPassed,
+		ResultSummary: "Promotion candidate approved for target configuration",
+	})
 
 	return connect.NewResponse(&paprikav1.ApproveApplicationPromotionResponse{
 		ApplicationNamespace: app.Namespace,

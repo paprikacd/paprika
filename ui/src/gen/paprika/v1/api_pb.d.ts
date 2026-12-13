@@ -1588,6 +1588,146 @@ export declare enum ArtifactPublicationState {
 }
 
 /**
+ * @generated from enum paprika.v1.ExecutionJournalEventCategory
+ */
+export declare enum ExecutionJournalEventCategory {
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_SOURCE = 1;
+   */
+  SOURCE = 1,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_CANDIDATE = 2;
+   */
+  CANDIDATE = 2,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_VERIFICATION = 3;
+   */
+  VERIFICATION = 3,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_APPROVAL = 4;
+   */
+  APPROVAL = 4,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_WINDOW = 5;
+   */
+  WINDOW = 5,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_APPLY = 6;
+   */
+  APPLY = 6,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_HEALTH = 7;
+   */
+  HEALTH = 7,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLBACK_PREVIEW = 8;
+   */
+  ROLLBACK_PREVIEW = 8,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLBACK = 9;
+   */
+  ROLLBACK = 9,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_ROLLOUT_GATE = 10;
+   */
+  ROLLOUT_GATE = 10,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_CATEGORY_PIPELINE_RUN = 11;
+   */
+  PIPELINE_RUN = 11,
+}
+
+/**
+ * @generated from enum paprika.v1.ExecutionJournalEventStatus
+ */
+export declare enum ExecutionJournalEventStatus {
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_STARTED = 1;
+   */
+  STARTED = 1,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_PASSED = 2;
+   */
+  PASSED = 2,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_ELIGIBLE = 3;
+   */
+  ELIGIBLE = 3,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_FAILED = 4;
+   */
+  FAILED = 4,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_PENDING = 5;
+   */
+  PENDING = 5,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_ABORTED = 6;
+   */
+  ABORTED = 6,
+
+  /**
+   * @generated from enum value: EXECUTION_JOURNAL_EVENT_STATUS_UNKNOWN = 7;
+   */
+  UNKNOWN = 7,
+}
+
+/**
+ * @generated from enum paprika.v1.ExecutionResourceRetentionState
+ */
+export declare enum ExecutionResourceRetentionState {
+  /**
+   * @generated from enum value: EXECUTION_RESOURCE_RETENTION_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: EXECUTION_RESOURCE_RETENTION_STATE_RETAINED = 1;
+   */
+  RETAINED = 1,
+
+  /**
+   * @generated from enum value: EXECUTION_RESOURCE_RETENTION_STATE_EXPIRED = 2;
+   */
+  EXPIRED = 2,
+
+  /**
+   * @generated from enum value: EXECUTION_RESOURCE_RETENTION_STATE_MISSING_EVIDENCE = 3;
+   */
+  MISSING_EVIDENCE = 3,
+
+  /**
+   * @generated from enum value: EXECUTION_RESOURCE_RETENTION_STATE_NOT_APPLICABLE = 4;
+   */
+  NOT_APPLICABLE = 4,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -16839,6 +16979,469 @@ export declare class PublishVersionedArtifactResponse extends Message<PublishVer
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PublishVersionedArtifactResponse;
 
   static equals(a: PublishVersionedArtifactResponse | PlainMessage<PublishVersionedArtifactResponse> | undefined, b: PublishVersionedArtifactResponse | PlainMessage<PublishVersionedArtifactResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalComponent
+ */
+export declare class ExecutionJournalComponent extends Message<ExecutionJournalComponent> {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string digest = 2;
+   */
+  digest: string;
+
+  constructor(data?: PartialMessage<ExecutionJournalComponent>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ExecutionJournalComponent";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExecutionJournalComponent;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExecutionJournalComponent;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExecutionJournalComponent;
+
+  static equals(a: ExecutionJournalComponent | PlainMessage<ExecutionJournalComponent> | undefined, b: ExecutionJournalComponent | PlainMessage<ExecutionJournalComponent> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalResourceRef
+ */
+export declare class ExecutionJournalResourceRef extends Message<ExecutionJournalResourceRef> {
+  /**
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string uid = 4;
+   */
+  uid: string;
+
+  /**
+   * @generated from field: string log_ref = 5;
+   */
+  logRef: string;
+
+  /**
+   * @generated from field: paprika.v1.ExecutionResourceRetentionState retention_state = 6;
+   */
+  retentionState: ExecutionResourceRetentionState;
+
+  /**
+   * @generated from field: string retention_detail = 7;
+   */
+  retentionDetail: string;
+
+  constructor(data?: PartialMessage<ExecutionJournalResourceRef>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ExecutionJournalResourceRef";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExecutionJournalResourceRef;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExecutionJournalResourceRef;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExecutionJournalResourceRef;
+
+  static equals(a: ExecutionJournalResourceRef | PlainMessage<ExecutionJournalResourceRef> | undefined, b: ExecutionJournalResourceRef | PlainMessage<ExecutionJournalResourceRef> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalLinkedReceipt
+ */
+export declare class ExecutionJournalLinkedReceipt extends Message<ExecutionJournalLinkedReceipt> {
+  /**
+   * @generated from field: string rollout_namespace = 1;
+   */
+  rolloutNamespace: string;
+
+  /**
+   * @generated from field: string rollout_name = 2;
+   */
+  rolloutName: string;
+
+  /**
+   * @generated from field: string receipt_id = 3;
+   */
+  receiptId: string;
+
+  constructor(data?: PartialMessage<ExecutionJournalLinkedReceipt>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ExecutionJournalLinkedReceipt";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExecutionJournalLinkedReceipt;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExecutionJournalLinkedReceipt;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExecutionJournalLinkedReceipt;
+
+  static equals(a: ExecutionJournalLinkedReceipt | PlainMessage<ExecutionJournalLinkedReceipt> | undefined, b: ExecutionJournalLinkedReceipt | PlainMessage<ExecutionJournalLinkedReceipt> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalEvent
+ */
+export declare class ExecutionJournalEvent extends Message<ExecutionJournalEvent> {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+
+  /**
+   * @generated from field: uint64 ingestion_seq = 2;
+   */
+  ingestionSeq: bigint;
+
+  /**
+   * @generated from field: int64 occurred_at_unix_ms = 3;
+   */
+  occurredAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 recorded_at_unix_ms = 4;
+   */
+  recordedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool out_of_order = 5;
+   */
+  outOfOrder: boolean;
+
+  /**
+   * @generated from field: bool delayed = 6;
+   */
+  delayed: boolean;
+
+  /**
+   * @generated from field: string release_name = 7;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string release_uid = 8;
+   */
+  releaseUid: string;
+
+  /**
+   * @generated from field: string attempt_id = 9;
+   */
+  attemptId: string;
+
+  /**
+   * @generated from field: string config_id = 10;
+   */
+  configId: string;
+
+  /**
+   * @generated from field: string config_hash = 11;
+   */
+  configHash: string;
+
+  /**
+   * @generated from field: string manifest_ref = 12;
+   */
+  manifestRef: string;
+
+  /**
+   * @generated from field: string revision = 13;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: string cluster_label = 14;
+   */
+  clusterLabel: string;
+
+  /**
+   * @generated from field: string target_namespace = 15;
+   */
+  targetNamespace: string;
+
+  /**
+   * @generated from field: paprika.v1.ExecutionJournalEventCategory category = 16;
+   */
+  category: ExecutionJournalEventCategory;
+
+  /**
+   * @generated from field: string operation = 17;
+   */
+  operation: string;
+
+  /**
+   * @generated from field: string title = 18;
+   */
+  title: string;
+
+  /**
+   * @generated from field: paprika.v1.ExecutionJournalEventStatus status = 19;
+   */
+  status: ExecutionJournalEventStatus;
+
+  /**
+   * @generated from field: string result_summary = 20;
+   */
+  resultSummary: string;
+
+  /**
+   * @generated from field: string detail = 21;
+   */
+  detail: string;
+
+  /**
+   * @generated from field: string actor = 22;
+   */
+  actor: string;
+
+  /**
+   * @generated from field: string causal_parent_id = 23;
+   */
+  causalParentId: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.ExecutionJournalComponent components = 24;
+   */
+  components: ExecutionJournalComponent[];
+
+  /**
+   * @generated from field: paprika.v1.ExecutionJournalResourceRef resource_ref = 25;
+   */
+  resourceRef?: ExecutionJournalResourceRef;
+
+  /**
+   * @generated from field: paprika.v1.ExecutionJournalLinkedReceipt linked_receipt = 26;
+   */
+  linkedReceipt?: ExecutionJournalLinkedReceipt;
+
+  /**
+   * @generated from field: string scope_note = 27;
+   */
+  scopeNote: string;
+
+  constructor(data?: PartialMessage<ExecutionJournalEvent>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ExecutionJournalEvent";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExecutionJournalEvent;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExecutionJournalEvent;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExecutionJournalEvent;
+
+  static equals(a: ExecutionJournalEvent | PlainMessage<ExecutionJournalEvent> | undefined, b: ExecutionJournalEvent | PlainMessage<ExecutionJournalEvent> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ExecutionJournalGap
+ */
+export declare class ExecutionJournalGap extends Message<ExecutionJournalGap> {
+  /**
+   * @generated from field: string gap_id = 1;
+   */
+  gapId: string;
+
+  /**
+   * @generated from field: int64 start_at_unix_ms = 2;
+   */
+  startAtUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 end_at_unix_ms = 3;
+   */
+  endAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string reason = 4;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string detail = 5;
+   */
+  detail: string;
+
+  constructor(data?: PartialMessage<ExecutionJournalGap>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ExecutionJournalGap";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ExecutionJournalGap;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ExecutionJournalGap;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ExecutionJournalGap;
+
+  static equals(a: ExecutionJournalGap | PlainMessage<ExecutionJournalGap> | undefined, b: ExecutionJournalGap | PlainMessage<ExecutionJournalGap> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetDeploymentExecutionJournalRequest
+ */
+export declare class GetDeploymentExecutionJournalRequest extends Message<GetDeploymentExecutionJournalRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string release_name = 3;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: int64 since_unix_ms = 4;
+   */
+  sinceUnixMs: bigint;
+
+  /**
+   * @generated from field: uint32 page_size = 5;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string cursor = 6;
+   */
+  cursor: string;
+
+  constructor(data?: PartialMessage<GetDeploymentExecutionJournalRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetDeploymentExecutionJournalRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDeploymentExecutionJournalRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDeploymentExecutionJournalRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDeploymentExecutionJournalRequest;
+
+  static equals(a: GetDeploymentExecutionJournalRequest | PlainMessage<GetDeploymentExecutionJournalRequest> | undefined, b: GetDeploymentExecutionJournalRequest | PlainMessage<GetDeploymentExecutionJournalRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetDeploymentExecutionJournalResponse
+ */
+export declare class GetDeploymentExecutionJournalResponse extends Message<GetDeploymentExecutionJournalResponse> {
+  /**
+   * @generated from field: paprika.v1.DataState state = 1;
+   */
+  state: DataState;
+
+  /**
+   * @generated from field: string unavailable_reason = 2;
+   */
+  unavailableReason: string;
+
+  /**
+   * @generated from field: paprika.v1.FleetObjectKey application = 3;
+   */
+  application?: FleetObjectKey;
+
+  /**
+   * @generated from field: string release_name = 4;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string config_id = 5;
+   */
+  configId: string;
+
+  /**
+   * @generated from field: string target_label = 6;
+   */
+  targetLabel: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.ExecutionJournalEvent events = 7;
+   */
+  events: ExecutionJournalEvent[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ExecutionJournalGap gaps = 8;
+   */
+  gaps: ExecutionJournalGap[];
+
+  /**
+   * @generated from field: string next_cursor = 9;
+   */
+  nextCursor: string;
+
+  /**
+   * @generated from field: int64 window_start_unix_ms = 10;
+   */
+  windowStartUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 window_end_unix_ms = 11;
+   */
+  windowEndUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 retention_horizon_unix_ms = 12;
+   */
+  retentionHorizonUnixMs: bigint;
+
+  /**
+   * @generated from field: uint32 retention_limit = 13;
+   */
+  retentionLimit: number;
+
+  /**
+   * @generated from field: uint64 evicted_count = 14;
+   */
+  evictedCount: bigint;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 15;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string chronology_notice = 16;
+   */
+  chronologyNotice: string;
+
+  constructor(data?: PartialMessage<GetDeploymentExecutionJournalResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetDeploymentExecutionJournalResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDeploymentExecutionJournalResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDeploymentExecutionJournalResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDeploymentExecutionJournalResponse;
+
+  static equals(a: GetDeploymentExecutionJournalResponse | PlainMessage<GetDeploymentExecutionJournalResponse> | undefined, b: GetDeploymentExecutionJournalResponse | PlainMessage<GetDeploymentExecutionJournalResponse> | undefined): boolean;
 }
 
 /**
