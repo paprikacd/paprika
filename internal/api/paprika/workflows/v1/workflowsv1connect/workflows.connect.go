@@ -51,6 +51,27 @@ const (
 	// WorkflowPlatformServiceEvaluateAgentFixtureProcedure is the fully-qualified name of the
 	// WorkflowPlatformService's EvaluateAgentFixture RPC.
 	WorkflowPlatformServiceEvaluateAgentFixtureProcedure = "/paprika.workflows.v1.WorkflowPlatformService/EvaluateAgentFixture"
+	// WorkflowPlatformServiceListWorkflowDefinitionsProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's ListWorkflowDefinitions RPC.
+	WorkflowPlatformServiceListWorkflowDefinitionsProcedure = "/paprika.workflows.v1.WorkflowPlatformService/ListWorkflowDefinitions"
+	// WorkflowPlatformServiceGetWorkflowDefinitionProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's GetWorkflowDefinition RPC.
+	WorkflowPlatformServiceGetWorkflowDefinitionProcedure = "/paprika.workflows.v1.WorkflowPlatformService/GetWorkflowDefinition"
+	// WorkflowPlatformServiceSaveWorkflowDraftProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's SaveWorkflowDraft RPC.
+	WorkflowPlatformServiceSaveWorkflowDraftProcedure = "/paprika.workflows.v1.WorkflowPlatformService/SaveWorkflowDraft"
+	// WorkflowPlatformServiceValidateWorkflowDraftProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's ValidateWorkflowDraft RPC.
+	WorkflowPlatformServiceValidateWorkflowDraftProcedure = "/paprika.workflows.v1.WorkflowPlatformService/ValidateWorkflowDraft"
+	// WorkflowPlatformServicePublishWorkflowVersionProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's PublishWorkflowVersion RPC.
+	WorkflowPlatformServicePublishWorkflowVersionProcedure = "/paprika.workflows.v1.WorkflowPlatformService/PublishWorkflowVersion"
+	// WorkflowPlatformServiceProposeWorkflowDiffProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's ProposeWorkflowDiff RPC.
+	WorkflowPlatformServiceProposeWorkflowDiffProcedure = "/paprika.workflows.v1.WorkflowPlatformService/ProposeWorkflowDiff"
+	// WorkflowPlatformServiceTestWorkflowDraftProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's TestWorkflowDraft RPC.
+	WorkflowPlatformServiceTestWorkflowDraftProcedure = "/paprika.workflows.v1.WorkflowPlatformService/TestWorkflowDraft"
 )
 
 // WorkflowPlatformServiceClient is a client for the paprika.workflows.v1.WorkflowPlatformService
@@ -63,6 +84,15 @@ type WorkflowPlatformServiceClient interface {
 	ContinueAgentTask(context.Context, *connect.Request[v1.ContinueAgentTaskRequest]) (*connect.Response[v1.ContinueAgentTaskResponse], error)
 	CancelAgentTask(context.Context, *connect.Request[v1.CancelAgentTaskRequest]) (*connect.Response[v1.CancelAgentTaskResponse], error)
 	EvaluateAgentFixture(context.Context, *connect.Request[v1.EvaluateAgentFixtureRequest]) (*connect.Response[v1.EvaluateAgentFixtureResponse], error)
+	// Workflow Studio: canonical draft across Canvas/Outline/Source, validation, immutable publication,
+	// inspectable AI graph diffs, and stubbed preview (#266).
+	ListWorkflowDefinitions(context.Context, *connect.Request[v1.ListWorkflowDefinitionsRequest]) (*connect.Response[v1.ListWorkflowDefinitionsResponse], error)
+	GetWorkflowDefinition(context.Context, *connect.Request[v1.GetWorkflowDefinitionRequest]) (*connect.Response[v1.GetWorkflowDefinitionResponse], error)
+	SaveWorkflowDraft(context.Context, *connect.Request[v1.SaveWorkflowDraftRequest]) (*connect.Response[v1.SaveWorkflowDraftResponse], error)
+	ValidateWorkflowDraft(context.Context, *connect.Request[v1.ValidateWorkflowDraftRequest]) (*connect.Response[v1.ValidateWorkflowDraftResponse], error)
+	PublishWorkflowVersion(context.Context, *connect.Request[v1.PublishWorkflowVersionRequest]) (*connect.Response[v1.PublishWorkflowVersionResponse], error)
+	ProposeWorkflowDiff(context.Context, *connect.Request[v1.ProposeWorkflowDiffRequest]) (*connect.Response[v1.ProposeWorkflowDiffResponse], error)
+	TestWorkflowDraft(context.Context, *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error)
 }
 
 // NewWorkflowPlatformServiceClient constructs a client for the
@@ -113,17 +143,66 @@ func NewWorkflowPlatformServiceClient(httpClient connect.HTTPClient, baseURL str
 			connect.WithSchema(workflowPlatformServiceMethods.ByName("EvaluateAgentFixture")),
 			connect.WithClientOptions(opts...),
 		),
+		listWorkflowDefinitions: connect.NewClient[v1.ListWorkflowDefinitionsRequest, v1.ListWorkflowDefinitionsResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceListWorkflowDefinitionsProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("ListWorkflowDefinitions")),
+			connect.WithClientOptions(opts...),
+		),
+		getWorkflowDefinition: connect.NewClient[v1.GetWorkflowDefinitionRequest, v1.GetWorkflowDefinitionResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceGetWorkflowDefinitionProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("GetWorkflowDefinition")),
+			connect.WithClientOptions(opts...),
+		),
+		saveWorkflowDraft: connect.NewClient[v1.SaveWorkflowDraftRequest, v1.SaveWorkflowDraftResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceSaveWorkflowDraftProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("SaveWorkflowDraft")),
+			connect.WithClientOptions(opts...),
+		),
+		validateWorkflowDraft: connect.NewClient[v1.ValidateWorkflowDraftRequest, v1.ValidateWorkflowDraftResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceValidateWorkflowDraftProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("ValidateWorkflowDraft")),
+			connect.WithClientOptions(opts...),
+		),
+		publishWorkflowVersion: connect.NewClient[v1.PublishWorkflowVersionRequest, v1.PublishWorkflowVersionResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServicePublishWorkflowVersionProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("PublishWorkflowVersion")),
+			connect.WithClientOptions(opts...),
+		),
+		proposeWorkflowDiff: connect.NewClient[v1.ProposeWorkflowDiffRequest, v1.ProposeWorkflowDiffResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceProposeWorkflowDiffProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("ProposeWorkflowDiff")),
+			connect.WithClientOptions(opts...),
+		),
+		testWorkflowDraft: connect.NewClient[v1.TestWorkflowDraftRequest, v1.TestWorkflowDraftResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceTestWorkflowDraftProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("TestWorkflowDraft")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // workflowPlatformServiceClient implements WorkflowPlatformServiceClient.
 type workflowPlatformServiceClient struct {
-	listAgentTasks       *connect.Client[v1.ListAgentTasksRequest, v1.ListAgentTasksResponse]
-	getAgentTask         *connect.Client[v1.GetAgentTaskRequest, v1.GetAgentTaskResponse]
-	createAgentTask      *connect.Client[v1.CreateAgentTaskRequest, v1.CreateAgentTaskResponse]
-	continueAgentTask    *connect.Client[v1.ContinueAgentTaskRequest, v1.ContinueAgentTaskResponse]
-	cancelAgentTask      *connect.Client[v1.CancelAgentTaskRequest, v1.CancelAgentTaskResponse]
-	evaluateAgentFixture *connect.Client[v1.EvaluateAgentFixtureRequest, v1.EvaluateAgentFixtureResponse]
+	listAgentTasks          *connect.Client[v1.ListAgentTasksRequest, v1.ListAgentTasksResponse]
+	getAgentTask            *connect.Client[v1.GetAgentTaskRequest, v1.GetAgentTaskResponse]
+	createAgentTask         *connect.Client[v1.CreateAgentTaskRequest, v1.CreateAgentTaskResponse]
+	continueAgentTask       *connect.Client[v1.ContinueAgentTaskRequest, v1.ContinueAgentTaskResponse]
+	cancelAgentTask         *connect.Client[v1.CancelAgentTaskRequest, v1.CancelAgentTaskResponse]
+	evaluateAgentFixture    *connect.Client[v1.EvaluateAgentFixtureRequest, v1.EvaluateAgentFixtureResponse]
+	listWorkflowDefinitions *connect.Client[v1.ListWorkflowDefinitionsRequest, v1.ListWorkflowDefinitionsResponse]
+	getWorkflowDefinition   *connect.Client[v1.GetWorkflowDefinitionRequest, v1.GetWorkflowDefinitionResponse]
+	saveWorkflowDraft       *connect.Client[v1.SaveWorkflowDraftRequest, v1.SaveWorkflowDraftResponse]
+	validateWorkflowDraft   *connect.Client[v1.ValidateWorkflowDraftRequest, v1.ValidateWorkflowDraftResponse]
+	publishWorkflowVersion  *connect.Client[v1.PublishWorkflowVersionRequest, v1.PublishWorkflowVersionResponse]
+	proposeWorkflowDiff     *connect.Client[v1.ProposeWorkflowDiffRequest, v1.ProposeWorkflowDiffResponse]
+	testWorkflowDraft       *connect.Client[v1.TestWorkflowDraftRequest, v1.TestWorkflowDraftResponse]
 }
 
 // ListAgentTasks calls paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks.
@@ -156,6 +235,42 @@ func (c *workflowPlatformServiceClient) EvaluateAgentFixture(ctx context.Context
 	return c.evaluateAgentFixture.CallUnary(ctx, req)
 }
 
+// ListWorkflowDefinitions calls
+// paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions.
+func (c *workflowPlatformServiceClient) ListWorkflowDefinitions(ctx context.Context, req *connect.Request[v1.ListWorkflowDefinitionsRequest]) (*connect.Response[v1.ListWorkflowDefinitionsResponse], error) {
+	return c.listWorkflowDefinitions.CallUnary(ctx, req)
+}
+
+// GetWorkflowDefinition calls paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition.
+func (c *workflowPlatformServiceClient) GetWorkflowDefinition(ctx context.Context, req *connect.Request[v1.GetWorkflowDefinitionRequest]) (*connect.Response[v1.GetWorkflowDefinitionResponse], error) {
+	return c.getWorkflowDefinition.CallUnary(ctx, req)
+}
+
+// SaveWorkflowDraft calls paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft.
+func (c *workflowPlatformServiceClient) SaveWorkflowDraft(ctx context.Context, req *connect.Request[v1.SaveWorkflowDraftRequest]) (*connect.Response[v1.SaveWorkflowDraftResponse], error) {
+	return c.saveWorkflowDraft.CallUnary(ctx, req)
+}
+
+// ValidateWorkflowDraft calls paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft.
+func (c *workflowPlatformServiceClient) ValidateWorkflowDraft(ctx context.Context, req *connect.Request[v1.ValidateWorkflowDraftRequest]) (*connect.Response[v1.ValidateWorkflowDraftResponse], error) {
+	return c.validateWorkflowDraft.CallUnary(ctx, req)
+}
+
+// PublishWorkflowVersion calls paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion.
+func (c *workflowPlatformServiceClient) PublishWorkflowVersion(ctx context.Context, req *connect.Request[v1.PublishWorkflowVersionRequest]) (*connect.Response[v1.PublishWorkflowVersionResponse], error) {
+	return c.publishWorkflowVersion.CallUnary(ctx, req)
+}
+
+// ProposeWorkflowDiff calls paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff.
+func (c *workflowPlatformServiceClient) ProposeWorkflowDiff(ctx context.Context, req *connect.Request[v1.ProposeWorkflowDiffRequest]) (*connect.Response[v1.ProposeWorkflowDiffResponse], error) {
+	return c.proposeWorkflowDiff.CallUnary(ctx, req)
+}
+
+// TestWorkflowDraft calls paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft.
+func (c *workflowPlatformServiceClient) TestWorkflowDraft(ctx context.Context, req *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error) {
+	return c.testWorkflowDraft.CallUnary(ctx, req)
+}
+
 // WorkflowPlatformServiceHandler is an implementation of the
 // paprika.workflows.v1.WorkflowPlatformService service.
 type WorkflowPlatformServiceHandler interface {
@@ -166,6 +281,15 @@ type WorkflowPlatformServiceHandler interface {
 	ContinueAgentTask(context.Context, *connect.Request[v1.ContinueAgentTaskRequest]) (*connect.Response[v1.ContinueAgentTaskResponse], error)
 	CancelAgentTask(context.Context, *connect.Request[v1.CancelAgentTaskRequest]) (*connect.Response[v1.CancelAgentTaskResponse], error)
 	EvaluateAgentFixture(context.Context, *connect.Request[v1.EvaluateAgentFixtureRequest]) (*connect.Response[v1.EvaluateAgentFixtureResponse], error)
+	// Workflow Studio: canonical draft across Canvas/Outline/Source, validation, immutable publication,
+	// inspectable AI graph diffs, and stubbed preview (#266).
+	ListWorkflowDefinitions(context.Context, *connect.Request[v1.ListWorkflowDefinitionsRequest]) (*connect.Response[v1.ListWorkflowDefinitionsResponse], error)
+	GetWorkflowDefinition(context.Context, *connect.Request[v1.GetWorkflowDefinitionRequest]) (*connect.Response[v1.GetWorkflowDefinitionResponse], error)
+	SaveWorkflowDraft(context.Context, *connect.Request[v1.SaveWorkflowDraftRequest]) (*connect.Response[v1.SaveWorkflowDraftResponse], error)
+	ValidateWorkflowDraft(context.Context, *connect.Request[v1.ValidateWorkflowDraftRequest]) (*connect.Response[v1.ValidateWorkflowDraftResponse], error)
+	PublishWorkflowVersion(context.Context, *connect.Request[v1.PublishWorkflowVersionRequest]) (*connect.Response[v1.PublishWorkflowVersionResponse], error)
+	ProposeWorkflowDiff(context.Context, *connect.Request[v1.ProposeWorkflowDiffRequest]) (*connect.Response[v1.ProposeWorkflowDiffResponse], error)
+	TestWorkflowDraft(context.Context, *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error)
 }
 
 // NewWorkflowPlatformServiceHandler builds an HTTP handler from the service implementation. It
@@ -211,6 +335,48 @@ func NewWorkflowPlatformServiceHandler(svc WorkflowPlatformServiceHandler, opts 
 		connect.WithSchema(workflowPlatformServiceMethods.ByName("EvaluateAgentFixture")),
 		connect.WithHandlerOptions(opts...),
 	)
+	workflowPlatformServiceListWorkflowDefinitionsHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceListWorkflowDefinitionsProcedure,
+		svc.ListWorkflowDefinitions,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("ListWorkflowDefinitions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceGetWorkflowDefinitionHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceGetWorkflowDefinitionProcedure,
+		svc.GetWorkflowDefinition,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("GetWorkflowDefinition")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceSaveWorkflowDraftHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceSaveWorkflowDraftProcedure,
+		svc.SaveWorkflowDraft,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("SaveWorkflowDraft")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceValidateWorkflowDraftHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceValidateWorkflowDraftProcedure,
+		svc.ValidateWorkflowDraft,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("ValidateWorkflowDraft")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServicePublishWorkflowVersionHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServicePublishWorkflowVersionProcedure,
+		svc.PublishWorkflowVersion,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("PublishWorkflowVersion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceProposeWorkflowDiffHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceProposeWorkflowDiffProcedure,
+		svc.ProposeWorkflowDiff,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("ProposeWorkflowDiff")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceTestWorkflowDraftHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceTestWorkflowDraftProcedure,
+		svc.TestWorkflowDraft,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("TestWorkflowDraft")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.workflows.v1.WorkflowPlatformService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WorkflowPlatformServiceListAgentTasksProcedure:
@@ -225,6 +391,20 @@ func NewWorkflowPlatformServiceHandler(svc WorkflowPlatformServiceHandler, opts 
 			workflowPlatformServiceCancelAgentTaskHandler.ServeHTTP(w, r)
 		case WorkflowPlatformServiceEvaluateAgentFixtureProcedure:
 			workflowPlatformServiceEvaluateAgentFixtureHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceListWorkflowDefinitionsProcedure:
+			workflowPlatformServiceListWorkflowDefinitionsHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceGetWorkflowDefinitionProcedure:
+			workflowPlatformServiceGetWorkflowDefinitionHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceSaveWorkflowDraftProcedure:
+			workflowPlatformServiceSaveWorkflowDraftHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceValidateWorkflowDraftProcedure:
+			workflowPlatformServiceValidateWorkflowDraftHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServicePublishWorkflowVersionProcedure:
+			workflowPlatformServicePublishWorkflowVersionHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceProposeWorkflowDiffProcedure:
+			workflowPlatformServiceProposeWorkflowDiffHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceTestWorkflowDraftProcedure:
+			workflowPlatformServiceTestWorkflowDraftHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -256,4 +436,32 @@ func (UnimplementedWorkflowPlatformServiceHandler) CancelAgentTask(context.Conte
 
 func (UnimplementedWorkflowPlatformServiceHandler) EvaluateAgentFixture(context.Context, *connect.Request[v1.EvaluateAgentFixtureRequest]) (*connect.Response[v1.EvaluateAgentFixtureResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.EvaluateAgentFixture is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) ListWorkflowDefinitions(context.Context, *connect.Request[v1.ListWorkflowDefinitionsRequest]) (*connect.Response[v1.ListWorkflowDefinitionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) GetWorkflowDefinition(context.Context, *connect.Request[v1.GetWorkflowDefinitionRequest]) (*connect.Response[v1.GetWorkflowDefinitionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) SaveWorkflowDraft(context.Context, *connect.Request[v1.SaveWorkflowDraftRequest]) (*connect.Response[v1.SaveWorkflowDraftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) ValidateWorkflowDraft(context.Context, *connect.Request[v1.ValidateWorkflowDraftRequest]) (*connect.Response[v1.ValidateWorkflowDraftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) PublishWorkflowVersion(context.Context, *connect.Request[v1.PublishWorkflowVersionRequest]) (*connect.Response[v1.PublishWorkflowVersionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) ProposeWorkflowDiff(context.Context, *connect.Request[v1.ProposeWorkflowDiffRequest]) (*connect.Response[v1.ProposeWorkflowDiffResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) TestWorkflowDraft(context.Context, *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft is not implemented"))
 }

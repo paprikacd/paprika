@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, GetAgentTaskRequest, GetAgentTaskResponse, ListAgentTasksRequest, ListAgentTasksResponse } from "./workflows_pb.js";
+import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -70,6 +70,72 @@ export declare const WorkflowPlatformService: {
       readonly name: "EvaluateAgentFixture",
       readonly I: typeof EvaluateAgentFixtureRequest,
       readonly O: typeof EvaluateAgentFixtureResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Workflow Studio: canonical draft across Canvas/Outline/Source, validation, immutable publication,
+     * inspectable AI graph diffs, and stubbed preview (#266).
+     *
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions
+     */
+    readonly listWorkflowDefinitions: {
+      readonly name: "ListWorkflowDefinitions",
+      readonly I: typeof ListWorkflowDefinitionsRequest,
+      readonly O: typeof ListWorkflowDefinitionsResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition
+     */
+    readonly getWorkflowDefinition: {
+      readonly name: "GetWorkflowDefinition",
+      readonly I: typeof GetWorkflowDefinitionRequest,
+      readonly O: typeof GetWorkflowDefinitionResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft
+     */
+    readonly saveWorkflowDraft: {
+      readonly name: "SaveWorkflowDraft",
+      readonly I: typeof SaveWorkflowDraftRequest,
+      readonly O: typeof SaveWorkflowDraftResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft
+     */
+    readonly validateWorkflowDraft: {
+      readonly name: "ValidateWorkflowDraft",
+      readonly I: typeof ValidateWorkflowDraftRequest,
+      readonly O: typeof ValidateWorkflowDraftResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion
+     */
+    readonly publishWorkflowVersion: {
+      readonly name: "PublishWorkflowVersion",
+      readonly I: typeof PublishWorkflowVersionRequest,
+      readonly O: typeof PublishWorkflowVersionResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff
+     */
+    readonly proposeWorkflowDiff: {
+      readonly name: "ProposeWorkflowDiff",
+      readonly I: typeof ProposeWorkflowDiffRequest,
+      readonly O: typeof ProposeWorkflowDiffResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft
+     */
+    readonly testWorkflowDraft: {
+      readonly name: "TestWorkflowDraft",
+      readonly I: typeof TestWorkflowDraftRequest,
+      readonly O: typeof TestWorkflowDraftResponse,
       readonly kind: MethodKind.Unary,
     },
   }

@@ -4,6 +4,20 @@ import userEvent from "@testing-library/user-event"
 
 import type { PipelineStepNode } from "@/components/dashboard/pipeline-dag-node"
 
+const layoutSpy = vi.fn()
+const capturedNodes: PipelineStepNode[][] = []
+
+vi.mock("@dagrejs/dagre", async () => {
+  const actual = await vi.importActual<typeof import("@dagrejs/dagre")>("@dagrejs/dagre")
+  return {
+    ...actual,
+    layout: (g: Parameters<typeof actual.layout>[0]) => {
+      layoutSpy()
+      return actual.layout(g)
+    },
+  }
+})
+
 // xyflow needs a real viewport to lay anything out. The mock keeps the
 // contract that matters here — the nodes the component decided to draw, and
 // the node component it drew them with.
@@ -14,14 +28,17 @@ vi.mock("@xyflow/react", () => ({
   }: {
     nodes: PipelineStepNode[]
     nodeTypes: Record<string, React.ComponentType<{ id: string; data: unknown }>>
-  }) => (
-    <div data-testid="react-flow">
-      {nodes.map((node) => {
-        const NodeComponent = nodeTypes[node.type ?? ""]
-        return <NodeComponent key={node.id} id={node.id} data={node.data} />
-      })}
-    </div>
-  ),
+  }) => {
+    capturedNodes.push(nodes)
+    return (
+      <div data-testid="react-flow">
+        {nodes.map((node) => {
+          const NodeComponent = nodeTypes[node.type ?? ""]
+          return <NodeComponent key={node.id} id={node.id} data={node.data} />
+        })}
+      </div>
+    )
+  },
   Handle: () => null,
   Position: { Top: "top", Bottom: "bottom" },
 }))
@@ -112,5 +129,41 @@ describe("PipelineDAG", () => {
     renderDag({ steps: many, stepStatuses: [] })
     expect(screen.getAllByRole("button")).toHaveLength(MAX_DAG_NODES)
     expect(screen.getByText("12 further steps not drawn")).toBeInTheDocument()
+  })
+
+  it("does not rerun dagre layout on elapsed-time refresh ticks (#266)", () => {
+    layoutSpy.mockClear()
+    const { rerender } = renderDag({ nowMs: NOW, selectedStep: "checkout" })
+    expect(layoutSpy).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <PipelineDAG
+        steps={steps}
+        stepStatuses={statuses}
+        selectedStep="build"
+        onStepSelect={vi.fn()}
+        nowMs={NOW + 15_000}
+      />
+    )
+    expect(layoutSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it("uses persisted authored positions without invoking dagre auto-layout (#266)", () => {
+    layoutSpy.mockClear()
+    capturedNodes.length = 0
+
+    renderDag({
+      persistedPositions: {
+        checkout: { x: 100, y: 40 },
+        build: { x: 240, y: 160 },
+        "unit-test": { x: 380, y: 280 },
+      },
+    })
+
+    expect(layoutSpy).toHaveBeenCalledTimes(0)
+    const latest = capturedNodes[capturedNodes.length - 1]
+    expect(latest.find((n) => n.id === "checkout")?.position).toEqual({ x: 100, y: 40 })
+    expect(latest.find((n) => n.id === "build")?.position).toEqual({ x: 240, y: 160 })
+    expect(latest.find((n) => n.id === "unit-test")?.position).toEqual({ x: 380, y: 280 })
   })
 })

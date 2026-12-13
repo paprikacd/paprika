@@ -165,6 +165,12 @@ function PipelinesList() {
             Pipelines
           </Link>
           <Link
+            href="/dashboard/pipelines/studio/"
+            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
+          >
+            Studio
+          </Link>
+          <Link
             href="/dashboard/pipelines/actions/"
             className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
           >
