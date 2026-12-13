@@ -44,7 +44,7 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Run Kubernetes delivery pipelines</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/" aria-current="page">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li><li class="toc-level-2"><a href="#durable-workflow-runs-conditions-fencing-and-resumable-waits">Durable workflow runs, conditions, fencing, and resumable waits</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li><li class="toc-level-2"><a href="#durable-workflow-runs-conditions-fencing-and-resumable-waits">Durable workflow runs, conditions, fencing, and resumable waits</a></li><li class="toc-level-2"><a href="#bounded-agent-tasks-with-typed-findings-and-evidence">Bounded agent tasks with typed findings and evidence</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="pipeline-workflows">Run Kubernetes delivery pipelines</h1><p class="article-description">Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/pipelines.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -368,6 +368,37 @@ paprika runs pause run-1843 --reason &quot;Maintenance window&quot;
 paprika runs resume run-1843
 paprika runs resume-wait run-1843 --wait-id wait-review_change-1 --token &lt;resume-token&gt; --fence-epoch 2
 paprika runs cancel run-1843 --reason &quot;Operator abort&quot;
+</code></pre></div>
+<h2 id="bounded-agent-tasks-with-typed-findings-and-evidence">Bounded agent tasks with typed findings and evidence</h2>
+<p>Bounded agent tasks turn investigation plugins into scope- and budget-enforced
+workflow nodes managed at <strong>Delivery → Pipelines → Agents</strong>
+(<code>/dashboard/pipelines/agents/</code>) and via the <code>paprika agents</code> CLI.</p>
+<ul>
+<li><strong>Server-side allowlist, scope &amp; budget enforcement</strong>: Every task pins its
+objective, permitted <code>#263</code> action versions, evidence scope (namespace,
+application, allowed clusters/namespaces, time window), output schema,
+model/prompt configuration, and time/query/model/iteration budgets. Tool
+outputs and external documents cannot expand the allowlist.</li>
+<li><strong>Typed evidence &amp; honest inconclusive outcomes</strong>: Tasks return typed
+hypotheses, supporting and conflicting evidence, missing observations,
+observable tool call traces (with redacted arguments), and <code>PlanRef</code> or
+<code>null</code>. Failed, unavailable, partial, and stale sources are preserved
+verbatim; empty findings with incomplete collection report <code>inconclusive</code>,
+never <code>&quot;All clear&quot;</code>.</li>
+<li><strong>Continuations &amp; partial preservation</strong>: Cancellation and budget exhaustion
+preserve collected findings intact. Continuing a task adds explicit
+additional budgets without resetting prior spend, consumes accepted
+decisions, and creates a new explicit revision whenever objective, allowed
+actions, or scope change.</li>
+<li><strong>Retained safety fixtures</strong>: <code>paprika agents eval-fixture</code> evaluates
+<code>misleading_hypothesis</code>, <code>unavailable_sources</code>, <code>wrong_branch</code>,
+<code>stale_evidence</code>, and <code>budget_exhaustion</code> with all effects stubbed.</li>
+</ul>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 10"><code class="language-sh">paprika agents list --namespace commerce
+paprika agents get agent-canary-284 --namespace commerce
+paprika agents continue agent-canary-284 --add-queries 3 --objective &quot;Verify DB pool&quot;
+paprika agents cancel agent-canary-284 --reason &quot;Operator halt&quot;
+paprika agents eval-fixture --scenario unavailable_sources
 </code></pre></div>
 </div>
 </article>
