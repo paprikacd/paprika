@@ -22,6 +22,7 @@ const renewableReads = new Set([
 
 const renewableWorkflowReads = new Set([
   "ListAgentTasks", "GetAgentTask", "EvaluateAgentFixture",
+  "ListWorkflowDefinitions", "GetWorkflowDefinition", "ValidateWorkflowDraft", "TestWorkflowDraft",
 ])
 
 export function isRenewableRead(input: RequestInfo | URL): boolean {

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, GetAgentTaskRequest, GetAgentTaskResponse, ListAgentTasksRequest, ListAgentTasksResponse } from "./workflows_pb.js";
+import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -70,6 +70,72 @@ export const WorkflowPlatformService = {
       name: "EvaluateAgentFixture",
       I: EvaluateAgentFixtureRequest,
       O: EvaluateAgentFixtureResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Workflow Studio: canonical draft across Canvas/Outline/Source, validation, immutable publication,
+     * inspectable AI graph diffs, and stubbed preview (#266).
+     *
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions
+     */
+    listWorkflowDefinitions: {
+      name: "ListWorkflowDefinitions",
+      I: ListWorkflowDefinitionsRequest,
+      O: ListWorkflowDefinitionsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition
+     */
+    getWorkflowDefinition: {
+      name: "GetWorkflowDefinition",
+      I: GetWorkflowDefinitionRequest,
+      O: GetWorkflowDefinitionResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft
+     */
+    saveWorkflowDraft: {
+      name: "SaveWorkflowDraft",
+      I: SaveWorkflowDraftRequest,
+      O: SaveWorkflowDraftResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft
+     */
+    validateWorkflowDraft: {
+      name: "ValidateWorkflowDraft",
+      I: ValidateWorkflowDraftRequest,
+      O: ValidateWorkflowDraftResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion
+     */
+    publishWorkflowVersion: {
+      name: "PublishWorkflowVersion",
+      I: PublishWorkflowVersionRequest,
+      O: PublishWorkflowVersionResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff
+     */
+    proposeWorkflowDiff: {
+      name: "ProposeWorkflowDiff",
+      I: ProposeWorkflowDiffRequest,
+      O: ProposeWorkflowDiffResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft
+     */
+    testWorkflowDraft: {
+      name: "TestWorkflowDraft",
+      I: TestWorkflowDraftRequest,
+      O: TestWorkflowDraftResponse,
       kind: MethodKind.Unary,
     },
   }

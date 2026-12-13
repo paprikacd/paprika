@@ -29,6 +29,8 @@ interface PipelineDAGProps {
   onStepSelect: (stepName: string) => void
   /** Clock for the elapsed time on a running step. */
   nowMs?: number
+  /** Deliberate authored node positions persisted by Workflow Studio (#266). */
+  persistedPositions?: Readonly<Record<string, { x: number; y: number }>>
   className?: string
 }
 
@@ -38,6 +40,7 @@ export function PipelineDAG({
   selectedStep,
   onStepSelect,
   nowMs,
+  persistedPositions,
   className,
 }: PipelineDAGProps) {
   const statusMap = useMemo(() => {
@@ -52,9 +55,62 @@ export function PipelineDAG({
   const truncated = steps.length - visibleSteps.length
   const clock = nowMs ?? 0
 
-  const { nodes, edges } = useMemo(() => {
+  // Layout depends solely on graph topology and deliberate persisted positions —
+  // never on elapsed-time refresh (`nowMs`), status updates, or selection.
+  const topologyLayout = useMemo(() => {
     const visibleNames = new Set(visibleSteps.map((step) => step.name))
+    const edgeDefs: Array<{ id: string; source: string; target: string }> = []
+    for (const step of visibleSteps) {
+      for (const dep of step.depends) {
+        if (!visibleNames.has(dep)) continue
+        edgeDefs.push({
+          id: `${dep}->${step.name}`,
+          source: dep,
+          target: step.name,
+        })
+      }
+    }
 
+    const positions = new Map<string, { x: number; y: number }>()
+    const needsAutoLayout = visibleSteps.some((step) => !persistedPositions?.[step.name])
+
+    if (needsAutoLayout) {
+      const g = new graphlib.Graph()
+      g.setDefaultEdgeLabel(() => ({}))
+      g.setGraph({ rankdir: "TB", align: "UL", nodesep: 30, ranksep: 48 })
+      for (const step of visibleSteps) {
+        g.setNode(step.name, {
+          width: PIPELINE_NODE_WIDTH,
+          height: PIPELINE_NODE_HEIGHT,
+        })
+      }
+      for (const e of edgeDefs) {
+        g.setEdge(e.source, e.target)
+      }
+      layout(g)
+
+      for (const step of visibleSteps) {
+        const computed = g.node(step.name)
+        positions.set(step.name, {
+          x: computed.x - PIPELINE_NODE_WIDTH / 2,
+          y: computed.y - PIPELINE_NODE_HEIGHT / 2,
+        })
+      }
+    }
+
+    if (persistedPositions) {
+      for (const step of visibleSteps) {
+        const manual = persistedPositions[step.name]
+        if (manual) {
+          positions.set(step.name, { x: manual.x, y: manual.y })
+        }
+      }
+    }
+
+    return { positions, edgeDefs }
+  }, [visibleSteps, persistedPositions])
+
+  const { nodes, edges } = useMemo(() => {
     const nodeList: PipelineStepNode[] = visibleSteps.map((step) => {
       const status = statusMap.get(step.name)
       const elapsed = clock > 0 ? stepElapsedMs(status, clock) : null
@@ -68,7 +124,7 @@ export function PipelineDAG({
       return {
         id: step.name,
         type: "pipelineStep",
-        position: { x: 0, y: 0 },
+        position: topologyLayout.positions.get(step.name) ?? { x: 0, y: 0 },
         data: {
           label: step.name,
           tone: phaseTone(status?.phase),
@@ -82,45 +138,17 @@ export function PipelineDAG({
       }
     })
 
-    const edgeList: Edge[] = []
-    for (const step of visibleSteps) {
-      for (const dep of step.depends) {
-        if (!visibleNames.has(dep)) continue
-        edgeList.push({
-          id: `${dep}->${step.name}`,
-          source: dep,
-          target: step.name,
-          type: "bezier",
-          animated: statusMap.get(dep)?.phase === "Running",
-          style: { stroke: "var(--color-rule-strong)", strokeWidth: 1 },
-        })
-      }
-    }
-
-    const g = new graphlib.Graph()
-    g.setDefaultEdgeLabel(() => ({}))
-    g.setGraph({ rankdir: "TB", align: "UL", nodesep: 30, ranksep: 48 })
-    for (const n of nodeList) {
-      g.setNode(n.id, {
-        width: PIPELINE_NODE_WIDTH,
-        height: PIPELINE_NODE_HEIGHT,
-      })
-    }
-    for (const e of edgeList) {
-      g.setEdge(e.source, e.target)
-    }
-    layout(g)
-
-    for (const n of nodeList) {
-      const node = g.node(n.id)
-      n.position = {
-        x: node.x - PIPELINE_NODE_WIDTH / 2,
-        y: node.y - PIPELINE_NODE_HEIGHT / 2,
-      }
-    }
+    const edgeList: Edge[] = topologyLayout.edgeDefs.map((e) => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      type: "bezier",
+      animated: statusMap.get(e.source)?.phase === "Running",
+      style: { stroke: "var(--color-rule-strong)", strokeWidth: 1 },
+    }))
 
     return { nodes: nodeList, edges: edgeList }
-  }, [visibleSteps, statusMap, selectedStep, onStepSelect, clock])
+  }, [visibleSteps, topologyLayout, statusMap, selectedStep, onStepSelect, clock])
 
   const nodeTypes: NodeTypes = useMemo(
     () => ({ pipelineStep: PipelineDAGNode }),

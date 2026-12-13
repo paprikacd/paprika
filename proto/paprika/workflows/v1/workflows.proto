@@ -15,6 +15,16 @@ service WorkflowPlatformService {
   rpc ContinueAgentTask(ContinueAgentTaskRequest) returns (ContinueAgentTaskResponse);
   rpc CancelAgentTask(CancelAgentTaskRequest) returns (CancelAgentTaskResponse);
   rpc EvaluateAgentFixture(EvaluateAgentFixtureRequest) returns (EvaluateAgentFixtureResponse);
+
+  // Workflow Studio: canonical draft across Canvas/Outline/Source, validation, immutable publication,
+  // inspectable AI graph diffs, and stubbed preview (#266).
+  rpc ListWorkflowDefinitions(ListWorkflowDefinitionsRequest) returns (ListWorkflowDefinitionsResponse);
+  rpc GetWorkflowDefinition(GetWorkflowDefinitionRequest) returns (GetWorkflowDefinitionResponse);
+  rpc SaveWorkflowDraft(SaveWorkflowDraftRequest) returns (SaveWorkflowDraftResponse);
+  rpc ValidateWorkflowDraft(ValidateWorkflowDraftRequest) returns (ValidateWorkflowDraftResponse);
+  rpc PublishWorkflowVersion(PublishWorkflowVersionRequest) returns (PublishWorkflowVersionResponse);
+  rpc ProposeWorkflowDiff(ProposeWorkflowDiffRequest) returns (ProposeWorkflowDiffResponse);
+  rpc TestWorkflowDraft(TestWorkflowDraftRequest) returns (TestWorkflowDraftResponse);
 }
 
 message PinnedActionAllowlistEntry {
@@ -257,4 +267,259 @@ message EvaluateAgentFixtureResponse {
   string summary = 6;
   repeated string assertions = 7;
   AgentTaskDetail task = 8;
+}
+
+// ---------- Workflow Studio (#266) ----------
+
+message NodePositionProto {
+  int32 x = 1;
+  int32 y = 2;
+  bool manual = 3;
+}
+
+message NodeInputBindingProto {
+  string input_name = 1;
+  string expected_type = 2;
+  bool required = 3;
+  string source_node_id = 4;
+  string source_output_name = 5;
+  string source_output_type = 6;
+  string literal_json = 7;
+}
+
+message ConditionNodeConfigProto {
+  string expression = 1;
+  string true_target = 2;
+  string false_target = 3;
+  string unknown_target = 4;
+  string unknown_label = 5;
+}
+
+message FanInNodeConfigProto {
+  repeated string required_upstream = 1;
+  repeated string optional_upstream = 2;
+  int32 min_required_evidence = 3;
+}
+
+message AgentNodeConfigProto {
+  string goal = 1;
+  repeated PinnedActionAllowlistEntry allowed_actions = 2;
+  int32 max_tool_calls = 3;
+  int32 max_iterations = 4;
+  int32 max_duration_sec = 5;
+  string on_missing_evidence = 6;
+}
+
+message DeclaredOutputFieldProto {
+  string name = 1;
+  string type = 2;
+  bool required = 3;
+  bool nullable = 4;
+  string unit = 5;
+  string description = 6;
+}
+
+message WorkflowNodeSpecProto {
+  string id = 1;
+  string title = 2;
+  string kind = 3; // trigger | action | agent | condition | wait | fan_in | verify | group
+  int32 order = 4;
+  string group_id = 5;
+  NodePositionProto position = 6;
+  PinnedActionAllowlistEntry action_ref = 7;
+  AgentNodeConfigProto agent_config = 8;
+  ConditionNodeConfigProto condition = 9;
+  FanInNodeConfigProto fan_in = 10;
+  repeated NodeInputBindingProto bindings = 11;
+  repeated DeclaredOutputFieldProto declared_outputs = 12;
+  repeated string depends_on = 13;
+  repeated string optional_depends = 14;
+  bool requires_approval = 15;
+  repeated string scope_namespaces = 16;
+  repeated string scope_clusters = 17;
+}
+
+message WorkflowTriggerPolicyProto {
+  string incident_coalescing = 1;
+  string resource_concurrency = 2;
+  string resource_lock_key = 3;
+}
+
+message WorkflowGraphSpecProto {
+  int32 schema_version = 1;
+  string title = 2;
+  string description = 3;
+  WorkflowTriggerPolicyProto trigger_policy = 4;
+  repeated WorkflowNodeSpecProto nodes = 5;
+}
+
+message ValidationDiagnosticProto {
+  string code = 1;
+  string severity = 2; // error | warning
+  string node_id = 3;
+  string field = 4;
+  string message = 5;
+}
+
+message WorkflowValidationResultProto {
+  bool valid = 1;
+  repeated ValidationDiagnosticProto diagnostics = 2;
+}
+
+message PublishedWorkflowVersionProto {
+  int32 version = 1;
+  string digest = 2;
+  int64 published_at_unix_ms = 3;
+  string published_by = 4;
+  string release_note = 5;
+  WorkflowGraphSpecProto spec = 6;
+}
+
+message WorkflowDefinitionSummary {
+  string workflow_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string title = 4;
+  int32 draft_revision = 5;
+  int32 based_on_version = 6;
+  int32 latest_published_version = 7;
+  bool draft_valid = 8;
+  int32 diagnostic_count = 9;
+  int32 node_count = 10;
+  int64 updated_at_unix_ms = 11;
+}
+
+message WorkflowDefinitionDetail {
+  string workflow_id = 1;
+  string namespace = 2;
+  string project = 3;
+  int32 draft_revision = 4;
+  int32 based_on_version = 5;
+  WorkflowGraphSpecProto draft = 6;
+  WorkflowValidationResultProto draft_validation = 7;
+  int32 last_valid_revision = 8;
+  WorkflowGraphSpecProto last_valid_snapshot = 9;
+  repeated PublishedWorkflowVersionProto published_versions = 10;
+  int64 created_at_unix_ms = 11;
+  int64 updated_at_unix_ms = 12;
+  string updated_by = 13;
+}
+
+message ListWorkflowDefinitionsRequest {
+  string namespace = 1;
+  string project = 2;
+}
+
+message ListWorkflowDefinitionsResponse {
+  repeated WorkflowDefinitionSummary workflows = 1;
+  string draft_boundary_note = 2;
+  string authored_edge_note = 3;
+}
+
+message GetWorkflowDefinitionRequest {
+  string namespace = 1;
+  string project = 2;
+  string workflow_id = 3;
+}
+
+message GetWorkflowDefinitionResponse {
+  WorkflowDefinitionDetail workflow = 1;
+  string draft_boundary_note = 2;
+  string authored_edge_note = 3;
+}
+
+message SaveWorkflowDraftRequest {
+  string namespace = 1;
+  string project = 2;
+  string workflow_id = 3;
+  int32 expected_revision = 4;
+  WorkflowGraphSpecProto draft = 5;
+}
+
+message SaveWorkflowDraftResponse {
+  WorkflowDefinitionDetail workflow = 1;
+  bool conflict = 2;
+  int32 server_revision = 3;
+  string conflict_message = 4;
+}
+
+message ValidateWorkflowDraftRequest {
+  string namespace = 1;
+  string project = 2;
+  WorkflowGraphSpecProto draft = 3;
+}
+
+message ValidateWorkflowDraftResponse {
+  WorkflowValidationResultProto validation = 1;
+}
+
+message PublishWorkflowVersionRequest {
+  string namespace = 1;
+  string project = 2;
+  string workflow_id = 3;
+  int32 expected_revision = 4;
+  string release_note = 5;
+}
+
+message PublishWorkflowVersionResponse {
+  WorkflowDefinitionDetail workflow = 1;
+  PublishedWorkflowVersionProto published = 2;
+  string draft_boundary_note = 3;
+}
+
+message WorkflowGraphDiffChangeProto {
+  string category = 1; // node | binding | effect | scope
+  string operation = 2; // add | update | remove
+  string target_id = 3;
+  string summary = 4;
+  string detail = 5;
+  string risk_level = 6;
+}
+
+message ProposeWorkflowDiffRequest {
+  string namespace = 1;
+  string project = 2;
+  string workflow_id = 3;
+  string prompt = 4;
+  WorkflowGraphSpecProto draft_override = 5;
+}
+
+message ProposeWorkflowDiffResponse {
+  string proposal_id = 1;
+  string workflow_id = 2;
+  int32 base_draft_revision = 3;
+  string prompt = 4;
+  string summary = 5;
+  repeated WorkflowGraphDiffChangeProto changes = 6;
+  WorkflowGraphSpecProto proposed_draft = 7;
+  WorkflowValidationResultProto proposed_validation = 8;
+  string boundary_notice = 9;
+}
+
+message WorkflowTestStepPreviewProto {
+  string node_id = 1;
+  string kind = 2;
+  string status = 3;
+  string effect_type = 4;
+  bool effect_stubbed = 5;
+  string summary = 6;
+}
+
+message TestWorkflowDraftRequest {
+  string namespace = 1;
+  string project = 2;
+  string workflow_id = 3;
+  string branch_scenario = 4; // true | false | unknown
+  WorkflowGraphSpecProto draft_override = 5;
+}
+
+message TestWorkflowDraftResponse {
+  string workflow_id = 1;
+  int32 draft_revision = 2;
+  bool valid = 3;
+  bool production_blocked = 4;
+  string safety_notice = 5;
+  string branch_scenario = 6;
+  repeated WorkflowTestStepPreviewProto steps = 7;
+  repeated ValidationDiagnosticProto diagnostics = 8;
 }

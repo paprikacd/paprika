@@ -360,3 +360,37 @@ paprika agents continue agent-canary-284 --add-queries 3 --objective "Verify DB 
 paprika agents cancel agent-canary-284 --reason "Operator halt"
 paprika agents eval-fixture --scenario unavailable_sources
 ```
+
+## Workflow Studio: canonical Canvas, Outline, and Source authoring
+
+Author and publish immutable workflow definitions at **Delivery → Pipelines → Studio**
+(`/dashboard/pipelines/studio/`) or via `paprika workflows`.
+
+- **One canonical draft across Canvas, Outline, and Source**: All three editors
+  mutate one canonical workflow graph draft. Invalid edits (including broken
+  bindings or unparseable JSON) are retained while preserving the last valid
+  preview snapshot for recovery.
+- **Publish-time graph validation**: Validates node identities, pinned `#263`
+  action versions/digests, upstream dependencies, execution cycles, typed input
+  bindings, explicit three-valued condition paths (`true`, `false`, and
+  distinct `unknown`), and required fan-in evidence.
+- **Revision guards & immutable publication**: Draft saves require
+  `--expected-revision` optimistic concurrency guards with conflict recovery.
+  Publishing creates a digest-stamped immutable version without modifying
+  running executions.
+- **Inspectable AI graph diff & stubbed preview**: `Draft with AI` /
+  `paprika workflows propose` synthesizes a node/binding/effect/scope diff.
+  Applying edits only the draft; `Test workflow` (stubbed, production calls
+  blocked), `Publish version`, and `Run` remain distinct actions.
+- **Accessible controls & persisted layout**: Keyboard and non-drag controls
+  support add, connect, reorder, reposition, and inspect (with ordered steps
+  and a reachable inspector at `390px`). Deliberate node positions are
+  persisted and elapsed-time refresh never reruns graph layout.
+
+```sh
+paprika workflows list --namespace commerce
+paprika workflows save canary-recovery --file draft.json --expected-revision 7
+paprika workflows propose canary-recovery --prompt "Add missing evidence path and approval gate"
+paprika workflows test canary-recovery --branch unknown
+paprika workflows publish canary-recovery --expected-revision 8 --note "Canary recovery v8"
+```
