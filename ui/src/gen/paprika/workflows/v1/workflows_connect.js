@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, CreateEffectIntentRequest, CreateEffectIntentResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, EvaluateEffectSafetyScenarioRequest, EvaluateEffectSafetyScenarioResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetEffectInvocationRequest, GetEffectInvocationResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListEffectInvocationsRequest, ListEffectInvocationsResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, ReconcileEffectInvocationRequest, ReconcileEffectInvocationResponse, RecordEffectVerificationRequest, RecordEffectVerificationResponse, RevalidateEffectTargetRequest, RevalidateEffectTargetResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
+import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, CreateEffectIntentRequest, CreateEffectIntentResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, EvaluateEffectSafetyScenarioRequest, EvaluateEffectSafetyScenarioResponse, ForkWorkflowRunRequest, ForkWorkflowRunResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetEffectInvocationRequest, GetEffectInvocationResponse, GetRunInspectorRequest, GetRunInspectorResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListEffectInvocationsRequest, ListEffectInvocationsResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, PromoteRunToTemplateDraftRequest, PromoteRunToTemplateDraftResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, ReconcileEffectInvocationRequest, ReconcileEffectInvocationResponse, RecordEffectVerificationRequest, RecordEffectVerificationResponse, RevalidateEffectTargetRequest, RevalidateEffectTargetResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestRunRecordedInputsRequest, TestRunRecordedInputsResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -201,6 +201,45 @@ export const WorkflowPlatformService = {
       name: "EvaluateEffectSafetyScenario",
       I: EvaluateEffectSafetyScenarioRequest,
       O: EvaluateEffectSafetyScenarioResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Run Inspector & template promotion (#268): strictly separates Inspect history,
+     * Test recorded inputs, Fork new run, and Create template draft.
+     *
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.GetRunInspector
+     */
+    getRunInspector: {
+      name: "GetRunInspector",
+      I: GetRunInspectorRequest,
+      O: GetRunInspectorResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.TestRunRecordedInputs
+     */
+    testRunRecordedInputs: {
+      name: "TestRunRecordedInputs",
+      I: TestRunRecordedInputsRequest,
+      O: TestRunRecordedInputsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ForkWorkflowRun
+     */
+    forkWorkflowRun: {
+      name: "ForkWorkflowRun",
+      I: ForkWorkflowRunRequest,
+      O: ForkWorkflowRunResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.PromoteRunToTemplateDraft
+     */
+    promoteRunToTemplateDraft: {
+      name: "PromoteRunToTemplateDraft",
+      I: PromoteRunToTemplateDraftRequest,
+      O: PromoteRunToTemplateDraftResponse,
       kind: MethodKind.Unary,
     },
   }

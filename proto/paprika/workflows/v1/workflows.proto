@@ -34,6 +34,13 @@ service WorkflowPlatformService {
   rpc ReconcileEffectInvocation(ReconcileEffectInvocationRequest) returns (ReconcileEffectInvocationResponse);
   rpc RecordEffectVerification(RecordEffectVerificationRequest) returns (RecordEffectVerificationResponse);
   rpc EvaluateEffectSafetyScenario(EvaluateEffectSafetyScenarioRequest) returns (EvaluateEffectSafetyScenarioResponse);
+
+  // Run Inspector & template promotion (#268): strictly separates Inspect history,
+  // Test recorded inputs, Fork new run, and Create template draft.
+  rpc GetRunInspector(GetRunInspectorRequest) returns (GetRunInspectorResponse);
+  rpc TestRunRecordedInputs(TestRunRecordedInputsRequest) returns (TestRunRecordedInputsResponse);
+  rpc ForkWorkflowRun(ForkWorkflowRunRequest) returns (ForkWorkflowRunResponse);
+  rpc PromoteRunToTemplateDraft(PromoteRunToTemplateDraftRequest) returns (PromoteRunToTemplateDraftResponse);
 }
 
 message PinnedActionAllowlistEntry {
@@ -776,4 +783,175 @@ message EvaluateEffectSafetyScenarioResponse {
   EffectInvocationDetail invocation = 5;
   EffectInvocationDetail compensation = 6;
   bool namespace_isolated = 7;
+}
+
+// ---------- Run Inspector & Template Promotion (#268) ----------
+
+message LinkedArtifactStateProto {
+  string kind = 1; // casebook_capture | evidence_checklist
+  string id = 2;
+  string title = 3;
+  string attestation_state = 4;
+  string execution_state = 5;
+  string recovery_state = 6;
+  string href = 7;
+}
+
+message RuntimeDerivedActionsProto {
+  bool can_pause = 1;
+  bool can_resume = 2;
+  bool can_cancel = 3;
+  bool can_resume_wait = 4;
+  bool can_test_recorded_inputs = 5;
+  bool can_fork_run = 6;
+  bool can_create_template = 7;
+  string derivation_notice = 8;
+}
+
+message RunInspectorAttemptProto {
+  string attempt_id = 1;
+  int32 attempt_number = 2;
+  string invocation_id = 3;
+  string logical_effect_id = 4;
+  string worker_id = 5;
+  int64 fence_epoch = 6;
+  string status = 7;
+  string result_json = 8;
+  string error_message = 9;
+  bool effect_uncertain = 10;
+  int64 started_at_unix_ms = 11;
+}
+
+message RunInspectorWaitProto {
+  string wait_id = 1;
+  string step_name = 2;
+  string kind = 3;
+  string status = 4;
+  string resume_token = 5;
+  string correlation_key = 6;
+  string payload_json = 7;
+  string resolution_json = 8;
+  int64 opened_at_unix_ms = 9;
+}
+
+message RunInspectorNodeProto {
+  string step_name = 1;
+  string title = 2;
+  string kind = 3;
+  int32 order = 4;
+  NodePositionProto position = 5;
+  repeated string depends_on = 6;
+  repeated string optional_depends = 7;
+  PinnedActionAllowlistEntry pinned_action = 8;
+  string status = 9;
+  string invocation_id = 10;
+  string logical_effect_id = 11;
+  string inputs_json = 12;
+  string outputs_json = 13;
+  string evidence_state = 14; // present | missing | expired | unconfigured
+  string evidence_note = 15;
+  repeated RunInspectorAttemptProto attempts = 16;
+  repeated RunInspectorWaitProto waits = 17;
+  string verification_state = 18;
+  string recovery_state = 19;
+  repeated EffectInvocationDetail effect_receipts = 20;
+}
+
+message RunJournalEventProto {
+  string event_id = 1;
+  int64 occurred_at_unix_ms = 2;
+  string operation = 3;
+  string title = 4;
+  string status = 5;
+  string detail = 6;
+  string actor = 7;
+  string attempt_id = 8;
+  bool projected = 9;
+}
+
+message RunJournalPageProto {
+  repeated RunJournalEventProto entries = 1;
+  string completeness = 2; // complete | partial | unconfigured
+  int32 total_events = 3;
+  string next_page_token = 4;
+  string history_status_notice = 5;
+}
+
+message GetRunInspectorRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message GetRunInspectorResponse {
+  string run_id = 1;
+  string namespace = 2;
+  string project = 3;
+  string phase = 4;
+  bool paused = 5;
+  string pinned_workflow_id = 6;
+  int32 pinned_workflow_version = 7;
+  string pinned_workflow_digest = 8;
+  string pinned_workflow_title = 9;
+  repeated PinnedActionAllowlistEntry pinned_actions = 10;
+  int32 newer_draft_revision = 11;
+  string draft_isolation_notice = 12;
+  string action_boundary_notice = 13;
+  int32 dispatched_live_calls = 14;
+  RuntimeDerivedActionsProto available_actions = 15;
+  repeated RunInspectorNodeProto nodes = 16;
+  repeated LinkedArtifactStateProto linked_artifacts = 17;
+  RunJournalPageProto journal_page = 18;
+}
+
+message TestRunRecordedInputsRequest {
+  string namespace = 1;
+  string project = 2;
+  string run_id = 3;
+}
+
+message TestRunRecordedInputsResponse {
+  string source_run_id = 1;
+  string pinned_workflow_id = 2;
+  int32 pinned_workflow_version = 3;
+  bool production_blocked = 4;
+  int32 dispatched_live = 5;
+  string safety_notice = 6;
+  repeated WorkflowTestStepPreviewProto steps = 7;
+}
+
+message ForkWorkflowRunRequest {
+  string namespace = 1;
+  string project = 2;
+  string source_run_id = 3;
+  string new_run_id = 4;
+}
+
+message ForkWorkflowRunResponse {
+  string source_run_id = 1;
+  string forked_run_id = 2;
+  string pinned_workflow_id = 3;
+  int32 pinned_workflow_version = 4;
+  int32 fresh_invocation_count = 5;
+  string fork_boundary_notice = 6;
+}
+
+message PromoteRunToTemplateDraftRequest {
+  string namespace = 1;
+  string project = 2;
+  string source_run_id = 3;
+  string draft_workflow_id = 4;
+  string title = 5;
+}
+
+message PromoteRunToTemplateDraftResponse {
+  string source_run_id = 1;
+  string draft_workflow_id = 2;
+  int32 draft_revision = 3;
+  bool published = 4;
+  bool auto_enabled = 5;
+  string boundary_notice = 6;
+  WorkflowDefinitionDetail definition = 7;
 }
