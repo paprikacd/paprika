@@ -294,6 +294,18 @@ const (
 	// PaprikaServiceGetDeploymentExecutionJournalProcedure is the fully-qualified name of the
 	// PaprikaService's GetDeploymentExecutionJournal RPC.
 	PaprikaServiceGetDeploymentExecutionJournalProcedure = "/paprika.v1.PaprikaService/GetDeploymentExecutionJournal"
+	// PaprikaServiceListReleaseTrainPlansProcedure is the fully-qualified name of the PaprikaService's
+	// ListReleaseTrainPlans RPC.
+	PaprikaServiceListReleaseTrainPlansProcedure = "/paprika.v1.PaprikaService/ListReleaseTrainPlans"
+	// PaprikaServiceGetReleaseTrainPlanProcedure is the fully-qualified name of the PaprikaService's
+	// GetReleaseTrainPlan RPC.
+	PaprikaServiceGetReleaseTrainPlanProcedure = "/paprika.v1.PaprikaService/GetReleaseTrainPlan"
+	// PaprikaServiceReviewReleaseTrainPlanProcedure is the fully-qualified name of the PaprikaService's
+	// ReviewReleaseTrainPlan RPC.
+	PaprikaServiceReviewReleaseTrainPlanProcedure = "/paprika.v1.PaprikaService/ReviewReleaseTrainPlan"
+	// PaprikaServiceSaveReleaseTrainPlanProcedure is the fully-qualified name of the PaprikaService's
+	// SaveReleaseTrainPlan RPC.
+	PaprikaServiceSaveReleaseTrainPlanProcedure = "/paprika.v1.PaprikaService/SaveReleaseTrainPlan"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -389,6 +401,12 @@ type PaprikaServiceClient interface {
 	PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error)
 	// Durable causal deployment execution journal (F29 / #246).
 	GetDeploymentExecutionJournal(context.Context, *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error)
+	// Pinned multi-application release-train version-set planning (F28 / #245).
+	// Planning only: no Deploy all, group approval, atomic deployment, or collective rollback.
+	ListReleaseTrainPlans(context.Context, *connect.Request[v1.ListReleaseTrainPlansRequest]) (*connect.Response[v1.ListReleaseTrainPlansResponse], error)
+	GetReleaseTrainPlan(context.Context, *connect.Request[v1.GetReleaseTrainPlanRequest]) (*connect.Response[v1.GetReleaseTrainPlanResponse], error)
+	ReviewReleaseTrainPlan(context.Context, *connect.Request[v1.ReviewReleaseTrainPlanRequest]) (*connect.Response[v1.ReviewReleaseTrainPlanResponse], error)
+	SaveReleaseTrainPlan(context.Context, *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -924,6 +942,30 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentExecutionJournal")),
 			connect.WithClientOptions(opts...),
 		),
+		listReleaseTrainPlans: connect.NewClient[v1.ListReleaseTrainPlansRequest, v1.ListReleaseTrainPlansResponse](
+			httpClient,
+			baseURL+PaprikaServiceListReleaseTrainPlansProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListReleaseTrainPlans")),
+			connect.WithClientOptions(opts...),
+		),
+		getReleaseTrainPlan: connect.NewClient[v1.GetReleaseTrainPlanRequest, v1.GetReleaseTrainPlanResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetReleaseTrainPlanProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetReleaseTrainPlan")),
+			connect.WithClientOptions(opts...),
+		),
+		reviewReleaseTrainPlan: connect.NewClient[v1.ReviewReleaseTrainPlanRequest, v1.ReviewReleaseTrainPlanResponse](
+			httpClient,
+			baseURL+PaprikaServiceReviewReleaseTrainPlanProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ReviewReleaseTrainPlan")),
+			connect.WithClientOptions(opts...),
+		),
+		saveReleaseTrainPlan: connect.NewClient[v1.SaveReleaseTrainPlanRequest, v1.SaveReleaseTrainPlanResponse](
+			httpClient,
+			baseURL+PaprikaServiceSaveReleaseTrainPlanProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("SaveReleaseTrainPlan")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1016,6 +1058,10 @@ type paprikaServiceClient struct {
 	reviewArtifactPublication             *connect.Client[v1.ReviewArtifactPublicationRequest, v1.ReviewArtifactPublicationResponse]
 	publishVersionedArtifact              *connect.Client[v1.PublishVersionedArtifactRequest, v1.PublishVersionedArtifactResponse]
 	getDeploymentExecutionJournal         *connect.Client[v1.GetDeploymentExecutionJournalRequest, v1.GetDeploymentExecutionJournalResponse]
+	listReleaseTrainPlans                 *connect.Client[v1.ListReleaseTrainPlansRequest, v1.ListReleaseTrainPlansResponse]
+	getReleaseTrainPlan                   *connect.Client[v1.GetReleaseTrainPlanRequest, v1.GetReleaseTrainPlanResponse]
+	reviewReleaseTrainPlan                *connect.Client[v1.ReviewReleaseTrainPlanRequest, v1.ReviewReleaseTrainPlanResponse]
+	saveReleaseTrainPlan                  *connect.Client[v1.SaveReleaseTrainPlanRequest, v1.SaveReleaseTrainPlanResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1454,6 +1500,26 @@ func (c *paprikaServiceClient) GetDeploymentExecutionJournal(ctx context.Context
 	return c.getDeploymentExecutionJournal.CallUnary(ctx, req)
 }
 
+// ListReleaseTrainPlans calls paprika.v1.PaprikaService.ListReleaseTrainPlans.
+func (c *paprikaServiceClient) ListReleaseTrainPlans(ctx context.Context, req *connect.Request[v1.ListReleaseTrainPlansRequest]) (*connect.Response[v1.ListReleaseTrainPlansResponse], error) {
+	return c.listReleaseTrainPlans.CallUnary(ctx, req)
+}
+
+// GetReleaseTrainPlan calls paprika.v1.PaprikaService.GetReleaseTrainPlan.
+func (c *paprikaServiceClient) GetReleaseTrainPlan(ctx context.Context, req *connect.Request[v1.GetReleaseTrainPlanRequest]) (*connect.Response[v1.GetReleaseTrainPlanResponse], error) {
+	return c.getReleaseTrainPlan.CallUnary(ctx, req)
+}
+
+// ReviewReleaseTrainPlan calls paprika.v1.PaprikaService.ReviewReleaseTrainPlan.
+func (c *paprikaServiceClient) ReviewReleaseTrainPlan(ctx context.Context, req *connect.Request[v1.ReviewReleaseTrainPlanRequest]) (*connect.Response[v1.ReviewReleaseTrainPlanResponse], error) {
+	return c.reviewReleaseTrainPlan.CallUnary(ctx, req)
+}
+
+// SaveReleaseTrainPlan calls paprika.v1.PaprikaService.SaveReleaseTrainPlan.
+func (c *paprikaServiceClient) SaveReleaseTrainPlan(ctx context.Context, req *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error) {
+	return c.saveReleaseTrainPlan.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1545,6 +1611,12 @@ type PaprikaServiceHandler interface {
 	PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error)
 	// Durable causal deployment execution journal (F29 / #246).
 	GetDeploymentExecutionJournal(context.Context, *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error)
+	// Pinned multi-application release-train version-set planning (F28 / #245).
+	// Planning only: no Deploy all, group approval, atomic deployment, or collective rollback.
+	ListReleaseTrainPlans(context.Context, *connect.Request[v1.ListReleaseTrainPlansRequest]) (*connect.Response[v1.ListReleaseTrainPlansResponse], error)
+	GetReleaseTrainPlan(context.Context, *connect.Request[v1.GetReleaseTrainPlanRequest]) (*connect.Response[v1.GetReleaseTrainPlanResponse], error)
+	ReviewReleaseTrainPlan(context.Context, *connect.Request[v1.ReviewReleaseTrainPlanRequest]) (*connect.Response[v1.ReviewReleaseTrainPlanResponse], error)
+	SaveReleaseTrainPlan(context.Context, *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2076,6 +2148,30 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentExecutionJournal")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListReleaseTrainPlansHandler := connect.NewUnaryHandler(
+		PaprikaServiceListReleaseTrainPlansProcedure,
+		svc.ListReleaseTrainPlans,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListReleaseTrainPlans")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetReleaseTrainPlanHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetReleaseTrainPlanProcedure,
+		svc.GetReleaseTrainPlan,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetReleaseTrainPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceReviewReleaseTrainPlanHandler := connect.NewUnaryHandler(
+		PaprikaServiceReviewReleaseTrainPlanProcedure,
+		svc.ReviewReleaseTrainPlan,
+		connect.WithSchema(paprikaServiceMethods.ByName("ReviewReleaseTrainPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceSaveReleaseTrainPlanHandler := connect.NewUnaryHandler(
+		PaprikaServiceSaveReleaseTrainPlanProcedure,
+		svc.SaveReleaseTrainPlan,
+		connect.WithSchema(paprikaServiceMethods.ByName("SaveReleaseTrainPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2252,6 +2348,14 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServicePublishVersionedArtifactHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetDeploymentExecutionJournalProcedure:
 			paprikaServiceGetDeploymentExecutionJournalHandler.ServeHTTP(w, r)
+		case PaprikaServiceListReleaseTrainPlansProcedure:
+			paprikaServiceListReleaseTrainPlansHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetReleaseTrainPlanProcedure:
+			paprikaServiceGetReleaseTrainPlanHandler.ServeHTTP(w, r)
+		case PaprikaServiceReviewReleaseTrainPlanProcedure:
+			paprikaServiceReviewReleaseTrainPlanHandler.ServeHTTP(w, r)
+		case PaprikaServiceSaveReleaseTrainPlanProcedure:
+			paprikaServiceSaveReleaseTrainPlanHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2607,6 +2711,22 @@ func (UnimplementedPaprikaServiceHandler) PublishVersionedArtifact(context.Conte
 
 func (UnimplementedPaprikaServiceHandler) GetDeploymentExecutionJournal(context.Context, *connect.Request[v1.GetDeploymentExecutionJournalRequest]) (*connect.Response[v1.GetDeploymentExecutionJournalResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetDeploymentExecutionJournal is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListReleaseTrainPlans(context.Context, *connect.Request[v1.ListReleaseTrainPlansRequest]) (*connect.Response[v1.ListReleaseTrainPlansResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListReleaseTrainPlans is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetReleaseTrainPlan(context.Context, *connect.Request[v1.GetReleaseTrainPlanRequest]) (*connect.Response[v1.GetReleaseTrainPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetReleaseTrainPlan is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ReviewReleaseTrainPlan(context.Context, *connect.Request[v1.ReviewReleaseTrainPlanRequest]) (*connect.Response[v1.ReviewReleaseTrainPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ReviewReleaseTrainPlan is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) SaveReleaseTrainPlan(context.Context, *connect.Request[v1.SaveReleaseTrainPlanRequest]) (*connect.Response[v1.SaveReleaseTrainPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.SaveReleaseTrainPlan is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

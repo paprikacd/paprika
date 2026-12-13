@@ -978,3 +978,49 @@ the complete object inventory, and server-validate the changed Deployment. Apply
 through Helm at the intended image, then verify its node, resources, readiness,
 restarts, application source revision and actual deployed commit. Do not clear
 Git caches or restart the repo-server as a substitute for fixing a memory cap.
+
+## Multi-Application Release-Train Version-Set Plans
+
+Teams coordinating candidate versions across multiple Applications can save and
+review project-scoped version-set plans via the **Release trains** console view
+(`/dashboard/release-trains/`) or the `paprika plans` CLI:
+
+```sh
+# Preview a draft version set against live state without saving:
+paprika plans review train-2026.11 -n production --project commerce \
+  --apps checkout,payments,inventory \
+  --compat checkout:payments=compatible:"API v2 schema verified"
+
+# Save a pinned version-set revision (or refresh a drifted plan into rev+1):
+paprika plans save train-2026.11 -n production --project commerce \
+  --apps checkout,payments,inventory \
+  --compat checkout:payments=compatible:"API v2 schema verified" \
+  --expected-revision 0
+
+# List or inspect saved plans and check for live pin drift / constituent blockers:
+paprika plans list -n production --project commerce
+paprika plans get train-2026.11 -n production --project commerce
+```
+
+Version-set plans enforce strict planning-only semantics:
+
+- **Pinned identities & drift detection**: Each saved revision pins member
+  `Application`/`Release` UIDs, source revisions, image identities, target
+  configuration hashes, owners, and observation times. Live candidate
+  replacement, config changes, or ApplicationSet membership changes mark the
+  plan stale and require refreshing into a new revision (`expected-revision`
+  optimistic concurrency prevents silent overwrites).
+- **Observed vs. declared relationships**: Observed promotion triggers
+  (`spec.trigger.from`) and ApplicationSet `RollingSync` step/batch ordering
+  remain clearly separated from manually declared compatibility assumptions.
+  Unresolved references, dependency cycles, and `unknown`/`incompatible`
+  assumptions block Ready state and never flatten to Ready.
+- **Owner-supplied RollingSync context**: Current `RollingSync` steps,
+  `maxUpdate`, active step, and `waitingFor` are surfaced read-only directly
+  from the owning `ApplicationSet`; plans do not create a second wave engine or
+  edit generated Applications.
+- **Planning only**: Plans offer save, review, export, and deep links into each
+  member's Overview, Promotion, Preflight, and Journal workflows only. They do
+  not provide "Deploy all", group approval, atomic multi-application release, or
+  collective rollback.
+

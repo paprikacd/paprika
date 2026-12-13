@@ -11,6 +11,7 @@ import {
   GitCompareArrows,
   LayoutGrid,
   Layers,
+  ListChecks,
   LogOut,
   Map,
   Menu,
@@ -55,6 +56,7 @@ const navigationSections: NavigationSection[] = [
     items: [
       { label: "Pipelines", href: "/dashboard/pipelines/", icon: Workflow },
       { label: "Rollouts", href: "/dashboard/rollouts/", icon: Rocket },
+      { label: "Release trains", href: "/dashboard/release-trains/", icon: ListChecks },
       { label: "Sync & diff", href: "/dashboard/diff/", icon: GitCompareArrows },
     ],
   },

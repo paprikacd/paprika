@@ -31,6 +31,7 @@ var auditVerbs = map[string]string{
 	"Skip":      "skip",
 	"Create":    "create",
 	"Publish":   "publish",
+	"Save":      "save",
 	"Terminate": "delete",
 }
 

@@ -1728,6 +1728,178 @@ export declare enum ExecutionResourceRetentionState {
 }
 
 /**
+ * Multi-application release-train version-set planning (F28 / #245).
+ *
+ * @generated from enum paprika.v1.ReleaseTrainPlanState
+ */
+export declare enum ReleaseTrainPlanState {
+  /**
+   * @generated from enum value: RELEASE_TRAIN_PLAN_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_PLAN_STATE_READY = 1;
+   */
+  READY = 1,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_PLAN_STATE_NEEDS_REVIEW = 2;
+   */
+  NEEDS_REVIEW = 2,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_PLAN_STATE_STALE = 3;
+   */
+  STALE = 3,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_PLAN_STATE_BLOCKED = 4;
+   */
+  BLOCKED = 4,
+}
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainMemberReadiness
+ */
+export declare enum ReleaseTrainMemberReadiness {
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_READY = 1;
+   */
+  READY = 1,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_VERIFYING = 2;
+   */
+  VERIFYING = 2,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_AWAITING_APPROVAL = 3;
+   */
+  AWAITING_APPROVAL = 3,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_BLOCKED_BY_WINDOW = 4;
+   */
+  BLOCKED_BY_WINDOW = 4,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_BLOCKED_BY_DEPENDENCY = 5;
+   */
+  BLOCKED_BY_DEPENDENCY = 5,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_DRIFTED = 6;
+   */
+  DRIFTED = 6,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_DEGRADED = 7;
+   */
+  DEGRADED = 7,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_FAILED = 8;
+   */
+  FAILED = 8,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_MEMBER_READINESS_UNKNOWN = 9;
+   */
+  UNKNOWN = 9,
+}
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainCompatibilityStatus
+ */
+export declare enum ReleaseTrainCompatibilityStatus {
+  /**
+   * @generated from enum value: RELEASE_TRAIN_COMPATIBILITY_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_COMPATIBILITY_STATUS_COMPATIBLE = 1;
+   */
+  COMPATIBLE = 1,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_COMPATIBILITY_STATUS_INCOMPATIBLE = 2;
+   */
+  INCOMPATIBLE = 2,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_COMPATIBILITY_STATUS_UNKNOWN = 3;
+   */
+  UNKNOWN = 3,
+}
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainDependencySource
+ */
+export declare enum ReleaseTrainDependencySource {
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DEPENDENCY_SOURCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DEPENDENCY_SOURCE_OBSERVED_PROMOTION = 1;
+   */
+  OBSERVED_PROMOTION = 1,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DEPENDENCY_SOURCE_OBSERVED_OWNER = 2;
+   */
+  OBSERVED_OWNER = 2,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DEPENDENCY_SOURCE_DECLARED_COMPATIBILITY = 3;
+   */
+  DECLARED_COMPATIBILITY = 3,
+}
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainDriftKind
+ */
+export declare enum ReleaseTrainDriftKind {
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DRIFT_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DRIFT_KIND_CANDIDATE_REPLACED = 1;
+   */
+  CANDIDATE_REPLACED = 1,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DRIFT_KIND_CONFIG_CHANGED = 2;
+   */
+  CONFIG_CHANGED = 2,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DRIFT_KIND_OWNER_CHANGED = 3;
+   */
+  OWNER_CHANGED = 3,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DRIFT_KIND_MEMBER_MISSING = 4;
+   */
+  MEMBER_MISSING = 4,
+
+  /**
+   * @generated from enum value: RELEASE_TRAIN_DRIFT_KIND_MEMBERSHIP_CHANGED = 5;
+   */
+  MEMBERSHIP_CHANGED = 5,
+}
+
+/**
  * @generated from message paprika.v1.Step
  */
 export declare class Step extends Message<Step> {
@@ -17442,6 +17614,990 @@ export declare class GetDeploymentExecutionJournalResponse extends Message<GetDe
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDeploymentExecutionJournalResponse;
 
   static equals(a: GetDeploymentExecutionJournalResponse | PlainMessage<GetDeploymentExecutionJournalResponse> | undefined, b: GetDeploymentExecutionJournalResponse | PlainMessage<GetDeploymentExecutionJournalResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainCompatibilityInput
+ */
+export declare class ReleaseTrainCompatibilityInput extends Message<ReleaseTrainCompatibilityInput> {
+  /**
+   * @generated from field: string from_namespace = 1;
+   */
+  fromNamespace: string;
+
+  /**
+   * @generated from field: string from_name = 2;
+   */
+  fromName: string;
+
+  /**
+   * @generated from field: string to_namespace = 3;
+   */
+  toNamespace: string;
+
+  /**
+   * @generated from field: string to_name = 4;
+   */
+  toName: string;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainCompatibilityStatus status = 5;
+   */
+  status: ReleaseTrainCompatibilityStatus;
+
+  /**
+   * @generated from field: string note = 6;
+   */
+  note: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainCompatibilityInput>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainCompatibilityInput";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainCompatibilityInput;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainCompatibilityInput;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainCompatibilityInput;
+
+  static equals(a: ReleaseTrainCompatibilityInput | PlainMessage<ReleaseTrainCompatibilityInput> | undefined, b: ReleaseTrainCompatibilityInput | PlainMessage<ReleaseTrainCompatibilityInput> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainPinnedMember
+ */
+export declare class ReleaseTrainPinnedMember extends Message<ReleaseTrainPinnedMember> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string application_uid = 4;
+   */
+  applicationUid: string;
+
+  /**
+   * @generated from field: string release_name = 5;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string release_uid = 6;
+   */
+  releaseUid: string;
+
+  /**
+   * @generated from field: string version = 7;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string source_revision = 8;
+   */
+  sourceRevision: string;
+
+  /**
+   * @generated from field: string image_identity = 9;
+   */
+  imageIdentity: string;
+
+  /**
+   * @generated from field: string config_id = 10;
+   */
+  configId: string;
+
+  /**
+   * @generated from field: string target_config_hash = 11;
+   */
+  targetConfigHash: string;
+
+  /**
+   * @generated from field: string target_label = 12;
+   */
+  targetLabel: string;
+
+  /**
+   * @generated from field: string owner_kind = 13;
+   */
+  ownerKind: string;
+
+  /**
+   * @generated from field: string owner_namespace = 14;
+   */
+  ownerNamespace: string;
+
+  /**
+   * @generated from field: string owner_name = 15;
+   */
+  ownerName: string;
+
+  /**
+   * @generated from field: string owner_controller = 16;
+   */
+  ownerController: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 17;
+   */
+  observedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<ReleaseTrainPinnedMember>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainPinnedMember";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainPinnedMember;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainPinnedMember;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainPinnedMember;
+
+  static equals(a: ReleaseTrainPinnedMember | PlainMessage<ReleaseTrainPinnedMember> | undefined, b: ReleaseTrainPinnedMember | PlainMessage<ReleaseTrainPinnedMember> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainRollingSyncContext
+ */
+export declare class ReleaseTrainRollingSyncContext extends Message<ReleaseTrainRollingSyncContext> {
+  /**
+   * @generated from field: string application_set_namespace = 1;
+   */
+  applicationSetNamespace: string;
+
+  /**
+   * @generated from field: string application_set_name = 2;
+   */
+  applicationSetName: string;
+
+  /**
+   * @generated from field: string strategy_type = 3;
+   */
+  strategyType: string;
+
+  /**
+   * @generated from field: int32 step_index = 4;
+   */
+  stepIndex: number;
+
+  /**
+   * @generated from field: int32 total_steps = 5;
+   */
+  totalSteps: number;
+
+  /**
+   * @generated from field: bool unmatched_trailing_batch = 6;
+   */
+  unmatchedTrailingBatch: boolean;
+
+  /**
+   * @generated from field: map<string, string> match_labels = 7;
+   */
+  matchLabels: { [key: string]: string };
+
+  /**
+   * @generated from field: string max_update = 8;
+   */
+  maxUpdate: string;
+
+  /**
+   * @generated from field: int32 active_step = 9;
+   */
+  activeStep: number;
+
+  /**
+   * @generated from field: repeated string pending_apps = 10;
+   */
+  pendingApps: string[];
+
+  /**
+   * @generated from field: string waiting_for = 11;
+   */
+  waitingFor: string;
+
+  /**
+   * @generated from field: string owner_note = 12;
+   */
+  ownerNote: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainRollingSyncContext>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainRollingSyncContext";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainRollingSyncContext;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainRollingSyncContext;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainRollingSyncContext;
+
+  static equals(a: ReleaseTrainRollingSyncContext | PlainMessage<ReleaseTrainRollingSyncContext> | undefined, b: ReleaseTrainRollingSyncContext | PlainMessage<ReleaseTrainRollingSyncContext> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainDriftFinding
+ */
+export declare class ReleaseTrainDriftFinding extends Message<ReleaseTrainDriftFinding> {
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainDriftKind kind = 1;
+   */
+  kind: ReleaseTrainDriftKind;
+
+  /**
+   * @generated from field: string member_key = 2;
+   */
+  memberKey: string;
+
+  /**
+   * @generated from field: string field = 3;
+   */
+  field: string;
+
+  /**
+   * @generated from field: string pinned_value = 4;
+   */
+  pinnedValue: string;
+
+  /**
+   * @generated from field: string live_value = 5;
+   */
+  liveValue: string;
+
+  /**
+   * @generated from field: string detail = 6;
+   */
+  detail: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainDriftFinding>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainDriftFinding";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainDriftFinding;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainDriftFinding;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainDriftFinding;
+
+  static equals(a: ReleaseTrainDriftFinding | PlainMessage<ReleaseTrainDriftFinding> | undefined, b: ReleaseTrainDriftFinding | PlainMessage<ReleaseTrainDriftFinding> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainBlocker
+ */
+export declare class ReleaseTrainBlocker extends Message<ReleaseTrainBlocker> {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string category = 2;
+   */
+  category: string;
+
+  /**
+   * @generated from field: string member_key = 3;
+   */
+  memberKey: string;
+
+  /**
+   * @generated from field: string summary = 4;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: string detail = 5;
+   */
+  detail: string;
+
+  /**
+   * @generated from field: string workflow_url = 6;
+   */
+  workflowUrl: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainBlocker>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainBlocker";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainBlocker;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainBlocker;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainBlocker;
+
+  static equals(a: ReleaseTrainBlocker | PlainMessage<ReleaseTrainBlocker> | undefined, b: ReleaseTrainBlocker | PlainMessage<ReleaseTrainBlocker> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainDependencyEdge
+ */
+export declare class ReleaseTrainDependencyEdge extends Message<ReleaseTrainDependencyEdge> {
+  /**
+   * @generated from field: string from_namespace = 1;
+   */
+  fromNamespace: string;
+
+  /**
+   * @generated from field: string from_name = 2;
+   */
+  fromName: string;
+
+  /**
+   * @generated from field: string to_namespace = 3;
+   */
+  toNamespace: string;
+
+  /**
+   * @generated from field: string to_name = 4;
+   */
+  toName: string;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainDependencySource source = 5;
+   */
+  source: ReleaseTrainDependencySource;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainCompatibilityStatus compatibility_status = 6;
+   */
+  compatibilityStatus: ReleaseTrainCompatibilityStatus;
+
+  /**
+   * @generated from field: bool resolved = 7;
+   */
+  resolved: boolean;
+
+  /**
+   * @generated from field: bool in_cycle = 8;
+   */
+  inCycle: boolean;
+
+  /**
+   * @generated from field: string note = 9;
+   */
+  note: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainDependencyEdge>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainDependencyEdge";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainDependencyEdge;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainDependencyEdge;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainDependencyEdge;
+
+  static equals(a: ReleaseTrainDependencyEdge | PlainMessage<ReleaseTrainDependencyEdge> | undefined, b: ReleaseTrainDependencyEdge | PlainMessage<ReleaseTrainDependencyEdge> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainMemberLinks
+ */
+export declare class ReleaseTrainMemberLinks extends Message<ReleaseTrainMemberLinks> {
+  /**
+   * @generated from field: string overview_url = 1;
+   */
+  overviewUrl: string;
+
+  /**
+   * @generated from field: string promotion_url = 2;
+   */
+  promotionUrl: string;
+
+  /**
+   * @generated from field: string preflight_url = 3;
+   */
+  preflightUrl: string;
+
+  /**
+   * @generated from field: string journal_url = 4;
+   */
+  journalUrl: string;
+
+  /**
+   * @generated from field: string owner_url = 5;
+   */
+  ownerUrl: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainMemberLinks>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainMemberLinks";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainMemberLinks;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainMemberLinks;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainMemberLinks;
+
+  static equals(a: ReleaseTrainMemberLinks | PlainMessage<ReleaseTrainMemberLinks> | undefined, b: ReleaseTrainMemberLinks | PlainMessage<ReleaseTrainMemberLinks> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainEvaluatedMember
+ */
+export declare class ReleaseTrainEvaluatedMember extends Message<ReleaseTrainEvaluatedMember> {
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPinnedMember pinned = 1;
+   */
+  pinned?: ReleaseTrainPinnedMember;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPinnedMember live = 2;
+   */
+  live?: ReleaseTrainPinnedMember;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainMemberReadiness readiness = 3;
+   */
+  readiness: ReleaseTrainMemberReadiness;
+
+  /**
+   * @generated from field: string readiness_label = 4;
+   */
+  readinessLabel: string;
+
+  /**
+   * @generated from field: bool stale = 5;
+   */
+  stale: boolean;
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainDriftFinding drift = 6;
+   */
+  drift: ReleaseTrainDriftFinding[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainBlocker blockers = 7;
+   */
+  blockers: ReleaseTrainBlocker[];
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainRollingSyncContext rolling_sync = 8;
+   */
+  rollingSync?: ReleaseTrainRollingSyncContext;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainMemberLinks links = 9;
+   */
+  links?: ReleaseTrainMemberLinks;
+
+  constructor(data?: PartialMessage<ReleaseTrainEvaluatedMember>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainEvaluatedMember";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainEvaluatedMember;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainEvaluatedMember;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainEvaluatedMember;
+
+  static equals(a: ReleaseTrainEvaluatedMember | PlainMessage<ReleaseTrainEvaluatedMember> | undefined, b: ReleaseTrainEvaluatedMember | PlainMessage<ReleaseTrainEvaluatedMember> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainPlanSummary
+ */
+export declare class ReleaseTrainPlanSummary extends Message<ReleaseTrainPlanSummary> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: uint32 revision = 4;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: string target_label = 5;
+   */
+  targetLabel: string;
+
+  /**
+   * @generated from field: string primary_owner_label = 6;
+   */
+  primaryOwnerLabel: string;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPlanState plan_state = 7;
+   */
+  planState: ReleaseTrainPlanState;
+
+  /**
+   * @generated from field: string plan_state_label = 8;
+   */
+  planStateLabel: string;
+
+  /**
+   * @generated from field: bool plan_stale = 9;
+   */
+  planStale: boolean;
+
+  /**
+   * @generated from field: int32 member_count = 10;
+   */
+  memberCount: number;
+
+  /**
+   * @generated from field: int32 ready_count = 11;
+   */
+  readyCount: number;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 12;
+   */
+  updatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string updated_by = 13;
+   */
+  updatedBy: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainPlanSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainPlanSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainPlanSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainPlanSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainPlanSummary;
+
+  static equals(a: ReleaseTrainPlanSummary | PlainMessage<ReleaseTrainPlanSummary> | undefined, b: ReleaseTrainPlanSummary | PlainMessage<ReleaseTrainPlanSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainPlanDetail
+ */
+export declare class ReleaseTrainPlanDetail extends Message<ReleaseTrainPlanDetail> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: uint32 revision = 4;
+   */
+  revision: number;
+
+  /**
+   * @generated from field: string target_label = 5;
+   */
+  targetLabel: string;
+
+  /**
+   * @generated from field: string description = 6;
+   */
+  description: string;
+
+  /**
+   * @generated from field: string fingerprint = 7;
+   */
+  fingerprint: string;
+
+  /**
+   * @generated from field: string primary_owner_label = 8;
+   */
+  primaryOwnerLabel: string;
+
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPlanState plan_state = 9;
+   */
+  planState: ReleaseTrainPlanState;
+
+  /**
+   * @generated from field: string plan_state_label = 10;
+   */
+  planStateLabel: string;
+
+  /**
+   * @generated from field: bool plan_stale = 11;
+   */
+  planStale: boolean;
+
+  /**
+   * @generated from field: bool refresh_creates_new_revision = 12;
+   */
+  refreshCreatesNewRevision: boolean;
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainEvaluatedMember members = 13;
+   */
+  members: ReleaseTrainEvaluatedMember[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainDependencyEdge dependencies = 14;
+   */
+  dependencies: ReleaseTrainDependencyEdge[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainBlocker plan_blockers = 15;
+   */
+  planBlockers: ReleaseTrainBlocker[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainDriftFinding membership_drift = 16;
+   */
+  membershipDrift: ReleaseTrainDriftFinding[];
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 17;
+   */
+  updatedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string updated_by = 18;
+   */
+  updatedBy: string;
+
+  /**
+   * @generated from field: int64 observed_at_unix_ms = 19;
+   */
+  observedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: string planning_only_notice = 20;
+   */
+  planningOnlyNotice: string;
+
+  constructor(data?: PartialMessage<ReleaseTrainPlanDetail>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReleaseTrainPlanDetail";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReleaseTrainPlanDetail;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReleaseTrainPlanDetail;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReleaseTrainPlanDetail;
+
+  static equals(a: ReleaseTrainPlanDetail | PlainMessage<ReleaseTrainPlanDetail> | undefined, b: ReleaseTrainPlanDetail | PlainMessage<ReleaseTrainPlanDetail> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListReleaseTrainPlansRequest
+ */
+export declare class ListReleaseTrainPlansRequest extends Message<ListReleaseTrainPlansRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<ListReleaseTrainPlansRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListReleaseTrainPlansRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListReleaseTrainPlansRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListReleaseTrainPlansRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListReleaseTrainPlansRequest;
+
+  static equals(a: ListReleaseTrainPlansRequest | PlainMessage<ListReleaseTrainPlansRequest> | undefined, b: ListReleaseTrainPlansRequest | PlainMessage<ListReleaseTrainPlansRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ListReleaseTrainPlansResponse
+ */
+export declare class ListReleaseTrainPlansResponse extends Message<ListReleaseTrainPlansResponse> {
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainPlanSummary plans = 1;
+   */
+  plans: ReleaseTrainPlanSummary[];
+
+  /**
+   * @generated from field: string planning_only_notice = 2;
+   */
+  planningOnlyNotice: string;
+
+  constructor(data?: PartialMessage<ListReleaseTrainPlansResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ListReleaseTrainPlansResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListReleaseTrainPlansResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListReleaseTrainPlansResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListReleaseTrainPlansResponse;
+
+  static equals(a: ListReleaseTrainPlansResponse | PlainMessage<ListReleaseTrainPlansResponse> | undefined, b: ListReleaseTrainPlansResponse | PlainMessage<ListReleaseTrainPlansResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetReleaseTrainPlanRequest
+ */
+export declare class GetReleaseTrainPlanRequest extends Message<GetReleaseTrainPlanRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  constructor(data?: PartialMessage<GetReleaseTrainPlanRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetReleaseTrainPlanRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetReleaseTrainPlanRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetReleaseTrainPlanRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReleaseTrainPlanRequest;
+
+  static equals(a: GetReleaseTrainPlanRequest | PlainMessage<GetReleaseTrainPlanRequest> | undefined, b: GetReleaseTrainPlanRequest | PlainMessage<GetReleaseTrainPlanRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetReleaseTrainPlanResponse
+ */
+export declare class GetReleaseTrainPlanResponse extends Message<GetReleaseTrainPlanResponse> {
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPlanDetail plan = 1;
+   */
+  plan?: ReleaseTrainPlanDetail;
+
+  constructor(data?: PartialMessage<GetReleaseTrainPlanResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetReleaseTrainPlanResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetReleaseTrainPlanResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetReleaseTrainPlanResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReleaseTrainPlanResponse;
+
+  static equals(a: GetReleaseTrainPlanResponse | PlainMessage<GetReleaseTrainPlanResponse> | undefined, b: GetReleaseTrainPlanResponse | PlainMessage<GetReleaseTrainPlanResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReviewReleaseTrainPlanRequest
+ */
+export declare class ReviewReleaseTrainPlanRequest extends Message<ReviewReleaseTrainPlanRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string description = 4;
+   */
+  description: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetObjectKey members = 5;
+   */
+  members: FleetObjectKey[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainCompatibilityInput compatibility_assumptions = 6;
+   */
+  compatibilityAssumptions: ReleaseTrainCompatibilityInput[];
+
+  constructor(data?: PartialMessage<ReviewReleaseTrainPlanRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReviewReleaseTrainPlanRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReviewReleaseTrainPlanRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReviewReleaseTrainPlanRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReviewReleaseTrainPlanRequest;
+
+  static equals(a: ReviewReleaseTrainPlanRequest | PlainMessage<ReviewReleaseTrainPlanRequest> | undefined, b: ReviewReleaseTrainPlanRequest | PlainMessage<ReviewReleaseTrainPlanRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ReviewReleaseTrainPlanResponse
+ */
+export declare class ReviewReleaseTrainPlanResponse extends Message<ReviewReleaseTrainPlanResponse> {
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPlanDetail plan = 1;
+   */
+  plan?: ReleaseTrainPlanDetail;
+
+  constructor(data?: PartialMessage<ReviewReleaseTrainPlanResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ReviewReleaseTrainPlanResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReviewReleaseTrainPlanResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReviewReleaseTrainPlanResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReviewReleaseTrainPlanResponse;
+
+  static equals(a: ReviewReleaseTrainPlanResponse | PlainMessage<ReviewReleaseTrainPlanResponse> | undefined, b: ReviewReleaseTrainPlanResponse | PlainMessage<ReviewReleaseTrainPlanResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SaveReleaseTrainPlanRequest
+ */
+export declare class SaveReleaseTrainPlanRequest extends Message<SaveReleaseTrainPlanRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string description = 4;
+   */
+  description: string;
+
+  /**
+   * @generated from field: repeated paprika.v1.FleetObjectKey members = 5;
+   */
+  members: FleetObjectKey[];
+
+  /**
+   * @generated from field: repeated paprika.v1.ReleaseTrainCompatibilityInput compatibility_assumptions = 6;
+   */
+  compatibilityAssumptions: ReleaseTrainCompatibilityInput[];
+
+  /**
+   * Optimistic concurrency guard: 0 for create, or current revision when updating/refreshing.
+   *
+   * @generated from field: uint32 expected_revision = 7;
+   */
+  expectedRevision: number;
+
+  constructor(data?: PartialMessage<SaveReleaseTrainPlanRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SaveReleaseTrainPlanRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveReleaseTrainPlanRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveReleaseTrainPlanRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveReleaseTrainPlanRequest;
+
+  static equals(a: SaveReleaseTrainPlanRequest | PlainMessage<SaveReleaseTrainPlanRequest> | undefined, b: SaveReleaseTrainPlanRequest | PlainMessage<SaveReleaseTrainPlanRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.SaveReleaseTrainPlanResponse
+ */
+export declare class SaveReleaseTrainPlanResponse extends Message<SaveReleaseTrainPlanResponse> {
+  /**
+   * @generated from field: paprika.v1.ReleaseTrainPlanDetail plan = 1;
+   */
+  plan?: ReleaseTrainPlanDetail;
+
+  /**
+   * @generated from field: bool revision_created = 2;
+   */
+  revisionCreated: boolean;
+
+  /**
+   * @generated from field: bool unchanged_noop = 3;
+   */
+  unchangedNoop: boolean;
+
+  constructor(data?: PartialMessage<SaveReleaseTrainPlanResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.SaveReleaseTrainPlanResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SaveReleaseTrainPlanResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SaveReleaseTrainPlanResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SaveReleaseTrainPlanResponse;
+
+  static equals(a: SaveReleaseTrainPlanResponse | PlainMessage<SaveReleaseTrainPlanResponse> | undefined, b: SaveReleaseTrainPlanResponse | PlainMessage<SaveReleaseTrainPlanResponse> | undefined): boolean;
 }
 
 /**

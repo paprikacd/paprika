@@ -439,9 +439,13 @@ func classify(procedure string) (Action, Resource) {
 	switch procedure {
 	case v1connect.PaprikaServiceGetArtifactComposerProcedure,
 		v1connect.PaprikaServiceReviewArtifactPublicationProcedure,
-		v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure:
+		v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure,
+		v1connect.PaprikaServiceListReleaseTrainPlansProcedure,
+		v1connect.PaprikaServiceGetReleaseTrainPlanProcedure,
+		v1connect.PaprikaServiceReviewReleaseTrainPlanProcedure:
 		return ActionRead, ResourceApplications
-	case v1connect.PaprikaServicePublishVersionedArtifactProcedure:
+	case v1connect.PaprikaServicePublishVersionedArtifactProcedure,
+		v1connect.PaprikaServiceSaveReleaseTrainPlanProcedure:
 		return ActionWrite, ResourceApplications
 	}
 	lower := strings.ToLower(procedure)

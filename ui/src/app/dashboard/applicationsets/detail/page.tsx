@@ -97,10 +97,18 @@ function ApplicationSetDetail() {
           <h1 className="text-3xl font-bold tracking-tight">{pageTitle}</h1>
           <p className="text-muted-foreground">{pageNamespace}</p>
         </div>
-        <Button variant="outline" onClick={fetchData} disabled={loading}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/dashboard/release-trains/?namespace=${encodeURIComponent(pageNamespace)}&owner=${encodeURIComponent(pageTitle)}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-sm font-medium hover:bg-neutral-50"
+          >
+            Review in release train
+          </Link>
+          <Button variant="outline" onClick={fetchData} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {error && (

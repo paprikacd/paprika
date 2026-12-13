@@ -97,6 +97,10 @@ var optedOutRPCs = map[string]string{
 	"ReviewArtifactPublication":             "read-only pre-publication validation and review token generator for versioned inline artifacts; deliberately owned by console and CLI human publication review flows.",
 	"PublishVersionedArtifact":              "guarded immutable ConfigMap snapshot and Application inline artifact publication bound to a reviewed token, UID, and resourceVersion; deliberately owned by console and CLI human publication flows.",
 	"GetDeploymentExecutionJournal":         "read-only durable causal deployment execution journal, completeness window, recorder gaps, and retention-aware resource reference inspector for the console Journal workbench and CLI; has no dedicated MCP tool contract yet.",
+	"ListReleaseTrainPlans":                 "project-scoped list of saved multi-application version-set plans for the console Release Trains workbench and CLI; has no dedicated MCP tool contract yet.",
+	"GetReleaseTrainPlan":                   "read-only pinned multi-application version-set plan evaluation, drift detection, and RollingSync owner context for the console Release Trains workbench and CLI; has no dedicated MCP tool contract yet.",
+	"ReviewReleaseTrainPlan":                "read-only draft version-set review, compatibility validation, and constituent blocker evaluation for the console Release Trains workbench and CLI; has no dedicated MCP tool contract yet.",
+	"SaveReleaseTrainPlan":                  "project-scoped durable version-set plan save and stale-pin revision refresh bound to expected_revision; deliberately owned by console and CLI human release planning flows.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

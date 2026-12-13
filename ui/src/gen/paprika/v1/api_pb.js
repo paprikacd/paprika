@@ -731,6 +731,82 @@ export const ExecutionResourceRetentionState = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Multi-application release-train version-set planning (F28 / #245).
+ *
+ * @generated from enum paprika.v1.ReleaseTrainPlanState
+ */
+export const ReleaseTrainPlanState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReleaseTrainPlanState",
+  [
+    {no: 0, name: "RELEASE_TRAIN_PLAN_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RELEASE_TRAIN_PLAN_STATE_READY", localName: "READY"},
+    {no: 2, name: "RELEASE_TRAIN_PLAN_STATE_NEEDS_REVIEW", localName: "NEEDS_REVIEW"},
+    {no: 3, name: "RELEASE_TRAIN_PLAN_STATE_STALE", localName: "STALE"},
+    {no: 4, name: "RELEASE_TRAIN_PLAN_STATE_BLOCKED", localName: "BLOCKED"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainMemberReadiness
+ */
+export const ReleaseTrainMemberReadiness = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReleaseTrainMemberReadiness",
+  [
+    {no: 0, name: "RELEASE_TRAIN_MEMBER_READINESS_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RELEASE_TRAIN_MEMBER_READINESS_READY", localName: "READY"},
+    {no: 2, name: "RELEASE_TRAIN_MEMBER_READINESS_VERIFYING", localName: "VERIFYING"},
+    {no: 3, name: "RELEASE_TRAIN_MEMBER_READINESS_AWAITING_APPROVAL", localName: "AWAITING_APPROVAL"},
+    {no: 4, name: "RELEASE_TRAIN_MEMBER_READINESS_BLOCKED_BY_WINDOW", localName: "BLOCKED_BY_WINDOW"},
+    {no: 5, name: "RELEASE_TRAIN_MEMBER_READINESS_BLOCKED_BY_DEPENDENCY", localName: "BLOCKED_BY_DEPENDENCY"},
+    {no: 6, name: "RELEASE_TRAIN_MEMBER_READINESS_DRIFTED", localName: "DRIFTED"},
+    {no: 7, name: "RELEASE_TRAIN_MEMBER_READINESS_DEGRADED", localName: "DEGRADED"},
+    {no: 8, name: "RELEASE_TRAIN_MEMBER_READINESS_FAILED", localName: "FAILED"},
+    {no: 9, name: "RELEASE_TRAIN_MEMBER_READINESS_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainCompatibilityStatus
+ */
+export const ReleaseTrainCompatibilityStatus = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReleaseTrainCompatibilityStatus",
+  [
+    {no: 0, name: "RELEASE_TRAIN_COMPATIBILITY_STATUS_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RELEASE_TRAIN_COMPATIBILITY_STATUS_COMPATIBLE", localName: "COMPATIBLE"},
+    {no: 2, name: "RELEASE_TRAIN_COMPATIBILITY_STATUS_INCOMPATIBLE", localName: "INCOMPATIBLE"},
+    {no: 3, name: "RELEASE_TRAIN_COMPATIBILITY_STATUS_UNKNOWN", localName: "UNKNOWN"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainDependencySource
+ */
+export const ReleaseTrainDependencySource = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReleaseTrainDependencySource",
+  [
+    {no: 0, name: "RELEASE_TRAIN_DEPENDENCY_SOURCE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RELEASE_TRAIN_DEPENDENCY_SOURCE_OBSERVED_PROMOTION", localName: "OBSERVED_PROMOTION"},
+    {no: 2, name: "RELEASE_TRAIN_DEPENDENCY_SOURCE_OBSERVED_OWNER", localName: "OBSERVED_OWNER"},
+    {no: 3, name: "RELEASE_TRAIN_DEPENDENCY_SOURCE_DECLARED_COMPATIBILITY", localName: "DECLARED_COMPATIBILITY"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.ReleaseTrainDriftKind
+ */
+export const ReleaseTrainDriftKind = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.ReleaseTrainDriftKind",
+  [
+    {no: 0, name: "RELEASE_TRAIN_DRIFT_KIND_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "RELEASE_TRAIN_DRIFT_KIND_CANDIDATE_REPLACED", localName: "CANDIDATE_REPLACED"},
+    {no: 2, name: "RELEASE_TRAIN_DRIFT_KIND_CONFIG_CHANGED", localName: "CONFIG_CHANGED"},
+    {no: 3, name: "RELEASE_TRAIN_DRIFT_KIND_OWNER_CHANGED", localName: "OWNER_CHANGED"},
+    {no: 4, name: "RELEASE_TRAIN_DRIFT_KIND_MEMBER_MISSING", localName: "MEMBER_MISSING"},
+    {no: 5, name: "RELEASE_TRAIN_DRIFT_KIND_MEMBERSHIP_CHANGED", localName: "MEMBERSHIP_CHANGED"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -5379,6 +5455,296 @@ export const GetDeploymentExecutionJournalResponse = /*@__PURE__*/ proto3.makeMe
     { no: 14, name: "evicted_count", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 15, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 16, name: "chronology_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainCompatibilityInput
+ */
+export const ReleaseTrainCompatibilityInput = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainCompatibilityInput",
+  () => [
+    { no: 1, name: "from_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "from_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "to_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "to_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "status", kind: "enum", T: proto3.getEnumType(ReleaseTrainCompatibilityStatus) },
+    { no: 6, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainPinnedMember
+ */
+export const ReleaseTrainPinnedMember = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainPinnedMember",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "application_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "release_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "source_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "image_identity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "config_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "target_config_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "target_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "owner_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "owner_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "owner_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 16, name: "owner_controller", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainRollingSyncContext
+ */
+export const ReleaseTrainRollingSyncContext = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainRollingSyncContext",
+  () => [
+    { no: 1, name: "application_set_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application_set_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "strategy_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "step_index", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "total_steps", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "unmatched_trailing_batch", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "match_labels", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 9 /* ScalarType.STRING */} },
+    { no: 8, name: "max_update", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "active_step", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 10, name: "pending_apps", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 11, name: "waiting_for", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "owner_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainDriftFinding
+ */
+export const ReleaseTrainDriftFinding = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainDriftFinding",
+  () => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(ReleaseTrainDriftKind) },
+    { no: 2, name: "member_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "field", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "pinned_value", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "live_value", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainBlocker
+ */
+export const ReleaseTrainBlocker = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainBlocker",
+  () => [
+    { no: 1, name: "code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "category", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "member_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "workflow_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainDependencyEdge
+ */
+export const ReleaseTrainDependencyEdge = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainDependencyEdge",
+  () => [
+    { no: 1, name: "from_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "from_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "to_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "to_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "source", kind: "enum", T: proto3.getEnumType(ReleaseTrainDependencySource) },
+    { no: 6, name: "compatibility_status", kind: "enum", T: proto3.getEnumType(ReleaseTrainCompatibilityStatus) },
+    { no: 7, name: "resolved", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "in_cycle", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainMemberLinks
+ */
+export const ReleaseTrainMemberLinks = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainMemberLinks",
+  () => [
+    { no: 1, name: "overview_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "promotion_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "preflight_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "journal_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "owner_url", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainEvaluatedMember
+ */
+export const ReleaseTrainEvaluatedMember = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainEvaluatedMember",
+  () => [
+    { no: 1, name: "pinned", kind: "message", T: ReleaseTrainPinnedMember },
+    { no: 2, name: "live", kind: "message", T: ReleaseTrainPinnedMember },
+    { no: 3, name: "readiness", kind: "enum", T: proto3.getEnumType(ReleaseTrainMemberReadiness) },
+    { no: 4, name: "readiness_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "stale", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "drift", kind: "message", T: ReleaseTrainDriftFinding, repeated: true },
+    { no: 7, name: "blockers", kind: "message", T: ReleaseTrainBlocker, repeated: true },
+    { no: 8, name: "rolling_sync", kind: "message", T: ReleaseTrainRollingSyncContext },
+    { no: 9, name: "links", kind: "message", T: ReleaseTrainMemberLinks },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainPlanSummary
+ */
+export const ReleaseTrainPlanSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainPlanSummary",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "target_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "primary_owner_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "plan_state", kind: "enum", T: proto3.getEnumType(ReleaseTrainPlanState) },
+    { no: 8, name: "plan_state_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "plan_stale", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "member_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 11, name: "ready_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 12, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "updated_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReleaseTrainPlanDetail
+ */
+export const ReleaseTrainPlanDetail = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReleaseTrainPlanDetail",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "target_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "fingerprint", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "primary_owner_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "plan_state", kind: "enum", T: proto3.getEnumType(ReleaseTrainPlanState) },
+    { no: 10, name: "plan_state_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "plan_stale", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "refresh_creates_new_revision", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "members", kind: "message", T: ReleaseTrainEvaluatedMember, repeated: true },
+    { no: 14, name: "dependencies", kind: "message", T: ReleaseTrainDependencyEdge, repeated: true },
+    { no: 15, name: "plan_blockers", kind: "message", T: ReleaseTrainBlocker, repeated: true },
+    { no: 16, name: "membership_drift", kind: "message", T: ReleaseTrainDriftFinding, repeated: true },
+    { no: 17, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 18, name: "updated_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 20, name: "planning_only_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListReleaseTrainPlansRequest
+ */
+export const ListReleaseTrainPlansRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListReleaseTrainPlansRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListReleaseTrainPlansResponse
+ */
+export const ListReleaseTrainPlansResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListReleaseTrainPlansResponse",
+  () => [
+    { no: 1, name: "plans", kind: "message", T: ReleaseTrainPlanSummary, repeated: true },
+    { no: 2, name: "planning_only_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetReleaseTrainPlanRequest
+ */
+export const GetReleaseTrainPlanRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetReleaseTrainPlanRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetReleaseTrainPlanResponse
+ */
+export const GetReleaseTrainPlanResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetReleaseTrainPlanResponse",
+  () => [
+    { no: 1, name: "plan", kind: "message", T: ReleaseTrainPlanDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReviewReleaseTrainPlanRequest
+ */
+export const ReviewReleaseTrainPlanRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReviewReleaseTrainPlanRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "members", kind: "message", T: FleetObjectKey, repeated: true },
+    { no: 6, name: "compatibility_assumptions", kind: "message", T: ReleaseTrainCompatibilityInput, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ReviewReleaseTrainPlanResponse
+ */
+export const ReviewReleaseTrainPlanResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ReviewReleaseTrainPlanResponse",
+  () => [
+    { no: 1, name: "plan", kind: "message", T: ReleaseTrainPlanDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveReleaseTrainPlanRequest
+ */
+export const SaveReleaseTrainPlanRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveReleaseTrainPlanRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "members", kind: "message", T: FleetObjectKey, repeated: true },
+    { no: 6, name: "compatibility_assumptions", kind: "message", T: ReleaseTrainCompatibilityInput, repeated: true },
+    { no: 7, name: "expected_revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveReleaseTrainPlanResponse
+ */
+export const SaveReleaseTrainPlanResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveReleaseTrainPlanResponse",
+  () => [
+    { no: 1, name: "plan", kind: "message", T: ReleaseTrainPlanDetail },
+    { no: 2, name: "revision_created", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "unchanged_noop", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ],
 );
 
